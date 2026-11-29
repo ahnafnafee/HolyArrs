@@ -1,10 +1,11 @@
 // Cleans and caches Wikipedia facts for titles and people.
 import { to } from '../core/paths.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
+import type { RatingIDs } from './outside-ratings.ts';
 
 export type WikiAward = { name: string; family: string; won: boolean; year: number; for_work: string };
 export type WikiBio = { title: string; extract: string; url: string; license: string; license_url: string; attribution: string };
-export type WikiFacts = { badges: string[]; awards: WikiAward[]; born?: string; died?: string; birth_place?: string; death_place?: string; bio: WikiBio | null; image?: string };
+export type WikiFacts = { badges: string[]; awards: WikiAward[]; born?: string; died?: string; birth_place?: string; death_place?: string; bio: WikiBio | null; image?: string; rating_ids?: RatingIDs };
 
 const EMPTY: WikiFacts = { badges: [], awards: [], bio: null };
 
@@ -37,7 +38,9 @@ export function cleanWikiFacts(raw: unknown): WikiFacts {
 	const bio = b && typeof b === 'object' && str(b.extract) && wikipediaURL(b.url) && str(b.license)
 		? { title: str(b.title), extract: str(b.extract), url: wikipediaURL(b.url), license: str(b.license), license_url: licenseURL(b.license_url), attribution: str(b.attribution) }
 		: null;
-	return { badges, awards, born: str(r.born) || undefined, died: str(r.died) || undefined, birth_place: str(r.birth_place) || undefined, death_place: str(r.death_place) || undefined, bio, image: personImage(str(r.image)) };
+	const ids = r.rating_ids as Record<string, unknown> | undefined;
+	const rating_ids = ids && typeof ids === 'object' ? { imdb: str(ids.imdb), rotten_tomatoes: str(ids.rotten_tomatoes), metacritic: str(ids.metacritic), trakt: str(ids.trakt) } : undefined;
+	return { badges, awards, born: str(r.born) || undefined, died: str(r.died) || undefined, birth_place: str(r.birth_place) || undefined, death_place: str(r.death_place) || undefined, bio, image: personImage(str(r.image)), ...(rating_ids ? { rating_ids } : {}) };
 }
 
 // Prefers major award families; max caps the lines before an "and N more".

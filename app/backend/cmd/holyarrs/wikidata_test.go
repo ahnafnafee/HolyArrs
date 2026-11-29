@@ -61,6 +61,20 @@ func TestWikiFactsBadgesBioAndFallback(t *testing.T) {
 	}
 }
 
+func TestWikiFactsServesVerifiedRatingIDs(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(buildHandlers(services{Version: "test"}).Handler())
+	defer srv.Close()
+	var v metadata.WikiFacts
+	if err := json.Unmarshal(do(t, "GET", srv.URL+"/api/v1/wiki/show/308007", "", 200), &v); err != nil {
+		t.Fatal(err)
+	}
+	want := metadata.RatingIDs{IMDb: "tt36786185", RottenTomatoes: "tv/the_altruists", Metacritic: "tv/the-altruists", Trakt: "shows/the-altruists"}
+	if v.RatingIDs == nil || *v.RatingIDs != want {
+		t.Fatalf("rating IDs = %+v; want %+v", v.RatingIDs, want)
+	}
+}
+
 // The Award winners collection keeps only titles on the server's
 // award-winner list, from lists spread over the decades.
 func TestAwardWinnersCollection(t *testing.T) {

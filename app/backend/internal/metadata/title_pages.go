@@ -55,6 +55,7 @@ type WikiFacts struct {
 	BirthPlace string       `json:"birth_place,omitempty"`
 	DeathPlace string       `json:"death_place,omitempty"`
 	Bio        *WikiSummary `json:"bio"`
+	RatingIDs  *RatingIDs   `json:"rating_ids,omitempty"`
 	// Image is a person's backup photo (Wikimedia Commons, else TVmaze), used when TMDB has none.
 	Image string `json:"image,omitempty"`
 }
@@ -73,7 +74,8 @@ type TitlePages struct {
 	PartOn func(kind string) bool
 	// Kept gives the OMDb scores kept for a Library movie or show by TMDB
 	// id; they fill sources the answer has none for. Nil adds none.
-	Kept func(ctx context.Context, kind, tmdbID string) KeptScores
+	Kept      func(ctx context.Context, kind, tmdbID string) KeptScores
+	RatingIDs func(ctx context.Context, kind, tmdbID, qid string) (RatingIDs, error)
 
 	extras extrasCache
 	wiki   wikiCache
@@ -388,6 +390,11 @@ func (p *TitlePages) wikiFacts(w http.ResponseWriter, r *http.Request) {
 		name = ""
 	}
 	key := kind + ":" + id + ":" + name
+	diskKey := "wiki|" + kind + ":" + id
+	if kind != "person" && p.RatingIDs != nil {
+		// Older title answers were cached before they carried rating IDs.
+		diskKey = "wiki-ratings|" + kind + ":" + id
+	}
 	c := &p.wiki
 	c.mu.Lock()
 	e, ok := c.seen[key]
@@ -397,7 +404,7 @@ func (p *TitlePages) wikiFacts(w http.ResponseWriter, r *http.Request) {
 	// nor grows lookup_cache.
 	disk := name == ""
 	if !ok && disk {
-		if k, found := LoadKept[WikiFacts](r.Context(), p.Store, "wiki|"+kind+":"+id); found {
+		if k, found := LoadKept[WikiFacts](r.Context(), p.Store, diskKey); found {
 			e, ok = wikiEntry{v: k.V, at: k.At}, true
 			c.put(key, e, false)
 		}
@@ -406,11 +413,11 @@ func (p *TitlePages) wikiFacts(w http.ResponseWriter, r *http.Request) {
 		// Kept answers are served at once; an old one is refreshed in the
 		// background for the next view.
 		if time.Since(e.at) >= 6*time.Hour {
-			RefreshOnce("wiki|"+key, func(ctx context.Context) {
+			RefreshOnce(diskKey+":"+name, func(ctx context.Context) {
 				if v, settled := p.fetchWiki(ctx, kind, id, name); settled {
 					c.put(key, wikiEntry{v: v, at: time.Now()}, false)
 					if disk {
-						KeepOnDisk(ctx, p.Store, "wiki|"+kind+":"+id, v)
+						KeepOnDisk(ctx, p.Store, diskKey, v)
 					}
 				}
 			})
@@ -427,7 +434,7 @@ func (p *TitlePages) wikiFacts(w http.ResponseWriter, r *http.Request) {
 	}
 	c.put(key, wikiEntry{v: v, at: time.Now()}, true)
 	if disk {
-		KeepOnDisk(r.Context(), p.Store, "wiki|"+kind+":"+id, v)
+		KeepOnDisk(r.Context(), p.Store, diskKey, v)
 	}
 	webserver.WriteJSON(w, http.StatusOK, v)
 }
@@ -474,7 +481,15 @@ func (p *TitlePages) fetchWiki(parent context.Context, kind, id, name string) (W
 			}
 		}
 	}
-	return v, err == nil || errors.Is(err, ErrNotFound)
+	settled := err == nil || errors.Is(err, ErrNotFound)
+	if kind != "person" && p.RatingIDs != nil {
+		ids, err := p.RatingIDs(ctx, kind, id, ent.QID)
+		if ids != (RatingIDs{}) {
+			v.RatingIDs = &ids
+		}
+		settled = settled && err == nil
+	}
+	return v, settled
 }
 
 // ratingAllows checks a movie or show against the Kid limit max: the

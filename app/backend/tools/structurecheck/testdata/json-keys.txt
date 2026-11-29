@@ -326,6 +326,7 @@ cache_hours
 callback_url
 calls
 calls_24h
+canDownload
 can_act
 can_import
 can_read
@@ -372,6 +373,7 @@ chosen_by
 cinema_date
 cipher
 ciphertext
+claims
 clean
 cleanTitle
 cleanup_wait
@@ -379,6 +381,7 @@ clear
 clear_app_token
 clear_finished
 clear_key
+clear_problem
 clear_secret
 clear_waiting
 client
@@ -472,6 +475,7 @@ d
 daily_pattern
 data
 data_compat
+datavalue
 date
 dateAdded
 date_uploaded_unix
@@ -503,6 +507,7 @@ description
 desktop
 detail
 details
+detailsUrl
 details_source
 dev
 dev_dir
@@ -607,6 +612,7 @@ ended
 ended_at
 english
 english_name
+entities
 entries
 episode
 episodeCount
@@ -817,6 +823,7 @@ guid
 h
 hand_search
 hasFile
+hasThumbnail
 has_4k
 has_account
 has_copy
@@ -1104,6 +1111,7 @@ made_by
 magnet
 magnetUrl
 main
+mainsnak
 major
 mal
 manifest_sha256
@@ -1375,6 +1383,7 @@ original_ok
 original_title
 os
 other_days
+other_folder
 other_names
 others
 ours
@@ -1568,6 +1577,7 @@ proxy_password
 proxy_url
 public_client
 publishDate
+published
 published_at
 qbittorrent
 qid
@@ -1597,6 +1607,7 @@ rated
 rating
 ratingKey
 rating_country
+rating_ids
 ratings
 ratio
 ratio_limit
@@ -1621,6 +1632,7 @@ redirect_uris
 redirect_url
 redirect_urls
 ref
+refresh
 refresh_token
 refreshed_at
 refs

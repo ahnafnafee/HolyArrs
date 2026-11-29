@@ -14,7 +14,7 @@
 	};
 
 	// A title's scores on the page, not over art: TMDB's star score first, then the outside ratings. Variants: chips (one line of marks and numbers), tiles (big numbers with a short name), list (name left, score right), mono (chips without brand colours, joining the facts row).
-	let { scores = [], tmdb, variant = 'chips', outOf10 = false, showMissing = false }: { scores?: OutsideScore[]; tmdb?: number | null; variant?: 'chips' | 'tiles' | 'list' | 'mono'; outOf10?: boolean; showMissing?: boolean } = $props();
+	let { scores = [], tmdb, variant = 'chips', outOf10 = false, showMissing = false, links = {} }: { scores?: OutsideScore[]; tmdb?: number | null; variant?: 'chips' | 'tiles' | 'list' | 'mono'; outOf10?: boolean; showMissing?: boolean; links?: Record<string, string> } = $props();
 	const marks: Record<string, string> = { imdb: 'IMDb', metacritic: 'MC', letterboxd: 'LB', trakt: 'Trakt' };
 	const short = $derived<Record<string, string>>({ imdb: 'IMDb', rt_critics: t('discover.titleScores.critics'), rt_audience: t('discover.titleScores.audience'), metacritic: 'Metacritic', letterboxd: 'Letterboxd', trakt: 'Trakt' });
 	const tmdbText = $derived(tmdb ? (Math.round(tmdb * 10) / 10).toFixed(1) : '');
@@ -34,13 +34,29 @@
 	</span>
 {/snippet}
 
+{#snippet score(source: string, name: string | undefined, value: string)}
+	{@render mark(source)}<span class="v">{value}</span><span class="n">{name}</span>
+{/snippet}
+
+{#snippet row(source: string, name: string | undefined, value: string, hint: string)}
+	<li title={hint}>
+		{#if variant === 'list' && links[source]}
+			<a class="score-link" href={links[source]} target="_blank" rel="noopener noreferrer">{@render score(source, name, value)}</a>
+		{:else}
+			{@render score(source, name, value)}
+		{/if}
+	</li>
+{/snippet}
+
 {#if count}
 	<ul class="scores {variant}" aria-label={t('discover.titleScores.ratings')} data-testid="title-scores">
 		{#if tmdbText}
-			<li title={t('discover.titleScores.tMDBOutOf10', { tmdbText })}>{@render mark('tmdb')}<span class="v">{tmdbText}</span><span class="n">{t('discover.titleScores.tMDB')}</span></li>
+			{@render row('tmdb', t('discover.titleScores.tMDB'), tmdbText, t('discover.titleScores.tMDBOutOf10', { tmdbText }))}
 		{/if}
 		{#each scores as s (s.source)}
-			<li title={s.votes ? t('discover.titleScores.withVotes', { name: scoreName(s.source), score: scoreText(s), votes: s.votes.toLocaleString(appLocale()) }) : t('discover.titleScores.noVotes', { name: scoreName(s.source), score: scoreText(s) })}>{@render mark(s.source)}<span class="v">{outOf10 ? ((Math.round((s.value / s.max) * 100) / 10).toFixed(1)) : scoreText(s)}</span><span class="n">{variant === 'list' ? scoreName(s.source) : short[s.source]}</span></li>
+			{@const name = scoreName(s.source)}
+			{@const hint = s.votes ? t('discover.titleScores.withVotes', { name, score: scoreText(s), votes: s.votes.toLocaleString(appLocale()) }) : t('discover.titleScores.noVotes', { name, score: scoreText(s) })}
+			{@render row(s.source, variant === 'list' ? name : short[s.source], outOf10 ? (Math.round((s.value / s.max) * 100) / 10).toFixed(1) : scoreText(s), hint)}
 		{/each}
 		<!-- Every source the app reads, even when this title has no score there yet. -->
 		{#each showMissing ? ['imdb', 'rt_critics', 'rt_audience', 'metacritic', 'letterboxd', 'trakt'].filter((x) => !scores.some((s) => s.source === x)) : [] as source (source)}
@@ -87,7 +103,13 @@
 	.list { display: flex; flex-direction: column; }
 	.list .mark { width: 40px; justify-content: flex-start; }
 	.list .mark svg { flex: none; }
-	.list li { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 10px; padding: 9px 0; }
+	.list li, .score-link { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 10px; }
+	.list li { padding: 9px 0; }
+	.list li:has(> .score-link) { display: block; }
+	.score-link { border-radius: 4px; }
+	.score-link .n { text-decoration: underline; text-decoration-color: var(--text-faint); text-underline-offset: 3px; }
+	.score-link:hover .n, .score-link:focus-visible .n { text-decoration-color: currentColor; }
+	.score-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.list li + li { border-top: 1px solid var(--line); }
 	.list .n { grid-column: 2; grid-row: 1; color: var(--text); font-size: 14px; }
 	.list .v { grid-column: 3; }

@@ -5,6 +5,34 @@ import { t } from '#lib/core/i18n/i18n.svelte.ts';
 
 export type OutsideScore = { source: string; value: number; max: number; votes: number };
 export type Extras = { logo?: string; thumb?: string; backgrounds: string[]; scores: OutsideScore[] };
+export type RatingIDs = { imdb?: string; rotten_tomatoes?: string; metacritic?: string; trakt?: string };
+
+/** Links to the exact title. Provider paths come from matched identifiers. */
+export function ratingLinks(kind: 'movie' | 'show', tmdb: string, imdb: string | undefined, ids: RatingIDs): Record<string, string> {
+	const links: Record<string, string> = {};
+	const imdbID = [imdb, ids.imdb].find((id) => typeof id === 'string' && /^tt\d{1,14}$/.test(id));
+	if (imdbID) links.imdb = `https://www.imdb.com/title/${imdbID}/ratings/`;
+	const tv = kind === 'show';
+	if (/^[1-9]\d{0,11}$/.test(tmdb)) {
+		links.tmdb = `https://www.themoviedb.org/${tv ? 'tv' : 'movie'}/${tmdb}`;
+		if (!tv) links.letterboxd = `https://letterboxd.com/tmdb/${tmdb}/`;
+	}
+	const rt = providerPath(ids.rotten_tomatoes, tv ? 'tv' : 'm');
+	if (rt) links.rt_critics = links.rt_audience = `https://www.rottentomatoes.com/${rt}`;
+	const mc = providerPath(ids.metacritic, tv ? 'tv' : 'movie');
+	if (mc) links.metacritic = `https://www.metacritic.com/${mc}/`;
+	const trakt = providerPath(ids.trakt, tv ? 'shows' : 'movies');
+	if (trakt) links.trakt = `https://app.trakt.tv/${trakt}`;
+	return links;
+}
+
+function providerPath(path: string | undefined, prefix: string): string | undefined {
+	if (!path || !path.startsWith(prefix + '/')) return;
+	const slug = path.slice(prefix.length + 1);
+	if (/^[a-z0-9_-][a-z0-9_.!'()+-]{0,199}$/i.test(slug)) {
+		return `${prefix}/${encodeURIComponent(slug)}`;
+	}
+}
 
 // Display order of sources; anything else is dropped.
 const ORDER = ['imdb', 'rt_critics', 'rt_audience', 'metacritic', 'letterboxd', 'trakt'];

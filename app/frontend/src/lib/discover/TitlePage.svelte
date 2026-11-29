@@ -11,7 +11,7 @@
 	import FollowButton from '#lib/ui/FollowButton.svelte';
 	import type { InfoDetails } from '#lib/ui/title-info.ts';
 	import { tmdbArtName } from '#lib/ui/title-cards.ts';
-	import { loadExtras, scoreName, type OutsideScore } from '#lib/ui/outside-ratings.ts';
+	import { loadExtras, ratingLinks, scoreName, type OutsideScore, type RatingIDs } from '#lib/ui/outside-ratings.ts';
 	import { ratingPicks, shownRatings } from '#lib/ui/rating-picks.svelte.ts';
 	import { loadWikiFacts, type WikiAward } from '#lib/ui/wiki-facts.ts';
 	import ActionMenu from '#lib/ui/ActionMenu.svelte';
@@ -356,13 +356,20 @@
 	// Award badges ("3 Oscars"), in the hero or under it with the facts line.
 	let awards = $state<WikiAward[]>([]);
 	let awardBadges = $state<string[]>([]);
+	let ratingIDs = $state<RatingIDs>({});
 	$effect(() => {
 		const k = kind, id = tmdb;
 		awards = [];
 		awardBadges = [];
+		ratingIDs = {};
 		if (!isDetailKind(k) || !id) return;
 		let live = true;
-		void loadWikiFacts(api.get, k, id).then((f) => live && ((awards = f.awards), (awardBadges = f.badges.slice(0, 2))));
+		void loadWikiFacts(api.get, k, id).then((f) => {
+			if (!live) return;
+			awards = f.awards;
+			awardBadges = f.badges.slice(0, 2);
+			ratingIDs = f.rating_ids ?? {};
+		});
 		return () => (live = false);
 	});
 	const topScores = $derived(picked.scores);
@@ -415,6 +422,7 @@
 			{ title: d.kind === 'show' ? t('discover.titlePage.schedule') : t('discover.titlePage.releaseBoxOffice'), rows: release }
 		].filter((c) => c.rows.length);
 	});
+	const scoreLinks = $derived(details ? ratingLinks(details.kind, details.tmdb, details.movie?.ids.imdb ?? details.show?.ids.imdb, ratingIDs) : {});
 	const outLinks = $derived.by(() => {
 		if (!details) return [];
 		const d = details;
@@ -422,7 +430,7 @@
 		return [
 			ids?.imdb ? { name: 'IMDb', href: `https://www.imdb.com/title/${ids.imdb}/` } : null,
 			{ name: 'TMDB', href: `https://www.themoviedb.org/${d.kind === 'show' ? 'tv' : 'movie'}/${d.tmdb}` },
-			{ name: 'Trakt', href: `https://trakt.tv/search/tmdb/${d.tmdb}?id_type=${d.kind}` },
+			scoreLinks.trakt ? { name: 'Trakt', href: scoreLinks.trakt } : null,
 			d.kind === 'movie' ? { name: 'Letterboxd', href: `https://letterboxd.com/tmdb/${d.tmdb}/` } : null
 		].filter((x): x is { name: string; href: string } => !!x);
 	});
@@ -599,7 +607,7 @@
 					{#if allScores.length}
 						<article class="atv-card">
 							<h3 id="ratings">{t('discover.titlePage.ratings')}</h3>
-							<div class="atv-scores" ><TitleScores scores={outside} tmdb={rich?.score ?? scoreOf(d.rating)} variant="list" outOf10 /></div>
+							<div class="atv-scores"><TitleScores scores={outside} tmdb={rich?.score ?? scoreOf(d.rating)} links={scoreLinks} variant="list" outOf10 /></div>
 						</article>
 					{/if}
 					{#if awards.length}

@@ -28,7 +28,8 @@ func (a *handlers) newTitlePages() *metadata.TitlePages {
 			p, _ := parts.ForTitleKind(kind)
 			return a.partIsOn(p)
 		},
-		Kept: a.keptScores,
+		Kept:      a.keptScores,
+		RatingIDs: metadata.ReadRatingIDs,
 	}
 }
 
