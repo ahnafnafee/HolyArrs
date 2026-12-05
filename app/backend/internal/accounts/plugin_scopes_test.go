@@ -49,14 +49,14 @@ func TestClosedAreasNeverMapped(t *testing.T) {
 	}
 }
 
-// TestPluginScopeCatalog: about 90 names, each in one of the 8 groups.
+// TestPluginScopeCatalog: about 90 names, each in one of the 11 groups.
 func TestPluginScopeCatalog(t *testing.T) {
 	list := PluginScopeList()
 	if len(list) < 80 {
 		t.Fatalf("only %d plugin scopes", len(list))
 	}
-	if len(PluginGroups()) != 8 {
-		t.Fatalf("%d groups, want 8", len(PluginGroups()))
+	if len(PluginGroups()) != 11 {
+		t.Fatalf("%d groups, want 11", len(PluginGroups()))
 	}
 	for _, s := range list {
 		if PluginScopeGroup(s) == "" {

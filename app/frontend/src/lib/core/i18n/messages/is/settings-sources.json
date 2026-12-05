@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Fæst deilendur",
 	"settings.sources.tags": "Merki",
 	"settings.sources.tagsHint": "Aðeins titlar með samsvarandi merki nota hana",
+	"settings.sources.seedGoal": "Deilimarkmið",
+	"settings.sources.seedGoalHint": "Hvenær torrent frá þessari uppsprettu hafa deilt nóg. Autt notar markmið niðurhalarans. Prowlarr fyllir þetta út frá indexernum.",
+	"settings.sources.seedRatio": "Hlutfallsmarkmið",
+	"settings.sources.seedHours": "Markmið sáningartíma (klukkustundir)",
+	"settings.sources.packHours": "Þáttaraðarpakki eða plötusafn (klst.)",
 	"settings.sources.limits": "Takmörk",
 	"settings.sources.cap": "Flestar leitir á tímabil",
 	"settings.sources.capHint": "0 fyrir engin takmörk",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Hvað MULTi þýðir",
 	"settings.sources.multiLanguagesHint": "Tungumálakóðar sem MULTi útgáfa hér ber, t.d. fr, en. Autt heldur tungumálunum úr nafninu.",
 	"settings.sources.noLanguage": "Þegar nafnið sýnir ekkert tungumál",
-	"settings.sources.noLanguageHint": "Kóðar hljóðtungumála sem hver útgáfa hér hefur þegar nafnið sýnir ekkert, t.d. uk. Autt les slíkt nafn sem upprunalegt tungumál titilsins."
+	"settings.sources.noLanguageHint": "Kóðar hljóðtungumála sem hver útgáfa hér hefur þegar nafnið sýnir ekkert, t.d. uk. Autt les slíkt nafn sem upprunalegt tungumál titilsins.",
+	"settings.sources.picked": "valið",
+	"settings.sources.pickedTitle": "{n} valið síðustu 30 daga · síðasta val {pick} · síðasta niðurstaða {result}"
 }

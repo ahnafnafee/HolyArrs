@@ -284,11 +284,15 @@
 	"home.popularThisWeek": "Popular releases landing this week",
 	"home.peopleCheck": "People check",
 	"home.cantReadUsers": "can't read the user list",
+	"home.pluginImportCheck": "Plugin import check",
+	"home.checkFailed": "could not check a download",
 	"home.joined.title": "Welcome, {name}",
 	"home.joined.find": "Find something in {explore} or {search}.",
 	"home.joined.ask": "Tap {request} on a title to get it. You can ask for:",
 	"home.joined.track": "Follow each one in {requests}.",
 	"home.joined.noLimit": "No weekly limit.",
 	"home.joined.gotIt": "Got it",
-	"home.joined.explore": "Open {explore}"
+	"home.joined.explore": "Open {explore}",
+	"home.joined.watch": "Watch on {server}: sign in as {account}.",
+	"home.joined.open": "Open {server}"
 }

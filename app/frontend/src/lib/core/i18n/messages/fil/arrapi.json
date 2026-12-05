@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Mga format at profile na ipinadala ng mga app gaya ng Profilarr. Pang-basa lang dito.",
 	"arrapi.seerr.sentFormat": "Format",
 	"arrapi.seerr.sentProfile": "Profile",
-	"arrapi.seerr.sentUpdated": "na-update {ago}"
+	"arrapi.seerr.sentUpdated": "na-update {ago}",
+	"arrapi.aiApprove.title": "Aprubahan ang mga aksyon ng AI",
+	"arrapi.aiApprove.intro": "Gusto ng isang AI app na ikinonekta mo na gawin ito bilang ikaw. Walang mangyayari hangga't hindi mo inaaprubahan.",
+	"arrapi.aiApprove.loading": "Naglo-load…",
+	"arrapi.aiApprove.none": "Walang naghihintay",
+	"arrapi.aiApprove.noneBody": "Kapag may AI app na humiling na gumawa ng isang bagay para sa iyo, lalabas ito rito.",
+	"arrapi.aiApprove.askMovie": "Hilingin ang pelikulang {name}",
+	"arrapi.aiApprove.askShow": "Hilingin ang palabas na {name}",
+	"arrapi.aiApprove.pluginTool": "Gamitin ang plugin tool na {tool}",
+	"arrapi.aiApprove.via": "Mula sa {client}",
+	"arrapi.aiApprove.anApp": "isang AI app",
+	"arrapi.aiApprove.waits": "Maghihintay pa ng {min} min",
+	"arrapi.aiApprove.approve": "Aprubahan",
+	"arrapi.aiApprove.deny": "Tanggihan",
+	"arrapi.aiApprove.approved": "Naaprubahan. Sabihin sa AI app na ituloy.",
+	"arrapi.aiApprove.denied": "Tinanggihan. Hindi ito magagawa ng AI app."
 }

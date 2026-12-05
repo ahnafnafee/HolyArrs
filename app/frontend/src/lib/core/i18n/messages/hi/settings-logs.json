@@ -14,5 +14,14 @@
 	"settings.logs.clear": "साफ़ करें",
 	"settings.logs.lines": "लाइनें",
 	"settings.logs.newer": "नए",
-	"settings.logs.older": "पुराने"
+	"settings.logs.older": "पुराने",
+	"settings.logs.writeTitle": "लॉग में क्या लिखा जाता है",
+	"settings.logs.writeLevel": "लॉग स्तर",
+	"settings.logs.writeHint": "इस स्तर से नीचे की लाइनें नहीं लिखी जातीं। शुरुआत की लाइन और स्तर के बदलाव हमेशा लिखे जाते हैं। वर्बोस हर जॉब के चक्कर और जॉब के रखे हर फ़ाइल के लिए एक लाइन जोड़ता है, इसलिए पुरानी लाइनें जल्दी हट जाती हैं।",
+	"settings.logs.ownerOnly": "इसे केवल मालिक बदल सकता है।",
+	"settings.logs.lvError": "त्रुटि",
+	"settings.logs.lvWarn": "चेतावनी",
+	"settings.logs.lvInfo": "जानकारी",
+	"settings.logs.lvVerbose": "वर्बोस",
+	"settings.logs.saved": "लॉग स्तर सहेजा गया।"
 }

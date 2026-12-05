@@ -363,7 +363,7 @@ func (s *Service) RemoveEpisodes(ctx context.Context, titleID int64, sc RemoveSc
 			}
 		}
 		if sc.AlbumID != nil {
-			if _, err := tx.Exec("UPDATE parts SET keep_up_to_date = 0, updated_at = ?, updated_by = ? WHERE id = ? AND title_id = ? AND kind = 'album'",
+			if _, err := tx.Exec("UPDATE parts SET keep_up_to_date = 0, included = 0, user_removed = 1, user_included = 0, updated_at = ?, updated_by = ? WHERE id = ? AND title_id = ? AND kind = 'album'",
 				ts, who, *sc.AlbumID, t.ID); err != nil {
 				return err
 			}
@@ -373,6 +373,23 @@ func (s *Service) RemoveEpisodes(ctx context.Context, titleID int64, sc RemoveSc
 			if _, err := tx.Exec(`UPDATE slots SET file_id = NULL, good_enough = 0, state = 'wanted', last_reason = 'its file was deleted',
 				updated_at = ?, updated_by = ? WHERE file_id = ? AND state IN ('in_library', 'better_wanted')`, ts, who, h.FileID); err != nil {
 				return err
+			}
+		}
+		// A kept extra edition with no file left goes entirely, so
+		// it is not listed again; the album itself always stays.
+		if sc.AlbumID != nil {
+			var ed sql.NullString
+			if err := tx.QueryRow("SELECT json_extract(source_ids, '$.edition') FROM parts WHERE id = ?", *sc.AlbumID).Scan(&ed); err != nil {
+				return err
+			}
+			if ed.Valid && ed.String != "" {
+				if held, err := partHeld(tx, *sc.AlbumID); err != nil {
+					return err
+				} else if !held {
+					if _, err := tx.Exec("DELETE FROM parts WHERE id = ?", *sc.AlbumID); err != nil {
+						return err
+					}
+				}
 			}
 		}
 		return nil

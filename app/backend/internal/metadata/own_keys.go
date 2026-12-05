@@ -110,7 +110,8 @@ func (h *Hosted) TestKey(ctx context.Context, key, value, pin string) error {
 // TMDBRoute is where a TMDB request goes now:
 //   - a key from the environment (HOLYARRS_TMDB_KEY or the token file):
 //     TMDB directly, in every mode but off;
-//   - the metadata server: through it, with this install's credential;
+//   - the metadata server: through it, with this install's credential, and
+//     to TMDB with the key from Settings while the server is down;
 //   - Your own keys: TMDB directly with the key from Settings;
 //   - off: nowhere; answers kept from the server still answer.
 func (h *Hosted) TMDBRoute(ctx context.Context) TMDBRoute {
@@ -120,6 +121,7 @@ func (h *Hosted) TMDBRoute(ctx context.Context) TMDBRoute {
 	case h.OwnKey:
 		return TMDBRoute{Base: h.TMDBBase, Access: h.TMDBAccess, Off: mode == ModeOff, Direct: true}
 	case mode == ModeServer:
+		server.Fallback = h.Fallback
 		return server
 	case mode == ModeOwn:
 		return TMDBRoute{Base: h.stand, Access: h.KeyReader(KeyTMDB), HTTP: h.Direct, Direct: true}

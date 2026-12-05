@@ -122,7 +122,8 @@ func (s *Searcher) HandleCheck(ctx context.Context, r *jobs.Run) error {
 	}
 	q.TMDb, _ = strconv.Atoi(ti.SourceIDs["tmdb"])
 	q.other = s.nameAsk(ctx, ti, true)
-	withWanted(&q, wantedNames(ti, nil, s.titleLanguage(ctx)))
+	wanted, english := wantedNames(ti, nil, s.titleLanguage(ctx))
+	withWanted(&q, wanted, english)
 	q.drops = &dropTally{}
 	all, failures, answered, skipped, note, err := s.askAll(ctx, r, q, true, false, ti, 0, c.pr.Body.Tags)
 	if err != nil {

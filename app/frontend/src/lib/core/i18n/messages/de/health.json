@@ -104,6 +104,7 @@
 	"health.log.noMatch": "Keine Zeilen passen.",
 	"health.log.warning": "Warnung",
 	"health.metadata.down": "Suche und neue Bilder warten, bis er wieder antwortet.",
+	"health.metadata.ownKey": "Film- und Serienabfragen nutzen deinen eigenen TMDB-Schlüssel, bis er wieder antwortet.",
 	"health.metadata.name": "HolyArrs-Metadaten",
 	"health.one.alert": "Hinweis",
 	"health.one.downloader": "Downloader",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Empfohlen: den Besitzer um das Schlüssel-Set bitten",
 	"health.kind.sameDownloader": "Downloader doppelt hinzugefügt",
 	"health.kind.peopleCheck": "Personenprüfung",
-	"health.check.peopleCheck": "Personenprüfung"
+	"health.check.peopleCheck": "Personenprüfung",
+	"health.kind.pluginImportCheck": "Import-Prüfung durch Plugin",
+	"health.check.pluginImportCheck": "Import-Prüfung durch Plugin"
 }

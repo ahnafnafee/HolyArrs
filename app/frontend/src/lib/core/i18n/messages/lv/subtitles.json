@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Failā jau ir šī valoda.",
 	"subtitles.panel.coveredPicture": "Failā jau ir šī valoda kā attēlu subtitri. Lai teksta subtitri tiktu iegūti automātiski, iestatījumos ieslēdziet “{setting}”.",
 	"subtitles.panel.chosen": "Subtitri saglabāti",
+	"subtitles.panel.making": "Subtitri tiek veidoti. Tie tiks saglabāti, kad būs gatavi, un tas var aizņemt laiku.",
 	"subtitles.panel.defaultLanguages": "Noklusējuma valodas",
 	"subtitles.panel.emptyEpisode": "Tukšs saraksts nozīmē bez subtitriem šai epizodei.",
 	"subtitles.panel.emptyMovie": "Tukšs saraksts nozīmē bez subtitriem šai filmai.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Sinhronizācijas labojums: {name}",
 	"subtitles.panel.syncIntro": "Pabīdi katru rindu, maini kadru ātrumu vai abus. Vecais fails nonāk aizturēšanas mapē.",
 	"subtitles.panel.timingFixed": "Laiks salabots",
+	"subtitles.panel.syncUndone": "Laiks atjaunots",
+	"subtitles.panel.undoFailed": "Sinhronizācijas labojumu neizdevās atsaukt",
+	"subtitles.panel.undoSync": "Atsaukt sinhronizāciju",
+	"subtitles.panel.undoSyncFor": "Atsaukt sinhronizācijas labojumu: {name}",
 	"subtitles.panel.title": "Subtitri",
 	"subtitles.panel.titleOf": "Subtitri: {label}",
 	"subtitles.panel.turnDown": "Noraidīt",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Daļēji iztulkots",
 	"subtitles.made.ai": "AI iztulkots",
 	"subtitles.made.machine": "Mašīntulkots",
+	"subtitles.made.transcribed": "Rakstīts pēc skaņas",
 	"subtitles.wants.translateFrom": "Tulkot no",
 	"subtitles.wants.noTranslate": "Netulkot",
 	"subtitles.panel.picture": "Attēls",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Tīrīt visus",
 	"subtitles.panel.cleanedCount": "Iztīrīti subtitri: {n}",
 	"subtitles.panel.cleanFailed": "Subtitrus neizdevās iztīrīt",
-	"subtitles.panel.nothingToClean": "Nav ko tīrīt"
+	"subtitles.panel.nothingToClean": "Nav ko tīrīt",
+	"subtitles.panel.cleanFoundAsk": "Šos subtitrus saglabāja cita lietotne. Tomēr tīrīt? Oriģināls nonāk aizturēšanas mapē.",
+	"subtitles.panel.cleanAllFoundAsk": "Citas lietotnes saglabātie subtitri: {n}. Tīrīt arī tos? To oriģināli nonāk aizturēšanas mapē."
 }

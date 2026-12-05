@@ -1,4 +1,5 @@
 {
+	"music.include": "Укључи",
 	"music.everyAlbum": "Сваки албум",
 	"music.everyAlbumTheAlbum": "Сваки албум који врсте албума обухватају.",
 	"music.albumsStillToCome": "Албуми који тек стижу",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Његова песма већ има датотеку",
 	"music.unmatched.reason.music_duplicate": "Задржана је већа копија исте песме",
 	"music.unmatched.reason.music_other_artist": "Означено за {name}, који је у другој фасцикли библиотеке",
-	"music.unmatched.reason.music_not_listed": "Његова песма више није на албуму"
+	"music.unmatched.reason.music_not_listed": "Његова песма више није на албуму",
+	"music.unmatched.reason.music_no_release": "MusicBrainz izdanje iz njegovih oznaka nije nijedan album ovog izvođača",
+	"music.unmatched.reason.music_recording_off": "ID njegovog snimka nije na nijednoj numeri praćenog izdanja",
+	"music.unmatched.reason.music_other_pressing": "Ovaj snimak je na izdanju {name}, ne na praćenom",
+	"music.unmatched.reason.music_other_edition": "Njegova numera već ima fajl; ova kopija je sa izdanja {name}",
+	"music.linkAFolder": "Повежи фасциклу",
+	"music.linkAFolderFor": "Повежи фасциклу са {name}",
+	"music.pickTheFolder": "Изабери фасциклу са овим албумом.",
+	"music.noFoldersInside": "Фасцикла извођача нема фасцикле.",
+	"music.linkFolderHint": "Свака датотека из {folder} и њена песма. Ништа се не премешта нити преименује.",
+	"music.noTrack": "Нема песме",
+	"music.noAudioHere": "Нема музичких датотека у овој фасцикли.",
+	"music.otherFolder": "Друга фасцикла",
+	"music.link1File": "Повежи 1 датотеку",
+	"music.linkNFiles": "Повежи датотеке: {n}",
+	"music.linkedCount": "повезано",
+	"music.notMatchedCount": "није упарено",
+	"music.linkDone": "Готово"
 }

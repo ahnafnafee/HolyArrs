@@ -18,7 +18,7 @@
 	"home.gettingOld": "kezd régi lenni",
 	"home.holyarrsUpdate": "HolyArrs-frissítés",
 	"home.holyarrsUpdates": "HolyArrs-frissítések",
-	"home.checkFailed": "az ellenőrzés sikertelen",
+	"home.checkFailed": "nem tudott ellenőrizni egy letöltést",
 	"home.waiting": "vár",
 	"home.configFolder": "Konfigurációs mappa",
 	"home.almostOutOfSpace": "majdnem megtelt",
@@ -290,5 +290,8 @@
 	"home.joined.track": "Kövesd mindet itt: {requests}.",
 	"home.joined.noLimit": "Nincs heti korlát.",
 	"home.joined.gotIt": "Értem",
-	"home.joined.explore": "{explore} megnyitása"
+	"home.joined.explore": "{explore} megnyitása",
+	"home.joined.watch": "Nézd a(z) {server} szerveren: jelentkezz be ezzel: {account}.",
+	"home.joined.open": "{server} megnyitása",
+	"home.pluginImportCheck": "Bővítmény importellenőrzése"
 }

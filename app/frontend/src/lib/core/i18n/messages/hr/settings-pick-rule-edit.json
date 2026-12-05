@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "Čekaj u slučaju da se pojavi bolje izdanje",
 	"settings.pickRuleEdit.prefer": "Daj prednost",
 	"settings.pickRuleEdit.winsTie": "Pobjeđuje kod izjednačenja",
+	"settings.pickRuleEdit.protocolFirst": "Najprije željeni protokol",
+	"settings.pickRuleEdit.protocolFirstHint": "Pobjeđuje viši korak ili više bodova na drugom protokolu. Drugi se koristi samo kad na željenom ništa ne prođe.",
 	"settings.pickRuleEdit.waitTorrent": "Čekaj torrente (minute)",
 	"settings.pickRuleEdit.waitUsenet": "Čekaj Usenet (minute)",
 	"settings.pickRuleEdit.skipWait": "Preskoči čekanje kad je dovoljno dobro",

@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Formati e profili inviati da app come Profilarr. Qui sono solo da leggere.",
 	"arrapi.seerr.sentFormat": "Formato",
 	"arrapi.seerr.sentProfile": "Profilo",
-	"arrapi.seerr.sentUpdated": "aggiornato {ago}"
+	"arrapi.seerr.sentUpdated": "aggiornato {ago}",
+	"arrapi.aiApprove.title": "Approva azioni IA",
+	"arrapi.aiApprove.intro": "Un'app IA che hai collegato vuole fare questo a tuo nome. Non succede nulla senza la tua approvazione.",
+	"arrapi.aiApprove.loading": "Caricamento…",
+	"arrapi.aiApprove.none": "Niente in attesa",
+	"arrapi.aiApprove.noneBody": "Quando un'app IA chiede di fare qualcosa per te, compare qui.",
+	"arrapi.aiApprove.askMovie": "Richiedi il film {name}",
+	"arrapi.aiApprove.askShow": "Richiedi la serie {name}",
+	"arrapi.aiApprove.pluginTool": "Usa lo strumento del plugin {tool}",
+	"arrapi.aiApprove.via": "Da {client}",
+	"arrapi.aiApprove.anApp": "un'app IA",
+	"arrapi.aiApprove.waits": "Attende ancora {min} min",
+	"arrapi.aiApprove.approve": "Approva",
+	"arrapi.aiApprove.deny": "Rifiuta",
+	"arrapi.aiApprove.approved": "Approvato. Di' all'app IA di procedere.",
+	"arrapi.aiApprove.denied": "Rifiutato. L'app IA non può farlo."
 }

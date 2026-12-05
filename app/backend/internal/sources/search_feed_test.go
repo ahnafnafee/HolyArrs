@@ -331,3 +331,43 @@ func TestHandle_PicksLimitPerSource(t *testing.T) {
 		t.Fatalf("release %s slot %s", got.State, slotState(t, f).State)
 	}
 }
+
+// Two different torrents with one name stay apart; real repeats are still dropped.
+func TestDedupe_SameNameDifferentHash(t *testing.T) {
+	mk := func(src int64, title, guid, hash string) found {
+		return found{src: domain.Source{Meta: domain.Meta{ID: src}}, item: Item{Title: title, GUID: guid, InfoHash: hash}}
+	}
+	cases := []struct {
+		name string
+		in   []found
+		want []string // GUIDs kept, in order
+	}{
+		{"one Source, same name, different hash", []found{mk(1, "A", "g1", "aa"), mk(1, "A", "g2", "bb")}, []string{"g1", "g2"}},
+		{"two Sources, same name, different hash", []found{mk(1, "A", "g1", "aa"), mk(2, "A", "g2", "bb")}, []string{"g1", "g2"}},
+		{"same hash, other name, other Source", []found{mk(1, "A", "g1", "AA"), mk(2, "B", "g2", "aa")}, []string{"g1"}},
+		{"one Source, same name, no hash, different items", []found{mk(1, "A", "g1", ""), mk(1, "a ", "g2", "")}, []string{"g1", "g2"}},
+		{"one Source, same item twice", []found{mk(1, "A", "g1", ""), mk(1, "A", "g1", "")}, []string{"g1"}},
+		{"two Sources, same name, no hash", []found{mk(1, "A", "g1", ""), mk(2, "a", "g2", "")}, []string{"g1"}},
+		{"hashless copy from another Source after a hashed one", []found{mk(1, "A", "g1", "aa"), mk(2, "A", "g2", "")}, []string{"g1"}},
+		{"hashless first never hides hashed torrents", []found{mk(2, "A", "g0", ""), mk(1, "A", "g1", "aa"), mk(1, "A", "g2", "bb")}, []string{"g1", "g2"}},
+		{"no GUID: link tells items apart", []found{
+			{src: domain.Source{Meta: domain.Meta{ID: 1}}, item: Item{Title: "A", Link: "l1", GUID: ""}},
+			{src: domain.Source{Meta: domain.Meta{ID: 1}}, item: Item{Title: "A", Link: "l2", GUID: ""}}}, []string{"", ""}},
+		{"one link, different hashes", []found{
+			{src: domain.Source{Meta: domain.Meta{ID: 1}}, item: Item{Title: "A", Link: "l", GUID: "g1", InfoHash: "aa"}},
+			{src: domain.Source{Meta: domain.Meta{ID: 1}}, item: Item{Title: "B", Link: "l", GUID: "g1", InfoHash: "bb"}}}, []string{"g1", "g1"}},
+		{"hashless copy of a hashed item of one Source", []found{mk(1, "A", "g1", "aa"), mk(1, "A", "g1", "")}, []string{"g1"}},
+		{"empty", nil, nil},
+	}
+	for _, c := range cases {
+		var dropped int
+		got := dedupeEach(c.in, func(found) { dropped++ })
+		var ids []string
+		for _, f := range got {
+			ids = append(ids, f.item.GUID)
+		}
+		if fmt.Sprint(ids) != fmt.Sprint(c.want) || dropped != len(c.in)-len(got) {
+			t.Errorf("%s: kept %v (dropped %d), want %v", c.name, ids, dropped, c.want)
+		}
+	}
+}

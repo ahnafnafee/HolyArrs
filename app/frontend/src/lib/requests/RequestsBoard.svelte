@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reducedMotion } from '#lib/core/motion.ts';
 	import { bareNames, personText, shownPerson } from '#lib/core/plain.ts';
 	import PersonText from '#lib/ui/PersonText.svelte';
 	// The Requests page for approvers. One toolbar like Downloads: the status tabs as a pill group on the left, the Filter button (status and type) on the right. Each card is a small window: a dark card with the title's wide art and a frosted sheet holding who asked and the answers.
@@ -30,7 +31,7 @@
 	let { ctx }: { ctx: BoardCtx } = $props();
 
 	// Reduced motion: Svelte transitions and the cards' reflow run in no time.
-	const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const reduced = () => reducedMotion();
 	const ms = (d: number) => (reduced() ? 0 : d);
 	const waiting = (a: Ask) => ctx.approver && a.state === 'asked' && !ctx.isPending(a.id);
 	// A failed ask can still be declined, so the person who asked hears back.
@@ -74,7 +75,8 @@
 
 	// The status row of answered cards. Processing and Failed: a button-shaped capsule that fills in its tone (the live download share when known, else the stage's place on the line). Done: an icon chip like the who row.
 	const stTone = (t: Life['tone']) => (t === 'bad' ? 'bad' : t === 'go' ? 'go' : t === 'ok' ? 'ok' : 'soft');
-	const stKey = (l: Life): StatusKey => (l.stage === 'asked' ? 'pending' : l.stage === 'getting' ? 'processing' : l.stage);
+	// Waiting on something (a release, a decision, a season switched back on) is a still clock, not a spinner that never stops.
+	const stKey = (l: Life): StatusKey => (l.stage === 'asked' || (l.stage === 'getting' && l.tone === 'wait') ? 'pending' : l.stage === 'getting' ? 'processing' : l.stage);
 	/** The status word: "Downloading · 48%" becomes "Downloading". */
 	const stWord = (l: Life) => l.label.split(' · ')[0];
 	/** The live download share, only when the label carries one. */

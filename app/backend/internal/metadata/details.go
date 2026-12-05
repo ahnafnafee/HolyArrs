@@ -1,6 +1,7 @@
 package metadata
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -418,7 +419,7 @@ func (t *TMDB) Details(ctx context.Context, kind, tmdbID string) (Details, error
 		d.Similar = t.items(kind, raw.Recommendations.Results, names, maxSimilar)
 	}
 	// Kept even when empty: the title's texts are then known to be English only.
-	t.keepTexts(ctx, kind, tmdbID, titleTexts(raw.Translations.List))
+	t.keepTexts(ctx, kind, tmdbID, withOriginal(titleTexts(raw.Translations.List), raw.Language, cmp.Or(raw.OriginalTitle, raw.OriginalName)))
 	return d, nil
 }
 

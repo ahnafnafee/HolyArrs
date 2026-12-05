@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Формати й профілі, які надіслали застосунки на кшталт Profilarr. Тут лише для читання.",
 	"arrapi.seerr.sentFormat": "Формат",
 	"arrapi.seerr.sentProfile": "Профіль",
-	"arrapi.seerr.sentUpdated": "оновлено {ago}"
+	"arrapi.seerr.sentUpdated": "оновлено {ago}",
+	"arrapi.aiApprove.title": "Схвалення дій ШІ",
+	"arrapi.aiApprove.intro": "Підключений застосунок ШІ хоче зробити це від вашого імені. Без вашого схвалення нічого не станеться.",
+	"arrapi.aiApprove.loading": "Завантаження…",
+	"arrapi.aiApprove.none": "Нічого не чекає",
+	"arrapi.aiApprove.noneBody": "Коли застосунок ШІ попросить щось зробити за вас, це з’явиться тут.",
+	"arrapi.aiApprove.askMovie": "Запросити фільм {name}",
+	"arrapi.aiApprove.askShow": "Запросити серіал {name}",
+	"arrapi.aiApprove.pluginTool": "Використати інструмент плагіна {tool}",
+	"arrapi.aiApprove.via": "Від {client}",
+	"arrapi.aiApprove.anApp": "застосунок ШІ",
+	"arrapi.aiApprove.waits": "Чекає ще {min} хв",
+	"arrapi.aiApprove.approve": "Схвалити",
+	"arrapi.aiApprove.deny": "Відхилити",
+	"arrapi.aiApprove.approved": "Схвалено. Скажіть застосунку ШІ продовжити.",
+	"arrapi.aiApprove.denied": "Відхилено. Застосунок ШІ не може цього зробити."
 }

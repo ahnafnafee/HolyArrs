@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "Αναμονή μήπως εμφανιστεί καλύτερη κυκλοφορία",
 	"settings.pickRuleEdit.prefer": "Προτίμηση",
 	"settings.pickRuleEdit.winsTie": "Κερδίζει στην ισοβαθμία",
+	"settings.pickRuleEdit.protocolFirst": "Πρώτα το προτιμώμενο πρωτόκολλο",
+	"settings.pickRuleEdit.protocolFirstHint": "Κερδίζει υψηλότερο βήμα ή περισσότερους πόντους στο άλλο πρωτόκολλο. Το άλλο χρησιμοποιείται μόνο όταν τίποτα στο προτιμώμενο δεν περνά.",
 	"settings.pickRuleEdit.waitTorrent": "Αναμονή για torrents (λεπτά)",
 	"settings.pickRuleEdit.waitUsenet": "Αναμονή για Usenet (λεπτά)",
 	"settings.pickRuleEdit.skipWait": "Παράλειψη αναμονής μόλις είναι αρκετά καλό",

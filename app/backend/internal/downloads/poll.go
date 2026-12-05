@@ -26,6 +26,7 @@ func (m *Manager) SyncOnce(ctx context.Context) (int, error) {
 	m.retryRemovals(ctx)
 	m.retryClears(ctx)
 	m.relinkOrphans(ctx)
+	m.releaseStuckDecisions(ctx)
 	db := m.Store.Read()
 	dls, err := database.Select[domain.Download](ctx, db, "downloads", "state IN ("+activeStates+") ORDER BY id")
 	if err != nil {
@@ -63,6 +64,12 @@ func (m *Manager) SyncOnce(ctx context.Context) (int, error) {
 			errs = append(errs, err)
 			continue
 		}
+		if dr.BackoffUntil != nil && dr.BackoffUntil.After(m.now()) {
+			// A resting Downloader is not asked again each tick (one log line and one
+			// error per tick). Its rows stay as they are; the health check ends the rest.
+			active += len(list)
+			continue
+		}
 		e, err := m.engine(ctx, dr)
 		if err != nil {
 			errs = append(errs, err)
@@ -98,6 +105,7 @@ func (m *Manager) SyncOnce(ctx context.Context) (int, error) {
 			}
 			m.downloaderOK(ctx, dr)
 		}
+		pause := m.clockPause(dr.ID, m.now())
 		have := jobIndex(jobsIn)
 		listed := len(jobsIn)
 		if fromStore {
@@ -165,14 +173,14 @@ func (m *Manager) SyncOnce(ctx context.Context) (int, error) {
 				if len(j.Files) == 0 {
 					j.SavePath, j.Files = readFinished(j, dr.PathMap, mapLocal(m.SavePath, dr.PathMap))
 				}
-			} else if ok && st.failDangerous && dr.Protocol == "torrent" && len(d.FilesSeen) == 0 && j.State != StateFailed {
+			} else if ok && dr.Protocol == "torrent" && len(d.FilesSeen) == 0 && j.State != StateFailed && st.failDangerous {
 				// Read the file list once, as soon as the torrent has it, so a fake fails
 				// before it downloads.
 				if full, err := e.Get(ctx, d.ExternalID); err == nil && len(full.Files) > 0 {
 					j.Files = full.Files
 				}
 			}
-			if m.apply(ctx, dr, d, j, ok, dst, restarted) {
+			if m.applyPaused(ctx, dr, d, j, ok, dst, restarted, pause) {
 				active++
 			}
 		}
@@ -301,6 +309,11 @@ func (m *Manager) eventWith(ctx context.Context, d *domain.Download, kind, summa
 // restarted is when the Downloader's client started again, zero if unknown; a
 // Download last seen before that was forgotten by the client, not removed.
 func (m *Manager) apply(ctx context.Context, dr domain.Downloader, d domain.Download, j Job, found bool, st settings, restarted time.Time) bool {
+	return m.applyPaused(ctx, dr, d, j, found, st, restarted, stallPause{})
+}
+
+// applyPaused is apply with the stall clock skipping what pause says.
+func (m *Manager) applyPaused(ctx context.Context, dr domain.Downloader, d domain.Download, j Job, found bool, st settings, restarted time.Time, pause stallPause) bool {
 	now := m.now()
 	next := d
 	last := lastMoved(d)
@@ -331,6 +344,12 @@ func (m *Manager) apply(ctx context.Context, dr domain.Downloader, d domain.Down
 		next.State = "failed"
 		failReason = fakeReason(j.Files, dr.Protocol)
 		next.StateReason = &failReason
+	case dr.Protocol == "torrent" && len(d.FilesSeen) == 0 && j.State != StateFailed && j.State != StateFinished && len(j.Files) > 0 && packedOnly(j.Files) && m.neverPacked(ctx, d.SlotIDs):
+		// The Pick rules say never packed: dropped as soon as the file list shows the
+		// video is only inside an archive, before it downloads.
+		next.State = "failed"
+		failReason = PackedReason
+		next.StateReason = &failReason
 	case j.State == StateFinished:
 		next.State, next.Progress = "finished", 1
 		next.FinishedAt = &now
@@ -348,14 +367,21 @@ func (m *Manager) apply(ctx context.Context, dr domain.Downloader, d domain.Down
 		} else {
 			next.ETA = nil
 		}
-		// A higher mark restarts the stall timer. So does moving again after waiting or
+		// The row shows the client's own number even when it falls (rdt-client restarts
+		// at 0 for its copy to disk). Only a rise restarts the stall timer. So does moving again after waiting or
 		// being paused, which never count.
 		waited := d.State == "queued" || d.State == "paused"
+		if pause.on() && d.ProgressAt != nil {
+			// The Downloader was away, or has just started again: that time says nothing
+			// about this torrent, so its clock skips it (and waits out the grace).
+			last = pause.shift(last, now)
+			next.ProgressAt = &last
+		}
 		if j.Progress > d.Progress || d.ProgressAt == nil || waited && j.State == StateDownloading {
 			last = now
 			next.ProgressAt = &now
 		}
-		quiet := now.Sub(last)
+		quiet := max(now.Sub(last), 0)
 		switch {
 		case j.State == StateQueued:
 			next.State = "queued"
@@ -391,10 +417,6 @@ func (m *Manager) apply(ctx context.Context, dr domain.Downloader, d domain.Down
 		default:
 			next.State = "downloading"
 			next.StateReason = nil
-		}
-		if next.Progress < d.Progress {
-			// Recorded, but only a higher mark resets the stall timer.
-			next.Progress = d.Progress
 		}
 		if next.StartedAt == nil && next.State == "downloading" {
 			next.StartedAt = &now
@@ -472,9 +494,11 @@ func downloaderStuck(list []domain.Download, have map[string]Job, stallAfter tim
 		if j.State != StateDownloading || j.Progress >= 1 {
 			continue
 		}
-		if j.Progress == 0 && d.Progress == 0 && (d.ProgressAt == nil || now.Sub(*d.ProgressAt) < stallAfter) {
-			// A fresh grab that never started (the next one sent in while the
-			// connection is down) proves nothing either way.
+		if j.Progress == 0 && d.Progress == 0 {
+			// A grab that never started proves nothing either way: a fresh one may be
+			// the next one sent in while the connection is down, and an old one is
+			// most likely a dead torrent. Counting dead ones held every download's
+			// clock whenever only dead ones were left, so none of them ever failed.
 			continue
 		}
 		if j.Progress > d.Progress || d.ProgressAt == nil || now.Sub(*d.ProgressAt) < stallAfter {

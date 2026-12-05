@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	// Detail actions for a history row: "Find another" for rows about a release (blocks it, then searches its Slot again), then links to the Import plan and the title.
+	// A removal the Downloader refused waits for the person: remove it again keeping its files, or cancel it.
 	import Button from '#lib/ui/Button.svelte';
 	import { titleHref } from './history-kinds.ts';
 	import { canFind, findTarget, qualityOf, rowLinks, rowStep } from './history-search.ts';
@@ -8,6 +9,7 @@
 	import { tick } from 'svelte';
 	import { toasts } from '../core/toasts.svelte.ts';
 	import { api, message } from '../core/api.ts';
+	import { serverWords } from '../core/i18n/server-words.ts';
 	import { to } from '../core/paths.ts';
 	import type { TitleView } from '../core/types.ts';
 
@@ -16,6 +18,8 @@
 	// On a failed download this finds another; on one that came in it replaces it.
 	const findWord = $derived(rowStep(row).failed ? t('downloads.ha.findAnother') : t('downloads.ha.replace'));
 	const links = $derived(rowLinks(row, titleHref(row.head.TitleID, titleById)));
+	const refused = $derived(row.head.Kind === 'download_not_removed' && row.head.Data?.removal_refused === true ? (row.head.DownloadID ?? 0) : 0);
+	let settled = $state(false);
 
 	let asking = $state(false);
 	let busy = $state(false);
@@ -24,7 +28,29 @@
 	$effect(() => {
 		void row.key;
 		asking = false;
+		settled = false;
 	});
+	async function settle(cancel: boolean) {
+		busy = true;
+		try {
+			if (cancel) {
+				await api.post(`/downloads/${refused}/cancel-removal`);
+				toasts.push(t('downloads.ha.removalCancelled'), 'ok');
+			} else {
+				const res = await api.post<{ client_note?: string }>(`/downloads/${refused}/remove`, { delete_files: false });
+				if (res?.client_note) {
+					toasts.push(t('downloads.ha.removalFailed'), 'fail', { body: serverWords(res.client_note) });
+					return;
+				}
+				toasts.push(t('downloads.hl.removedDl'), 'ok');
+			}
+			settled = true;
+		} catch (e) {
+			toasts.push(t('downloads.ha.removalFailed'), 'fail', { body: message(e) });
+		} finally {
+			busy = false;
+		}
+	}
 	async function ask() {
 		asking = true;
 		await tick();
@@ -56,8 +82,12 @@
 	}
 </script>
 
-{#if find || links.length}
+{#if find || links.length || (refused && !settled)}
 <div class="da" data-testid="history-acts" bind:this={opener}>
+	{#if refused && !settled}
+		<Button variant="secondary" data-testid="history-removal-keep" disabled={busy} onclick={() => settle(false)}>{t('downloads.ss.removeKeep')}</Button>
+		<Button variant="plain" data-testid="history-removal-cancel" disabled={busy} onclick={() => settle(true)}>{t('downloads.ha.cancelRemoval')}</Button>
+	{/if}
 	{#if find && asking}
 		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 		<div class="ask" role="group" aria-label={t('downloads.ha.findAnotherLabel')} bind:this={box} onkeydown={(ev) => ev.key === 'Escape' && (ev.stopPropagation(), stop())}>

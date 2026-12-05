@@ -14,6 +14,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediaservers"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/shows"
 )
@@ -83,6 +84,9 @@ func fits(o domain.Ask, want []int, wantEps []domain.AskEpisodes, futureOnly boo
 func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []int, asked []domain.AskEpisodes, futureOnly bool, q QualityLine, retried bool) (Result, error) {
 	db := s.Store.Read()
 	fourK := q.ID == QualityFourK
+	if fourK && p.NoFourK {
+		return Result{}, ErrQualityNotOffered
+	}
 	defs, err := library.ReadShowDefaults(ctx, db)
 	if err != nil {
 		return Result{}, err
@@ -141,7 +145,7 @@ func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []in
 	// a plain one); without it everything asked is still to get.
 	var vid int64
 	if tid != 0 {
-		if vid, err = copyOf(ctx, db, tid, fourK); err != nil {
+		if vid, err = askCopy(ctx, db, tid, "show", q.ID, q.Extra); err != nil {
 			return Result{}, err
 		}
 	}
@@ -174,6 +178,14 @@ func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []in
 			return Result{}, &InLibraryError{TitleID: tid, Ready: ready, Show: true}
 		}
 		want, eps = missing, missingEps
+	} else if !q.Extra && !futureOnly && len(want) == 0 && len(eps) == 0 {
+		// The whole show, held in a library counted as owned. Picked
+		// seasons still go through: the server may lack them.
+		if on, err := mediaservers.OwnedOn(ctx, db, "show", sh.IDs); err != nil {
+			return Result{}, err
+		} else if len(on) > 0 {
+			return Result{}, &InLibraryError{TitleID: tid, Ready: true, Show: true, Server: on[0]}
+		}
 	}
 	if never, err := library.ShowOnNeverAdd(ctx, db, sh.IDs); err != nil {
 		return Result{}, err
@@ -473,22 +485,30 @@ func (s *Service) addShowForAsk(ctx context.Context, a domain.Ask, set Settings,
 	if err != nil {
 		return 0, false, err
 	}
-	if set, err = s.animePlace(ctx, a, set, opt, tid != 0); err != nil {
+	if mine, ok := s.personPlace(ctx, a, set); ok {
+		set = mine
+	} else if set, err = s.animePlace(ctx, a, set, opt, tid != 0); err != nil {
 		return 0, false, err
 	}
 	if err := askedRules(ctx, s.Store.Read(), a, &opt, set.ShowFourKLibraryFolderID, set.ShowFourKPickRulesID, set.ShowLibraryFolderID); err != nil {
+		return 0, false, err
+	}
+	if err := linePlace(ctx, s.Store.Read(), a, set, &opt); err != nil {
 		return 0, false, err
 	}
 	kept := false
 	if tid != 0 {
 		// In the Library: the ask's own copy (4K, or plain beside a 4K-only
 		// show) is added in one write; the main copy stays as it is.
-		if kept, err = s.addCopy(ctx, tid, a.FourK, opt, set.ShowLibraryFolderID, set.ShowPickRulesID, by); err != nil {
+		if kept, err = s.addCopy(ctx, tid, a, opt, set.ShowLibraryFolderID, set.ShowPickRulesID, by); err != nil {
 			return 0, false, err
 		}
 	}
 	if tid == 0 {
 		o := shows.ShowAddOptions{LibraryFolderID: opt.LibraryFolderID, PickRulesID: opt.PickRulesID, Seasons: "all", WhyAdded: "ask", MainFourK: a.FourK}
+		if line := ownTarget(a); line != "" {
+			o.MainLine, o.MainLabel = line, a.QualityName
+		}
 		if !wholeShow(a) {
 			o.Seasons = "none"
 		}
@@ -506,7 +526,7 @@ func (s *Service) addShowForAsk(ctx context.Context, a domain.Ask, set Settings,
 		switch {
 		case errors.As(err, &dup):
 			tid = dup.TitleID
-			if kept, err = s.addCopy(ctx, tid, a.FourK, opt, set.ShowLibraryFolderID, set.ShowPickRulesID, by); err != nil {
+			if kept, err = s.addCopy(ctx, tid, a, opt, set.ShowLibraryFolderID, set.ShowPickRulesID, by); err != nil {
 				return 0, false, err
 			}
 		case err != nil:
@@ -564,11 +584,15 @@ func (s *Service) readyShows(ctx context.Context) ([]domain.Ask, error) {
 		return nil, err
 	}
 	var out []domain.Ask
+	own, err := ownCopyLines(ctx, s.Store.Read(), "show")
+	if err != nil {
+		return nil, err
+	}
 	for _, a := range as {
 		if a.FutureOnly {
 			continue // keeps up with what airs; there is no "all in" moment
 		}
-		vid, err := copyOf(ctx, s.Store.Read(), *a.TitleID, a.FourK)
+		vid, err := copyFor(ctx, s.Store.Read(), *a.TitleID, askTarget(a), own)
 		if err != nil {
 			return nil, err
 		}

@@ -23,5 +23,6 @@
 "settings.titleDefaults.newNone": "Nechať vypnuté",
 "settings.titleDefaults.order": "Poradie epizód",
 "settings.titleDefaults.details": "Podrobnosti z",
+	"settings.titleDefaults.tvdbKey": "TheTVDB potrebuje vlastný kľúč. <a>Pridajte kľúč</a>, aby ste ho mohli použiť.",
 "settings.titleDefaults.where": "Každý <a>priečinok Knižnice</a> má vlastnú sadu kvality. <a2>Pravidlá žiadostí</a2> a <a3>Externé zoznamy</a3> si držia vlastný výber."
 }

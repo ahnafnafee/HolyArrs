@@ -4,12 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"net/url"
 	"slices"
 	"strings"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
 )
 
@@ -35,9 +35,11 @@ type Input struct {
 	// AllowLocal lets the Alert reach the local network; nil keeps what is
 	// stored (off for a new Alert).
 	AllowLocal *bool `json:"allow_local_network"`
-	// BotToken and ChatID are a Telegram Alert's bot and chat.
+	// BotToken and ChatID are a Telegram Alert's bot and chat; ThreadID is
+	// the optional topic in that chat.
 	BotToken string `json:"bot_token"`
 	ChatID   string `json:"chat_id"`
+	ThreadID string `json:"thread_id"`
 	// ServerURL is an ntfy or Gotify server (ntfy: empty means ntfy.sh),
 	// Topic the ntfy topic and UserKey the Pushover user key. AppToken is the
 	// ntfy access token, the Gotify app token or the Pushover app token.
@@ -94,8 +96,10 @@ func fill(in Input, a *domain.Alert, isNew bool) error {
 			}
 			a.WebhookAuth = in.WebhookAuth
 		}
-		if in.URL != "" && CheckWebhookURL(in.URL, a.AllowLocal) != nil {
-			return ErrHook
+		if in.URL != "" {
+			if err := CheckWebhookURL(in.URL, a.AllowLocal); err != nil {
+				return err
+			}
 		}
 		if isNew && in.URL == "" {
 			return ErrHook
@@ -113,7 +117,11 @@ func fill(in Input, a *domain.Alert, isNew bool) error {
 		if CheckTelegramChat(chat) != nil {
 			return ErrTelegramChat
 		}
-		a.ChatID = chat
+		thread := strings.TrimSpace(in.ThreadID)
+		if CheckTelegramThread(thread) != nil {
+			return ErrTelegramThread
+		}
+		a.ChatID, a.ThreadID = chat, thread
 		return nil
 	}
 	if a.Kind == "ntfy" || a.Kind == "gotify" || a.Kind == "pushover" {
@@ -126,8 +134,10 @@ func fill(in Input, a *domain.Alert, isNew bool) error {
 		if a.SMTPSecurity == "" {
 			a.SMTPSecurity, a.SMTPPort = "starttls", 587
 		}
-		if in.URL != "" && CheckDiscordURL(in.URL, a.AllowLocal) != nil {
-			return ErrURL
+		if in.URL != "" {
+			if err := CheckDiscordURL(in.URL, a.AllowLocal); err != nil {
+				return err
+			}
 		}
 		if isNew && in.URL == "" {
 			return ErrURL
@@ -251,7 +261,7 @@ func Change(ctx context.Context, s *database.Store, v *secrets.Vault, id int64, 
 		return old, ErrPasswordAgain
 	}
 	// Likewise a webhook secret never goes to another host or scheme (never down to plain http).
-	if a.Kind == "webhook" && a.PasswordSecretID != nil && in.Secret == "" && in.URL != "" && a.URLSecretID != nil {
+	if a.Kind == "webhook" && a.PasswordSecretID != nil && strings.TrimSpace(in.Secret) == "" && in.URL != "" && a.URLSecretID != nil {
 		was, err := v.Get(ctx, *a.URLSecretID)
 		if err != nil {
 			return old, err
@@ -307,7 +317,7 @@ func Change(ctx context.Context, s *database.Store, v *secrets.Vault, id int64, 
 func secretFor(kind string, in Input) (string, string) {
 	switch kind {
 	case "webhook":
-		return in.Secret, "alert_webhook_secret"
+		return strings.TrimSpace(in.Secret), "alert_webhook_secret"
 	case "telegram":
 		return strings.TrimSpace(in.BotToken), "alert_telegram_token"
 	case "ntfy", "gotify", "pushover":
@@ -336,17 +346,11 @@ func Remove(ctx context.Context, s *database.Store, id int64) error {
 
 // originOf is a link's scheme, host and port, lower case: a secret
 // stays only while all three stay (no move to plain http).
-func originOf(raw string) string {
-	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil {
-		return ""
-	}
-	return strings.ToLower(u.Scheme + "://" + u.Host)
-}
+func originOf(raw string) string { return outbound.Origin(strings.TrimSpace(raw)) }
 
 // IsInputError says err is a refusal of what was sent.
 func IsInputError(err error) bool {
-	for _, e := range []error{ErrName, ErrKind, ErrURL, ErrMoment, ErrSMTP, ErrSecurity, ErrAddress, ErrPasswordAgain, ErrHook, ErrAuth, ErrSecretAgain, ErrTelegramToken, ErrTelegramChat,
+	for _, e := range []error{ErrName, ErrKind, ErrURL, ErrMoment, ErrSMTP, ErrSecurity, ErrAddress, ErrPasswordAgain, ErrHook, ErrAuth, ErrSecretAgain, ErrTelegramToken, ErrTelegramChat, ErrTelegramThread,
 		ErrServer, ErrNtfyTopic, ErrNtfyToken, ErrGotifyToken, ErrPushToken, ErrPushUser, ErrTokenAgain} {
 		if errors.Is(err, e) {
 			return true

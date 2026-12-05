@@ -5,13 +5,14 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
-// Title pages and Explore cards show names and synopses in the language
-// the page is shown in (metadata.TextLanguage), from the texts kept with
-// each title's details. Nothing here asks outside; the Library keeps its
-// English record.
+// Title pages, Explore cards and Library lists show names and synopses in
+// the language the page is shown in (metadata.TextLanguage), from the texts
+// kept with each title's details. Nothing here asks outside; the Library
+// record stays English for matching and file names.
 
 // textKept says whether the title's texts were kept with its details; a
 // provider without texts counts as kept (English only).
@@ -49,6 +50,85 @@ func FillText(r *http.Request, p metadata.Provider, items []ItemView) {
 			if x, ok := keptText(r.Context(), p, v.Kind, v.TMDBID, lang); ok {
 				x.Apply(&v.DiscoverItem)
 			}
+		}
+	}
+}
+
+func applyTitleText(v *TitleView, x metadata.TitleText) {
+	if x.Name != "" {
+		v.Name = x.Name
+	}
+	if x.Overview != "" {
+		o := x.Overview
+		v.Overview = &o
+	}
+}
+
+// FillTitleView puts a Library title's name and synopsis in the asking
+// page's language, like FillText for Explore cards. tmdbID is the title's
+// trusted TMDB id; without one, or without kept text, the English record
+// stays on the view.
+func FillTitleView(r *http.Request, p metadata.Provider, v *TitleView, tmdbID string) {
+	if v == nil || p == nil || tmdbID == "" || (v.Kind != "movie" && v.Kind != "show") {
+		return
+	}
+	lang := metadata.TextLanguage(r)
+	if lang == "en" {
+		return
+	}
+	x, ok := keptText(r.Context(), p, v.Kind, tmdbID, lang)
+	if !ok {
+		return
+	}
+	applyTitleText(v, x)
+}
+
+// TitleTextFiller preloads the kept texts for ts in the asking page's
+// language so a Library list resolves the language, provider and disk cache
+// once instead of per title.
+func TitleTextFiller(r *http.Request, p metadata.Provider, ts []mediafiles.Title) func(*TitleView, string) {
+	noop := func(*TitleView, string) {}
+	if p == nil || len(ts) == 0 {
+		return noop
+	}
+	lang := metadata.TextLanguage(r)
+	if lang == "en" {
+		return noop
+	}
+	texter, ok := metadata.TexterFor(r.Context(), p)
+	if !ok {
+		return noop
+	}
+	if bt, ok := texter.(metadata.BatchTexter); ok {
+		refs := make([][2]string, 0, len(ts))
+		for _, t := range ts {
+			if t.Kind != "movie" && t.Kind != "show" {
+				continue
+			}
+			if id := t.TrustedTMDB(); id != "" {
+				refs = append(refs, [2]string{t.Kind, id})
+			}
+		}
+		texts := bt.KeptTexts(r.Context(), refs, lang)
+		if len(texts) == 0 {
+			return noop
+		}
+		return func(v *TitleView, tmdbID string) {
+			if v == nil || tmdbID == "" || (v.Kind != "movie" && v.Kind != "show") {
+				return
+			}
+			if x, ok := texts[[2]string{v.Kind, tmdbID}]; ok {
+				applyTitleText(v, x)
+			}
+		}
+	}
+	ctx := r.Context()
+	return func(v *TitleView, tmdbID string) {
+		if v == nil || tmdbID == "" || (v.Kind != "movie" && v.Kind != "show") {
+			return
+		}
+		if x, ok := texter.KeptText(ctx, v.Kind, tmdbID, lang); ok {
+			applyTitleText(v, x)
 		}
 	}
 }

@@ -72,3 +72,34 @@ func TestNonLatinTitleIDIgnoredAsksOtherName(t *testing.T) {
 		t.Fatalf("want the release found by the other name, asked %q, got %+v", qs, items)
 	}
 }
+
+// #1066: a word-only Cyrillic site lists the show only under its Russian
+// name, which is the Version's wanted-language name; it is asked as written.
+func TestWantedCyrillicNameAskedOnWordOnlySite(t *testing.T) {
+	t.Parallel()
+	var qs []string
+	srv := serve(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		v := r.URL.Query()
+		if v.Get("t") == "caps" {
+			_, _ = w.Write([]byte(aliasCapsText))
+			return
+		}
+		qs = append(qs, v.Get("q"))
+		if !strings.Contains(v.Get("q"), "полярный") {
+			_, _ = w.Write([]byte(`<rss><channel></channel></rss>`))
+			return
+		}
+		fmt.Fprintf(w, `<rss><channel><item><title>%s</title><guid>g</guid><link>magnet:?xt=urn:btih:%040d</link></item></channel></rss>`,
+			"Полярный (6 сезон: 1-16 серии из 16) / 2025 / WEB-DL (1080p)", 1)
+	}))
+	c := New(Config{URL: srv.URL, Protocol: "torrent", AllowLocal: true})
+	q := Query{Title: "The Territory", TV: true, Season: 6, TVDB: 371490, Aliases: []string{"Polyarnyy"}}
+	withWanted(&q, []string{"Полярный"}, false)
+	items, _, err := c.searchNamed(context.Background(), q, maxNameSearches)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || !strings.HasPrefix(items[0].Title, "Полярный") {
+		t.Fatalf("want the Cyrillic release, asked %q, got %+v", qs, items)
+	}
+}

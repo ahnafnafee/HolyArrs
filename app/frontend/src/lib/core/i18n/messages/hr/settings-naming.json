@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "Uzorak naziva datoteke",
 	"settings.naming.filePatternHint": "{Words} se popunjavaju po filmu; prazni ispadaju",
 	"settings.naming.folderPattern": "Uzorak naziva mape",
-	"settings.naming.folderPatternHint": "Samo novi filmovi; postojeće mape zadržavaju nazive",
+	"settings.naming.folderPatternHint": "Riječi iz datoteke poput {quality} popunjavaju se pri uvozu. „Preimenuj datoteke” ažurira postojeće mape",
 	"settings.naming.example": "Primjer",
 	"settings.naming.words": "Riječi koje možeš koristiti",
 	"settings.naming.addToFile": "Dodaj {word} u uzorak naziva datoteke",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Ostali znakovi koje disk ne može pohraniti",
 	"settings.naming.illegalHint": "Za ? * i slično",
 	"settings.naming.titleLanguage": "Jezik naziva",
-	"settings.naming.titleLanguageHint": "Nazivi filmova i serija u novim mapama i datotekama; postojeći se mijenjaju samo preimenovanjem",
+	"settings.naming.titleLanguageHint": "Nazivi filmova, serija i epizoda u novim mapama i datotekama; postojeći se mijenjaju samo preimenovanjem",
 	"settings.naming.titleLanguageDefault": "Engleski (zadano)",
 	"settings.naming.showNames": "Nazivi serija",
 	"settings.naming.showFolder": "Uzorak mape serije",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Mapa svake nove serije ide u mapu njezina prvog slova, npr. O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Prestani tražiti obrisane filmove",
 	"settings.naming.unkeepEpisodes": "Prestani tražiti obrisane epizode",
-	"settings.naming.unkeepHint": "Isključuje „Drži ažurnim” kad ponovno skeniranje utvrdi da datoteke više nema na disku"
+	"settings.naming.unkeepHint": "Isključuje „Drži ažurnim” kad ponovno skeniranje utvrdi da datoteke više nema na disku",
+	"settings.naming.idFiles": "ID datoteke za medijske poslužitelje",
+	"settings.naming.idFilesHint": "Upisuje ID-ove svake serije i filma u njegovu mapu, pa ih Plex, Jellyfin i Emby prepoznaju po ID-u. Stari .plexmatch se zamjenjuje osim ako ima redak # holyarrs: off; NFO koji HolyArrs nije napisao nikad se ne zamjenjuje.",
+	"settings.naming.idFilesOff": "Isključeno",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby i Kodi (NFO)",
+	"settings.naming.idFilesBoth": "Oboje"
 }

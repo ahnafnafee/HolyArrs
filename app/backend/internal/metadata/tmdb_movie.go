@@ -30,11 +30,7 @@ type tmdbMovie struct {
 		} `json:"titles"`
 	} `json:"alternative_titles,omitempty"`
 	Translations *struct {
-		List []struct {
-			Data struct {
-				Title string `json:"title"`
-			} `json:"data"`
-		} `json:"translations"`
+		List []tmdbTranslation `json:"translations"`
 	} `json:"translations,omitempty"`
 	ReleaseDates *struct {
 		Results []struct {

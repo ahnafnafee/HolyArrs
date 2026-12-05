@@ -1,6 +1,7 @@
 package mediafiles
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -97,7 +98,7 @@ func TestSpecLimits(t *testing.T) {
 		{Meta: database.Meta{ID: 2}, Name: "slow", Source: "import", Specs: []OwnSpec{{Name: "evil", Kind: "name", Value: `^(a+)+$`}}},
 	})
 	if ok, _ := ownMatches(1, releasename.Parse("x", releasename.Hints{})); ok {
-		t.Error("a trait with 101 tests matched")
+		t.Errorf("a trait with %d tests matched", SpecMaxTests+1)
 	}
 	start := time.Now()
 	if ok, _ := ownMatches(2, releasename.Result{Original: slow}); ok {
@@ -105,6 +106,32 @@ func TestSpecLimits(t *testing.T) {
 	}
 	if d := time.Since(start); d > 2*time.Second {
 		t.Errorf("the slow pattern ran %v", d)
+	}
+}
+
+// bigGroupList is shaped like TRaSH's Anime LQ Groups (137 group tests,
+// the largest TRaSH format) and Radarr's LQ (101): one test per group.
+func bigGroupList(n int) []OwnSpec {
+	specs := make([]OwnSpec, n)
+	for i := range specs {
+		specs[i] = OwnSpec{Name: fmt.Sprintf("Group %d", i), Kind: "group", Value: fmt.Sprintf(`^(LQGRP%d)$`, i)}
+	}
+	return specs
+}
+
+// TestBigGroupListMatches: TRaSH's largest formats are long lists of
+// release groups, and they still fit a Release from the last group.
+func TestBigGroupListMatches(t *testing.T) {
+	t.Cleanup(func() { SetOwnTraits(nil) })
+	for _, n := range []int{101, 137} {
+		SetOwnTraits([]OwnTrait{{Meta: database.Meta{ID: 1}, Name: "LQ", Source: "import", Specs: bigGroupList(n)}})
+		last := fmt.Sprintf("Show.S01E01.1080p.WEB-DL.x264-LQGRP%d", n-1)
+		if ok, why := ownMatches(1, releasename.Parse(last, releasename.Hints{})); !ok {
+			t.Errorf("%d group tests: %s did not fit: %s", n, last, why)
+		}
+		if ok, _ := ownMatches(1, releasename.Parse("Show.S01E01.1080p.WEB-DL.x264-GOOD", releasename.Hints{})); ok {
+			t.Errorf("%d group tests: a group not in the list fit", n)
+		}
 	}
 }
 

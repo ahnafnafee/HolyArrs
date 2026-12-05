@@ -189,30 +189,25 @@ func planSubtitles(root, from, to string, taken map[string]bool) []SubtitleMove 
 // "after_move") as if the process died there.
 var renameCrash func(stage string) error
 
-// addMediaLabels fills an audio codec or HDR kind the release name left out
-// from what the media inspection read: a hash-named file says nothing in its
-// name, and the inspection still knows. A label the release name gave stays,
-// as it is the finer of the two (DTS-HD MA against the inspection's DTS).
+// addMediaLabels fills an audio codec, channel count or HDR kind the release
+// name left out from what the media inspection read: a hash-named file says
+// nothing in its name, and a mono release rarely writes 1.0, while the
+// inspection still knows. A label the release name gave stays, as it is the
+// finer of the two (DTS-HD MA against the inspection's DTS).
 func addMediaLabels(f mediafiles.File, fa *mediafiles.NameFacts) {
-	if fa.Audio == "" {
-		if ac, ok := f.MediaInfo["audio_codec"].(string); ok && ac != "" {
-			fa.Audio = mediafiles.AudioLabel(ac)
-		}
-	}
-	if fa.HDR == "" {
-		if h, ok := f.MediaInfo["hdr"].(string); ok && h != "" {
-			fa.HDR = mediafiles.HDRLabel(h)
-		}
-	}
+	fa.AddMedia(f.MediaInfo)
 	if v, ok := f.MediaInfo["french_version"].(string); ok {
 		fa.AddFrenchVersion(v)
+	}
+	if tn, ok := f.MediaInfo["torrent_name"].(string); ok {
+		fa.Torrent = tn // the name of the download the file came in ({release_torrent})
 	}
 }
 
 // fileFacts are the naming facts for a File already in the Library: the
 // same ones its import used (the release name and its quality step), except
-// an audio codec or HDR kind the release name left out, which the
-// inspection fills (see addMediaLabels).
+// an audio codec, channel count or HDR kind the release name left out, which
+// the inspection fills (see addMediaLabels).
 func fileFacts(t mediafiles.Title, f mediafiles.File) mediafiles.NameFacts {
 	release := ""
 	if f.ReleaseName != nil {
@@ -416,6 +411,7 @@ func planRename(ctx context.Context, db Reader, ns mediafiles.NamingSettings, ti
 			return nil, err
 		}
 		taken := map[string]bool{}
+		claimed := map[string]int64{} // new movie folder -> the Version moving into it
 		albums := map[int64]albumFacts{}
 		for _, f := range files {
 			var v mediafiles.Version
@@ -437,7 +433,14 @@ func planRename(ctx context.Context, db Reader, ns mediafiles.NamingSettings, ti
 				to = path.Join(v.FolderName, importer.EditionFileName(mediafiles.FileName(ns, facts), facts.Edition))
 			}
 			if t.Kind == "movie" {
-				to = genreMove(ns, t, v, lf.Path, f.RelativePath, to)
+				if moved := movieFolderMove(ns, t, v, lf.Path, f.RelativePath, to, facts); moved != to {
+					// Two Versions never move into one new folder.
+					k := strings.ToLower(lf.Path + "|" + path.Dir(moved))
+					if other, ok := claimed[k]; !ok || other == v.ID {
+						claimed[k] = v.ID
+						to = moved
+					}
+				}
 			}
 			if t.Kind == "show" {
 				// An episode file: show folder, season folder, episode name,
@@ -512,24 +515,49 @@ func (s *Service) ApplyRename(ctx context.Context, plan []RenameStep, jobID int6
 	return s.applyRenameLocked(ctx, plan, jobID, by, nil)
 }
 
-// genreMove is where a movie's file goes when Group by genre or Group by
-// first letter is on: its folder moves into that group folder. Only a
-// movie folder at the top that holds nothing but this video and its subtitles moves, so
-// no extra is left behind; any other file keeps the name to.
-func genreMove(ns mediafiles.NamingSettings, t mediafiles.Title, v mediafiles.Version, root, from, to string) string {
-	g := mediafiles.MovieGroupFolder(ns, t.Name, firstGenre(t.Genres))
-	if g == "" || strings.Contains(v.FolderName, "/") || path.Dir(from) != v.FolderName || path.Dir(to) != v.FolderName {
+// movieFolderMove is where a movie's file goes when its folder moves: into
+// the Group by genre / first letter folder, or to the folder name the
+// folder pattern gives now that the file is known (the pattern holds words
+// from the file, such as {quality}). Only a movie folder that holds nothing
+// but this video, its subtitles and HolyArrs' own ID files moves, so no
+// extra is left behind; a folder name already taken, or any other file in
+// the folder, keeps the name to. A pattern with no file words never renames
+// a folder (an adopted folder keeps its own name).
+func movieFolderMove(ns mediafiles.NamingSettings, t mediafiles.Title, v mediafiles.Version, root, from, to string, facts mediafiles.NameFacts) string {
+	dir := v.FolderName
+	if dir == "" || path.Dir(from) != dir || path.Dir(to) != dir {
 		return to
 	}
-	ents, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(v.FolderName)))
+	parent, base := path.Dir(dir), path.Base(dir)
+	facts.Genre = firstGenre(t.Genres)
+	if nb := mediafiles.Folder(ns, facts); nb != mediafiles.Folder(ns, mediafiles.NameFacts{Title: facts.Title, Year: facts.Year, TMDB: facts.TMDB, TVDB: facts.TVDB, IMDB: facts.IMDB, Genre: facts.Genre}) {
+		base = nb // the pattern holds words from the file
+	}
+	if parent == "." {
+		if g := mediafiles.MovieGroupFolder(ns, t.Name, facts.Genre); g != "" {
+			parent = g
+		}
+	}
+	nd := path.Join(parent, base)
+	if nd == dir {
+		return to
+	}
+	if other, err := os.Stat(filepath.Join(root, filepath.FromSlash(nd))); err == nil {
+		if self, _ := os.Stat(filepath.Join(root, filepath.FromSlash(dir))); !os.SameFile(self, other) {
+			return to // that folder is already there
+		}
+	}
+	ents, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(dir)))
 	if err != nil {
 		return to
 	}
-	base := strings.TrimSuffix(path.Base(from), path.Ext(from))
+	stem := strings.TrimSuffix(path.Base(from), path.Ext(from))
 	for _, e := range ents {
-		if n := e.Name(); n != path.Base(from) && (!e.Type().IsRegular() || !subtitleNames().IsBeside(base, n)) {
-			return to
+		n := e.Name()
+		if n == path.Base(from) || e.Type().IsRegular() && (subtitleNames().IsBeside(stem, n) || isOwnIDFile(filepath.Join(root, filepath.FromSlash(dir), n))) {
+			continue
 		}
+		return to
 	}
-	return path.Join(g, v.FolderName, path.Base(to))
+	return path.Join(nd, path.Base(to))
 }

@@ -48,6 +48,7 @@
 	"settings.requests.choices": "Cosa possono richiedere le persone",
 	"settings.requests.choicesDesc": "I pulsanti della qualità nelle schede di richiesta, in quest'ordine. Rinominali o nascondili qui; i bambini ricevono il primo visibile.",
 	"settings.requests.choiceShown": "Mostra alle persone",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · la copia principale del titolo",
 	"settings.requests.choiceOwn": "{rules} · tenuta come copia a sé",
 	"settings.requests.choiceNotReady": "Proposto quando sopra è impostata una qualità 4K",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Nessuno dei tuoi {total} titoli con file è sui tuoi servizi.",
 	"settings.requests.cleanupFailed": "Impossibile controllarne {n}; riprova più tardi.",
 	"settings.requests.cleanupOn": "Su {service} · {size}",
-	"settings.requests.cleanupRemove": "Rimuovi"
+	"settings.requests.cleanupRemove": "Rimuovi",
+	"settings.requests.plexAdd": "Aggiungi i titoli richiesti alle watchlist di Plex",
+	"settings.requests.plexAddHint": "Ognuno lo attiva per sé in Il mio account. Un titolo aggiunto a mano non viene mai tolto."
 }

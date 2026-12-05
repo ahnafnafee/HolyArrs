@@ -3,6 +3,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { fewerChunks } from './build-chunks.ts';
 import { buildVersion } from './build-version.ts';
 import { bundledPackages } from './bundled-packages.ts';
+import { motionSwitchCss } from './motion-switch-css.ts';
 import { defineConfig } from 'vitest/config';
 
 // The app is built into dist, which the Go program embeds and serves at /.
@@ -24,6 +25,8 @@ export default defineConfig({
 		// The npm packages the built app ships, for the third-party notices (bundled-packages.ts).
 		bundledPackages()
 	],
+	// Every reduced-motion block in the app's CSS also obeys the in-app Reduce motion switch (motion-switch-css.ts).
+	css: { postcss: { plugins: [motionSwitchCss()] } },
 	server: {
 		proxy: {
 			'/api': backend,

@@ -1,7 +1,7 @@
 import { bytes } from '../core/format.ts';
 import { eventText } from './history-lines.ts';
 import { dropAiTwins, agoShort, canFind, findTarget, rowLinks, dateLabel, isProblem, isRoutine, rowExtra, rowStep, searchSteps, stepVerb, filterVerb, dirQuery, readSearch, searchChips, stepKinds, textMatches, toggleStep, typeMatches, whoMatches } from './history-search.ts';
-import { downloadSteps, type HistoryRow } from './history.ts';
+import { downloadSteps, groupDownloads, type HistoryRow } from './history.ts';
 import { describe, expect, it } from 'vitest';
 import type { EventRecord } from '../core/types.ts';
 
@@ -34,7 +34,7 @@ describe('history filters', () => {
 		expect(all).not.toContain('search_done');
 		expect(all).not.toContain('library_scanned');
 		expect(all.length).toBeLessThanOrEqual(64);
-		for (const k of ['account_changed', 'secrets_imported', 'backup_used']) expect(stepKinds(['system'])).toContain(k);
+		for (const k of ['account_changed', 'secrets_imported', 'backup_used', 'file_saved']) expect(stepKinds(['system'])).toContain(k);
 	});
 
 	it('reads the search look and builds a chip per filter', () => {
@@ -75,6 +75,31 @@ describe('search look rows', () => {
 		expect(f).toEqual({ label: 'Failed', icon: 'x', failed: true });
 		expect(isProblem('library_folder_gone')).toBe(true);
 		expect(isProblem('import_done')).toBe(false);
+	});
+
+	it('shows a successful import retry instead of the older failed attempts', () => {
+		const events = [
+			ev('download_changed', { DownloadID: 84 }),
+			ev('import_done', { DownloadID: 84 }),
+			ev('needs_decision', { DownloadID: 84 }),
+			ev('import_failed', { DownloadID: 84 }),
+			ev('import_failed', { DownloadID: 84 }),
+			ev('download_finished', { DownloadID: 84 })
+		];
+		const [r] = groupDownloads(events);
+		expect(rowStep(r)).toEqual({ label: 'Imported', icon: 'folder', failed: false });
+		expect(filterVerb(r, { word: 'Imported', icon: 'check', tone: 'ok' }).tone).toBe('ok');
+		expect(r.steps.every((s) => s.state === 'done')).toBe(true);
+		expect(r.events).toEqual(events);
+	});
+
+	it('keeps partial imports and problems after a successful import marked as failed', () => {
+		for (const events of [
+			[ev('import_partly_done'), ev('import_failed')],
+			[ev('import_failed'), ev('import_done')],
+			[ev('download_not_removed'), ev('import_done'), ev('import_failed')]
+		]) expect(rowStep(dl(...events)).failed).toBe(true);
+		expect(rowStep(one(ev('import_failed'))).failed).toBe(true);
 	});
 
 	it('adds at most one extra piece, never a placeholder', () => {
@@ -275,6 +300,7 @@ describe('subtitle outcomes in History', () => {
 		['subtitle_saved', 'Subtitled', true, false],
 		['subtitle_upgraded', 'Subtitled', true, false],
 		['subtitle_synced', 'Subtitled', true, false],
+		['subtitle_sync_undone', 'Subtitled', true, false],
 		['subtitle_translated', 'Subtitled', true, false],
 		['subtitle_cleaned', 'Subtitled', true, false],
 		['subtitle_none_good_enough', 'None passed', false, false],

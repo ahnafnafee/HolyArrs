@@ -104,6 +104,7 @@
 	"health.log.noMatch": "Geen regels komen overeen.",
 	"health.log.warning": "Waarschuwing",
 	"health.metadata.down": "Zoeken en nieuwe afbeeldingen wachten tot het weer antwoordt.",
+	"health.metadata.ownKey": "Film- en seriezoekopdrachten gebruiken je eigen TMDB-sleutel tot hij weer antwoordt.",
 	"health.metadata.name": "Metadata van HolyArrs",
 	"health.one.alert": "melding",
 	"health.one.downloader": "downloader",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Aanbevolen: vraag de eigenaar om het sleutelpakket",
 	"health.kind.sameDownloader": "Downloader twee keer toegevoegd",
 	"health.kind.peopleCheck": "Personencontrole",
-	"health.check.peopleCheck": "Personencontrole"
+	"health.check.peopleCheck": "Personencontrole",
+	"health.kind.pluginImportCheck": "Importcontrole door plugin",
+	"health.check.pluginImportCheck": "Importcontrole door plugin"
 }

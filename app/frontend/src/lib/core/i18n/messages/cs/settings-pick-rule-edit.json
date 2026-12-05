@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "Počkat, jestli se neobjeví lepší release",
 	"settings.pickRuleEdit.prefer": "Dát přednost",
 	"settings.pickRuleEdit.winsTie": "Vyhrává při shodě",
+	"settings.pickRuleEdit.protocolFirst": "Preferovaný protokol jako první",
+	"settings.pickRuleEdit.protocolFirstHint": "Porazí vyšší krok nebo více bodů na druhém protokolu. Druhý se použije, jen když na preferovaném nic neprojde.",
 	"settings.pickRuleEdit.waitTorrent": "Čekat na torrenty (minut)",
 	"settings.pickRuleEdit.waitUsenet": "Čekat na Usenet (minut)",
 	"settings.pickRuleEdit.skipWait": "Přeskočit čekání, jakmile je dost dobré",

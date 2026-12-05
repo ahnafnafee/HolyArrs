@@ -70,6 +70,16 @@ type SourceLimits struct {
 	WindowSeconds     int `json:"window_seconds,omitempty"`
 	GapMS             int `json:"gap_ms,omitempty"`
 	TimeoutMS         int `json:"timeout_ms,omitempty"`
+	// SeedGoal is when a torrent from this Source has seeded enough; nil uses the Downloader's goal.
+	SeedGoal *SourceSeedGoal `json:"seed_goal,omitempty"`
+}
+
+// SourceSeedGoal is a Source's seeding goal: a ratio and/or minutes, and the
+// minutes for a whole-season or discography pack (nil uses Minutes).
+type SourceSeedGoal struct {
+	Ratio       *float64 `json:"ratio,omitempty"`
+	Minutes     *int     `json:"minutes,omitempty"`
+	PackMinutes *int     `json:"pack_minutes,omitempty"`
 }
 
 // Source is a place HolyArrs searches for Releases.
@@ -193,7 +203,14 @@ type Downloader struct {
 	Tags []string `db:"tags,json"`
 	// CategoryAfterImport: a torrent moves to this category once it is
 	// fully imported (qBittorrent only); empty leaves it where it is.
-	CategoryAfterImport string `db:"category_after_import"`
+	CategoryAfterImport       string `db:"category_after_import"`
+	AfterImportPerType        bool   `db:"after_import_per_type"`
+	CategoryAfterImportMovies string `db:"category_after_import_movies"`
+	CategoryAfterImportShows  string `db:"category_after_import_shows"`
+	CategoryAfterImportMusic  string `db:"category_after_import_music"`
+	// CategoryAfterReplace: a torrent moves to this category once every
+	// Library file it gave was replaced by an upgrade (qBittorrent only).
+	CategoryAfterReplace string `db:"category_after_replace"`
 	// OwnOnly shows and changes only items in this Downloader's categories.
 	OwnOnly bool `db:"own_only"`
 	// CategoriesImported are the categories an import set; a check makes a
@@ -221,7 +238,7 @@ func (d Downloader) CategoryFor(kind string) string {
 // Categories returns the main category and every set kind category, once each.
 func (d Downloader) Categories() []string {
 	out := []string{d.Category}
-	for _, c := range []string{d.CategoryMovies, d.CategoryShows, d.CategoryMusic, d.CategoryAfterImport} {
+	for _, c := range []string{d.CategoryMovies, d.CategoryShows, d.CategoryMusic, d.CategoryAfterImport, d.CategoryAfterImportMovies, d.CategoryAfterImportShows, d.CategoryAfterImportMusic, d.CategoryAfterReplace} {
 		if c != "" && !slices.ContainsFunc(out, func(x string) bool { return strings.EqualFold(x, c) }) {
 			out = append(out, c)
 		}
@@ -457,6 +474,9 @@ type Alert struct {
 	// ChatID is the Telegram chat a telegram Alert writes to: a number
 	// (negative for groups) or @channelname.
 	ChatID string `db:"chat_id"`
+	// ThreadID is the topic a telegram Alert posts into, in a group with
+	// Topics on; empty means the General topic.
+	ThreadID string `db:"thread_id"`
 	// ServerURL is an ntfy or Gotify server (http or https, may hold a path).
 	ServerURL string `db:"server_url"`
 	// Topic is the ntfy topic a ntfy Alert posts to.

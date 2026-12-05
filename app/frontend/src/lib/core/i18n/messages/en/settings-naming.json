@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "File name pattern",
 	"settings.naming.filePatternHint": "{Words} fill in per movie; empty ones drop out",
 	"settings.naming.folderPattern": "Folder name pattern",
-	"settings.naming.folderPatternHint": "New movies only; existing folders keep their names",
+	"settings.naming.folderPatternHint": "File words like {quality} fill in at import. “Rename files” updates existing folders",
 	"settings.naming.example": "Example",
 	"settings.naming.words": "Words you can use",
 	"settings.naming.addToFile": "Add {word} to the file name pattern",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Other characters a disk cannot hold",
 	"settings.naming.illegalHint": "For ? * and similar",
 	"settings.naming.titleLanguage": "Name language",
-	"settings.naming.titleLanguageHint": "Movie and show names in new folders and files; existing ones change only when renamed",
+	"settings.naming.titleLanguageHint": "Movie, show and episode names in new folders and files; existing ones change only when renamed",
 	"settings.naming.titleLanguageDefault": "English (default)",
 	"settings.naming.showNames": "Show names",
 	"settings.naming.showFolder": "Show folder pattern",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Put each new show folder in a folder of its first letter, like O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Stop looking for deleted movies",
 	"settings.naming.unkeepEpisodes": "Stop looking for deleted episodes",
-	"settings.naming.unkeepHint": "Turns off Keep up to date when a rescan finds the file gone from disk"
+	"settings.naming.unkeepHint": "Turns off Keep up to date when a rescan finds the file gone from disk",
+	"settings.naming.idFiles": "ID files for media servers",
+	"settings.naming.idFilesHint": "Writes each show's and movie's ids into its folder, so Plex, Jellyfin and Emby match it by id. An old .plexmatch is replaced unless it has the line # holyarrs: off; an NFO HolyArrs did not write is never replaced.",
+	"settings.naming.idFilesOff": "Off",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby and Kodi (NFO)",
+	"settings.naming.idFilesBoth": "Both"
 }

@@ -188,6 +188,43 @@ func (c *CardArt) Library(r *http.Request, titles []mediafiles.Title) map[string
 	return out
 }
 
+// Lookup is the card pictures for search results of one kind, by TMDB id
+// (each id's backdrop feeds the filler). Ids without a pick are queued for
+// the paced filler; there is no outside call on the request. Art with the
+// title printed on it is left out, as in Fill.
+func (c *CardArt) Lookup(r *http.Request, kind string, backdrops map[string]string) map[string]metadata.CardArt {
+	out := map[string]metadata.CardArt{}
+	if len(backdrops) == 0 || (kind != "movie" && kind != "show") {
+		return out
+	}
+	lang := metadata.TextLanguage(r)
+	c.NoteLang(lang)
+	keys := make([][2]string, 0, len(backdrops))
+	items := make([]engine.Item, 0, len(backdrops))
+	for id, backdrop := range backdrops {
+		keys = append(keys, [2]string{kind, id})
+		items = append(items, engine.Item{Kind: kind, TMDBID: id, Backdrop: backdrop})
+	}
+	got := c.Read(r.Context(), keys, lang)
+	for id := range backdrops {
+		row, ok := got[CardKey(kind, id, lang)]
+		if !ok {
+			row, ok = got[CardKey(kind, id, "en")]
+		}
+		if ok {
+			p := row.CardArt
+			if p.HasTitle {
+				p.Art, p.HasTitle = "", false
+			}
+			out[id] = p
+		}
+	}
+	if len(out) < len(backdrops) {
+		c.QueueItems(context.WithoutCancel(r.Context()), items)
+	}
+	return out
+}
+
 // queueCardArt queues the pool's movies and shows that have no fresh pick
 // and starts the paced filler (the pool job's background work).
 func (c *CardArt) QueuePool(ctx context.Context, pool *engine.Pool) {

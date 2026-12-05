@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Fail sisaldab seda keelt juba.",
 	"subtitles.panel.coveredPicture": "Fail sisaldab seda keelt juba pildisubtiitrina. Et tekstisubtiiter ise alla laaditaks, lülita seadetes sisse „{setting}“.",
 	"subtitles.panel.chosen": "Subtiiter salvestatud",
+	"subtitles.panel.making": "Subtiitrit tehakse. See salvestatakse, kui on valmis, ja see võib aega võtta.",
 	"subtitles.panel.defaultLanguages": "Vaikekeeled",
 	"subtitles.panel.emptyEpisode": "Tühi nimekiri tähendab, et sellele episoodile subtiitreid pole.",
 	"subtitles.panel.emptyMovie": "Tühi nimekiri tähendab, et sellele filmile subtiitreid pole.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Sünkroonimise parandus: {name}",
 	"subtitles.panel.syncIntro": "Nihuta iga rida, muuda kaadrisagedust või mõlemat. Vana fail läheb ooteruumi.",
 	"subtitles.panel.timingFixed": "Ajastus parandatud",
+	"subtitles.panel.syncUndone": "Ajastus taastatud",
+	"subtitles.panel.undoFailed": "Sünkroonimise parandust ei saanud tühistada",
+	"subtitles.panel.undoSync": "Tühista sünkroonimine",
+	"subtitles.panel.undoSyncFor": "Tühista sünkroonimise parandus: {name}",
 	"subtitles.panel.title": "Subtiitrid",
 	"subtitles.panel.titleOf": "Subtiitrid: {label}",
 	"subtitles.panel.turnDown": "Lükka tagasi",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Osaliselt tõlgitud",
 	"subtitles.made.ai": "AI-tõlgitud",
 	"subtitles.made.machine": "Masintõlgitud",
+	"subtitles.made.transcribed": "Kirjutatud heli põhjal",
 	"subtitles.wants.translateFrom": "Tõlgi keelest",
 	"subtitles.wants.noTranslate": "Ära tõlgi",
 	"subtitles.panel.picture": "Pilt",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Puhasta kõik",
 	"subtitles.panel.cleanedCount": "Puhastatud subtiitreid: {n}",
 	"subtitles.panel.cleanFailed": "Subtiitrit ei saanud puhastada",
-	"subtitles.panel.nothingToClean": "Pole midagi puhastada"
+	"subtitles.panel.nothingToClean": "Pole midagi puhastada",
+	"subtitles.panel.cleanFoundAsk": "Selle subtiitri salvestas teine rakendus. Kas puhastada ikkagi? Originaal läheb ooteruumi.",
+	"subtitles.panel.cleanAllFoundAsk": "Teise rakenduse salvestatud subtiitrid: {n}. Kas puhastada ka need? Nende originaalid lähevad ooteruumi."
 }

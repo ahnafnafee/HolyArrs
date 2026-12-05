@@ -18,6 +18,18 @@ function speak(words: Record<string, string>) {
 }
 
 describe('serverWords', () => {
+	it('shows the import line for album choices it could not use in the picked language, album names as written (#1354)', () => {
+		const de = Object.assign({}, ...Object.values(import.meta.glob<{ default: Record<string, string> }>('./messages/de/*.json', { eager: true })).map((f) => f.default));
+		speak(de);
+		const tail = '; skipped 2 album choices that are not here yet: Arrival; Super Trouper. Once they appear, set them on the artist page';
+		const deTail = '; 2 Albumauswahlen sind noch nicht hier und wurden übersprungen: Arrival; Super Trouper. Sobald sie erscheinen, lege sie auf der Künstlerseite fest';
+		// An artist already here, and a new one added with no files: the line before it is translated too.
+		expect(serverWords('kept imported artist and album choices' + tail)).toBe('importierte Künstler- und Albumauswahl behalten' + deTail);
+		const added = 'added to /music as wanted with no files; needs attention: its old folder /old/ABBA is not on this server; fix its folder or add a path rule';
+		expect(serverWords(added + tail)).toBe(serverWords(added) + deTail);
+		expect(serverWords(added)).not.toBe(added);
+	});
+
 	it('knows every card line and badge the server sends', async () => {
 		const it_ = Object.assign({}, ...Object.values(import.meta.glob<{ default: Record<string, string> }>('./messages/it/*.json', { eager: true })).map((f) => f.default));
 		speak(it_);

@@ -99,6 +99,7 @@
 	"health.log.noMatch": "Tiada baris yang sepadan.",
 	"health.log.warning": "Amaran",
 	"health.metadata.down": "Carian dan karya seni baharu menunggu sehingga ia menjawab semula.",
+	"health.metadata.ownKey": "Carian filem dan rancangan menggunakan kunci TMDB anda sendiri sehingga ia menjawab semula.",
 	"health.metadata.name": "Metadata HolyArrs",
 	"health.one.alert": "makluman",
 	"health.one.downloader": "pemuat turun",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Disyorkan: minta kit kunci daripada pemilik",
 	"health.kind.sameDownloader": "Pemuat turun ditambah dua kali",
 	"health.kind.peopleCheck": "Semakan orang",
-	"health.check.peopleCheck": "Semakan orang"
+	"health.check.peopleCheck": "Semakan orang",
+	"health.kind.pluginImportCheck": "Semakan import plugin",
+	"health.check.pluginImportCheck": "Semakan import plugin"
 }

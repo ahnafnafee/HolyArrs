@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"sort"
@@ -68,15 +67,12 @@ const (
 var topLevel = map[uint64]bool{mkCluster: true, mkInfo: true, mkTracks: true, 0x114d9b74: true, 0x1c53bb6b: true,
 	0x1043a770: true, 0x1254c367: true, 0x1941a469: true}
 
-// ExtractText opens the video at path, which must be a regular file, and
+// ExtractText opens the video at path, a regular file or a followed link, and
 // reads the cues of its text track number track.
 func ExtractText(ctx context.Context, path string, track int) ([]subtext.Cue, error) {
-	fi, err := os.Lstat(path)
+	fi, err := videoInfo(path)
 	if err != nil {
 		return nil, err
-	}
-	if !fi.Mode().IsRegular() {
-		return nil, fmt.Errorf("%s: not a regular file", path)
 	}
 	f, err := os.Open(path)
 	if err != nil {

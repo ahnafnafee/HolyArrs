@@ -560,6 +560,9 @@ func CheckDiscordURL(raw string, allowLocal bool) error {
 	if err != nil || u.Host == "" || u.User != nil {
 		return ErrURL
 	}
+	if err := outbound.HostErr(u.Host, ErrURL); err != nil {
+		return err
+	}
 	if allowLocal {
 		if u.Scheme != "https" && u.Scheme != "http" {
 			return ErrURL

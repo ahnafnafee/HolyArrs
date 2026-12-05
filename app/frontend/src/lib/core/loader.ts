@@ -1,6 +1,7 @@
 // Full-page loader, sign-in handoff and reconnect veil driven from one DOM node.
 
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
+import { reducedMotion } from './motion.ts';
 export interface Rect { left: number; top: number; width: number; height: number }
 
 // How long the full loader stays up, and the wait before the thin nav bar shows.
@@ -241,7 +242,7 @@ function say(text: string): void {
 // Adds a brief class so the page eases in after a handoff.
 function arrive(): void {
 	const root = document.documentElement;
-	if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+	if (reducedMotion()) return;
 	root.classList.add('hl-arrive');
 	setTimeout(() => root.classList.remove('hl-arrive'), ARRIVE_MS + 80);
 }

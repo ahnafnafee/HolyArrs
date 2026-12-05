@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "Patró del nom de fitxer",
 	"settings.naming.filePatternHint": "{Words} s'omplen per pel·lícula; els buits desapareixen",
 	"settings.naming.folderPattern": "Patró del nom de carpeta",
-	"settings.naming.folderPatternHint": "Només per a pel·lícules noves; les carpetes existents conserven el nom",
+	"settings.naming.folderPatternHint": "Les paraules del fitxer com {quality} s’omplen en importar. «Canvia el nom dels fitxers» actualitza les carpetes existents",
 	"settings.naming.example": "Exemple",
 	"settings.naming.words": "Paraules que pots fer servir",
 	"settings.naming.addToFile": "Afegeix {word} al patró del nom de fitxer",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Altres caràcters que un disc no pot contenir",
 	"settings.naming.illegalHint": "Per a ? * i similars",
 	"settings.naming.titleLanguage": "Idioma del nom",
-	"settings.naming.titleLanguageHint": "Noms de pel·lícules i sèries en carpetes i fitxers nous; els existents només canvien en reanomenar",
+	"settings.naming.titleLanguageHint": "Noms de pel·lícules, sèries i episodis en carpetes i fitxers nous; els existents només canvien en reanomenar",
 	"settings.naming.titleLanguageDefault": "Anglès (per defecte)",
 	"settings.naming.showNames": "Noms de sèries",
 	"settings.naming.showFolder": "Patró de la carpeta de sèries",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Posa la carpeta de cada sèrie nova dins d'una carpeta amb la seva primera lletra, com O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Deixa de buscar pel·lícules esborrades",
 	"settings.naming.unkeepEpisodes": "Deixa de buscar episodis esborrats",
-	"settings.naming.unkeepHint": "Desactiva «Mantén al dia» quan una revisió troba que el fitxer ja no és al disc"
+	"settings.naming.unkeepHint": "Desactiva «Mantén al dia» quan una revisió troba que el fitxer ja no és al disc",
+	"settings.naming.idFiles": "Fitxers d'ID per a servidors multimèdia",
+	"settings.naming.idFilesHint": "Escriu els ID de cada sèrie i pel·lícula a la seva carpeta, perquè Plex, Jellyfin i Emby la identifiquin per ID. Un .plexmatch antic es substitueix tret que tingui la línia # holyarrs: off; un NFO que HolyArrs no ha escrit no se substitueix mai.",
+	"settings.naming.idFilesOff": "Desactivat",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby i Kodi (NFO)",
+	"settings.naming.idFilesBoth": "Tots dos"
 }

@@ -1,8 +1,11 @@
 package library
 
 import (
+	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
 // TestConvertFormat: an import takes language, release type, edition and
@@ -45,7 +48,27 @@ func TestConvertFormat(t *testing.T) {
 			t.Errorf("%s %+v: specs %+v skipped %v, want %s=%s", c.app, c.in, specs, skipped, c.kind, c.value)
 		}
 	}
-	if _, skipped := ConvertFormat("sonarr", make([]FormatSpec, 101), more); len(skipped) != 1 {
-		t.Errorf("101 tests: skipped %v", skipped)
+	over := mediafiles.SpecMaxTests + 1
+	want := "more than " + strconv.Itoa(mediafiles.SpecMaxTests) + " tests"
+	if _, skipped := ConvertFormat("sonarr", make([]FormatSpec, over), more); len(skipped) != 1 || skipped[0] != want {
+		t.Errorf("%d tests: skipped %v, want [%s]", over, skipped, want)
+	}
+}
+
+// TestConvertBigGroupList: TRaSH's largest formats, Anime LQ Groups (137
+// group tests) and Radarr's LQ (101), are taken whole, for an import and
+// for TRaSH sync alike.
+func TestConvertBigGroupList(t *testing.T) {
+	for _, n := range []int{101, 137} {
+		in := make([]FormatSpec, n)
+		for i := range in {
+			in[i] = FormatSpec{Name: "Group " + strconv.Itoa(i), Implementation: "ReleaseGroupSpecification", Value: "^(LQGRP" + strconv.Itoa(i) + ")$"}
+		}
+		for _, opt := range []ConvertOptions{{MoreKinds: true}, {}} {
+			specs, skipped := ConvertFormat("radarr", in, opt)
+			if len(skipped) != 0 || len(specs) != n {
+				t.Errorf("%d group tests (%+v): %d specs, skipped %v", n, opt, len(specs), skipped)
+			}
+		}
 	}
 }

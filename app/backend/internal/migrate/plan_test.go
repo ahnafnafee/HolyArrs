@@ -21,7 +21,7 @@ func fullSnapshots() []Input {
 			{SourceID: 1, Kind: "movie", Name: "The Matrix", Year: 1999, IDs: map[string]string{"tmdb": "603", "imdb": "tt0133093"}, Path: "/movies/The Matrix (1999)",
 				Folder: "/movies", Monitored: true, ProfileID: 1, Tags: []string{"kids"}, Extra: map[string]any{"minimum_availability": "released", "minimumAvailability": "released"}},
 			{SourceID: 2, Kind: "movie", Name: "No id", Path: "/movies/No id"},
-			{SourceID: 3, Kind: "movie", Name: "Elsewhere", IDs: map[string]string{"tmdb": "604"}, Path: "/other/Elsewhere"},
+			{SourceID: 3, Kind: "movie", Name: "Elsewhere", IDs: map[string]string{"tmdb": "604"}, Path: "/Elsewhere"},
 		},
 		Tags:            []Tag{{ID: 1, Label: "kids"}},
 		Folders:         []Folder{{Path: "/movies", Extra: map[string]any{"name": "Films"}}},
@@ -342,6 +342,9 @@ func TestPlanMapsEachGroup(t *testing.T) {
 	if n, ok := notMoved(p, "bazarr subtitles.providers[2]"); !ok || !strings.Contains(n.Why, "Gestdown") {
 		t.Fatalf("addic7ed %+v", n)
 	}
+	if n, ok := notMoved(p, "bazarr subtitles.providers[1]"); !ok || !strings.Contains(n.Why, "needs your own account") {
+		t.Fatalf("opensubtitlescom %+v", n)
+	}
 	for _, k := range []string{"yifysubtitles", "tvsubtitles", "bsplayer", "napiprojekt", "titlovi"} {
 		if it := item(t, p, GroupSubtitles, "subtitle_site:"+k); it.Subtitles.SiteKind != k {
 			t.Fatalf("%s %+v", k, it)
@@ -360,7 +363,7 @@ func TestPlanMapsEachGroup(t *testing.T) {
 		t.Fatalf("owner %+v", o)
 	}
 	ana := item(t, p, GroupPeople, "person:seerr:2").Person
-	if ana.Role != "member" || !slices.Equal(ana.Perms, []string{"ask"}) || ana.MoviesPerWeek != nil || ana.ShowsPerWeek != nil {
+	if ana.Role != "member" || !slices.Equal(ana.Perms, []string{"ask", "ask_four_k"}) || ana.MoviesPerWeek != nil || ana.ShowsPerWeek != nil {
 		t.Fatalf("ana %+v", ana)
 	}
 	for _, from := range []string{"seerr users[1].movie_quota", "seerr users[1].show_quota"} {
@@ -368,7 +371,7 @@ func TestPlanMapsEachGroup(t *testing.T) {
 			t.Fatalf("quota window loss not reported: %s", from)
 		}
 	}
-	if n, ok := notMoved(p, "seerr users[1].permissions"); !ok || !strings.Contains(n.What, "REQUEST_4K") {
+	if n, ok := notMoved(p, "seerr users[1].permissions"); !ok || strings.Contains(n.What, "REQUEST_4K") || !strings.Contains(n.What, "CREATE_ISSUES") {
 		t.Fatalf("perms %+v", n)
 	}
 	// Requests: names from the read titles, attributed to the people.
@@ -1027,4 +1030,163 @@ func TestPlanTagsLeftBehindReason(t *testing.T) {
 			t.Errorf("%s: %+v %v", from, n, ok)
 		}
 	}
+}
+
+// A title outside every old root folder is placed in its parent folder: a
+// Library folder here of the same kind, or else one more folder the import
+// brings. Overlaps, other kinds and drive roots still ask (#1355).
+func TestPlanPlacesTitleOutsideRootFolders(t *testing.T) {
+	show := func(id, p string) Title {
+		return Title{Kind: "show", Name: "S" + id, IDs: map[string]string{"tvdb": id}, Path: p}
+	}
+	plan := func(kind Kind, folders []string, titles []Title, ch Choices) *Plan {
+		var fs []Folder
+		for _, f := range folders {
+			fs = append(fs, Folder{Path: f})
+		}
+		return BuildPlan([]Input{{ID: 1, Snap: &Snapshot{Kind: kind, Folders: fs, Titles: titles}}}, ch)
+	}
+	placed := func(t *testing.T, p *Plan, key, lib, folder string) {
+		t.Helper()
+		if tp := item(t, p, GroupTitles, key).Title; tp.Library != lib || tp.Folder != folder {
+			t.Fatalf("%s placed at %q %q, want %q %q", key, tp.Library, tp.Folder, lib, folder)
+		}
+	}
+	asks := func(t *testing.T, p *Plan, from, why string) {
+		t.Helper()
+		if n, ok := notMoved(p, from); !ok || !strings.Contains(n.Why, why) {
+			t.Fatalf("%s: want a not-placed line with %q, got %+v", from, why, n)
+		}
+	}
+	folders := func(p *Plan) []string {
+		var out []string
+		for _, g := range p.Groups {
+			for _, it := range g.Items {
+				if it.Folder != nil {
+					out = append(out, it.Folder.OldPath+"="+it.Folder.Path)
+				}
+			}
+		}
+		return out
+	}
+	rule := []PathRule{{From: "/anime", To: "/data/anime"}}
+
+	t.Run("existing Library folder here, through a path rule", func(t *testing.T) {
+		p := plan(Sonarr, []string{"/tv"}, []Title{show("1", "/anime/Lost")}, Choices{PathRules: rule, Libraries: []FolderPlan{{Path: "/data/anime", Kind: "show"}}})
+		placed(t, p, "title:show:tvdb:1", "/data/anime", "Lost")
+		// Its folder line stays, so the plan is the same before and after
+		// the folder exists; the import then says "already a Library folder".
+		if got := folders(p); !slices.Equal(got, []string{"/tv=/tv", "/anime=/data/anime"}) {
+			t.Fatalf("folders %v", got)
+		}
+	})
+	t.Run("no Library folder yet: the parent comes as one, once", func(t *testing.T) {
+		p := plan(Sonarr, []string{"/tv"}, []Title{show("1", "/anime/Lost"), show("2", "/anime/Frieren")}, Choices{PathRules: rule})
+		placed(t, p, "title:show:tvdb:1", "/data/anime", "Lost")
+		placed(t, p, "title:show:tvdb:2", "/data/anime", "Frieren")
+		if got := folders(p); !slices.Equal(got, []string{"/tv=/tv", "/anime=/data/anime"}) {
+			t.Fatalf("folders %v", got)
+		}
+		if f := item(t, p, GroupFolders, "folder:/data/anime"); !strings.Contains(f.Detail, "outside sonarr's root folders") || f.Folder.Kind != "show" {
+			t.Fatalf("folder line %+v", f)
+		}
+	})
+	t.Run("Don't bring them applies to the new folder", func(t *testing.T) {
+		p := plan(Sonarr, nil, []Title{show("1", "/anime/Lost")}, Choices{LeaveFolders: []string{"/anime"}})
+		if f := item(t, p, GroupFolders, "folder:/anime").Folder; !f.Left {
+			t.Fatalf("left out folder %+v", f)
+		}
+	})
+	t.Run("movies and artists too", func(t *testing.T) {
+		p := plan(Radarr, []string{"/movies"}, []Title{{Kind: "movie", Name: "M", IDs: map[string]string{"tmdb": "603"}, Path: "/films4k/M (1999)"}}, Choices{})
+		placed(t, p, "title:movie:tmdb:603", "/films4k", "M (1999)")
+		p = plan(Lidarr, []string{"/music"}, []Title{{Kind: "artist", Name: "B", IDs: map[string]string{"musicbrainz": "87c5dedd-371d-4a53-9f7f-80522fb7f3cb"}, Path: "/vinyl/B"}}, Choices{})
+		placed(t, p, "title:artist:mbid:87c5dedd-371d-4a53-9f7f-80522fb7f3cb", "/vinyl", "B")
+	})
+	t.Run("Windows paths, any case", func(t *testing.T) {
+		p := plan(Sonarr, nil, []Title{show("1", `D:\Anime\Lost`)}, Choices{Libraries: []FolderPlan{{Path: `d:\anime`, Kind: "show"}}})
+		placed(t, p, "title:show:tvdb:1", "d:/anime", "Lost")
+	})
+	t.Run("still asks", func(t *testing.T) {
+		libs := []FolderPlan{{Path: "/data/anime", Kind: "show"}, {Path: "/films", Kind: "movie"}}
+		p := plan(Sonarr, []string{"/media/tv"}, []Title{
+			show("1", "/anime/old/Deep"), // parent inside a Library folder here
+			show("2", "/films/Show"),     // parent is a movie folder here
+			show("3", "/Show"),           // parent is the file system root
+			show("4", `C:\Show`),         // parent is a drive root
+			show("5", "/media/Show"),     // parent holds the old root folder
+			show("6", "/x/.hidden"),      // hidden folder
+		}, Choices{PathRules: rule, Libraries: libs})
+		asks(t, p, "sonarr titles[0]", "overlaps the Library folder /data/anime")
+		asks(t, p, "sonarr titles[1]", "is a movie Library folder here")
+		asks(t, p, "sonarr titles[2]", "in none of the library folders read")
+		asks(t, p, "sonarr titles[3]", "in none of the library folders read")
+		asks(t, p, "sonarr titles[4]", "overlaps the show library folder /media/tv")
+		asks(t, p, "sonarr titles[5]", "in none of the library folders read")
+		if got := folders(p); !slices.Equal(got, []string{"/media/tv=/media/tv"}) {
+			t.Fatalf("no folder may be added, got %v", got)
+		}
+	})
+	t.Run("an import picked up again after a restart plans the same", func(t *testing.T) {
+		// The folder the first run added is a Library folder here by then.
+		ts := []Title{show("1", "/anime/Lost")}
+		first := plan(Sonarr, nil, ts, Choices{PathRules: rule})
+		again := plan(Sonarr, nil, ts, Choices{PathRules: rule, Libraries: []FolderPlan{{Path: "/data/anime", Kind: "show"}}})
+		if PlanHash(first) != PlanHash(again) {
+			t.Fatalf("plan changed: %v vs %v", folders(first), folders(again))
+		}
+	})
+	t.Run("two apps: a show never goes to a movie folder", func(t *testing.T) {
+		movie := Title{Kind: "movie", Name: "F", IDs: map[string]string{"tmdb": "603"}, Path: "/media/F (2000)"}
+		in := []Input{
+			{ID: 1, Snap: &Snapshot{Kind: Radarr, Folders: []Folder{{Path: "/movies"}}, Titles: []Title{movie}}},
+			{ID: 2, Snap: &Snapshot{Kind: Sonarr, Folders: []Folder{{Path: "/tv"}}, Titles: []Title{show("1", "/media/Show"), show("2", "/movies/Show2")}}},
+		}
+		p := BuildPlan(in, Choices{})
+		placed(t, p, "title:movie:tmdb:603", "/media", "F (2000)")
+		asks(t, p, "sonarr titles[0]", "overlaps the movie library folder /media")
+		asks(t, p, "sonarr titles[1]", "overlaps the movie library folder /movies")
+		// A later app's root folder of another kind inside the parent.
+		in = []Input{
+			{ID: 1, Snap: &Snapshot{Kind: Sonarr, Titles: []Title{show("1", "/media/Show")}}},
+			{ID: 2, Snap: &Snapshot{Kind: Radarr, Folders: []Folder{{Path: "/media/movies"}}}},
+		}
+		asks(t, BuildPlan(in, Choices{}), "sonarr titles[0]", "overlaps the movie library folder /media/movies")
+	})
+	t.Run("nested outside folders: the outer one wins in any order", func(t *testing.T) {
+		for _, ts := range [][]Title{
+			{show("1", "/anime/old/Deep"), show("2", "/anime/Lost")},
+			{show("2", "/anime/Lost"), show("1", "/anime/old/Deep")},
+		} {
+			p := plan(Sonarr, nil, ts, Choices{})
+			placed(t, p, "title:show:tvdb:2", "/anime", "Lost")
+			if got := folders(p); !slices.Equal(got, []string{"/anime=/anime"}) {
+				t.Fatalf("folders %v", got)
+			}
+		}
+	})
+	t.Run("a later app's root folder brings the parent, once and quietly", func(t *testing.T) {
+		in := []Input{
+			{ID: 1, Snap: &Snapshot{Kind: Sonarr, Titles: []Title{show("1", "/tv2/Lost")}}},
+			{ID: 2, Snap: &Snapshot{Kind: Sonarr, Address: "http://b", Folders: []Folder{{Path: "/tv2"}}}},
+		}
+		p := BuildPlan(in, Choices{})
+		placed(t, p, "title:show:tvdb:1", "/tv2", "Lost")
+		for _, n := range p.NotMoved {
+			if n.Group == GroupFolders {
+				t.Fatalf("no folder line expected: %+v", n)
+			}
+		}
+	})
+	t.Run("an odd read adds at most 50 folders", func(t *testing.T) {
+		var ts []Title
+		for i := range 60 {
+			ts = append(ts, show(fmt.Sprint(i+1), fmt.Sprintf("/p%d/S", i)))
+		}
+		p := plan(Sonarr, nil, ts, Choices{})
+		if n := len(folders(p)); n != maxOutsideFolders {
+			t.Fatalf("%d folders", n)
+		}
+		asks(t, p, "sonarr titles[59]", "add a path rule")
+	})
 }

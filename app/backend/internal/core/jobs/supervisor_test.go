@@ -3,7 +3,9 @@ package jobs
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -235,5 +237,37 @@ func TestListOrder(t *testing.T) {
 	l := r.List()
 	if len(l) != 3 || l[0].Key != "stage:z" || l[1].Name != "A" || l[2].Name != "B" {
 		t.Fatalf("%+v", l)
+	}
+}
+
+// A pass that runs past slowPass names its loop in the log; a quick one does
+// not.
+func TestPeriodicNamesSlowPass(t *testing.T) {
+	old := slowPass
+	slowPass = 30 * time.Millisecond
+	t.Cleanup(func() { slowPass = old })
+	r := NewRegistry()
+	var mu sync.Mutex
+	var lines []string
+	r.Logf = func(f string, a ...any) {
+		mu.Lock()
+		defer mu.Unlock()
+		lines = append(lines, fmt.Sprintf(f, a...))
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	var n atomic.Int32
+	r.Go(ctx, Loop{Name: "slow", Label: "Slow", Every: 200 * time.Millisecond, Run: func(context.Context) error {
+		if n.Add(1) == 1 {
+			time.Sleep(60 * time.Millisecond)
+		}
+		return nil
+	}})
+	waitFor(t, "two passes", func() bool { return n.Load() >= 2 })
+	cancel()
+	r.Wait()
+	mu.Lock()
+	defer mu.Unlock()
+	if len(lines) != 1 || !strings.Contains(lines[0], "slow pass took") {
+		t.Fatalf("log %q", lines)
 	}
 }

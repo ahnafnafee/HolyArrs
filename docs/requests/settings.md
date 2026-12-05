@@ -54,8 +54,24 @@ These are the buttons in the **Quality** row on the request sheet, one list for 
 |---|---|
 | **Standard** | The movie or show quality above, as the title's main copy |
 | **4K** | The **4K copy** above, kept as its own copy. Offered once a 4K quality is set up |
+| A quality you add | Its own Pick rules, and its own folder when you pick one. The title's main copy, or kept as its own copy when you switch that on |
 
 Rename a line or switch off **Show to people** to hide it. Kid accounts always get the first line shown. With only one line shown, the request sheet has no Quality row.
+
+#### Add a quality of your own
+
+1. Under **What people can ask for**, choose **Add a quality**.
+2. Name it, pick its quality, and pick a **Movie folder** or **Show folder**. **Same as other requests** keeps the request folder.
+3. Switch on **Keep as its own copy** when the quality is a copy of its own beside the main one, such as a dub kept in a separate library.
+4. Save.
+
+A quality kept as its own copy works like 4K. Asked for on a title already in the Library, it adds a copy of its own in its folder, on its quality. Asked for on a new title, the title's main copy is that copy. A title counts as in the Library for it only when that copy is there, so a copy kept for one quality never answers a request for another.
+
+A copy added by hand before you set this up counts as the quality's copy when it sits in the quality's folder on its quality.
+
+#### Let people pick more than one
+
+With **Let people pick more than one** on, people tap as many Quality tiles as they like, and each one becomes a request of its own. They can pick one main-copy line at most, as those share one copy, and any number of lines kept as their own copy.
 
 ## If it does not work
 

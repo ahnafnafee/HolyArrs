@@ -1,4 +1,5 @@
 {
+	"music.include": "شامل کردن",
 	"music.everyAlbum": "همه آلبوم‌ها",
 	"music.everyAlbumTheAlbum": "همه آلبوم‌هایی که نوع‌های آلبوم شامل می‌شوند.",
 	"music.albumsStillToCome": "آلبوم‌های آینده",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "ترکش از قبل فایل دارد",
 	"music.unmatched.reason.music_duplicate": "نسخه بزرگ‌تری از همان ترک نگه داشته شد",
 	"music.unmatched.reason.music_other_artist": "برچسب‌خورده برای {name} که در پوشه کتابخانه دیگری است",
-	"music.unmatched.reason.music_not_listed": "ترکش دیگر در آلبوم نیست"
+	"music.unmatched.reason.music_not_listed": "ترکش دیگر در آلبوم نیست",
+	"music.unmatched.reason.music_no_release": "نسخهٔ MusicBrainz در برچسب‌های آن هیچ‌یک از آلبوم‌های این هنرمند نیست",
+	"music.unmatched.reason.music_recording_off": "شناسهٔ ضبط آن در هیچ آهنگی از نسخهٔ دنبال‌شده نیست",
+	"music.unmatched.reason.music_other_pressing": "این ضبط در نسخهٔ {name} است، نه نسخهٔ دنبال‌شده",
+	"music.unmatched.reason.music_other_edition": "آهنگ آن از قبل فایل دارد؛ این نسخه از نسخهٔ {name} است",
+	"music.linkAFolder": "پیوند پوشه",
+	"music.linkAFolderFor": "پیوند پوشه به {name}",
+	"music.pickTheFolder": "پوشه‌ای را که این آلبوم در آن است انتخاب کنید.",
+	"music.noFoldersInside": "پوشهٔ هنرمند هیچ پوشه‌ای ندارد.",
+	"music.linkFolderHint": "هر فایل {folder} و قطعه‌ای که می‌گیرد. چیزی جابه‌جا یا تغییرنام نمی‌شود.",
+	"music.noTrack": "بدون قطعه",
+	"music.noAudioHere": "هیچ فایل موسیقی در این پوشه نیست.",
+	"music.otherFolder": "پوشهٔ دیگر",
+	"music.link1File": "پیوند ۱ فایل",
+	"music.linkNFiles": "پیوند {n} فایل",
+	"music.linkedCount": "پیوند خورد",
+	"music.notMatchedCount": "بدون تطبیق",
+	"music.linkDone": "تمام"
 }

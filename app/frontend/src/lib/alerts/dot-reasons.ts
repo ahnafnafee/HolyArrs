@@ -28,7 +28,8 @@ const rank = { fail: 0, warn: 1, info: 2 } as const;
 export function dotReasons(input: DotInput): DotReason[] {
 	const out: DotReason[] = [];
 	if (input.manager) {
-		const items = pinned(input.settings, sections).sort((a, b) => rank[a.tone] - rank[b.tone]);
+		// Notes are not problems: they stay in the bell, never on the dot (#1192).
+		const items = pinned(input.settings.filter((i) => i.severity !== 'info'), sections).sort((a, b) => rank[a.tone] - rank[b.tone]);
 		for (const p of items) out.push({ key: p.key, title: p.title, body: p.body, tone: p.tone, href: p.href });
 		if (input.decisions > 0) out.push({ key: 'decisions', title: t('alerts.dot.decide', { n: input.decisions }), tone: 'warn', href: '/downloads/decide' });
 		if (input.waiting > 0) out.push({ key: 'waiting', title: t('alerts.dot.waiting', { n: input.waiting }), tone: 'info', href: '/requests' });

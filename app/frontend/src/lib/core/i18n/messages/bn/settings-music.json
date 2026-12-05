@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "MusicBrainz ঠিকানা",
 	"settings.music.optional": "(ঐচ্ছিক)",
 	"settings.music.mbHint": "খালি রাখলে musicbrainz.org ব্যবহার হয়; মিরর কাজ করে",
-	"settings.music.cache": "উত্তর ক্যাশ করে রাখার সময় (ঘণ্টা)"
+	"settings.music.cache": "উত্তর ক্যাশ করে রাখার সময় (ঘণ্টা)",
+	"settings.music.existing": "লাইব্রেরিতে আগে থেকেই থাকা শিল্পীরা",
+	"settings.music.existingDesc": "তাদের ওপরের সেটিংস দিন। হাতে বেছে নেওয়া অ্যালবাম আর প্রেসিং যেমন আছে তেমনই থাকবে।",
+	"settings.music.existingMonitor": "এতে যোগ হওয়া অ্যালবামগুলোও চান",
+	"settings.music.existingApply": "বর্তমান শিল্পীদের ওপর প্রয়োগ করুন",
+	"settings.music.existingSave": "আগে সেটিংস সংরক্ষণ করুন।",
+	"settings.music.appliedOne": "১ জন শিল্পীর ওপর প্রয়োগ হয়েছে",
+	"settings.music.applied": "{n} জন শিল্পীর ওপর প্রয়োগ হয়েছে"
 }

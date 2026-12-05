@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Törlés",
 	"settings.logs.lines": "Sorok",
 	"settings.logs.newer": "Újabb",
-	"settings.logs.older": "Régebbi"
+	"settings.logs.older": "Régebbi",
+	"settings.logs.writeTitle": "Mi kerül a naplóba",
+	"settings.logs.writeLevel": "Naplószint",
+	"settings.logs.writeHint": "Az e szint alatti sorok nem kerülnek a naplóba. Az indítási sor és a szintváltozások mindig bekerülnek. A Részletes minden feladatkörhöz és minden fájlhoz, amelyet egy feladat elhelyez, hozzáad egy sort, így a régebbi sorok hamarabb kiesnek.",
+	"settings.logs.ownerOnly": "Ezt csak a tulajdonos módosíthatja.",
+	"settings.logs.lvError": "Hiba",
+	"settings.logs.lvWarn": "Figyelmeztetés",
+	"settings.logs.lvInfo": "Információ",
+	"settings.logs.lvVerbose": "Részletes",
+	"settings.logs.saved": "Naplószint mentve."
 }

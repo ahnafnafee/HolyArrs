@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "Địa chỉ MusicBrainz",
 	"settings.music.optional": "(tùy chọn)",
 	"settings.music.mbHint": "Để trống sẽ dùng musicbrainz.org; máy chủ bản sao cũng được",
-	"settings.music.cache": "Lưu đệm câu trả lời trong (giờ)"
+	"settings.music.cache": "Lưu đệm câu trả lời trong (giờ)",
+	"settings.music.existing": "Nghệ sĩ đã có trong Thư viện",
+	"settings.music.existingDesc": "Áp dụng các cài đặt ở trên cho họ. Album và Ấn bản bạn tự chọn vẫn giữ nguyên.",
+	"settings.music.existingMonitor": "Cũng muốn các album được thêm vào",
+	"settings.music.existingApply": "Áp dụng cho nghệ sĩ hiện có",
+	"settings.music.existingSave": "Hãy lưu cài đặt trước.",
+	"settings.music.appliedOne": "Đã áp dụng cho 1 nghệ sĩ",
+	"settings.music.applied": "Đã áp dụng cho {n} nghệ sĩ"
 }

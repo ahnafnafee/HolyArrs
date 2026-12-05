@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Најмање сидера",
 	"settings.sources.tags": "Ознаке",
 	"settings.sources.tagsHint": "Користе га само наслови са одговарајућом ознаком",
+	"settings.sources.seedGoal": "Циљ дељења",
+	"settings.sources.seedGoalHint": "Када су торенти са овог извора довољно делили. Празно користи циљ програма за преузимање. Prowlarr их попуњава из индексера.",
+	"settings.sources.seedRatio": "Циљни однос",
+	"settings.sources.seedHours": "Циљно време сидовања (сати)",
+	"settings.sources.packHours": "Пакет сезоне или дискографија (сати)",
 	"settings.sources.limits": "Ограничења",
 	"settings.sources.cap": "Највише претрага по прозору",
 	"settings.sources.capHint": "0 за без ограничења",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Šta znači MULTi",
 	"settings.sources.multiLanguagesHint": "Kodovi jezika koje ovde nosi MULTi izdanje, npr. fr, en. Prazno zadržava jezike iz naziva.",
 	"settings.sources.noLanguage": "Kada naziv ne navodi jezik",
-	"settings.sources.noLanguageHint": "Kodovi audio jezika koje ima svako izdanje ovde kada naziv ne navodi nijedan, npr. uk. Prazno čita takav naziv kao izvorni jezik naslova."
+	"settings.sources.noLanguageHint": "Kodovi audio jezika koje ima svako izdanje ovde kada naziv ne navodi nijedan, npr. uk. Prazno čita takav naziv kao izvorni jezik naslova.",
+	"settings.sources.picked": "изабрано",
+	"settings.sources.pickedTitle": "{n} изабрано у последњих 30 дана · последњи избор {pick} · последњи резултат {result}"
 }

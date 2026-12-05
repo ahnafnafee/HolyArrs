@@ -21,6 +21,7 @@
 	import { healthTone, healthWord, pausedUntil, SourceCheck, emptyForm, formBody, formFrom, ms, uses, builtInSites, pickSite, sendToChoices, type SourceForm } from '#lib/sources/index.ts';
 	import type { SourceHealth, SourceView } from '#lib/sources/index.ts';
 	import { onMount } from 'svelte';
+	import { live } from '#lib/core/live.svelte.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { api } from '#lib/core/api.ts';
 	import { recheckSettingsStatus } from '#lib/alerts/index.ts';
@@ -64,6 +65,11 @@
 	onMount(() => {
 		load();
 		loadDownloaders();
+		// A Source that pauses or answers again updates its row without a reload.
+		return live.on('source', (d) => {
+			const v = d as { id?: number; health?: SourceHealth };
+			if (v?.id && v.health) sources = sources.map((x) => (x.id === v.id ? { ...x, health: v.health! } : x));
+		});
 	});
 
 	function startAdd() {
@@ -306,6 +312,23 @@
 					</Field>
 				</div>
 			</details>
+			{#if form.protocol === 'torrent' || form.format === 'site'}
+				<details class="more" open={!!(form.seed_ratio || form.seed_hours || form.pack_hours)} data-testid="so-seed-goal">
+					<summary>{t('settings.sources.seedGoal')}</summary>
+					<p class="hint">{t('settings.sources.seedGoalHint')}</p>
+					<div class="two">
+						<Field id="so-seed-ratio" label={t('settings.sources.seedRatio')}>
+							<input id="so-seed-ratio" class="input" type="number" min="0" max="1000" step="0.1" bind:value={form.seed_ratio} data-testid="so-seed-ratio" />
+						</Field>
+						<Field id="so-seed-hours" label={t('settings.sources.seedHours')}>
+							<input id="so-seed-hours" class="input" type="number" min="0" max="8760" step="0.5" bind:value={form.seed_hours} data-testid="so-seed-hours" />
+						</Field>
+						<Field id="so-pack-hours" label={t('settings.sources.packHours')}>
+							<input id="so-pack-hours" class="input" type="number" min="0" max="8760" step="0.5" bind:value={form.pack_hours} data-testid="so-pack-hours" />
+						</Field>
+					</div>
+				</details>
+			{/if}
 			<details class="more" open={!!form.proxy}>
 				<summary>{t('settings.sources.proxy')}</summary>
 				<Field id="so-proxy" label={t('settings.sources.proxyAddress')}>
@@ -365,7 +388,7 @@
 							{#if s.tags?.length} · <span data-testid="source-tags">{t('settings.sources.tagsList', { tags: s.tags.join(', ') })}</span>{/if}
 						</div>
 					</div>
-					<div class="num">{#if s.summary.calls_24h > 0 && s.summary.avg_ms_24h}<span class="numin" title={t('settings.sources.lastAnswer', { ago: s.summary.last_success ? ago(s.summary.last_success) : t('settings.sources.never'), failed: s.summary.failures_24h, calls: s.summary.calls_24h })}><b>{ms(s.summary.avg_ms_24h)}</b><small>{t('settings.sources.avg')}</small></span>{/if}</div>
+					<div class="num">{#if s.summary.calls_24h > 0 && s.summary.avg_ms_24h}<span class="numin" title={t('settings.sources.lastAnswer', { ago: s.summary.last_success ? ago(s.summary.last_success) : t('settings.sources.never'), failed: s.summary.failures_24h, calls: s.summary.calls_24h })}><b>{ms(s.summary.avg_ms_24h)}</b><small>{t('settings.sources.avg')}</small></span>{/if}<span class="numin" data-testid="source-picked" title={t('settings.sources.pickedTitle', { n: s.summary.grabs_30d ?? 0, pick: s.summary.last_grab ? ago(s.summary.last_grab) : t('settings.sources.never'), result: s.summary.last_result ? ago(s.summary.last_result) : t('settings.sources.never') })}><b>{s.summary.grabs_30d ?? 0}</b><small>{t('settings.sources.picked')}</small></span></div>
 					{#if healthTone(s.health) === 'ok'}<span class="st"><span class="sr-only" data-testid="source-state">{healthWord(s.health)}</span></span>{:else}<span class="st {healthTone(s.health)}"><i></i><span data-testid="source-state">{healthWord(s.health)}</span></span>{/if}
 					<div class="acts">
 						<Button variant="secondary" size="sm" type="button" disabled={testing === s.id} aria-busy={testing === s.id} onclick={() => test(s)}>{t('settings.sources.test')}</Button>
@@ -474,7 +497,7 @@
 	.name { font: 600 15px/1.3 var(--font-ui); letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.sub { margin-top: 3px; color: var(--text-muted); font: 400 13px/1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.facts { margin-top: 2px; color: var(--text-muted); font: 400 12px/1.35 var(--font-ui); }
-	.num { display: flex; justify-content: flex-end; min-width: 72px; }
+	.num { display: flex; justify-content: flex-end; gap: 12px; min-width: 72px; }
 	.numin { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.num b { font: 600 15px/1 var(--font-ui); } .num small { color: var(--text-muted); font: 400 12px/1 var(--font-ui); }
 	.st { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font: 500 12px/1 var(--font-ui); white-space: nowrap; }

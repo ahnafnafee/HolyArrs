@@ -349,7 +349,7 @@ func (h *Handlers) keyLookup(w http.ResponseWriter, r *http.Request) {
 	if seerr && h.PlexToken != nil {
 		plex = h.PlexToken(r.Context())
 	}
-	login := KeyLogin{Username: in.Username, Password: in.Password}
+	login := KeyLogin{Username: strings.TrimSpace(in.Username), Password: in.Password}
 	switch {
 	case in.UsePlex && seerr:
 		login = KeyLogin{PlexToken: plex}

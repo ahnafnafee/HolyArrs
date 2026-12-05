@@ -62,6 +62,7 @@ var ScheduleInfos = map[string]ScheduleInfo{
 	"search_missing":        {"Search for missing", "Searches the Sources for missing titles, a few at a time.", 6 * schHour, 7 * schDay, schHour, "/settings/search"},
 	"rescan_library":        {"Rescan the Library", "Looks for files added, changed or removed by hand.", 6 * schHour, 7 * schDay, schHour, ""},
 	"clean_holding":         {"Clean the holding folder", "Removes deleted files whose keep time is over.", 6 * schHour, 7 * schDay, schHour, ""},
+	"cleanup_rules":         {"Run clean-up rules", "Marks titles that clean-up rules pick as Leaving soon and deletes them once their wait is over.", 6 * schHour, 7 * schDay, schHour, "/settings/library-folders"},
 	"health_check":          {"Health checks", "Library folders, free space, Sources, Downloaders, backups and the update check.", schMinute, schDay, schMinute, "/settings/this-app"},
 	"clean_releases":        {"Clean up old Releases", "Removes search results older than 14 days that were not picked, held, turned down or sent.", 6 * schHour, 7 * schDay, schHour, ""},
 	"clean_history":         {"Clean up History", "Removes History Events older than their keep time.", 6 * schHour, 7 * schDay, schHour, "/settings/this-app"},

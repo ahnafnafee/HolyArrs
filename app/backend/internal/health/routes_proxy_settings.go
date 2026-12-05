@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -100,7 +101,7 @@ func (h *ProxyHandlers) put(w http.ResponseWriter, r *http.Request) {
 	if in.BypassLocal != nil {
 		local = *in.BypassLocal
 	}
-	sp := storedProxy{Type: in.Type, Host: in.Host, Port: in.Port, Username: in.Username, Bypass: in.Bypass, BypassLocal: &local}
+	sp := storedProxy{Type: in.Type, Host: in.Host, Port: in.Port, Username: strings.TrimSpace(in.Username), Bypass: in.Bypass, BypassLocal: &local}
 	pass, keep := "", in.Password == nil || *in.Password == secrets.Masked
 	if keep {
 		pass, _ = h.Secrets.Setting(ctx, proxyGroup, proxyPasswordKey)

@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Jäta need välja",
 	"settings.titleDefaults.order": "Episoodide järjekord",
 	"settings.titleDefaults.details": "Andmete allikas",
+	"settings.titleDefaults.tvdbKey": "TheTVDB vajab sinu enda võtit. <a>Lisa võti</a>, et seda kasutada.",
 	"settings.titleDefaults.where": "Igal <a>meediakogu kaustal</a> on oma kvaliteedikomplekt. <a2>Taotluste reeglid</a2> ja <a3>Välised nimekirjad</a3> hoiavad oma valikuid."
 }

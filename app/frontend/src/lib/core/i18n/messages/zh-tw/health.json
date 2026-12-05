@@ -99,6 +99,7 @@
 	"health.log.noMatch": "沒有符合的行。",
 	"health.log.warning": "警告",
 	"health.metadata.down": "在它還原回應之前，搜尋和新海報會暫停。",
+	"health.metadata.ownKey": "在它恢復回應之前，電影和節目查詢會使用你自己的 TMDB 金鑰。",
 	"health.metadata.name": "HolyArrs 中繼資料",
 	"health.one.alert": "個通知",
 	"health.one.downloader": "個下載器",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "建議：向擁有者索取金鑰包",
 	"health.kind.sameDownloader": "下載器重複新增",
 	"health.kind.peopleCheck": "人員檢查",
-	"health.check.peopleCheck": "人員檢查"
+	"health.check.peopleCheck": "人員檢查",
+	"health.kind.pluginImportCheck": "外掛匯入檢查",
+	"health.check.pluginImportCheck": "外掛匯入檢查"
 }

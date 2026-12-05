@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "ผลลัพธ์",
 	"settings.sourceDetail.time": "เวลา",
 	"settings.sourceDetail.answeredCell": "ตอบแล้ว",
-	"settings.sourceDetail.noTimes": "ยังไม่มีการตอบกลับ"
+	"settings.sourceDetail.noTimes": "ยังไม่มีการตอบกลับ",
+	"settings.sourceDetail.lastResult": "ผลล่าสุด",
+	"settings.sourceDetail.lastPick": "เลือกล่าสุด {ago}",
+	"settings.sourceDetail.noPick": "ยังไม่ได้เลือกอะไร"
 }

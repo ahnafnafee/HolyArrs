@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barHeight, emptyForm, formBody, formFrom, ms, sendToChoices, sourceTone, uses } from './api.ts';
+import { barHeight, emptyForm, formBody, formFrom, ms, seedGoalOf, sendToChoices, sourceTone, uses } from './api.ts';
 import type { SourceView } from './types.ts';
 
 const saved: SourceView = {
@@ -46,7 +46,7 @@ describe('sources', () => {
 	it('round-trips a saved Source through the form', () => {
 		const b = formBody(formFrom(saved));
 		expect(b.api_key).toBe('••••••••');
-		expect(b.limits).toEqual({ searches_per_window: 100, window_seconds: 7200, gap_ms: 0, timeout_ms: 15000 });
+		expect(b.limits).toEqual({ searches_per_window: 100, window_seconds: 7200, gap_ms: 0, timeout_ms: 15000, seed_goal: {} });
 		expect(b.use_for).toEqual({ feed: true, auto_search: false, hand_search: true });
 		expect(b.priority).toBe(10);
 		expect(b.proxy).toBe('socks5://me@10.0.0.2:1080');
@@ -157,5 +157,22 @@ describe('a built-in site that asks for a user id', async () => {
 		expect(formBody(f)).not.toHaveProperty('site_agent');
 		const view = { name: 'IPT', format: 'site', site: 'iptorrents', site_login: 'cookie', site_agent: 'UA', protocol: 'torrent', url: 'https://iptorrents.com', api_key: 'kept', priority: 25 } as unknown as SourceView;
 		expect(formFrom(view)).toMatchObject({ site_login: 'cookie', site_agent: 'UA' });
+	});
+});
+
+describe('seed goal (#948)', () => {
+	it('turns hours into minutes and drops empty parts', () => {
+		expect(seedGoalOf({ seed_ratio: 1.5, seed_hours: 72, pack_hours: '' })).toEqual({ ratio: 1.5, minutes: 4320 });
+		expect(seedGoalOf({ seed_ratio: '', seed_hours: null, pack_hours: 0 })).toEqual({});
+		expect(seedGoalOf({ seed_ratio: -1, seed_hours: 0.001, pack_hours: 168 })).toEqual({ minutes: 1, pack_minutes: 10080 });
+	});
+	it('reads a stored goal back as hours', () => {
+		const f = formFrom({ ...saved, limits: { seed_goal: { ratio: 2, minutes: 90, pack_minutes: 600 } } });
+		expect([f.seed_ratio, f.seed_hours, f.pack_hours]).toEqual([2, 1.5, 10]);
+		expect(formBody(f).limits).toMatchObject({ seed_goal: { ratio: 2, minutes: 90, pack_minutes: 600 } });
+	});
+	it('sends an empty goal for Usenet so none is kept', () => {
+		const f = { ...emptyForm(), protocol: 'usenet' as const, seed_ratio: 3 };
+		expect((formBody(f).limits as { seed_goal: unknown }).seed_goal).toEqual({});
 	});
 });

@@ -2,6 +2,7 @@ package metadata
 
 import (
 	"context"
+	"strconv"
 	"testing"
 	"time"
 
@@ -39,6 +40,42 @@ func TestLookupCacheExpiry(t *testing.T) {
 	var n int
 	if err := s.Read().QueryRow("SELECT count(*) FROM lookup_cache").Scan(&n); err != nil || n != 1 {
 		t.Fatalf("expired rows left: %d %v", n, err)
+	}
+}
+
+func TestLookupCacheGetMany(t *testing.T) {
+	s, _ := openTest(t, database.Options{})
+	ctx := context.Background()
+	c := LookupCache{Store: s}
+	now := time.Date(2026, 10, 13, 12, 0, 0, 0, time.UTC)
+	if got, err := c.GetMany(ctx, nil, now); err != nil || len(got) != 0 {
+		t.Fatalf("empty keys: %v %v", got, err)
+	}
+	// Put >400 keys so chunking is exercised, plus one expired key.
+	keys := make([]string, 0, 412)
+	for i := range 410 {
+		k := "title_text|movie|" + strconv.Itoa(i+1)
+		keys = append(keys, k)
+		if err := c.Put(ctx, k, []byte(strconv.Itoa(i+1)), now, now.Add(time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := c.Put(ctx, "title_text|movie|expired", []byte("old"), now, now.Add(-time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	keys = append(keys, "title_text|movie|expired", "title_text|movie|missing")
+	got, err := c.GetMany(ctx, keys, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 410 || string(got["title_text|movie|1"]) != "1" || string(got["title_text|movie|410"]) != "410" {
+		t.Fatalf("got %d entries: first=%q last=%q", len(got), got["title_text|movie|1"], got["title_text|movie|410"])
+	}
+	if _, ok := got["title_text|movie|expired"]; ok {
+		t.Fatal("returned expired row")
+	}
+	if _, ok := got["title_text|movie|missing"]; ok {
+		t.Fatal("returned missing row")
 	}
 }
 

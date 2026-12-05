@@ -36,7 +36,7 @@ test('the owner adds a Library folder for shows', async () => {
 	await own.getByRole('button', { name: 'Add a folder' }).first().click();
 	await own.getByLabel('Holds').selectOption('show');
 	await own.getByLabel('Folder path').fill(showsDir);
-	await own.getByLabel(/^Name/).fill('Shows');
+	await own.locator('#lf-label').fill('Shows');
 	await own.getByRole('button', { name: 'Add', exact: true }).click();
 	await expect(forShows).toHaveCount(before + 1);
 });

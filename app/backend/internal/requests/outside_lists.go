@@ -207,7 +207,7 @@ func fill(ctx context.Context, tx *sql.Tx, in OutsideListInput, l *domain.Outsid
 		if newSeasons == "" || seasons == library.SeasonsFuture {
 			newSeasons = "all" // "future" already means every new season, as when adding by hand
 		}
-		if (!library.ValidSeasonChoice(seasons) && seasons != SeasonsFirst) || (newSeasons != "all" && newSeasons != "none") {
+		if seasons == library.SeasonsPilot || (!library.ValidSeasonChoice(seasons) && seasons != SeasonsFirst) || (newSeasons != "all" && newSeasons != "none") {
 			return ErrSeasons
 		}
 	default:

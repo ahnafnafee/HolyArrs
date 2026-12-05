@@ -32,4 +32,13 @@ describe('infoGroups / usenetGroups', () => {
 		expect(nzb.find((f) => f.k === 'Status')?.v).toContain(why);
 		expect(infoGroups(row, undefined).flatMap((x) => x.rows).some((f) => f.k === 'Status')).toBe(false);
 	});
+	it('usenet Folder is where the import put the files, never one file', () => {
+		const im = (...t: string[]) => ({ ID: 1, DownloadID: 1, State: 'done', CreatedAt: '', Plan: t.map((x, i) => ({ source_file: `s${i}`, target_path: x })) });
+		const folder = (i: ReturnType<typeof im> | undefined, r: DownloadRow = { ...row, path: '/dl/job' } as DownloadRow) => usenetGroups(r, undefined, i).flatMap((x) => x.rows).find((f) => f.k === 'Folder')?.v;
+		expect(folder(im('/music/A/B (2000)/1-01 - Intro.flac', '/music/A/B (2000)/1-02 - Two.flac'))).toBe('/music/A/B (2000)');
+		expect(folder(im('/music/A/B (2000)/Disc 1/01.flac', '/music/A/B (2000)/Disc 2/01.flac'))).toBe('/music/A/B (2000)');
+		expect(folder(im('/movies/Se7en (1995)/Se7en (1995).mkv'))).toBe('/movies/Se7en (1995)');
+		expect(folder(im('/music/a.flac', '/movies/b.mkv'))).toBe('/dl/job');
+		expect(folder(undefined)).toBe('/dl/job');
+	});
 });

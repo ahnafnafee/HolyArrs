@@ -53,7 +53,7 @@ An episode is looked for only when **Keep up to date** is on for the show, its s
 | --- | --- |
 | Feed check | Reads the TV categories of your Sources. A new release that fits a missing episode, or is a better copy, is judged by the show's Pick rules. |
 | Each night | Several missing episodes of one season get one season search. A single missing episode gets its own search. Unaired episodes are never searched. |
-| Always | A copy below **Good enough** keeps looking. |
+| Always | A copy below **Good enough** keeps looking. The release your copy came from, found again on another Source or over Usenet instead of torrent, never counts as better. |
 
 ## Choices
 
@@ -82,7 +82,7 @@ A show kept in HD and 4K is searched once per Version, each with its own Pick ru
 
 ### Held and Turned down
 
-Open **Library**, then **Held** or **Turned down**. Each row names the show and episode, like "Copper Valley S01E02".
+On **Downloads**, click **Held files** next to the speeds (on a phone, open the **⋯** menu, then **Held files**). **Turned down** is the tab next to **Held**. Each row names the show and episode, like "Copper Valley S01E02".
 
 - **Stop holding** sends the episode back to looking.
 - **Take off the list** allows a turned-down release again.
@@ -134,8 +134,9 @@ Feed check interval and the nightly search count are shared with movies, see [Se
 | An air date, for talk shows and news | `The.Late.Lamp.Show.2025.03.14` |
 | A running number, for anime | `[Group] Starfall Kitchen - 112 [1080p]` |
 | A special | `S00E03`, `S04E00` or `OVA 02` |
+| A season named by its name | `Copper.Valley.Rising.01-03` or `Copper Valley Rising` |
 
-HolyArrs matches the release to the show by its name or another name the show is known by. It then matches episodes by season and episode, air date or running number. Show releases never match movies, and movie releases never match shows. A season pack goes to your Downloader once, as one download.
+HolyArrs searches by the show's name and, on sites that search by words, by a few of its other names. When the show's name differs from its English name, as with anime listed in romaji, the English name is always one of them, since English releases carry it. HolyArrs matches the release to the show by its name or another name the show is known by. It then matches episodes by season and episode, air date or running number. Some shows name their seasons ("Rising" for season 2). HolyArrs then also searches for the show's name followed by the season's name, and reads that name in a release as the season: numbers after it are episodes of that season, and none means the whole season. A name only counts when it follows the show's name straight away and is the name of one of that show's seasons; "Season 2" and "Specials" are not names. Show releases never match movies, and movie releases never match shows. A season pack goes to your Downloader once, as one download.
 
 </details>
 

@@ -214,11 +214,12 @@ func (in *ApproveInput) UnmarshalJSON(b []byte) error {
 		Folders    map[string]string `json:"folders"`
 		OwnerHosts *[]string         `json:"owner_hosts,omitempty"`
 		Limits     json.RawMessage   `json:"limits,omitempty"`
+		Hold       *bool             `json:"import_check_hold,omitempty"`
 	}
 	if err := json.Unmarshal(b, &raw); err != nil {
 		return err
 	}
-	in.Folders, in.OwnerHosts, in.Limits = raw.Folders, raw.OwnerHosts, nil
+	in.Folders, in.OwnerHosts, in.Limits, in.ImportCheckHold = raw.Folders, raw.OwnerHosts, nil, raw.Hold
 	if l := strings.TrimSpace(string(raw.Limits)); l != "" && l != "null" && strings.ReplaceAll(l, " ", "") != "{}" {
 		var r Resources
 		if err := json.Unmarshal(raw.Limits, &r); err != nil {

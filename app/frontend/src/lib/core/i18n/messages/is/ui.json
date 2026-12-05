@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Að hluta til tiltækt",
 	"ui.titleCards.downloading": "Í niðurhali",
 	"ui.titleCards.requested": "Beðið um",
+	"ui.titleCards.ownedOn": "Á {server}",
 	"ui.titleCards.declined": "Hafnað",
 	"ui.titleCards.downloadingPercent": "Í niðurhali {percent}%",
 	"ui.titleCards.approvedWaiting": "Samþykkt, bíður eftir eintaki",

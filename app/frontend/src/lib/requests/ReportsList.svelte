@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reducedMotion } from '#lib/core/motion.ts';
 	import { bareNames, personText } from '#lib/core/plain.ts';
 	import PersonText from '#lib/ui/PersonText.svelte';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
@@ -38,7 +39,7 @@
 	let beat = $state(new Set<number>());
 
 	// Reduced motion: Svelte transitions and the cards' reflow run in no time.
-	const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const reduced = () => reducedMotion();
 	const ms = (d: number) => (reduced() ? 0 : d);
 
 	const counts = $derived(stateCounts(reports));

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// What people can ask for, one kind's list on Request rules. Each line is one box: the owner's own name and the name people see side by
-	// side, then what it asks for, whether it is shown and its place. The owner's own lines also pick their quality and can be removed.
+	// side, then what it asks for, whether it is shown and its place. The owner's own lines also pick their quality, their folder and
+	// whether they are kept as their own copy (as 4K is), and can be removed.
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
@@ -12,8 +13,18 @@
 		lines = $bindable(),
 		kind,
 		rules,
+		folders = [],
 		hint
-	}: { lines: QualityLine[]; kind: 'movie' | 'show'; /** The Pick rules a line of this kind can use. */ rules: { id: number; name: string }[]; /** What a line asks for, in words. */ hint: (l: QualityLine) => string } = $props();
+	}: {
+		lines: QualityLine[];
+		kind: 'movie' | 'show';
+		/** The Pick rules a line of this kind can use. */
+		rules: { id: number; name: string }[];
+		/** The Library folders of this kind an owner's line can go to. */
+		folders?: { id: number; label?: string; path: string }[];
+		/** What a line asks for, in words. */
+		hint: (l: QualityLine) => string;
+	} = $props();
 </script>
 
 <ul class="q-list">
@@ -40,6 +51,20 @@
 					>
 				{/if}
 			</div>
+			{#if ownLine(l.id)}
+				<div class="q-own">
+					<label class="q-f" for="{id}-folder"
+						><span>{t(kind === 'movie' ? 'settings.requests.movieFolder' : 'settings.requests.showFolder')}</span>
+						<select id="{id}-folder" class="input" bind:value={lines[i].folder_id} data-testid="q-folder-{kind}-{l.id}">
+							<option value={0}>{t('settings.requests.fourKSameFolder')}</option>
+							{#each folders as f (f.id)}
+								<option value={f.id}>{f.label || f.path} ({f.path})</option>
+							{/each}
+						</select></label
+					>
+					<label class="switch q-sw q-copy"><input type="checkbox" bind:checked={lines[i].own_copy} data-testid="q-own-copy-{kind}-{l.id}" /><span class="sw" aria-hidden="true"></span><span>{t('settings.requests.choiceOwnCopy')}</span></label>
+				</div>
+			{/if}
 			<div class="q-foot">
 				<span class="hint" id="{id}-hint">{hint(l)}</span>
 				<label class="switch q-sw"><input type="checkbox" checked={!l.hidden} onchange={(e) => (lines[i].hidden = !e.currentTarget.checked)} data-testid="q-shown-{kind}-{l.id}" /><span class="sw" aria-hidden="true"></span><span>{t('settings.requests.choiceShown')}</span></label>
@@ -61,6 +86,9 @@
 	.q-box { display: grid; gap: var(--s-2); padding: var(--s-4) var(--s-4) var(--s-2); border-radius: 16px; background: var(--surface-2); }
 	.q-names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2) var(--s-3); }
 	.q-names.own { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	/* An owner's line: its folder takes the first two columns' room and the own-copy switch sits beside it. */
+	.q-own { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: end; gap: var(--s-2) var(--s-3); }
+	.q-copy { margin-inline-start: 0; }
 	.q-f { display: grid; gap: var(--s-1); min-width: 0; }
 	.q-f span { font: var(--t-footnote); font-weight: 600; color: var(--text-muted); }
 	.q-box .input { min-height: 44px; width: 100%; background: var(--surface-1); }
@@ -73,7 +101,7 @@
 	.q-add { justify-self: start; }
 	/* On phones each field takes the full width, so a 30-letter name is read whole instead of cut at the box edge. */
 	@media (max-width: 640px) {
-		.q-names, .q-names.own { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
+		.q-names, .q-names.own, .q-own { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
 		.q-foot { gap: var(--s-1) var(--s-3); }
 		.q-sw { margin-inline-start: 0; }
 		.q-acts { margin-inline-start: auto; justify-content: flex-end; }

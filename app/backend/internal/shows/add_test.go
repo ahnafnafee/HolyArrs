@@ -49,6 +49,8 @@ func TestAddShowSeasonChoices(t *testing.T) {
 			map[string]bool{"S00E01": false, "S01E01": false, "S01E02": false, "S02E01": false, "S02E02": true, "S02E03": true}},
 		{library.SeasonsLatest, false, map[int]bool{0: false, 1: false, 2: true},
 			map[string]bool{"S00E01": false, "S01E01": false, "S01E02": false, "S02E01": true, "S02E02": true, "S02E03": true}},
+		{library.SeasonsPilot, true, map[int]bool{0: false, 1: true, 2: false},
+			map[string]bool{"S00E01": false, "S01E01": true, "S01E02": false, "S02E01": false, "S02E02": false, "S02E03": false}},
 		{library.SeasonsNone, false, map[int]bool{0: false, 1: false, 2: false},
 			map[string]bool{"S00E01": false, "S01E01": false, "S02E02": false, "S02E03": false}},
 	}
@@ -91,9 +93,13 @@ func TestAddShowSeasonChoices(t *testing.T) {
 			if eps["S01E01"].State != mediafiles.SlotWanted || eps["S02E02"].State != mediafiles.SlotNotOutYet {
 				t.Errorf("states %s %s", eps["S01E01"].State, eps["S02E02"].State)
 			}
+			newSeasons := "all"
+			if c.choice == library.SeasonsPilot {
+				newSeasons = "none"
+			}
 			var ti mediafiles.Title
 			_ = database.Get(ctx, s.Read(), "titles", id, &ti)
-			if ti.Kind != "show" || *ti.SeasonChoice != c.choice || ti.NewPartsPolicy != "all" || *ti.EpisodeOrder != library.OrderAired ||
+			if ti.Kind != "show" || *ti.SeasonChoice != c.choice || ti.NewPartsPolicy != newSeasons || *ti.EpisodeOrder != library.OrderAired ||
 				ti.MetadataSource != "tmdb" || ti.Status != "running" || ti.SourceIDs["tvdb"] != "200" || ti.RefreshedAt == nil {
 				t.Errorf("title %+v", ti)
 			}
@@ -153,7 +159,7 @@ func TestAddShowRefusals(t *testing.T) {
 		t.Fatalf("movie folder: %v", err)
 	}
 	addShowFolder(t, s)
-	for _, bad := range []ShowAddOptions{{Seasons: "pilot"}, {NewSeasons: "some"}, {EpisodeOrder: "dvd"}, {Source: "musicbrainz"}} {
+	for _, bad := range []ShowAddOptions{{Seasons: "unknown"}, {NewSeasons: "some"}, {EpisodeOrder: "dvd"}, {Source: "musicbrainz"}} {
 		if _, _, err := svc.AddShow(ctx, "tmdb:100", bad, domain.System); err == nil {
 			t.Errorf("%+v accepted", bad)
 		}
@@ -322,5 +328,37 @@ func TestSeasonsCountMainVersionOnly(t *testing.T) {
 		if after[i].InLibrary != before[i].InLibrary || after[i].Missing != before[i].Missing || after[i].NotOutYet != before[i].NotOutYet {
 			t.Fatalf("season %d: %+v, want %+v", i, after[i], before[i])
 		}
+	}
+}
+
+func TestPilotOnlyRefresh(t *testing.T) {
+	for _, keep := range []bool{true, false} {
+		t.Run(map[bool]string{true: "kept", false: "off"}[keep], func(t *testing.T) {
+			svc, s, tmdb, _ := addShowService(t)
+			ctx := context.Background()
+			addShowFolder(t, s)
+			id, _, err := svc.AddShow(ctx, "tmdb:100", ShowAddOptions{Seasons: library.SeasonsPilot, NewSeasons: "all", KeepUpToDate: &keep}, domain.System)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if keep {
+				searches, err := ShowSeasonsToSearch(ctx, s.Read(), id)
+				if err != nil || len(searches) != 1 {
+					t.Fatalf("pilot search seasons: %v %v", searches, err)
+				}
+			}
+			sh := labShow("tmdb", "100")
+			sh.Seasons = append(sh.Seasons, metadata.Season{Number: 3})
+			sh.Episodes = append(sh.Episodes, metadata.Episode{Season: 1, Number: 3}, metadata.Episode{Season: 3, Number: 1})
+			tmdb.set(sh, "tmdb:100")
+			if _, err := svc.RefreshShow(ctx, id, domain.System, nil); err != nil {
+				t.Fatal(err)
+			}
+			for code, ep := range episodes(t, s, id) {
+				if want := keep && code == "S01E01"; ep.Keep != want {
+					t.Errorf("%s keep %v, want %v", code, ep.Keep, want)
+				}
+			}
+		})
 	}
 }

@@ -95,6 +95,21 @@ func cleanReleaseTitle(s string, editions bool) string {
 // folderName reads "Name (Year)" and its usual variants from a folder
 // name; a release-style name goes through the release parser.
 func FolderName(s string) (string, int) {
+	title, year := folderNameRaw(s)
+	return LeadingArticle(title), year
+}
+
+var reTrailingArticle = regexp.MustCompile(`(?i)^(.+?)\s*,\s*(the|an|a)$`)
+
+// LeadingArticle turns the sorted form "Matrix, The" into "The Matrix".
+func LeadingArticle(t string) string {
+	if m := reTrailingArticle.FindStringSubmatch(strings.TrimSpace(t)); m != nil {
+		return m[2] + " " + m[1]
+	}
+	return t
+}
+
+func folderNameRaw(s string) (string, int) {
 	releaseEvidence := folderReleaseWords.MatchString(releaseDelimiters.Replace(s))
 	s = matchingFolderName(s)
 	if m := ReFolderYear.FindStringSubmatch(s); m != nil {

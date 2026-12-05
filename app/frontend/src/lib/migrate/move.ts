@@ -612,12 +612,13 @@ export function stepGate(s: GateState): { ok: boolean; reason: string } {
 			return s.picked > 0 ? { ok: true, reason: '' } : { ok: false, reason: t('migrate.turnOnAtLeast') };
 		case 'choose':
 			if (s.picked === 0) return { ok: false, reason: t('migrate.turnOnAtLeast') };
-			if (s.planning || !s.planned) return { ok: false, reason: (s.planning && s.progress) || t('migrate.updating') };
+			if (!s.planned) return { ok: false, reason: (s.planning && s.progress) || t('migrate.updating') };
 			if ((s.folderErrors ?? 0) > 0) return { ok: false, reason: t('migrate.fixTheFolderMarked') };
 			if ((s.ruleErrors ?? 0) > 0) return { ok: false, reason: t('migrate.fixThePathRule') };
 			if ((s.groupsWithItems ?? 0) === 0) return { ok: false, reason: t('migrate.nothingNewToMove') };
 			if ((s.groupsOn ?? 0) === 0) return { ok: false, reason: t('migrate.turnOnAtLeast2') };
-			return { ok: true, reason: '' };
+			// A replan running (a field just lost focus) does not turn the button off: a click then waits for it, so the first click is never lost.
+			return { ok: true, reason: s.planning ? s.progress || t('migrate.updating') : '' };
 		case 'move': {
 			if (s.moving) return { ok: false, reason: '' };
 			if (s.trying) return { ok: false, reason: s.progress || (s.tried ? t('migrate.updating') : t('migrate.tryingTheMove')) };

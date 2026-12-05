@@ -123,3 +123,81 @@ func TestOwnLineOnAShowJoinsTheMainCopyAsk(t *testing.T) {
 		t.Fatalf("standard ask beside it %+v %v", joined, err)
 	}
 }
+
+// A line the owner added can have its own Library folder: it is stored with
+// the line, must be a folder of the list's kind, and an approved ask lands
+// there (a movie and a show), unless the approver picked another folder.
+func TestOwnLineHasItsOwnFolder(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	everyday := rulesID(t, r, mediafiles.GoodEverydayName)
+	var movie, other int64
+	_ = r.st.Read().QueryRow("SELECT id FROM library_folders WHERE kind = 'movie' ORDER BY id LIMIT 1").Scan(&movie)
+	lf, err := library.AddFolder(ctx, r.st, library.FolderInput{Path: t.TempDir(), Kind: "show", Label: "Shows"}, nil, domain.System)
+	if err != nil || movie == 0 {
+		t.Fatalf("folders %d %v", movie, err)
+	}
+	other = lf.ID
+	bad := func(id int64) error {
+		set, _ := ReadSettings(ctx, r.st.Read())
+		set.Qualities = defaultQualities()
+		set.Qualities.Movie = append(set.Qualities.Movie, QualityLine{ID: "own-fr", Name: "French", PickRulesID: everyday, FolderID: id})
+		return SaveSettings(ctx, r.st, set, domain.System)
+	}
+	if err := bad(999999); !errors.Is(err, library.ErrNoFolder) {
+		t.Fatalf("folder not there: %v", err)
+	}
+	if err := bad(other); err == nil {
+		t.Fatal("a folder of the wrong kind was accepted")
+	}
+	if err := bad(movie); err != nil {
+		t.Fatal(err)
+	}
+	back, _ := ReadSettings(ctx, r.st.Read())
+	ls, _ := qualityLines(ctx, r.st.Read(), back, "movie")
+	if l, _ := lineByID(ls, "own-fr"); l.LibraryFolderID != movie {
+		t.Fatalf("line %+v", ls)
+	}
+	// A built-in line never keeps a folder of its own in the stored value.
+	if strings.Contains(storeQualities(QualityLists{Movie: []QualityLine{{ID: QualityStandard, FolderID: movie}}}), "folder_id") {
+		t.Fatal("built-in line stored a folder")
+	}
+	res, err := r.svc.AskQuality(ctx, r.ana, "900002", "own-fr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := r.svc.Approve(ctx, res.Ask.ID, r.luis, ApproveOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var folder int64
+	if err := r.st.Read().QueryRowContext(ctx, "SELECT library_folder_id FROM versions WHERE title_id = ? AND is_main = 1", *got.TitleID).Scan(&folder); err != nil || folder != movie {
+		t.Fatalf("folder %d %v", folder, err)
+	}
+}
+
+// A show line's own folder: an approved show ask lands in it.
+func TestOwnShowLineLandsInItsFolder(t *testing.T) {
+	r := showRig(t)
+	ctx := context.Background()
+	everyday := rulesID(t, r, mediafiles.GoodEverydayName)
+	lf, err := library.AddFolder(ctx, r.st, library.FolderInput{Path: t.TempDir(), Kind: "show", Label: "Series FR"}, nil, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saveQualities(t, r, func(q *QualityLists) {
+		q.Show = append(q.Show, QualityLine{ID: "own-fr", Name: "French", PickRulesID: everyday, FolderID: lf.ID})
+	})
+	res, err := r.svc.AskShowQuality(ctx, r.ana, "tmdb:100", []int{1}, nil, false, "own-fr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := r.svc.Approve(ctx, res.Ask.ID, r.luis, ApproveOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var folder int64
+	if err := r.st.Read().QueryRowContext(ctx, "SELECT library_folder_id FROM versions WHERE title_id = ? AND is_main = 1", *got.TitleID).Scan(&folder); err != nil || folder != lf.ID {
+		t.Fatalf("folder %d want %d %v", folder, lf.ID, err)
+	}
+}

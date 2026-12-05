@@ -451,7 +451,7 @@
 		return to(`/search?q=${encodeURIComponent(c.name)}${kind}`);
 	}
 
-	// Ask is one tap (no sheet); Add opens its sheet (folder and Pick rules).
+	// Ask is one tap (no sheet) unless the person may pick a quality; Add opens its sheet (folder and Pick rules).
 	const quick = (c: ExploreCard, act: 'add' | 'ask') => void (act === 'ask' ? flow?.askNow(c) : flow?.open(c, act));
 
 	/** Movies and shows draw wide title cards; artists keep their square cards. */
@@ -515,7 +515,7 @@
 				{@const c = live(raw)}
 				{@const act = cardAction(c, { manage, ask: mayAsk })}
 				{@const mark = ownedMark(c, ownedTitle(c, owned), who)}
-				<WideCard cover title={c.name} href={cardHref(c)} image={c.wide ?? c.image} art={c.art} kind={c.kind} badges={c.badges} badgesAt="bottom" vtName={c.vtName} fresh={c.fresh} owned={mark} typed row={row.type} preview={cardTmdb(c) ? { kind: c.kind as 'movie' | 'show', tmdb: cardTmdb(c), year: c.year, titleId: c.titleId } : undefined}
+				<WideCard cover title={c.name} href={cardHref(c)} image={c.wide} poster={c.image} art={c.art} kind={c.kind} badges={c.badges} badgesAt="bottom" vtName={c.vtName} fresh={c.fresh} owned={mark} typed row={row.type} preview={cardTmdb(c) ? { kind: c.kind as 'movie' | 'show', tmdb: cardTmdb(c), year: c.year, titleId: c.titleId } : undefined}
 					growService={c.streaming ? { name: c.streaming.name, logo: servicesView.services.find((s) => s.id === c.streaming?.service)?.logo } : null}
 					growContext={contextLine({ state: mark?.state, label: mark?.label, mine: c.mine, fresh: c.fresh }, { rowType: row.type, rowTitle: row.title, fresh: c.fresh, streaming: c.streaming })}
 					followTmdb={!c.titleId && c.kind === 'show'}>
@@ -664,7 +664,7 @@
 						{@const act = cardAction(c, { manage, ask: mayAsk })}
 						{@const mark = ownedMark(c, ownedTitle(c, owned), who)}
 						{#if row.wide || wideKind(c.kind)}
-							<WideCard cover title={c.name} href={cardHref(c)} image={c.wide ?? c.image} art={c.art} kind={c.kind} subtitle={c.subtitle} badges={c.badges} badgesAt="bottom" vtName={c.vtName} fresh={c.fresh} owned={mark} typed row={row.type} preview={cardTmdb(c) && (c.kind === 'movie' || c.kind === 'show') ? { kind: c.kind, tmdb: cardTmdb(c), year: c.year, titleId: c.titleId } : undefined}
+							<WideCard cover title={c.name} href={cardHref(c)} image={c.wide} poster={c.image} art={c.art} kind={c.kind} subtitle={c.subtitle} badges={c.badges} badgesAt="bottom" vtName={c.vtName} fresh={c.fresh} owned={mark} typed row={row.type} preview={cardTmdb(c) && (c.kind === 'movie' || c.kind === 'show') ? { kind: c.kind, tmdb: cardTmdb(c), year: c.year, titleId: c.titleId } : undefined}
 									growService={c.streaming ? { name: c.streaming.name, logo: servicesView.services.find((s) => s.id === c.streaming?.service)?.logo } : null}
 									growContext={contextLine({ state: mark?.state, label: mark?.label, mine: c.mine, fresh: c.fresh }, { rowType: row.type, rowTitle: row.title, fresh: c.fresh, streaming: c.streaming })}
 									followTmdb={followsByTmdb(c)}>

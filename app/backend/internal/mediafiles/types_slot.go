@@ -56,8 +56,10 @@ var slotMoves = map[SlotState][]SlotState{
 	SlotImporting: {SlotNeedsADecision, SlotRejected, SlotInLibrary, SlotWanted, SlotBetterWanted},
 	// needs_a_decision -> searching / chosen / better_wanted: a person
 	// searches again, chooses a Release by hand or stops looking with a
-	// copy in place (stage 4.1.2).
-	SlotNeedsADecision: {SlotImporting, SlotWanted, SlotSearching, SlotChosen, SlotBetterWanted},
+	// copy in place (stage 4.1.2). needs_a_decision -> in_library: the
+	// download waiting on the decision was removed and the Slot already has a
+	// good-enough File (#1070).
+	SlotNeedsADecision: {SlotImporting, SlotWanted, SlotSearching, SlotChosen, SlotBetterWanted, SlotInLibrary},
 	SlotRejected:       {SlotSearching, SlotWanted, SlotBetterWanted},
 	// in_library -> searching: a Release chosen by hand replaces a File
 	// that is already good enough.

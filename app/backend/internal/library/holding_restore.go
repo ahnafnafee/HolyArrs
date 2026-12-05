@@ -54,6 +54,7 @@ const (
 type heldRow struct {
 	HeldFile
 	root, state string
+	lfID        int64 // the Library folder it waits in
 	slots       []int64
 	newID       int64 // the copy an upgrade put in its place (0: none known)
 }
@@ -67,7 +68,7 @@ func (s *Service) heldFiles(ctx context.Context, id, titleID int64) ([]heldRow, 
 		return nil, err
 	}
 	prefix := importer.HoldingDir + "/"
-	rows, err := db.QueryContext(ctx, `SELECT f.id, f.state, f.relative_path, f.size, f.updated_at, f.slot_ids, lf.path, lf.label, t.id, t.name, t.kind, t.state
+	rows, err := db.QueryContext(ctx, `SELECT f.id, f.state, f.relative_path, f.size, f.updated_at, f.slot_ids, lf.path, lf.label, lf.id, t.id, t.name, t.kind, t.state
 		FROM files f JOIN versions v ON v.id = f.version_id JOIN library_folders lf ON lf.id = v.library_folder_id JOIN titles t ON t.id = v.title_id
 		WHERE f.state IN ('gone', 'replaced') AND substr(f.relative_path, 1, ?) = ? AND (? = 0 OR f.id = ?) AND (? = 0 OR t.id = ?) ORDER BY f.updated_at DESC, f.id DESC`,
 		len(prefix), prefix, id, id, titleID, titleID)
@@ -76,10 +77,11 @@ func (s *Service) heldFiles(ctx context.Context, id, titleID int64) ([]heldRow, 
 	}
 	defer rows.Close()
 	var out []heldRow
+	var emptied []int64 // rows whose file is gone from a Library folder that is there
 	for rows.Next() {
 		var h heldRow
 		var at, slots, fstate string
-		if err := rows.Scan(&h.ID, &fstate, &h.HeldPath, &h.Size, &at, &slots, &h.root, &h.Folder, &h.TitleID, &h.Title, &h.Kind, &h.state); err != nil {
+		if err := rows.Scan(&h.ID, &fstate, &h.HeldPath, &h.Size, &at, &slots, &h.root, &h.Folder, &h.lfID, &h.TitleID, &h.Title, &h.Kind, &h.state); err != nil {
 			return nil, err
 		}
 		day, rest, ok := strings.Cut(strings.TrimPrefix(h.HeldPath, prefix), "/")
@@ -87,8 +89,15 @@ func (s *Service) heldFiles(ctx context.Context, id, titleID int64) ([]heldRow, 
 		if !ok || err != nil {
 			continue
 		}
-		if fi, err := os.Lstat(filepath.Join(h.root, filepath.FromSlash(h.HeldPath))); err != nil || !fi.Mode().IsRegular() {
-			continue // emptied already, or not a plain file
+		// A link HolyArrs placed (a link pair, HOLYARRS_FOLLOW_LINKS) is held
+		// as the link itself, and moveFile puts it back as one.
+		if fi, err := os.Lstat(filepath.Join(h.root, filepath.FromSlash(h.HeldPath))); err != nil || !fi.Mode().IsRegular() && fi.Mode()&os.ModeSymlink == 0 {
+			if err != nil && errors.Is(err, os.ErrNotExist) {
+				if _, rerr := os.Stat(h.root); rerr == nil {
+					emptied = append(emptied, h.ID)
+				}
+			}
+			continue // emptied already, or a folder
 		}
 		h.Path = rest
 		h.Replaced = fstate == "replaced"
@@ -107,6 +116,20 @@ func (s *Service) heldFiles(ctx context.Context, id, titleID int64) ([]heldRow, 
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
+	}
+	// Rows an older version left behind when their file was deleted for good:
+	// move them out of the holding folder so the badge stops counting them.
+	rows.Close()
+	if len(emptied) > 0 {
+		_ = s.Store.Write(ctx, func(tx *sql.Tx) error {
+			for _, id := range emptied {
+				if _, err := tx.Exec(`UPDATE files SET state = 'gone', relative_path = ? || substr(relative_path, ?) || '~' || id
+					WHERE id = ? AND state IN ('gone', 'replaced') AND substr(relative_path, 1, ?) = ?`, goneDir+"/", len(prefix)+1, id, len(prefix), prefix); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
 	}
 	// The exact place it came from is in its file_held event; a name the
 	// holding folder had to change (name.1) comes back as it was.

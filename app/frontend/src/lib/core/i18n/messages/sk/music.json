@@ -1,4 +1,5 @@
 {
+	"music.include": "Zahrnúť",
 "music.everyAlbum": "Každý album",
 "music.everyAlbumTheAlbum": "Každý album, ktorý zahŕňajú druhy albumov.",
 "music.albumsStillToCome": "Albumy, ktoré ešte vyjdú",
@@ -439,5 +440,22 @@
 "music.unmatched.reason.music_has_file": "Jeho skladba už má súbor",
 "music.unmatched.reason.music_duplicate": "Ponechala sa väčšia kópia tej istej skladby",
 "music.unmatched.reason.music_other_artist": "Označené pre {name}, ktorý je v inom priečinku knižnice",
-"music.unmatched.reason.music_not_listed": "Jeho skladba už na albume nie je"
+"music.unmatched.reason.music_not_listed": "Jeho skladba už na albume nie je",
+"music.unmatched.reason.music_no_release": "Vydanie MusicBrainz zo značiek nie je žiadne album tohto interpreta",
+"music.unmatched.reason.music_recording_off": "ID jeho nahrávky nie je pri žiadnej skladbe sledovaného vydania",
+"music.unmatched.reason.music_other_pressing": "Táto nahrávka je vo vydaní {name}, nie v sledovanom",
+"music.unmatched.reason.music_other_edition": "Jeho skladba už má súbor; táto kópia je z vydania {name}",
+	"music.linkAFolder": "Prepojiť priečinok",
+	"music.linkAFolderFor": "Prepojiť priečinok s {name}",
+	"music.pickTheFolder": "Vyber priečinok s týmto albumom.",
+	"music.noFoldersInside": "Priečinok interpreta neobsahuje žiadne priečinky.",
+	"music.linkFolderHint": "Každý súbor z {folder} a jeho skladba. Nič sa nepresúva ani nepremenúva.",
+	"music.noTrack": "Žiadna skladba",
+	"music.noAudioHere": "V tomto priečinku nie sú hudobné súbory.",
+	"music.otherFolder": "Iný priečinok",
+	"music.link1File": "Prepojiť 1 súbor",
+	"music.linkNFiles": "Prepojiť súbory: {n}",
+	"music.linkedCount": "prepojené",
+	"music.notMatchedCount": "nepriradené",
+	"music.linkDone": "Hotovo"
 }

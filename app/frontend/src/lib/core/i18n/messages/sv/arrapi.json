@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Format och profiler som appar som Profilarr har skickat. Visas här bara för läsning.",
 	"arrapi.seerr.sentFormat": "Format",
 	"arrapi.seerr.sentProfile": "Profil",
-	"arrapi.seerr.sentUpdated": "uppdaterad {ago}"
+	"arrapi.seerr.sentUpdated": "uppdaterad {ago}",
+	"arrapi.aiApprove.title": "Godkänn AI-åtgärder",
+	"arrapi.aiApprove.intro": "En AI-app du har anslutit vill göra detta som du. Inget händer om du inte godkänner det.",
+	"arrapi.aiApprove.loading": "Läser in…",
+	"arrapi.aiApprove.none": "Inget väntar",
+	"arrapi.aiApprove.noneBody": "När en AI-app ber om att göra något åt dig visas det här.",
+	"arrapi.aiApprove.askMovie": "Begär filmen {name}",
+	"arrapi.aiApprove.askShow": "Begär serien {name}",
+	"arrapi.aiApprove.pluginTool": "Använd tilläggsverktyget {tool}",
+	"arrapi.aiApprove.via": "Från {client}",
+	"arrapi.aiApprove.anApp": "en AI-app",
+	"arrapi.aiApprove.waits": "Väntar {min} min till",
+	"arrapi.aiApprove.approve": "Godkänn",
+	"arrapi.aiApprove.deny": "Neka",
+	"arrapi.aiApprove.approved": "Godkänt. Be AI-appen fortsätta.",
+	"arrapi.aiApprove.denied": "Nekat. AI-appen kan inte göra detta."
 }

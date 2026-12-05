@@ -18,7 +18,7 @@
 	"home.gettingOld": "sudah lama",
 	"home.holyarrsUpdate": "Kemas kini HolyArrs",
 	"home.holyarrsUpdates": "Kemas kini HolyArrs",
-	"home.checkFailed": "semakan gagal",
+	"home.checkFailed": "tidak dapat menyemak muat turun",
 	"home.waiting": "menunggu",
 	"home.configFolder": "Folder config",
 	"home.almostOutOfSpace": "hampir kehabisan ruang",
@@ -290,5 +290,8 @@
 	"home.joined.track": "Ikuti setiap satu di {requests}.",
 	"home.joined.noLimit": "Tiada had mingguan.",
 	"home.joined.gotIt": "Faham",
-	"home.joined.explore": "Buka {explore}"
+	"home.joined.explore": "Buka {explore}",
+	"home.joined.watch": "Tonton di {server}: log masuk sebagai {account}.",
+	"home.joined.open": "Buka {server}",
+	"home.pluginImportCheck": "Semakan import plugin"
 }

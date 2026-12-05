@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "清單已移除",
 	"settings.outsideLists.removeFailed": "無法移除清單",
 	"settings.outsideLists.pasteId": "請貼上你的 Trakt 應用程式的 Client ID。",
-	"settings.outsideLists.traktSaved": "Trakt 已儲存",
 	"settings.outsideLists.traktKeySaved": "Trakt 金鑰已儲存",
 	"settings.outsideLists.signInToChange": "請使用密碼登入以更改金鑰。",
 	"settings.outsideLists.giveNumber": "請填寫 TMDB 編號和名稱。",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "移除金鑰",
 	"settings.outsideLists.mdblistKeySaved": "MDBList 金鑰已儲存",
 	"settings.outsideLists.mdblistKeyRemoved": "MDBList 金鑰已移除；清單將使用其公開連結",
-	"settings.outsideLists.replaceVip": "替換 VIP 存取權杖",
-	"settings.outsideLists.vip": "VIP 存取權杖（可選）",
-	"settings.outsideLists.vipHint": "在項目頁增加一個 Trakt 標籤頁：評分、觀看人數和評論",
 	"settings.outsideLists.never": "永不新增清單",
 	"settings.outsideLists.neverDesc": "在移除之前，清單和手動操作都不會新增",
 	"settings.outsideLists.movieOrShow": "電影或影集",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "這份清單還沒有內容",
 	"settings.outsideLists.traktSignInTitle": "Trakt 登入",
 	"settings.outsideLists.traktSignInInfo": "登入後可讀取你在 Trakt 上的私人清單和待看清單，並把你在 Trakt 上看過的內容加入觀看紀錄。",
+	"settings.outsideLists.traktSignInVip": "使用 Trakt VIP 帳號登入後，作品頁面還會多出 Trakt 分頁：評分、觀看人數和評論。",
 	"settings.outsideLists.traktSignedInAs": "已登入為 {name}。",
 	"settings.outsideLists.traktNotSignedIn": "未登入。只讀取公開清單。",
 	"settings.outsideLists.traktSignIn": "使用 Trakt 登入",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "登出 Trakt",
 	"settings.outsideLists.traktSignedIn": "已登入 Trakt",
 	"settings.outsideLists.traktSignedOut": "已登出 Trakt",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret（使用 Trakt 登入時需要）",
-	"settings.outsideLists.traktSecretFirst": "請先儲存你的 Trakt 應用程式的 client secret；Trakt 需要它來保持你的登入狀態。"
+	"settings.outsideLists.traktClientSecretLabel": "Client secret（僅當你的 Trakt 應用程式有時）"
 }

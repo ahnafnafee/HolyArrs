@@ -18,7 +18,7 @@
 	"home.gettingOld": "lumalaon",
 	"home.holyarrsUpdate": "Update ng HolyArrs",
 	"home.holyarrsUpdates": "Mga update ng HolyArrs",
-	"home.checkFailed": "nabigo ang pagsusuri",
+	"home.checkFailed": "hindi nasuri ang isang download",
 	"home.waiting": "naghihintay",
 	"home.configFolder": "Config folder",
 	"home.almostOutOfSpace": "halos naubusan ng espasyo",
@@ -290,5 +290,8 @@
 	"home.joined.track": "Sundan ang bawat isa sa {requests}.",
 	"home.joined.noLimit": "Walang lingguhang limit.",
 	"home.joined.gotIt": "Sige",
-	"home.joined.explore": "Buksan ang {explore}"
+	"home.joined.explore": "Buksan ang {explore}",
+	"home.joined.watch": "Manood sa {server}: mag-sign in bilang {account}.",
+	"home.joined.open": "Buksan ang {server}",
+	"home.pluginImportCheck": "Pagsusuri ng plugin bago mag-import"
 }

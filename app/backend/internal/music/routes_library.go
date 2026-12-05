@@ -33,6 +33,7 @@ func (h LibraryHandlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("PUT /api/v1/albums/{id}", h.SetAlbum)
 	m.HandleFunc("GET /api/v1/settings/music", h.GetSettings)
 	m.HandleFunc("PUT /api/v1/settings/music", h.PutSettings)
+	m.HandleFunc("POST /api/v1/settings/music/apply", h.ApplySettings)
 }
 
 // Error answers music refusals with a status and a reason; anything else
@@ -44,12 +45,14 @@ func Error(w http.ResponseWriter, err error, fallback func(http.ResponseWriter, 
 		metadata.WriteSourceOff(w)
 	case errors.As(err, &dup):
 		webserver.WriteJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "title_id": dup.TitleID})
-	case errors.Is(err, library.ErrNoMusicFolder), errors.Is(err, library.ErrArtistNeverAdd), errors.Is(err, library.ErrAlbumNotIncluded):
+	case errors.Is(err, library.ErrNoMusicFolder), errors.Is(err, library.ErrArtistNeverAdd), errors.Is(err, library.ErrAlbumNotIncluded),
+		errors.Is(err, library.ErrEditionIsAlbum), errors.Is(err, library.ErrEditionKept), errors.Is(err, library.ErrEditionSameName),
+		errors.Is(err, library.ErrEditionPinned), errors.Is(err, library.ErrEditionOfEdition):
 		webserver.Fail(w, http.StatusConflict, err.Error())
 	case errors.Is(err, library.ErrBadAlbumChoice), errors.Is(err, library.ErrBadNewAlbums), errors.Is(err, library.ErrBadAlbumKinds),
 		errors.Is(err, library.ErrBadExtraKinds), errors.Is(err, library.ErrBadStatuses), errors.Is(err, library.ErrBadPressingRule),
 		errors.Is(err, library.ErrBadMusicURL), errors.Is(err, library.ErrBadCacheHours), errors.Is(err, library.ErrNotMusicFolder),
-		errors.Is(err, library.ErrBadArtistID):
+		errors.Is(err, library.ErrBadArtistID), errors.Is(err, library.ErrBadAlbumFolder):
 		webserver.Fail(w, http.StatusBadRequest, err.Error())
 	case errors.Is(err, library.ErrNotArtist), errors.Is(err, library.ErrNotAlbum), errors.Is(err, library.ErrNoSuchPressing),
 		errors.Is(err, metadata.ErrArtistNotFound):
@@ -160,36 +163,98 @@ func (h LibraryHandlers) GetAlbum(w http.ResponseWriter, r *http.Request) {
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"album": sum, "title_id": p.TitleID, "pressings": views})
 }
 
-const albumHelp = `send {"keep_up_to_date": true or false} and/or {"pressing_id": <id of one of the album's Pressings>}`
+const albumHelp = `send {"include": true} to include just this album without changing album kinds; or {"keep_up_to_date": true or false} and/or {"pressing_id": <id of one of the album's Pressings>}, or {"keep_edition": <id of another of its Pressings>} to keep that edition as its own album too, and/or {"folder": "<one album folder inside the artist's folder>"} to link that folder's files to the album's tracks by hand; add "dry_run": true to see the track each file would take and the artist's folders, without linking (an empty folder lists only the folders)`
 
-// SetAlbum answers PUT /api/v1/albums/{id}.
+// SetAlbum answers PUT /api/v1/albums/{id}. A "folder" links that folder's
+// files to the album's tracks by hand, for a folder no scan could place: the
+// person's own word is all it takes.
 func (h LibraryHandlers) SetAlbum(w http.ResponseWriter, r *http.Request) {
 	p, ok := AlbumID(w, r, h.Store.Read())
 	if !ok {
 		return
 	}
 	var body struct {
-		KeepUpToDate *bool `json:"keep_up_to_date"`
-		PressingID   int64 `json:"pressing_id"`
+		Include      bool    `json:"include"`
+		KeepUpToDate *bool   `json:"keep_up_to_date"`
+		PressingID   int64   `json:"pressing_id"`
+		Folder       *string `json:"folder"`
+		DryRun       bool    `json:"dry_run"`
+		KeepEdition  int64   `json:"keep_edition"`
 	}
 	if !webserver.Decode(w, r, &body, albumHelp) {
 		return
 	}
-	if body.KeepUpToDate == nil && body.PressingID == 0 {
+	if body.KeepEdition != 0 {
+		if body.Include || body.KeepUpToDate != nil || body.PressingID != 0 || body.Folder != nil || body.DryRun {
+			webserver.Fail(w, http.StatusBadRequest, albumHelp)
+			return
+		}
+		e, err := h.Library.KeepEdition(r.Context(), p.ID, body.KeepEdition, h.Actor(r))
+		if err != nil {
+			h.fail(w, err)
+			return
+		}
+		sum, err := library.AlbumOf(r.Context(), h.Store.Read(), e)
+		if err != nil {
+			webserver.Internal(w, "api", err)
+			return
+		}
+		webserver.WriteJSON(w, http.StatusCreated, sum)
+		return
+	}
+	if !body.Include && body.KeepUpToDate == nil && body.PressingID == 0 && body.Folder == nil {
 		webserver.Fail(w, http.StatusBadRequest, albumHelp)
 		return
 	}
-	p, err := h.Library.SetAlbum(r.Context(), p.ID, body.KeepUpToDate, body.PressingID, h.Actor(r))
-	if err != nil {
-		h.fail(w, err)
+	if body.DryRun {
+		if body.Folder == nil || body.Include || body.KeepUpToDate != nil || body.PressingID != 0 {
+			webserver.Fail(w, http.StatusBadRequest, albumHelp)
+			return
+		}
+		out, err := h.Library.PreviewAlbumFolder(r.Context(), p.ID, *body.Folder)
+		if err != nil {
+			h.fail(w, err)
+			return
+		}
+		webserver.WriteJSON(w, http.StatusOK, map[string]any{"folder": out})
 		return
+	}
+	if body.Include {
+		if err := h.Library.IncludeAlbums(r.Context(), p.TitleID, []int64{p.ID}, h.Actor(r)); err != nil {
+			h.fail(w, err)
+			return
+		}
+		if err := database.Get(r.Context(), h.Store.Read(), "parts", p.ID, &p); err != nil {
+			webserver.Internal(w, "api", err)
+			return
+		}
+	}
+	if body.KeepUpToDate != nil || body.PressingID != 0 {
+		var err error
+		if p, err = h.Library.SetAlbum(r.Context(), p.ID, body.KeepUpToDate, body.PressingID, h.Actor(r)); err != nil {
+			h.fail(w, err)
+			return
+		}
+	}
+	var linked *library.AlbumFolderLink
+	if body.Folder != nil {
+		out, err := h.Library.LinkAlbumFolder(r.Context(), p.ID, *body.Folder, h.Actor(r))
+		if err != nil {
+			h.fail(w, err)
+			return
+		}
+		linked = &out
 	}
 	sum, err := library.AlbumOf(r.Context(), h.Store.Read(), p)
 	if err != nil {
 		webserver.Internal(w, "api", err)
 		return
 	}
-	webserver.WriteJSON(w, http.StatusOK, sum)
+	if linked == nil {
+		webserver.WriteJSON(w, http.StatusOK, sum)
+		return
+	}
+	webserver.WriteJSON(w, http.StatusOK, map[string]any{"album": sum, "folder": linked})
 }
 
 // GetSettings answers GET /api/v1/settings/music.
@@ -222,4 +287,22 @@ func (h LibraryHandlers) PutSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	webserver.WriteJSON(w, http.StatusOK, d)
+}
+
+// ApplySettings answers POST /api/v1/settings/music/apply: the saved music
+// defaults go to the artists already in the Library (all, or title_ids).
+func (h LibraryHandlers) ApplySettings(w http.ResponseWriter, r *http.Request) {
+	body := struct {
+		Monitor  *bool   `json:"monitor"`
+		TitleIDs []int64 `json:"title_ids"`
+	}{}
+	if !webserver.Decode(w, r, &body, "send {\"monitor\": true} to want the albums the new kinds bring in, false to only include them; title_ids limits it to those artists") {
+		return
+	}
+	n, err := h.Library.ApplyMusicDefaults(r.Context(), body.TitleIDs, body.Monitor == nil || *body.Monitor, h.Actor(r))
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	webserver.WriteJSON(w, http.StatusOK, map[string]int{"artists": n})
 }

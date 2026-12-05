@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Лише пілотна серія (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Лише перша серія сезону 1. Нові сезони залишаються вимкненими; інші серії можна ввімкнути пізніше.",
 	"shows.seasonChoice.all": "Усі сезони",
 	"shows.seasonChoice.allHelp": "Кожна серія кожного сезону (спецвипуски лишаються вимкненими).",
 	"shows.seasonChoice.future": "Лише майбутні сезони",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "Бракує",
 	"shows.sheet.lookForIt": "Шукати",
 	"shows.sheet.file": "Файл",
+	"shows.sheet.saveToDevice": "Зберегти на пристрій",
+	"shows.page.saveToDevice": "Зберегти на пристрій",
 	"shows.sheet.quality": "Якість",
 	"shows.sheet.size": "Розмір",
 	"shows.sheet.added": "Додано",

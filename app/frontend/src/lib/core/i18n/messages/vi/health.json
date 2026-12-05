@@ -99,6 +99,7 @@
 	"health.log.noMatch": "Không có dòng nào khớp.",
 	"health.log.warning": "Cảnh báo",
 	"health.metadata.down": "Tìm kiếm và ảnh mới sẽ đợi cho đến khi nó phản hồi lại.",
+	"health.metadata.ownKey": "Tra cứu phim và chương trình dùng khóa TMDB của riêng bạn cho đến khi máy chủ phản hồi lại.",
 	"health.metadata.name": "Metadata của HolyArrs",
 	"health.one.alert": "cảnh báo",
 	"health.one.downloader": "trình tải",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Nên làm: xin chủ sở hữu bộ khóa",
 	"health.kind.sameDownloader": "Trình tải được thêm hai lần",
 	"health.kind.peopleCheck": "Kiểm tra người dùng",
-	"health.check.peopleCheck": "Kiểm tra người dùng"
+	"health.check.peopleCheck": "Kiểm tra người dùng",
+	"health.kind.pluginImportCheck": "Kiểm tra nhập của plugin",
+	"health.check.pluginImportCheck": "Kiểm tra nhập của plugin"
 }

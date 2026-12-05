@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -128,6 +129,86 @@ func TestChoiceWithLiveGrabJobStays(t *testing.T) {
 	m.settleLostChoices(ctx)
 	if sl := w.slot(t); sl.State != mediafiles.SlotChosen {
 		t.Fatalf("a choice with a waiting grab Job was freed: %s", sl.State)
+	}
+}
+
+// waitingPackGrab adds a second Slot chosen for the world's Release and queues
+// one grab Job named after the first Slot, as a choice for several Slots does.
+// The Release's pick list names both Slots only when listed is set.
+func waitingPackGrab(t *testing.T, w *world, listed bool) (second int64) {
+	t.Helper()
+	if err := w.s.Write(context.Background(), func(tx *sql.Tx) error {
+		var versionID, titleID int64
+		if err := tx.QueryRow("SELECT s.version_id, i.title_id FROM slots s JOIN items i ON i.id = s.item_id WHERE s.id = ?", w.slotID).Scan(&versionID, &titleID); err != nil {
+			return err
+		}
+		it := &mediafiles.Item{TitleID: titleID, Kind: "movie"}
+		if _, err := database.Insert(tx, "items", it, domain.System); err != nil {
+			return err
+		}
+		o := &mediafiles.Slot{ItemID: it.ID, VersionID: versionID, State: mediafiles.SlotChosen, ChosenReleaseID: &w.relID}
+		if _, err := database.Insert(tx, "slots", o, domain.System); err != nil {
+			return err
+		}
+		second = o.ID
+		if listed {
+			if _, err := tx.Exec("UPDATE releases SET verdict = json_set(verdict, '$.pick_slot_ids', json(?)) WHERE id = ?", jsonIDs([]int64{w.slotID, second}), w.relID); err != nil {
+				return err
+			}
+		}
+		now := database.FormatTime(time.Now())
+		_, err := tx.Exec(`INSERT INTO jobs(kind, state, subject, params, dedupe_key, attempt, max_attempts, run_after, asked_by, created_at, created_by, updated_at, updated_by)
+			VALUES('grab', 'queued', json_object('type', 'slot', 'id', ?), json_object('release_id', ?), ?, 1, 5, ?, 'system', ?, 'system', ?, 'system')`,
+			w.slotID, w.relID, GrabKey(w.slotID, w.relID), now, now, now)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return second
+}
+
+func slotState(t *testing.T, w *world, id int64) (st string) {
+	t.Helper()
+	if err := w.s.Read().QueryRow("SELECT state FROM slots WHERE id = ?", id).Scan(&st); err != nil {
+		t.Fatal(err)
+	}
+	return st
+}
+
+// An album or season pack chosen for several Slots has one grab Job, named
+// after the first Slot. However long that Job waits in the queue, the other
+// Slots on the Release's pick list stay chosen, so the Download is for all of
+// them and not for the first Slot only.
+func TestChoiceOnAWaitingPackGrabStays(t *testing.T) {
+	w, m := setup(t)
+	ctx := context.Background()
+	second := waitingPackGrab(t, w, true)
+	m.Now = func() time.Time { return time.Now().Add(time.Hour) }
+	m.settleLostChoices(ctx)
+	if st := slotState(t, w, second); st != string(mediafiles.SlotChosen) {
+		t.Fatalf("a Slot on the pick list of a waiting grab was freed: %s", st)
+	}
+	id, err := m.Grab(ctx, w.slotID, w.relID, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := w.download(t, id); !slices.Equal(d.SlotIDs, []int64{w.slotID, second}) {
+		t.Fatalf("download slots %v, want %v", d.SlotIDs, []int64{w.slotID, second})
+	}
+}
+
+// A waiting grab Job covers only the Slots it will take: one chosen for the
+// same Release that is not on its pick list is still freed.
+func TestChoiceOffThePickListOfAWaitingGrabIsFreed(t *testing.T) {
+	w, m := setup(t)
+	second := waitingPackGrab(t, w, false)
+	m.Now = func() time.Time { return time.Now().Add(time.Hour) }
+	m.settleLostChoices(context.Background())
+	if st := slotState(t, w, second); st != string(mediafiles.SlotWanted) {
+		t.Fatalf("a Slot the waiting grab will not take is %s, want wanted", st)
+	}
+	if st := slotState(t, w, w.slotID); st != string(mediafiles.SlotChosen) {
+		t.Fatalf("the Slot the grab Job names was freed: %s", st)
 	}
 }
 

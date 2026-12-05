@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "MusicBrainzi aadress",
 	"settings.music.optional": "(valikuline)",
 	"settings.music.mbHint": "Tühjana kasutatakse musicbrainz.org; peeglid sobivad",
-	"settings.music.cache": "Vastuste vahemälu kestus (tundi)"
+	"settings.music.cache": "Vastuste vahemälu kestus (tundi)",
+	"settings.music.existing": "Esitajad, kes on juba meediakogus",
+	"settings.music.existingDesc": "Anna neile ülaltoodud seaded. Albumid ja väljaanded, mille valisid käsitsi, jäävad nii, nagu need on.",
+	"settings.music.existingMonitor": "Soovi ka albumeid, mis sellega lisanduvad",
+	"settings.music.existingApply": "Rakenda olemasolevatele esitajatele",
+	"settings.music.existingSave": "Salvesta esmalt seaded.",
+	"settings.music.appliedOne": "Rakendati 1 esitajale",
+	"settings.music.applied": "Rakendati {n} esitajale"
 }

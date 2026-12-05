@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "ফাইলের নামের প্যাটার্ন",
 	"settings.naming.filePatternHint": "{Words} প্রতিটি সিনেমা অনুযায়ী বসে; খালি থাকলে বাদ পড়ে",
 	"settings.naming.folderPattern": "ফোল্ডারের নামের প্যাটার্ন",
-	"settings.naming.folderPatternHint": "শুধু নতুন সিনেমার জন্য; বিদ্যমান ফোল্ডার নিজেদের নাম রাখে",
+	"settings.naming.folderPatternHint": "{quality}-এর মতো ফাইলের শব্দ ইমপোর্টের সময় বসে যায়। „ফাইলের নাম বদলান“ বিদ্যমান ফোল্ডারও হালনাগাদ করে",
 	"settings.naming.example": "উদাহরণ",
 	"settings.naming.words": "যে শব্দগুলো ব্যবহার করতে পারেন",
 	"settings.naming.addToFile": "ফাইলের নামের প্যাটার্নে {word} যোগ করুন",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "ডিস্ক যে অন্য অক্ষর রাখতে পারে না",
 	"settings.naming.illegalHint": "? * ও এমন অক্ষরের জন্য",
 	"settings.naming.titleLanguage": "নামের ভাষা",
-	"settings.naming.titleLanguageHint": "নতুন ফোল্ডার ও ফাইলে সিনেমা ও শো-এর নাম; পুরোনোগুলো শুধু নাম বদলালে বদলায়",
+	"settings.naming.titleLanguageHint": "নতুন ফোল্ডার ও ফাইলে সিনেমা, শো ও পর্বের নাম; পুরোনোগুলো শুধু নাম বদলালে বদলায়",
 	"settings.naming.titleLanguageDefault": "ইংরেজি (ডিফল্ট)",
 	"settings.naming.showNames": "শোয়ের নাম",
 	"settings.naming.showFolder": "শোয়ের ফোল্ডারের প্যাটার্ন",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "প্রতিটি নতুন শোর ফোল্ডার তার প্রথম অক্ষরের ফোল্ডারে রাখুন, যেমন O/The Office (2005)।",
 	"settings.naming.unkeepMovies": "মুছে ফেলা মুভি আর খুঁজবে না",
 	"settings.naming.unkeepEpisodes": "মুছে ফেলা পর্ব আর খুঁজবে না",
-	"settings.naming.unkeepHint": "পুনরায় স্ক্যানে ফাইলটি ডিস্কে না পেলে আপ-টু-ডেট রাখুন বন্ধ হয়"
+	"settings.naming.unkeepHint": "পুনরায় স্ক্যানে ফাইলটি ডিস্কে না পেলে আপ-টু-ডেট রাখুন বন্ধ হয়",
+	"settings.naming.idFiles": "মিডিয়া সার্ভারের জন্য ID ফাইল",
+	"settings.naming.idFilesHint": "প্রতিটি শো ও মুভির ID তার ফোল্ডারে লেখে, যাতে Plex, Jellyfin ও Emby ID দিয়ে সেটি মিলিয়ে নিতে পারে। পুরনো .plexmatch বদলে দেওয়া হয়, তবে তাতে # holyarrs: off লাইনটি থাকলে নয়; HolyArrs যে NFO লেখেনি তা কখনও বদলানো হয় না।",
+	"settings.naming.idFilesOff": "বন্ধ",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby ও Kodi (NFO)",
+	"settings.naming.idFilesBoth": "দুটোই"
 }

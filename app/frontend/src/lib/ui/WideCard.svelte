@@ -97,6 +97,7 @@
 	let logoFailed = $state(false);
 	let failed = $state(false);
 	let pickFailed = $state(false);
+	let wideFailed = $state(false);
 	let tall = $state(false);
 	let cw = $state(0);
 	let loaded = $state(false);
@@ -104,7 +105,7 @@
 
 	const shownLogo = $derived(logoFailed ? null : sized(logo ?? null, 'poster') || null);
 	const tpl = $derived(cover ? cardTemplate(pick, { backdrop: image, logo: logo ?? null }, { art: pickFailed, logo: logoFailed }) : null);
-	const src = $derived((tpl ? tpl.image : image) || poster || null);
+	const src = $derived((!wideFailed && (tpl ? tpl.image : image)) || poster || null);
 	// A poster is used as the fill only when the card is small, so a tall image is not stretched wide.
 	const posterFill = $derived(!!src && src === poster && src !== image && cw > 0 && cw * (globalThis.devicePixelRatio || 1) <= 500);
 	const art = $derived(src ? sized(src, posterFill ? 'poster' : 'backdrop', cw) : null);
@@ -185,10 +186,13 @@
 		);
 		(after ?? hit)?.focus();
 	}
-	// The picked art falls back to the plain image once before the card gives up.
+	// The picked art falls back to the plain image, and a broken wide picture to the poster, before the card gives up.
 	function artError() {
 		if (cover && pick?.art && src === pick.art && !pickFailed) {
 			pickFailed = true;
+			loaded = false;
+		} else if (!wideFailed && poster && src !== poster) {
+			wideFailed = true;
 			loaded = false;
 		} else failed = true;
 	}

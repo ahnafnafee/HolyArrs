@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "Nimekiri eemaldatud",
 	"settings.outsideLists.removeFailed": "Nimekirja eemaldamine ebaõnnestus",
 	"settings.outsideLists.pasteId": "Kleebi oma Trakti rakenduse Client ID.",
-	"settings.outsideLists.traktSaved": "Trakt salvestatud",
 	"settings.outsideLists.traktKeySaved": "Trakti võti salvestatud",
 	"settings.outsideLists.signInToChange": "Võtme muutmiseks logi sisse oma parooliga.",
 	"settings.outsideLists.giveNumber": "Sisesta TMDB number ja nimi.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "Eemalda võti",
 	"settings.outsideLists.mdblistKeySaved": "MDBListi võti salvestatud",
 	"settings.outsideLists.mdblistKeyRemoved": "MDBListi võti eemaldatud; nimekirjad kasutavad oma avalikku linki",
-	"settings.outsideLists.replaceVip": "Asenda VIP ligipääsutunnus",
-	"settings.outsideLists.vip": "VIP ligipääsutunnus (valikuline)",
-	"settings.outsideLists.vipHint": "Lisab pealkirjalehtedele Trakti vahekaardi: hinne, vaatajad ja kommentaarid",
 	"settings.outsideLists.never": "Mitte kunagi lisatavate nimekiri",
 	"settings.outsideLists.neverDesc": "Nimekirjad ega käsitsi ei lisa neid kunagi, kuni eemaldad",
 	"settings.outsideLists.movieOrShow": "Film või sari",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "Selles loendis pole veel midagi",
 	"settings.outsideLists.traktSignInTitle": "Trakti sisselogimine",
 	"settings.outsideLists.traktSignInInfo": "Logi sisse, et lugeda oma privaatseid Trakti nimekirju ja vaatamisnimekirja ning lisada Traktis vaadatu vaatamisajalukku.",
+	"settings.outsideLists.traktSignInVip": "Trakt VIP kontoga lisab sisselogimine pealkirjade lehtedele ka Trakti vahekaardi: hinne, vaatajad ja kommentaarid.",
 	"settings.outsideLists.traktSignedInAs": "Sisse logitud kui {name}.",
 	"settings.outsideLists.traktNotSignedIn": "Pole sisse logitud. Loetakse ainult avalikke nimekirju.",
 	"settings.outsideLists.traktSignIn": "Logi sisse Traktiga",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Logi Traktist välja",
 	"settings.outsideLists.traktSignedIn": "Traktisse sisse logitud",
 	"settings.outsideLists.traktSignedOut": "Traktist välja logitud",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (vajalik Traktiga sisselogimiseks)",
-	"settings.outsideLists.traktSecretFirst": "Salvesta kõigepealt oma Trakti rakenduse client secret; Trakt vajab seda, et sa sisse logituks jääksid."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (ainult kui sinu Trakti rakendusel see on)"
 }

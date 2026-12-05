@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "Várjon, hátha jobb release érkezik",
 	"settings.pickRuleEdit.prefer": "Előnyben",
 	"settings.pickRuleEdit.winsTie": "Döntetlenkor nyer",
+	"settings.pickRuleEdit.protocolFirst": "Előbb az előnyben részesített protokoll",
+	"settings.pickRuleEdit.protocolFirstHint": "Legyőzi a másik protokoll magasabb lépcsőjét vagy több pontját. A másikat csak akkor használja, ha az előnyben részesítetten semmi sem felel meg.",
 	"settings.pickRuleEdit.waitTorrent": "Várakozás torrentekre (perc)",
 	"settings.pickRuleEdit.waitUsenet": "Várakozás Usenetre (perc)",
 	"settings.pickRuleEdit.skipWait": "A várakozás kihagyása, ha elég jó",

@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "Niðurstaða",
 	"settings.sourceDetail.time": "Tími",
 	"settings.sourceDetail.answeredCell": "Svarað",
-	"settings.sourceDetail.noTimes": "Engin svör enn"
+	"settings.sourceDetail.noTimes": "Engin svör enn",
+	"settings.sourceDetail.lastResult": "Síðasta niðurstaða",
+	"settings.sourceDetail.lastPick": "Síðasta val {ago}",
+	"settings.sourceDetail.noPick": "Ekkert valið enn"
 }

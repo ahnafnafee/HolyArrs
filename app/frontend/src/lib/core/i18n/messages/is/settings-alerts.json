@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chat ID",
 	"settings.alerts.chatIdHint": "Notandi, hópur eða rás, auðkenni eða @rás. Sendu fyrst skilaboð til bottans eða bættu honum við.",
 	"settings.alerts.chatIdExample": "-1001234567890 eða @mychannel",
+	"settings.alerts.threadId": "Auðkenni efnis",
+	"settings.alerts.threadIdHint": "Valfrjálst. Fyrir hóp með efnum: síðasta talan í tengli efnisins. Autt sendir í Almennt.",
 	"settings.alerts.serverAddress": "Þjónsvistfang",
 	"settings.alerts.ntfyServerHint": "Autt notar ntfy.sh. Heimaþjónn þarf „Ná til staðarnetsins“.",
 	"settings.alerts.topic": "Efni",

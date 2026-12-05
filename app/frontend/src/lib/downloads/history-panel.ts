@@ -217,7 +217,8 @@ export function panelView(row: HistoryRow, ctx: PanelContext): PanelView {
 	path('File', first(row, (x, ev) => str(pathsOf(x).find((p) => str(p.to))?.to) || (isRename || /^(file_(missing|back)|subtitle_\w+)$/.test(ev.Kind) ? str(x.to) || str(x.path) : '') || str(x.file)));
 	path('From', isRename ? str(d.from) : fromFile || first(row, (x) => str(x.from)));
 	path('Folder', str(d.folder) || str(d.path) || str(d.save_path));
-	const why = str(d.reason) || str(d.error) || str(d.message);
+	// A failed search keeps its reason in the Summary only.
+	const why = str(d.reason) || str(d.error) || str(d.message) || (e.Kind === 'search_failed' ? e.Summary : '');
 	// Say the reason once: no Why when the line or title already says it.
 	const wl = plainWhy(why).toLowerCase(), ll = line.toLowerCase();
 	if (why && !ll.includes(wl) && !(ll && wl.includes(ll)) && !title.toLowerCase().includes(wl)) add('Why', cap(plainWhy(why)));
@@ -357,6 +358,8 @@ function lineOf(row: HistoryRow, ctx: PanelContext, failedAt: StepKey | '', fall
 			const files = num(d.files), albums = num(d.albums);
 			return { line: albums ? join(plural(files, 'track'), plural(albums, 'album')) : '', long: false };
 		}
+		// The line names the failure; the Why fact below holds the whole reason, one Source after another.
+		case 'search_failed': return { line: say('downloads.hl.searchFailed'), long: false };
 		case 'file_missing': return { line: missingLine(e), long: false };
 		case 'file_back': return { line: say('downloads.hk.fileBack'), long: false };
 		case 'renamed':
@@ -378,9 +381,46 @@ function lineOf(row: HistoryRow, ctx: PanelContext, failedAt: StepKey | '', fall
 			const skipped = list(d.skipped).map((x) => serverWords(x));
 			if (skipped.length) bits.push(say('downloads.hp.subSkipped', { list: skipped.join('; ') }));
 		}
+		if (k === 'subtitle_synced') bits.push(...syncBits(d));
+		// An undo says so, then names the fix it took back in the same words.
+		if (k === 'subtitle_sync_undone') bits.push(say('downloads.hp.subUndone'), ...syncBits(d));
 		const line = bits.filter(Boolean).join(' · ');
-		// A cleanup line lists every step: shown in full, never cut.
+		// A cleanup line lists every step, and a sync line every break: shown in full, never cut.
 		return { line: line || fallback, long: bits.length > 2, full: bits.length > 2 };
 	}
 	return { line: fallback, long: false };
+}
+
+// A shift as the Sync fix words it ("1.5 seconds later"). Subtitles sits above
+// downloads, so its offsetWords can't be imported; the strings are shared.
+function shiftWords(ms: number): string {
+	if (!ms) return say('subtitles.offset.none');
+	const s = Math.abs(ms) / 1000;
+	return say(`subtitles.offset.${ms > 0 ? 'later' : 'earlier'}.${s === 1 ? 'one' : 'other'}`, { s });
+}
+
+// A time in the subtitle as m:ss, or h:mm:ss past an hour.
+function atClock(ms: number): string {
+	const s = Math.floor(Math.max(ms, 0) / 1000);
+	const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = String(s % 60).padStart(2, '0');
+	return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+}
+
+// The parts of a timing fix: one shift, or each break with the lines it left
+// out or shortened, then the frame-rate change.
+function syncBits(d: Record<string, unknown>): string[] {
+	const out: string[] = [];
+	const breaks = Array.isArray(d.breaks) ? (d.breaks as unknown[]).filter((b): b is Record<string, unknown> => !!b && typeof b === 'object') : [];
+	if (breaks.length > 1) {
+		for (const b of breaks) {
+			const n = (key: string, c: number) => (c ? say(`downloads.hp.${key}.${c === 1 ? 'one' : 'other'}`, { count: c }) : '');
+			const extra = [n('subDropped', num(b.dropped)), n('subTrimmed', num(b.trimmed))].filter(Boolean);
+			const shift = say('downloads.hp.subShiftFrom', { shift: shiftWords(num(b.offset_ms)), at: atClock(num(b.from_ms)) });
+			out.push(extra.length ? `${shift} (${extra.join(', ')})` : shift);
+		}
+	} else if (num(d.offset_ms)) {
+		out.push(shiftWords(num(d.offset_ms)));
+	}
+	if (num(d.from_fps) && num(d.to_fps)) out.push(say('downloads.hp.subFps', { from: num(d.from_fps), to: num(d.to_fps) }));
+	return out;
 }

@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Formaty i profile wysłane przez aplikacje takie jak Profilarr. Tutaj tylko do odczytu.",
 	"arrapi.seerr.sentFormat": "Format",
 	"arrapi.seerr.sentProfile": "Profil",
-	"arrapi.seerr.sentUpdated": "zaktualizowano {ago}"
+	"arrapi.seerr.sentUpdated": "zaktualizowano {ago}",
+	"arrapi.aiApprove.title": "Zatwierdź działania AI",
+	"arrapi.aiApprove.intro": "Połączona aplikacja AI chce zrobić to w Twoim imieniu. Bez Twojej zgody nic się nie stanie.",
+	"arrapi.aiApprove.loading": "Wczytywanie…",
+	"arrapi.aiApprove.none": "Nic nie czeka",
+	"arrapi.aiApprove.noneBody": "Gdy aplikacja AI poprosi o zrobienie czegoś za Ciebie, pojawi się to tutaj.",
+	"arrapi.aiApprove.askMovie": "Poproś o film {name}",
+	"arrapi.aiApprove.askShow": "Poproś o serial {name}",
+	"arrapi.aiApprove.pluginTool": "Użyj narzędzia wtyczki {tool}",
+	"arrapi.aiApprove.via": "Od {client}",
+	"arrapi.aiApprove.anApp": "aplikacja AI",
+	"arrapi.aiApprove.waits": "Czeka jeszcze {min} min",
+	"arrapi.aiApprove.approve": "Zatwierdź",
+	"arrapi.aiApprove.deny": "Odrzuć",
+	"arrapi.aiApprove.approved": "Zatwierdzono. Powiedz aplikacji AI, by kontynuowała.",
+	"arrapi.aiApprove.denied": "Odrzucono. Aplikacja AI nie może tego zrobić."
 }

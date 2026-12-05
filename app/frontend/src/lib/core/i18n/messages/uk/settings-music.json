@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "Адреса MusicBrainz",
 	"settings.music.optional": "(необов’язково)",
 	"settings.music.mbHint": "Порожнє поле — musicbrainz.org; дзеркала працюють",
-	"settings.music.cache": "Кешувати відповіді (годин)"
+	"settings.music.cache": "Кешувати відповіді (годин)",
+	"settings.music.existing": "Виконавці, які вже є в бібліотеці",
+	"settings.music.existingDesc": "Дати їм налаштування вище. Альбоми й видання, вибрані вручну, лишаються як є.",
+	"settings.music.existingMonitor": "Також хотіти альбоми, які це додасть",
+	"settings.music.existingApply": "Застосувати до наявних виконавців",
+	"settings.music.existingSave": "Спершу збережіть налаштування.",
+	"settings.music.appliedOne": "Застосовано до 1 виконавця",
+	"settings.music.applied": "Застосовано до виконавців: {n}"
 }

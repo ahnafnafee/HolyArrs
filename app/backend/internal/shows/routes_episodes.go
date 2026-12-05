@@ -11,6 +11,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
 )
 
@@ -26,11 +27,24 @@ type EpisodeSlot struct {
 	OtherFolder bool   `json:"other_folder,omitempty"`
 	// GoodEnough is the saved flag that stops the search for a better copy.
 	GoodEnough bool `json:"good_enough"`
+	// KeepUpToDate is this Version's own choice for the episode, absent
+	// when the Slot follows the episode and the Version.
+	KeepUpToDate *bool `json:"keep_up_to_date,omitempty"`
 	// Points and GoodEnoughPoints score the file, asked for with points=1.
 	Points           *int `json:"points,omitempty"`
 	GoodEnoughPoints *int `json:"good_enough_points,omitempty"`
 	// File is the episode's file (path, size, quality, media info), asked for with files=1.
 	File *mediafiles.File `json:"file,omitempty"`
+	// PluginFile is where a plugin finds the file: the folder the owner gave
+	// it and the path inside. Only for a plugin, only when it holds the file.
+	PluginFile *PluginFile `json:"plugin_file,omitempty"`
+}
+
+// PluginFile is a file as a plugin finds it: under
+// HOLYARRS_PLUGIN_FOLDER_<FOLDER>, at Path (forward slashes).
+type PluginFile struct {
+	Folder string `json:"folder"`
+	Path   string `json:"path"`
 }
 
 // EpisodeView is one episode with its Slots.
@@ -101,6 +115,8 @@ func (v *EpisodeView) byOrder(it mediafiles.Item) {
 type EpisodeHandlers struct {
 	Store *database.Store
 	Lib   *library.Service
+	// Metadata gives episode names in the page language (TMDB shows).
+	Metadata metadata.Provider
 	// TitleID reads the {id} Title, answering 404 itself.
 	TitleID func(w http.ResponseWriter, r *http.Request) (mediafiles.Title, bool)
 	// Fail answers a show or library error.
@@ -186,7 +202,7 @@ func (h *EpisodeHandlers) listEpisodes(w http.ResponseWriter, r *http.Request) {
 	for _, s := range slots {
 		v := versions[s.VersionID]
 		other := mediafiles.OtherShowFolder(main, v)
-		es := EpisodeSlot{ID: s.ID, Version: v.Label, VersionID: s.VersionID, State: string(s.State), StateLabel: h.StateLabels[s.State], FileID: s.FileID, OtherFolder: other, GoodEnough: s.GoodEnough}
+		es := EpisodeSlot{ID: s.ID, Version: v.Label, VersionID: s.VersionID, State: string(s.State), StateLabel: h.StateLabels[s.State], FileID: s.FileID, OtherFolder: other, GoodEnough: s.GoodEnough, KeepUpToDate: s.KeepUpToDate}
 		if s.FileID != nil {
 			f := files[*s.FileID]
 			if wantPoints && f != nil && listed[s.ItemID] {
@@ -216,6 +232,11 @@ func (h *EpisodeHandlers) listEpisodes(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, v)
 	}
+	// Names in the page language. Seasons are asked a few at a time and the
+	// page waits at most seasonWait; a late season is cached for next time.
+	if t.MetadataSource == "tmdb" {
+		localizeEpisodes(r.Context(), h.Metadata, r, t.SourceIDs["tmdb"], out)
+	}
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"episodes": out, "episode_order": t.EpisodeOrder})
 }
 
@@ -226,16 +247,29 @@ func (h *EpisodeHandlers) setEpisode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var body struct {
-		KeepUpToDate *bool `json:"keep_up_to_date"`
+		KeepUpToDate *bool  `json:"keep_up_to_date"`
+		VersionID    *int64 `json:"version_id"`
 	}
-	if !webserver.Decode(w, r, &body, KeepHelp) {
+	sent, ok := webserver.DecodeKeys(w, r, &body, EpisodeKeepHelp)
+	if !ok {
 		return
 	}
-	if body.KeepUpToDate == nil {
-		webserver.Fail(w, http.StatusBadRequest, KeepHelp)
+	if _, has := sent["keep_up_to_date"]; !has || body.KeepUpToDate == nil && body.VersionID == nil {
+		webserver.Fail(w, http.StatusBadRequest, EpisodeKeepHelp)
 		return
 	}
-	it, err := New(h.Lib).SetEpisode(r.Context(), id, *body.KeepUpToDate, actor(r))
+	var it mediafiles.Item
+	var sl *mediafiles.Slot
+	var ver mediafiles.Version
+	if body.VersionID != nil {
+		// With a Version, the choice is that Version's alone; null follows
+		// the episode and the Version again.
+		var one mediafiles.Slot
+		it, one, ver, err = New(h.Lib).SetEpisodeInVersion(r.Context(), id, *body.VersionID, body.KeepUpToDate, actor(r))
+		sl = &one
+	} else {
+		it, err = New(h.Lib).SetEpisode(r.Context(), id, *body.KeepUpToDate, actor(r))
+	}
 	if errors.Is(err, database.ErrNotFound) {
 		webserver.Fail(w, http.StatusNotFound, "no such episode")
 		return
@@ -244,7 +278,12 @@ func (h *EpisodeHandlers) setEpisode(w http.ResponseWriter, r *http.Request) {
 		h.Fail(w, err)
 		return
 	}
-	webserver.WriteJSON(w, http.StatusOK, EpisodeViewOf(it))
+	v := EpisodeViewOf(it)
+	if sl != nil {
+		v.Slots = append(v.Slots, EpisodeSlot{ID: sl.ID, Version: ver.Label, VersionID: sl.VersionID, State: string(sl.State), StateLabel: h.StateLabels[sl.State], FileID: sl.FileID,
+			GoodEnough: sl.GoodEnough, KeepUpToDate: sl.KeepUpToDate})
+	}
+	webserver.WriteJSON(w, http.StatusOK, v)
 }
 
 // slotScorer scores a file in one of title t's Versions, reading each

@@ -18,7 +18,7 @@
 	"home.gettingOld": "postaju stare",
 	"home.holyarrsUpdate": "HolyArrs ažuriranje",
 	"home.holyarrsUpdates": "HolyArrs ažuriranja",
-	"home.checkFailed": "provjera nije uspjela",
+	"home.checkFailed": "nije mogao provjeriti preuzimanje",
 	"home.waiting": "čeka",
 	"home.configFolder": "Mapa config",
 	"home.almostOutOfSpace": "gotovo nema prostora",
@@ -290,5 +290,8 @@
 	"home.joined.track": "Pratite svaki u {requests}.",
 	"home.joined.noLimit": "Nema tjednog ograničenja.",
 	"home.joined.gotIt": "Razumijem",
-	"home.joined.explore": "Otvori {explore}"
+	"home.joined.explore": "Otvori {explore}",
+	"home.joined.watch": "Gledaj na {server}: prijavi se kao {account}.",
+	"home.joined.open": "Otvori {server}",
+	"home.pluginImportCheck": "Provjera uvoza dodatkom"
 }

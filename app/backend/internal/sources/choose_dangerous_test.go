@@ -40,6 +40,14 @@ func TestTurnedDown_OnlyRefusalClearsWithTheList(t *testing.T) {
 // TestDangerousFiles_StayRefused checks that a clean-named Release whose files proved to be a program still needs force after the list is cleared.
 // The same torrent under another name from another listing is refused too.
 func TestDangerousFiles_StayRefused(t *testing.T) {
+	for _, removed := range []bool{false, true} {
+		dangerousStaysRefused(t, removed)
+	}
+}
+
+// dangerousStaysRefused is TestDangerousFiles_StayRefused, with the failed
+// download removed by hand first when removed is true.
+func dangerousStaysRefused(t *testing.T, removed bool) {
 	const h = "0123456789abcdef0123456789abcdef01234567"
 	lf := &liveFeed{}
 	f := seed(t, lf.url(t))
@@ -47,6 +55,9 @@ func TestDangerousFiles_StayRefused(t *testing.T) {
 	a := addRelease(t, f, web1080, "turned_down")
 	exec(t, f, `UPDATE releases SET info_hash = ?, verdict = json('{"outcome":"chosen","passed":true,"reasons":[]}') WHERE id = ?`, h, a)
 	failedDownload(t, f, a, h, "dangerous files: Dune.mkv.exe")
+	if removed {
+		exec(t, f, "UPDATE downloads SET state = 'cleaned' WHERE release_id = ?", a)
+	}
 	sr := &Searcher{Store: f.s}
 	if _, err := sr.RemoveTurnedDown(ctx, 0, domain.System); err != nil {
 		t.Fatal(err)

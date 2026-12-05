@@ -43,6 +43,9 @@ func TestAlertImportDetails(t *testing.T) {
 		t.Errorf("the Telegram topic is asked for as a key: %v", s.NeedsReentry)
 	}
 	p := BuildPlan([]Input{{1, s}}, Choices{})
+	if it := item(t, p, GroupAlerts, "alert:tele"); it.Alert.ThreadID != "7" {
+		t.Errorf("the Telegram topic did not come over: %+v", it.Alert)
+	}
 	b, _ := json.Marshal(p)
 	for _, secret := range []string{"SECRET", "bob:", "/sub", "x="} {
 		if strings.Contains(string(b), secret) {
@@ -81,7 +84,7 @@ func TestAlertImportDetails(t *testing.T) {
 		}
 	}
 	for name, want := range map[string]string{
-		"Tele":   "HolyArrs has no place for: the Telegram topic; sending silently",
+		"Tele":   "HolyArrs has no place for: sending silently",
 		"Ntfy":   "HolyArrs has no place for: the ntfy priority; the ntfy tags; the user name bob (HolyArrs signs in to ntfy with an access token)",
 		"Push":   "HolyArrs has no place for: the Pushover devices; the Pushover priority; the Pushover sound",
 		"Gotify": "",

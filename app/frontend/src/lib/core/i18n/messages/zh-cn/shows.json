@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "仅首集（S01E01）",
+	"shows.seasonChoice.pilotHelp": "仅第 1 季第 1 集。新季保持关闭；之后可以启用更多集。",
 	"shows.seasonChoice.all": "所有季",
 	"shows.seasonChoice.allHelp": "每一季的每一集（特别篇不含）。",
 	"shows.seasonChoice.future": "仅未来的季",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "缺失",
 	"shows.sheet.lookForIt": "去找",
 	"shows.sheet.file": "文件",
+	"shows.sheet.saveToDevice": "保存到设备",
+	"shows.page.saveToDevice": "保存到设备",
 	"shows.sheet.quality": "画质",
 	"shows.sheet.size": "大小",
 	"shows.sheet.added": "添加时间",

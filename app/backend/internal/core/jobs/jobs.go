@@ -6,11 +6,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/logs"
 )
 
 // claimPage is how many queued Jobs a gated claim reads at a time; it
@@ -597,6 +599,8 @@ func (q *Queue) run(ctx context.Context, j Job) {
 	}()
 
 	r := &Run{Job: j, q: q, prepared: prepared, app: ctx, ctx: runCtx}
+	logs.Verbosef("job %s #%d: started (try %d)", j.Kind, j.ID, j.Attempt)
+	began := time.Now()
 	var err error
 	code := "failed"
 	if h == nil {
@@ -612,8 +616,16 @@ func (q *Queue) run(ctx context.Context, j Job) {
 		return // stopping: leave it running, Start recovers it
 	}
 	cancelled := runCtx.Err() != nil && err != nil
+	if took := time.Since(began); took >= slowPass {
+		slowJobLog("job %s #%d took %s", j.Kind, j.ID, took.Round(time.Second))
+	}
+	logs.Verbosef("job %s #%d: finished (ok %t, cancelled %t)", j.Kind, j.ID, err == nil, cancelled)
 	q.finish(j, r.result, err, code, cancelled)
 }
+
+// slowJobLog writes the line for a Job that ran past slowPass, the same
+// limit the loops use, so a busy scheduled Job is named in the log too.
+var slowJobLog = log.Printf
 
 func safeCall(ctx context.Context, h Handler, r *Run) (err error) {
 	defer func() {

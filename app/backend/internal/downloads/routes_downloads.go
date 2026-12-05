@@ -24,6 +24,7 @@ func (a *Web) downloadsRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/v1/downloads/{id}/remove", a.removeDownload)
 	m.HandleFunc("POST /api/v1/downloads/{id}/import", a.importDownload)
 	m.HandleFunc("POST /api/v1/downloads/clear-now", a.clearNow)
+	m.HandleFunc("POST /api/v1/downloads/{id}/cancel-removal", a.cancelRemoval)
 	m.HandleFunc("GET /api/v1/needs-decision", a.needsDecision)
 	a.downloadControlRoutes(m)
 	a.clientMatchRoutes(m)
@@ -333,7 +334,8 @@ func (a *Web) DownloadsView(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "private, no-store")
 	}
 	// People who may not manage the Library watch only the downloads for
-	// titles they asked for, and act on none of them.
+	// titles they asked for, and act on none of them. A plugin reads every
+	// download, and acts on none either.
 	// (No person on the request: the sign-in layer is off, as in tests.)
 	who, ok := webserver.From(r.Context())
 	manage := !ok || who.Has(webserver.PermManageLibrary)
@@ -347,7 +349,7 @@ func (a *Web) DownloadsView(w http.ResponseWriter, r *http.Request) {
 	// Requests page (?asked=1), as they read everyone's asks there;
 	// the rows stay the plain ones members get.
 	asked := r.URL.Query().Get("asked") == "1"
-	if !manage && !(asked && ok && who.Has(webserver.PermApprove)) {
+	if !manage && !who.IsPlugin() && !(asked && ok && who.Has(webserver.PermApprove)) {
 		where += ` AND EXISTS (SELECT 1 FROM json_each(downloads.slot_ids) j JOIN slots s ON s.id = j.value JOIN items i ON i.id = s.item_id
 			JOIN asks a ON a.title_id = i.title_id JOIN ask_people p ON p.ask_id = a.id WHERE p.user_id = ?)`
 		args = append(args, who.UserID)
@@ -501,12 +503,12 @@ func (a *Web) DownloadsView(w http.ResponseWriter, r *http.Request) {
 		ended := finishedState(d.State)
 		// A finished one may be removed while its Downloader may be changed
 		// and no import is placing its files.
-		row.CanAct = (row.Active || ended && !ReadOnlyFor(n) && row.Phase != "importing") && manage
+		row.CanAct = (row.Active || ended && !ReadOnlyFor(n) && row.Phase != "importing" || d.State == "failed") && manage
 		row.ClientLocked = ReadOnlyFor(n)
 		if n.ID == 0 || n.Removed {
 			// Its Downloader was removed: only HolyArrs' own record can change,
 			// and a finished one can still be removed.
-			row.DownloaderGone = row.Active || ended
+			row.DownloaderGone = row.Active || ended || d.State == "failed"
 			row.CanAct = manage && row.DownloaderGone
 			row.ClientLocked = true
 		}

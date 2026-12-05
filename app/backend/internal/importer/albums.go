@@ -49,12 +49,22 @@ var audioExt = map[string]bool{".flac": true, ".mp3": true, ".m4a": true, ".aac"
 	".wv": true, ".ape": true, ".aiff": true, ".aif": true, ".alac": true, ".dsf": true, ".dff": true, ".wma": true, ".mka": true, ".tak": true}
 
 // IsAudio reports whether ext is a known audio extension.
+// IsAppleDouble reports whether a file name is a macOS "._" companion file,
+// which holds only Mac metadata and is never media.
+func IsAppleDouble(name string) bool { return strings.HasPrefix(name, "._") }
+
 func IsAudio(ext string) bool { return audioExt[strings.ToLower(ext)] }
 
 var (
 	discDir = regexp.MustCompile(`(?i)^(?:cd|disc|disk)\s*[-_.]?\s*(\d{1,2})\b`)
 	leadNum = regexp.MustCompile(`^\s*(?:(\d{1,2})[-.](\d{1,3})|(\d{1,3}))(?:[\s._)\]-]|$)`)
 	midNum  = regexp.MustCompile(`\s-\s(\d{1,3})\s*[-.]\s`)
+	// sideNum is the number in front of a title that numberOf does not read,
+	// such as the vinyl side and track in "B05 Pimpf".
+	sideNum = regexp.MustCompile(`^[A-Za-z]?\d{1,3}\s*[-._]?\s*`)
+	// andSign reads "&" and "+" as "and": MusicBrainz writes "The Sun and the
+	// Rainfall" where the file says "The Sun & The Rainfall", or the other way.
+	andSign = strings.NewReplacer("&", " and ", "+", " and ")
 )
 
 func fold(s string) string {
@@ -65,6 +75,19 @@ func fold(s string) string {
 		}
 	}
 	return b.String()
+}
+
+func foldAnd(s string) string { return fold(andSign.Replace(s)) }
+
+// firstPart is a track name up to its first " / ", ": " or " (", such as
+// "Pimpf" in "Pimpf / Interlude #1: Mission Impossible".
+func firstPart(name string) string {
+	for _, sep := range []string{" / ", ": ", " ("} {
+		if i := strings.Index(name, sep); i >= 0 {
+			name = name[:i]
+		}
+	}
+	return name
 }
 
 func (t AlbumTarget) trackFile(tr Track, ext string, discs int, src string) string {
@@ -145,17 +168,20 @@ func PlanTracks(cands []Candidate, t AlbumTarget) []mediafiles.PlanStep {
 	byName := func(base string, disc int) (*Track, []*Track) {
 		var hit *Track
 		var same []*Track
-		fb := fold(base)
+		fb, ab := fold(base), foldAnd(base)
 		for i := range t.Tracks {
 			n := fold(t.Tracks[i].Name)
-			if len(n) < 3 || !strings.Contains(fb, n) || disc != 0 && t.Tracks[i].Disc != disc {
+			// The plain fold still counts, so a file that dropped the "&" matches as before.
+			in := strings.Contains(fb, n) || strings.Contains(ab, foldAnd(t.Tracks[i].Name))
+			if len(n) < 3 || !in || disc != 0 && t.Tracks[i].Disc != disc {
 				continue
 			}
-			if hit != nil && fold(hit.Name) == n {
+			k := foldAnd(t.Tracks[i].Name)
+			if hit != nil && foldAnd(hit.Name) == k {
 				same = append(same, &t.Tracks[i])
 				continue
 			}
-			if hit != nil && len(fold(hit.Name)) >= len(n) {
+			if hit != nil && len(foldAnd(hit.Name)) >= len(k) {
 				continue
 			}
 			hit, same = &t.Tracks[i], []*Track{&t.Tracks[i]}
@@ -164,6 +190,26 @@ func PlanTracks(cands []Candidate, t AlbumTarget) []mediafiles.PlanStep {
 			return nil, same
 		}
 		return hit, nil
+	}
+	// byTitle is byName the other way round, for a file whose title is shorter
+	// than the track name. Only an equal first part counts, not any start of the
+	// name: "Love" starts "Lovesong" too, and a wrong match puts the file on the
+	// wrong track. Two tracks with that first part match neither.
+	byTitle := func(base string, disc int) (*Track, []*Track) {
+		title := foldAnd(sideNum.ReplaceAllString(base, ""))
+		if len(title) < 4 {
+			return nil, nil
+		}
+		var hits []*Track
+		for i := range t.Tracks {
+			if (disc == 0 || t.Tracks[i].Disc == disc) && foldAnd(firstPart(t.Tracks[i].Name)) == title {
+				hits = append(hits, &t.Tracks[i])
+			}
+		}
+		if len(hits) == 1 {
+			return hits[0], nil
+		}
+		return nil, hits
 	}
 	var steps []mediafiles.PlanStep
 	for _, c := range cands {
@@ -199,6 +245,12 @@ func PlanTracks(cands []Candidate, t AlbumTarget) []mediafiles.PlanStep {
 			if tr == nil && why == "" {
 				if tr, same = byName(base, disc); tr != nil {
 					why = "the track name is in the file name"
+				} else if num == 0 && len(same) == 0 {
+					// Only with no number: a number the pressing lacks points to a
+					// bonus track, and a shorter title is too weak to overrule it.
+					if tr, same = byTitle(base, disc); tr != nil {
+						why = "the track name is in the file name"
+					}
 				}
 			}
 			if tr == nil && t.Tags != nil {
@@ -247,7 +299,7 @@ func PlanTracks(cands []Candidate, t AlbumTarget) []mediafiles.PlanStep {
 		id := steps[i].TargetSlotIDs[0]
 		if taken[id] {
 			steps[i].Method, steps[i].TargetPath = "skip", ""
-			steps[i].Why = append(steps[i].Why, "a bigger file in the same download holds the same track")
+			steps[i].Why = append(steps[i].Why, biggerTrackWhy)
 			continue
 		}
 		taken[id] = true

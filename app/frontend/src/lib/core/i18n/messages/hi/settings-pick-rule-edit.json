@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "शायद कोई बेहतर रिलीज़ आ जाए, इसलिए रुकें",
 	"settings.pickRuleEdit.prefer": "पसंद",
 	"settings.pickRuleEdit.winsTie": "बराबरी में जीतता है",
+	"settings.pickRuleEdit.protocolFirst": "पसंदीदा प्रोटोकॉल पहले",
+	"settings.pickRuleEdit.protocolFirstHint": "दूसरे प्रोटोकॉल के ऊंचे स्टेप या ज़्यादा पॉइंट से भी जीतता है। दूसरा तभी लिया जाता है जब पसंदीदा पर कुछ पास न हो।",
 	"settings.pickRuleEdit.waitTorrent": "टोरेंट के लिए इंतज़ार (मिनट)",
 	"settings.pickRuleEdit.waitUsenet": "Usenet के लिए इंतज़ार (मिनट)",
 	"settings.pickRuleEdit.skipWait": "काफ़ी अच्छा मिलते ही इंतज़ार छोड़ें",

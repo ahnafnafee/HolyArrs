@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "För alla",
 	"settings.appearance.everyoneDesc": "Gäller alla personer på den här servern",
 	"settings.appearance.autoplay": "Spela trailers av sig själva",
-	"settings.appearance.autoplayHint": "Utan ljud, på Utforska. Aldrig för Barn, Minskad rörelse eller långsamma anslutningar.",
+	"settings.appearance.autoplayHint": "Startar utan ljud, på Utforska, titelsidor och bibliotekskort. Aldrig för Barn, på telefoner, Minskad rörelse eller långsamma anslutningar.",
 	"settings.appearance.signinArt": "Visa Biblioteksbilder på inloggningssidan",
 	"settings.appearance.signinArtHint": "Alla kan se dem, utan åldersfilter",
 	"settings.appearance.rowTitles": "Titlar på Utforska-rader",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Efter stämning",
 	"settings.appearance.row.hero": "Toppbanner",
 	"settings.appearance.motion": "Rörelse",
-	"settings.appearance.motionNote": "Följer enhetens inställning Minska rörelse"
+	"settings.appearance.motionNote": "Följer enhetens inställning Minska rörelse",
+	"settings.appearance.motionReduce": "Minskad"
 }

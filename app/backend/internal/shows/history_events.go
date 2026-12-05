@@ -13,6 +13,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
 )
@@ -61,11 +62,11 @@ func parseDay(v string) (time.Time, error) {
 
 // ListEvents is History: ?title=<id>&kind=a,b,import_*&from=&to=&limit=&offset=.
 // to is a day that is included (or an exact time that is not).
-func ListEvents(store *database.Store) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) { listEvents(store, w, r) }
+func ListEvents(store *database.Store, md metadata.Provider) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) { listEvents(store, md, w, r) }
 }
 
-func listEvents(store *database.Store, w http.ResponseWriter, r *http.Request) {
+func listEvents(store *database.Store, md metadata.Provider, w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	f := database.EventFilter{Limit: webserver.QueryLimit(r, 50)}
 	if v := q.Get("title"); v != "" {
@@ -273,6 +274,7 @@ func listEvents(store *database.Store, w http.ResponseWriter, r *http.Request) {
 		webserver.Internal(w, "api", err)
 		return
 	}
+	page.localizeTitles(r.Context(), md, metadata.TextLanguage(r))
 	// Member names for the rows a person did (a missing name stays empty).
 	var people []int64
 	for _, e := range es {

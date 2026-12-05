@@ -99,7 +99,7 @@ func (h *OutsideListHandlers) traktChanged() {
 
 func (h *OutsideListHandlers) traktFail(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, metadata.ErrTraktNoApp), errors.Is(err, metadata.ErrTraktNoSecret), errors.Is(err, metadata.ErrTraktNoSignIn):
+	case errors.Is(err, metadata.ErrTraktNoApp), errors.Is(err, metadata.ErrTraktNoSignIn), errors.Is(err, metadata.ErrTraktWantsSecret):
 		webserver.Fail(w, http.StatusConflict, err.Error())
 	default:
 		webserver.Fail(w, http.StatusBadGateway, err.Error())

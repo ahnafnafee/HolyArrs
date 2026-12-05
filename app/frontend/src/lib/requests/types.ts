@@ -43,6 +43,10 @@ export interface QualityLine extends QualityChoice {
 	library_folder_id: number;
 	/** It can be asked for now (the 4K line needs 4K quality set up). */
 	ready: boolean;
+	/** A line the owner added: its own Library folder (0: the request folder). */
+	folder_id: number;
+	/** A line the owner added: kept as its own copy beside the main one, as 4K is. */
+	own_copy: boolean;
 }
 
 /** A person's own weekly limit per kind; null takes that kind's default. */
@@ -74,6 +78,8 @@ export interface AskSettings {
 	/** People may have their Plex watchlist asked for as them. */
 	plex_watchlists?: boolean;
 	plex_watchlists_everyone?: boolean;
+	/** What people ask for is added to their Plex watchlist, when they turn it on. */
+	plex_watchlist_add?: boolean;
 	/** Also read the watchlists of people imported from Plex, with the owner's Plex link. */
 	plex_friends?: boolean;
 	/** The owner's own requests, Plex watchlist ones too, are approved straight away. */
@@ -126,4 +132,13 @@ export interface NeverAddEntry {
 export interface PersonQualities {
 	movie: string[] | null;
 	show: string[] | null;
+}
+
+/** One person's row of weekly limits, their quality choice and their folders, as the person editor reads it. */
+export interface LimitRow extends PersonLimit {
+	user_id: number;
+	used: Record<LimitKind, number>;
+	no_limit: boolean;
+	qualities?: PersonQualities;
+	folders?: { movie: number; show: number; music: number };
 }

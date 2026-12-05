@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "ফাইলটির ভেতরে এই ভাষা আগে থেকেই আছে।",
 	"subtitles.panel.coveredPicture": "ফাইলটির ভেতরে এই ভাষা আগে থেকেই ছবি-সাবটাইটেল হিসেবে আছে। নিজে থেকে টেক্সট সাবটাইটেল আনাতে সেটিংসে “{setting}” চালু করুন।",
 	"subtitles.panel.chosen": "সাবটাইটেল সেভ হয়েছে",
+	"subtitles.panel.making": "সাবটাইটেল তৈরি হচ্ছে। তৈরি হলে সেভ হবে, এতে কিছু সময় লাগতে পারে।",
 	"subtitles.panel.defaultLanguages": "ডিফল্ট ভাষা",
 	"subtitles.panel.emptyEpisode": "খালি তালিকা মানে এই এপিসোডের কোনো সাবটাইটেল নেই।",
 	"subtitles.panel.emptyMovie": "খালি তালিকা মানে এই সিনেমার কোনো সাবটাইটেল নেই।",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "{name}-এর সিঙ্ক ঠিক করা",
 	"subtitles.panel.syncIntro": "প্রতিটি লাইন শিফট করুন, ফ্রেম রেট বদলান, বা দুটোই। পুরোনো ফাইল হোল্ডিং ফোল্ডারে যায়।",
 	"subtitles.panel.timingFixed": "টাইমিং ঠিক হয়েছে",
+	"subtitles.panel.syncUndone": "টাইমিং ফিরিয়ে আনা হয়েছে",
+	"subtitles.panel.undoFailed": "সিঙ্ক ঠিক করা পূর্বাবস্থায় ফেরানো গেল না",
+	"subtitles.panel.undoSync": "সিঙ্ক পূর্বাবস্থায় ফেরান",
+	"subtitles.panel.undoSyncFor": "{name}-এর সিঙ্ক ঠিক করা পূর্বাবস্থায় ফেরান",
 	"subtitles.panel.title": "সাবটাইটেল",
 	"subtitles.panel.titleOf": "{label}-এর সাবটাইটেল",
 	"subtitles.panel.turnDown": "বাতিল করুন",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "আংশিক অনুবাদ করা হয়েছে",
 	"subtitles.made.ai": "AI দিয়ে অনুবাদ",
 	"subtitles.made.machine": "মেশিনে অনুবাদ",
+	"subtitles.made.transcribed": "অডিও থেকে লেখা",
 	"subtitles.wants.translateFrom": "যে ভাষা থেকে অনুবাদ",
 	"subtitles.wants.noTranslate": "অনুবাদ করবেন না",
 	"subtitles.panel.picture": "ছবি",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "সব পরিষ্কার করুন",
 	"subtitles.panel.cleanedCount": "পরিষ্কার হওয়া সাবটাইটেল: {n}",
 	"subtitles.panel.cleanFailed": "সাবটাইটেল পরিষ্কার করা গেল না",
-	"subtitles.panel.nothingToClean": "পরিষ্কার করার কিছু নেই"
+	"subtitles.panel.nothingToClean": "পরিষ্কার করার কিছু নেই",
+	"subtitles.panel.cleanFoundAsk": "অন্য একটি অ্যাপ এই সাবটাইটেল সেভ করেছে। তবুও পরিষ্কার করবেন? আসলটি হোল্ডিং ফোল্ডারে যাবে।",
+	"subtitles.panel.cleanAllFoundAsk": "অন্য অ্যাপের সেভ করা সাবটাইটেল: {n}। এগুলোও পরিষ্কার করবেন? এদের আসলগুলো হোল্ডিং ফোল্ডারে যাবে।"
 }

@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "MusicBrainz-osoite",
 	"settings.music.optional": "(valinnainen)",
 	"settings.music.mbHint": "Tyhjä käyttää osoitetta musicbrainz.org; peilit toimivat",
-	"settings.music.cache": "Tallenna vastaukset välimuistiin (tuntia)"
+	"settings.music.cache": "Tallenna vastaukset välimuistiin (tuntia)",
+	"settings.music.existing": "Artistit, jotka ovat jo Kirjastossa",
+	"settings.music.existingDesc": "Anna heille yllä olevat asetukset. Käsin valitsemasi albumit ja levytykset pysyvät ennallaan.",
+	"settings.music.existingMonitor": "Halua myös albumit, jotka tämä lisää",
+	"settings.music.existingApply": "Käytä olemassa oleviin artisteihin",
+	"settings.music.existingSave": "Tallenna asetukset ensin.",
+	"settings.music.appliedOne": "Käytetty 1 artistiin",
+	"settings.music.applied": "Käytetty {n} artistiin"
 }

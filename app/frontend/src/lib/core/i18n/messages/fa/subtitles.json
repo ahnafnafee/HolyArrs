@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "این فایل از قبل این زبان را در خود دارد.",
 	"subtitles.panel.coveredPicture": "این فایل از قبل این زبان را به‌صورت زیرنویس تصویری در خود دارد. برای دریافت خودکار زیرنویس متنی، «{setting}» را در تنظیمات روشن کنید.",
 	"subtitles.panel.chosen": "زیرنویس ذخیره شد",
+	"subtitles.panel.making": "زیرنویس در حال ساخت است. وقتی آماده شد ذخیره می‌شود؛ ممکن است کمی طول بکشد.",
 	"subtitles.panel.defaultLanguages": "زبان‌های پیش‌فرض",
 	"subtitles.panel.emptyEpisode": "فهرست خالی یعنی بدون زیرنویس برای این قسمت.",
 	"subtitles.panel.emptyMovie": "فهرست خالی یعنی بدون زیرنویس برای این فیلم.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "اصلاح همگامی برای {name}",
 	"subtitles.panel.syncIntro": "همه خط‌ها را جابه‌جا کن، نرخ فریم را عوض کن، یا هر دو. فایل قدیمی به پوشه نگه‌داری می‌رود.",
 	"subtitles.panel.timingFixed": "زمان‌بندی اصلاح شد",
+	"subtitles.panel.syncUndone": "زمان‌بندی برگردانده شد",
+	"subtitles.panel.undoFailed": "اصلاح همگامی واگردانی نشد",
+	"subtitles.panel.undoSync": "واگردانی همگامی",
+	"subtitles.panel.undoSyncFor": "واگردانی اصلاح همگامی برای {name}",
 	"subtitles.panel.title": "زیرنویس",
 	"subtitles.panel.titleOf": "زیرنویس {label}",
 	"subtitles.panel.turnDown": "رد کردن",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "تا حدی ترجمه‌شده",
 	"subtitles.made.ai": "ترجمه با هوش مصنوعی",
 	"subtitles.made.machine": "ترجمه ماشینی",
+	"subtitles.made.transcribed": "نوشته‌شده از روی صدا",
 	"subtitles.wants.translateFrom": "ترجمه از",
 	"subtitles.wants.noTranslate": "ترجمه نشود",
 	"subtitles.panel.picture": "تصویر",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "پاک‌سازی همه",
 	"subtitles.panel.cleanedCount": "زیرنویس‌های پاک‌سازی‌شده: {n}",
 	"subtitles.panel.cleanFailed": "زیرنویس پاک‌سازی نشد",
-	"subtitles.panel.nothingToClean": "چیزی برای پاک‌سازی نیست"
+	"subtitles.panel.nothingToClean": "چیزی برای پاک‌سازی نیست",
+	"subtitles.panel.cleanFoundAsk": "برنامهٔ دیگری این زیرنویس را ذخیره کرده است. با این حال پاک‌سازی شود؟ نسخهٔ اصلی به پوشه نگه‌داری می‌رود.",
+	"subtitles.panel.cleanAllFoundAsk": "زیرنویس‌های ذخیره‌شده توسط برنامهٔ دیگر: {n}. آن‌ها هم پاک‌سازی شوند؟ نسخه‌های اصلی‌شان به پوشه نگه‌داری می‌روند."
 }

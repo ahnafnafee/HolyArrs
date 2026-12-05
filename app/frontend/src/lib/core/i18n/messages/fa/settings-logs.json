@@ -14,5 +14,14 @@
 	"settings.logs.clear": "پاک کردن",
 	"settings.logs.lines": "خط‌ها",
 	"settings.logs.newer": "جدیدتر",
-	"settings.logs.older": "قدیمی‌تر"
+	"settings.logs.older": "قدیمی‌تر",
+	"settings.logs.writeTitle": "چه چیزی در لاگ نوشته می‌شود",
+	"settings.logs.writeLevel": "سطح لاگ",
+	"settings.logs.writeHint": "خط‌های پایین‌تر از این سطح نوشته نمی‌شوند. خط شروع و تغییرهای سطح همیشه نوشته می‌شوند. سطح مفصل برای هر دور کار و هر فایلی که یک کار جا می‌دهد یک خط اضافه می‌کند، پس خط‌های قدیمی‌تر زودتر کنار می‌روند.",
+	"settings.logs.ownerOnly": "فقط مالک می‌تواند این را تغییر دهد.",
+	"settings.logs.lvError": "خطا",
+	"settings.logs.lvWarn": "هشدار",
+	"settings.logs.lvInfo": "اطلاعات",
+	"settings.logs.lvVerbose": "مفصل",
+	"settings.logs.saved": "سطح لاگ ذخیره شد."
 }

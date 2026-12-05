@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "ลบรายการแล้ว",
 	"settings.outsideLists.removeFailed": "ลบรายการไม่สำเร็จ",
 	"settings.outsideLists.pasteId": "วาง Client ID ของแอป Trakt ของคุณ",
-	"settings.outsideLists.traktSaved": "บันทึก Trakt แล้ว",
 	"settings.outsideLists.traktKeySaved": "บันทึกคีย์ Trakt แล้ว",
 	"settings.outsideLists.signInToChange": "เข้าสู่ระบบด้วยรหัสผ่านเพื่อเปลี่ยนคีย์",
 	"settings.outsideLists.giveNumber": "ใส่หมายเลข TMDB และชื่อ",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "ลบคีย์",
 	"settings.outsideLists.mdblistKeySaved": "บันทึกคีย์ MDBList แล้ว",
 	"settings.outsideLists.mdblistKeyRemoved": "ลบคีย์ MDBList แล้ว รายการจะใช้ลิงก์สาธารณะ",
-	"settings.outsideLists.replaceVip": "เปลี่ยนโทเคนเข้าถึง VIP",
-	"settings.outsideLists.vip": "โทเคนเข้าถึง VIP (ไม่บังคับ)",
-	"settings.outsideLists.vipHint": "เพิ่มแท็บ Trakt ในหน้าเรื่อง: คะแนน ผู้ชม และความคิดเห็น",
 	"settings.outsideLists.never": "รายการห้ามเพิ่ม",
 	"settings.outsideLists.neverDesc": "รายการและการเพิ่มด้วยมือจะไม่เพิ่มจนกว่าจะลบออก",
 	"settings.outsideLists.movieOrShow": "ภาพยนตร์หรือซีรีส์",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "ยังไม่มีอะไรในรายการนี้",
 	"settings.outsideLists.traktSignInTitle": "เข้าสู่ระบบ Trakt",
 	"settings.outsideLists.traktSignInInfo": "เข้าสู่ระบบเพื่ออ่านรายการส่วนตัวและวอทช์ลิสต์ใน Trakt ของคุณ และเพิ่มสิ่งที่คุณดูใน Trakt ลงในประวัติการรับชม",
+	"settings.outsideLists.traktSignInVip": "เมื่อใช้บัญชี Trakt VIP การลงชื่อเข้าใช้จะเพิ่มแท็บ Trakt ในหน้าเรื่องด้วย: คะแนน ผู้ชม และความคิดเห็น",
 	"settings.outsideLists.traktSignedInAs": "เข้าสู่ระบบเป็น {name} แล้ว",
 	"settings.outsideLists.traktNotSignedIn": "ยังไม่ได้เข้าสู่ระบบ อ่านเฉพาะรายการสาธารณะ",
 	"settings.outsideLists.traktSignIn": "เข้าสู่ระบบด้วย Trakt",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "ออกจากระบบ Trakt",
 	"settings.outsideLists.traktSignedIn": "เข้าสู่ระบบ Trakt แล้ว",
 	"settings.outsideLists.traktSignedOut": "ออกจากระบบ Trakt แล้ว",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (จำเป็นสำหรับการลงชื่อเข้าใช้ด้วย Trakt)",
-	"settings.outsideLists.traktSecretFirst": "บันทึก client secret ของแอป Trakt ก่อน Trakt ต้องใช้เพื่อให้คุณยังลงชื่อเข้าใช้อยู่"
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (เฉพาะเมื่อแอป Trakt ของคุณมี)"
 }

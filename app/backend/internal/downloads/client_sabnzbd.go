@@ -83,7 +83,7 @@ func NewSabnzbd(base, key string, h *http.Client) *Sabnzbd {
 	if h == nil {
 		h = &http.Client{Timeout: clientTimeout}
 	}
-	return &Sabnzbd{base: strings.TrimRight(base, "/"), key: key, http: h}
+	return &Sabnzbd{base: strings.TrimRight(base, "/"), key: strings.TrimSpace(key), http: h}
 }
 
 // Health reports whether SABnzbd answers and accepts the key.

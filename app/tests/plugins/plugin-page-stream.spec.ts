@@ -52,4 +52,17 @@ test('a plugin page asks the app to play: the app streams a range, the page gets
 	await expect(player).toBeHidden();
 	await expect(out).toContainText('"type":"closed"');
 
+	// #1012: the frame fills the room under the top bar and only the frame scrolls, never the window as well,
+	// and the frame has no rounded corners that would cut the plugin's own page.
+	for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 1280, height: 500 }]) {
+		await page.setViewportSize(size);
+		await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+		const fit = await page.locator('iframe').evaluate((el) => ({ h: el.getBoundingClientRect().height, radius: getComputedStyle(el).borderTopLeftRadius }));
+		expect(fit.h).toBeGreaterThan(size.height / 2);
+		// The frame reaches main's bottom padding: no empty band under it (phones have no top bar).
+		const end = await page.evaluate(() => document.querySelector('iframe')!.getBoundingClientRect().bottom + parseFloat(getComputedStyle(document.getElementById('main')!).paddingBottom));
+		expect(Math.abs(end - size.height)).toBeLessThanOrEqual(1);
+		expect(fit.radius).toBe('0px');
+	}
+
 });

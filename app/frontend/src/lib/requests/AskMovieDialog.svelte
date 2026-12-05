@@ -14,6 +14,10 @@
 		inLibrary?: boolean;
 		/** The movie has its 4K copy. */
 		has4k?: boolean;
+		/** In the Library: the lines its copies answer ("main" for the plain copy). */
+		copies?: string[];
+		/** Open asks on lines kept as their own copy other than 4K, by line id. */
+		lineAsks?: Record<string, AskBrief>;
 	}
 </script>
 
@@ -27,7 +31,7 @@
 	import type { Ask } from '../core/types.ts';
 	import { askQualities } from './four-k-ready.ts';
 	import QualityPills from './QualityPills.svelte';
-	import { FOUR_K, STANDARD, alsoPills, memberRow } from './quality-row.ts';
+	import { FOUR_K, STANDARD, memberRow } from './quality-row.ts';
 	import type { QualityChoice } from './types.ts';
 
 	let {
@@ -55,17 +59,17 @@
 	let busy = $state(false);
 	let error = $state('');
 
-	const briefs = $derived<Record<string, AskBrief | undefined>>({ [STANDARD]: picked?.ask, [FOUR_K]: picked?.ask4k });
+	const briefs = $derived<Record<string, AskBrief | undefined>>({ ...picked?.lineAsks, [STANDARD]: picked?.ask, [FOUR_K]: picked?.ask4k });
 	const row = $derived(
 		memberRow(choices, {
 			inLibrary: picked?.inLibrary,
 			has4k: picked?.has4k,
+			copies: picked?.copies,
 			mine: Object.keys(briefs).filter((k) => briefs[k]?.mine),
 			open: Object.keys(briefs).filter((k) => briefs[k] && !briefs[k]?.mine),
 			prefer: picked?.fourKOnly ? FOUR_K : undefined
 		})
 	);
-	const extras = $derived(alsoPills(row.pills, quality, pickMany));
 	// Someone else asked for the picked line already: asking joins their ask.
 	const theirs = $derived(quality ? briefs[quality] : undefined);
 
@@ -97,7 +101,7 @@
 		error = '';
 		const movie = picked;
 		// The picked line, then each added line as its own ask; one that went through is not asked again on a retry.
-		const todo = [quality, ...extras.filter((p) => also.includes(p.key)).map((p) => p.key)];
+		const todo = [quality, ...(pickMany ? also : [])];
 		try {
 			for (const q of todo) {
 				const r = await api.post<{ ask: Ask; joined: boolean; already: boolean }>('/asks', { id: `tmdb:${movie.tmdb}`, follow, ...(q ? { quality: q } : {}) });
@@ -119,13 +123,7 @@
 	{#if picked}
 		<form id="ask-movie-title" class="sheet-form" onsubmit={ask}>
 			<p class="small muted">{theirs ? t('requests.askMovie.already', { state: serverWords(theirs.state_label) }) : t('requests.askMovie.hear')}</p>
-			{#if row.shown}<QualityPills pills={row.pills} bind:selected={quality} stacked />{/if}
-			{#each extras as p (p.key)}
-				<label class="checkline" data-testid="also-{p.key}">
-					<input type="checkbox" bind:group={also} value={p.key} />
-					<span><b>{t('requests.ask.alsoAsk', { name: p.label })}</b></span>
-				</label>
-			{/each}
+			{#if row.shown}<QualityPills pills={row.pills} bind:selected={quality} bind:more={also} multi={pickMany} stacked />{/if}
 			<label class="checkline" data-testid="follow-box">
 				<input type="checkbox" bind:checked={follow} />
 				<span><b>{t('requests.add.follow')}</b><br /><span class="hint">{t('requests.add.followHint')}</span></span>

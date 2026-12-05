@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Öppna i {name}"
+	"mediaservers.openIn": "Öppna i {name}",
+	"mediaservers.owned.title": "Räkna bibliotek som ägda",
+	"mediaservers.owned.hint": "Varje film och serie i ett bibliotek som slås på här räknas som ägd i Utforska, på titelsidor, i sökningen och under Förfrågningar, och efterfrågas inte igen. HolyArrs behöver inte filerna, så det passar debrid-, .strm- och fjärrbibliotek.",
+	"mediaservers.owned.none": "Den här servern har inga film- eller seriebibliotek.",
+	"mediaservers.owned.notRead": "Inte läst än",
+	"mediaservers.owned.saved": "Sparat",
+	"mediaservers.owned.savedReading": "Sparat. Läser biblioteken nu",
+	"mediaservers.owned.saveFailed": "Kunde inte spara de ägda biblioteken"
 }

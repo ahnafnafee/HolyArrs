@@ -51,7 +51,7 @@ func CheckAddress(raw string) error {
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || len(raw) > 500 {
 		return errors.New("the translator address must be an http or https address without a user name")
 	}
-	return nil
+	return outbound.HostErr(u.Host, errors.New("the translator address must be an http or https address"))
 }
 
 // endpoint joins a base address and a path.

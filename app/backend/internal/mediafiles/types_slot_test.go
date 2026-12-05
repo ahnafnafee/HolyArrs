@@ -27,7 +27,7 @@ func TestSlotTransitionsAllowed(t *testing.T) {
 		{SlotInLibrary, SlotSearching},
 		// Stage 4.1: removed by hand without a new search; a person decides.
 		{SlotFailed, SlotWanted}, {SlotFailed, SlotBetterWanted},
-		{SlotNeedsADecision, SlotSearching}, {SlotNeedsADecision, SlotChosen}, {SlotNeedsADecision, SlotBetterWanted},
+		{SlotNeedsADecision, SlotSearching}, {SlotNeedsADecision, SlotChosen}, {SlotNeedsADecision, SlotBetterWanted}, {SlotNeedsADecision, SlotInLibrary},
 		// Stage 4.2.1: a pack that did not hold an episode.
 		{SlotImporting, SlotWanted}, {SlotImporting, SlotBetterWanted},
 	}

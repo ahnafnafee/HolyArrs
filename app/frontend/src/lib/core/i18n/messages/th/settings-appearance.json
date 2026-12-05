@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "สำหรับทุกคน",
 	"settings.appearance.everyoneDesc": "ใช้กับทุกคนบนเซิร์ฟเวอร์นี้",
 	"settings.appearance.autoplay": "เล่นตัวอย่างเอง",
-	"settings.appearance.autoplayHint": "ปิดเสียง ในหน้าสำรวจ จะไม่เล่นสำหรับเด็ก เมื่อตั้งลดการเคลื่อนไหว หรือเมื่อเครือข่ายช้า",
+	"settings.appearance.autoplayHint": "เริ่มแบบปิดเสียง ในหน้าสำรวจ หน้าชื่อเรื่อง และการ์ดในคลัง จะไม่เล่นสำหรับเด็ก บนโทรศัพท์ เมื่อตั้งลดการเคลื่อนไหว หรือเมื่อเครือข่ายช้า",
 	"settings.appearance.signinArt": "แสดงภาพไลบรารีในหน้าเข้าสู่ระบบ",
 	"settings.appearance.signinArtHint": "ทุกคนมองเห็นได้ โดยไม่มีตัวกรองเรตติ้ง",
 	"settings.appearance.rowTitles": "ชื่อแถวในหน้าสำรวจ",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "ตามอารมณ์",
 	"settings.appearance.row.hero": "แบนเนอร์ด้านบน",
 	"settings.appearance.motion": "การเคลื่อนไหว",
-	"settings.appearance.motionNote": "ตามการตั้งค่าลดการเคลื่อนไหวของอุปกรณ์คุณ"
+	"settings.appearance.motionNote": "ตามการตั้งค่าลดการเคลื่อนไหวของอุปกรณ์คุณ",
+	"settings.appearance.motionReduce": "ลดลง"
 }

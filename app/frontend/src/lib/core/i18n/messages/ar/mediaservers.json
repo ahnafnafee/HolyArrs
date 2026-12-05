@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "افتح في {name}"
+	"mediaservers.openIn": "افتح في {name}",
+	"mediaservers.owned.title": "احتساب المكتبات كمملوكة",
+	"mediaservers.owned.hint": "كل فيلم ومسلسل في مكتبة مفعّلة هنا يُحتسب مملوكًا في الاستكشاف وصفحات العناوين والبحث والطلبات، ولا يُطلب مرة أخرى. لا يحتاج HolyArrs إلى الملفات، لذا يناسب هذا مكتبات debrid و.strm والمكتبات البعيدة.",
+	"mediaservers.owned.none": "لا توجد على هذا الخادم مكتبات أفلام أو مسلسلات.",
+	"mediaservers.owned.notRead": "لم تتم القراءة بعد",
+	"mediaservers.owned.saved": "تم الحفظ",
+	"mediaservers.owned.savedReading": "تم الحفظ. تجري قراءة المكتبات الآن",
+	"mediaservers.owned.saveFailed": "تعذّر حفظ المكتبات المملوكة"
 }

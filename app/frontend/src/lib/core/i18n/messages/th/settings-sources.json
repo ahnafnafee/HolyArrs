@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "ซีดน้อยสุด",
 	"settings.sources.tags": "แท็ก",
 	"settings.sources.tagsHint": "เฉพาะเรื่องที่มีแท็กตรงกันเท่านั้นที่ใช้",
+	"settings.sources.seedGoal": "เป้าหมายการซีด",
+	"settings.sources.seedGoalHint": "เมื่อทอร์เรนต์จากแหล่งนี้ซีดพอแล้ว เว้นว่างไว้จะใช้เป้าหมายของโปรแกรมดาวน์โหลด Prowlarr จะเติมค่าจากอินเด็กเซอร์",
+	"settings.sources.seedRatio": "เป้าหมายอัตราส่วน",
+	"settings.sources.seedHours": "เป้าหมายเวลาซีด (ชั่วโมง)",
+	"settings.sources.packHours": "แพ็กทั้งซีซันหรือผลงานทั้งหมด (ชั่วโมง)",
 	"settings.sources.limits": "ขีดจำกัด",
 	"settings.sources.cap": "ค้นหาได้มากสุดต่อช่วง",
 	"settings.sources.capHint": "0 คือไม่จำกัด",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "MULTi หมายถึงอะไร",
 	"settings.sources.multiLanguagesHint": "รหัสภาษาที่รีลีส MULTi ที่นี่มี เช่น fr, en ปล่อยว่างจะใช้ภาษาตามชื่อ",
 	"settings.sources.noLanguage": "เมื่อชื่อไม่ระบุภาษา",
-	"settings.sources.noLanguageHint": "รหัสภาษาเสียงที่ทุกรีลีสที่นี่มีเมื่อชื่อไม่ระบุภาษา เช่น uk ถ้าว่างจะถือว่าชื่อนั้นเป็นภาษาต้นฉบับของเรื่อง"
+	"settings.sources.noLanguageHint": "รหัสภาษาเสียงที่ทุกรีลีสที่นี่มีเมื่อชื่อไม่ระบุภาษา เช่น uk ถ้าว่างจะถือว่าชื่อนั้นเป็นภาษาต้นฉบับของเรื่อง",
+	"settings.sources.picked": "เลือกแล้ว",
+	"settings.sources.pickedTitle": "เลือกแล้ว {n} ใน 30 วันที่ผ่านมา · เลือกล่าสุด {pick} · ผลล่าสุด {result}"
 }

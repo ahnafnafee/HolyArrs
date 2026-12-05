@@ -23,7 +23,7 @@ HolyArrs does not download by itself. A **downloader** (qBittorrent, SABnzbd and
 
    | App | Sign-in |
    |---|---|
-   | qBittorrent | **API key** (5.2 or newer, in Options > Web UI) or **Username and password** |
+   | qBittorrent | **API key** (5.2 or newer, in Options > Web UI) or **Username and password**, empty if qBittorrent lets HolyArrs in without signing in |
    | SABnzbd | API key, in Config > General |
    | Transmission | Username and password, empty if it asks for none. Version 4 or newer |
    | Deluge | Web UI password, no username |

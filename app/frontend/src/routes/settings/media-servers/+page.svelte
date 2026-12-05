@@ -14,7 +14,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import TestTag from '#lib/ui/TestTag.svelte';
-	import { PlexServerPick, type MediaServerView } from '#lib/mediaservers/index.ts';
+	import { OwnedLibraries, PlexServerPick, ownsKind, type MediaServerView } from '#lib/mediaservers/index.ts';
 	import { onMount } from 'svelte';
 	import { api } from '#lib/core/api.ts';
 	import { recheckSettingsStatus } from '#lib/alerts/index.ts';
@@ -405,6 +405,7 @@
 				{:else if m.last_ok_at}
 					<p class="small muted" data-testid="media-result">{t('settings.mediaServers.lastChecked', { ago: ago(m.last_ok_at) })}</p>
 				{/if}
+				{#if ownsKind(m.kind) && m.token}<OwnedLibraries server={m} />{/if}
 				<div class="row actions">
 					<Button type="button" disabled={testing === m.id} aria-busy={testing === m.id} onclick={() => test(m)}>{t('settings.mediaServers.test')}</Button>
 					<Button variant="secondary" type="button" data-edit-change onclick={() => startChange(m)}>{t('settings.mediaServers.changeButton')}</Button>

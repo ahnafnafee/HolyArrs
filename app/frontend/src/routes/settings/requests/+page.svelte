@@ -35,6 +35,7 @@
 		show_anime_library_folder_id: 0,
 		plex_watchlists: false,
 		plex_watchlists_everyone: false,
+		plex_watchlist_add: false,
 		plex_friends: false,
 		owner_auto_approve: true,
 		streaming_region: '',
@@ -74,13 +75,16 @@
 
 	// What people can ask for: each line's name, whether it is shown and its place. Standard and 4K take their Pick rules from the settings above; a line the owner added has its own.
 	const lineKinds = $derived([
-		{ kind: 'movie', title: t('settings.requests.movieReq'), plain: settings.pick_rules_id, fourK: settings.four_k_pick_rules_id, rules: movieRules },
-		{ kind: 'show', title: t('settings.requests.showReq'), plain: settings.show_pick_rules_id, fourK: settings.show_four_k_pick_rules_id, rules: showRules }
+		{ kind: 'movie', title: t('settings.requests.movieReq'), plain: settings.pick_rules_id, fourK: settings.four_k_pick_rules_id, rules: movieRules, folders: movieFolders },
+		{ kind: 'show', title: t('settings.requests.showReq'), plain: settings.show_pick_rules_id, fourK: settings.show_four_k_pick_rules_id, rules: showRules, folders: showFolders }
 	] as const);
 	function lineHint(l: QualityLine, plain: number, fourK: number): string {
-		const id = l.id.startsWith('own-') ? l.pick_rules_id : l.extra ? fourK : plain;
+		const own = l.id.startsWith('own-');
+		// An owner's line says what its switch says now, before it is saved.
+		const extra = own ? l.own_copy : l.extra;
+		const id = own ? l.pick_rules_id : l.extra ? fourK : plain;
 		const name = id ? (rules.find((r) => r.id === id)?.name ?? '') : t(l.extra ? 'settings.requests.fourKNamedRules' : 'settings.requests.folderQuality');
-		const line = t(l.extra ? 'settings.requests.choiceOwn' : 'settings.requests.choiceMain', { rules: name });
+		const line = t(extra ? 'settings.requests.choiceOwn' : 'settings.requests.choiceMain', { rules: name });
 		return l.ready ? line : `${line}. ${t('settings.requests.choiceNotReady')}`;
 	}
 
@@ -313,7 +317,7 @@
 				{#each lineKinds as k (k.kind)}
 					<div class="q-group">
 						<h3 class="q-kind">{k.title}</h3>
-						<QualityLines bind:lines={settings.qualities[k.kind]} kind={k.kind} rules={k.rules} hint={(l) => lineHint(l, k.plain, k.fourK)} />
+						<QualityLines bind:lines={settings.qualities[k.kind]} kind={k.kind} rules={k.rules} folders={k.folders} hint={(l) => lineHint(l, k.plain, k.fourK)} />
 					</div>
 				{/each}
 				<label class="checkline">
@@ -330,6 +334,10 @@
 			<label class="checkline">
 				<input id="plex-watchlists-everyone" type="checkbox" bind:checked={settings.plex_watchlists_everyone} disabled={!settings.plex_watchlists} />
 				<span><b>{t('settings.requests.plexEveryone')}</b><br /><span class="hint">{t('settings.requests.plexEveryoneHint')}</span></span>
+			</label>
+			<label class="checkline">
+				<input id="plex-watchlist-add" type="checkbox" bind:checked={settings.plex_watchlist_add} data-testid="plex-watchlist-add" />
+				<span><b>{t('settings.requests.plexAdd')}</b><br /><span class="hint">{t('settings.requests.plexAddHint')}</span></span>
 			</label>
 			<label class="checkline">
 				<input id="plex-friends" type="checkbox" bind:checked={settings.plex_friends} disabled={!settings.plex_watchlists} data-testid="plex-friends" />

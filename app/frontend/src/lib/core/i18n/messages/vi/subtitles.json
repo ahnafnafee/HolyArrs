@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Tệp đã có sẵn ngôn ngữ này bên trong.",
 	"subtitles.panel.coveredPicture": "Tệp đã có sẵn ngôn ngữ này bên trong, dưới dạng phụ đề hình ảnh. Để tự tải phụ đề dạng văn bản, hãy bật “{setting}” trong Cài đặt.",
 	"subtitles.panel.chosen": "Đã lưu phụ đề",
+	"subtitles.panel.making": "Đang tạo phụ đề. Phụ đề sẽ được lưu khi xong, việc này có thể mất một lúc.",
 	"subtitles.panel.defaultLanguages": "Các ngôn ngữ mặc định",
 	"subtitles.panel.emptyEpisode": "Danh sách trống nghĩa là không có phụ đề cho tập này.",
 	"subtitles.panel.emptyMovie": "Danh sách trống nghĩa là không có phụ đề cho phim này.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Sửa đồng bộ cho {name}",
 	"subtitles.panel.syncIntro": "Dịch mọi dòng, đổi tốc độ khung hình, hoặc cả hai. Tệp cũ được chuyển vào thư mục lưu giữ.",
 	"subtitles.panel.timingFixed": "Đã sửa thời gian",
+	"subtitles.panel.syncUndone": "Đã trả lại thời gian",
+	"subtitles.panel.undoFailed": "Không thể hoàn tác sửa đồng bộ",
+	"subtitles.panel.undoSync": "Hoàn tác đồng bộ",
+	"subtitles.panel.undoSyncFor": "Hoàn tác sửa đồng bộ cho {name}",
 	"subtitles.panel.title": "Phụ đề",
 	"subtitles.panel.titleOf": "Phụ đề của {label}",
 	"subtitles.panel.turnDown": "Loại",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Dịch một phần",
 	"subtitles.made.ai": "Dịch bằng AI",
 	"subtitles.made.machine": "Dịch bằng máy",
+	"subtitles.made.transcribed": "Viết từ âm thanh",
 	"subtitles.wants.translateFrom": "Dịch từ",
 	"subtitles.wants.noTranslate": "Không dịch",
 	"subtitles.panel.picture": "Hình ảnh",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Dọn tất cả",
 	"subtitles.panel.cleanedCount": "Phụ đề đã dọn: {n}",
 	"subtitles.panel.cleanFailed": "Không thể dọn dẹp phụ đề",
-	"subtitles.panel.nothingToClean": "Không có gì để dọn"
+	"subtitles.panel.nothingToClean": "Không có gì để dọn",
+	"subtitles.panel.cleanFoundAsk": "Một ứng dụng khác đã lưu phụ đề này. Vẫn dọn dẹp? Bản gốc sẽ vào thư mục lưu giữ.",
+	"subtitles.panel.cleanAllFoundAsk": "Phụ đề do ứng dụng khác lưu: {n}. Dọn dẹp luôn chứ? Bản gốc của chúng sẽ vào thư mục lưu giữ."
 }

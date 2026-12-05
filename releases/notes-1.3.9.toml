@@ -1,0 +1,48 @@
+version = "1.3.9"
+theme = "Music imports keep every track, and proxies connect again."
+images = [
+  {registry = "Docker Hub", name = "holyarrs/holyarrs"},
+]
+docs_url = ""
+known_issues = []
+security = []
+community_plugins = []
+credits = [
+  {github = "NotCavnfox", link = "https://github.com/HolyArrs/HolyArrs/pull/1050", issues = [1050, 1051, 1052]},
+  {github = "futureaeons", link = "https://github.com/HolyArrs/HolyArrs/issues/1048", issues = [1046, 1048, 1049]},
+  {github = "Jaylouisw", link = "https://github.com/HolyArrs/HolyArrs/pull/1018", issues = [1009, 1013, 1018]},
+  {github = "AdmiralJunkie", link = "https://github.com/HolyArrs/HolyArrs/issues/718", issues = [718]},
+  {github = "JulianAtkins", link = "https://github.com/HolyArrs/HolyArrs/issues/718", issues = [718]},
+  {github = "atocqueville", link = "https://github.com/HolyArrs/HolyArrs/issues/746", issues = [746]},
+  {github = "mrijke", link = "https://github.com/HolyArrs/HolyArrs/pull/1039", issues = [1038, 1039]},
+]
+
+[[highlights]]
+line = "Album tracks named with \"&\" or a shorter title import again."
+issues = [1049]
+shot = "Album import matching a track named with an ampersand"
+
+[[highlights]]
+line = "An album grab that waits in the queue keeps all its tracks."
+issues = [1048]
+shot = "Queue with a waiting album grab showing every track"
+
+[[highlights]]
+line = "Sources work again through proxies like Gluetun."
+issues = [718]
+shot = "Sources list testing fine through a proxy"
+
+[groups]
+Music = [
+  "Fixed: usenet albums are no longer refused for their file count. (#1046)",
+]
+Library = [
+  "Fixed: a failed metadata lookup no longer counts as refreshed. (#1013)",
+  "Fixed: a file matched by hand shows its quality right away. (#1038)",
+]
+Plugins = [
+  "Fixed: plugins get their key when running without the file lock. (#746)",
+]
+
+[stats]
+people_credited = 7

@@ -20,6 +20,14 @@ describe('Request all plan', () => {
 		expect(toSend(lines)).toBe(1);
 	});
 
+	it('skips a movie a media server already holds, naming the server', () => {
+		const lines = planAskAll([card(1, { ownedOn: 'Debrid Plex' }), card(2)]);
+		expect(lines.map((l) => [l.state, l.why, l.reason])).toEqual([['skipped', 'owned', 'Debrid Plex'], ['todo', undefined, undefined]]);
+		expect(lineWords(lines[0], false, false)).toBe('requests.askAll.onServer');
+		// Adding to the Library still adds it: that copy is the manager's choice.
+		expect(planAskAll([card(1, { ownedOn: 'Debrid Plex' })], true).map((l) => l.state)).toEqual(['todo']);
+	});
+
 	it('asks again for a movie this person asked for that was turned down, as a new request', () => {
 		const lines = planAskAll([card(4, { mine: true, declined: true })]);
 		expect(lines.map((l) => [l.state, l.why])).toEqual([['todo', undefined]]);
@@ -37,6 +45,14 @@ describe('Request all run', () => {
 			{ id: 'tmdb:3', follow: true }
 		]);
 		expect(countOf(out, 'requested')).toBe(3);
+	});
+
+	it('skips a movie the server says a media server already holds', async () => {
+		const post = vi.fn<AskAllPost>(async () => {
+			throw new ApiError('this movie is already on Debrid Plex, ready to watch', 409, { title_id: 0, ready: true, server: 'Debrid Plex' });
+		});
+		const out = await runAskAll(planAskAll([card(1)]), post);
+		expect(out.map((l) => [l.state, l.why, l.reason, l.card.titleId])).toEqual([['skipped', 'owned', 'Debrid Plex', undefined]]);
 	});
 
 	it('keeps going after one movie is refused, and says why', async () => {

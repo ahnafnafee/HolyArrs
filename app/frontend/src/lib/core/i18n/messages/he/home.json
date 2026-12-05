@@ -18,7 +18,7 @@
 	"home.gettingOld": "מתיישן",
 	"home.holyarrsUpdate": "עדכון HolyArrs",
 	"home.holyarrsUpdates": "עדכוני HolyArrs",
-	"home.checkFailed": "הבדיקה נכשלה",
+	"home.checkFailed": "לא הצליח לבדוק הורדה",
 	"home.waiting": "ממתין",
 	"home.configFolder": "תיקיית הגדרות",
 	"home.almostOutOfSpace": "כמעט נגמר המקום",
@@ -290,5 +290,8 @@
 	"home.joined.track": "עקבו אחרי כל אחת ב{requests}.",
 	"home.joined.noLimit": "אין מגבלה שבועית.",
 	"home.joined.gotIt": "הבנתי",
-	"home.joined.explore": "פתיחת {explore}"
+	"home.joined.explore": "פתיחת {explore}",
+	"home.joined.watch": "לצפייה ב־{server}: התחבר בתור {account}.",
+	"home.joined.open": "פתיחת {server}",
+	"home.pluginImportCheck": "בדיקת ייבוא של תוסף"
 }

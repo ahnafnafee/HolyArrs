@@ -18,7 +18,7 @@
 	"home.gettingOld": "已經比較舊了",
 	"home.holyarrsUpdate": "HolyArrs 更新",
 	"home.holyarrsUpdates": "HolyArrs 更新",
-	"home.checkFailed": "檢查失敗",
+	"home.checkFailed": "無法檢查一個下載",
 	"home.waiting": "等待中",
 	"home.configFolder": "config 資料夾",
 	"home.almostOutOfSpace": "空間幾乎用完",
@@ -290,5 +290,8 @@
 	"home.joined.track": "在{requests}中查看每一項。",
 	"home.joined.noLimit": "沒有每週上限。",
 	"home.joined.gotIt": "知道了",
-	"home.joined.explore": "開啟{explore}"
+	"home.joined.explore": "開啟{explore}",
+	"home.joined.watch": "在 {server} 上觀看：以 {account} 登入。",
+	"home.joined.open": "開啟 {server}",
+	"home.pluginImportCheck": "外掛匯入檢查"
 }

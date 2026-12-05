@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "Listi fjarlægður",
 	"settings.outsideLists.removeFailed": "Ekki tókst að fjarlægja lista",
 	"settings.outsideLists.pasteId": "Límdu inn Client ID Trakt-forritsins þíns.",
-	"settings.outsideLists.traktSaved": "Trakt vistað",
 	"settings.outsideLists.traktKeySaved": "Trakt-lykill vistaður",
 	"settings.outsideLists.signInToChange": "Skráðu þig inn með lykilorðinu þínu til að breyta lyklinum.",
 	"settings.outsideLists.giveNumber": "Gefðu upp TMDB-númerið og nafnið.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "Fjarlægja lykilinn",
 	"settings.outsideLists.mdblistKeySaved": "MDBList-lykill vistaður",
 	"settings.outsideLists.mdblistKeyRemoved": "MDBList-lykill fjarlægður; listar nota opinberan tengil sinn",
-	"settings.outsideLists.replaceVip": "Skipta um VIP-aðgangstákn",
-	"settings.outsideLists.vip": "VIP-aðgangstákn (valfrjálst)",
-	"settings.outsideLists.vipHint": "Bætir Trakt-flipa við titilsíður: einkunn, áhorfendur og athugasemdir",
 	"settings.outsideLists.never": "Útilokunarlisti",
 	"settings.outsideLists.neverDesc": "Aldrei bætt við af listum eða í höndunum fyrr en það er fjarlægt",
 	"settings.outsideLists.movieOrShow": "Kvikmynd eða þáttur",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "Ekkert er enn á þessum lista",
 	"settings.outsideLists.traktSignInTitle": "Innskráning í Trakt",
 	"settings.outsideLists.traktSignInInfo": "Skráðu þig inn til að lesa einkalista þína og áhorfslista á Trakt og til að bæta því sem þú horfðir á á Trakt við áhorfssöguna.",
+	"settings.outsideLists.traktSignInVip": "Með Trakt VIP-aðgangi bætir innskráning líka Trakt-flipanum við titlasíður: einkunn, áhorfendur og athugasemdir.",
 	"settings.outsideLists.traktSignedInAs": "Innskráð sem {name}.",
 	"settings.outsideLists.traktNotSignedIn": "Ekki innskráð. Aðeins opinberir listar eru lesnir.",
 	"settings.outsideLists.traktSignIn": "Skrá inn með Trakt",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Skrá út úr Trakt",
 	"settings.outsideLists.traktSignedIn": "Innskráð í Trakt",
 	"settings.outsideLists.traktSignedOut": "Útskráð úr Trakt",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (þarf til að skrá inn með Trakt)",
-	"settings.outsideLists.traktSecretFirst": "Vistaðu fyrst client secret Trakt-forritsins þíns; Trakt þarf það til að halda þér innskráðum."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (aðeins ef Trakt-forritið þitt er með slíkt)"
 }

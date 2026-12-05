@@ -99,6 +99,7 @@
 	"health.log.noMatch": "Ei täsmääviä rivejä.",
 	"health.log.warning": "Varoitus",
 	"health.metadata.down": "Haku ja uudet kuvitukset odottavat, kunnes se vastaa taas.",
+	"health.metadata.ownKey": "Elokuvien ja sarjojen haut käyttävät omaa TMDB-avaintasi, kunnes se vastaa taas.",
 	"health.metadata.name": "HolyArrsin metatiedot",
 	"health.one.alert": "ilmoitus",
 	"health.one.downloader": "lataaja",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Suositus: pyydä avainpaketti omistajalta",
 	"health.kind.sameDownloader": "Lataaja lisätty kahdesti",
 	"health.kind.peopleCheck": "Henkilötarkistus",
-	"health.check.peopleCheck": "Henkilötarkistus"
+	"health.check.peopleCheck": "Henkilötarkistus",
+	"health.kind.pluginImportCheck": "Laajennuksen tuontitarkistus",
+	"health.check.pluginImportCheck": "Laajennuksen tuontitarkistus"
 }

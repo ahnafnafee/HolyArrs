@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "Liste entfernt",
 	"settings.outsideLists.removeFailed": "Liste konnte nicht entfernt werden",
 	"settings.outsideLists.pasteId": "Füg die Client-ID deiner Trakt-App ein.",
-	"settings.outsideLists.traktSaved": "Trakt gespeichert",
 	"settings.outsideLists.traktKeySaved": "Trakt-Schlüssel gespeichert",
 	"settings.outsideLists.signInToChange": "Melde dich mit deinem Passwort an, um den Schlüssel zu ändern.",
 	"settings.outsideLists.giveNumber": "Gib die TMDB-Nummer und den Namen an.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "Den Schlüssel entfernen",
 	"settings.outsideLists.mdblistKeySaved": "MDBList-Schlüssel gespeichert",
 	"settings.outsideLists.mdblistKeyRemoved": "MDBList-Schlüssel entfernt; Listen nutzen ihren öffentlichen Link",
-	"settings.outsideLists.replaceVip": "Das VIP-Zugriffstoken ersetzen",
-	"settings.outsideLists.vip": "VIP-Zugriffstoken (optional)",
-	"settings.outsideLists.vipHint": "Fügt Titelseiten einen Trakt-Tab hinzu: Bewertung, Zuschauer und Kommentare",
 	"settings.outsideLists.never": "Nie-hinzufügen-Liste",
 	"settings.outsideLists.neverDesc": "Wird nie von Listen oder von Hand hinzugefügt, bis sie entfernt wird",
 	"settings.outsideLists.movieOrShow": "Film oder Serie",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "Noch nichts auf dieser Liste",
 	"settings.outsideLists.traktSignInTitle": "Trakt-Anmeldung",
 	"settings.outsideLists.traktSignInInfo": "Melde dich an, damit deine privaten Trakt-Listen und deine Watchlist gelesen werden und das, was du auf Trakt gesehen hast, in den Wiedergabeverlauf kommt.",
+	"settings.outsideLists.traktSignInVip": "Mit einem Trakt-VIP-Konto fügt die Anmeldung den Titelseiten auch den Trakt-Tab hinzu: Wertung, Zuschauer und Kommentare.",
 	"settings.outsideLists.traktSignedInAs": "Angemeldet als {name}.",
 	"settings.outsideLists.traktNotSignedIn": "Nicht angemeldet. Nur öffentliche Listen werden gelesen.",
 	"settings.outsideLists.traktSignIn": "Mit Trakt anmelden",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Von Trakt abmelden",
 	"settings.outsideLists.traktSignedIn": "Bei Trakt angemeldet",
 	"settings.outsideLists.traktSignedOut": "Von Trakt abgemeldet",
-	"settings.outsideLists.traktClientSecretLabel": "Client Secret (nötig für die Anmeldung mit Trakt)",
-	"settings.outsideLists.traktSecretFirst": "Speichere zuerst das Client Secret deiner Trakt-App; Trakt braucht es, damit du angemeldet bleibst."
+	"settings.outsideLists.traktClientSecretLabel": "Client Secret (nur wenn deine Trakt-App eins hat)"
 }

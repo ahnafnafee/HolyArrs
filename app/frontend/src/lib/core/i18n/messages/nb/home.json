@@ -18,7 +18,7 @@
 	"home.gettingOld": "begynner å bli gamle",
 	"home.holyarrsUpdate": "HolyArrs-oppdatering",
 	"home.holyarrsUpdates": "HolyArrs-oppdateringer",
-	"home.checkFailed": "sjekken feilet",
+	"home.checkFailed": "kunne ikke sjekke en nedlasting",
 	"home.waiting": "venter",
 	"home.configFolder": "Konfigurasjonsmappe",
 	"home.almostOutOfSpace": "nesten full",
@@ -290,5 +290,8 @@
 	"home.joined.track": "Følg hver av dem i {requests}.",
 	"home.joined.noLimit": "Ingen ukegrense.",
 	"home.joined.gotIt": "Skjønner",
-	"home.joined.explore": "Åpne {explore}"
+	"home.joined.explore": "Åpne {explore}",
+	"home.joined.watch": "Se på {server}: logg inn som {account}.",
+	"home.joined.open": "Åpne {server}",
+	"home.pluginImportCheck": "Importsjekk fra plugin"
 }

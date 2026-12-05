@@ -99,6 +99,7 @@
 	"health.log.noMatch": "Nicio linie nu se potrivește.",
 	"health.log.warning": "Avertisment",
 	"health.metadata.down": "Căutarea și imaginile noi așteaptă până răspunde din nou.",
+	"health.metadata.ownKey": "Căutările de filme și seriale folosesc propria ta cheie TMDB până când răspunde din nou.",
 	"health.metadata.name": "Metadate HolyArrs",
 	"health.one.alert": "alertă",
 	"health.one.downloader": "program de descărcare",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Recomandat: cere proprietarului setul de chei",
 	"health.kind.sameDownloader": "Program de descărcare adăugat de două ori",
 	"health.kind.peopleCheck": "Verificarea persoanelor",
-	"health.check.peopleCheck": "Verificarea persoanelor"
+	"health.check.peopleCheck": "Verificarea persoanelor",
+	"health.kind.pluginImportCheck": "Verificare la import de către plugin",
+	"health.check.pluginImportCheck": "Verificare la import de către plugin"
 }

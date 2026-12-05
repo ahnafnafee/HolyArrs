@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "MusicBrainz-Adresse",
 	"settings.music.optional": "(optional)",
 	"settings.music.mbHint": "Leer nutzt musicbrainz.org; Spiegelserver gehen auch",
-	"settings.music.cache": "Antworten zwischenspeichern für (Stunden)"
+	"settings.music.cache": "Antworten zwischenspeichern für (Stunden)",
+	"settings.music.existing": "Künstler, die schon in der Bibliothek sind",
+	"settings.music.existingDesc": "Gib ihnen die Einstellungen oben. Alben und Ausgaben, die du von Hand gewählt hast, bleiben, wie sie sind.",
+	"settings.music.existingMonitor": "Auch die Alben wünschen, die dadurch hinzukommen",
+	"settings.music.existingApply": "Auf vorhandene Künstler anwenden",
+	"settings.music.existingSave": "Speichere zuerst die Einstellungen.",
+	"settings.music.appliedOne": "Auf 1 Künstler angewendet",
+	"settings.music.applied": "Auf {n} Künstler angewendet"
 }

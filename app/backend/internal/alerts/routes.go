@@ -15,7 +15,7 @@ import (
 )
 
 // alertHelp is the shape of an Alert body, sent back when a body does not parse.
-const alertHelp = `send name, kind (discord, email, webhook, telegram, ntfy, gotify or pushover), moments, and for Discord url; for email smtp_host, smtp_port, smtp_security, smtp_from, smtp_user, smtp_pass, staff_to; for a webhook url, secret and webhook_auth (sign, bearer or none); for Telegram bot_token and chat_id; for ntfy server_url (default https://ntfy.sh), topic and app_token (optional access token; clear_app_token drops a stored one); for Gotify server_url and app_token; for Pushover user_key and app_token; allow_local_network lets it reach the local network`
+const alertHelp = `send name, kind (discord, email, webhook, telegram, ntfy, gotify or pushover), moments, and for Discord url; for email smtp_host, smtp_port, smtp_security, smtp_from, smtp_user, smtp_pass, staff_to; for a webhook url, secret and webhook_auth (sign, bearer or none); for Telegram bot_token, chat_id and thread_id (optional topic number); for ntfy server_url (default https://ntfy.sh), topic and app_token (optional access token; clear_app_token drops a stored one); for Gotify server_url and app_token; for Pushover user_key and app_token; allow_local_network lets it reach the local network`
 
 // Handlers serves the Alert routes and the Alert settings.
 type Handlers struct {
@@ -48,6 +48,7 @@ type View struct {
 	WebhookAuth  string     `json:"webhook_auth,omitempty"`
 	BotToken     string     `json:"bot_token,omitempty"`
 	ChatID       string     `json:"chat_id,omitempty"`
+	ThreadID     string     `json:"thread_id,omitempty"`
 	ServerURL    string     `json:"server_url,omitempty"`
 	Topic        string     `json:"topic,omitempty"`
 	UserKey      string     `json:"user_key,omitempty"`
@@ -79,7 +80,7 @@ func ViewOf(x domain.Alert) View {
 		v.Moments = []string{}
 	}
 	if x.Kind == "telegram" {
-		v.ChatID = x.ChatID
+		v.ChatID, v.ThreadID = x.ChatID, x.ThreadID
 		if x.PasswordSecretID != nil {
 			v.BotToken = secrets.Masked
 		}

@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Șterge",
 	"settings.logs.lines": "Linii",
 	"settings.logs.newer": "Mai noi",
-	"settings.logs.older": "Mai vechi"
+	"settings.logs.older": "Mai vechi",
+	"settings.logs.writeTitle": "Ce se scrie în jurnal",
+	"settings.logs.writeLevel": "Nivelul jurnalului",
+	"settings.logs.writeHint": "Liniile sub acest nivel nu se scriu. Linia de pornire și schimbările de nivel se scriu mereu. Detaliat adaugă o linie pentru fiecare trecere a unei sarcini și fiecare fișier pe care îl pune o sarcină, așa că liniile vechi ies mai repede.",
+	"settings.logs.ownerOnly": "Doar proprietarul poate schimba asta.",
+	"settings.logs.lvError": "Eroare",
+	"settings.logs.lvWarn": "Avertisment",
+	"settings.logs.lvInfo": "Info",
+	"settings.logs.lvVerbose": "Detaliat",
+	"settings.logs.saved": "Nivelul jurnalului a fost salvat."
 }

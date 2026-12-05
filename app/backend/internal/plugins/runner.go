@@ -201,8 +201,19 @@ type execProcess struct {
 // Limits reports the caps this start actually got.
 func (p *execProcess) Limits() ActiveLimits { return p.limits }
 
+// stopGrace is how long a plugin gets to finish after the stop signal
+// (SIGTERM, or closing its events input) before everything is killed.
+var stopGrace = 5 * time.Second
+
 func (p *execProcess) Stop() error {
 	p.once.Do(func() {
+		if terminateProcess(p.cmd) == nil {
+			select {
+			case <-p.done:
+			case <-time.After(stopGrace):
+			}
+		}
+		// Kill whatever is left, children included, as before.
 		if p.cmd.Cancel != nil {
 			p.stopErr = p.cmd.Cancel()
 		} else {

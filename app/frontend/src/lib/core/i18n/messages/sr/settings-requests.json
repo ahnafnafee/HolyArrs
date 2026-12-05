@@ -48,6 +48,7 @@
 	"settings.requests.choices": "Шта људи могу да затраже",
 	"settings.requests.choicesDesc": "Дугмад за квалитет на листовима захтева, овим редом. Овде их преименуј или сакриј; деца добијају прво приказано.",
 	"settings.requests.choiceShown": "Прикажи људима",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · главна копија наслова",
 	"settings.requests.choiceOwn": "{rules} · чува се као засебна копија",
 	"settings.requests.choiceNotReady": "Нуди се када се изнад подеси 4K квалитет",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Ниједан од твојих {total} наслова са фајловима није на твојим сервисима.",
 	"settings.requests.cleanupFailed": "Није могло да се провери: {n}; покушај касније.",
 	"settings.requests.cleanupOn": "На {service} · {size}",
-	"settings.requests.cleanupRemove": "Уклони"
+	"settings.requests.cleanupRemove": "Уклони",
+	"settings.requests.plexAdd": "Додај захтеване наслове на Plex листе за гледање",
+	"settings.requests.plexAddHint": "Свако то укључује за себе у Мој налог. Наслов који је неко сам додао никад се не уклања."
 }

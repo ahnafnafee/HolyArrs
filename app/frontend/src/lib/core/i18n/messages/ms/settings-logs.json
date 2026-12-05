@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Kosongkan",
 	"settings.logs.lines": "Baris",
 	"settings.logs.newer": "Lebih baharu",
-	"settings.logs.older": "Lebih lama"
+	"settings.logs.older": "Lebih lama",
+	"settings.logs.writeTitle": "Apa yang ditulis ke log",
+	"settings.logs.writeLevel": "Tahap log",
+	"settings.logs.writeHint": "Baris di bawah tahap ini tidak ditulis. Baris mula dan perubahan tahap sentiasa ditulis. Terperinci menambah satu baris bagi setiap pusingan kerja dan setiap fail yang diletakkan kerja, jadi baris lama hilang lebih cepat.",
+	"settings.logs.ownerOnly": "Hanya pemilik boleh menukar ini.",
+	"settings.logs.lvError": "Ralat",
+	"settings.logs.lvWarn": "Amaran",
+	"settings.logs.lvInfo": "Maklumat",
+	"settings.logs.lvVerbose": "Terperinci",
+	"settings.logs.saved": "Tahap log disimpan."
 }

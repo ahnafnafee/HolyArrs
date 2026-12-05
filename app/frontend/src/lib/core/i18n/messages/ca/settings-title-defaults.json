@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Deixa-les desactivades",
 	"settings.titleDefaults.order": "Ordre dels episodis",
 	"settings.titleDefaults.details": "Detalls de",
+	"settings.titleDefaults.tvdbKey": "TheTVDB necessita una clau pròpia. <a>Afegiu-ne una</a> per fer-lo servir.",
 	"settings.titleDefaults.where": "Cada <a>carpeta de la Biblioteca</a> té el seu propi conjunt de qualitat. Les <a2>regles de sol·licitud</a2> i les <a3>llistes externes</a3> mantenen les seves pròpies opcions."
 }

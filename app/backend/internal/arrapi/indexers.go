@@ -29,9 +29,9 @@ import (
 // kind.
 //
 // Such a Source may reach the local network, since Prowlarr usually lives
-// there. It arrives paused, as any Source does after its address moves,
-// so a person turns it on. Only Sources made here are listed, changed or
-// deleted here.
+// there. It arrives on, with the use flags Prowlarr sends, as the old apps
+// do. A person who pauses it keeps it paused. Only Sources made here are
+// listed, changed or deleted here.
 
 // The extras a Source made here keeps: the side that made it, what
 // Prowlarr last wrote without its key, and the name HolyArrs gave it. The
@@ -149,6 +149,7 @@ type push struct {
 	keepKey  bool // the key came back masked, so the stored one stays
 	cats     []int
 	seeders  *int
+	seed     *domain.SourceSeedGoal // torznab only: the indexer's seed goal, nil when none
 	priority int
 	use      domain.SourceUse
 	keep     string // what is kept of it, without the key
@@ -326,6 +327,7 @@ func (h *handler) readPush(w http.ResponseWriter, r *http.Request) (push, bool) 
 			}
 			p.seeders = &n
 		}
+		p.seed = h.seedGoalOf(m)
 	}
 	p.priority = 25
 	if v, ok := valueOf(m, "priority"); ok && v != nil {
@@ -447,6 +449,10 @@ func (h *handler) indexerOf(src domain.Source) map[string]any {
 		case "minimumseeders":
 			if src.MinSeeders != nil {
 				f["value"] = *src.MinSeeders
+			}
+		case "seedcriteria.seedratio", "seedcriteria.seedtime", "seedcriteria.seasonpackseedtime", "seedcriteria.discographyseedtime":
+			if src.Protocol == "torrent" {
+				f["value"] = seedFieldOf(src.Limits.SeedGoal, strings.ToLower(fieldName(f)))
 			}
 		}
 	}
@@ -625,6 +631,9 @@ func (h *handler) extras(old map[string]string, p push, name string) map[string]
 func (p push) input(kind, name string) sources.Input {
 	in := sources.Input{Name: name, Format: p.format, Protocol: p.protocol, URL: p.url, APIKey: p.key, UseFor: &p.use, Kinds: []string{kind},
 		Categories: map[string][]int{kind: p.cats}, MinSeeders: p.seeders, Priority: ptr(p.priority), AllowLocal: ptr(true)}
+	if p.seed != nil {
+		in.Limits = &domain.SourceLimits{SeedGoal: p.seed}
+	}
 	return in
 }
 
@@ -634,7 +643,7 @@ func (h *handler) saved(src domain.Source) {
 	}
 }
 
-// addIndexer makes a paused Source from an indexer. Without forceSave it
+// addIndexer makes a Source from an indexer. Without forceSave it
 // is tested first, and a failed test answers 400. Prowlarr then sends it
 // again with forceSave.
 func (h *handler) addIndexer(w http.ResponseWriter, r *http.Request) {
@@ -656,7 +665,7 @@ func (h *handler) addIndexer(w http.ResponseWriter, r *http.Request) {
 	}
 	extra, _ := json.Marshal(h.extras(nil, p, name))
 	src, err := sources.Add(ctx, h.Store, h.Secrets, p.input(h.sourceKind(), name), actor(r), func(tx *sql.Tx, id int64) error {
-		return sources.DisableTx(tx, id, string(extra))
+		return sources.SetExtraTx(tx, id, string(extra))
 	})
 	if err != nil {
 		sourceFailure(w, err)
@@ -685,8 +694,7 @@ func (h *handler) keySame(ctx context.Context, src domain.Source, p push) bool {
 }
 
 // putIndexer changes a Source made here. An unchanged indexer writes
-// nothing. A moved address pauses the Source again, so it reaches the
-// local network only after a person resumes it.
+// nothing. A paused Source stays paused.
 func (h *handler) putIndexer(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	if !h.mayWriteSources(w, r) {
@@ -715,7 +723,7 @@ func (h *handler) putIndexer(w http.ResponseWriter, r *http.Request) {
 	}
 	keySame := h.keySame(ctx, src, p)
 	if name == src.Name && p.format == src.Format && p.url == src.URL && slices.Equal(p.cats, sortedInts(src.Categories[kind])) &&
-		(p.seeders == nil || src.MinSeeders != nil && *p.seeders == *src.MinSeeders) && p.priority == src.Priority && p.use == src.UseFor &&
+		(p.seeders == nil || src.MinSeeders != nil && *p.seeders == *src.MinSeeders) && (p.format != "torznab" || sameSeedGoal(p.seed, src.Limits.SeedGoal)) && p.priority == src.Priority && p.use == src.UseFor &&
 		src.AllowLocal && slices.Equal(src.Kinds, []string{kind}) && p.keep == src.Extra[extraBody] && name == src.Extra[extraName] && keySame {
 		writeJSON(w, http.StatusAccepted, h.indexerOf(src))
 		return
@@ -724,15 +732,14 @@ func (h *handler) putIndexer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in := p.input(kind, name)
+	if p.format == "torznab" {
+		l := src.Limits
+		l.SeedGoal = p.seedOrEmpty()
+		in.Limits = &l
+	}
 	in.ClearKey = p.key == "" && !p.keepKey
-	// Turning the local network back on after a person turned it off
-	// counts as a move too.
-	moved := p.url != src.URL || !src.AllowLocal
 	out, err := sources.Change(ctx, h.Store, h.Secrets, src.ID, in, actor(r), func(_ *sql.Tx, s *domain.Source) error {
 		s.Extra = h.extras(s.Extra, p, name)
-		if moved {
-			s.State, s.PauseReason, s.PausedUntil = "disabled", nil, nil
-		}
 		return nil
 	})
 	if err != nil {

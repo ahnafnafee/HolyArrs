@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Kısmen mevcut",
 	"ui.titleCards.downloading": "İndiriliyor",
 	"ui.titleCards.requested": "İstendi",
+	"ui.titleCards.ownedOn": "{server} üzerinde",
 	"ui.titleCards.declined": "Reddedildi",
 	"ui.titleCards.downloadingPercent": "İndiriliyor %{percent}",
 	"ui.titleCards.approvedWaiting": "Onaylandı, kopya bekliyor",

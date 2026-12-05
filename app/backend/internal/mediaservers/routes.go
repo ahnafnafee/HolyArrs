@@ -34,6 +34,8 @@ type Handlers struct {
 	// AskedBy lists, per title, the people who asked for it (requests), so
 	// the watched clean-up list keeps those titles until they watched.
 	AskedBy func(ctx context.Context) (map[int64][]int64, error)
+	// Cleanup runs the clean-up rules; nil leaves their previews off.
+	Cleanup *Cleanup
 }
 
 // Routes registers the media server routes. Without a vault there is
@@ -49,6 +51,7 @@ func (h *Handlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/v1/media-servers/{id}/test", h.Test)
 	m.HandleFunc("GET /api/v1/media-servers/{id}/libraries", h.libraries)
 	m.HandleFunc("PUT /api/v1/media-servers/{id}/libraries", h.pickLibraries)
+	m.HandleFunc("PUT /api/v1/media-servers/{id}/owned", h.pickOwned)
 	m.HandleFunc("GET /api/v1/settings/watch-history", h.getWatchHistory)
 	m.HandleFunc("PUT /api/v1/settings/watch-history", h.putWatchHistory)
 	m.HandleFunc("GET /api/v1/library/stats/watched", h.watched)
@@ -62,6 +65,7 @@ func (h *Handlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/v1/settings/plex-labels/run", h.runLabels)
 	m.HandleFunc("GET /api/v1/settings/default-tracks", h.getTracks)
 	m.HandleFunc("PUT /api/v1/settings/default-tracks", h.putTracks)
+	h.cleanupRoutes(m)
 }
 
 func (h *Handlers) list(w http.ResponseWriter, r *http.Request) {

@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Faile jau yra ši kalba.",
 	"subtitles.panel.coveredPicture": "Faile jau yra ši kalba kaip vaizdiniai subtitrai. Kad tekstiniai būtų parsiųsti patys, nustatymuose įjunkite „{setting}“.",
 	"subtitles.panel.chosen": "Subtitras išsaugotas",
+	"subtitles.panel.making": "Subtitrai kuriami. Jie bus išsaugoti, kai bus paruošti; tai gali užtrukti.",
 	"subtitles.panel.defaultLanguages": "Numatytosios kalbos",
 	"subtitles.panel.emptyEpisode": "Tuščias sąrašas reiškia, kad šiam epizodui subtitrų nebus.",
 	"subtitles.panel.emptyMovie": "Tuščias sąrašas reiškia, kad šiam filmui subtitrų nebus.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Sinchronizavimo taisymas: {name}",
 	"subtitles.panel.syncIntro": "Perstumkite kiekvieną eilutę, pakeiskite kadrų dažnį arba abu. Senas failas keliauja į laikymo aplanką.",
 	"subtitles.panel.timingFixed": "Laikas pataisytas",
+	"subtitles.panel.syncUndone": "Laikas grąžintas",
+	"subtitles.panel.undoFailed": "Nepavyko atšaukti sinchronizavimo taisymo",
+	"subtitles.panel.undoSync": "Atšaukti sinchronizavimą",
+	"subtitles.panel.undoSyncFor": "Atšaukti sinchronizavimo taisymą: {name}",
 	"subtitles.panel.title": "Subtitrai",
 	"subtitles.panel.titleOf": "Subtitrai: {label}",
 	"subtitles.panel.turnDown": "Atmesti",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Iš dalies išversta",
 	"subtitles.made.ai": "Išversta DI",
 	"subtitles.made.machine": "Išversta mašina",
+	"subtitles.made.transcribed": "Parašyta pagal garsą",
 	"subtitles.wants.translateFrom": "Versti iš",
 	"subtitles.wants.noTranslate": "Neversti",
 	"subtitles.panel.picture": "Paveikslėlis",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Valyti visus",
 	"subtitles.panel.cleanedCount": "Išvalyta subtitrų: {n}",
 	"subtitles.panel.cleanFailed": "Nepavyko išvalyti subtitrų",
-	"subtitles.panel.nothingToClean": "Nėra ką valyti"
+	"subtitles.panel.nothingToClean": "Nėra ką valyti",
+	"subtitles.panel.cleanFoundAsk": "Šiuos subtitrus išsaugojo kita programa. Vis tiek valyti? Originalas keliauja į laikymo aplanką.",
+	"subtitles.panel.cleanAllFoundAsk": "Kitos programos išsaugoti subtitrai: {n}. Valyti ir juos? Jų originalai keliauja į laikymo aplanką."
 }

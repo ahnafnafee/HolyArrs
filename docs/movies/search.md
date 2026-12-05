@@ -42,7 +42,7 @@ A search you start from the movie page skips the wait set in the Pick rules. The
 | --- | --- |
 | Every 15 min | Reads the newest releases from each Source with its feed on. A release that fits a movie you want is judged by its Pick rules, then chosen or held. Releases for other movies are dropped. |
 | Each night | Searches up to 20 missing titles, longest unsearched first. Skips movies not out yet, movies already downloading, and movies with **Keep up to date** off. |
-| Always | A copy below **Good enough** keeps looking. A better release replaces it. |
+| Always | A copy below **Good enough** keeps looking. A better release replaces it. The release your copy came from, found again on another Source or over Usenet instead of torrent, never counts as better. |
 
 To search every missing title now, open **Library**, filter to **Missing** and press **Search all missing**. HolyArrs says how many titles it will search and asks first.
 
@@ -58,12 +58,16 @@ Press **Turn down** on a release so HolyArrs never picks it for this movie. You 
 
 ### Held and Turned down lists
 
-Open **Library**, then **Held** or **Turned down**.
+On **Downloads**, click **Held files** next to the speeds (on a phone, open the **⋯** menu, then **Held files**). **Turned down** is the tab next to **Held**.
 
 - **Held** lists picked releases waiting out the wait in their Pick rules. A better release found meanwhile takes the place. **Stop holding** sends the movie back to looking.
 - **Turned down** lists releases never picked again for that movie, with the reason. Take one off the list to allow it again.
 
 Both lists have **Clear all**, which asks first.
+
+### Usenet or torrent first
+
+**Prefer** in the Pick rules' **Waiting** card makes Usenet or torrent win a tie. Turn on **Preferred protocol first** to make it win over a higher step or more points too. The other protocol is then used only when nothing on the preferred one passes. A wanted language and normal audio still come first, and a file that came on the preferred protocol is not replaced by a release on the other one.
 
 ## Fake and early releases
 

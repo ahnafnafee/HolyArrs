@@ -14,7 +14,7 @@
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 
 	let ns = $state<NamingSettings>({ file_pattern: '', folder_pattern: '', colon: 'smart', illegal: 'replace', rename_on_import: true, adopt_scan_limit: 5000, title_language: '' });
-	let fr = $state<FileRules>({ holding_days: 7, min_free_mb: 100, skip_free_space_check: false, unkeep_deleted_movies: false, unkeep_deleted_episodes: false });
+	let fr = $state<FileRules>({ holding_days: 7, min_free_mb: 100, skip_free_space_check: false, unkeep_deleted_movies: false, unkeep_deleted_episodes: false, id_files: 'off' });
 	let words = $state<Record<string, string>>({});
 	let example = $state('');
 	let exampleFolder = $state('');
@@ -139,7 +139,7 @@
 		try {
 			const n = await api.put<NamingView>('/settings/naming', { ...ns, adopt_scan_limit: scanLimit, music_adopt_scan_limit: musicLimit });
 			ns = n.naming;
-			fr = await api.put<FileRules>('/settings/files', { holding_days: days, min_free_mb: floor, skip_free_space_check: fr.skip_free_space_check, unkeep_deleted_movies: fr.unkeep_deleted_movies, unkeep_deleted_episodes: fr.unkeep_deleted_episodes });
+			fr = await api.put<FileRules>('/settings/files', { holding_days: days, min_free_mb: floor, skip_free_space_check: fr.skip_free_space_check, unkeep_deleted_movies: fr.unkeep_deleted_movies, unkeep_deleted_episodes: fr.unkeep_deleted_episodes, id_files: fr.id_files });
 			saved = snapshot();
 			toasts.push(t('settings.naming.saved'), 'ok');
 		} catch (err) {
@@ -224,6 +224,14 @@
 				<input id="unkeep-deleted-episodes" type="checkbox" bind:checked={fr.unkeep_deleted_episodes} />
 				<span><b>{t('settings.naming.unkeepEpisodes')}</b><br /><span class="hint">{t('settings.naming.unkeepHint')}</span></span>
 			</label>
+			<Field id="id-files" label={t('settings.naming.idFiles')} hint={t('settings.naming.idFilesHint')}>
+				<select id="id-files" class="input" bind:value={fr.id_files}>
+					<option value="off">{t('settings.naming.idFilesOff')}</option>
+					<option value="plex">{t('settings.naming.idFilesPlex')}</option>
+					<option value="nfo">{t('settings.naming.idFilesNfo')}</option>
+					<option value="both">{t('settings.naming.idFilesBoth')}</option>
+				</select>
+			</Field>
 			{#snippet advanced()}
 			<Field id="scan-limit" label={t('settings.naming.scanLimit')} hint={t('settings.naming.scanLimitHint')}>
 				<input id="scan-limit" class="input narrow" type="number" min="10" max="100000" bind:value={ns.adopt_scan_limit} />
@@ -343,7 +351,7 @@
 				<summary class="small">{t('settings.naming.wordsEpisodes')}</summary>
 				<dl>
 					{#each Object.entries(words)
-						.filter(([w]) => showWords.includes(w) || ['title', 'title_first', 'year', 'quality', 'audio', 'hdr', 'group', 'release'].includes(w))
+						.filter(([w]) => showWords.includes(w) || ['title', 'title_first', 'year', 'quality', 'audio', 'hdr', 'group', 'release', 'release_torrent'].includes(w))
 						.sort() as [w, about] (w)}
 						<dt>
 							<Button variant="plain" class="mono" type="button" onclick={() => addWord('episode_pattern', w)} aria-label={t('settings.naming.addToEpisode', { word: '{' + w + '}' })}

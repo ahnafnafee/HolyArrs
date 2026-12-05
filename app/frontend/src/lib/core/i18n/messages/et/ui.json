@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Osaliselt saadaval",
 	"ui.titleCards.downloading": "Allalaadimisel",
 	"ui.titleCards.requested": "Taotletud",
+	"ui.titleCards.ownedOn": "Serveris {server}",
 	"ui.titleCards.declined": "Tagasi lükatud",
 	"ui.titleCards.downloadingPercent": "Allalaadimisel {percent}%",
 	"ui.titleCards.approvedWaiting": "Heaks kiidetud, ootab koopiat",

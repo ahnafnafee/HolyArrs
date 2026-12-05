@@ -30,7 +30,7 @@ async function addLibraryFolder(kind: 'music' | 'show', path: string, name: stri
 	await page.getByRole('button', { name: 'Add a folder' }).first().click();
 	await page.getByLabel('Holds').selectOption(kind);
 	await page.getByLabel('Folder path').fill(path);
-	await page.getByLabel(/^Name/).fill(name);
+	await page.locator('#lf-label').fill(name);
 	await page.getByRole('button', { name: 'Add', exact: true }).click();
 	await expect(page.getByTestId('folder-kind').filter({ hasText: kind === 'music' ? 'For music' : 'For shows' })).toHaveCount(1);
 }

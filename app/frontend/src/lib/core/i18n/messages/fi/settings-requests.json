@@ -48,6 +48,7 @@
 	"settings.requests.choices": "Mitä ihmiset voivat pyytää",
 	"settings.requests.choicesDesc": "Laatupainikkeet pyyntöikkunoissa tässä järjestyksessä. Nimeä tai piilota ne täällä; lapset saavat ensimmäisen näkyvän.",
 	"settings.requests.choiceShown": "Näytä ihmisille",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · nimikkeen pääkopio",
 	"settings.requests.choiceOwn": "{rules} · pidetään omana kopionaan",
 	"settings.requests.choiceNotReady": "Tarjotaan, kun 4K-laatu on asetettu yllä",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Yksikään {total} tiedostollisesta nimikkeestäsi ei ole palveluissasi.",
 	"settings.requests.cleanupFailed": "{n} ei voitu tarkistaa; yritä myöhemmin uudelleen.",
 	"settings.requests.cleanupOn": "Palvelussa {service} · {size}",
-	"settings.requests.cleanupRemove": "Poista"
+	"settings.requests.cleanupRemove": "Poista",
+	"settings.requests.plexAdd": "Lisää pyydetyt nimikkeet Plex-katselulistoille",
+	"settings.requests.plexAddHint": "Jokainen ottaa sen itse käyttöön kohdassa Oma tili. Itse lisättyä nimikettä ei koskaan poisteta."
 }

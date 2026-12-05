@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "முடிவு",
 	"settings.sourceDetail.time": "நேரம்",
 	"settings.sourceDetail.answeredCell": "பதிலளித்தது",
-	"settings.sourceDetail.noTimes": "இன்னும் பதில்கள் இல்லை"
+	"settings.sourceDetail.noTimes": "இன்னும் பதில்கள் இல்லை",
+	"settings.sourceDetail.lastResult": "கடைசி முடிவு",
+	"settings.sourceDetail.lastPick": "கடைசி தேர்வு {ago}",
+	"settings.sourceDetail.noPick": "இன்னும் எதுவும் தேர்ந்தெடுக்கப்படவில்லை"
 }

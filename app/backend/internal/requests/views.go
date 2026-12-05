@@ -9,6 +9,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediaservers"
 )
 
 // StateLabels are the words people see for ask states.
@@ -87,6 +88,9 @@ type View struct {
 	Mine bool `json:"mine"`
 	// ViaPlugin is the plugin that made the request for the person.
 	ViaPlugin string `json:"via_plugin,omitempty"`
+	// OwnedOn names the media servers that already hold an open plain ask's
+	// title in a library counted as owned, so it need not be approved.
+	OwnedOn []string `json:"owned_on,omitempty"`
 }
 
 // Views reads asks matching where (SQL on asks a), newest first.
@@ -162,6 +166,11 @@ func (s *Service) Views(ctx context.Context, where string, args ...any) ([]View,
 			}
 			if a.State == domain.AskAvailable {
 				v.StateLabel = "Ready to listen"
+			}
+		}
+		if (a.State == domain.AskAsked || a.State == domain.AskApproved) && (a.Kind == "movie" || a.Kind == "show") && !a.FourK {
+			if v.OwnedOn, err = mediaservers.OwnedOn(ctx, db, a.Kind, a.SourceIDs); err != nil {
+				return nil, err
 			}
 		}
 		// An approved ask whose title was deleted from the Library since will not arrive.

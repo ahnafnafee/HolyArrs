@@ -18,7 +18,7 @@
 	"home.gettingOld": "încep să fie vechi",
 	"home.holyarrsUpdate": "Actualizare HolyArrs",
 	"home.holyarrsUpdates": "Actualizări HolyArrs",
-	"home.checkFailed": "verificarea a eșuat",
+	"home.checkFailed": "nu a putut verifica o descărcare",
 	"home.waiting": "în așteptare",
 	"home.configFolder": "Dosarul de configurare",
 	"home.almostOutOfSpace": "aproape fără spațiu",
@@ -290,5 +290,8 @@
 	"home.joined.track": "Urmărește fiecare în {requests}.",
 	"home.joined.noLimit": "Fără limită săptămânală.",
 	"home.joined.gotIt": "Am înțeles",
-	"home.joined.explore": "Deschide {explore}"
+	"home.joined.explore": "Deschide {explore}",
+	"home.joined.watch": "Urmărește pe {server}: conectează-te ca {account}.",
+	"home.joined.open": "Deschide {server}",
+	"home.pluginImportCheck": "Verificare la import de către plugin"
 }

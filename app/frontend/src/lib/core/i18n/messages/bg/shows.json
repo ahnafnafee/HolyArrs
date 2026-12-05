@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Само пилотния епизод (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Само първият епизод от сезон 1. Новите сезони остават изключени; можете да включите още епизоди по-късно.",
 	"shows.seasonChoice.all": "Всички сезони",
 	"shows.seasonChoice.allHelp": "Всеки епизод от всеки сезон (специалните остават изключени).",
 	"shows.seasonChoice.future": "Само бъдещи сезони",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "Липсва",
 	"shows.sheet.lookForIt": "Търси го",
 	"shows.sheet.file": "Файл",
+	"shows.sheet.saveToDevice": "Запазване на устройството",
+	"shows.page.saveToDevice": "Запазване на устройството",
 	"shows.sheet.quality": "Качество",
 	"shows.sheet.size": "Размер",
 	"shows.sheet.added": "Добавен",

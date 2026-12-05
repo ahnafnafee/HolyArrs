@@ -37,6 +37,7 @@ Put it on the same Docker network as HolyArrs. It listens on port `8191`.
 - When the Source has a proxy, FlareSolverr is told to use it too, so the site sees one address.
 - The page must be on the Source's own site, and the Source's **Reach the local network** setting still holds. HolyArrs checks this before and after FlareSolverr opens the page.
 - FlareSolverr gets 60 seconds per page.
+- It does not turn a website into a feed. A site with no feed of its own, such as 1337x, still needs Jackett or Prowlarr: add the site there (both can use FlareSolverr too), then link that app on **Settings > Sources**.
 - The plugin never writes a page's address, its key or a cookie in the log.
 
 ## If it does not work
@@ -51,6 +52,7 @@ The reason shows on the Source and in the [log](../run/logs.md), on lines starti
 | FlareSolverr took too long to answer | FlareSolverr is busy or the check is hard. Select **Try now** later |
 | FlareSolverr could not pass the bot check | FlareSolverr's own reason follows. Update FlareSolverr; some checks it can't pass |
 | FlareSolverr's browser was still on the bot check page | Same as above |
+| That address is a website's own page, not a feed | The Source's address is a website such as `https://1337x.to`. Add the site in Jackett or Prowlarr and link that app instead. See [Sources](sources.md) |
 | Something that is not FlareSolverr answered | The address leads to another program. Check the port |
 | The bot-check plugin changed since this Source's key was typed | Type the Source's key again and save |
 | HolyArrs refused the plugin (in the log) | Open the plugin on the Plugins page and approve what it asks for |

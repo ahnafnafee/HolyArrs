@@ -1,0 +1,49 @@
+version = "1.3.16"
+theme = "Seed goals, packed releases, a Delete now button, and a log level."
+images = [
+  {registry = "Docker Hub", name = "holyarrs/holyarrs"},
+]
+highlights = [
+  {line = "Each Source can set its own seed goal, filled from Prowlarr.", issues = [948], shot = "seed-goal"},
+  {line = "Choose a release shows each torrent's file count and file list.", issues = [958], shot = "release-file-list"},
+  {line = "Recently deleted has a Delete now button.", issues = [693], shot = "delete-now"},
+]
+docs_url = ""
+known_issues = []
+security = []
+credits = [
+  {name = "MikP87", link = "https://github.com/HolyArrs/HolyArrs/issues/948", issues = [948]},
+  {name = "Shawn Appleton", link = "https://github.com/HolyArrs/HolyArrs/issues/958", issues = [958, 959]},
+  {name = "tactilebiscuit4", link = "https://github.com/HolyArrs/HolyArrs/issues/693", issues = [693]},
+  {name = "Harybo", link = "https://community.holyarrs.com/t/417", issues = [1069, 1068]},
+  {name = "chesh", link = "https://community.holyarrs.com/t/420", issues = [1073, 1074]},
+  {name = "epixdonkey", link = "https://community.holyarrs.com/t/340", issues = [795]},
+  {name = "almostepic89", link = "https://community.holyarrs.com/t/415", issues = [991]},
+  {name = "wertra154229", link = "https://community.holyarrs.com/t/98", issues = [738]},
+]
+
+[groups]
+Downloads = [
+  "Pick rules can skip releases packed in RAR, ZIP or 7z. (#959)",
+  "A replaced download moves to the category you choose in qBittorrent. (#1068)",
+]
+Library = [
+  "Rename files also renames the movie folder, and so does an upgrade. (#775)",
+  "A File missing filter and a relink for renamed folders. (#1073)",
+  "Import lists unsure matches from the surest down. (#1074)",
+  "The {release_torrent} naming word uses the torrent's own name. (#1069)",
+]
+Indexers = [
+  "Search other words when you choose a release by hand. (#795)",
+]
+Music = [
+  "Apply the music defaults to artists already in the Library. (#738)",
+]
+Maintenance = [
+  "A Log level setting adds more detail to the event log. (#991)",
+]
+
+[stats]
+issues_done = 12
+still_building = 0
+people_credited = 8

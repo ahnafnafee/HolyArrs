@@ -24,7 +24,7 @@ var (
 	reSeasonRange = regexp.MustCompile(`(?i)\b(?:S(\d{1,2})-(\d{1,2})|S(\d{1,2})(?:[\s.]S\d{1,2})*[\s.]S(\d{1,2})|Season` + sep + `?(\d{1,2})-(\d{1,2})|Seasons` + sep + `?(\d{1,2})` + sep + `?(?:-|to)` + sep + `?(\d{1,2}))\b`)
 	// S01E05, S01.E05, S01-E05, S01 - E05, S01.Ep05, ValleyS01E05, S01E05a,
 	// then more episodes: E06, -06, -E06, +E06, &E06, .S01E06, " - S01E06".
-	reEpisodes = regexp.MustCompile(`(?i)(?:\b|(?-i:[a-z]))S` + seasonNum + seGap + `Ep?\.?(\d{1,4})(?-i:[ab])?((?:(?:` + sep + `?[-+&]?` + sep + `?|\s-\s)(?:S\d{1,4})?Ep?\d{1,4}|-\d{1,4})*)\b`)
+	reEpisodes = regexp.MustCompile(`(?i)(?:\b|(?-i:[a-z]))S` + seasonNum + seGap + `Ep?\.?(\d{1,4})(?-i:[ab])?((?:(?:` + sep + `?[-+&]?` + sep + `?|\s-\s)(?:S\d{1,4})?Ep?\d{1,4}|-\d{1,4})*)(?:v(\d))?\b`)
 	reEpMore   = regexp.MustCompile(`(?i)(-)?` + sep + `?(?:S(\d{1,4}))?(?:Ep?)?(\d{1,4})`)
 	// "Season 1 Episode 5".
 	reSeasonEpisode = regexp.MustCompile(`(?i)\bSeason` + sep + `?(\d{1,3})` + sep + `?(?:-` + sep + `?)?Episode` + sep + `?(\d{1,4})\b`)
@@ -58,7 +58,10 @@ var (
 	reSeason = regexp.MustCompile(`(?i)\b(?:S(\d{1,2}|(?:19|20)\d\d)|(?:Season|Stagione|Saison|Temporada|Staffel)` + sep + `?(\d{1,2}))\b`)
 	// "Сезон: 1" (Russian trackers);  does not see Cyrillic letters.
 	reSeasonCyr = regexp.MustCompile(`(?i)(?:^|[\s._/(\[-])Сезон[\s._:]*(\d{1,2})(?:\D|$)`)
-	rePart      = regexp.MustCompile(`(?i)\b(?:Part|Pt)` + sep + `?(\d{1,2}|[IVX]{1,5}|one|two|three|four|five|six|seven|eight|nine|ten)\b`)
+	// "6 сезон" (Kinozal, NNM-Club, RuTor put the number first); checked
+	// before "Сезон: 1", which would take the episode range after the colon.
+	reSeasonCyrFirst = regexp.MustCompile(`(?i)(?:^|[\s._/(\[-])(\d{1,2})[\s._-]*сезон(?:[^\p{L}]|$)`)
+	rePart           = regexp.MustCompile(`(?i)\b(?:Part|Pt)` + sep + `?(\d{1,2}|[IVX]{1,5}|one|two|three|four|five|six|seven|eight|nine|ten)\b`)
 )
 
 var roman = map[string]int{"ONE": 1, "TWO": 2, "THREE": 3, "FOUR": 4, "FIVE": 5, "SIX": 6, "SEVEN": 7, "EIGHT": 8, "NINE": 9, "TEN": 10, "I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10,
@@ -110,7 +113,12 @@ func findShow(s string, anime, show bool) (showHit, int, int, bool) {
 	if m := reEpisodes.FindStringSubmatchIndex(s); m != nil {
 		season, first := atoi(s[m[2]:m[3]]), atoi(s[m[4]:m[5]])
 		if eps := episodeRun(s[m[6]:m[7]], season, first); eps != nil {
-			return episodeHit(season, eps), m[2] - 1, m[1], true // m[2]-1: the S, not a title letter before it
+			h := episodeHit(season, eps)
+			// "S01E01v2": an anime group's second version of the episode.
+			if m[8] >= 0 {
+				h.fix = atoi(s[m[8]:m[9]]) - 1
+			}
+			return h, m[2] - 1, m[1], true // m[2]-1: the S, not a title letter before it
 		}
 	}
 	if m := reSeasonEpisode.FindStringSubmatchIndex(s); m != nil {
@@ -254,7 +262,9 @@ func findShow(s string, anime, show bool) (showHit, int, int, bool) {
 	}
 	m := reSeason.FindStringSubmatchIndex(s)
 	if m == nil {
-		if m = reSeasonCyr.FindStringSubmatchIndex(s); m != nil {
+		if m = reSeasonCyrFirst.FindStringSubmatchIndex(s); m != nil {
+			m = []int{m[2], m[3], m[2], m[3], -1, -1} // the title ends before the number
+		} else if m = reSeasonCyr.FindStringSubmatchIndex(s); m != nil {
 			m = []int{m[0], m[3], m[2], m[3], -1, -1} // end at the number, not the letter after it
 		}
 	}

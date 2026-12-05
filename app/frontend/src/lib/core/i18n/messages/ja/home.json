@@ -18,7 +18,7 @@
 	"home.gettingOld": "古くなっています",
 	"home.holyarrsUpdate": "HolyArrs のアップデート",
 	"home.holyarrsUpdates": "HolyArrs のアップデート",
-	"home.checkFailed": "確認に失敗",
+	"home.checkFailed": "ダウンロードを確認できませんでした",
 	"home.waiting": "待機中",
 	"home.configFolder": "config フォルダー",
 	"home.almostOutOfSpace": "空き容量がほぼありません",
@@ -290,5 +290,8 @@
 	"home.joined.track": "それぞれの状況は {requests} で確認できます。",
 	"home.joined.noLimit": "週ごとの上限はありません。",
 	"home.joined.gotIt": "OK",
-	"home.joined.explore": "{explore} を開く"
+	"home.joined.explore": "{explore} を開く",
+	"home.joined.watch": "{server} で見る：{account} としてサインインしてください。",
+	"home.joined.open": "{server} を開く",
+	"home.pluginImportCheck": "プラグインの取り込みチェック"
 }

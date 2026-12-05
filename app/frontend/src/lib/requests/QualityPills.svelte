@@ -2,14 +2,43 @@
 	// The Quality row: one radio tile per line of what people can ask for. The same pills on the request sheets and in the approver's request window.
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
-	import { arrowPill, type QualityPill } from './quality-row.ts';
+	import { arrowPill, tapPill, type QualityPill } from './quality-row.ts';
 
-	let { pills, selected = $bindable(), stacked = false, testid = 'quality-row' }: { pills: QualityPill[]; selected: string; /** The label sits above the buttons (sheets), not beside them. */ stacked?: boolean; testid?: string } = $props();
+	let {
+		pills,
+		selected = $bindable(),
+		more = $bindable([]),
+		multi = false,
+		stacked = false,
+		testid = 'quality-row'
+	}: {
+		pills: QualityPill[];
+		selected: string;
+		/** With `multi`: the other picked lines, asked for too, each as its own request. */
+		more?: string[];
+		/** People may pick more than one: each tile turns on and off (one main-copy line at most). */
+		multi?: boolean;
+		/** The label sits above the buttons (sheets), not beside them. */
+		stacked?: boolean;
+		testid?: string;
+	} = $props();
+	const picked = $derived(multi ? [selected, ...more].filter(Boolean) : [selected]);
+	function tap(key: string) {
+		if (!multi) {
+			selected = key;
+			return;
+		}
+		const next = tapPill(pills, picked, key);
+		selected = next[0] ?? '';
+		more = next.slice(1);
+	}
 	const id = $props.id();
 	// One tab stop for the row (the picked tile, else the first that can be picked); arrows move the pick, as in any radio group.
 	const stop = $derived(pills.some((p) => p.key === selected && !p.disabled) ? selected : pills.find((p) => !p.disabled)?.key);
 	let box: HTMLElement | undefined = $state();
 	function onkey(e: KeyboardEvent) {
+		// Picking more than one: each tile is a switch of its own, reached with Tab and turned with Space or Enter.
+		if (multi) return;
 		const rtl = getComputedStyle(e.currentTarget as Element).direction === 'rtl';
 		const k = rtl && e.key === 'ArrowLeft' ? 'ArrowRight' : rtl && e.key === 'ArrowRight' ? 'ArrowLeft' : e.key;
 		const next = arrowPill(pills, selected, k);
@@ -20,12 +49,13 @@
 	}
 </script>
 
-<div class="rules" class:stacked role="radiogroup" aria-labelledby="{id}-q" data-testid={testid}>
+<div class="rules" class:stacked role={multi ? 'group' : 'radiogroup'} aria-labelledby="{id}-q" aria-describedby={multi ? `${id}-h` : undefined} data-testid={testid}>
 	<span class="rl" id="{id}-q">{t('requests.window.quality')}</span>
+	{#if multi}<span class="hint" id="{id}-h">{t('requests.ask.pickMany')}</span>{/if}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div class="pills" bind:this={box} onkeydown={onkey} style="--n: {Math.min(pills.length, 3)}">
 		{#each pills as p (p.key)}
-			<button type="button" class="rule" class:off={p.disabled} role="radio" aria-checked={selected === p.key} tabindex={p.key === stop ? 0 : -1} disabled={p.disabled} data-quality={p.key} onclick={() => (selected = p.key)}>
+			<button type="button" class="rule" class:off={p.disabled} role={multi ? 'checkbox' : 'radio'} aria-checked={picked.includes(p.key)} tabindex={multi || p.key === stop ? 0 : -1} disabled={p.disabled} data-quality={p.key} onclick={() => tap(p.key)}>
 				{#if p.disabled}<Icon name="check" size={14} />{/if}<span class="nm">{p.label}</span>{#if p.note}<span class="dim">{#if !stacked}·{' '}{/if}{p.note}</span>{/if}
 			</button>
 		{/each}
@@ -38,6 +68,7 @@
 	.rl { margin-right: 6px; color: var(--text-muted); font: var(--t-footnote); font-weight: 600; }
 	.stacked { flex-direction: column; align-items: flex-start; gap: var(--s-2); margin-block: var(--s-4); }
 	.stacked .rl { margin: 0; color: var(--text); font: var(--t-callout); font-weight: 600; }
+	.stacked .hint { margin-top: calc(-1 * var(--s-1)); }
 	/* On the sheets: equal boxes, as many to a row as fit, the note under the name. */
 	.stacked { align-items: stretch; flex-wrap: nowrap; flex: none; }
 	/* Up to three equal tiles to a row; a short last row sits centred under the full ones instead of hugging the start edge. */

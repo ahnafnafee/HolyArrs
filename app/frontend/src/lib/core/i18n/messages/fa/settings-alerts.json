@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "شناسه چت",
 	"settings.alerts.chatIdHint": "شناسه یک کاربر، گروه یا کانال، یا @channel. اول به ربات پیام بده یا آن را اضافه کن.",
 	"settings.alerts.chatIdExample": "-1001234567890 یا @mychannel",
+	"settings.alerts.threadId": "شناسه موضوع",
+	"settings.alerts.threadIdHint": "اختیاری. برای گروهی با موضوع‌ها: آخرین عدد در پیوند موضوع. خالی به عمومی می‌فرستد.",
 	"settings.alerts.serverAddress": "آدرس سرور",
 	"settings.alerts.ntfyServerHint": "خالی یعنی ntfy.sh. سرور خانگی به «دسترسی به شبکه محلی» نیاز دارد.",
 	"settings.alerts.topic": "موضوع",

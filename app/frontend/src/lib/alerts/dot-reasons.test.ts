@@ -32,3 +32,14 @@ describe('dotReasons', () => {
 		expect(got.map((r) => r.key)).toEqual(['alerts']);
 	});
 });
+
+describe('dotReasons notes (#1192)', () => {
+	const base = { decisions: 0, waiting: 0, unseen: 0, manager: true };
+	const note = { group: 'library', href: '/settings/tmdb', text: 'Details come from your own keys; some rows are off on this install', severity: 'info' as const };
+	it('an info note alone lights nothing', () => {
+		expect(dotReasons({ ...base, settings: [note] })).toEqual([]);
+	});
+	it('a warning beside a note still lights it, once', () => {
+		expect(dotReasons({ ...base, settings: [note, { ...note, text: 'No backup yet', severity: 'warning' }] })).toHaveLength(1);
+	});
+});

@@ -37,6 +37,7 @@ export function stubTitle(it: OwnedItem): TitleView {
 	let slots: SlotView[] = [];
 	let asks: TitleView['asks'] = [];
 	switch (it.state) {
+		case 'owned':
 		case 'available':
 		case 'in_library':
 			slots = [slot('in_library')];

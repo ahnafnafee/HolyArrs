@@ -76,6 +76,8 @@ export function createAskCards(ctx: { approver: boolean; titleLive: Map<number, 
 				return t('requests.cards.step.waitingAdmin');
 			case 'not_out':
 				return t('requests.cards.step.notOut');
+			case 'not_kept':
+				return t('requests.cards.step.notKept');
 			case 'waiting':
 				return a.step.searched_at ? t('requests.cards.step.nothingYet', { ago: ago(a.step.searched_at) }) : t('requests.cards.step.notLooked');
 		}

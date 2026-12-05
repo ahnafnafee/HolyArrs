@@ -44,15 +44,21 @@ func storeCall(ctx context.Context, s *database.Store, sourceID int64, op string
 }
 
 // callSummaries reads the calls since day for every Source, by id; the last
-// success and failure are looked for since kept.
-func callSummaries(ctx context.Context, db *sql.DB, kept, day string) (map[int64]Summary, error) {
+// success and failure are looked for since kept, the picks since month.
+func callSummaries(ctx context.Context, db *sql.DB, kept, day, month string) (map[int64]Summary, error) {
 	rows, err := db.QueryContext(ctx, `SELECT s.id,
 		(SELECT max(at) FROM source_calls c WHERE c.source_id = s.id AND c.at >= ? AND c.ok = 1),
 		(SELECT max(at) FROM source_calls c WHERE c.source_id = s.id AND c.at >= ? AND c.ok = 0),
 		(SELECT count(*) FROM source_calls c WHERE c.source_id = s.id AND c.at >= ?),
 		(SELECT count(*) FROM source_calls c WHERE c.source_id = s.id AND c.at >= ? AND c.ok = 0),
-		(SELECT COALESCE(CAST(avg(ms) AS INTEGER), 0) FROM source_calls c WHERE c.source_id = s.id AND c.at >= ? AND c.ok = 1)
-		FROM sources s`, kept, kept, day, day, day)
+		(SELECT COALESCE(CAST(avg(ms) AS INTEGER), 0) FROM source_calls c WHERE c.source_id = s.id AND c.at >= ? AND c.ok = 1),
+		(SELECT max(created_at) FROM releases r WHERE r.source_id = s.id),
+		(SELECT max(x) FROM (SELECT max(d.created_at) x FROM downloads d JOIN releases r ON r.id = d.release_id WHERE r.source_id = s.id
+			UNION ALL SELECT max(r.updated_at) FROM releases r WHERE r.source_id = s.id AND r.state = 'chosen')),
+		(SELECT count(*) FROM downloads d JOIN releases r ON r.id = d.release_id WHERE r.source_id = s.id AND d.created_at > ?) +
+		(SELECT count(*) FROM releases r WHERE r.source_id = s.id AND r.state = 'chosen' AND r.updated_at > ?
+			AND NOT EXISTS (SELECT 1 FROM downloads d WHERE d.release_id = r.id))
+		FROM sources s`, kept, kept, day, day, day, month, month)
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +67,7 @@ func callSummaries(ctx context.Context, db *sql.DB, kept, day string) (map[int64
 	for rows.Next() {
 		var id int64
 		var x Summary
-		if err := rows.Scan(&id, &x.LastSuccess, &x.LastFailure, &x.Calls, &x.Failures, &x.AvgMS); err != nil {
+		if err := rows.Scan(&id, &x.LastSuccess, &x.LastFailure, &x.Calls, &x.Failures, &x.AvgMS, &x.LastResult, &x.LastGrab, &x.Grabs); err != nil {
 			return nil, err
 		}
 		out[id] = x

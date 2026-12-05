@@ -45,11 +45,7 @@ type tmdbShow struct {
 		} `json:"results"`
 	} `json:"alternative_titles,omitempty"`
 	Translations *struct {
-		List []struct {
-			Data struct {
-				Name string `json:"name"`
-			} `json:"data"`
-		} `json:"translations"`
+		List []tmdbTranslation `json:"translations"`
 	} `json:"translations,omitempty"`
 }
 
@@ -169,6 +165,9 @@ func (t *TMDB) Show(ctx context.Context, id string) (Show, error) {
 	var m tmdbShow
 	if err := json.Unmarshal(b, &m); err != nil {
 		return Show{}, fmt.Errorf("TMDB: odd answer: %w", err)
+	}
+	if m.Translations != nil {
+		t.keepTexts(ctx, "show", strconv.FormatInt(n, 10), withOriginal(titleTexts(m.Translations.List), m.OriginalLanguage, m.OriginalName))
 	}
 	out := m.show(t.images())
 	for _, se := range m.Seasons {

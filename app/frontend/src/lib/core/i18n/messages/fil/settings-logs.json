@@ -14,5 +14,14 @@
 	"settings.logs.clear": "I-clear",
 	"settings.logs.lines": "Mga linya",
 	"settings.logs.newer": "Mas bago",
-	"settings.logs.older": "Mas luma"
+	"settings.logs.older": "Mas luma",
+	"settings.logs.writeTitle": "Ano ang isinusulat sa log",
+	"settings.logs.writeLevel": "Antas ng log",
+	"settings.logs.writeHint": "Hindi isinusulat ang mga linyang mas mababa sa antas na ito. Laging isinusulat ang linya ng pagsisimula at ang mga pagbabago ng antas. Nagdadagdag ang Verbose ng linya para sa bawat ikot ng job at bawat file na inilalagay ng job, kaya mas maagang natatanggal ang mga lumang linya.",
+	"settings.logs.ownerOnly": "Ang may-ari lang ang puwedeng magbago nito.",
+	"settings.logs.lvError": "Error",
+	"settings.logs.lvWarn": "Babala",
+	"settings.logs.lvInfo": "Impormasyon",
+	"settings.logs.lvVerbose": "Verbose",
+	"settings.logs.saved": "Na-save ang antas ng log."
 }

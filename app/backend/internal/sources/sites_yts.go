@@ -64,6 +64,7 @@ func ytsIMDb(id string) string {
 
 type ytsTorrent struct {
 	Hash     string `json:"hash"`
+	URL      string `json:"url"`
 	Quality  string `json:"quality"`
 	Type     string `json:"type"`
 	Codec    string `json:"video_codec"`
@@ -103,8 +104,13 @@ func parseYTS(raw []byte) ([]Item, error) {
 				continue
 			}
 			name := ytsTitle(m.Title, m.Year, t)
+			// The .torrent file spares the client fetching metadata from peers; the magnet is the fallback.
+			link := webLink(t.URL)
+			if link == "" {
+				link = "magnet:?xt=urn:btih:" + hash + "&dn=" + url.QueryEscape(name)
+			}
 			it := Item{Title: name, GUID: hash, InfoHash: hash, Protocol: "torrent", Size: t.Size,
-				Link: "magnet:?xt=urn:btih:" + hash + "&dn=" + url.QueryEscape(name), InfoURL: webLink(m.URL),
+				Link: link, InfoURL: webLink(m.URL),
 				Seeders: intPtr(max(0, t.Seeds)), Peers: intPtr(max(0, t.Seeds) + max(0, t.Peers)),
 				IMDb: strings.TrimLeft(strings.TrimPrefix(ytsIMDb(m.IMDb), "tt"), "0"), Languages: addLanguages(nil, m.Language)}
 			if t.Uploaded > 0 {

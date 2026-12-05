@@ -39,7 +39,7 @@ If HolyArrs and the Downloader run in separate containers and see the download f
 
 | App | What to enter | Where to find it |
 |---|---|---|
-| qBittorrent | **API key** (qBittorrent 5.2 or newer) or **Username and password** | Options > Web UI |
+| qBittorrent | **API key** (qBittorrent 5.2 or newer) or **Username and password**. Leave both empty when qBittorrent lets HolyArrs in without signing in (Bypass authentication for clients on localhost or in whitelisted IP subnets) | Options > Web UI |
 | Transmission | Username and password, empty if it asks for none | Transmission settings |
 | Deluge | Web UI password, no username | Deluge Web UI |
 | rTorrent | Username and password of the web server in front of rTorrent, empty if it asks for none | Your web server or seedbox settings |
@@ -113,6 +113,14 @@ HolyArrs files its downloads under this category and only follows that category.
 | aria2 | A folder, not a label: aria2's download folder plus the category. Two apps that use the same folder name share those downloads |
 | NZBGet | Sent as the download category |
 
+### Category after import
+
+For qBittorrent, choose **Leave categories unchanged**, **Single category**, or **Separate categories by type** under **Category after import**. Existing single-category settings keep their behavior.
+
+When enabled, select a destination from the connected client's categories. Movie, show, and music destinations can differ; an empty destination leaves that type in its current category. New connections and clients whose category list cannot be read use text entry. A destination must differ from the main download categories.
+
+HolyArrs moves a torrent once its import is complete. This needs **HolyArrs can change this Downloader** on; an incomplete season pack waits until all its files are imported.
+
 ### Priority and tags
 
 **Priority** runs 1 to 50. The lowest number is used first, and equal numbers take turns. With **Tags**, only titles that share a tag use this Downloader. Untagged titles use untagged Downloaders.
@@ -134,6 +142,12 @@ Off means new downloads still go there, but HolyArrs never pauses, changes or re
 ### Remove after seeding
 
 Torrent Downloaders only, and off by default. When it is on, HolyArrs removes a torrent it sent once the import is done and seeding is over. Seeding is over when the torrent app stops seeding it on its own. With qBittorrent and rTorrent you can also set a ratio goal or a seeding time goal; whichever comes first counts. An unknown ratio or seeding time never counts.
+
+A Source can have its own seeding goal (see [Sources](sources.md)). A torrent from that Source uses the Source's goal instead of the Downloader's, and qBittorrent gets it when HolyArrs sends the torrent.
+
+With no goal on the Source or the Downloader, a stopped qBittorrent torrent counts as seeded only once it reached one of its share limits in qBittorrent (its own, or qBittorrent's for all torrents). A torrent you pause yourself stays.
+
+A torrent whose import was refused goes the same way once seeding is over, with its files, when **Remove failed downloads** is on. It is never removed before then, so a private tracker does not count it against you.
 
 **Also delete its files** deletes the downloaded files too. HolyArrs keeps them when your Library folder is inside the download (or the download is inside your Library), when the download is a whole save folder, or when another torrent in the same app uses the same files. Every removal shows in History.
 
@@ -216,7 +230,7 @@ If nothing else passes your rules, the title shows **Needs a decision**.
 **Cause:** Transmission, Deluge, rTorrent, aria2 and NZBGet cannot take those files through a proxied Source yet. Magnet links work.
 
 **Symptom:** A row says **Check whether this download arrived**.
-**Cause:** The connection dropped while Transmission, Deluge, rTorrent, aria2 or NZBGet was taking a Release. HolyArrs does not send it again by itself.
+**Cause:** The connection dropped while qBittorrent, Transmission, Deluge, rTorrent, aria2 or NZBGet was taking a Release. HolyArrs does not send it again by itself.
 **Fix:**
 1. Look for the download in the Downloader app.
 2. In HolyArrs, press **Give up on it**. The download stays in the Downloader. Pick another Release under **Needs a decision** if you want one.
@@ -246,7 +260,7 @@ HolyArrs treats these like **Mark failed**:
 - The Downloader gives up (missing parts, failed repair). Its reason is shown.
 - The download holds programs such as `.exe`, `.bat`, `.scr` or `.lnk`, including `movie.mkv.exe`.
 - The download looks fake: a password note, only archives with no video or audio, or a web shortcut with no media beside it. Torrent file lists are read as soon as they arrive, so a fake fails before it downloads.
-- The files do not match the Release name. The import is refused and the download removed.
+- The files do not match the Release name. The import is refused and the download removed: a Usenet job at once, a torrent under **Remove after seeding** once seeding is over. A download that already placed files in your Library stays.
 - No progress for the give-up time. Waiting its turn, paused in the Downloader, and repairing or unpacking at 100% do not count.
 - The download was removed outside HolyArrs. It is replaced with the next Release.
 
@@ -259,7 +273,7 @@ These settings sit under **When downloads go wrong** on **Settings > Downloaders
 | When you remove a download: **Delete its files** | on | You want the files kept |
 | When you remove a download: **Turn down its Release** | off | You never want that Release picked again for the title |
 | When you remove a download: **Search again** | on | Off if you pick the next Release yourself. Needs **Turn down its Release** |
-| Stalled after (hours) | 6 | Your downloads are slow by nature. Range 1 to 168 |
+| Stalled after (hours) | 6 | Your downloads are slow by nature. Range 0.1 to 168 (6 minutes to 7 days). The stall clock pauses while the Downloader is unreachable or checking the torrent, for 10 minutes after it comes back or HolyArrs starts, and across a gap in polling (the computer slept, or HolyArrs was down). |
 | Try the next Release after (hours) | 24 | You prefer waiting over replacing. Counted from the last progress. Range: the stalled time up to 720 |
 | Fail downloads that hold programs or fakes | on | Rarely. Off lets them reach the import |
 | Replace downloads removed outside HolyArrs | on | You remove downloads on purpose. Off makes the title wait for you |
@@ -289,6 +303,8 @@ A listed Downloader stays read only whatever its switch says, even after remove 
 - aria2 deletes nothing over JSON-RPC. When a removal or **Mark failed** asks to delete files, HolyArrs deletes only the files aria2 reported, plus their `.aria2` control file, where its save folder or path pairs reach them.
 - Some aria2 images run a hook, such as the `delete.sh` in aria2-pro, that deletes unfinished files on any remove, even when HolyArrs asks to keep them. HolyArrs cannot stop that; turn the hook off in the image if you want them kept.
 - On **Downloads**, an aria2 row offers **Pause** and **Resume**, but not the other qBittorrent controls.
+- A removal the Downloader does not answer, or fails, is tried again on its own, waiting longer after each try: from a minute up to an hour.
+- A removal the Downloader refuses outright, such as a plugin that cannot delete files, is not tried again on its own. History shows its reason with **Remove (keep files)** and **Cancel removal**. HolyArrs never switches to keeping the files by itself. Cancel leaves the download in the Downloader, where it shows as an outside row.
 - Every Downloader route is in `http://your-server:6262/api/v1/openapi.json`.
 
 </details>

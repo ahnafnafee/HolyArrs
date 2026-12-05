@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "MusicBrainz 地址",
 	"settings.music.optional": "（可选）",
 	"settings.music.mbHint": "留空则使用 musicbrainz.org；也可以使用镜像",
-	"settings.music.cache": "缓存结果时长（小时）"
+	"settings.music.cache": "缓存结果时长（小时）",
+	"settings.music.existing": "已在媒体库中的艺人",
+	"settings.music.existingDesc": "为他们应用上面的设置。你手动选择的专辑和版次保持不变。",
+	"settings.music.existingMonitor": "也想要由此新增的专辑",
+	"settings.music.existingApply": "应用到现有艺人",
+	"settings.music.existingSave": "请先保存设置。",
+	"settings.music.appliedOne": "已应用到 1 位艺人",
+	"settings.music.applied": "已应用到 {n} 位艺人"
 }

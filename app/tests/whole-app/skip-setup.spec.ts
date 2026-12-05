@@ -20,6 +20,8 @@ test('setup: skip after the account step, land on Home, resume from the card', a
 	await expect(page).toHaveURL(/\/welcome\?first=1/);
 	const skip = page.getByTestId('skip-setup');
 	await expect(skip).toBeVisible();
+	// A flag left in this tab by an earlier, finished run of the wizard must not turn Finish setup back to Home.
+	await page.evaluate(() => sessionStorage.setItem('holyarrs.welcome.done', '1'));
 	await skip.click();
 	// Home opens, with the Finish setup card; the wizard gate no longer holds the owner.
 	await expect(page).toHaveURL(/\/$/, { timeout: 20_000 });
@@ -40,5 +42,7 @@ test('setup: skip after the account step, land on Home, resume from the card', a
 	await card.click();
 	await expect(page).toHaveURL(/\/welcome\?first=1/);
 	await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(/Your HolyArrs account|Welcome to HolyArrs/);
+	await page.waitForTimeout(1500);
+	await expect(page).toHaveURL(/\/welcome\?first=1/);
 	await page.screenshot({ path: test.info().outputPath('resume-1280.png') });
 });

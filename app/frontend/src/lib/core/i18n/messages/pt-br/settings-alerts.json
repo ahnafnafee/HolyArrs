@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chat ID",
 	"settings.alerts.chatIdHint": "O ID de um usuário, grupo ou canal, ou @canal. Envie uma mensagem ao bot ou adicione-o antes.",
 	"settings.alerts.chatIdExample": "-1001234567890 ou @mychannel",
+	"settings.alerts.threadId": "ID do tópico",
+	"settings.alerts.threadIdHint": "Opcional. Para um grupo com tópicos: o último número no link do tópico. Vazio envia para Geral.",
 	"settings.alerts.serverAddress": "Endereço do servidor",
 	"settings.alerts.ntfyServerHint": "Vazio usa ntfy.sh. Um servidor doméstico exige “Acessar a rede local”.",
 	"settings.alerts.topic": "Tópico",

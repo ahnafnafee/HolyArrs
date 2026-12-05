@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Το αρχείο περιέχει ήδη αυτή τη γλώσσα.",
 	"subtitles.panel.coveredPicture": "Το αρχείο περιέχει ήδη αυτή τη γλώσσα ως υπότιτλο εικόνας. Για αυτόματη λήψη υπότιτλου κειμένου, ενεργοποιήστε το «{setting}» στις Ρυθμίσεις.",
 	"subtitles.panel.chosen": "Ο υπότιτλος αποθηκεύτηκε",
+	"subtitles.panel.making": "Ο υπότιτλος δημιουργείται. Θα αποθηκευτεί όταν είναι έτοιμος, κάτι που μπορεί να πάρει λίγο χρόνο.",
 	"subtitles.panel.defaultLanguages": "Οι προεπιλεγμένες γλώσσες",
 	"subtitles.panel.emptyEpisode": "Μια κενή λίστα σημαίνει ότι δεν υπάρχουν υπότιτλοι για αυτό το επεισόδιο.",
 	"subtitles.panel.emptyMovie": "Μια κενή λίστα σημαίνει ότι δεν υπάρχουν υπότιτλοι για αυτήν την ταινία.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Διόρθωση συγχρονισμού για το «{name}»",
 	"subtitles.panel.syncIntro": "Μετατοπίστε κάθε γραμμή, αλλάξτε τον ρυθμό καρέ, ή και τα δύο. Το παλιό αρχείο πηγαίνει στον φάκελο αναμονής.",
 	"subtitles.panel.timingFixed": "Ο χρονισμός διορθώθηκε",
+	"subtitles.panel.syncUndone": "Ο χρονισμός επανήλθε",
+	"subtitles.panel.undoFailed": "Η διόρθωση συγχρονισμού δεν αναιρέθηκε",
+	"subtitles.panel.undoSync": "Αναίρεση συγχρονισμού",
+	"subtitles.panel.undoSyncFor": "Αναίρεση της διόρθωσης συγχρονισμού για {name}",
 	"subtitles.panel.title": "Υπότιτλοι",
 	"subtitles.panel.titleOf": "Υπότιτλοι: {label}",
 	"subtitles.panel.turnDown": "Απόρριψη",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Μερικώς μεταφρασμένο",
 	"subtitles.made.ai": "Μετάφραση από AI",
 	"subtitles.made.machine": "Μηχανική μετάφραση",
+	"subtitles.made.transcribed": "Γραμμένοι από τον ήχο",
 	"subtitles.wants.translateFrom": "Μετάφραση από",
 	"subtitles.wants.noTranslate": "Να μη μεταφραστεί",
 	"subtitles.panel.picture": "Εικόνα",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Καθαρισμός όλων",
 	"subtitles.panel.cleanedCount": "Υπότιτλοι που καθαρίστηκαν: {n}",
 	"subtitles.panel.cleanFailed": "Ο υπότιτλος δεν καθαρίστηκε",
-	"subtitles.panel.nothingToClean": "Τίποτα για καθάρισμα"
+	"subtitles.panel.nothingToClean": "Τίποτα για καθάρισμα",
+	"subtitles.panel.cleanFoundAsk": "Αυτόν τον υπότιτλο τον αποθήκευσε άλλη εφαρμογή. Καθαρισμός παρ' όλα αυτά; Το πρωτότυπο πηγαίνει στον φάκελο αναμονής.",
+	"subtitles.panel.cleanAllFoundAsk": "Υπότιτλοι που αποθήκευσε άλλη εφαρμογή: {n}. Να καθαριστούν κι αυτοί; Τα πρωτότυπά τους πηγαίνουν στον φάκελο αναμονής."
 }

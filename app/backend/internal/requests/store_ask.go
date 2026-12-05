@@ -23,6 +23,7 @@ const (
 	decideSQL4     = "UPDATE asks SET title_id = ? WHERE id = ?"
 	setAudioSQL    = "SELECT id FROM versions WHERE title_id = ? ORDER BY is_main DESC, id LIMIT 1"
 	askedRulesSQL  = "SELECT count(*) FROM pick_rules WHERE id = ?"
+	lineFolderSQL  = "SELECT count(*) FROM library_folders WHERE id = ? AND kind = ?"
 	addCopySQL     = "SELECT pick_rules_id FROM versions WHERE id = ?"
 	turnDownSQL    = "UPDATE asks SET state = 'turned_down' WHERE id = ? AND (state = 'asked' OR (state = 'approved' AND title_id IS NULL))"
 	turnDownSQL2   = "SELECT count(*) FROM asks WHERE id = ?"
@@ -33,8 +34,8 @@ const (
 	withdrawSQL5   = "UPDATE ask_people SET counted = 1 WHERE ask_id = ? AND user_id = ?"
 	withdrawSQL6   = "DELETE FROM asks WHERE id = ? AND state = 'asked'"
 	checkReadySQL  = `kind = 'movie' AND state = 'approved' AND title_id IS NOT NULL AND EXISTS (
-		SELECT 1 FROM slots sl JOIN items i ON i.id = sl.item_id WHERE i.title_id = asks.title_id AND sl.state IN ('in_library', 'better_wanted')
-		AND sl.version_id IN (SELECT v.id FROM versions v WHERE v.title_id = asks.title_id AND v.four_k = asks.four_k)) ORDER BY id`
+		SELECT 1 FROM slots sl JOIN items i ON i.id = sl.item_id WHERE i.title_id = asks.title_id AND sl.state IN ('in_library', 'better_wanted')) ORDER BY id`
+	copyReadySQL   = "SELECT count(*) FROM slots WHERE version_id = ? AND state IN ('in_library', 'better_wanted')"
 	checkReadySQL2 = "UPDATE asks SET state = 'available', available_at = ?, updated_at = ? WHERE id = ? AND state = 'approved'"
 	peopleSQL      = `SELECT u.id, u.name, coalesce(x.email, ''), coalesce(x.discord_id, ''), p.asked_at,
 			EXISTS (SELECT 1 FROM plex_watchlist_items w WHERE w.user_id = p.user_id AND w.ask_id = p.ask_id AND w.state IN ('asked', 'joined'))

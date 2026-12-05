@@ -14,7 +14,7 @@
 	{#if own.manage}
 		<ReleaseSheet bind:open={own.pickOpen} titleId={o.id} name={o.name} scope={own.pickScope} show={o.kind === 'show'} onchosen={() => own.loadOwned(o.id)} />
 		<Sheet bind:open={own.renameOpen} title={t('discover.titleOwnedSheets.renameFiles')} description={o.name} size="md">
-			{#if own.renameOpen}<RenamePreview titleId={o.id} onDone={() => { own.renameOpen = false; void own.loadOwned(o.id); }} />{/if}
+			{#if own.renameOpen}<RenamePreview titleId={o.id} onDone={() => { own.renameOpen = false; void own.loadOwned(o.id, true); }} />{/if}
 		</Sheet>
 		<DeleteSheet bind:open={own.deleteOpen} titleId={o.id} name={o.name} kind={o.kind === 'show' ? 'show' : 'movie'} ondone={() => { own.owned = null; own.ownedEvents = []; own.ownTab = 'overview'; }} />
 	{/if}

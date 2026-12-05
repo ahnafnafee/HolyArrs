@@ -1,4 +1,5 @@
 {
+	"music.include": "Opnemen",
 	"music.everyAlbum": "Elk album",
 	"music.everyAlbumTheAlbum": "Elk album dat de soorten albums omvatten.",
 	"music.albumsStillToCome": "Albums die nog komen",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Het nummer heeft al een bestand",
 	"music.unmatched.reason.music_duplicate": "Een grotere kopie van hetzelfde nummer is bewaard",
 	"music.unmatched.reason.music_other_artist": "Getagd voor {name}, die in een andere bibliotheekmap staat",
-	"music.unmatched.reason.music_not_listed": "Het nummer staat niet meer op het album"
+	"music.unmatched.reason.music_not_listed": "Het nummer staat niet meer op het album",
+	"music.unmatched.reason.music_no_release": "De MusicBrainz-uitgave in de tags is geen van de albums van deze artiest",
+	"music.unmatched.reason.music_recording_off": "Het opname-id staat op geen enkel nummer van de gevolgde persing",
+	"music.unmatched.reason.music_other_pressing": "Deze opname staat op de persing {name}, niet op de gevolgde",
+	"music.unmatched.reason.music_other_edition": "Het nummer heeft al een bestand; deze kopie komt van de persing {name}",
+	"music.linkAFolder": "Map koppelen",
+	"music.linkAFolderFor": "Map koppelen aan {name}",
+	"music.pickTheFolder": "Kies de map met dit album.",
+	"music.noFoldersInside": "De map van de artiest bevat geen mappen.",
+	"music.linkFolderHint": "Elk bestand in {folder} en het nummer dat het krijgt. Niets wordt verplaatst of hernoemd.",
+	"music.noTrack": "Geen nummer",
+	"music.noAudioHere": "Geen muziekbestanden in deze map.",
+	"music.otherFolder": "Andere map",
+	"music.link1File": "1 bestand koppelen",
+	"music.linkNFiles": "{n} bestanden koppelen",
+	"music.linkedCount": "gekoppeld",
+	"music.notMatchedCount": "niet herkend",
+	"music.linkDone": "Klaar"
 }

@@ -34,7 +34,7 @@ func TestShowsAPI(t *testing.T) {
 	}
 
 	do(t, "POST", u+"/shows", `{}`, 400)
-	do(t, "POST", u+"/shows", `{"id":"tmdb:100","seasons":"pilot"}`, 400)
+	do(t, "POST", u+"/shows", `{"id":"tmdb:100","seasons":"first-two"}`, 400)
 	do(t, "POST", u+"/shows", `{"id":"tmdb:999"}`, 404)
 	do(t, "POST", u+"/shows", `{"id":"tvdb:200","details_source":"tvdb"}`, 503)
 	var add addedShow

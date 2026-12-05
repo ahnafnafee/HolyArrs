@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Fewest seeders",
 	"settings.sources.tags": "Tags",
 	"settings.sources.tagsHint": "Only titles with a matching tag use it",
+	"settings.sources.seedGoal": "Seeding goal",
+	"settings.sources.seedGoalHint": "When torrents from this Source have seeded enough. Empty uses the Downloader's goal. Prowlarr fills these from the indexer.",
+	"settings.sources.seedRatio": "Ratio goal",
+	"settings.sources.seedHours": "Seed time goal (hours)",
+	"settings.sources.packHours": "Season pack or discography (hours)",
 	"settings.sources.limits": "Limits",
 	"settings.sources.cap": "Most searches per window",
 	"settings.sources.capHint": "0 for no limit",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "What MULTi means",
 	"settings.sources.multiLanguagesHint": "Language codes a MULTi release here carries, like fr, en. Empty keeps the languages the name shows.",
 	"settings.sources.noLanguage": "When a name shows no language",
-	"settings.sources.noLanguageHint": "Audio language codes every release here carries when its name shows none, like uk. Empty reads such a name as the title's original language."
+	"settings.sources.noLanguageHint": "Audio language codes every release here carries when its name shows none, like uk. Empty reads such a name as the title's original language.",
+	"settings.sources.picked": "picked",
+	"settings.sources.pickedTitle": "{n} picked in the last 30 days · last pick {pick} · last result {result}"
 }

@@ -134,6 +134,28 @@ describe('readPack', () => {
 		expect(await readPack('/api/v1/languages/fr/pack')).toBeNull();
 	});
 
+	it('takes every line a pack names even when this build has moved on', async () => {
+		answer(200, { lang: 'fr', app: '1.0.0', fit: 'older-build', keys: ['gone.key', Object.keys(en).sort()[0]], values: ['Perdu', 'Bonjour'] });
+		const words = await readPack('/api/v1/languages/fr/pack');
+		expect(words?.[Object.keys(en).sort()[0]]).toBe('Bonjour');
+		expect(words?.['gone.key']).toBeUndefined();
+		expect(Object.keys(words ?? {}).length).toBe(Object.keys(en).length);
+	});
+
+	it('says when a pack without keys is for another build', async () => {
+		answer(200, { lang: 'fr', app: '1.3.6', fit: 'not-this-build', values: [] });
+		const stale = vi.fn();
+		expect(await readPack('/api/v1/languages/fr/pack', stale)).toBeNull();
+		expect(stale).toHaveBeenCalledOnce();
+	});
+
+	it('does not call a missing pack stale', async () => {
+		answer(404);
+		const stale = vi.fn();
+		await readPack('/api/v1/languages/fr/pack', stale);
+		expect(stale).not.toHaveBeenCalled();
+	});
+
 	it('fills the lines a pack lacks with English', async () => {
 		const keys = Object.keys(en).sort();
 		answer(200, { lang: 'fr', app: '1.2.1', fit, values: keys.map((k, i) => (i === 0 ? 'Bonjour' : null)) });

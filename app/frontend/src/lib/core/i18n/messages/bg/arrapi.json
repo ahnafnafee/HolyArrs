@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Формати и профили, изпратени от приложения като Profilarr. Показани тук само за четене.",
 	"arrapi.seerr.sentFormat": "Формат",
 	"arrapi.seerr.sentProfile": "Профил",
-	"arrapi.seerr.sentUpdated": "обновено {ago}"
+	"arrapi.seerr.sentUpdated": "обновено {ago}",
+	"arrapi.aiApprove.title": "Одобряване на действия от ИИ",
+	"arrapi.aiApprove.intro": "Свързано от вас ИИ приложение иска да направи това от ваше име. Нищо не се случва без вашето одобрение.",
+	"arrapi.aiApprove.loading": "Зареждане…",
+	"arrapi.aiApprove.none": "Няма чакащи",
+	"arrapi.aiApprove.noneBody": "Когато ИИ приложение поиска да направи нещо за вас, то се показва тук.",
+	"arrapi.aiApprove.askMovie": "Заявка за филма {name}",
+	"arrapi.aiApprove.askShow": "Заявка за сериала {name}",
+	"arrapi.aiApprove.pluginTool": "Използване на инструмента на добавката {tool}",
+	"arrapi.aiApprove.via": "От {client}",
+	"arrapi.aiApprove.anApp": "ИИ приложение",
+	"arrapi.aiApprove.waits": "Чака още {min} мин",
+	"arrapi.aiApprove.approve": "Одобряване",
+	"arrapi.aiApprove.deny": "Отказ",
+	"arrapi.aiApprove.approved": "Одобрено. Кажете на ИИ приложението да продължи.",
+	"arrapi.aiApprove.denied": "Отказано. ИИ приложението не може да направи това."
 }

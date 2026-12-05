@@ -548,6 +548,9 @@
       "attribution": "string",
       "shows": [
         {
+          "copies": [
+            "string"
+          ],
           "ids": {
             "imdb": "string",
             "tmdb": "string",

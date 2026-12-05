@@ -77,7 +77,7 @@ export function groupDates(entries: CalendarEntry[]): CalGroup[] {
 	const out = new Map<string, CalGroup>();
 	for (const e of entries) {
 		const day = entryDay(e);
-		const who = e.kind === 'album' ? `al${e.part_id ?? e.album ?? e.name}` : e.kind === 'episode' ? `ep${e.title_id}` : `mv${e.title_id}`;
+		const who = e.kind === 'album' ? `al${e.part_id ?? e.album ?? e.name}` : e.kind === 'episode' ? `ep${e.title_id || 't' + e.tmdb}` : `mv${e.title_id}`;
 		const key = `${day}:${who}`;
 		const g = out.get(key);
 		if (g) g.entries.push(e);

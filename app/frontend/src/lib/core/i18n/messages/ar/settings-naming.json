@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "نمط اسم الملف",
 	"settings.naming.filePatternHint": "تُملأ {Words} لكل فيلم؛ والفارغة تسقط",
 	"settings.naming.folderPattern": "نمط اسم المجلد",
-	"settings.naming.folderPatternHint": "للأفلام الجديدة فقط؛ تحتفظ المجلدات الموجودة بأسمائها",
+	"settings.naming.folderPatternHint": "كلمات الملف مثل {quality} تُملأ عند الاستيراد. «إعادة تسمية الملفات» يحدّث المجلدات الموجودة",
 	"settings.naming.example": "مثال",
 	"settings.naming.words": "كلمات يمكنك استخدامها",
 	"settings.naming.addToFile": "أضف {word} إلى نمط اسم الملف",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "أحرف أخرى لا يقبلها القرص",
 	"settings.naming.illegalHint": "مثل ? * وما شابهها",
 	"settings.naming.titleLanguage": "لغة الاسم",
-	"settings.naming.titleLanguageHint": "أسماء الأفلام والمسلسلات في المجلدات والملفات الجديدة؛ القديمة تتغير فقط عند إعادة التسمية",
+	"settings.naming.titleLanguageHint": "أسماء الأفلام والمسلسلات والحلقات في المجلدات والملفات الجديدة؛ القديمة تتغير فقط عند إعادة التسمية",
 	"settings.naming.titleLanguageDefault": "الإنجليزية (افتراضي)",
 	"settings.naming.showNames": "أسماء المسلسلات",
 	"settings.naming.showFolder": "نمط مجلد المسلسل",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "ضع مجلد كل مسلسل جديد داخل مجلد بحرفه الأول، مثل O/The Office (2005).",
 	"settings.naming.unkeepMovies": "التوقف عن البحث عن الأفلام المحذوفة",
 	"settings.naming.unkeepEpisodes": "التوقف عن البحث عن الحلقات المحذوفة",
-	"settings.naming.unkeepHint": "يوقف مواكبة الجديد عندما يجد الفحص أن الملف حُذف من القرص"
+	"settings.naming.unkeepHint": "يوقف مواكبة الجديد عندما يجد الفحص أن الملف حُذف من القرص",
+	"settings.naming.idFiles": "ملفات المعرّفات لخوادم الوسائط",
+	"settings.naming.idFilesHint": "يكتب معرّفات كل مسلسل وفيلم داخل مجلده، فيطابقه Plex وJellyfin وEmby حسب المعرّف. يُستبدل ملف .plexmatch القديم ما لم يحتوِ على السطر # holyarrs: off، ولا يُستبدل أبدًا ملف NFO لم يكتبه HolyArrs.",
+	"settings.naming.idFilesOff": "إيقاف",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin وEmby وKodi (NFO)",
+	"settings.naming.idFilesBoth": "كلاهما"
 }

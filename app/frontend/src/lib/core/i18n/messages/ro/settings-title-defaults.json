@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Lasă-le oprite",
 	"settings.titleDefaults.order": "Ordinea episoadelor",
 	"settings.titleDefaults.details": "Detalii din",
+	"settings.titleDefaults.tvdbKey": "TheTVDB are nevoie de o cheie proprie. <a>Adăugați una</a> ca să îl folosiți.",
 	"settings.titleDefaults.where": "Fiecare <a>Dosar de bibliotecă</a> are propriul set de calitate. <a2>Regulile pentru cereri</a2> și <a3>Listele externe</a3> își păstrează alegerile proprii."
 }

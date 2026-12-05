@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "Adres MusicBrainz",
 	"settings.music.optional": "(opcjonalnie)",
 	"settings.music.mbHint": "Puste używa musicbrainz.org; mirrory działają",
-	"settings.music.cache": "Przechowuj odpowiedzi przez (godziny)"
+	"settings.music.cache": "Przechowuj odpowiedzi przez (godziny)",
+	"settings.music.existing": "Wykonawcy, którzy już są w Bibliotece",
+	"settings.music.existingDesc": "Nadaj im ustawienia powyżej. Albumy i wydania wybrane ręcznie zostają bez zmian.",
+	"settings.music.existingMonitor": "Chciej też albumów, które to doda",
+	"settings.music.existingApply": "Zastosuj do istniejących wykonawców",
+	"settings.music.existingSave": "Najpierw zapisz ustawienia.",
+	"settings.music.appliedOne": "Zastosowano do 1 wykonawcy",
+	"settings.music.applied": "Zastosowano do wykonawców: {n}"
 }

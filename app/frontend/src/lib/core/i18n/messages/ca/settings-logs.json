@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Esborra",
 	"settings.logs.lines": "Línies",
 	"settings.logs.newer": "Més noves",
-	"settings.logs.older": "Més antigues"
+	"settings.logs.older": "Més antigues",
+	"settings.logs.writeTitle": "Què s'escriu al registre",
+	"settings.logs.writeLevel": "Nivell del registre",
+	"settings.logs.writeHint": "Les línies per sota d'aquest nivell no s'escriuen. La línia d'inici i els canvis de nivell s'escriuen sempre. Detallat afegeix una línia per cada passada de tasca i cada fitxer que col·loca una tasca, així que les línies antigues surten abans.",
+	"settings.logs.ownerOnly": "Només el propietari pot canviar això.",
+	"settings.logs.lvError": "Error",
+	"settings.logs.lvWarn": "Avís",
+	"settings.logs.lvInfo": "Informació",
+	"settings.logs.lvVerbose": "Detallat",
+	"settings.logs.saved": "Nivell del registre desat."
 }

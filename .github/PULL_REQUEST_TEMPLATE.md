@@ -12,7 +12,8 @@ Closes #
 
 ## Checklist
 
-- [ ] There is an issue for this and we agreed on it first
+- [ ] There is an issue for this, linked above
+- [ ] Small fix or change, or a feature we agreed on in the issue first
 - [ ] Tests added or updated
 - [ ] Docs updated if users see the change
 - [ ] I agreed to the CLA (HolyArrs Bot asks on your first PR; you reply with one line)

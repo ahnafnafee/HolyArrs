@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chat ID",
 	"settings.alerts.chatIdHint": "Käyttäjän, ryhmän tai kanavan tunnus tai @kanava. Lähetä botille viesti tai lisää se ensin.",
 	"settings.alerts.chatIdExample": "-1001234567890 tai @mychannel",
+	"settings.alerts.threadId": "Aiheen tunnus",
+	"settings.alerts.threadIdHint": "Valinnainen. Aiheita käyttävälle ryhmälle: aiheen linkin viimeinen numero. Tyhjä lähettää Yleiseen.",
 	"settings.alerts.serverAddress": "Palvelimen osoite",
 	"settings.alerts.ntfyServerHint": "Tyhjä käyttää ntfy.sh:ta. Kotipalvelin tarvitsee asetuksen “Yhteys paikalliseen verkkoon”.",
 	"settings.alerts.topic": "Aihe",

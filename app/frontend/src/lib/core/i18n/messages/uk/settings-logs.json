@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Очистити",
 	"settings.logs.lines": "Рядки",
 	"settings.logs.newer": "Новіші",
-	"settings.logs.older": "Старіші"
+	"settings.logs.older": "Старіші",
+	"settings.logs.writeTitle": "Що пишеться в журнал",
+	"settings.logs.writeLevel": "Рівень журналу",
+	"settings.logs.writeHint": "Рядки нижче цього рівня не пишуться. Рядок запуску та зміни рівня пишуться завжди. Докладний додає рядок за кожен прохід завдання і кожен файл, який завдання розміщує, тому старіші рядки зникають швидше.",
+	"settings.logs.ownerOnly": "Змінити це може лише власник.",
+	"settings.logs.lvError": "Помилка",
+	"settings.logs.lvWarn": "Попередження",
+	"settings.logs.lvInfo": "Інфо",
+	"settings.logs.lvVerbose": "Докладний",
+	"settings.logs.saved": "Рівень журналу збережено."
 }

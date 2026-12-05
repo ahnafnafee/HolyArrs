@@ -11,6 +11,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -34,14 +35,12 @@ var (
 )
 
 // Probe lists the subtitle tracks of the file at path.
-// It opens regular files only, so links, folders and devices are refused.
+// It opens regular files only, so folders, devices and links are refused,
+// except a link to a plain file while links are followed.
 func Probe(path string) ([]Track, error) {
-	fi, err := os.Lstat(path)
+	fi, err := videoInfo(path)
 	if err != nil {
 		return nil, err
-	}
-	if !fi.Mode().IsRegular() {
-		return nil, fmt.Errorf("%s: not a regular file", path)
 	}
 	f, err := os.Open(path)
 	if err != nil {
@@ -49,6 +48,22 @@ func Probe(path string) ([]Track, error) {
 	}
 	defer f.Close()
 	return Read(f, fi.Size())
+}
+
+// videoInfo returns the info of the video at path: a regular file, or a link
+// to one while links are followed. Folders, devices and other links are refused.
+func videoInfo(path string) (os.FileInfo, error) {
+	fi, err := os.Lstat(path)
+	if err != nil {
+		return nil, err
+	}
+	if linked, ok := importer.LinkedFile(path); ok {
+		fi = linked
+	}
+	if !fi.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s: not a regular file", path)
+	}
+	return fi, nil
 }
 
 // Read lists the subtitle tracks of a video that is size bytes long.

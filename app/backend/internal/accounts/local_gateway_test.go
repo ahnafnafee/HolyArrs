@@ -8,8 +8,9 @@ import (
 )
 
 // The container's own default gateway (what the container sees when someone
-// opens the host's LAN IP) counts as local while the skip is on, even when
-// the owner's list does not hold it. Other bridge addresses do not, and
+// opens the host's LAN IP) counts as local while the skip is on, but only
+// when the owner's list holds it: with a published port every visitor, home
+// or not, arrives as that address. Other bridge addresses do not, and
 // forwarding headers from the gateway still need it to be a trusted proxy.
 func TestSkipLocalOwnGateway(t *testing.T) {
 	old := readGateways
@@ -34,14 +35,23 @@ func TestSkipLocalOwnGateway(t *testing.T) {
 		t.Error("the gateway skipped sign-in with the skip off")
 	}
 	a.skipLocal.Store(true)
+	// An unlisted gateway is what a published port shows every visitor as.
+	if try(a, "172.18.0.1", "") {
+		t.Error("an unlisted gateway skipped sign-in")
+	}
+	listed, err := parseLocalNets([]string{"192.168.1.0/24", "172.18.0.1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.localNets.Store(listed)
 	if !try(a, "172.18.0.1", "") {
-		t.Error("the container's own gateway did not skip")
+		t.Error("the listed gateway did not skip")
 	}
 	if try(a, "172.17.0.1", "") {
 		t.Error("another bridge address skipped sign-in")
 	}
 	b := setup(t, Options{}).a
-	b.localNets.Store(nets)
+	b.localNets.Store(listed)
 	b.skipLocal.Store(true)
 	if try(b, "172.18.0.1", "192.168.1.20") {
 		t.Error("forwarding headers from an untrusted gateway skipped sign-in")
@@ -58,7 +68,7 @@ func TestGatewayStrayForwardHeaderDoesNotEndSkip(t *testing.T) {
 	readGateways = func() []net.IP { return []net.IP{net.ParseIP("172.18.0.1")} }
 	t.Cleanup(func() { readGateways = old; resetGateways() })
 	resetGateways()
-	nets, err := parseLocalNets([]string{"192.168.1.0/24"})
+	nets, err := parseLocalNets([]string{"192.168.1.0/24", "172.18.0.1"})
 	if err != nil {
 		t.Fatal(err)
 	}

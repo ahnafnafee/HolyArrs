@@ -18,7 +18,7 @@
 	"home.gettingOld": "застаріває",
 	"home.holyarrsUpdate": "Оновлення HolyArrs",
 	"home.holyarrsUpdates": "Оновлення HolyArrs",
-	"home.checkFailed": "перевірка не вдалася",
+	"home.checkFailed": "не зміг перевірити завантаження",
 	"home.waiting": "чекає",
 	"home.configFolder": "Тека конфігурації",
 	"home.almostOutOfSpace": "місце майже закінчилося",
@@ -290,5 +290,8 @@
 	"home.joined.track": "Стежте за кожним у розділі {requests}.",
 	"home.joined.noLimit": "Без тижневого ліміту.",
 	"home.joined.gotIt": "Зрозуміло",
-	"home.joined.explore": "Відкрити {explore}"
+	"home.joined.explore": "Відкрити {explore}",
+	"home.joined.watch": "Дивись на {server}: входь як {account}.",
+	"home.joined.open": "Відкрити {server}",
+	"home.pluginImportCheck": "Перевірка імпорту плагіном"
 }

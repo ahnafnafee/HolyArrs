@@ -1,6 +1,6 @@
 <!-- Language packs on screen: the one-time "Use HolyArrs in …?" question, and the note when a language couldn't be downloaded. -->
 <script lang="ts">
-	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { t, langPack } from '#lib/core/i18n/i18n.svelte.ts';
 	import { packs, answerOffer, installLanguage } from '#lib/core/i18n/language-packs.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
@@ -9,6 +9,8 @@
 
 	let hidden = $state(false);
 	const failed = $derived(hidden ? null : packs.failed);
+	// The pack on the server is for an older version than this app: English shows until the matching pack is published.
+	const stale = $derived(hidden || packs.failed || packs.offer ? null : langPack.stale);
 </script>
 
 {#if packs.offer}
@@ -25,6 +27,16 @@
 	<div class="lpn" role="status" data-testid="language-failed">
 		<Icon name="info" size={20} />
 		<p class="q">{t('accounts.language.failed')}</p>
+		<div class="acts">
+			<Button size="sm" busy={packs.busy === code} onclick={() => installLanguage(code)}>{t('accounts.language.retry')}</Button>
+			<IconButton icon="x" label={t('accounts.language.dismiss')} onclick={() => (hidden = true)} />
+		</div>
+	</div>
+{:else if stale}
+	{@const code = stale}
+	<div class="lpn" role="status" data-testid="language-stale">
+		<Icon name="info" size={20} />
+		<p class="q">{t('accounts.language.stale', { language: languageName(code) })}</p>
 		<div class="acts">
 			<Button size="sm" busy={packs.busy === code} onclick={() => installLanguage(code)}>{t('accounts.language.retry')}</Button>
 			<IconButton icon="x" label={t('accounts.language.dismiss')} onclick={() => (hidden = true)} />

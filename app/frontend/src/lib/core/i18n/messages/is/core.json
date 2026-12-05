@@ -156,5 +156,6 @@
 	"core.plain.deleted": "eytt",
 	"core.plain.deletedName": "{name} (eytt)",
 	"core.api.handsOffFiles": "Afskiptalaus hamur er á, svo HolyArrs snertir ekki sóttar skrár. Slökktu á honum í Stillingum til að flytja inn, endurnefna, færa eða skanna skrár.",
-	"core.api.handsOffSubtitles": "Afskiptalaus hamur er á, svo HolyArrs opnar aldrei sóttar skrár. Slökktu á honum í Stillingum til að nota skjátexta."
+	"core.api.handsOffSubtitles": "Afskiptalaus hamur er á, svo HolyArrs opnar aldrei sóttar skrár. Slökktu á honum í Stillingum til að nota skjátexta.",
+	"core.plain.pluginImportCheck": "Viðbót gat ekki athugað lokið niðurhal, svo það var flutt inn óathugað."
 }

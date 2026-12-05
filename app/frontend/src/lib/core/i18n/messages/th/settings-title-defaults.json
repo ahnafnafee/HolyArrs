@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "ปล่อยไว้ก่อน",
 	"settings.titleDefaults.order": "ลำดับตอน",
 	"settings.titleDefaults.details": "รายละเอียดจาก",
+	"settings.titleDefaults.tvdbKey": "TheTVDB ต้องใช้คีย์ของคุณเอง <a>เพิ่มคีย์</a>เพื่อใช้งาน",
 	"settings.titleDefaults.where": "<a>โฟลเดอร์ไลบรารี</a>แต่ละโฟลเดอร์มีชุดคุณภาพของตัวเอง ส่วน<a2>กฎการขอ</a2>และ<a3>รายการภายนอก</a3>จะใช้ตัวเลือกของตัวเอง"
 }

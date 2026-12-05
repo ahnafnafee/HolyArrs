@@ -176,8 +176,8 @@ func TestTraktSignInRoutes(t *testing.T) {
 	if code, body := call("PUT", "/api/v1/settings/trakt-secret", `{"secret":""}`); code != http.StatusOK || !strings.Contains(body, `"client_secret":false`) {
 		t.Fatalf("secret removed %d %s", code, body)
 	}
-	if code, body := call("POST", "/api/v1/settings/trakt-signin", ""); code != http.StatusConflict || !strings.Contains(body, "client secret") {
-		t.Fatalf("sign-in with no client secret: %d %s", code, body)
+	if code, body := call("POST", "/api/v1/settings/trakt-signin", ""); code != http.StatusOK || !strings.Contains(body, `"user_code":"CODE"`) {
+		t.Fatalf("sign-in with no client secret should start: %d %s", code, body)
 	}
 	if code, _ := call("PUT", "/api/v1/settings/trakt-secret", `{"secret":"sec-123"}`); code != http.StatusOK {
 		t.Fatalf("secret again %d", code)

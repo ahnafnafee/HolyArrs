@@ -67,6 +67,10 @@ func (c *apiClient) stream(ctx context.Context, path string, q url.Values, each 
 		if pe := parent.Err(); pe != nil {
 			return pe
 		}
+		// The connection broke mid-answer: not the app's JSON at fault.
+		if g.cut {
+			return fmt.Errorf("%w: the answer was cut off", ErrUnreachable)
+		}
 		var se *json.SyntaxError
 		var te *json.UnmarshalTypeError
 		if errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, io.EOF) || errors.As(err, &se) || errors.As(err, &te) {
@@ -129,6 +133,7 @@ type guardReader struct {
 	maxDepth   int
 	inStr, esc bool
 	err        error
+	cut        bool // the body read failed before its end
 	progress   func()
 }
 
@@ -137,6 +142,9 @@ func (g *guardReader) Read(p []byte) (int, error) {
 		return 0, g.err
 	}
 	n, err := g.r.Read(p)
+	if err != nil && err != io.EOF {
+		g.cut = true
+	}
 	if n > 0 && g.progress != nil {
 		g.progress()
 	}

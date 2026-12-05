@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "Rezultat",
 	"settings.sourceDetail.time": "Vrijeme",
 	"settings.sourceDetail.answeredCell": "Odgovoreno",
-	"settings.sourceDetail.noTimes": "Još nema odgovora"
+	"settings.sourceDetail.noTimes": "Još nema odgovora",
+	"settings.sourceDetail.lastResult": "Zadnji rezultat",
+	"settings.sourceDetail.lastPick": "Zadnji odabir {ago}",
+	"settings.sourceDetail.noPick": "Još ništa nije odabrano"
 }

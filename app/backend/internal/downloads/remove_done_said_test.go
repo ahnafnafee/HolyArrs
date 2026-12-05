@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
@@ -55,6 +56,7 @@ func TestRemoveDoneHeldBackSaidPlainlyAndRetryLogged(t *testing.T) {
 		t.Fatalf("%q %v", note, err)
 	}
 	eng.fail = nil
+	w.advance(2 * time.Minute) // a failed try waits before the next
 	m.retryRemovals(context.Background())
 	if s := lastSummary(t, w, "download_removed", id); !strings.Contains(s, "on a later try") {
 		t.Fatalf("no History line for the retry: %q", s)

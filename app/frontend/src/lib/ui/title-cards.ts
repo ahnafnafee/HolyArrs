@@ -31,6 +31,8 @@ export interface ExploreCard {
 	fresh?: Fresh | null;
 	art?: CardArtPick;
 	streaming?: CardStreaming;
+	/** The media server holding it in a library counted as owned, when it is not in the Library. */
+	ownedOn?: string;
 }
 
 export interface ExploreRow {
@@ -56,6 +58,7 @@ export interface ProviderItem {
 	genres?: string[];
 	in_library: boolean;
 	title_id?: number;
+	owned_on?: string[];
 	ask?: { id: number; state: Ask['state']; state_label: string; mine: boolean; people: number } | null;
 	fresh?: Fresh | null;
 	trailer_key?: string;
@@ -148,7 +151,7 @@ export const tmdbArtName = (kind: 'movie' | 'show', tmdb: string) => `tmdb-art-$
 export function cardAction(c: ExploreCard, can: { manage: boolean; ask: boolean }): 'add' | 'ask' | null {
 	if (c.titleId !== undefined || c.status === 'in_library') return null;
 	if (can.manage) return 'add';
-	if (can.ask && !c.mine && c.ref) return 'ask';
+	if (can.ask && !c.mine && c.ref && !c.ownedOn) return 'ask';
 	return null;
 }
 
@@ -180,6 +183,7 @@ export function discoverCard(d: ProviderItem, row: string): ExploreCard {
 		mine: !!d.ask?.mine,
 		ask: d.ask && d.ask.state !== 'turned_down' ? d.ask : undefined,
 		...(d.streaming ? { streaming: d.streaming } : {}),
+		...(!d.in_library && d.owned_on?.length ? { ownedOn: d.owned_on[0] } : {}),
 		...(d.ask?.state === 'turned_down' ? { declined: true } : {})
 	};
 }
@@ -230,6 +234,7 @@ export function ownedMark(c: ExploreCard, tv: TitleView | undefined, who: Audien
 		if (f.ask === 'turned_down') return who === 'staff' ? mark('declined') : null;
 		return mark('requested', f.ask === 'approved' ? t('ui.titleCards.approvedWaiting') : f.ask ? t('ui.titleCards.requested') : t('ui.titleCards.waitingForCopy'));
 	}
+	if (c.ownedOn && c.status !== 'in_library' && c.status !== 'downloading') return mark('available', ownedOnWords(c.ownedOn));
 	switch (c.status) {
 		case 'in_library':
 			return mark('available');
@@ -246,6 +251,9 @@ export function ownedMark(c: ExploreCard, tv: TitleView | undefined, who: Audien
 	}
 	return c.declined && who === 'staff' ? mark('declined') : null;
 }
+
+/** The mark's words for a title a media server holds in a library counted as owned. */
+export const ownedOnWords = (server: string) => t('ui.titleCards.ownedOn', { server });
 
 export function matchOwned(c: ExploreCard, idx: OwnedIndex): ExploreCard {
 	const t = ownedTitle(c, idx);

@@ -211,6 +211,11 @@ test('empty pages say what to do next', async () => {
 	await expect(page.getByRole('heading', { name: 'Nothing here yet' })).toBeVisible();
 	await page.goto('/downloads');
 	await expect(page.getByRole('heading', { name: 'No downloads yet' })).toBeVisible();
+	// With no download at all, Held files is still one click away (no status row, no phone bar).
+	await expect(page.getByRole('link', { name: 'Held files' })).toHaveAttribute('href', /\/library\/held$/);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(page.getByRole('link', { name: 'Held files' })).toBeVisible();
+	await page.setViewportSize({ width: 1280, height: 720 });
 	await page.goto('/calendar');
 	await expect(page.getByRole('heading', { name: 'Nothing coming up' })).toBeVisible();
 	await page.goto('/search');
@@ -262,7 +267,7 @@ test('settings pages render their forms', async () => {
 
 test('the first-run Library folder keeps its health', async () => {
 	await page.goto('/settings/library-folders');
-	await expect(page.locator('#main').getByText('Movies', { exact: true })).toBeVisible();
+	await expect(page.locator('#main').getByRole('listitem').getByText('Movies', { exact: true })).toBeVisible();
 	await expect(page.locator('#main .folder .st span').first()).not.toHaveText(''); // the health word next to the status dot
 });
 

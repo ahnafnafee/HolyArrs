@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "Rezultatas",
 	"settings.sourceDetail.time": "Laikas",
 	"settings.sourceDetail.answeredCell": "Atsakė",
-	"settings.sourceDetail.noTimes": "Atsakymų dar nėra"
+	"settings.sourceDetail.noTimes": "Atsakymų dar nėra",
+	"settings.sourceDetail.lastResult": "Paskutinis rezultatas",
+	"settings.sourceDetail.lastPick": "Paskutinis pasirinkimas {ago}",
+	"settings.sourceDetail.noPick": "Dar nieko nepasirinkta"
 }

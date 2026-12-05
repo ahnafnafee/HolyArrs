@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Lasciale disattivate",
 	"settings.titleDefaults.order": "Ordine degli episodi",
 	"settings.titleDefaults.details": "Dettagli da",
+	"settings.titleDefaults.tvdbKey": "TheTVDB richiede una chiave tua. <a>Aggiungine una</a> per usarlo.",
 	"settings.titleDefaults.where": "Ogni <a>cartella della Libreria</a> ha un suo insieme di qualità. Le <a2>Regole delle richieste</a2> e le <a3>Liste esterne</a3> tengono le loro scelte."
 }

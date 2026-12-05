@@ -156,5 +156,6 @@
 	"core.plain.deleted": "gelöscht",
 	"core.plain.deletedName": "{name} (gelöscht)",
 	"core.api.handsOffFiles": "Hands-off-Modus ist an, daher lässt HolyArrs die heruntergeladenen Dateien in Ruhe. Schalte ihn in den Einstellungen aus, um Dateien zu importieren, umzubenennen, zu verschieben oder zu scannen.",
-	"core.api.handsOffSubtitles": "Hands-off-Modus ist an, daher öffnet HolyArrs die heruntergeladenen Dateien nie. Schalte ihn in den Einstellungen aus, um Untertitel zu nutzen."
+	"core.api.handsOffSubtitles": "Hands-off-Modus ist an, daher öffnet HolyArrs die heruntergeladenen Dateien nie. Schalte ihn in den Einstellungen aus, um Untertitel zu nutzen.",
+	"core.plain.pluginImportCheck": "Ein Plugin konnte einen fertigen Download nicht prüfen, daher wurde er ungeprüft importiert."
 }

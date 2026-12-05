@@ -1,0 +1,562 @@
+package mediaservers
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"slices"
+	"sort"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
+)
+
+// Clean-up rules pick movies and shows to leave the Library. A picked
+// title first goes on the Leaving soon list for the rule's wait, then is
+// deleted the way a hand delete is: its files go to the holding folder
+// (Recently deleted), so a mistake can be undone. A rule never picks a
+// title marked Keep, one with a protected copy, one still downloading, one
+// somebody asked for that is not available yet, or one added today; and a
+// watch condition never matches a title nobody has watch data for.
+
+// KindCleanupRules is the daily run of the clean-up rules.
+const KindCleanupRules = "cleanup_rules"
+
+// Limits of one run, so a wrong rule cannot empty the Library at once.
+const (
+	cleanupMaxTitles   = 50
+	cleanupMaxBytes    = int64(500) << 30
+	cleanupPreviewMax  = 200
+	cleanupPreviewKeep = 24 * time.Hour
+)
+
+// ErrNeedsPreview says a rule can only be turned on after a fresh preview.
+var ErrNeedsPreview = errors.New("preview the rule first: a rule turns on only within a day of its last preview")
+
+// ruleError is a refusal of a rule as sent.
+type ruleError string
+
+func (e ruleError) Error() string { return string(e) }
+
+// CleanupRule is one saved clean-up rule.
+type CleanupRule struct {
+	database.Meta
+	Name            string            `db:"name" json:"name"`
+	Kind            string            `db:"kind" json:"kind"` // movie, show
+	LibraryFolderID *int64            `db:"library_folder_id" json:"library_folder_id"`
+	Conditions      CleanupConditions `db:"conditions,json" json:"conditions"`
+	GraceDays       int               `db:"grace_days" json:"grace_days"`
+	NeverAdd        bool              `db:"never_add" json:"never_add"`
+	PlexLabel       bool              `db:"plex_label" json:"plex_label"`
+	State           string            `db:"state" json:"state"` // preview, on, off
+	PreviewedAt     *time.Time        `db:"previewed_at" json:"previewed_at"`
+}
+
+// MarshalJSON sends the rule with its id as "id" and without the row's
+// bookkeeping (the embedded Meta has no json names, so it came out as "ID").
+func (r CleanupRule) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		ID              int64             `json:"id"`
+		Name            string            `json:"name"`
+		Kind            string            `json:"kind"`
+		LibraryFolderID *int64            `json:"library_folder_id"`
+		Conditions      CleanupConditions `json:"conditions"`
+		GraceDays       int               `json:"grace_days"`
+		NeverAdd        bool              `json:"never_add"`
+		PlexLabel       bool              `json:"plex_label"`
+		State           string            `json:"state"`
+		PreviewedAt     *time.Time        `json:"previewed_at"`
+	}{r.ID, r.Name, r.Kind, r.LibraryFolderID, r.Conditions, r.GraceDays, r.NeverAdd, r.PlexLabel, r.State, r.PreviewedAt})
+}
+
+// CleanupConditions are what a title must meet, all of them, to be picked.
+// An unset condition is not checked; at least one must be set.
+type CleanupConditions struct {
+	// FinishedBy: every chosen person finished it at least Days ago.
+	FinishedBy *FinishedBy `json:"finished_by,omitempty"`
+	// LastWatchedDays: somebody watched it, last at least this many days ago.
+	LastWatchedDays *int `json:"last_watched_days,omitempty"`
+	// AddedUnwatchedDays: added at least this many days ago and never watched.
+	AddedUnwatchedDays *int `json:"added_unwatched_days,omitempty"`
+	// AskedBy: one of these people asked for it.
+	AskedBy []int64 `json:"asked_by,omitempty"`
+}
+
+// FinishedBy names the people who must have finished a title. No people
+// means everyone the watch history knows.
+type FinishedBy struct {
+	People []string `json:"people"`
+	Days   int      `json:"days"`
+}
+
+// CleanupMatch is one title a rule picks, with the conditions it met. Skip
+// holds why the title is left alone although it meets them.
+type CleanupMatch struct {
+	TitleID int64               `json:"title_id"`
+	Kind    string              `json:"kind"`
+	Name    string              `json:"name"`
+	Year    int                 `json:"year,omitempty"`
+	Bytes   int64               `json:"bytes"`
+	Why     []string            `json:"why"`
+	Skip    string              `json:"skip,omitempty"`
+	Plan    *library.RemovePlan `json:"plan,omitempty"`
+}
+
+// CleanupPreview is what a rule would pick today.
+type CleanupPreview struct {
+	Matches []CleanupMatch `json:"matches"`
+	Skipped []CleanupMatch `json:"skipped"`
+	Bytes   int64          `json:"bytes"`
+	// FolderTitles is how many titles the rule looks at; TooWide is set
+	// when it picks more than a quarter of them, which a run refuses.
+	FolderTitles int  `json:"folder_titles"`
+	TooWide      bool `json:"too_wide"`
+	WatchHistory bool `json:"watch_history"`
+}
+
+// CleanupRunResult is what one run did.
+type CleanupRunResult struct {
+	Marked   int      `json:"marked"`
+	Unmarked int      `json:"unmarked"`
+	Removed  int      `json:"removed"`
+	Stopped  []string `json:"stopped"`
+}
+
+// RemoveFunc deletes a title from the Library (library.Service.Remove);
+// apply false only plans.
+type RemoveFunc func(ctx context.Context, titleID int64, c library.RemoveChoice, apply bool, by domain.Actor) (library.RemovePlan, error)
+
+// Cleanup runs the clean-up rules.
+type Cleanup struct {
+	Store  *database.Store
+	Remove RemoveFunc
+	// AskedBy lists, per title, who asked for it; OpenAsks the titles with
+	// an ask not available yet (requests).
+	AskedBy  func(ctx context.Context) (map[int64][]int64, error)
+	OpenAsks func(ctx context.Context) (map[int64]bool, error)
+	// Downloading lists the titles with a Download on its way (downloads).
+	Downloading func(ctx context.Context) (map[int64]bool, error)
+	Now         func() time.Time
+
+	linker  atomic.Pointer[Linker]
+	running sync.Mutex
+}
+
+// cleanupSnap is everything a rule is judged on, read once per run.
+type cleanupSnap struct {
+	watchOn     bool
+	titles      []mediafiles.CleanupCandidate
+	people      []watchAccount
+	seen        map[watchAccount]map[seenKey]time.Time
+	lastSeen    map[int64]time.Time
+	askers      map[int64][]int64
+	askerAccts  map[int64][]watchAccount
+	openAsk     map[int64]bool
+	downloading map[int64]bool
+	folderCount map[int64]int
+}
+
+// SetLinker hands the media server links used for the Plex label.
+func (c *Cleanup) SetLinker(l *Linker) { c.linker.Store(l) }
+
+// Handle is the job handler of the daily run.
+func (c *Cleanup) Handle(ctx context.Context, r *jobs.Run) error {
+	res, err := c.Run(ctx, domain.Actor{Kind: "job"})
+	if err != nil {
+		return err
+	}
+	r.SetResult(map[string]any{"marked": res.Marked, "unmarked": res.Unmarked, "removed": res.Removed, "stopped": len(res.Stopped)})
+	return nil
+}
+
+func (c *Cleanup) now() time.Time {
+	if c.Now != nil {
+		return c.Now().UTC()
+	}
+	return time.Now().UTC()
+}
+
+// CheckRule refuses a rule that cannot be saved.
+func CheckRule(r CleanupRule, watchOn bool) error {
+	r.Name = strings.TrimSpace(r.Name)
+	switch {
+	case r.Name == "" || len([]rune(r.Name)) > 100:
+		return ruleError("a rule needs a name of up to 100 characters")
+	case r.Kind == "artist":
+		return ruleError("music has no watch data yet, so clean-up rules are for movies and shows only")
+	case r.Kind != "movie" && r.Kind != "show":
+		return ruleError("a rule is for movies or shows")
+	case r.GraceDays < 0 || r.GraceDays > 365:
+		return ruleError("the wait is 0 to 365 days")
+	case r.State != "preview" && r.State != "on" && r.State != "off":
+		return ruleError("a rule is in preview, on or off")
+	}
+	k := r.Conditions
+	if k.FinishedBy == nil && k.LastWatchedDays == nil && k.AddedUnwatchedDays == nil && len(k.AskedBy) == 0 {
+		return ruleError("a rule needs at least one condition")
+	}
+	for _, d := range []*int{k.LastWatchedDays, k.AddedUnwatchedDays} {
+		if d != nil && (*d < 0 || *d > 3650) {
+			return ruleError("days are 0 to 3650")
+		}
+	}
+	if k.FinishedBy != nil && (k.FinishedBy.Days < 0 || k.FinishedBy.Days > 3650) {
+		return ruleError("days are 0 to 3650")
+	}
+	if usesWatch(k) && !watchOn {
+		return ruleError("turn on watch history first: watch conditions need it")
+	}
+	return nil
+}
+
+// usesWatch says the conditions read the watch history.
+func usesWatch(k CleanupConditions) bool {
+	return k.FinishedBy != nil || k.LastWatchedDays != nil || k.AddedUnwatchedDays != nil
+}
+
+// Preview works out what a rule picks now. The first matches carry the
+// delete plan a hand delete would show. Nothing changes.
+func (c *Cleanup) Preview(ctx context.Context, r CleanupRule) (CleanupPreview, error) {
+	snap, err := c.snapshot(ctx)
+	if err != nil {
+		return CleanupPreview{}, err
+	}
+	all := evaluate(r, snap, c.now())
+	out := CleanupPreview{Matches: []CleanupMatch{}, Skipped: []CleanupMatch{}, FolderTitles: snap.scopeCount(r), WatchHistory: snap.watchOn}
+	for _, m := range all {
+		if m.Skip != "" {
+			out.Skipped = append(out.Skipped, m)
+			continue
+		}
+		if len(out.Matches) < cleanupPreviewMax && c.Remove != nil {
+			p, err := c.Remove(ctx, m.TitleID, library.RemoveChoice{DeleteFiles: true, NeverAdd: r.NeverAdd}, false, domain.System)
+			if err == nil {
+				m.Plan = &p
+			}
+		}
+		out.Bytes += m.Bytes
+		out.Matches = append(out.Matches, m)
+	}
+	out.TooWide = tooWide(len(out.Matches), out.FolderTitles)
+	return out, nil
+}
+
+// Run is one pass of every rule that is on: new picks are marked Leaving
+// soon, marks that no longer match are dropped, and marks whose wait is
+// over are deleted, within the run's limits.
+func (c *Cleanup) Run(ctx context.Context, by domain.Actor) (CleanupRunResult, error) {
+	c.running.Lock()
+	defer c.running.Unlock()
+	res := CleanupRunResult{Stopped: []string{}}
+	rules, err := listCleanupRules(ctx, c.Store.Read())
+	if err != nil {
+		return res, err
+	}
+	marks, err := listCleanupMarks(ctx, c.Store.Read())
+	if err != nil {
+		return res, err
+	}
+	if len(marks) == 0 && !slices.ContainsFunc(rules, func(r CleanupRule) bool { return r.State == "on" }) {
+		return res, nil // nothing to do: no reads, no Plex calls
+	}
+	snap, err := c.snapshot(ctx)
+	if err != nil {
+		return res, err
+	}
+	now := c.now()
+	byID := map[int64]CleanupRule{}
+	want := map[int64]CleanupMatch{}
+	ruleOf := map[int64]int64{}
+	for _, r := range rules {
+		byID[r.ID] = r
+		if r.State != "on" {
+			continue
+		}
+		var picked []CleanupMatch
+		for _, m := range evaluate(r, snap, now) {
+			if m.Skip == "" {
+				picked = append(picked, m)
+			}
+		}
+		if n := snap.scopeCount(r); tooWide(len(picked), n) {
+			res.Stopped = append(res.Stopped, r.Name)
+			c.event(ctx, by, domain.EventCleanupStopped, fmt.Sprintf("Clean-up rule %s picked %d of %d titles and was held back", r.Name, len(picked), n),
+				map[string]any{"rule_id": r.ID, "picked": len(picked), "titles": n})
+			continue
+		}
+		for _, m := range picked {
+			if _, ok := want[m.TitleID]; !ok {
+				want[m.TitleID], ruleOf[m.TitleID] = m, r.ID
+			}
+		}
+	}
+	var newNames []string
+	err = c.Store.Write(ctx, func(tx *sql.Tx) error {
+		for id := range marks {
+			if _, ok := want[id]; !ok {
+				if err := dropCleanupMark(tx, id); err != nil {
+					return err
+				}
+				delete(marks, id)
+				res.Unmarked++
+			}
+		}
+		for id, m := range want {
+			r := byID[ruleOf[id]]
+			old, had := marks[id]
+			mk := cleanupMark{TitleID: id, RuleID: r.ID, Why: m.Why, Bytes: m.Bytes, MarkedAt: now, LeavesAt: now.AddDate(0, 0, r.GraceDays)}
+			if had {
+				mk.MarkedAt, mk.LeavesAt = old.MarkedAt, old.LeavesAt
+			} else {
+				res.Marked++
+				newNames = append(newNames, m.Name)
+			}
+			if err := putCleanupMark(tx, mk); err != nil {
+				return err
+			}
+			marks[id] = mk
+		}
+		return nil
+	})
+	if err != nil {
+		return res, err
+	}
+	if res.Marked > 0 {
+		sort.Strings(newNames)
+		c.event(ctx, by, domain.EventCleanupMarked, fmt.Sprintf("%d titles are leaving soon", res.Marked), map[string]any{"titles": newNames})
+	}
+	c.removeDue(ctx, by, marks, byID, now, &res)
+	c.label(ctx, marks, byID)
+	return res, nil
+}
+
+// removeDue deletes the marked titles whose wait is over, oldest first,
+// within the run's limits.
+func (c *Cleanup) removeDue(ctx context.Context, by domain.Actor, marks map[int64]cleanupMark, rules map[int64]CleanupRule, now time.Time, res *CleanupRunResult) {
+	if c.Remove == nil {
+		return
+	}
+	var due []cleanupMark
+	for _, m := range marks {
+		if !m.LeavesAt.After(now) {
+			due = append(due, m)
+		}
+	}
+	sort.Slice(due, func(i, j int) bool {
+		if !due[i].LeavesAt.Equal(due[j].LeavesAt) {
+			return due[i].LeavesAt.Before(due[j].LeavesAt)
+		}
+		return due[i].TitleID < due[j].TitleID
+	})
+	var bytes int64
+	for _, m := range due {
+		if res.Removed >= cleanupMaxTitles || bytes+m.Bytes > cleanupMaxBytes {
+			return // the rest goes on the next run
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		_, err := c.Remove(ctx, m.TitleID, library.RemoveChoice{DeleteFiles: true, NeverAdd: rules[m.RuleID].NeverAdd}, true, by)
+		if err != nil {
+			log.Printf("clean-up rules: title %d: %v", m.TitleID, err)
+			continue
+		}
+		bytes += m.Bytes
+		res.Removed++
+		_ = c.Store.Write(context.WithoutCancel(ctx), func(tx *sql.Tx) error { return dropCleanupMark(tx, m.TitleID) })
+		delete(marks, m.TitleID)
+	}
+}
+
+// label puts the Leaving soon label on marked titles of rules that ask for
+// it, and takes it off the others. Plex being away never blocks a run.
+func (c *Cleanup) label(ctx context.Context, marks map[int64]cleanupMark, rules map[int64]CleanupRule) {
+	l := c.linker.Load()
+	if l == nil {
+		return
+	}
+	want := map[int64]bool{}
+	for id, m := range marks {
+		if rules[m.RuleID].PlexLabel {
+			want[id] = true
+		}
+	}
+	if err := l.LeavingSoonLabels(ctx, want); err != nil {
+		log.Printf("clean-up rules: Plex label: %v", err)
+	}
+}
+
+func (c *Cleanup) event(ctx context.Context, by domain.Actor, kind, summary string, data map[string]any) {
+	_ = c.Store.AddEvent(ctx, &domain.Event{Actor: by, Kind: kind, Summary: summary, Data: data, GroupKey: KindCleanupRules})
+}
+
+// snapshot reads what the rules judge, once.
+func (c *Cleanup) snapshot(ctx context.Context) (*cleanupSnap, error) {
+	q := c.Store.Read()
+	s := &cleanupSnap{watchOn: WatchHistoryOn(ctx, q), seen: map[watchAccount]map[seenKey]time.Time{}, lastSeen: map[int64]time.Time{},
+		askers: map[int64][]int64{}, askerAccts: map[int64][]watchAccount{}, openAsk: map[int64]bool{}, downloading: map[int64]bool{}}
+	var err error
+	if s.titles, err = mediafiles.CleanupCandidates(ctx, q); err != nil {
+		return nil, err
+	}
+	if s.folderCount, err = mediafiles.FolderTitleCounts(ctx, q); err != nil {
+		return nil, err
+	}
+	if s.watchOn {
+		people, err := cleanupPeople(ctx, q)
+		if err != nil {
+			return nil, err
+		}
+		for _, p := range people {
+			s.people = append(s.people, p.acc)
+		}
+		if s.seen, err = cleanupSeen(ctx, q); err != nil {
+			return nil, err
+		}
+		for _, keys := range s.seen {
+			for k, at := range keys {
+				if at.After(s.lastSeen[k.title]) {
+					s.lastSeen[k.title] = at
+				}
+			}
+		}
+	}
+	if c.AskedBy != nil {
+		if s.askers, err = c.AskedBy(ctx); err != nil {
+			return nil, err
+		}
+		for _, us := range s.askers {
+			for _, u := range us {
+				if _, done := s.askerAccts[u]; done {
+					continue
+				}
+				if s.askerAccts[u], err = accountsOf(ctx, q, u); err != nil {
+					return nil, err
+				}
+			}
+		}
+	}
+	if c.OpenAsks != nil {
+		if s.openAsk, err = c.OpenAsks(ctx); err != nil {
+			return nil, err
+		}
+	}
+	if c.Downloading != nil {
+		if s.downloading, err = c.Downloading(ctx); err != nil {
+			return nil, err
+		}
+	}
+	return s, nil
+}
+
+// scopeCount is how many titles a rule looks at.
+func (s *cleanupSnap) scopeCount(r CleanupRule) int {
+	if r.LibraryFolderID != nil {
+		return s.folderCount[*r.LibraryFolderID]
+	}
+	n := 0
+	for _, t := range s.titles {
+		if t.Kind == r.Kind {
+			n++
+		}
+	}
+	return n
+}
+
+// tooWide says picking n of total titles is more than a quarter.
+func tooWide(n, total int) bool { return n > 0 && n*4 > total }
+
+// evaluate lists the titles a rule picks, each with the conditions met and,
+// for those left alone, why.
+func evaluate(r CleanupRule, s *cleanupSnap, now time.Time) []CleanupMatch {
+	out := []CleanupMatch{}
+	for _, t := range s.titles {
+		if t.Kind != r.Kind || (r.LibraryFolderID != nil && !slices.Contains(t.Folders, *r.LibraryFolderID)) {
+			continue
+		}
+		why, ok := meets(r.Conditions, t, s, now)
+		if !ok {
+			continue
+		}
+		out = append(out, CleanupMatch{TitleID: t.ID, Kind: t.Kind, Name: t.Name, Year: t.Year, Bytes: t.Bytes, Why: why, Skip: skipWhy(t, s, now)})
+	}
+	return out
+}
+
+// meets checks every set condition; unknown watch data never matches.
+func meets(k CleanupConditions, t mediafiles.CleanupCandidate, s *cleanupSnap, now time.Time) ([]string, bool) {
+	var why []string
+	if k.FinishedBy != nil {
+		if !s.watchOn || !finishedByAll(k.FinishedBy, t, s, now) {
+			return nil, false
+		}
+		why = append(why, "finished_by")
+	}
+	if k.LastWatchedDays != nil {
+		last, ok := s.lastSeen[t.ID]
+		if !s.watchOn || !ok || last.After(now.AddDate(0, 0, -*k.LastWatchedDays)) {
+			return nil, false
+		}
+		why = append(why, "last_watched")
+	}
+	if k.AddedUnwatchedDays != nil {
+		_, watched := s.lastSeen[t.ID]
+		if !s.watchOn || watched || t.AddedAt.IsZero() || t.AddedAt.After(now.AddDate(0, 0, -*k.AddedUnwatchedDays)) {
+			return nil, false
+		}
+		why = append(why, "added_unwatched")
+	}
+	if len(k.AskedBy) > 0 {
+		if !slices.ContainsFunc(s.askers[t.ID], func(u int64) bool { return slices.Contains(k.AskedBy, u) }) {
+			return nil, false
+		}
+		why = append(why, "asked_by")
+	}
+	return why, len(why) > 0
+}
+
+// finishedByAll is the watched clean-up list's own test for one title:
+// every chosen person finished it at least Days ago, and so did each asker.
+func finishedByAll(f *FinishedBy, t mediafiles.CleanupCandidate, s *cleanupSnap, now time.Time) bool {
+	chosen := s.people
+	if len(f.People) > 0 {
+		chosen = nil
+		for _, a := range s.people {
+			if slices.Contains(f.People, accountKey(a)) {
+				chosen = append(chosen, a)
+			}
+		}
+	}
+	ct := cleanupTitle{id: t.ID, kind: t.Kind, name: t.Name, askers: s.askers[t.ID]}
+	for _, e := range t.Episodes {
+		ct.eps = append(ct.eps, seenKey{t.ID, e[0], e[1]})
+	}
+	return len(pickWatched([]cleanupTitle{ct}, s.seen, chosen, s.askerAccts, now.AddDate(0, 0, -f.Days))) == 1
+}
+
+// skipWhy is why a rule must leave a title alone, "" when it may pick it.
+func skipWhy(t mediafiles.CleanupCandidate, s *cleanupSnap, now time.Time) string {
+	switch {
+	case t.Keep:
+		return "keep"
+	case t.Protected:
+		return "protected"
+	case s.downloading[t.ID]:
+		return "downloading"
+	case s.openAsk[t.ID]:
+		return "asked_not_available"
+	case t.AddedAt.IsZero() || t.AddedAt.After(now.Add(-24*time.Hour)):
+		return "added_today"
+	}
+	return ""
+}

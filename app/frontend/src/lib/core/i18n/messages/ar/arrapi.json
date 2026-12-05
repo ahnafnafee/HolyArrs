@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "صيغ وملفات تعريف أرسلتها تطبيقات مثل Profilarr. معروضة هنا للقراءة فقط.",
 	"arrapi.seerr.sentFormat": "صيغة",
 	"arrapi.seerr.sentProfile": "ملف تعريف",
-	"arrapi.seerr.sentUpdated": "حُدّث {ago}"
+	"arrapi.seerr.sentUpdated": "حُدّث {ago}",
+	"arrapi.aiApprove.title": "الموافقة على إجراءات الذكاء الاصطناعي",
+	"arrapi.aiApprove.intro": "يريد تطبيق ذكاء اصطناعي ربطته أن يفعل هذا باسمك. لن يحدث شيء ما لم توافق.",
+	"arrapi.aiApprove.loading": "جارٍ التحميل…",
+	"arrapi.aiApprove.none": "لا شيء بانتظارك",
+	"arrapi.aiApprove.noneBody": "عندما يطلب تطبيق ذكاء اصطناعي فعل شيء نيابةً عنك، يظهر هنا.",
+	"arrapi.aiApprove.askMovie": "طلب الفيلم {name}",
+	"arrapi.aiApprove.askShow": "طلب المسلسل {name}",
+	"arrapi.aiApprove.pluginTool": "استخدام أداة الإضافة {tool}",
+	"arrapi.aiApprove.via": "من {client}",
+	"arrapi.aiApprove.anApp": "تطبيق ذكاء اصطناعي",
+	"arrapi.aiApprove.waits": "ينتظر {min} دقيقة أخرى",
+	"arrapi.aiApprove.approve": "موافقة",
+	"arrapi.aiApprove.deny": "رفض",
+	"arrapi.aiApprove.approved": "تمت الموافقة. أخبر تطبيق الذكاء الاصطناعي بالمتابعة.",
+	"arrapi.aiApprove.denied": "تم الرفض. لا يمكن لتطبيق الذكاء الاصطناعي فعل ذلك."
 }

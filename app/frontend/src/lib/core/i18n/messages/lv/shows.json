@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Tikai pirmā sērija (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Tikai 1. sezonas pirmā sērija. Jaunās sezonas paliek izslēgtas; vēlāk varat ieslēgt citas sērijas.",
 	"shows.seasonChoice.all": "Visas sezonas",
 	"shows.seasonChoice.allHelp": "Katra epizode no katras sezonas (speciālās paliek ārpus).",
 	"shows.seasonChoice.future": "Tikai nākamās sezonas",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "Trūkst",
 	"shows.sheet.lookForIt": "Meklēt to",
 	"shows.sheet.file": "Fails",
+	"shows.sheet.saveToDevice": "Saglabāt ierīcē",
+	"shows.page.saveToDevice": "Saglabāt ierīcē",
 	"shows.sheet.quality": "Kvalitāte",
 	"shows.sheet.size": "Izmērs",
 	"shows.sheet.added": "Pievienots",

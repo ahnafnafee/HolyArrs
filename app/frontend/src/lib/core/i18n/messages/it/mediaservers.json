@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Apri in {name}"
+	"mediaservers.openIn": "Apri in {name}",
+	"mediaservers.owned.title": "Conta le librerie come possedute",
+	"mediaservers.owned.hint": "Ogni film e serie in una libreria attivata qui conta come posseduto in Esplora, nelle pagine dei titoli, nella ricerca e nelle Richieste, e non viene richiesto di nuovo. HolyArrs non ha bisogno dei file, quindi va bene per librerie debrid, .strm e remote.",
+	"mediaservers.owned.none": "Questo server non ha librerie di film o serie.",
+	"mediaservers.owned.notRead": "Non ancora letto",
+	"mediaservers.owned.saved": "Salvato",
+	"mediaservers.owned.savedReading": "Salvato. Lettura delle librerie in corso",
+	"mediaservers.owned.saveFailed": "Impossibile salvare le librerie possedute"
 }

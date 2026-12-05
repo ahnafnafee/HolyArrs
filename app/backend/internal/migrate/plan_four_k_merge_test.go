@@ -117,9 +117,9 @@ func TestPlanSameKindRadarrsImportOnce(t *testing.T) {
 	}
 }
 
-// TestPlanSonarrPairKeepsImportedOnce: shows keep today's behaviour even
-// when one Sonarr's profile aims for 2160p.
-func TestPlanSonarrPairKeepsImportedOnce(t *testing.T) {
+// TestPlanMergesFourKSonarrCopy: a show in a 1080p and a 4K Sonarr becomes
+// one title whose FourK plan is the 4K app's folder, as two Radarrs do.
+func TestPlanMergesFourKSonarrCopy(t *testing.T) {
 	show := func(folder, cutoff string) *Snapshot {
 		return &Snapshot{Kind: Sonarr, Via: ViaAPI, Folders: []Folder{{Path: folder}},
 			QualityProfiles: []Profile{{ID: 1, Name: "Profile", Cutoff: cutoff}},
@@ -127,11 +127,11 @@ func TestPlanSonarrPairKeepsImportedOnce(t *testing.T) {
 	}
 	p := BuildPlan([]Input{{1, show("/tv", "Bluray-1080p")}, {2, show("/tv4k", "Remux-2160p")}}, Choices{})
 	titles := p.Group(GroupTitles).Items
-	if len(titles) != 1 || titles[0].Title.FourK != nil || titles[0].Title.Library != "/tv" {
+	if len(titles) != 1 || titles[0].Title.Library != "/tv" || titles[0].Title.FourK == nil || titles[0].Title.FourK.Library != "/tv4k" {
 		t.Fatalf("shows %+v", titles)
 	}
-	if n, ok := notMoved(p, "sonarr titles[0]"); !ok || !strings.Contains(n.Why, "imported once") {
-		t.Fatalf("second show %+v", n)
+	if n, ok := notMoved(p, "sonarr titles[0]"); ok {
+		t.Fatalf("the merged show is listed: %+v", n)
 	}
 }
 
@@ -159,7 +159,7 @@ func TestPlanMergesFourKCopyWithImportedRules(t *testing.T) {
 func TestPlanMergesUnplacedFourKCopy(t *testing.T) {
 	hd := radarrOneMovie("/movies", "Bluray-1080p", true)
 	uhd := radarrOneMovie("/movies4k", "Remux-2160p", true)
-	uhd.Titles[0].Path = "/elsewhere/The Matrix (1999)"
+	uhd.Titles[0].Path = "/The Matrix (1999)"
 	p := BuildPlan([]Input{{1, hd}, {2, uhd}}, Choices{})
 	it := item(t, p, GroupTitles, "title:movie:tmdb:603")
 	fk := it.Title.FourK
@@ -172,7 +172,7 @@ func TestPlanMergesUnplacedFourKCopy(t *testing.T) {
 		}
 	}
 	// The other order: the 1080p copy cannot be placed, so it stays behind.
-	hd.Titles[0].Path = "/elsewhere/The Matrix (1999)"
+	hd.Titles[0].Path = "/The Matrix (1999)"
 	uhd.Titles[0].Path = "/movies4k/The Matrix (1999)"
 	p = BuildPlan([]Input{{1, uhd}, {2, hd}}, Choices{})
 	it = item(t, p, GroupTitles, "title:movie:tmdb:603")
@@ -231,7 +231,7 @@ func TestPlanFolderCaseIsAToZOnly(t *testing.T) {
 func TestPlanUnplacedFourKCopyReadFirst(t *testing.T) {
 	hd := radarrOneMovie("/movies", "Bluray-1080p", true)
 	uhd := radarrOneMovie("/movies4k", "Remux-2160p", true)
-	uhd.Titles[0].Path = "/elsewhere/The Matrix (1999)"
+	uhd.Titles[0].Path = "/The Matrix (1999)"
 	for _, in := range [][]Input{{{1, uhd}, {2, hd}}, {{1, hd}, {2, uhd}}} {
 		p := BuildPlan(in, Choices{})
 		it := item(t, p, GroupTitles, "title:movie:tmdb:603")
@@ -251,11 +251,11 @@ func TestPlanUnplacedFourKCopyReadFirst(t *testing.T) {
 // the same from (both apps' first title is "radarr titles[0]").
 func TestPlanUnplacedFourKCopyKeepsOtherLines(t *testing.T) {
 	uhd := radarrOneMovie("/movies4k", "Remux-2160p", true)
-	uhd.Titles[0].Path = "/elsewhere/The Matrix (1999)"
+	uhd.Titles[0].Path = "/The Matrix (1999)"
 	hd := radarrOneMovie("/movies", "Bluray-1080p", true)
 	hd.Titles[0].SourceID = 2
 	hd.Titles = append([]Title{{SourceID: 1, Kind: "movie", Name: "Heat", Year: 1995, IDs: map[string]string{"tmdb": "949"},
-		Path: "/elsewhere/Heat (1995)", Monitored: true, ProfileID: 1}}, hd.Titles...)
+		Path: "/Heat (1995)", Monitored: true, ProfileID: 1}}, hd.Titles...)
 	p := BuildPlan([]Input{{1, uhd}, {2, hd}}, Choices{})
 	if it := item(t, p, GroupTitles, "title:movie:tmdb:603"); it.Title.FourK == nil || it.Title.FourK.Unresolved == "" {
 		t.Fatalf("the 4K copy was not carried: %+v", it.Title)

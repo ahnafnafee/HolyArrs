@@ -73,10 +73,11 @@ type AdoptCandidate struct {
 	// Loose says Folder is a video file directly in the Library folder, a
 	// movie kept without a folder of its own; Videos are its cuts.
 	Loose bool `json:"loose,omitempty"`
-	// Status: matched, unsure, unmatched, no_video, in_library, never_add.
+	// Status: matched, unsure, unmatched, no_video, in_library, version (in the Library from another Library folder), never_add.
 	Status  string `json:"status"`
 	Why     string `json:"why"`
-	TitleID int64  `json:"title_id,omitempty"` // set when in_library
+	TitleID int64  `json:"title_id,omitempty"` // set when in_library or version
+	Version string `json:"version,omitempty"`  // the label a version folder's Version gets
 	// A show folder: each video and the episodes its name gives, how many
 	// episodes are found and how many files give none.
 	Files []AdoptEpisodeFile `json:"files,omitempty"`
@@ -84,6 +85,8 @@ type AdoptCandidate struct {
 	Cut      bool `json:"cut,omitempty"`
 	Episodes int  `json:"episodes,omitempty"`
 	Unknown  int  `json:"unknown,omitempty"`
+	// A show folder: how many files' episode names agree or disagree.
+	EpisodeChecks
 	// An artist folder: each album folder with the album it may be, and how
 	// many files hold a track.
 	Albums []AdoptAlbum `json:"albums,omitempty"`
@@ -190,7 +193,7 @@ func listVideosWhere(lib, folder string, limit int, keep func(rel string) bool) 
 			return nil
 		}
 		linked, isLink := importer.LinkedFile(p)
-		if (e.Type()&fs.ModeSymlink != 0 && !isLink) || (!isLink && !e.Type().IsRegular()) || !videoExt[strings.ToLower(filepath.Ext(p))] || len(out) >= limit {
+		if (e.Type()&fs.ModeSymlink != 0 && !isLink) || (!isLink && !e.Type().IsRegular()) || importer.IsAppleDouble(e.Name()) || !videoExt[strings.ToLower(filepath.Ext(p))] || len(out) >= limit {
 			return nil
 		}
 		base := strings.ToLower(strings.TrimSuffix(e.Name(), filepath.Ext(e.Name())))
@@ -476,7 +479,7 @@ func PlanAdoptFrom(ctx context.Context, db Reader, md metadata.Provider, folderI
 			close := len(ms) > 1 && ms[1].Score > c.Match.Score-0.1
 			switch {
 			case id != 0:
-				c.Status, c.Why, c.TitleID = "in_library", "this movie is already in the Library in another folder", id
+				AnotherVersion(ctx, db, &c, lf, id, "movie")
 			case never:
 				c.Status, c.Why = "never_add", "this movie is on the Never-add list"
 			case c.Main == "": // no video, or only extras
@@ -550,8 +553,9 @@ type AdoptChoice struct {
 	ID string `json:"id,omitempty"`
 	// ReleaseGate and GateDelayDays set a movie's Release gate ("" and
 	// nil: this server's defaults); the move brings them from Radarr.
-	ReleaseGate   string `json:"release_gate,omitempty"`
-	GateDelayDays *int   `json:"gate_delay_days,omitempty"`
+	ReleaseGate              string `json:"release_gate,omitempty"`
+	GateDelayDays            *int   `json:"gate_delay_days,omitempty"`
+	EpisodeOrder, NewSeasons string `json:"-"` // a show's, from Sonarr by the move ("": this server's defaults)
 	// SeasonsDiffer leaves every file of a show folder for the person to
 	// place: the old app numbers the show's seasons differently.
 	SeasonsDiffer bool `json:"-"`
@@ -568,6 +572,8 @@ type AdoptResult struct {
 	TitleID int64  `json:"title_id,omitempty"`
 	File    string `json:"file,omitempty"`
 	Error   string `json:"error,omitempty"`
+	// Waitable: the metadata server kept the folder out; a later try can bring it in.
+	Waitable bool `json:"-"`
 	// A show folder: the episodes its files filled and the files left alone.
 	Episodes int      `json:"episodes,omitempty"`
 	Unknown  []string `json:"unknown,omitempty"`
@@ -594,6 +600,7 @@ func (s *Service) Adopt(ctx context.Context, folderID int64, choices []AdoptChoi
 	for i, err := range errs {
 		if err != nil {
 			s.adoptFailed(ctx, lf, &out[i], err)
+			out[i].Waitable = out[i].TitleID == 0 && adoptWaitable(err)
 		}
 	}
 	return out, nil
@@ -648,10 +655,8 @@ func (s *Service) adoptOne(ctx context.Context, lf mediafiles.LibraryFolder, c A
 	if !fileOnly && collectionName(path.Base(c.Folder)) && possibleCollectionPack(c.Folder, candidateVideos(lf.Path, c.Folder)) {
 		return 0, "", errors.New("possible collection pack; review its contents and import individual movie files")
 	}
-	// A folder already in the Library (an import run again after a restart)
-	// counts as brought in, so its title is followed too.
 	if !fileOnly {
-		if id, err := FolderTaken(ctx, s.Store.Read(), lf, c.Folder); err != nil || id != 0 {
+		if id, err := s.folderInLibrary(ctx, lf, c, by); err != nil || id != 0 {
 			return id, "", err
 		}
 	}

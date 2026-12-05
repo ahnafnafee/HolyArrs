@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "Sonuç",
 	"settings.sourceDetail.time": "Süre",
 	"settings.sourceDetail.answeredCell": "Yanıtlandı",
-	"settings.sourceDetail.noTimes": "Henüz yanıt yok"
+	"settings.sourceDetail.noTimes": "Henüz yanıt yok",
+	"settings.sourceDetail.lastResult": "Son sonuç",
+	"settings.sourceDetail.lastPick": "Son seçim {ago}",
+	"settings.sourceDetail.noPick": "Henüz bir şey seçilmedi"
 }

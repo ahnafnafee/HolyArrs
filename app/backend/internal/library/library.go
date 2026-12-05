@@ -66,8 +66,14 @@ type AddOptions struct {
 	Aliases []string `json:"-"`
 	// MoreVersions are extra wanted copies (for example 4K) next to the main one.
 	MoreVersions []VersionInput `json:"more_versions"`
+	// Tags go onto the movie next to its Library folder's tags for new titles.
+	Tags []string `json:"tags"`
 	// MainFourK adds the main copy as the 4K copy, labelled 4K (a 4K ask).
 	MainFourK bool `json:"-"`
+	// MainLine marks the main copy as the copy of a request line kept as
+	// its own copy, labelled MainLabel (when set).
+	MainLine  string `json:"-"`
+	MainLabel string `json:"-"`
 	// WhyAdded records why the movie was added (by_hand when empty).
 	WhyAdded string `json:"-"`
 	// ListName is the Outside list that added the movie, kept in its History line.
@@ -293,7 +299,7 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 		}
 		t := &mediafiles.Title{Kind: "movie", Aliases: aliases, MetadataSource: "tmdb", KeepUpToDate: keep, NewPartsPolicy: "all",
 			ReleaseGate: gate, GateDelayDays: delay, MusicTypes: []string{}, WhyAdded: opt.WhyAdded, Artwork: []string{},
-			State: "active", GateDriver: driver, GateOpensAt: opens, Tags: TagsFromFolder(lf)}
+			State: "active", GateDriver: driver, GateOpensAt: opens, Tags: TitleTags(lf, opt.Tags)}
 		applyMovie(t, m, now)
 		if _, err := database.Insert(tx, "titles", t, by); err != nil {
 			return err
@@ -337,8 +343,8 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 			}
 			folderName = FindFolder(lf.Path, folderName, TitleFacts(t, year), func(d string) bool { return taken[FolderKey(d, fold)] })
 		}
-		v := &mediafiles.Version{TitleID: t.ID, Label: MainLabel(opt.MainFourK), PickRulesID: prID, LibraryFolderID: lf.ID,
-			FolderName: folderName, KeepUpToDate: keep, IsMain: true, FourK: opt.MainFourK, AudioLanguages: NewTitleAudio(&lf, opt.Adopt != nil)}
+		v := &mediafiles.Version{TitleID: t.ID, Label: MainLabelFor(opt.MainFourK, opt.MainLabel), PickRulesID: prID, LibraryFolderID: lf.ID,
+			FolderName: folderName, KeepUpToDate: keep, IsMain: true, FourK: opt.MainFourK, AskLine: opt.MainLine, AudioLanguages: NewTitleAudio(&lf, opt.Adopt != nil)}
 		if opt.Adopt != nil {
 			v.SharedFolder = opt.Adopt.SharedFolder
 		}

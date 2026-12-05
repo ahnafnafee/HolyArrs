@@ -152,8 +152,10 @@ func OldProfileRules(p OldProfile) (mediafiles.PickRulesBody, []string) {
 		body.Language = every
 	default:
 		want := body
-		want.Language = mediafiles.LanguageRule{Wanted: []string{p.LanguageCode}}
-		if p.LanguageCode != "" && mediafiles.CheckPickRules("x", []string{"movie"}, want) == nil {
+		// Pick rules read Portuguese (Brazil) as Portuguese, as release names do.
+		code, _, _ := strings.Cut(p.LanguageCode, "-")
+		want.Language = mediafiles.LanguageRule{Wanted: []string{code}}
+		if code != "" && mediafiles.CheckPickRules("x", []string{"movie"}, want) == nil {
 			body = want
 		} else {
 			body.Language = every

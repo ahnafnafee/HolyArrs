@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "Lista a fost eliminată",
 	"settings.outsideLists.removeFailed": "Nu s-a putut elimina lista",
 	"settings.outsideLists.pasteId": "Lipește ID-ul de client al aplicației tale Trakt.",
-	"settings.outsideLists.traktSaved": "Trakt salvat",
 	"settings.outsideLists.traktKeySaved": "Cheia Trakt a fost salvată",
 	"settings.outsideLists.signInToChange": "Autentifică-te cu parola ta ca să schimbi cheia.",
 	"settings.outsideLists.giveNumber": "Dă numărul TMDB și numele.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "Elimină cheia",
 	"settings.outsideLists.mdblistKeySaved": "Cheia MDBList a fost salvată",
 	"settings.outsideLists.mdblistKeyRemoved": "Cheia MDBList a fost eliminată; listele folosesc linkul lor public",
-	"settings.outsideLists.replaceVip": "Înlocuiește tokenul de acces VIP",
-	"settings.outsideLists.vip": "Token de acces VIP (opțional)",
-	"settings.outsideLists.vipHint": "Adaugă o filă Trakt pe paginile titlurilor: scor, vizionători și comentarii",
 	"settings.outsideLists.never": "Lista „Nu adăuga niciodată”",
 	"settings.outsideLists.neverDesc": "Nu se adaugă niciodată de liste sau manual până la eliminare",
 	"settings.outsideLists.movieOrShow": "Film sau serial",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "Încă nu e nimic pe această listă",
 	"settings.outsideLists.traktSignInTitle": "Autentificare Trakt",
 	"settings.outsideLists.traktSignInInfo": "Autentifică-te ca să fie citite listele tale private și watchlist-ul din Trakt și ca ce ai văzut pe Trakt să fie adăugat în istoricul vizionărilor.",
+	"settings.outsideLists.traktSignInVip": "Cu un cont Trakt VIP, conectarea adaugă și fila Trakt pe paginile titlurilor: scor, spectatori și comentarii.",
 	"settings.outsideLists.traktSignedInAs": "Autentificat ca {name}.",
 	"settings.outsideLists.traktNotSignedIn": "Neautentificat. Se citesc doar listele publice.",
 	"settings.outsideLists.traktSignIn": "Autentificare cu Trakt",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Deconectare de la Trakt",
 	"settings.outsideLists.traktSignedIn": "Autentificat în Trakt",
 	"settings.outsideLists.traktSignedOut": "Deconectat de la Trakt",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (necesar pentru conectarea cu Trakt)",
-	"settings.outsideLists.traktSecretFirst": "Salvați mai întâi client secret-ul aplicației Trakt; Trakt are nevoie de el ca să rămâneți conectat."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (doar dacă aplicația ta Trakt are unul)"
 }

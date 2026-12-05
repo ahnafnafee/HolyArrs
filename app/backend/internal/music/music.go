@@ -85,7 +85,9 @@ func (h *Handlers) askableAlbums(ctx context.Context, titleID int64, albums []me
 			return nil, err
 		}
 		for _, p := range ps {
-			byMBID[p.SourceIDs["musicbrainz"]] = p
+			if p.Edition() == "" {
+				byMBID[p.SourceIDs["musicbrainz"]] = p
+			}
 		}
 	}
 	out := make([]AskableAlbum, 0, len(albums))

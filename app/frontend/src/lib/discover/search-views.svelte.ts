@@ -279,17 +279,30 @@ export function createSearchBrowse(ctx: { scope: SearchScope; cols: number }) {
 		if (catFor === k) return;
 		catFor = k;
 		catItems = null;
-		try {
-			const a = await api.get<{ name: string; items: ProviderItem[] }>(browseCategoryPath(c.type, c.id));
-			if (catFor !== k) return;
-			catName = a.name;
-			catItems = a.items ?? [];
-		} catch {
-			if (catFor === k) {
-				catItems = [];
-				catFor = '';
+		catFailed = false;
+		// A slow metadata server fails the first asks; the lists keep loading on the server, so asking again a few seconds later works.
+		for (let tries = 0; tries < 4; tries++) {
+			try {
+				const a = await api.get<{ name: string; items: ProviderItem[] }>(browseCategoryPath(c.type, c.id));
+				if (catFor !== k) return;
+				catName = a.name;
+				catItems = a.items ?? [];
+				return;
+			} catch {
+				if (catFor !== k) return;
+				if (tries < 3) await new Promise((r) => setTimeout(r, 4000));
 			}
 		}
+		if (catFor === k) {
+			// Failed, not empty: the page offers Try again instead of "nothing here".
+			catItems = [];
+			catFailed = true;
+			catFor = '';
+		}
+	}
+	let catFailed = $state(false);
+	function retryCat() {
+		if (cat) void loadCat(cat);
 	}
 	$effect(() => {
 		if (cat && !searchField.term.trim()) void loadCat(cat);
@@ -298,6 +311,10 @@ export function createSearchBrowse(ctx: { scope: SearchScope; cols: number }) {
 	const moodCards = $derived((moodItems ?? []).map((item) => ({ item, c: discoverCard(item, 'search-mood') })));
 
 	return {
+		get catFailed() {
+			return catFailed;
+		},
+		retryCat,
 		get mood() {
 			return mood;
 		},

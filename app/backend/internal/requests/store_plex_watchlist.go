@@ -20,11 +20,11 @@ const (
 		WHERE a.kind = 'show' AND x.user_id = ? AND (`
 	checkedSQL = `INSERT INTO plex_watchlist_people (user_id, checked_at, error) VALUES (?, ?, ?)
 			ON CONFLICT (user_id) DO UPDATE SET checked_at = excluded.checked_at, error = excluded.error`
-	readWatchlistSQL  = "SELECT movies, shows, chosen, checked_at, error FROM plex_watchlist_people WHERE user_id = ?"
+	readWatchlistSQL  = "SELECT movies, shows, add_requested, chosen, checked_at, error FROM plex_watchlist_people WHERE user_id = ?"
 	readWatchlistSQL2 = `SELECT name, year, kind, state, ask_id, note, seen_at FROM plex_watchlist_items
 		WHERE user_id = ? ORDER BY seen_at DESC, updated_at DESC LIMIT ?`
-	saveWatchlistSwitchesSQL = `INSERT INTO plex_watchlist_people (user_id, movies, shows, chosen) VALUES (?, ?, ?, 1)
-			ON CONFLICT (user_id) DO UPDATE SET movies = excluded.movies, shows = excluded.shows, chosen = 1`
+	saveWatchlistSwitchesSQL = `INSERT INTO plex_watchlist_people (user_id, movies, shows, add_requested, chosen) VALUES (?, ?, ?, ?, 1)
+			ON CONFLICT (user_id) DO UPDATE SET movies = excluded.movies, shows = excluded.shows, add_requested = excluded.add_requested, chosen = 1`
 	plexLinkNameSQL = "SELECT external_name FROM user_links WHERE provider = 'plex' AND user_id = ? LIMIT 1"
 )
 
@@ -42,4 +42,16 @@ const (
 		FROM users u JOIN user_links l ON l.user_id = u.id AND l.provider = 'plex'
 		LEFT JOIN plex_watchlist_people x ON x.user_id = u.id
 		WHERE u.state = 'active' AND u.role <> 'owner' ORDER BY u.name COLLATE NOCASE, u.id`
+)
+
+// Statements of plex_watchlist_add.go.
+const (
+	addOnSQL      = "SELECT add_requested FROM plex_watchlist_people WHERE user_id = ?"
+	addHaveSQL    = "SELECT count(*) FROM plex_watchlist_added WHERE user_id = ? AND ask_id = ?"
+	addHaveKeySQL = "SELECT plex_key FROM plex_watchlist_added WHERE user_id = ? AND ask_id = ?"
+	addOthersSQL  = "SELECT count(*) FROM plex_watchlist_added WHERE user_id = ? AND plex_key = ? AND ask_id <> ?"
+	addAskSQL     = "SELECT kind, name, year, ref, coalesce(source_ids, '{}') FROM asks WHERE id = ?"
+	addSaveSQL    = `INSERT INTO plex_watchlist_added (user_id, ask_id, plex_key, added_at) VALUES (?, ?, ?, ?)
+			ON CONFLICT (user_id, ask_id) DO NOTHING`
+	addDeleteSQL = "DELETE FROM plex_watchlist_added WHERE user_id = ? AND ask_id = ?"
 )

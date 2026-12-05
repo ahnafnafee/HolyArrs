@@ -95,9 +95,14 @@ func TestQbitAddStoppedAndFilePriority(t *testing.T) {
 	if _, err := q.Add(ctx, AddRequest{URL: "magnet:?xt=urn:btih:" + hash, Category: "holyarrs", InfoHash: hash}); err != nil {
 		t.Fatal(err)
 	}
-	for i, want := range []string{"true", "true", ""} {
+	for i, want := range []string{"", "true", ""} {
 		if f.added[i]["stopped"] != want || f.added[i]["paused"] != want {
 			t.Fatalf("add %d: stopped %q paused %q, want %q", i, f.added[i]["stopped"], f.added[i]["paused"], want)
+		}
+	}
+	for i, want := range []string{"MetadataReceived", "", ""} {
+		if f.added[i]["stopCondition"] != want {
+			t.Fatalf("add %d: stopCondition %q, want %q", i, f.added[i]["stopCondition"], want)
 		}
 	}
 	f.set(hash, map[string]any{"name": "Lab.Show.S01", "category": "holyarrs", "state": "stoppedDL"})
@@ -115,7 +120,7 @@ func TestGrabPackWindowFetchesOnlyTheWindow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"add stopped=true", "prio 2|3|4=0", "prio 0|1=1", "start " + hash}
+	want := []string{"add stopped=", "stop " + hash, "prio 2|3|4=0", "prio 0|1=1", "start " + hash}
 	if !slices.Equal(w.fake.steps, want) {
 		t.Fatalf("steps %v, want %v", w.fake.steps, want)
 	}
@@ -228,7 +233,7 @@ func TestGrabPackRetryTakesItsOwnStoppedTorrent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"prio 2|3|4=0", "prio 0|1=1", "start " + hash}; !slices.Equal(w.fake.steps, want) {
+	if want := []string{"stop " + hash, "prio 2|3|4=0", "prio 0|1=1", "start " + hash}; !slices.Equal(w.fake.steps, want) {
 		t.Fatalf("steps %v, want %v", w.fake.steps, want)
 	}
 	if d := w.download(t, id); len(d.PackFiles) != 4 {
@@ -254,7 +259,7 @@ func TestGrabPackWindowMagnetWaitsForFiles(t *testing.T) {
 	if _, err := m.SyncOnce(ctx); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"add stopped=true", "prio 2|3|4=0", "prio 0|1=1", "start " + hash}
+	want := []string{"add stopped=", "stop " + hash, "prio 2|3|4=0", "prio 0|1=1", "start " + hash}
 	if !slices.Equal(w.fake.steps, want) {
 		t.Fatalf("steps %v", w.fake.steps)
 	}

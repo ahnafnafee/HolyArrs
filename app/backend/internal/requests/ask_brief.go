@@ -23,7 +23,33 @@ type AskBrief struct {
 	Albums []domain.AskAlbum `json:"albums,omitempty"`
 }
 
-// OpenMovieAsk finds the open plain or 4K ask for a movie, if any.
+// OpenMovieLineAsks finds the open asks for a movie on lines kept as their
+// own copy other than 4K (a dub kept beside the original), by line id.
+func OpenMovieLineAsks(ctx context.Context, db *sql.DB, tmdbID string, me int64) (map[string]*AskBrief, error) {
+	rows, err := db.QueryContext(ctx, openLineAsksSQL, me, tmdbID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]*AskBrief{}
+	for rows.Next() {
+		var line string
+		var b AskBrief
+		if err := rows.Scan(&line, &b.ID, &b.State, &b.Mine, &b.People); err != nil {
+			return nil, err
+		}
+		b.StateLabel = StateLabels[b.State]
+		out[line] = &b
+	}
+	if len(out) == 0 {
+		return nil, rows.Err()
+	}
+	return out, rows.Err()
+}
+
+// OpenMovieAsk finds the open plain or 4K ask for a movie, if any. The
+// plain one is the main copy's: an ask on a line kept as its own copy is
+// told by OpenMovieLineAsks.
 func OpenMovieAsk(ctx context.Context, db *sql.DB, tmdbID string, me int64, fourK bool) (*AskBrief, error) {
 	var b AskBrief
 	err := db.QueryRowContext(ctx, openMovieAskSQL,

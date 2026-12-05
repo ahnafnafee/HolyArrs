@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Les laisser désactivées",
 	"settings.titleDefaults.order": "Ordre des épisodes",
 	"settings.titleDefaults.details": "Détails depuis",
+	"settings.titleDefaults.tvdbKey": "TheTVDB demande votre propre clé. <a>Ajoutez-en une</a> pour l’utiliser.",
 	"settings.titleDefaults.where": "Chaque <a>dossier de bibliothèque</a> a son propre jeu de qualité. Les <a2>règles de demande</a2> et les <a3>listes externes</a3> gardent leurs propres choix."
 }

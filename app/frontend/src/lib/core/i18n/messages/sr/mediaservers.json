@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Отвори у {name}"
+	"mediaservers.openIn": "Отвори у {name}",
+	"mediaservers.owned.title": "Рачунај библиотеке као своје",
+	"mediaservers.owned.hint": "Сваки филм и серија у библиотеци укљученој овде рачуна се као ваш у Истраживању, на страницама наслова, у претрази и у Захтевима, и не тражи се поново. HolyArrs-у нису потребне датотеке, па ово одговара debrid, .strm и удаљеним библиотекама.",
+	"mediaservers.owned.none": "Овај сервер нема библиотеке филмова или серија.",
+	"mediaservers.owned.notRead": "Још није прочитано",
+	"mediaservers.owned.saved": "Сачувано",
+	"mediaservers.owned.savedReading": "Сачувано. Библиотеке се сада читају",
+	"mediaservers.owned.saveFailed": "Није било могуће сачувати библиотеке"
 }

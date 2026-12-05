@@ -68,10 +68,26 @@ export function topMatches<T>(groups: T[][], max = 6): T[] {
 	return out;
 }
 
-/** Puts hits whose name is exactly the typed words first ("drake" gives Drake before Vera Drake), keeping the interleaved order otherwise. Exact hits deeper in a group are pulled up, one per group. */
-export function rankTop<T extends { name: string }>(groups: T[][], term: string, max = 6): T[] {
+/** Search words that are one title id ("tmdb:1399", "tvdb:121361", "tvmaze:82", "imdb:tt0944947", also "tmdbid:" and the like), as the server reads them. */
+export function isIDTerm(term: string): boolean {
+	return /^\s*(tmdb|tvdb|tvmaze)(id)?\s*:\s*\d+\s*$|^\s*imdb(id)?\s*:\s*tt\d+\s*$/i.test(term);
+}
+
+/** Splits a trailing year off search words, as the server does: "Strike 2017" and "Strike (2017)" are Strike of 2017. A year alone stays words. */
+export function splitYear(term: string): { name: string; year: number } | null {
+	const m = /^(.*\S)[\s([-]+\(?(\d{4})\)?\]?$/.exec(term.trim());
+	const year = m ? Number(m[2]) : 0;
+	return m && year >= 1870 && year <= 2099 ? { name: m[1].replace(/[\s([-]+$/, ''), year } : null;
+}
+
+/** Puts hits whose name is exactly the typed words first ("drake" gives Drake before Vera Drake), keeping the interleaved order otherwise. Words that end in a year also count a hit of that name and year ("Strike 2017" gives Strike of 2017). Exact hits deeper in a group are pulled up, one per group. */
+export function rankTop<T extends { name: string; year?: number }>(groups: T[][], term: string, max = 6): T[] {
 	const want = term.trim().toLocaleLowerCase();
-	const exact = (c: T) => !!want && c.name.trim().toLocaleLowerCase() === want;
+	const split = splitYear(want);
+	const exact = (c: T) => {
+		const n = c.name.trim().toLocaleLowerCase();
+		return !!want && (n === want || (!!split && n === split.name && c.year === split.year));
+	};
 	// One exact hit per group, so a dozen same-named bands cannot crowd out the rest.
 	const first = groups.map((g) => g.find(exact)).filter((c): c is T => !!c);
 	const rest = topMatches(groups.map((g) => g.filter((c) => !first.includes(c))), max);

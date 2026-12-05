@@ -1,0 +1,30 @@
+version = "1.3.11"
+theme = "Real seeder counts, subtitles from the audio, and files you can save."
+images = [
+  {registry = "Docker Hub", name = "holyarrs/holyarrs"},
+]
+docs_url = ""
+known_issues = []
+security = []
+community_plugins = [
+  {name = "Whisper Subtitles", repo = "https://github.com/mandopatriot/whisper-subtitles", github = "mandopatriot"},
+  {name = "Discord", repo = "https://github.com/NotCavnfox/holyarrs-discord", github = "NotCavnfox"},
+]
+credits = [
+  {github = "wai-lau", link = "https://github.com/HolyArrs/HolyArrs/pull/1056", issues = [1059, 1056]},
+  {github = "mandopatriot", link = "https://github.com/HolyArrs/HolyArrs/pull/986", issues = [327, 986]},
+  {github = "wozniakpawel", link = "https://github.com/HolyArrs/HolyArrs/pull/944", issues = [784, 944, 785, 942]},
+  {github = "alexneo2003", link = "https://github.com/HolyArrs/HolyArrs/pull/1002", issues = [1001, 1002]},
+  {github = "aritmp", link = "https://github.com/HolyArrs/HolyArrs/pull/889", issues = [842, 889]},
+  {github = "mbartsch", link = "https://github.com/HolyArrs/HolyArrs/pull/1023", issues = [1098, 1023]},
+  {github = "maaximal", link = "https://github.com/HolyArrs/HolyArrs/pull/938", issues = [754, 938]},
+  {name = "mxml", link = "https://community.holyarrs.com/t/106", issues = [754]},
+  {name = "perfectly7937", link = "https://community.holyarrs.com/t/106", issues = [754]},
+  {github = "wlatic", link = "https://github.com/HolyArrs/HolyArrs/pull/881", issues = [832, 881]},
+  {github = "ArBohe", link = "https://github.com/HolyArrs/HolyArrs/issues/832", issues = [832]},
+]
+
+[groups]
+
+[stats]
+people_credited = 11

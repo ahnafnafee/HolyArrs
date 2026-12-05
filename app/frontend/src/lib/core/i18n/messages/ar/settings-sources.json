@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "أقل عدد من المزودين (seeders)",
 	"settings.sources.tags": "الوسوم",
 	"settings.sources.tagsHint": "الأعمال ذات الوسم المطابق فقط تستخدمه",
+	"settings.sources.seedGoal": "هدف المشاركة",
+	"settings.sources.seedGoalHint": "متى تكون التورنتات من هذا المصدر قد شاركت بما يكفي. الحقل الفارغ يستخدم هدف أداة التنزيل. يملأ Prowlarr هذه القيم من المفهرس.",
+	"settings.sources.seedRatio": "هدف النسبة",
+	"settings.sources.seedHours": "هدف مدة المشاركة (ساعات)",
+	"settings.sources.packHours": "حزمة موسم أو ديسكوغرافيا (ساعات)",
 	"settings.sources.limits": "الحدود",
 	"settings.sources.cap": "أقصى عدد من عمليات البحث في النافذة",
 	"settings.sources.capHint": "0 لبلا حد",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "ما تعنيه MULTi",
 	"settings.sources.multiLanguagesHint": "رموز اللغات التي يحملها إصدار MULTi هنا، مثل fr, en. اتركه فارغًا لتبقى اللغات التي يذكرها الاسم.",
 	"settings.sources.noLanguage": "عندما لا يذكر الاسم لغة",
-	"settings.sources.noLanguageHint": "رموز لغات الصوت التي يحملها كل إصدار هنا عندما لا يذكر اسمه لغة، مثل uk. الفارغ يقرأ هذا الاسم بلغة العنوان الأصلية."
+	"settings.sources.noLanguageHint": "رموز لغات الصوت التي يحملها كل إصدار هنا عندما لا يذكر اسمه لغة، مثل uk. الفارغ يقرأ هذا الاسم بلغة العنوان الأصلية.",
+	"settings.sources.picked": "مختار",
+	"settings.sources.pickedTitle": "{n} مختار في آخر 30 يومًا · آخر اختيار {pick} · آخر نتيجة {result}"
 }

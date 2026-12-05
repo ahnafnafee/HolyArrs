@@ -1,4 +1,5 @@
 {
+	"music.include": "Incluir",
 	"music.everyAlbum": "Todos los álbumes",
 	"music.everyAlbumTheAlbum": "Todos los álbumes que incluyen los tipos de álbum.",
 	"music.albumsStillToCome": "Álbumes por venir",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Su pista ya tiene un archivo",
 	"music.unmatched.reason.music_duplicate": "Se conservó una copia más grande de la misma pista",
 	"music.unmatched.reason.music_other_artist": "Etiquetado para {name}, que está en otra carpeta de la biblioteca",
-	"music.unmatched.reason.music_not_listed": "Su pista ya no está en el álbum"
+	"music.unmatched.reason.music_not_listed": "Su pista ya no está en el álbum",
+	"music.unmatched.reason.music_no_release": "El lanzamiento de MusicBrainz de sus etiquetas no es ningún álbum de este artista",
+	"music.unmatched.reason.music_recording_off": "Su id de grabación no está en ninguna pista de la edición seguida",
+	"music.unmatched.reason.music_other_pressing": "Esta grabación está en la edición {name}, no en la seguida",
+	"music.unmatched.reason.music_other_edition": "Su pista ya tiene un archivo; esta copia es de la edición {name}",
+	"music.linkAFolder": "Vincular una carpeta",
+	"music.linkAFolderFor": "Vincular una carpeta a {name}",
+	"music.pickTheFolder": "Elige la carpeta que contiene este álbum.",
+	"music.noFoldersInside": "La carpeta del artista no tiene carpetas dentro.",
+	"music.linkFolderHint": "Cada archivo de {folder} y su pista. Nada se mueve ni se renombra.",
+	"music.noTrack": "Sin pista",
+	"music.noAudioHere": "No hay archivos de música en esta carpeta.",
+	"music.otherFolder": "Otra carpeta",
+	"music.link1File": "Vincular 1 archivo",
+	"music.linkNFiles": "Vincular {n} archivos",
+	"music.linkedCount": "vinculados",
+	"music.notMatchedCount": "sin coincidencia",
+	"music.linkDone": "Listo"
 }

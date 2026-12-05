@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "Daha iyi bir sürüm adayı çıkarsa diye bekle",
 	"settings.pickRuleEdit.prefer": "Tercih et",
 	"settings.pickRuleEdit.winsTie": "Beraberlikte kazanır",
+	"settings.pickRuleEdit.protocolFirst": "Önce tercih edilen protokol",
+	"settings.pickRuleEdit.protocolFirstHint": "Diğer protokoldeki daha yüksek adımı veya daha çok puanı geçer. Diğeri yalnızca tercih edilende hiçbir şey geçmediğinde kullanılır.",
 	"settings.pickRuleEdit.waitTorrent": "Torrent için bekleme (dakika)",
 	"settings.pickRuleEdit.waitUsenet": "Usenet için bekleme (dakika)",
 	"settings.pickRuleEdit.skipWait": "Yeterince iyi olunca beklemeyi atla",

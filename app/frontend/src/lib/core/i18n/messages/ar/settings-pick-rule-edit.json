@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "انتظر تحسبًا لظهور إصدار أفضل",
 	"settings.pickRuleEdit.prefer": "فضّل",
 	"settings.pickRuleEdit.winsTie": "يفوز عند التعادل",
+	"settings.pickRuleEdit.protocolFirst": "البروتوكول المفضّل أولًا",
+	"settings.pickRuleEdit.protocolFirstHint": "يفوز على درجة أعلى أو نقاط أكثر في البروتوكول الآخر. لا يُستخدم الآخر إلا إذا لم يجتز شيء على المفضّل.",
 	"settings.pickRuleEdit.waitTorrent": "الانتظار للتورنت (دقيقة)",
 	"settings.pickRuleEdit.waitUsenet": "الانتظار لـ Usenet (دقيقة)",
 	"settings.pickRuleEdit.skipWait": "تخطَّ الانتظار عند بلوغ جودة كافية",

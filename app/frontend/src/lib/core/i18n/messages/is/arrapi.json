@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Snið og prófílar sem öpp eins og Profilarr sendu. Hér aðeins til lestrar.",
 	"arrapi.seerr.sentFormat": "Snið",
 	"arrapi.seerr.sentProfile": "Prófíll",
-	"arrapi.seerr.sentUpdated": "uppfært {ago}"
+	"arrapi.seerr.sentUpdated": "uppfært {ago}",
+	"arrapi.aiApprove.title": "Samþykkja aðgerðir gervigreindar",
+	"arrapi.aiApprove.intro": "Gervigreindarforrit sem þú tengdir vill gera þetta í þínu nafni. Ekkert gerist nema þú samþykkir.",
+	"arrapi.aiApprove.loading": "Hleður…",
+	"arrapi.aiApprove.none": "Ekkert bíður",
+	"arrapi.aiApprove.noneBody": "Þegar gervigreindarforrit biður um að gera eitthvað fyrir þig birtist það hér.",
+	"arrapi.aiApprove.askMovie": "Biðja um myndina {name}",
+	"arrapi.aiApprove.askShow": "Biðja um þáttaröðina {name}",
+	"arrapi.aiApprove.pluginTool": "Nota viðbótartólið {tool}",
+	"arrapi.aiApprove.via": "Frá {client}",
+	"arrapi.aiApprove.anApp": "gervigreindarforrit",
+	"arrapi.aiApprove.waits": "Bíður í {min} mín. í viðbót",
+	"arrapi.aiApprove.approve": "Samþykkja",
+	"arrapi.aiApprove.deny": "Hafna",
+	"arrapi.aiApprove.approved": "Samþykkt. Segðu gervigreindarforritinu að halda áfram.",
+	"arrapi.aiApprove.denied": "Hafnað. Gervigreindarforritið getur ekki gert þetta."
 }

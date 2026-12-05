@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Het bestand bevat deze taal al.",
 	"subtitles.panel.coveredPicture": "Het bestand bevat deze taal al als beeldondertitel. Zet ‘{setting}’ aan in Instellingen om automatisch een tekstondertitel op te halen.",
 	"subtitles.panel.chosen": "Ondertitel opgeslagen",
+	"subtitles.panel.making": "De ondertitel wordt gemaakt. Hij wordt opgeslagen zodra hij klaar is; dat kan even duren.",
 	"subtitles.panel.defaultLanguages": "De standaardtalen",
 	"subtitles.panel.emptyEpisode": "Een lege lijst betekent geen ondertitels voor deze aflevering.",
 	"subtitles.panel.emptyMovie": "Een lege lijst betekent geen ondertitels voor deze film.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Synchronisatie herstellen voor {name}",
 	"subtitles.panel.syncIntro": "Verschuif elke regel, wijzig de framerate, of beide. Het oude bestand gaat naar de map voor vastgehouden bestanden.",
 	"subtitles.panel.timingFixed": "Timing hersteld",
+	"subtitles.panel.syncUndone": "Timing teruggezet",
+	"subtitles.panel.undoFailed": "Synchronisatiecorrectie kon niet ongedaan worden gemaakt",
+	"subtitles.panel.undoSync": "Synchronisatie ongedaan maken",
+	"subtitles.panel.undoSyncFor": "Synchronisatiecorrectie voor {name} ongedaan maken",
 	"subtitles.panel.title": "Ondertitels",
 	"subtitles.panel.titleOf": "Ondertitels van {label}",
 	"subtitles.panel.turnDown": "Afkeuren",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Deels vertaald",
 	"subtitles.made.ai": "Door AI vertaald",
 	"subtitles.made.machine": "Machinevertaling",
+	"subtitles.made.transcribed": "Geschreven op basis van het geluid",
 	"subtitles.wants.translateFrom": "Vertalen uit",
 	"subtitles.wants.noTranslate": "Niet vertalen",
 	"subtitles.panel.picture": "Beeld",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Alles opschonen",
 	"subtitles.panel.cleanedCount": "Ondertitels opgeschoond: {n}",
 	"subtitles.panel.cleanFailed": "Ondertitel kon niet worden opgeschoond",
-	"subtitles.panel.nothingToClean": "Niets op te schonen"
+	"subtitles.panel.nothingToClean": "Niets op te schonen",
+	"subtitles.panel.cleanFoundAsk": "Een andere app heeft deze ondertitel opgeslagen. Toch opschonen? Het origineel gaat naar de map voor vastgehouden bestanden.",
+	"subtitles.panel.cleanAllFoundAsk": "Ondertitels opgeslagen door een andere app: {n}. Die ook opschonen? De originelen gaan naar de map voor vastgehouden bestanden."
 }

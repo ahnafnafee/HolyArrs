@@ -184,6 +184,7 @@
 "ui.titleCards.partial": "Čiastočne dostupné",
 "ui.titleCards.downloading": "Sťahuje sa",
 "ui.titleCards.requested": "Vyžiadané",
+	"ui.titleCards.ownedOn": "Na {server}",
 "ui.titleCards.declined": "Zamietnuté",
 "ui.titleCards.downloadingPercent": "Sťahuje sa {percent} %",
 "ui.titleCards.approvedWaiting": "Schválené, čaká na kópiu",

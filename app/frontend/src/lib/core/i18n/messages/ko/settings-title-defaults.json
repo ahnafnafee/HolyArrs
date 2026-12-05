@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "끄기",
 	"settings.titleDefaults.order": "에피소드 순서",
 	"settings.titleDefaults.details": "상세 정보 출처",
+	"settings.titleDefaults.tvdbKey": "TheTVDB를 쓰려면 직접 받은 키가 필요합니다. <a>키를 추가</a>하세요.",
 	"settings.titleDefaults.where": "각 <a>라이브러리 폴더</a>에는 자체 품질 세트가 있습니다. <a2>요청 규칙</a2>과 <a3>외부 목록</a3>은 각자의 선택을 유지합니다."
 }

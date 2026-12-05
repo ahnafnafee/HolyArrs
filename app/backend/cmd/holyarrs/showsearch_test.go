@@ -112,7 +112,6 @@ func TestShowSearchOverHTTP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_ = srcID
 	var list struct {
 		Releases []sources.ReleaseView `json:"releases"`
 		Total    int                   `json:"total"`
@@ -122,6 +121,21 @@ func TestShowSearchOverHTTP(t *testing.T) {
 		list.Releases[0].TitleName != "Lab Show" {
 		t.Fatalf("season list %+v", list)
 	}
+	// One Source's Releases only; the Sources listed stay the same.
+	for _, c := range []struct {
+		source int64
+		total  int
+	}{{srcID, 1}, {srcID + 1000, 0}} {
+		var one struct {
+			Total   int                     `json:"total"`
+			Sources []sources.ReleaseSource `json:"sources"`
+		}
+		_ = json.Unmarshal(do(t, "GET", fmt.Sprintf("%s/releases?season=1&source_id=%d", tu, c.source), "", 200), &one)
+		if one.Total != c.total || !slices.Equal(one.Sources, []sources.ReleaseSource{{ID: srcID, Name: "Lab"}}) {
+			t.Fatalf("source %d list %+v", c.source, one)
+		}
+	}
+	do(t, "GET", tu+"/releases?source_id=x", "", 400)
 	_ = json.Unmarshal(do(t, "GET", fmt.Sprintf("%s/releases?item_id=%d", tu, e2.ID), "", 200), &list)
 	if list.Total != 1 {
 		t.Fatalf("episode list %+v", list)

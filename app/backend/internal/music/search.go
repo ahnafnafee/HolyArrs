@@ -32,6 +32,10 @@ func (h *Handlers) SearchArtist(w http.ResponseWriter, r *http.Request, t mediaf
 		webserver.Fail(w, http.StatusBadRequest, "season is for shows; say album_id for an artist")
 		return
 	}
+	if in.Words != nil && strings.TrimSpace(*in.Words) != "" {
+		webserver.Fail(w, http.StatusBadRequest, "words are for movies and shows; an album is searched by artist and album")
+		return
+	}
 	listOnly := in.Choose != nil && !*in.Choose
 	vs, err := database.Select[mediafiles.Version](ctx, db, "versions", "title_id = ? ORDER BY is_main DESC, id", t.ID)
 	if err != nil {

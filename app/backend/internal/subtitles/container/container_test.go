@@ -2,6 +2,7 @@ package container
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"errors"
 	"os"
@@ -9,6 +10,8 @@ import (
 	"runtime"
 	"testing"
 	"time"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 )
 
 // The lab files come from ffmpeg test patterns and hold no real media.
@@ -112,6 +115,41 @@ func ebml(id uint32, body []byte) []byte {
 }
 
 func header() []byte { return ebml(idEBML, ebml(idDocType, []byte("matroska"))) }
+
+// A link to a plain video is read through to its target, but only while
+// links are followed.
+func TestFollowedLink(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlinks need privileges on Windows")
+	}
+	lab, err := filepath.Abs(filepath.Join("testdata", "lab-built-in.mkv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "link.mkv")
+	if err := os.Symlink(lab, link); err != nil {
+		t.Fatal(err)
+	}
+	old := importer.FollowLinks
+	defer func() { importer.FollowLinks = old }()
+	importer.FollowLinks = false
+	if _, err := Probe(link); err == nil {
+		t.Error("a link was followed with links off")
+	}
+	importer.FollowLinks = true
+	got, err := Probe(link)
+	if err != nil || len(got) != 3 {
+		t.Fatalf("followed link: %d tracks, %v", len(got), err)
+	}
+	// Translating from a built-in track reads the same followed link.
+	if cues, err := ExtractText(context.Background(), link, got[0].Index); err != nil || len(cues) == 0 {
+		t.Errorf("followed link text: %d cues, %v", len(cues), err)
+	}
+	importer.FollowLinks = false
+	if _, err := ExtractText(context.Background(), link, got[0].Index); err == nil {
+		t.Error("text read through a link with links off")
+	}
+}
 
 func TestHostileMatroska(t *testing.T) {
 	// A Tracks element that claims 1 TB is refused before any read.

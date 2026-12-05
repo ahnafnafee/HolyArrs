@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "Чекати, раптом з’явиться кращий реліз",
 	"settings.pickRuleEdit.prefer": "Віддавати перевагу",
 	"settings.pickRuleEdit.winsTie": "Перемагає при рівності",
+	"settings.pickRuleEdit.protocolFirst": "Спочатку бажаний протокол",
+	"settings.pickRuleEdit.protocolFirstHint": "Перемагає вищий крок або більше балів на іншому протоколі. Інший береться, лише коли на бажаному нічого не проходить.",
 	"settings.pickRuleEdit.waitTorrent": "Очікування для торентів (хвилин)",
 	"settings.pickRuleEdit.waitUsenet": "Очікування для Usenet (хвилин)",
 	"settings.pickRuleEdit.skipWait": "Пропускати очікування, коли вже достатньо добре",

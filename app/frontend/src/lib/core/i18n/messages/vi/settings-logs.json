@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Xóa bộ lọc",
 	"settings.logs.lines": "Số dòng",
 	"settings.logs.newer": "Mới hơn",
-	"settings.logs.older": "Cũ hơn"
+	"settings.logs.older": "Cũ hơn",
+	"settings.logs.writeTitle": "Những gì được ghi vào nhật ký",
+	"settings.logs.writeLevel": "Mức nhật ký",
+	"settings.logs.writeHint": "Các dòng dưới mức này không được ghi. Dòng khởi động và các lần đổi mức luôn được ghi. Chi tiết thêm một dòng cho mỗi lượt chạy tác vụ và mỗi tệp mà tác vụ đặt vào, nên các dòng cũ bị đẩy ra sớm hơn.",
+	"settings.logs.ownerOnly": "Chỉ chủ sở hữu mới đổi được mục này.",
+	"settings.logs.lvError": "Lỗi",
+	"settings.logs.lvWarn": "Cảnh báo",
+	"settings.logs.lvInfo": "Thông tin",
+	"settings.logs.lvVerbose": "Chi tiết",
+	"settings.logs.saved": "Đã lưu mức nhật ký."
 }

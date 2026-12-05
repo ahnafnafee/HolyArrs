@@ -65,7 +65,7 @@ var framingHeaders = map[string]bool{"host": true, "content-length": true, "cont
 // sign-in in it. Where it may connect is checked on every call, after DNS.
 func checkHookURL(raw string) bool {
 	u, err := url.Parse(raw)
-	return err == nil && len(raw) <= 2048 && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" && u.Hostname() != "" && u.User == nil
+	return err == nil && len(raw) <= 2048 && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" && u.Hostname() != "" && u.User == nil && outbound.ASCIIHost(u.Host)
 }
 
 // tokenChar reports whether c may stand in a header name.
@@ -146,7 +146,11 @@ func (h *handler) readHook(w http.ResponseWriter, r *http.Request) (hookIn, bool
 	in.sec.URL, _ = raw.(string)
 	in.sec.URL = strings.TrimSpace(in.sec.URL)
 	if !checkHookURL(in.sec.URL) {
-		refuse(w, failure{PropertyName: "Url", ErrorMessage: "give an address that starts with http:// or https:// and names a host; a sign-in goes in the username and password settings"})
+		msg := "give an address that starts with http:// or https:// and names a host; a sign-in goes in the username and password settings"
+		if u, err := url.Parse(in.sec.URL); err == nil && !outbound.ASCIIHost(u.Host) {
+			msg = "the server name has letters outside a-z: give its xn-- form"
+		}
+		refuse(w, failure{PropertyName: "Url", ErrorMessage: msg})
 		return in, false
 	}
 	if reachedOn(r, in.sec.URL) {

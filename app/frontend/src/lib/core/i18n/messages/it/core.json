@@ -156,5 +156,6 @@
 	"core.plain.deleted": "eliminato",
 	"core.plain.deletedName": "{name} (eliminato)",
 	"core.api.handsOffFiles": "La modalità senza intervento è attiva, quindi HolyArrs non tocca i file scaricati. Disattivala in Impostazioni per importare, rinominare, spostare o analizzare i file.",
-	"core.api.handsOffSubtitles": "La modalità senza intervento è attiva, quindi HolyArrs non apre mai i file scaricati. Disattivala in Impostazioni per usare i sottotitoli."
+	"core.api.handsOffSubtitles": "La modalità senza intervento è attiva, quindi HolyArrs non apre mai i file scaricati. Disattivala in Impostazioni per usare i sottotitoli.",
+	"core.plain.pluginImportCheck": "Un plugin non è riuscito a controllare un download finito, quindi è stato importato senza controllo."
 }

@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Mayroon na ang file ng wikang ito sa loob nito.",
 	"subtitles.panel.coveredPicture": "Mayroon na ang file ng wikang ito sa loob nito, bilang picture subtitle. Para kusang makakuha ng text na subtitle, i-on ang “{setting}” sa Settings.",
 	"subtitles.panel.chosen": "Na-save ang subtitle",
+	"subtitles.panel.making": "Ginagawa ang subtitle. Ise-save ito kapag handa na, na maaaring tumagal nang kaunti.",
 	"subtitles.panel.defaultLanguages": "Ang mga default na wika",
 	"subtitles.panel.emptyEpisode": "Ang walang laman na listahan ay nangangahulugang walang subtitle para sa episode na ito.",
 	"subtitles.panel.emptyMovie": "Ang walang laman na listahan ay nangangahulugang walang subtitle para sa pelikulang ito.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Ayos ng sync para sa {name}",
 	"subtitles.panel.syncIntro": "I-shift ang bawat linya, baguhin ang frame rate, o pareho. Mapupunta sa holding folder ang lumang file.",
 	"subtitles.panel.timingFixed": "Naayos ang timing",
+	"subtitles.panel.syncUndone": "Naibalik ang timing",
+	"subtitles.panel.undoFailed": "Hindi mabawi ang ayos ng sync",
+	"subtitles.panel.undoSync": "I-undo ang sync",
+	"subtitles.panel.undoSyncFor": "I-undo ang ayos ng sync para sa {name}",
 	"subtitles.panel.title": "Mga Subtitle",
 	"subtitles.panel.titleOf": "Mga Subtitle ng {label}",
 	"subtitles.panel.turnDown": "Tanggihan",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Bahagyang na-translate",
 	"subtitles.made.ai": "Na-translate ng AI",
 	"subtitles.made.machine": "Na-translate ng makina",
+	"subtitles.made.transcribed": "Isinulat mula sa audio",
 	"subtitles.wants.translateFrom": "I-translate mula sa",
 	"subtitles.wants.noTranslate": "Huwag i-translate",
 	"subtitles.panel.picture": "Larawan",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Linisin lahat",
 	"subtitles.panel.cleanedCount": "Mga nalinis na subtitle: {n}",
 	"subtitles.panel.cleanFailed": "Hindi malinis ang subtitle",
-	"subtitles.panel.nothingToClean": "Walang lilinisin"
+	"subtitles.panel.nothingToClean": "Walang lilinisin",
+	"subtitles.panel.cleanFoundAsk": "Ibang app ang nag-save ng subtitle na ito. Linisin pa rin? Mapupunta ang orihinal sa holding folder.",
+	"subtitles.panel.cleanAllFoundAsk": "Mga subtitle na na-save ng ibang app: {n}. Linisin din ba? Mapupunta ang mga orihinal sa holding folder."
 }

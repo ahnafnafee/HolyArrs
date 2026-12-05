@@ -254,8 +254,22 @@ func (a *Auth) loginTwoFactor(w http.ResponseWriter, r *http.Request) {
 	a.startSessionAs(w, r, t.userID, t.name, http.StatusOK, t.method)
 }
 
+// keyCaller refuses an API key with 403 and says whether it did. Turning on
+// two-factor sign-in makes a credential, and a key never makes one: its
+// holder would keep the secret and backup codes and lock the owner out.
+func keyCaller(w http.ResponseWriter, r *http.Request) bool {
+	if who, ok := webserver.From(r.Context()); ok && who.Via == "api_key" {
+		fail(w, http.StatusForbidden, "turn on two-factor sign-in in the browser, not with an API key")
+		return true
+	}
+	return false
+}
+
 func (a *Auth) twoFactorSetup(w http.ResponseWriter, r *http.Request) {
 	if !webserver.RequireStrong(w, r) {
+		return
+	}
+	if keyCaller(w, r) {
 		return
 	}
 	if a.vault == nil {
@@ -329,6 +343,9 @@ func newBackupCodes(tx *sql.Tx, userID int64) ([]string, error) {
 
 func (a *Auth) twoFactorEnable(w http.ResponseWriter, r *http.Request) {
 	if !webserver.RequireStrong(w, r) {
+		return
+	}
+	if keyCaller(w, r) {
 		return
 	}
 	b, ok := readCode(w, r)

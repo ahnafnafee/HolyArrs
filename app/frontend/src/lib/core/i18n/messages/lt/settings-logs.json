@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Išvalyti",
 	"settings.logs.lines": "Eilutės",
 	"settings.logs.newer": "Naujesni",
-	"settings.logs.older": "Senesni"
+	"settings.logs.older": "Senesni",
+	"settings.logs.writeTitle": "Kas rašoma į žurnalą",
+	"settings.logs.writeLevel": "Žurnalo lygis",
+	"settings.logs.writeHint": "Eilutės žemiau šio lygio nerašomos. Paleidimo eilutė ir lygio pakeitimai rašomi visada. Išsamus prideda eilutę už kiekvieną užduoties ėjimą ir kiekvieną failą, kurį užduotis padeda, todėl senesnės eilutės dingsta greičiau.",
+	"settings.logs.ownerOnly": "Tai gali keisti tik savininkas.",
+	"settings.logs.lvError": "Klaida",
+	"settings.logs.lvWarn": "Įspėjimas",
+	"settings.logs.lvInfo": "Informacija",
+	"settings.logs.lvVerbose": "Išsamus",
+	"settings.logs.saved": "Žurnalo lygis išsaugotas."
 }

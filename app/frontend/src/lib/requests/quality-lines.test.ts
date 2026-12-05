@@ -3,7 +3,7 @@ import { LINES_MAX, addLine, moveLine, ownLine, ownerName, removeLine } from './
 import { memberRow } from './quality-row.ts';
 import type { QualityLine } from './types.ts';
 
-const line = (id: string, more: Partial<QualityLine> = {}): QualityLine => ({ id, name: '', label: '', hidden: false, extra: id === '4k', pick_rules_id: 0, library_folder_id: 0, ready: true, ...more });
+const line = (id: string, more: Partial<QualityLine> = {}): QualityLine => ({ id, name: '', label: '', hidden: false, extra: id === '4k', pick_rules_id: 0, library_folder_id: 0, ready: true, folder_id: 0, own_copy: false, ...more });
 const base = [line('standard'), line('4k')];
 
 describe('editing what people can ask for', () => {

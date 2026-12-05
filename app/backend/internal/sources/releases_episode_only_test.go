@@ -14,7 +14,7 @@ func TestReleasesOfJobs_OnlyTheEpisodeAsked(t *testing.T) {
 	exec(t, f, "UPDATE releases SET job_id = ?, matched_slot_ids = json_array(?) WHERE id = ?", job, f.slotID, own)
 	exec(t, f, "UPDATE releases SET job_id = ?, matched_slot_ids = json_array(?) WHERE id = ?", job, f.slotID+1000, other)
 	exec(t, f, "UPDATE releases SET job_id = ?, matched_slot_ids = '[]' WHERE id = ?", job, none)
-	rels, total, err := releasesOfJobs(context.Background(), f.s.Read(), []any{job}, []int64{f.slotID}, 100, 0)
+	rels, total, err := releasesOfJobs(context.Background(), f.s.Read(), []any{job}, []int64{f.slotID}, 0, 100, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,7 +25,7 @@ func TestReleasesOfJobs_OnlyTheEpisodeAsked(t *testing.T) {
 	if total != 2 || len(rels) != 2 || !got[own] || !got[none] || got[other] {
 		t.Fatalf("total %d, got %v; want own %d and none %d, not other %d", total, got, own, none, other)
 	}
-	if _, total, _ := releasesOfJobs(context.Background(), f.s.Read(), []any{job}, nil, 100, 0); total != 3 {
+	if _, total, _ := releasesOfJobs(context.Background(), f.s.Read(), []any{job}, nil, 0, 100, 0); total != 3 {
 		t.Fatalf("without an episode every Release is listed, got %d", total)
 	}
 }

@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Osittain saatavilla",
 	"ui.titleCards.downloading": "Ladataan",
 	"ui.titleCards.requested": "Pyydetty",
+	"ui.titleCards.ownedOn": "Palvelimella {server}",
 	"ui.titleCards.declined": "Hylätty",
 	"ui.titleCards.downloadingPercent": "Ladataan {percent} %",
 	"ui.titleCards.approvedWaiting": "Hyväksytty, odottaa kopiota",

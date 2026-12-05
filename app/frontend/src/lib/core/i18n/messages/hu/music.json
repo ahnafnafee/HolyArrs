@@ -1,4 +1,5 @@
 {
+	"music.include": "Bevonás",
 	"music.everyAlbum": "Minden album",
 	"music.everyAlbumTheAlbum": "Minden album, amelyet az albumfajták tartalmaznak.",
 	"music.albumsStillToCome": "A még megjelenő albumok",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "A számának már van fájlja",
 	"music.unmatched.reason.music_duplicate": "Ugyanannak a számnak egy nagyobb példánya maradt meg",
 	"music.unmatched.reason.music_other_artist": "{name} címkéjével, aki egy másik könyvtármappában van",
-	"music.unmatched.reason.music_not_listed": "A száma már nincs az albumon"
+	"music.unmatched.reason.music_not_listed": "A száma már nincs az albumon",
+	"music.unmatched.reason.music_no_release": "A címkéiben szereplő MusicBrainz-kiadás nem ennek az előadónak az albuma",
+	"music.unmatched.reason.music_recording_off": "A felvétel azonosítója a követett kiadás egyik számán sincs rajta",
+	"music.unmatched.reason.music_other_pressing": "Ez a felvétel a(z) {name} kiadáson van, nem a követetten",
+	"music.unmatched.reason.music_other_edition": "A számához már tartozik fájl; ez a példány a(z) {name} kiadásról való",
+	"music.linkAFolder": "Mappa összekapcsolása",
+	"music.linkAFolderFor": "Mappa összekapcsolása ezzel: {name}",
+	"music.pickTheFolder": "Válaszd ki az albumot tartalmazó mappát.",
+	"music.noFoldersInside": "Az előadó mappájában nincsenek mappák.",
+	"music.linkFolderHint": "A(z) {folder} minden fájlja és a hozzá tartozó szám. Semmi nem mozdul és nem lesz átnevezve.",
+	"music.noTrack": "Nincs szám",
+	"music.noAudioHere": "Ebben a mappában nincsenek zenefájlok.",
+	"music.otherFolder": "Másik mappa",
+	"music.link1File": "1 fájl összekapcsolása",
+	"music.linkNFiles": "{n} fájl összekapcsolása",
+	"music.linkedCount": "összekapcsolva",
+	"music.notMatchedCount": "nem párosítva",
+	"music.linkDone": "Kész"
 }

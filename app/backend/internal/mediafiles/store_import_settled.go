@@ -13,7 +13,7 @@ import (
 // and are still wanted: what a partly done import leaves waiting.
 const waitingSlotsSQL = `SELECT s.id FROM slots s JOIN items it ON it.id = s.item_id LEFT JOIN parts p ON p.id = it.part_id
 	WHERE s.id IN (SELECT value FROM json_each(?2))
-	AND s.file_id IS NULL AND it.keep_up_to_date = 1 AND (p.id IS NULL OR p.keep_up_to_date = 1)
+	AND s.file_id IS NULL AND COALESCE(s.keep_up_to_date, it.keep_up_to_date = 1 AND (p.id IS NULL OR p.keep_up_to_date = 1)) = 1
 	AND s.state NOT IN ('in_library', 'removed', 'rejected')
 	ORDER BY s.id`
 
@@ -48,6 +48,20 @@ func ImportSettled(ctx context.Context, db *sql.DB, downloadID int64, slotIDs []
 	if err == sql.ErrNoRows {
 		return false, nil
 	}
+	return ok, err
+}
+
+// ImportRefused reports whether the newest import of the download refused
+// it, no import of it placed a file or was cut short placing one, and
+// nothing about it is at work or waiting for a person. Only then may the
+// download leave its Downloader because it was refused: its files back
+// nothing in the Library.
+func ImportRefused(ctx context.Context, db *sql.DB, downloadID int64) (bool, error) {
+	var ok bool
+	err := db.QueryRowContext(ctx, `SELECT COALESCE((SELECT i.state FROM imports i WHERE i.download_id = ?1 ORDER BY i.id DESC LIMIT 1) = 'rejected', 0)
+		AND NOT EXISTS (SELECT 1 FROM imports i WHERE i.download_id = ?1 AND i.state NOT IN ('failed', 'rejected'))
+		AND NOT EXISTS (SELECT 1 FROM imports i, json_each(i.result) r WHERE i.download_id = ?1 AND json_extract(r.value, '$.outcome') IN ('placed', 'placing'))
+		AND NOT EXISTS (SELECT 1 FROM slots s WHERE s.active_download_id = ?1 AND s.state IN ('importing', 'needs_a_decision'))`, downloadID).Scan(&ok)
 	return ok, err
 }
 

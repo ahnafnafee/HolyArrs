@@ -43,6 +43,8 @@ type Gate struct {
 	aheadUntil time.Time
 	personHold time.Time
 	started    bool
+	// titleFails are the times of recent one-title 503s (oneTitleFailure).
+	titleFails []time.Time
 
 	countOnce sync.Once
 	cmu       sync.Mutex
@@ -75,6 +77,10 @@ const (
 	gateAheadPause    = 30 * time.Second
 	gateAheadPauseMax = holdMax
 	gatePersonHoldMax = 10 * time.Second
+	// One title's 503 pauses nothing; gateTitleFails of them within
+	// gateTitleWindow mean the server itself is failing, and pause as usual.
+	gateTitleFails  = 5
+	gateTitleWindow = 30 * time.Second
 )
 
 // aheadPaused is the latest background pause of any Gate (unix ns).
@@ -170,6 +176,26 @@ func (g *Gate) take(ctx context.Context, ahead bool) (held time.Duration, err er
 	}
 }
 
+// titleFailsPiled notes a one-title 503 and says whether enough came in
+// gateTitleWindow to read as the server failing.
+func (g *Gate) titleFailsPiled() bool {
+	now := g.now()
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	kept := g.titleFails[:0]
+	for _, t := range g.titleFails {
+		if now.Sub(t) < gateTitleWindow {
+			kept = append(kept, t)
+		}
+	}
+	g.titleFails = append(kept, now)
+	if len(g.titleFails) < gateTitleFails {
+		return false
+	}
+	g.titleFails = g.titleFails[:0]
+	return true
+}
+
 // refused records a 429 or 503 from the server, with its reason.
 func (g *Gate) refused(code int, retryAfter string, body []byte) {
 	now := g.now()
@@ -239,7 +265,10 @@ func (g *Gate) RoundTrip(req *http.Request) (*http.Response, error) {
 		log.Printf("metaslow: %s wait=%v headers=%v", req.URL.Path, t1.Sub(t0).Round(time.Millisecond), time.Since(t1).Round(time.Millisecond))
 	}
 	if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusServiceUnavailable {
-		g.refused(resp.StatusCode, resp.Header.Get("Retry-After"), peekRefusal(resp))
+		body := peekRefusal(resp)
+		if !oneTitleFailure(resp.StatusCode, body) || g.titleFailsPiled() {
+			g.refused(resp.StatusCode, resp.Header.Get("Retry-After"), body)
+		}
 	}
 	return resp, nil
 }

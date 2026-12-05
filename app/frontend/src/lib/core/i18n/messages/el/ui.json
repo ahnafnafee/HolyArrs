@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Μερικώς διαθέσιμο",
 	"ui.titleCards.downloading": "Λήψη",
 	"ui.titleCards.requested": "Έχει ζητηθεί",
+	"ui.titleCards.ownedOn": "Στο {server}",
 	"ui.titleCards.declined": "Απορρίφθηκε",
 	"ui.titleCards.downloadingPercent": "Λήψη {percent}%",
 	"ui.titleCards.approvedWaiting": "Εγκρίθηκε, αναμονή για αντίγραφο",

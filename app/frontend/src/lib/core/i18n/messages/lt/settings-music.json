@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "MusicBrainz adresas",
 	"settings.music.optional": "(neprivaloma)",
 	"settings.music.mbHint": "Jei tuščia, naudojamas musicbrainz.org; veikia ir veidrodžiai",
-	"settings.music.cache": "Laikyti atsakymus talpykloje (valandomis)"
+	"settings.music.cache": "Laikyti atsakymus talpykloje (valandomis)",
+	"settings.music.existing": "Atlikėjai, jau esantys Bibliotekoje",
+	"settings.music.existingDesc": "Suteikite jiems aukščiau esančius nustatymus. Rankomis pasirinkti albumai ir Laidos lieka tokie, kokie yra.",
+	"settings.music.existingMonitor": "Taip pat norėti albumų, kuriuos tai prideda",
+	"settings.music.existingApply": "Taikyti esamiems atlikėjams",
+	"settings.music.existingSave": "Pirmiausia išsaugokite nustatymus.",
+	"settings.music.appliedOne": "Pritaikyta 1 atlikėjui",
+	"settings.music.applied": "Pritaikyta atlikėjų: {n}"
 }

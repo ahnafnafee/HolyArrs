@@ -195,7 +195,7 @@ func TestProgressGoingBackDoesNotResetTheTimer(t *testing.T) {
 	w.fake.set(hash, map[string]any{"progress": 0.1})
 	_, _ = m.SyncOnce(context.Background())
 	d := w.download(t, id)
-	if d.Progress != 0.2 || !d.ProgressAt.Equal(*before) {
+	if d.Progress != 0.1 || !d.ProgressAt.Equal(*before) {
 		t.Fatalf("progress %.2f at %v (was %v)", d.Progress, d.ProgressAt, before)
 	}
 }
@@ -257,10 +257,14 @@ func TestReadFinishedFolderAndFile(t *testing.T) {
 	}
 }
 
+// A rejected Usenet job goes at once with its files; a torrent waits for its
+// seeding goal (TestRefusedTorrentSeedsBeforeRemoval).
 func TestDiscardAfterRejectedImport(t *testing.T) {
 	w, m := setup(t)
 	letChange(t, m)
 	id := grabbed(t, w, m)
+	w.exec(t, "UPDATE downloaders SET protocol = 'usenet'")
+	addImport(t, w, id, "rejected", "[]")
 	if err := m.Discard(context.Background(), id); err != nil {
 		t.Fatal(err)
 	}

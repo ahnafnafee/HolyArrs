@@ -1,4 +1,5 @@
 {
+	"music.include": "Iekļaut",
 	"music.everyAlbum": "Katrs albums",
 	"music.everyAlbumTheAlbum": "Katrs albums, ko ietver albumu veidi.",
 	"music.albumsStillToCome": "Albumi, kas vēl iznāks",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Tā dziesmai jau ir fails",
 	"music.unmatched.reason.music_duplicate": "Tika paturēta lielāka tās pašas dziesmas kopija",
 	"music.unmatched.reason.music_other_artist": "Atzīmēts izpildītājam {name}, kas ir citā bibliotēkas mapē",
-	"music.unmatched.reason.music_not_listed": "Tā dziesma vairs nav albumā"
+	"music.unmatched.reason.music_not_listed": "Tā dziesma vairs nav albumā",
+	"music.unmatched.reason.music_no_release": "Birkās norādītais MusicBrainz izdevums nav neviens šī izpildītāja albums",
+	"music.unmatched.reason.music_recording_off": "Tā ieraksta ID nav nevienā sekotā izdevuma ierakstā",
+	"music.unmatched.reason.music_other_pressing": "Šis ieraksts ir izdevumā {name}, nevis sekotajā",
+	"music.unmatched.reason.music_other_edition": "Tā ierakstam jau ir fails; šī kopija ir no izdevuma {name}",
+	"music.linkAFolder": "Saistīt mapi",
+	"music.linkAFolderFor": "Saistīt mapi ar {name}",
+	"music.pickTheFolder": "Izvēlies mapi ar šo albumu.",
+	"music.noFoldersInside": "Izpildītāja mapē nav mapju.",
+	"music.linkFolderHint": "Katrs fails no {folder} un tā dziesma. Nekas netiek pārvietots vai pārdēvēts.",
+	"music.noTrack": "Nav dziesmas",
+	"music.noAudioHere": "Šajā mapē nav mūzikas failu.",
+	"music.otherFolder": "Cita mape",
+	"music.link1File": "Saistīt 1 failu",
+	"music.linkNFiles": "Saistīt failus: {n}",
+	"music.linkedCount": "saistīti",
+	"music.notMatchedCount": "nav atbilstības",
+	"music.linkDone": "Gatavs"
 }

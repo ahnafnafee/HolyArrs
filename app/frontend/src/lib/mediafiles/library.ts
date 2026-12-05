@@ -7,7 +7,7 @@ import { libraryState } from './library-state.ts';
 import { unit } from './organise.ts';
 import { t as tr } from '../core/i18n/i18n.svelte.ts';
 
-export type Filter = 'all' | 'missing' | 'not_out_yet' | 'better' | 'have';
+export type Filter = 'all' | 'missing' | 'file_missing' | 'not_out_yet' | 'better' | 'have';
 
 export type Kind = 'all' | 'movie' | 'show' | 'artist';
 
@@ -32,6 +32,7 @@ function pair<V extends string>(value: V, key: string): [V, string] {
 export const filters: [Filter, string][] = [
 	pair('all', 'mediafiles.filter.all'),
 	pair('missing', 'mediafiles.filter.missing'),
+	pair('file_missing', 'mediafiles.filter.fileMissing'),
 	pair('not_out_yet', 'mediafiles.filter.upcoming'),
 	pair('better', 'mediafiles.filter.better'),
 	pair('have', 'mediafiles.filter.have')
@@ -60,6 +61,7 @@ const viewDefault: Record<Filter, StatusKind[]> = {
 	all: ['in_library'],
 	have: ['in_library'],
 	missing: ['missing'],
+	file_missing: [],
 	not_out_yet: ['coming_soon'],
 	better: ['in_library']
 };
@@ -84,6 +86,8 @@ export function matches(t: TitleView, f: Filter): boolean {
 				return s.not_out_yet > 0;
 			case 'missing':
 				return s.missing > 0;
+			case 'file_missing':
+				return false;
 		}
 	}
 	const states = t.slots.map((s) => s.state);
@@ -98,11 +102,13 @@ export function matches(t: TitleView, f: Filter): boolean {
 			return states.includes('not_out_yet');
 		case 'missing':
 			return states.some((s) => s === 'wanted' || busyStates.includes(s));
+		case 'file_missing':
+			return t.slots.some((s) => s.file?.State === 'missing');
 	}
 }
 
 export function counts(ts: TitleView[]): Record<Filter, number> {
-	const out = { all: 0, missing: 0, not_out_yet: 0, better: 0, have: 0 } as Record<Filter, number>;
+	const out = { all: 0, missing: 0, file_missing: 0, not_out_yet: 0, better: 0, have: 0 } as Record<Filter, number>;
 	for (const t of ts) for (const [f] of filters) if (matches(t, f)) out[f]++;
 	return out;
 }

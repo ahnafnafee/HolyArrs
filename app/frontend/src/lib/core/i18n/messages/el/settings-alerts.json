@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chat ID",
 	"settings.alerts.chatIdHint": "ID χρήστη, ομάδας ή καναλιού, ή @κανάλι. Στείλτε πρώτα μήνυμα στο bot ή προσθέστε το.",
 	"settings.alerts.chatIdExample": "-1001234567890 ή @mychannel",
+	"settings.alerts.threadId": "ID θέματος",
+	"settings.alerts.threadIdHint": "Προαιρετικό. Για ομάδα με θέματα: ο τελευταίος αριθμός στον σύνδεσμο του θέματος. Κενό στέλνει στο Γενικά.",
 	"settings.alerts.serverAddress": "Διεύθυνση διακομιστή",
 	"settings.alerts.ntfyServerHint": "Αν μείνει κενό, χρησιμοποιείται το ntfy.sh. Ένας οικιακός διακομιστής χρειάζεται «Πρόσβαση στο τοπικό δίκτυο».",
 	"settings.alerts.topic": "Θέμα",

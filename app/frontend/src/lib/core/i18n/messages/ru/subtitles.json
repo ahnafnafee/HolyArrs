@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "В файле уже есть этот язык.",
 	"subtitles.panel.coveredPicture": "В файле уже есть этот язык в виде графических субтитров. Чтобы текстовые субтитры загружались сами, включите «{setting}» в Настройках.",
 	"subtitles.panel.chosen": "Субтитры сохранены",
+	"subtitles.panel.making": "Субтитры создаются. Они сохранятся, когда будут готовы; это может занять время.",
 	"subtitles.panel.defaultLanguages": "Языки по умолчанию",
 	"subtitles.panel.emptyEpisode": "Пустой список означает, что у этой серии нет субтитров.",
 	"subtitles.panel.emptyMovie": "Пустой список означает, что у этого фильма нет субтитров.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Исправление синхронизации: {name}",
 	"subtitles.panel.syncIntro": "Сдвиньте все строки, измените частоту кадров или сделайте и то и другое. Старый файл попадёт в папку отложенных.",
 	"subtitles.panel.timingFixed": "Синхронизация исправлена",
+	"subtitles.panel.syncUndone": "Синхронизация возвращена",
+	"subtitles.panel.undoFailed": "Не удалось отменить исправление синхронизации",
+	"subtitles.panel.undoSync": "Отменить синхронизацию",
+	"subtitles.panel.undoSyncFor": "Отменить исправление синхронизации для {name}",
 	"subtitles.panel.title": "Субтитры",
 	"subtitles.panel.titleOf": "Субтитры: {label}",
 	"subtitles.panel.turnDown": "Отбросить",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Переведено частично",
 	"subtitles.made.ai": "Переведено ИИ",
 	"subtitles.made.machine": "Машинный перевод",
+	"subtitles.made.transcribed": "Записано по звуку",
 	"subtitles.wants.translateFrom": "Переводить с",
 	"subtitles.wants.noTranslate": "Не переводить",
 	"subtitles.panel.picture": "Картинка",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Очистить все",
 	"subtitles.panel.cleanedCount": "Очищено субтитров: {n}",
 	"subtitles.panel.cleanFailed": "Не удалось очистить субтитры",
-	"subtitles.panel.nothingToClean": "Нечего очищать"
+	"subtitles.panel.nothingToClean": "Нечего очищать",
+	"subtitles.panel.cleanFoundAsk": "Этот субтитр сохранило другое приложение. Всё равно очистить? Оригинал попадёт в папку отложенных.",
+	"subtitles.panel.cleanAllFoundAsk": "Субтитры, сохранённые другим приложением: {n}. Очистить и их? Их оригиналы попадут в папку отложенных."
 }

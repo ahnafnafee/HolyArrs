@@ -16,7 +16,10 @@ import (
 // CurrentOfOwnedFile is CurrentOfTitleFile for File f (JudgeName of name,
 // its size, import time and stored group).
 func CurrentOfOwnedFile(f File, name string, audio []string, t Title, rules PickRulesBody) Current {
-	return currentOfTitleFile(JudgeName(name, f.MediaInfo), storedGroup(f), f.Size, f.AddedAt, audio, t, rules)
+	cur := currentOfTitleFile(JudgeName(name, f.MediaInfo), storedGroup(f), f.Size, f.AddedAt, audio, t, rules)
+	cur.Download, _ = f.MediaInfo["torrent_name"].(string)
+	cur.Protocol, _ = f.MediaInfo["protocol"].(string)
+	return cur
 }
 
 // ScoreOwnedFile is ScoreTitleFile for File f.

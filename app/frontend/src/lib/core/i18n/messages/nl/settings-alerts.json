@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chat-ID",
 	"settings.alerts.chatIdHint": "Een ID van een gebruiker, groep of kanaal, of @kanaal. Stuur eerst de bot een bericht of voeg hem toe.",
 	"settings.alerts.chatIdExample": "-1001234567890 of @mychannel",
+	"settings.alerts.threadId": "Onderwerp-ID",
+	"settings.alerts.threadIdHint": "Optioneel. Voor een groep met onderwerpen: het laatste getal in de link van het onderwerp. Leeg stuurt naar Algemeen.",
 	"settings.alerts.serverAddress": "Serveradres",
 	"settings.alerts.ntfyServerHint": "Leeg gebruikt ntfy.sh. Een server thuis heeft “Het lokale netwerk bereiken” nodig.",
 	"settings.alerts.topic": "Onderwerp",

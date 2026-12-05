@@ -104,12 +104,41 @@ func episodeTitles(ts []string) string {
 	return strings.Join(out, " + ")
 }
 
+// EpisodeNamer gives a season's episode names in an app language, by episode
+// number (only episodes it has a name for); set once at start.
+var EpisodeNamer func(tmdbID string, season int, lang string) map[int]string
+
+// episodesInLanguage swaps the episode names for their names in s's title
+// language, where it has them. Only aired order: the other orders number
+// episodes differently than TMDB's seasons.
+func episodesInLanguage(s NamingSettings, f EpisodeFacts) EpisodeFacts {
+	if s.TitleLanguage == "" || s.TitleLanguage == "en" || f.TMDB == "" || EpisodeNamer == nil ||
+		(f.Order != OrderAired && f.Order != "") || len(f.Titles) == 0 {
+		return f
+	}
+	names := EpisodeNamer(f.TMDB, f.Season, s.TitleLanguage)
+	if len(names) == 0 {
+		return f
+	}
+	titles := append([]string(nil), f.Titles...)
+	for i := range titles {
+		if i < len(f.Episodes) {
+			if n := strings.TrimSpace(names[f.Episodes[i]]); n != "" {
+				titles[i] = n
+			}
+		}
+	}
+	f.Titles = titles
+	return f
+}
+
 // EpisodeFile renders an episode file name (with its extension) from the
 // pattern of the show's episode order, at most MaxComponent bytes.
 func EpisodeFile(s NamingSettings, f EpisodeFacts) string {
 	s.fillShows()
 	s = s.For(PartShows)
 	f.NameFacts = inLanguage(s, "show", f.NameFacts)
+	f = episodesInLanguage(s, f)
 	pat := s.EpisodePattern
 	switch {
 	case f.Order == OrderDaily && f.AirDate != "" && f.Season > 0:
@@ -125,6 +154,7 @@ func EpisodeFile(s NamingSettings, f EpisodeFacts) string {
 	vals["air_date"] = airDate(f.AirDate, s.AirDateStyle)
 	vals["absolute"] = absoluteCode(f.Absolute, s.AbsoluteDigits)
 	vals[keyEpisodes], vals[keyAbsolute] = numbers(f.Episodes), numbers(f.Absolute)
+	vals["release_torrent"] = packEpisode(vals["release_torrent"], f.Season, episodeCode(f.Season, f.Episodes, s.MultiEpisodeStyle))
 	pat = oldEpisodeCode(pat)
 	ext := strings.ToLower(f.Ext)
 	name := capName(renderVals(s, pat, vals), MaxComponent-len(ext))

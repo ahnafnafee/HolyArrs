@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "เปิดใน {name}"
+	"mediaservers.openIn": "เปิดใน {name}",
+	"mediaservers.owned.title": "นับคลังเป็นของที่มี",
+	"mediaservers.owned.hint": "ภาพยนตร์และซีรีส์ทุกเรื่องในคลังที่เปิดไว้ที่นี่จะนับว่ามีแล้วในสำรวจ หน้าชื่อเรื่อง การค้นหา และคำขอ และจะไม่ถูกขอซ้ำ HolyArrs ไม่ต้องใช้ไฟล์ จึงเหมาะกับคลัง debrid, .strm และคลังระยะไกล",
+	"mediaservers.owned.none": "เซิร์ฟเวอร์นี้ไม่มีคลังภาพยนตร์หรือซีรีส์",
+	"mediaservers.owned.notRead": "ยังไม่ได้อ่าน",
+	"mediaservers.owned.saved": "บันทึกแล้ว",
+	"mediaservers.owned.savedReading": "บันทึกแล้ว กำลังอ่านคลังตอนนี้",
+	"mediaservers.owned.saveFailed": "บันทึกคลังที่มีไม่ได้"
 }

@@ -19,6 +19,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/parts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/shows"
 )
 
 // Live search (music plan 22 October 2026, Phase 4): the search field's dropdown.
@@ -69,6 +70,25 @@ func suggestText(name, q string) float64 {
 		return 0.5
 	}
 	return 0.3
+}
+
+// idOrYearText is suggestText for a source's row. A row found by an id
+// matches fully. Words that end in a year ("Strike 2017") are matched
+// without the year, and a row of another year scores a step lower; the
+// full words still count, so "Blade Runner 2049" keeps its own title.
+func idOrYearText(byID bool, name string, year int, q string) float64 {
+	if byID {
+		return 1
+	}
+	text := suggestText(name, q)
+	if base, want, ok := mediafiles.SplitYear(q); ok {
+		t := suggestText(name, base)
+		if year != want {
+			t -= 0.2
+		}
+		text = max(text, t)
+	}
+	return text
 }
 
 // suggestScore is the plan's ranking: 0.6·text + 0.25·P + 0.15·[have, missing or asked].
@@ -132,6 +152,8 @@ type Suggest struct {
 	LibraryPeople func(r *http.Request, words []string, visible func(mediafiles.Title) bool) ([]mediafiles.LibraryPerson, error)
 	OpenAsk       func(ctx context.Context, tmdbID string, me int64) (*requests.AskBrief, error)
 	OpenShowAsk   func(ctx context.Context, ids map[string]string, me int64) (*requests.AskBrief, error)
+	// LookupShow finds one show by "<kind>:<id>" for a details source.
+	LookupShow func(ctx context.Context, id, source string) (metadata.Show, error)
 }
 
 // SuggestMusic is what live search asks the music module.
@@ -171,7 +193,9 @@ func (h *Suggest) searchSuggest(w http.ResponseWriter, r *http.Request) {
 	}
 	kid := h.KidMax(r) != ""
 	// Music has no ratings, so a Kid limit shows none of it (as Explore does).
-	withMusic := want("music") && h.Music().MusicOn() && !kid
+	// An id names a movie or show, never an artist or a person.
+	_, _, byID := mediafiles.IDTerm(q)
+	withMusic := want("music") && h.Music().MusicOn() && !kid && !byID
 	ctx, cancel := context.WithTimeout(r.Context(), suggestWait)
 	defer cancel()
 	results := make(chan []SuggestRow, 4)
@@ -192,7 +216,7 @@ func (h *Suggest) searchSuggest(w http.ResponseWriter, r *http.Request) {
 		if want("show") && on("show") {
 			run(func(ctx context.Context) []SuggestRow { return h.suggestShows(ctx, r, q) })
 		}
-		if want("people") {
+		if want("people") && !byID {
 			run(func(ctx context.Context) []SuggestRow { return h.suggestPeople(ctx, q) })
 		}
 	}
@@ -427,9 +451,23 @@ func rankP(i, n int) float64 {
 }
 
 func (h *Suggest) suggestMovies(ctx context.Context, r *http.Request, q string) []SuggestRow {
-	ms, err := h.Metadata().Search(ctx, q, 0)
-	if err != nil {
+	var ms []metadata.Movie
+	kind, id, byID := mediafiles.IDTerm(q)
+	switch {
+	case byID && (kind == "tmdb" || kind == "imdb"):
+		m, err := h.Metadata().Movie(ctx, kind+":"+id)
+		if err != nil {
+			return nil
+		}
+		ms = []metadata.Movie{m}
+	case byID: // a tvdb or tvmaze id names a show
 		return nil
+	default:
+		var err error
+		if ms, err = h.Metadata().Search(ctx, q, 0); err != nil {
+			return nil
+		}
+		ms = WithYearMovies(ctx, h.Metadata().Search, q, 0, ms)
 	}
 	if len(ms) > suggestFromEach {
 		ms = ms[:suggestFromEach]
@@ -451,7 +489,7 @@ func (h *Suggest) suggestMovies(ctx context.Context, r *http.Request, q string) 
 		} else if ask, err := h.OpenAsk(ctx, id, h.UserID(r)); err == nil && ask != nil {
 			row.State = "asked"
 		}
-		row.score = suggestScore(suggestText(m.Name, q), rankP(i, len(ms)), row.State)
+		row.score = suggestScore(idOrYearText(byID, m.Name, m.Year, q), rankP(i, len(ms)), row.State)
 		out = append(out, row)
 	}
 	return out
@@ -466,17 +504,30 @@ func (h *Suggest) suggestShows(ctx context.Context, r *http.Request, q string) [
 	if err != nil {
 		return nil
 	}
-	shows, err := p.SearchShows(ctx, q)
-	if err != nil {
-		return nil
+	var found []metadata.Show
+	kind, id, byID := mediafiles.IDTerm(q)
+	if byID {
+		if h.LookupShow == nil {
+			return nil
+		}
+		sh, err := h.LookupShow(ctx, kind+":"+id, d.Source)
+		if err != nil {
+			return nil
+		}
+		found = []metadata.Show{sh}
+	} else {
+		if found, err = p.SearchShows(ctx, q); err != nil {
+			return nil
+		}
+		found = shows.WithYear(ctx, p.SearchShows, q, found)
 	}
-	if len(shows) > suggestFromEach {
-		shows = shows[:suggestFromEach]
+	if len(found) > suggestFromEach {
+		found = found[:suggestFromEach]
 	}
 	db := h.Store().Read()
 	rules, _ := hideRulesFor(ctx, h.Store())
 	out := []SuggestRow{}
-	for i, sh := range shows {
+	for i, sh := range found {
 		if id := sh.IDs["tmdb"]; id != "" && rules.hides("show", id, sh.Genres) {
 			continue
 		}
@@ -492,7 +543,7 @@ func (h *Suggest) suggestShows(ctx context.Context, r *http.Request, q string) [
 		if row.TitleID == 0 && row.TMDB == "" {
 			continue
 		}
-		row.score = suggestScore(suggestText(sh.Name, q), rankP(i, len(shows)), row.State)
+		row.score = suggestScore(idOrYearText(byID, sh.Name, sh.Year, q), rankP(i, len(found)), row.State)
 		out = append(out, row)
 	}
 	return out

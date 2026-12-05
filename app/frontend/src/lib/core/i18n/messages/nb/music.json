@@ -1,4 +1,5 @@
 {
+	"music.include": "Inkluder",
 	"music.everyAlbum": "Alle album",
 	"music.everyAlbumTheAlbum": "Alle album som albumtypene inkluderer.",
 	"music.albumsStillToCome": "Album som kommer",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Sporet har allerede en fil",
 	"music.unmatched.reason.music_duplicate": "En større kopi av samme spor ble beholdt",
 	"music.unmatched.reason.music_other_artist": "Tagget for {name}, som er i en annen biblioteksmappe",
-	"music.unmatched.reason.music_not_listed": "Sporet er ikke lenger på albumet"
+	"music.unmatched.reason.music_not_listed": "Sporet er ikke lenger på albumet",
+	"music.unmatched.reason.music_no_release": "MusicBrainz-utgivelsen i taggene er ingen av artistens album",
+	"music.unmatched.reason.music_recording_off": "Opptaks-ID-en finnes ikke på noe spor i utgivelsen som følges",
+	"music.unmatched.reason.music_other_pressing": "Dette opptaket er på utgivelsen {name}, ikke den som følges",
+	"music.unmatched.reason.music_other_edition": "Sporet har allerede en fil; denne kopien er fra utgivelsen {name}",
+	"music.linkAFolder": "Koble til en mappe",
+	"music.linkAFolderFor": "Koble en mappe til {name}",
+	"music.pickTheFolder": "Velg mappen med dette albumet.",
+	"music.noFoldersInside": "Artistens mappe har ingen mapper.",
+	"music.linkFolderHint": "Hver fil i {folder} og sporet den får. Ingenting flyttes eller får nytt navn.",
+	"music.noTrack": "Ikke noe spor",
+	"music.noAudioHere": "Ingen musikkfiler i denne mappen.",
+	"music.otherFolder": "Annen mappe",
+	"music.link1File": "Koble 1 fil",
+	"music.linkNFiles": "Koble {n} filer",
+	"music.linkedCount": "koblet",
+	"music.notMatchedCount": "ikke funnet",
+	"music.linkDone": "Ferdig"
 }

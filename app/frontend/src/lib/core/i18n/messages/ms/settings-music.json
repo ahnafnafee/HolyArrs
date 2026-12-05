@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "Alamat MusicBrainz",
 	"settings.music.optional": "(pilihan)",
 	"settings.music.mbHint": "Kosong bermaksud musicbrainz.org; cermin juga boleh digunakan",
-	"settings.music.cache": "Cache jawapan selama (jam)"
+	"settings.music.cache": "Cache jawapan selama (jam)",
+	"settings.music.existing": "Artis yang sudah ada dalam Pustaka",
+	"settings.music.existingDesc": "Beri mereka tetapan di atas. Album dan Terbitan yang anda pilih sendiri kekal seperti sedia ada.",
+	"settings.music.existingMonitor": "Mahukan juga album yang ditambahnya",
+	"settings.music.existingApply": "Guna pada artis sedia ada",
+	"settings.music.existingSave": "Simpan tetapan dahulu.",
+	"settings.music.appliedOne": "Digunakan pada 1 artis",
+	"settings.music.applied": "Digunakan pada {n} artis"
 }

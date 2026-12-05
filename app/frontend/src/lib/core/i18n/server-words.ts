@@ -145,7 +145,8 @@ function look(text: string, depth: number): string {
 		tp.slots.forEach((s, i) => {
 			const v = m[i + 1];
 			const step = /^step\d?$/.test(s) ? steps.get(v) : undefined;
-			vars[s] = step ? t(step) : isPath(v) ? ltr(v) : look(v, depth + 1);
+			// A {d} gap is a whole earlier line ("{d}; ..." notes added to it), so it is read like a line of its own: it is always shorter, so this ends. A {names} gap holds names (albums), shown as written.
+			vars[s] = step ? t(step) : s === 'names' ? v : isPath(v) ? ltr(v) : look(v, s === 'd' ? depth : depth + 1);
 		});
 		return t(tp.key, vars);
 	}

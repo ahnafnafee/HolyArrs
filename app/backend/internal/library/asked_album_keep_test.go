@@ -17,22 +17,33 @@ func TestAskedAlbumSurvivesRefresh(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	single := albumsOf(t, s, id)[rgSingle]
+	if _, err := svc.RefreshArtist(ctx, id, domain.System, nil); err != nil {
+		t.Fatal(err)
+	}
+	single, boot := albumsOf(t, s, id)[rgSingle], albumsOf(t, s, id)[rgBoot]
 	if single.Included || single.Keep {
 		t.Fatalf("single before asking %+v", single)
 	}
-	if err := svc.IncludeAlbums(ctx, id, []int64{single.ID}, domain.System); err != nil {
+	// The bootleg-only album is left out by the artist's statuses, not its kinds.
+	if boot.Included || boot.Keep {
+		t.Fatalf("bootleg before asking %+v", boot)
+	}
+	if err := svc.IncludeAlbums(ctx, id, []int64{single.ID, boot.ID}, domain.System); err != nil {
 		t.Fatal(err)
 	}
-	if got := albumsOf(t, s, id)[rgSingle]; !got.Included || !got.Keep {
-		t.Fatalf("single after asking %+v", got)
+	for _, rg := range []string{rgSingle, rgBoot} {
+		if got := albumsOf(t, s, id)[rg]; !got.Included || !got.Keep {
+			t.Fatalf("%s after asking %+v", rg, got)
+		}
 	}
 	for i := 0; i < 2; i++ {
 		if _, err := svc.RefreshArtist(ctx, id, domain.System, nil); err != nil {
 			t.Fatal(err)
 		}
-		if got := albumsOf(t, s, id)[rgSingle]; !got.Included || !got.Keep || got.Dropped {
-			t.Fatalf("refresh %d dropped the asked single %+v", i+1, got)
+		for _, rg := range []string{rgSingle, rgBoot} {
+			if got := albumsOf(t, s, id)[rg]; !got.Included || !got.Keep || got.Dropped {
+				t.Fatalf("refresh %d dropped the asked %s %+v", i+1, rg, got)
+			}
 		}
 	}
 	if live := albumsOf(t, s, id)[rgLive]; live.Included {

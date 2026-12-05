@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "该文件已内含此语言。",
 	"subtitles.panel.coveredPicture": "该文件已以图形字幕形式内含此语言。如需自动获取文本字幕，请在设置中开启“{setting}”。",
 	"subtitles.panel.chosen": "字幕已保存",
+	"subtitles.panel.making": "正在生成字幕。完成后会保存，可能需要一段时间。",
 	"subtitles.panel.defaultLanguages": "默认语言",
 	"subtitles.panel.emptyEpisode": "列表为空表示这一集没有字幕。",
 	"subtitles.panel.emptyMovie": "列表为空表示这部电影没有字幕。",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "{name} 的同步修正",
 	"subtitles.panel.syncIntro": "整体平移每一行、更改帧率，或两者兼用。旧文件会放进暂存文件夹。",
 	"subtitles.panel.timingFixed": "时间轴已修正",
+	"subtitles.panel.syncUndone": "时间轴已恢复",
+	"subtitles.panel.undoFailed": "无法撤销同步修正",
+	"subtitles.panel.undoSync": "撤销同步",
+	"subtitles.panel.undoSyncFor": "撤销 {name} 的同步修正",
 	"subtitles.panel.title": "字幕",
 	"subtitles.panel.titleOf": "{label} 的字幕",
 	"subtitles.panel.turnDown": "排除",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "部分翻译",
 	"subtitles.made.ai": "AI 翻译",
 	"subtitles.made.machine": "机器翻译",
+	"subtitles.made.transcribed": "根据音频生成",
 	"subtitles.wants.translateFrom": "翻译自",
 	"subtitles.wants.noTranslate": "不翻译",
 	"subtitles.panel.picture": "图像",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "全部清理",
 	"subtitles.panel.cleanedCount": "已清理字幕：{n}",
 	"subtitles.panel.cleanFailed": "无法清理字幕",
-	"subtitles.panel.nothingToClean": "没有需要清理的内容"
+	"subtitles.panel.nothingToClean": "没有需要清理的内容",
+	"subtitles.panel.cleanFoundAsk": "此字幕由其他应用保存。仍要清理吗？原文件会移到暂存文件夹。",
+	"subtitles.panel.cleanAllFoundAsk": "其他应用保存的字幕：{n}。也要清理吗？它们的原文件会移到暂存文件夹。"
 }

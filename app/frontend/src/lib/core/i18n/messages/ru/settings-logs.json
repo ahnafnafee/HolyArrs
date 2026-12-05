@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Сбросить",
 	"settings.logs.lines": "Строк",
 	"settings.logs.newer": "Новее",
-	"settings.logs.older": "Старее"
+	"settings.logs.older": "Старее",
+	"settings.logs.writeTitle": "Что пишется в журнал",
+	"settings.logs.writeLevel": "Уровень журнала",
+	"settings.logs.writeHint": "Строки ниже этого уровня не пишутся. Строка запуска и смена уровня пишутся всегда. Подробный добавляет строку на каждый проход задачи и каждый файл, который задача размещает, поэтому старые строки уходят быстрее.",
+	"settings.logs.ownerOnly": "Изменить это может только владелец.",
+	"settings.logs.lvError": "Ошибка",
+	"settings.logs.lvWarn": "Предупреждение",
+	"settings.logs.lvInfo": "Инфо",
+	"settings.logs.lvVerbose": "Подробный",
+	"settings.logs.saved": "Уровень журнала сохранён."
 }

@@ -1,0 +1,61 @@
+version = "1.3.12"
+theme = "Season picks, media server accounts on invite, and owned titles."
+images = [
+  {registry = "Docker Hub", name = "holyarrs/holyarrs"},
+]
+highlights = [
+  {line = "Pick which seasons to add when adding a show.", issues = [994], shot = "add-show-seasons"},
+  {line = "Invites can make the new person's Jellyfin or Emby account.", issues = [502], shot = "invite-media-account"},
+  {line = "Titles you have on Plex, Jellyfin or Emby show as owned.", issues = [1067], shot = "owned-on-media-server"},
+]
+docs_url = ""
+known_issues = []
+security = []
+credits = [
+  {github = "NotCavnfox", link = "https://github.com/HolyArrs/HolyArrs/pull/1119", issues = [502, 1067, 1102, 1029, 951, 1083, 1095, 1080, 1090, 1089, 1031, 770]},
+  {github = "alexneo2003", link = "https://github.com/HolyArrs/HolyArrs/pull/1131", issues = [1130]},
+  {github = "ArChAnG3LsFuRy", link = "https://github.com/HolyArrs/HolyArrs/issues/874", issues = [874, 875]},
+  {github = "atocqueville", link = "https://github.com/HolyArrs/HolyArrs/issues/1012", issues = [1012]},
+  {github = "tactilebiscuit4", link = "https://github.com/HolyArrs/HolyArrs/issues/695", issues = [695]},
+  {github = "Burner3212", link = "https://github.com/HolyArrs/HolyArrs/issues/1031", issues = [1031, 1029]},
+  {github = "Sekaiji", link = "https://github.com/HolyArrs/HolyArrs/issues/1089", issues = [1089]},
+  {github = "Nviviri", link = "https://github.com/HolyArrs/HolyArrs/issues/1090", issues = [1090]},
+  {github = "biacz", link = "https://github.com/HolyArrs/HolyArrs/issues/1083", issues = [1083]},
+  {github = "thatguy2130", link = "https://github.com/HolyArrs/HolyArrs/issues/951", issues = [951]},
+  {github = "espensgr", link = "https://github.com/HolyArrs/HolyArrs/issues/1067", issues = [1067]},
+  {github = "kusogejp", link = "https://github.com/HolyArrs/HolyArrs/issues/770", issues = [770]},
+  {name = "xrandallx", link = "https://community.holyarrs.com/t/412", issues = [994, 1070]},
+  {name = "roychassi", link = "https://community.holyarrs.com/t/92", issues = [743]},
+  {name = "djayan07", link = "https://community.holyarrs.com", issues = [1080]},
+]
+
+[groups]
+Library = [
+  "Write .plexmatch and NFO files so media servers match by id. (#951)",
+  "Fixed: Existing episode files link by episode name, not position. (#1029)",
+  "Fixed: An adopted movie below good enough looks for a better copy. (#1089)",
+  "Fixed: The tag box suggests tags in the app's own list. (#1130)",
+  "Fixed: A music artist that can't be found is tried again later. (#1096)",
+]
+Downloads = [
+  "Downloader paths can be network shares. (#875)",
+  "Fixed: Failed downloads can be removed, even once the downloader dropped them. (#695)",
+  "Fixed: Removing a download clears its Review rows. (#1070)",
+  "Fixed: A refused torrent seeds before it is removed. (#1031)",
+  "Fixed: Imports match a grabbed file with a glued or re-scripted name. (#1083)",
+  "Fixed: Movie imports read quality from the grabbed release. (#770)",
+  "Fixed: Files with no HDR in the name get HDR from the file. (#874)",
+]
+Indexers = [
+  "Sources show their picks, last pick and last result. (#743)",
+  "Fixed: A bracketed site name in front is not the title. (#1080)",
+  "Fixed: Tags and the group in one last bracket keep the source. (#1095)",
+]
+Requests = [
+  "Asking for 4K is a permission the owner grants. (#1102)",
+  "Fixed: Explore's + lets members pick a quality. (#1090)",
+  "Fixed: Plugin pages scroll once and are not clipped at the corners. (#1012)",
+]
+
+[stats]
+people_credited = 15

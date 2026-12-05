@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "Αποτέλεσμα",
 	"settings.sourceDetail.time": "Χρόνος",
 	"settings.sourceDetail.answeredCell": "Απαντήθηκε",
-	"settings.sourceDetail.noTimes": "Καμία απάντηση ακόμη"
+	"settings.sourceDetail.noTimes": "Καμία απάντηση ακόμη",
+	"settings.sourceDetail.lastResult": "Τελευταίο αποτέλεσμα",
+	"settings.sourceDetail.lastPick": "Τελευταία επιλογή {ago}",
+	"settings.sourceDetail.noPick": "Δεν έχει επιλεγεί τίποτα ακόμα"
 }

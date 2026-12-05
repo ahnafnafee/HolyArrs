@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "Dosya adı kalıbı",
 	"settings.naming.filePatternHint": "{Words} her film için dolar; boş olanlar düşer",
 	"settings.naming.folderPattern": "Klasör adı kalıbı",
-	"settings.naming.folderPatternHint": "Yalnızca yeni filmler; mevcut klasörler adlarını korur",
+	"settings.naming.folderPatternHint": "{quality} gibi dosya sözcükleri içe aktarmada doldurulur. “Dosyaları yeniden adlandır” mevcut klasörleri de günceller",
 	"settings.naming.example": "Örnek",
 	"settings.naming.words": "Kullanabileceğin kelimeler",
 	"settings.naming.addToFile": "Dosya adı kalıbına {word} ekle",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Bir diskin tutamadığı diğer karakterler",
 	"settings.naming.illegalHint": "? * ve benzerleri için",
 	"settings.naming.titleLanguage": "Ad dili",
-	"settings.naming.titleLanguageHint": "Yeni klasör ve dosyalarda film ve dizi adları; mevcut olanlar yalnızca yeniden adlandırılınca değişir",
+	"settings.naming.titleLanguageHint": "Yeni klasör ve dosyalarda film, dizi ve bölüm adları; mevcut olanlar yalnızca yeniden adlandırılınca değişir",
 	"settings.naming.titleLanguageDefault": "İngilizce (varsayılan)",
 	"settings.naming.showNames": "Dizi adları",
 	"settings.naming.showFolder": "Dizi klasörü kalıbı",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Her yeni dizinin klasörünü ilk harfinin klasörüne koyar, örneğin O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Silinen filmleri artık arama",
 	"settings.naming.unkeepEpisodes": "Silinen bölümleri artık arama",
-	"settings.naming.unkeepHint": "Yeniden tarama dosyanın diskten gittiğini görünce “Güncel tut” ayarını kapatır"
+	"settings.naming.unkeepHint": "Yeniden tarama dosyanın diskten gittiğini görünce “Güncel tut” ayarını kapatır",
+	"settings.naming.idFiles": "Medya sunucuları için ID dosyaları",
+	"settings.naming.idFilesHint": "Her dizi ve filmin ID'lerini klasörüne yazar; böylece Plex, Jellyfin ve Emby onu ID ile eşleştirir. Eski bir .plexmatch, # holyarrs: off satırını içermiyorsa değiştirilir; HolyArrs'ın yazmadığı bir NFO asla değiştirilmez.",
+	"settings.naming.idFilesOff": "Kapalı",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby ve Kodi (NFO)",
+	"settings.naming.idFilesBoth": "İkisi de"
 }

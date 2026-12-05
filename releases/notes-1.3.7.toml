@@ -1,0 +1,29 @@
+version = "1.3.7"
+theme = "Pick what new people can do, and see why a search failed."
+images = [
+  {registry = "Docker Hub", name = "holyarrs/holyarrs"},
+]
+docs_url = ""
+known_issues = []
+security = []
+community_plugins = [
+  {name = "Discord", repo = "https://github.com/NotCavnfox/holyarrs-discord", github = "NotCavnfox"},
+]
+credits = [
+  {github = "NotCavnfox", link = "https://github.com/NotCavnfox"},
+  {github = "jammin1911", link = "https://github.com/HolyArrs/HolyArrs/issues/691#issuecomment-7115634968", issues = [691]},
+  {github = "maaximal", link = "https://github.com/HolyArrs/HolyArrs/issues/754#issuecomment-7193875799", issues = [754, 938]},
+  {github = "wai-lau", link = "https://github.com/HolyArrs/HolyArrs/pull/780", issues = [780]},
+  {github = "Jaylouisw", link = "https://github.com/HolyArrs/HolyArrs/issues/798#issuecomment-7218183676", issues = [798, 928, 950, 1010, 1011, 1014, 1016, 1022]},
+  {github = "AdmiralJunkie", link = "https://github.com/HolyArrs/HolyArrs/issues/928", issues = [928]},
+  {github = "mbartsch", link = "https://github.com/HolyArrs/HolyArrs/pull/930", issues = [930]},
+  {github = "wozniakpawel", link = "https://github.com/HolyArrs/HolyArrs/pull/943", issues = [943]},
+  {github = "thatguy2130", link = "https://github.com/HolyArrs/HolyArrs/issues/950", issues = [950, 952]},
+  {github = "hemanth1986", link = "https://github.com/HolyArrs/HolyArrs/issues/984", issues = [984]},
+  {github = "alexneo2003", link = "https://github.com/HolyArrs/HolyArrs/issues/999", issues = [999, 1000]},
+]
+
+[groups]
+
+[stats]
+people_credited = 11

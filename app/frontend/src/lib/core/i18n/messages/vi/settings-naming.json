@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "Mẫu tên tệp",
 	"settings.naming.filePatternHint": "{Words} được điền cho từng phim; mục trống sẽ bị bỏ",
 	"settings.naming.folderPattern": "Mẫu tên thư mục",
-	"settings.naming.folderPatternHint": "Chỉ phim mới; các thư mục có sẵn giữ nguyên tên",
+	"settings.naming.folderPatternHint": "Các từ của tệp như {quality} được điền khi nhập. “Đổi tên tệp” cũng cập nhật các thư mục có sẵn",
 	"settings.naming.example": "Ví dụ",
 	"settings.naming.words": "Các từ bạn có thể dùng",
 	"settings.naming.addToFile": "Thêm {word} vào mẫu tên tệp",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Các ký tự khác mà ổ đĩa không lưu được",
 	"settings.naming.illegalHint": "Cho ? * và các ký tự tương tự",
 	"settings.naming.titleLanguage": "Ngôn ngữ của tên",
-	"settings.naming.titleLanguageHint": "Tên phim và chương trình trong thư mục và tệp mới; tên cũ chỉ đổi khi đổi tên",
+	"settings.naming.titleLanguageHint": "Tên phim, chương trình và tập trong thư mục và tệp mới; tên cũ chỉ đổi khi đổi tên",
 	"settings.naming.titleLanguageDefault": "Tiếng Anh (mặc định)",
 	"settings.naming.showNames": "Tên phim bộ",
 	"settings.naming.showFolder": "Mẫu thư mục phim bộ",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Đặt thư mục của mỗi chương trình mới vào thư mục theo chữ cái đầu, như O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Không tìm lại phim đã xóa",
 	"settings.naming.unkeepEpisodes": "Không tìm lại tập đã xóa",
-	"settings.naming.unkeepHint": "Tắt “Luôn cập nhật” khi lần quét lại thấy tệp đã biến mất khỏi ổ đĩa"
+	"settings.naming.unkeepHint": "Tắt “Luôn cập nhật” khi lần quét lại thấy tệp đã biến mất khỏi ổ đĩa",
+	"settings.naming.idFiles": "Tệp ID cho máy chủ phương tiện",
+	"settings.naming.idFilesHint": "Ghi ID của từng phim bộ và phim lẻ vào thư mục của nó, để Plex, Jellyfin và Emby khớp theo ID. .plexmatch cũ sẽ bị thay thế trừ khi có dòng # holyarrs: off; NFO không do HolyArrs ghi sẽ không bao giờ bị thay thế.",
+	"settings.naming.idFilesOff": "Tắt",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby và Kodi (NFO)",
+	"settings.naming.idFilesBoth": "Cả hai"
 }

@@ -13,7 +13,7 @@ HolyArrs takes over a show folder as it is. The scan only reads. Nothing is move
 1. Open **Library**, then **Import a library**, and pick a Library folder for shows. They are listed as "Shows: ...".
 2. Press **Scan**. HolyArrs reads the show name, and the year if there is one, from each folder name and looks it up at your show details source.
 3. Open each show's summary line, like "8 episodes in 7 files; 1 file with no episode, left alone". Each video is listed with the episodes its name gives.
-4. Check the groups: Matched, Unsure, Not matched, Already in the Library, On the Never-add list, No video file. Press **Look up** on an unsure or unmatched show to search by name or by an id like `tvdb:81189`.
+4. Check the groups: Matched, Another Version, Unsure, Not matched, Already in the Library, On the Never-add list, No video file. Another Version is a show already in the Library from another Library folder: adopting adds this folder as another Version where it is, called 4K when the folder's Pick rules are 4K, otherwise after the Library folder. Press **Look up** on an unsure or unmatched show to search by name or by an id like `tvdb:81189`.
 5. Tick the shows you want, or use **Select all** in the count bar, and press **Adopt**.
 
 You should see every episode with a file in the Library, or looking for a better copy when the file is below Good enough. The other episodes follow your show settings.
@@ -30,7 +30,7 @@ These files are **left alone**, with the reason: a file that names another show,
 
 Episode files follow the patterns in **Settings > Naming and files > Show names**, see [Show downloads](downloads.md#for-experts).
 
-1. For one show, open it and press **Rename files**. For everything, open **Library** and press **Rename files**.
+1. For one show, open it and press **Rename files**. For some shows, open **Library**, press **Select**, tick them and press **Rename files** in the bar. For everything, open **Library** and press **Rename files**.
 2. Read the preview: each file's name now, the name it gets, and why any file is skipped.
 3. Press **Rename**.
 

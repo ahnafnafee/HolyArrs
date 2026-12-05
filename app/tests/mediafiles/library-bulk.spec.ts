@@ -13,7 +13,7 @@ test.describe.configure({ timeout: 90_000 });
 
 type Call = (method: 'GET' | 'POST' | 'PUT', path: string, data?: unknown) => Promise<APIResponse>;
 type Picked = { id: number; name: string };
-type TitleState = { id: number; name: string; kind: string; keep_up_to_date: boolean; pick_rules_id?: number; pick_rules_name?: string };
+type TitleState = { id: number; name: string; kind: string; keep_up_to_date: boolean; pick_rules_id?: number; pick_rules_name?: string; tags?: string[] };
 
 const movies = [
 	{ tmdb: 900451, name: 'Bramble Foundry', year: 2016 },
@@ -161,6 +161,41 @@ test('Pick rules: two ticked movies move to the chosen rules', async ({ page }) 
 		expect(now.pick_rules_id, t.name).toBe(ruleId);
 		expect(now.pick_rules_name, t.name).toBe(name);
 	}
+});
+
+test('Tags: two ticked movies get tags added and taken off, keeping their other tags', async ({ page }) => {
+	await signIn(page, owner());
+	const call = await api(page);
+	const titles = (await freshSet(call, false)).slice(0, 2);
+	// The first movie already has a tag of its own; it stays through both changes.
+	const own = await call('PUT', `/titles/${titles[0].id}`, { tags: ['kids'] });
+	expect(own.ok(), await own.text()).toBe(true);
+
+	const bar = await selectTitles(page, titles);
+	await bar.getByRole('button', { name: 'Quality', exact: true }).click();
+	await page.getByRole('menu', { name: 'Quality for the selected titles' }).getByRole('menuitem', { name: 'Add tags', exact: true }).click();
+	const dialog = page.getByTestId('bulk-tags');
+	await expect(dialog).toBeVisible();
+	await expect(dialog.getByTestId('bulk-tags-confirm')).toBeDisabled();
+	const input = dialog.getByTestId('bulk-tags-box-input');
+	await input.fill('UA Dub');
+	await input.press('Enter');
+	await input.fill('toloka,');
+	await dialog.getByTestId('bulk-tags-confirm').click();
+	await expect(dialog).toBeHidden();
+	await expect(page.getByRole('status').filter({ hasText: 'Tags changed on 2 titles' })).toBeVisible();
+	expect((await titleOf(call, titles[0].id)).tags).toEqual(['kids', 'toloka', 'ua-dub']);
+	expect((await titleOf(call, titles[1].id)).tags).toEqual(['toloka', 'ua-dub']);
+
+	await expect(bar).toContainText('2 selected');
+	await bar.getByRole('button', { name: 'Quality', exact: true }).click();
+	await page.getByRole('menu', { name: 'Quality for the selected titles' }).getByRole('menuitem', { name: 'Remove tags', exact: true }).click();
+	await input.fill('toloka,');
+	await dialog.getByTestId('bulk-tags-confirm').click();
+	await expect(dialog).toBeHidden();
+	await expect(page.getByRole('status').filter({ hasText: 'Tags changed on 2 titles' })).toBeVisible();
+	expect((await titleOf(call, titles[0].id)).tags).toEqual(['kids', 'ua-dub']);
+	expect((await titleOf(call, titles[1].id)).tags).toEqual(['ua-dub']);
 });
 
 test('Search now: a search starts for each ticked movie, and History shows what it found', async ({ page }) => {

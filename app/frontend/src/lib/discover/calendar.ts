@@ -18,8 +18,8 @@ export interface GridDay {
 /** Big picture cards day by day, or a compact list. */
 export type CalendarView = 'cards' | 'list';
 
-/** The status dot on a calendar item: in the Library, on its way (searching, downloading, bringing in), stuck (failed or waiting on a choice), missing (its day has passed), or still to come. */
-export type ItemDot = 'have' | 'getting' | 'problem' | 'missing' | 'upcoming';
+/** The status dot on a calendar item: in the Library, on its way (searching, downloading, bringing in), stuck (failed or waiting on a choice), missing (its day has passed), still to come, or not kept up to date (a Library title someone stopped keeping: never missing, never searched for in bulk, as the old apps leave unmonitored dates). */
+export type ItemDot = 'have' | 'getting' | 'problem' | 'missing' | 'upcoming' | 'notkept';
 
 // Slot states read as on the way or stuck; any other state falls to missing or still to come by its day.
 const gettingStates = new Set(['searching', 'chosen', 'downloading', 'importing', 'held']);
@@ -33,8 +33,9 @@ export interface MovieFacts {
 	have: boolean;
 }
 
-/** Which dates the calendar shows. Following a title puts its dates on your calendar (asking for a title follows it too). mine: what you follow (the default). everyone: what anyone on this server follows, each row saying who. all: the whole Library. */
-export type Follows = 'mine' | 'everyone' | 'library';
+/** Which dates the calendar shows. Following a title puts its dates on your calendar (asking for a title follows it too). mine: what you follow (the default). everyone: what anyone on this server follows, each row saying who. library: the whole Library. kept: the Library's titles kept up to date. */
+export type Follows = 'mine' | 'everyone' | 'library' | 'kept';
+const isFollows = (v: unknown): v is Follows => v === 'mine' || v === 'everyone' || v === 'library' || v === 'kept';
 
 /** The List view's banner: the server's banner and logo (stored picks only), when sent. */
 export type BannerEntry = CalendarEntry & { banner?: string; logo?: string };
@@ -71,7 +72,8 @@ export function shows(e: Pick<CalendarEntry, 'kind'>, which: TitlesShown): boole
 }
 
 /** Where an entry leads: an album's own page, else the title. */
-export function entryHref(e: Pick<CalendarEntry, 'kind' | 'title_id' | 'part_id'>): string {
+export function entryHref(e: Pick<CalendarEntry, 'kind' | 'title_id' | 'part_id'> & { tmdb?: string }): string {
+	if (!e.title_id && e.tmdb) return `/title/show/${encodeURIComponent(e.tmdb)}`; // a followed show not in the Library yet
 	return e.kind === 'album' && e.part_id ? `/library/${e.title_id}/albums/${e.part_id}` : `/library/${e.title_id}`;
 }
 
@@ -92,7 +94,8 @@ export function episodeCode(e: Pick<CalendarEntry, 'season' | 'episode'>): strin
 /** Tells entries apart in a list. */
 export function entryKey(e: CalendarEntry): string {
 	if (e.kind === 'album') return `a${e.part_id}`;
-	return e.kind === 'episode' ? `e${e.item_id}` : `${e.title_id}${e.kind}`;
+	if (e.kind === 'episode') return e.item_id ? `e${e.item_id}` : `t${e.tmdb}s${e.season}e${e.episode}`;
+	return `${e.title_id}${e.kind}`;
 }
 
 /** A calendar day as YYYY-MM-DD, read in local time. */
@@ -225,6 +228,7 @@ export function itemDot(e: CalendarEntry, today = ymd(new Date())): ItemDot {
 	const states = [e.state, ...(e.versions?.map((v) => v.state) ?? [])].filter((x): x is string => !!x);
 	if (states.some((x) => gettingStates.has(x))) return 'getting';
 	if (states.some((x) => problemStates.has(x))) return 'problem';
+	if (e.title_id && e.keep_up_to_date === false) return 'notkept';
 	return entryDay(e) < today ? 'missing' : 'upcoming';
 }
 
@@ -297,8 +301,9 @@ export function followedByAnyone(e: Pick<CalendarEntry, 'following' | 'followers
 }
 
 /** Whether an entry shows for the Follows choice. */
-export function followsOk(e: Pick<CalendarEntry, 'following' | 'followers' | 'followers_hidden'>, f: Follows): boolean {
+export function followsOk(e: Pick<CalendarEntry, 'following' | 'followers' | 'followers_hidden' | 'keep_up_to_date'>, f: Follows): boolean {
 	if (f === 'library') return true;
+	if (f === 'kept') return !!e.keep_up_to_date;
 	if (f === 'mine') return !!e.following;
 	return followedByAnyone(e);
 }
@@ -324,10 +329,10 @@ const followsKey = 'holyarrs.calendar-follows';
 
 /** The Follows choice picked earlier: the one saved to the account, else this tab's, if any. */
 export function readFollows(store: Pick<Storage, 'getItem'> | undefined = globalThis.sessionStorage, saved: unknown = views.get('calendar.follows')): Follows | null {
-	if (saved === 'mine' || saved === 'everyone' || saved === 'library') return saved;
+	if (isFollows(saved)) return saved;
 	try {
 		const v = store?.getItem(followsKey);
-		return v === 'mine' || v === 'everyone' || v === 'library' ? v : null;
+		return isFollows(v) ? v : null;
 	} catch {
 		return null;
 	}

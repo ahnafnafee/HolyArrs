@@ -1,4 +1,5 @@
 {
+	"music.include": "含める",
 	"music.everyAlbum": "すべてのアルバム",
 	"music.everyAlbumTheAlbum": "アルバムの種類に含まれるすべてのアルバム。",
 	"music.albumsStillToCome": "これから出るアルバム",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "その曲にはすでにファイルがあります",
 	"music.unmatched.reason.music_duplicate": "同じ曲のより大きいコピーを残しました",
 	"music.unmatched.reason.music_other_artist": "{name}のタグ付きですが、別のライブラリーフォルダーにあります",
-	"music.unmatched.reason.music_not_listed": "その曲はもうアルバムにありません"
+	"music.unmatched.reason.music_not_listed": "その曲はもうアルバムにありません",
+	"music.unmatched.reason.music_no_release": "タグにあるMusicBrainzのリリースは、このアーティストのどのアルバムでもありません",
+	"music.unmatched.reason.music_recording_off": "録音IDが、追っているプレスのどのトラックにもありません",
+	"music.unmatched.reason.music_other_pressing": "この録音は追っているプレスではなく、{name} にあります",
+	"music.unmatched.reason.music_other_edition": "トラックには既にファイルがあります。このコピーは {name} のものです",
+	"music.linkAFolder": "フォルダをリンク",
+	"music.linkAFolderFor": "{name} にフォルダをリンク",
+	"music.pickTheFolder": "このアルバムが入っているフォルダを選んでください。",
+	"music.noFoldersInside": "アーティストのフォルダにフォルダがありません。",
+	"music.linkFolderHint": "{folder} の各ファイルと割り当てられる曲。移動や名前の変更はしません。",
+	"music.noTrack": "曲なし",
+	"music.noAudioHere": "このフォルダに音楽ファイルがありません。",
+	"music.otherFolder": "別のフォルダ",
+	"music.link1File": "1 ファイルをリンク",
+	"music.linkNFiles": "{n} ファイルをリンク",
+	"music.linkedCount": "リンク済み",
+	"music.notMatchedCount": "一致なし",
+	"music.linkDone": "完了"
 }

@@ -13,6 +13,10 @@ export type WatchlistItem = {
 
 export type PlexWatchlist = {
 	on: boolean;
+	/** The owner allows adding asked titles to the Plex watchlist. */
+	add_on?: boolean;
+	/** This person has it on. */
+	add?: boolean;
 	everyone?: boolean;
 	chosen?: boolean;
 	linked: boolean;
@@ -37,7 +41,7 @@ export function watchlistStateWord(state: string): string {
 
 /** The card shows once the owner allows it, a Plex account is linked and the person may ask. */
 export function showWatchlistCard(v: PlexWatchlist | null): boolean {
-	return !!v && v.on && v.linked && v.may_ask;
+	return !!v && (v.on || !!v.add_on) && v.linked && v.may_ask;
 }
 
 /** "From your Plex watchlist" (or someone's) for an ask made from one; "" otherwise. */

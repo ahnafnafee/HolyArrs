@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Le fichier contient déjà cette langue.",
 	"subtitles.panel.coveredPicture": "Le fichier contient déjà cette langue sous forme de sous-titre image. Pour qu’un sous-titre texte soit récupéré automatiquement, activez « {setting} » dans les Paramètres.",
 	"subtitles.panel.chosen": "Sous-titre enregistré",
+	"subtitles.panel.making": "Le sous-titre est en cours de création. Il sera enregistré une fois prêt, ce qui peut prendre un moment.",
 	"subtitles.panel.defaultLanguages": "Les langues par défaut",
 	"subtitles.panel.emptyEpisode": "Une liste vide veut dire aucun sous-titre pour cet épisode.",
 	"subtitles.panel.emptyMovie": "Une liste vide veut dire aucun sous-titre pour ce film.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Correction de synchronisation pour {name}",
 	"subtitles.panel.syncIntro": "Décalez chaque ligne, changez la fréquence d'images, ou les deux. L'ancien fichier va dans le dossier de rétention.",
 	"subtitles.panel.timingFixed": "Minutage corrigé",
+	"subtitles.panel.syncUndone": "Minutage rétabli",
+	"subtitles.panel.undoFailed": "Impossible d'annuler la correction de synchronisation",
+	"subtitles.panel.undoSync": "Annuler la synchro",
+	"subtitles.panel.undoSyncFor": "Annuler la correction de synchronisation pour {name}",
 	"subtitles.panel.title": "Sous-titres",
 	"subtitles.panel.titleOf": "Sous-titres de {label}",
 	"subtitles.panel.turnDown": "Écarter",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Traduit en partie",
 	"subtitles.made.ai": "Traduit par IA",
 	"subtitles.made.machine": "Traduction automatique",
+	"subtitles.made.transcribed": "Écrit d'après l'audio",
 	"subtitles.wants.translateFrom": "Traduire depuis",
 	"subtitles.wants.noTranslate": "Ne pas traduire",
 	"subtitles.panel.picture": "Image",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Tout nettoyer",
 	"subtitles.panel.cleanedCount": "Sous-titres nettoyés : {n}",
 	"subtitles.panel.cleanFailed": "Impossible de nettoyer le sous-titre",
-	"subtitles.panel.nothingToClean": "Rien à nettoyer"
+	"subtitles.panel.nothingToClean": "Rien à nettoyer",
+	"subtitles.panel.cleanFoundAsk": "Une autre application a enregistré ce sous-titre. Le nettoyer quand même ? L'original va dans le dossier de rétention.",
+	"subtitles.panel.cleanAllFoundAsk": "Sous-titres enregistrés par une autre application : {n}. Les nettoyer aussi ? Leurs originaux vont dans le dossier de rétention."
 }

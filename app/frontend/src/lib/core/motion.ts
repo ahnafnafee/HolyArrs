@@ -44,8 +44,9 @@ export const MS = {
 } as const;
 
 // Reads the reduced-motion setting, safe where no window exists.
-export function reducedMotion(win: MediaWindow | undefined = typeof window === 'undefined' ? undefined : window): boolean {
+export function reducedMotion(win: MediaWindow | undefined = typeof window === 'undefined' ? (globalThis as MediaWindow) : window): boolean {
 	try {
+		if (typeof document !== 'undefined' && document.documentElement?.dataset?.motion === 'reduce') return true;
 		return !!win?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 	} catch {
 		return false;
@@ -80,7 +81,7 @@ export function watchFocusDrops(doc: Document): void {
 	}, true);
 	doc.addEventListener('focusin', () => (dropped = null), true);
 }
-if (typeof document !== 'undefined') watchFocusDrops(document);
+if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') watchFocusDrops(document);
 
 // askInView as an action, once the prompt is on the page; `false` keeps it still (a prompt that is part of the page as it loads).
 // When the prompt closes (confirmed or cancelled) the cursor goes back to the control that had it as the prompt opened, if that is still on the page and nothing else took the cursor.
@@ -191,8 +192,11 @@ export const viewTransitionName: Action<HTMLElement, string | undefined | null> 
 	return { update: set, destroy: () => set(null) };
 };
 
-export function canViewTransition(doc: TransitionDoc | undefined = defaultDoc(), reduce = reducedMotion()): boolean {
-	return !reduce && typeof doc?.startViewTransition === 'function';
+// Firefox on Windows draws the page-change snapshots far too large for a moment, so it changes pages without the fade.
+const firefoxUA = () => typeof navigator !== 'undefined' && /\bFirefox\//.test(navigator.userAgent);
+
+export function canViewTransition(doc: TransitionDoc | undefined = defaultDoc(), reduce = reducedMotion(), firefox = firefoxUA()): boolean {
+	return !reduce && !firefox && typeof doc?.startViewTransition === 'function';
 }
 
 // Skips same-page and settings tab moves, where a page-wide transition would feel wrong.
@@ -276,7 +280,7 @@ export function shift(from: Box, to: Box): string {
 }
 
 export function reduced(): boolean {
-	return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+	return reducedMotion();
 }
 
 // Under 768 px counts as a phone.

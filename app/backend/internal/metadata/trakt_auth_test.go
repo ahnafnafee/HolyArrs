@@ -25,6 +25,7 @@ type fakeTrakt struct {
 	valid      string // the access token Trakt still takes
 	revoked    []string
 	sawSecret  bool // a request carried a client secret
+	needSecret bool // an older Trakt app: the token step wants the secret
 	calls      map[string]int
 	srv        *httptest.Server
 }
@@ -55,7 +56,7 @@ func newFakeTrakt(t *testing.T) *fakeTrakt {
 			_ = json.NewEncoder(w).Encode(map[string]any{"device_code": "dev-1", "user_code": "ABCD1234", "verification_url": "https://trakt.tv/activate", "expires_in": 600, "interval": 5})
 		case "/oauth/device/token":
 			switch {
-			case body["code"] != "dev-1" || body["client_secret"] != "" && body["client_secret"] != "csecret":
+			case body["code"] != "dev-1" || body["client_secret"] != "" && body["client_secret"] != "csecret" || f.needSecret && body["client_secret"] == "":
 				w.WriteHeader(http.StatusUnauthorized)
 			case f.deny:
 				w.WriteHeader(http.StatusTeapot)
@@ -338,10 +339,9 @@ func TestTraktRatingsClientIDOnly(t *testing.T) {
 	}
 }
 
-// TestTraktSignInNeedsSecret: Trakt needs the client secret to finish and
-// to refresh a sign-in, so a sign-in only starts once both are saved, and
-// Trakt is not asked before that.
-func TestTraktSignInNeedsSecret(t *testing.T) {
+// TestTraktSignInSecretOptional: a sign-in needs the client id; the client
+// secret is optional because new Trakt apps have none.
+func TestTraktSignInSecretOptional(t *testing.T) {
 	cases := []struct {
 		name, id, secret string
 		want             error
@@ -349,7 +349,7 @@ func TestTraktSignInNeedsSecret(t *testing.T) {
 	}{
 		{"nothing saved", "", "", ErrTraktNoApp, 0},
 		{"secret only", "", "csecret", ErrTraktNoApp, 0},
-		{"client id only", "cid", "", ErrTraktNoSecret, 0},
+		{"client id only", "cid", "", nil, 1},
 		{"both saved", "cid", "csecret", nil, 1},
 	}
 	for _, c := range cases {
@@ -376,5 +376,38 @@ func TestTraktSignInNeedsSecret(t *testing.T) {
 				t.Fatalf("Trakt asked %d times, want %d", got, c.asked)
 			}
 		})
+	}
+}
+
+// TestTraktSignInWantsSecret: an older Trakt app that has a secret, with no
+// secret saved here: the sign-in starts, and when Trakt refuses the token
+// step the person is told to save the secret.
+func TestTraktSignInWantsSecret(t *testing.T) {
+	ctx := context.Background()
+	f := newFakeTrakt(t)
+	f.needSecret, f.approved = true, true
+	now := time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC)
+	a := traktAuthRig(t, f, &now)
+	by := database.Actor{Kind: "user", ID: 1}
+	if err := a.Secrets.SetSetting(ctx, TraktKeyGroup, TraktKeyName, "cid", by); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.StartSignIn(ctx, 1, by); err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(10 * time.Second)
+	if _, err := a.CheckSignIn(ctx); !errors.Is(err, ErrTraktWantsSecret) {
+		t.Fatalf("check: %v, want ErrTraktWantsSecret", err)
+	}
+	// With the secret saved, the same app signs in.
+	if err := a.SetSecret(ctx, "csecret", by); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.StartSignIn(ctx, 1, by); err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(10 * time.Second)
+	if st, err := a.CheckSignIn(ctx); err != nil || st != TraktSignedIn {
+		t.Fatalf("with secret: %q %v", st, err)
 	}
 }

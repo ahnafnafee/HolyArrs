@@ -136,7 +136,10 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 	// download can be followed.
 	var file []byte
 	noHash := d.Adapter == "qbittorrent" && hash == "" && linkHash(link) == ""
-	if (d.Adapter == "qbittorrent" || d.Adapter == "sabnzbd") && (!allowLocal || noHash || hdr != nil) && !strings.HasPrefix(link, "magnet:") ||
+	// With local network access only the Source's own address may be on the
+	// home network, so a link elsewhere is read here too, under that rule.
+	otherHost := allowLocal && sourceLocalHost(link, true) != sourceLocalHost(src.URL, true)
+	if (d.Adapter == "qbittorrent" || d.Adapter == "sabnzbd") && (!allowLocal || noHash || hdr != nil || otherHost) && !strings.HasPrefix(link, "magnet:") ||
 		(PluginAdapter(d.Adapter) || fromPlugin) && !strings.HasPrefix(link, "magnet:") {
 		// A plugin download client gets the file, never the Source's link.
 		var rt http.RoundTripper
@@ -160,6 +163,22 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 		if err != nil {
 			return "", false, err
 		}
+		if d.Adapter == "sabnzbd" && file != nil {
+			file = gunzipNZB(file, limit)
+			warn, err := checkNZB(file)
+			if err != nil {
+				log.Printf("downloads: warning: %s answered %q with %d bytes that are not an NZB: %s", src.Name, rel.Name, len(file), nzbSnippet(file))
+				return "", false, err
+			}
+			if warn != "" {
+				if fixed, ok := repairNZB(file); ok {
+					file = fixed
+					log.Printf("downloads: %q from %s had a bare \"&\" (%s); sending it with that mended", rel.Name, src.Name, warn)
+				} else {
+					log.Printf("downloads: warning: %q from %s: %s; sending it to SABnzbd anyway", rel.Name, src.Name, warn)
+				}
+			}
+		}
 	}
 	// Prowlarr and Jackett answer magnet-only sites with a redirect to a magnet,
 	// which Transmission, Deluge, rTorrent, aria2 and some qBittorrent stand-ins cannot follow. A
@@ -167,7 +186,9 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 	// here and the magnet or file is sent; if that fails the link is sent as before.
 	torrentAdapter := d.Adapter == "transmission" || d.Adapter == "deluge" || d.Adapter == "rtorrent" || d.Adapter == "aria2" || d.Adapter == "qbittorrent" && src.ProxyURL == ""
 	if torrentAdapter && file == nil && !strings.HasPrefix(link, "magnet:") {
-		link, file = prefetchTorrentHeader(ctx, link, allowLocal, sourceLocalHost(src.URL, allowLocal), hdr)
+		if link, file, err = prefetchTorrentHeader(ctx, link, allowLocal, sourceLocalHost(src.URL, allowLocal), hdr); err != nil {
+			return "", false, err
+		}
 		if hdr != nil && file == nil && !strings.HasPrefix(link, "magnet:") {
 			// The Downloader has no cookie, so the bare link would fail there.
 			return "", false, errors.New("the Release file could not be read from its Source")
@@ -175,6 +196,10 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 		if hash == "" {
 			hash = linkHash(link)
 		}
+	}
+	if file != nil && d.Protocol == "torrent" && packedOnly(torrentFileNames(file)) && m.neverPacked(ctx, []int64{slotID}) {
+		// Known from the .torrent before anything downloads.
+		return "", false, releaseRefused{PackedReason}
 	}
 	if d.Adapter == "qbittorrent" && file != nil {
 		// Some trackers print a newline after the file; qBittorrent reads past it.

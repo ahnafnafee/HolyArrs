@@ -569,7 +569,7 @@
 							{#if a.state === 'approved'}
 								{@const why = askCards.whyFailed(a)}
 								{#if why}<p class="line rq-fail" data-testid="ask-failed">{why}</p>
-								{:else}<p class="line muted">{askCards.approvedLine(a)}</p>
+								{:else}{#if a.step?.kind !== 'not_kept'}<p class="line muted" data-testid="ask-approved-line">{askCards.approvedLine(a)}</p>{/if}
 									{#if askCards.stepLine(a)}<p class="line rq-step" data-testid="ask-step">{askCards.stepLine(a)}</p>{/if}
 									{#if a.title_id && a.title_id > 0 && !a.step}<SearchOutcomeLine titleId={a.title_id} />{/if}{/if}
 							{/if}

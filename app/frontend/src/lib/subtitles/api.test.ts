@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	accountMissing,
+	canUndoSync,
 	fromWords,
 	jobsDone,
 	kindCovers,
@@ -27,6 +28,7 @@ import {
 	translateSources,
 	translatorBody,
 	type SiteKind,
+	type SiteView,
 	type SubtitleRow
 } from './api.ts';
 
@@ -124,6 +126,12 @@ describe('sites', () => {
 		const os: SiteKind = { kind: 'opensubtitles', name: 'OpenSubtitles.com', movies: true, shows: true, needs_account: true, account: ['api_key', 'username', 'password'] };
 		expect(accountMissing(os, { ...siteForm(os), api_key: 'k' }, false)).toEqual(['username', 'password']);
 	});
+	it('starts a plugin site at plugin:// with its machine-made switch on', () => {
+		const pl: SiteKind = { kind: 'plugin', name: 'Plugin', movies: true, shows: true, needs_account: false };
+		expect(siteForm(pl)).toMatchObject({ url: 'plugin://', machine_made: true });
+		expect(siteForm(open)).toMatchObject({ machine_made: false });
+		expect(siteForm(pl, { url: 'plugin://ws', machine_made: false } as SiteView)).toMatchObject({ url: 'plugin://ws', machine_made: false });
+	});
 	it('sends account details only when typed', () => {
 		const f = siteForm(open);
 		expect(siteBody(f)).not.toHaveProperty('api_key');
@@ -162,6 +170,8 @@ describe('translation', () => {
 	it('names what made a subtitle', () => {
 		expect(madeLabel(undefined)).toBe('');
 		expect(madeLabel('ai_translated')).not.toBe('');
+		expect(madeLabel('transcribed')).not.toBe('');
+		expect(madeLabel('transcribed')).not.toBe(madeLabel('machine_translated'));
 	});
 	it('offers text subtitles in other languages only', () => {
 		const rows = [
@@ -187,5 +197,15 @@ describe('translation', () => {
 	it('sends the machine-made switch with a site', () => {
 		const k: SiteKind = { kind: 'opensubtitles', name: 'OpenSubtitles', movies: true, shows: true, needs_account: false };
 		expect(siteBody({ ...siteForm(k), machine_made: true }).machine_made).toBe(true);
+	});
+});
+
+describe('canUndoSync', () => {
+	it('offers Undo only while a Sync fix noted where the text from before waits', () => {
+		expect(canUndoSync({ sync: { from_subtitle_id: 4, offset_ms: 1500, original: '.holyarrs-replaced/2026-12-04/The Lantern (2010)/x.en.srt' } })).toBe(true);
+		expect(canUndoSync({ sync: { from_subtitle_id: 4, offset_ms: 1500 } })).toBe(false); // synced before Undo existed
+		expect(canUndoSync({ sync: { original: '' } })).toBe(false);
+		expect(canUndoSync({ sync: { original: 7 } })).toBe(false);
+		expect(canUndoSync({ sync: null as unknown as Record<string, unknown> })).toBe(false);
 	});
 });

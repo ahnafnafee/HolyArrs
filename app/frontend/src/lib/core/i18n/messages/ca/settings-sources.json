@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Mínim de seeders",
 	"settings.sources.tags": "Etiquetes",
 	"settings.sources.tagsHint": "Només la fan servir els títols amb una etiqueta coincident",
+	"settings.sources.seedGoal": "Objectiu de compartició",
+	"settings.sources.seedGoalHint": "Quan els torrents d'aquesta font han compartit prou. Buit fa servir l'objectiu del gestor de baixades. Prowlarr els omple des de l'indexador.",
+	"settings.sources.seedRatio": "Objectiu de ràtio",
+	"settings.sources.seedHours": "Objectiu de temps de seed (hores)",
+	"settings.sources.packHours": "Paquet de temporada o discografia (hores)",
 	"settings.sources.limits": "Límits",
 	"settings.sources.cap": "Màxim de cerques per finestra",
 	"settings.sources.capHint": "0 per no tenir límit",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Què vol dir MULTi",
 	"settings.sources.multiLanguagesHint": "Codis dels idiomes que porta aquí un llançament MULTi, com fr, en. Buit manté els idiomes del nom.",
 	"settings.sources.noLanguage": "Quan el nom no indica idioma",
-	"settings.sources.noLanguageHint": "Codis dels idiomes d'àudio que porta cada llançament aquí quan el nom no n'indica cap, com uk. Buit llegeix el nom com l'idioma original del títol."
+	"settings.sources.noLanguageHint": "Codis dels idiomes d'àudio que porta cada llançament aquí quan el nom no n'indica cap, com uk. Buit llegeix el nom com l'idioma original del títol.",
+	"settings.sources.picked": "triats",
+	"settings.sources.pickedTitle": "{n} triats els últims 30 dies · última tria {pick} · últim resultat {result}"
 }

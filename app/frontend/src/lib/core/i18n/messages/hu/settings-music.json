@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "MusicBrainz-cím",
 	"settings.music.optional": "(nem kötelező)",
 	"settings.music.mbHint": "Üresen a musicbrainz.org-ot használja; tükrök is működnek",
-	"settings.music.cache": "Válaszok gyorsítótárazása (óra)"
+	"settings.music.cache": "Válaszok gyorsítótárazása (óra)",
+	"settings.music.existing": "Előadók, akik már a Médiatárban vannak",
+	"settings.music.existingDesc": "Kapják meg a fenti beállításokat. A kézzel választott albumok és Lemezkiadások maradnak, ahogy vannak.",
+	"settings.music.existingMonitor": "Az így hozzáadott albumok kérése is",
+	"settings.music.existingApply": "Alkalmazás a meglévő előadókra",
+	"settings.music.existingSave": "Előbb mentsd a beállításokat.",
+	"settings.music.appliedOne": "Alkalmazva 1 előadóra",
+	"settings.music.applied": "Alkalmazva {n} előadóra"
 }

@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chat ID",
 	"settings.alerts.chatIdHint": "Bir kullanıcı, grup ya da kanal kimliği, veya @kanal. Önce bota mesaj at ya da onu ekle.",
 	"settings.alerts.chatIdExample": "-1001234567890 ya da @mychannel",
+	"settings.alerts.threadId": "Konu kimliği",
+	"settings.alerts.threadIdHint": "İsteğe bağlı. Konuları açık bir grup için: konunun bağlantısındaki son sayı. Boş bırakılırsa Genel'e gönderir.",
 	"settings.alerts.serverAddress": "Sunucu adresi",
 	"settings.alerts.ntfyServerHint": "Boşsa ntfy.sh kullanılır. Ev sunucusu için “Yerel ağa eriş” gerekir.",
 	"settings.alerts.topic": "Konu",

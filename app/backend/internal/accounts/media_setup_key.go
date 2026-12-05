@@ -5,12 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 )
 
 // setupKeyHold keeps the API key that a Jellyfin or Emby first-run sign-in
@@ -77,13 +77,7 @@ func (a *Auth) MediaSignInKey(_ context.Context, kind, rawURL string) (string, e
 	return h.key, nil
 }
 
-func keyOrigin(raw string) string {
-	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil {
-		return ""
-	}
-	return strings.ToLower(u.Scheme + "://" + u.Host)
-}
+func keyOrigin(raw string) string { return outbound.Origin(strings.TrimSpace(raw)) }
 
 // dropSetupKey forgets the kept key of one kind (the owner unlinked it).
 func (a *Auth) dropSetupKey(kind string) {

@@ -65,6 +65,9 @@ describe('status rows', () => {
 		});
 		expect(rows.map((r) => [r.key, r.word, r.tone])).toEqual([['list:1', 'Broken', 'fail'], ['alert:2', 'Working', 'ok'], ['alert:3', 'Not sent yet', 'idle']]);
 		expect(buildRows({ metadataUp: false })[0].word).toBe('Broken');
+		// Down, but movie and show lookups go on with the owner's own TMDB key.
+		const own = buildRows({ metadataUp: false, metadataOwnKey: true })[0];
+		expect([own.tone, own.reason]).toEqual(['wait', 'Movie and show lookups use your own TMDB key until it answers again.']);
 	});
 
 	it('names health checks once and keeps updates out of Storage', () => {

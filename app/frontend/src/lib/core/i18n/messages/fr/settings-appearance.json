@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Pour tout le monde",
 	"settings.appearance.everyoneDesc": "S'applique à toutes les personnes de ce serveur",
 	"settings.appearance.autoplay": "Lire les bandes-annonces automatiquement",
-	"settings.appearance.autoplayHint": "Sans son, sur Explorer. Jamais pour Enfants, Réduire les animations ou les connexions lentes.",
+	"settings.appearance.autoplayHint": "Démarre sans son, sur Explorer, les pages des titres et les cartes de la bibliothèque. Jamais pour Enfants, sur téléphone, avec Réduire les animations ou les connexions lentes.",
 	"settings.appearance.signinArt": "Afficher les visuels de la Bibliothèque sur la page de connexion",
 	"settings.appearance.signinArtHint": "Tout le monde peut les voir, sans filtre de classification",
 	"settings.appearance.rowTitles": "Titres des rangées d'Explorer",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Par humeur",
 	"settings.appearance.row.hero": "Bannière du haut",
 	"settings.appearance.motion": "Animations",
-	"settings.appearance.motionNote": "Suit le réglage Réduire les animations de votre appareil"
+	"settings.appearance.motionNote": "Suit le réglage Réduire les animations de votre appareil",
+	"settings.appearance.motionReduce": "Réduit"
 }

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
@@ -71,9 +72,11 @@ func (s *Service) refreshShow(ctx context.Context, titleID int64, switchTo strin
 		}
 		out.Dropped = true
 		first := t.DroppedAt == nil
+		// "Not found" fetched nothing, so the fetch time stays as it was,
+		// as for movies and music: a never-fetched show is asked again.
 		err := s.Store.Write(ctx, func(tx *sql.Tx) error {
-			_, err := tx.Exec("UPDATE titles SET dropped_at = COALESCE(dropped_at, ?), refreshed_at = ?, updated_at = ?, updated_by = ? WHERE id = ?",
-				database.FormatTime(now), database.FormatTime(now), database.FormatTime(now), library.ActorText(by), titleID)
+			_, err := tx.Exec("UPDATE titles SET dropped_at = COALESCE(dropped_at, ?), updated_at = ?, updated_by = ? WHERE id = ?",
+				database.FormatTime(now), database.FormatTime(now), library.ActorText(by), titleID)
 			return err
 		})
 		if err == nil && first {
@@ -195,6 +198,22 @@ func (s *Service) Regroup(ctx context.Context, titleID int64, prev *string, by d
 		if rerr := library.SetEpisodeGroup(ctx, s.Store, titleID, prev, by); rerr != nil {
 			return out, errors.Join(err, rerr)
 		}
+		return out, err
 	}
-	return out, err
+	// Files that matched no episode by the old numbers may match by the
+	// new ones: the show's folder is rescanned as a Job, which waits while
+	// hands-off mode is on. A failed queue only leaves them for the next
+	// rescan.
+	// A rescan already running may have read the old numbers, so it does
+	// not stand in for this one: a second one is queued behind it.
+	if s.Queue != nil {
+		key := library.KindRescanTitle + ":" + strconv.FormatInt(titleID, 10)
+		var running int
+		_ = s.Store.Read().QueryRowContext(ctx, "SELECT count(*) FROM jobs WHERE dedupe_key = ? AND state = 'running'", key).Scan(&running)
+		if running > 0 {
+			key += ":again"
+		}
+		_, _, _ = s.Queue.Enqueue(ctx, library.KindRescanTitle, &domain.Subject{Type: "title", ID: titleID}, nil, key, by)
+	}
+	return out, nil
 }

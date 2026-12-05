@@ -104,6 +104,7 @@
 	"health.log.noMatch": "一致する行がありません。",
 	"health.log.warning": "警告",
 	"health.metadata.down": "応答が戻るまで、検索と新しいアートワークの取得は待機します。",
+	"health.metadata.ownKey": "応答が戻るまで、映画と番組の検索にはあなた自身の TMDB キーを使います。",
 	"health.metadata.name": "HolyArrs のメタデータ",
 	"health.one.alert": "通知",
 	"health.one.downloader": "ダウンローダー",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "推奨: オーナーにキーキットを依頼してください",
 	"health.kind.sameDownloader": "二重に追加されたダウンローダー",
 	"health.kind.peopleCheck": "利用者チェック",
-	"health.check.peopleCheck": "利用者チェック"
+	"health.check.peopleCheck": "利用者チェック",
+	"health.kind.pluginImportCheck": "プラグインの取り込みチェック",
+	"health.check.pluginImportCheck": "プラグインの取り込みチェック"
 }

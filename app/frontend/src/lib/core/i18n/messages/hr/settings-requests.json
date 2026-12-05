@@ -48,6 +48,7 @@
 	"settings.requests.choices": "Što ljudi mogu zatražiti",
 	"settings.requests.choicesDesc": "Gumbi kvalitete na listovima zahtjeva, ovim redom. Ovdje ih preimenuj ili sakrij; djeca dobivaju prvi prikazani.",
 	"settings.requests.choiceShown": "Prikaži ljudima",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · glavna kopija naslova",
 	"settings.requests.choiceOwn": "{rules} · čuva se kao zasebna kopija",
 	"settings.requests.choiceNotReady": "Nudi se kad se gore postavi 4K kvaliteta",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Nijedan od tvojih {total} naslova s datotekama nije na tvojim uslugama.",
 	"settings.requests.cleanupFailed": "Nije moguće provjeriti: {n}; pokušaj kasnije.",
 	"settings.requests.cleanupOn": "Na {service} · {size}",
-	"settings.requests.cleanupRemove": "Ukloni"
+	"settings.requests.cleanupRemove": "Ukloni",
+	"settings.requests.plexAdd": "Dodaj zatražene naslove na Plex popise za gledanje",
+	"settings.requests.plexAddHint": "Svatko to uključuje za sebe u Moj račun. Naslov koji je netko sam dodao nikad se ne uklanja."
 }

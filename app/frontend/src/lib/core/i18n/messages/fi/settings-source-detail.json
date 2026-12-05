@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "Tulos",
 	"settings.sourceDetail.time": "Aika",
 	"settings.sourceDetail.answeredCell": "Vastasi",
-	"settings.sourceDetail.noTimes": "Ei vielä vastauksia"
+	"settings.sourceDetail.noTimes": "Ei vielä vastauksia",
+	"settings.sourceDetail.lastResult": "Viimeisin tulos",
+	"settings.sourceDetail.lastPick": "Viimeksi valittu {ago}",
+	"settings.sourceDetail.noPick": "Mitään ei ole vielä valittu"
 }

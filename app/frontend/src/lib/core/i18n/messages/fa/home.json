@@ -18,7 +18,7 @@
 	"home.gettingOld": "دارند قدیمی می‌شوند",
 	"home.holyarrsUpdate": "به‌روزرسانی HolyArrs",
 	"home.holyarrsUpdates": "به‌روزرسانی‌های HolyArrs",
-	"home.checkFailed": "بررسی ناموفق بود",
+	"home.checkFailed": "نتوانست یک دانلود را بررسی کند",
 	"home.waiting": "در انتظار",
 	"home.configFolder": "پوشه config",
 	"home.almostOutOfSpace": "فضا تقریباً تمام شده",
@@ -290,5 +290,8 @@
 	"home.joined.track": "هر کدام را در {requests} دنبال کنید.",
 	"home.joined.noLimit": "بدون محدودیت هفتگی.",
 	"home.joined.gotIt": "فهمیدم",
-	"home.joined.explore": "باز کردن {explore}"
+	"home.joined.explore": "باز کردن {explore}",
+	"home.joined.watch": "در {server} تماشا کنید: با {account} وارد شوید.",
+	"home.joined.open": "باز کردن {server}",
+	"home.pluginImportCheck": "بررسی ورود با افزونه"
 }

@@ -151,6 +151,7 @@ func (f *fakeMB) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					{"id":"aaaaaaaa-0000-0000-0000-000000000002","position":2,"title":"Noon","length":null,"recording":{"id":"bbbbbbbb-0000-0000-0000-000000000002","length":180000}}]}]},
 			{"id":%q,"title":"First Light","status":"Official","country":"US","date":"2020","disambiguation":"deluxe","media":[
 				{"position":1,"format":"CD","tracks":[
+					{"id":"aaaaaaaa-0000-0000-0000-000000000010","position":0,"title":"Pregap","recording":{"id":"bbbbbbbb-0000-0000-0000-000000000004"}},
 					{"id":"aaaaaaaa-0000-0000-0000-000000000011","position":1,"title":"Dawn","recording":{"id":"bbbbbbbb-0000-0000-0000-000000000001"}}]},
 				{"position":2,"format":"CD","tracks":[
 					{"id":"aaaaaaaa-0000-0000-0000-000000000012","position":1,"title":"Noon","recording":{"id":"bbbbbbbb-0000-0000-0000-000000000002"}},
@@ -255,10 +256,16 @@ func TestMusicBrainzPressingsWithTracks(t *testing.T) {
 	if tr := d.Tracks[1]; tr.Name != "Noon" || tr.LengthMS != 180000 || tr.Disc != 1 || tr.Number != 2 || tr.Position != 2 || tr.RecordingID != "bbbbbbbb-0000-0000-0000-000000000002" {
 		t.Fatalf("track length from the recording %+v", tr)
 	}
-	if dx.Disambiguation != "deluxe" || len(dx.Formats) != 2 || len(dx.Tracks) != 3 {
+	if dx.Disambiguation != "deluxe" || len(dx.Formats) != 2 || len(dx.Tracks) != 4 {
 		t.Fatalf("deluxe %+v", dx)
 	}
-	if tr := dx.Tracks[2]; tr.Disc != 2 || tr.Number != 2 || tr.Position != 3 || tr.Name != "Dusk" {
+	if tr := dx.Tracks[0]; tr.Disc != 1 || tr.Number != 0 || tr.Position != 1 || tr.Name != "Pregap" {
+		t.Fatalf("hidden track zero %+v", tr)
+	}
+	if tr := dx.Tracks[1]; tr.Number != 1 || tr.Name != "Dawn" {
+		t.Fatalf("track after the hidden one %+v", tr)
+	}
+	if tr := dx.Tracks[3]; tr.Disc != 2 || tr.Number != 2 || tr.Position != 4 || tr.Name != "Dusk" {
 		t.Fatalf("second disc track %+v", tr)
 	}
 }

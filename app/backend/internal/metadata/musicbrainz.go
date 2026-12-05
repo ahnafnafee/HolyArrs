@@ -489,7 +489,7 @@ func (m *MusicBrainz) Pressings(ctx context.Context, albumMBID string) ([]Pressi
 					Format   string `json:"format"`
 					Tracks   []struct {
 						ID        string `json:"id"`
-						Position  int    `json:"position"`
+						Position  *int   `json:"position"`
 						Title     string `json:"title"`
 						Length    *int   `json:"length"`
 						Recording struct {
@@ -518,9 +518,9 @@ func (m *MusicBrainz) Pressings(ctx context.Context, albumMBID string) ([]Pressi
 				p.Formats = append(p.Formats, md.Format)
 				for j, tr := range md.Tracks {
 					pos++
-					n := tr.Position
-					if n <= 0 {
-						n = j + 1
+					n := j + 1
+					if tr.Position != nil && *tr.Position >= 0 {
+						n = *tr.Position // a hidden pregap track is 0
 					}
 					t := Track{ID: strings.ToLower(tr.ID), RecordingID: strings.ToLower(tr.Recording.ID), Disc: disc, Number: n, Position: pos, Name: tr.Title}
 					if tr.Length != nil {

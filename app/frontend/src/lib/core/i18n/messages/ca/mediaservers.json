@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Obre a {name}"
+	"mediaservers.openIn": "Obre a {name}",
+	"mediaservers.owned.title": "Comptar biblioteques com a pròpies",
+	"mediaservers.owned.hint": "Cada pel·lícula i sèrie d'una biblioteca activada aquí compta com a pròpia a Explora, a les pàgines de títols, a la cerca i a Sol·licituds, i no es torna a sol·licitar. HolyArrs no necessita els fitxers, així que va bé per a biblioteques debrid, .strm i remotes.",
+	"mediaservers.owned.none": "Aquest servidor no té biblioteques de pel·lícules ni de sèries.",
+	"mediaservers.owned.notRead": "Encara no llegit",
+	"mediaservers.owned.saved": "Desat",
+	"mediaservers.owned.savedReading": "Desat. S'estan llegint les biblioteques",
+	"mediaservers.owned.saveFailed": "No s'han pogut desar les biblioteques pròpies"
 }

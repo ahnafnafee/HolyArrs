@@ -156,5 +156,6 @@
 	"core.plain.deleted": "silindi",
 	"core.plain.deletedName": "{name} (silindi)",
 	"core.api.handsOffFiles": "Dokunmama modu açık, bu yüzden HolyArrs indirilen dosyalara dokunmaz. Dosyaları içe aktarmak, yeniden adlandırmak, taşımak veya taramak için Ayarlar'dan kapatın.",
-	"core.api.handsOffSubtitles": "Dokunmama modu açık, bu yüzden HolyArrs indirilen dosyaları asla açmaz. Altyazı kullanmak için Ayarlar'dan kapatın."
+	"core.api.handsOffSubtitles": "Dokunmama modu açık, bu yüzden HolyArrs indirilen dosyaları asla açmaz. Altyazı kullanmak için Ayarlar'dan kapatın.",
+	"core.plain.pluginImportCheck": "Bir eklenti biten bir indirmeyi denetleyemedi, bu yüzden indirme denetlenmeden içe aktarıldı."
 }

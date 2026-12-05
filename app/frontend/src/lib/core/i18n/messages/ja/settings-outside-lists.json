@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "リストを削除しました",
 	"settings.outsideLists.removeFailed": "リストを削除できませんでした",
 	"settings.outsideLists.pasteId": "Trakt アプリのクライアント ID を貼り付けてください。",
-	"settings.outsideLists.traktSaved": "Trakt を保存しました",
 	"settings.outsideLists.traktKeySaved": "Trakt のキーを保存しました",
 	"settings.outsideLists.signInToChange": "キーを変更するには、パスワードでサインインしてください。",
 	"settings.outsideLists.giveNumber": "TMDB の番号と名前を入力してください。",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "キーを削除",
 	"settings.outsideLists.mdblistKeySaved": "MDBList キーを保存しました",
 	"settings.outsideLists.mdblistKeyRemoved": "MDBList キーを削除しました。リストは公開リンクを使います",
-	"settings.outsideLists.replaceVip": "VIP アクセストークンを置き換える",
-	"settings.outsideLists.vip": "VIP アクセストークン(任意)",
-	"settings.outsideLists.vipHint": "作品ページに Trakt タブを追加します(スコア、視聴者、コメント)",
 	"settings.outsideLists.never": "追加禁止リスト",
 	"settings.outsideLists.neverDesc": "削除するまで、リストからも手動でも追加されません",
 	"settings.outsideLists.movieOrShow": "映画または番組",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "このリストにはまだ何もありません",
 	"settings.outsideLists.traktSignInTitle": "Trakt へのサインイン",
 	"settings.outsideLists.traktSignInInfo": "サインインすると、Trakt の非公開リストとウォッチリストを読み込み、Trakt で見たものを視聴履歴に追加できます。",
+	"settings.outsideLists.traktSignInVip": "Trakt VIP アカウントでサインインすると、作品ページに Trakt タブ（スコア、視聴者、コメント）も追加されます。",
 	"settings.outsideLists.traktSignedInAs": "{name} としてサインイン中です。",
 	"settings.outsideLists.traktNotSignedIn": "サインインしていません。公開リストのみ読み込みます。",
 	"settings.outsideLists.traktSignIn": "Trakt でサインイン",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Trakt からサインアウト",
 	"settings.outsideLists.traktSignedIn": "Trakt にサインインしました",
 	"settings.outsideLists.traktSignedOut": "Trakt からサインアウトしました",
-	"settings.outsideLists.traktClientSecretLabel": "クライアントシークレット（Trakt でサインインするのに必要）",
-	"settings.outsideLists.traktSecretFirst": "先に Trakt アプリのクライアントシークレットを保存してください。サインインを保つために Trakt が必要とします。"
+	"settings.outsideLists.traktClientSecretLabel": "クライアントシークレット（Trakt アプリにある場合のみ）"
 }

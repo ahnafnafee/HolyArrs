@@ -20,6 +20,8 @@ func (e *Engine) Run(ctx context.Context) {
 	}
 	if err := e.CheckBlocklist(ctx); err != nil {
 		log.Printf("plugins: blocklist check: %v", err)
+	} else {
+		e.startAfterCheck()
 	}
 	t := time.NewTicker(every)
 	defer t.Stop()
@@ -30,6 +32,8 @@ func (e *Engine) Run(ctx context.Context) {
 		case <-t.C:
 			if err := e.CheckBlocklist(ctx); err != nil {
 				log.Printf("plugins: blocklist check: %v", err)
+			} else {
+				e.startAfterCheck()
 			}
 		}
 	}
@@ -238,4 +242,82 @@ func (e *Engine) startInput() (StartInput, error) {
 	}
 	test, _ := os.ReadFile(filepath.Join(e.Dir, e.cacheTestListName()))
 	return StartInput{PublicKey: key, List: list, Blocklist: block, TestList: test}, nil
+}
+
+// reasonListsUnreachable is the plain reason shown while the cached lists
+// fail their check (an older signing key, a missing or damaged file) and the
+// fresh ones have not been fetched yet.
+const reasonListsUnreachable = "Couldn't check the plugin list. Plugins start again once plugins.holyarrs.com can be reached."
+
+// cacheOK says whether the cached lists pass their check. When they do not,
+// the enabled plugins wait with the plain reason instead of failing on the
+// old lists, and the first check in Run (seconds later, in the background)
+// starts them; start-up itself never waits on the network.
+func (e *Engine) cacheOK() bool {
+	e.mu.Lock()
+	in, err := e.startInput()
+	e.mu.Unlock()
+	if err == nil {
+		// startInput lets a bad plugin list through for CheckStart to refuse;
+		// here it counts as a bad cache too.
+		var st *State
+		if st, err = e.store.Load(); err == nil {
+			_, _, err = e.verify(in.List, KindPlugins, st.ListCounter)
+		}
+	}
+	if err == nil {
+		return true
+	}
+	log.Printf("plugins: cached lists not usable, waiting for a fresh check: %v", err)
+	e.parkForLists()
+	return false
+}
+
+// listsReason says whether a plugin was turned off only because the lists
+// could not be read or checked (never one the owner stopped).
+func listsReason(r string) bool {
+	return r == reasonListsUnreachable || strings.HasPrefix(r, "cached blocklist:") || strings.HasPrefix(r, "cached plugin lists:") || strings.HasPrefix(r, "plugin list:")
+}
+
+// parkForLists turns off the enabled plugins with the plain reason; they
+// start again by startAfterCheck.
+func (e *Engine) parkForLists() {
+	if e.Runner == nil {
+		return // nothing starts here anyway; leave the flags as they are
+	}
+	st, err := e.store.Load()
+	if err != nil {
+		return
+	}
+	for id, p := range st.Plugins {
+		if p.Enabled && !(p.Dev) {
+			_ = e.store.SetEnabled(id, false, reasonListsUnreachable)
+		}
+	}
+}
+
+// startAfterCheck starts the plugins that were turned off only because the
+// lists could not be checked, once a check has worked.
+func (e *Engine) startAfterCheck() {
+	if e.Runner == nil {
+		return
+	}
+	st, err := e.store.Load()
+	if err != nil {
+		return
+	}
+	for id, p := range st.Plugins {
+		if p.Enabled || !listsReason(p.DisabledReason) {
+			continue
+		}
+		e.opMu.Lock()
+		serr := e.store.SetEnabled(id, true, "")
+		if serr == nil {
+			serr = e.start(id)
+		}
+		e.opMu.Unlock()
+		if serr != nil {
+			log.Printf("plugins: %s not started after list check: %v", id, serr)
+		}
+	}
 }

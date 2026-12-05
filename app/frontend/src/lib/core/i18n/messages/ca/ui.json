@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Parcialment disponible",
 	"ui.titleCards.downloading": "Baixant",
 	"ui.titleCards.requested": "Sol·licitat",
+	"ui.titleCards.ownedOn": "A {server}",
 	"ui.titleCards.declined": "Rebutjat",
 	"ui.titleCards.downloadingPercent": "Baixant {percent}%",
 	"ui.titleCards.approvedWaiting": "Aprovat, esperant una còpia",

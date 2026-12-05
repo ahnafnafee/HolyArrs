@@ -99,6 +99,7 @@
 	"health.log.noMatch": "خطی مطابقت ندارد.",
 	"health.log.warning": "هشدار",
 	"health.metadata.down": "جستجو و تصاویر تازه تا وقتی دوباره پاسخ بدهد منتظر می‌مانند.",
+	"health.metadata.ownKey": "جست‌وجوی فیلم‌ها و سریال‌ها تا زمانی که دوباره پاسخ دهد، از کلید TMDB خودتان استفاده می‌کند.",
 	"health.metadata.name": "متادیتای HolyArrs",
 	"health.one.alert": "هشدار",
 	"health.one.downloader": "دانلودر",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "پیشنهادی: بسته کلید را از مالک بخواه",
 	"health.kind.sameDownloader": "دانلودر دو بار افزوده شده",
 	"health.kind.peopleCheck": "بررسی افراد",
-	"health.check.peopleCheck": "بررسی افراد"
+	"health.check.peopleCheck": "بررسی افراد",
+	"health.kind.pluginImportCheck": "بررسی ورود با افزونه",
+	"health.check.pluginImportCheck": "بررسی ورود با افزونه"
 }

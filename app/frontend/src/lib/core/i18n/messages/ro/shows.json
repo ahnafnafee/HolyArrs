@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Doar episodul pilot (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Doar primul episod din sezonul 1. Sezoanele noi rămân dezactivate; poți activa mai multe episoade ulterior.",
 	"shows.seasonChoice.all": "Toate sezoanele",
 	"shows.seasonChoice.allHelp": "Fiecare episod din fiecare sezon (specialele rămân oprite).",
 	"shows.seasonChoice.future": "Doar sezoanele viitoare",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "Lipsă",
 	"shows.sheet.lookForIt": "Caută-l",
 	"shows.sheet.file": "Fișier",
+	"shows.sheet.saveToDevice": "Salvează pe dispozitiv",
+	"shows.page.saveToDevice": "Salvează pe dispozitiv",
 	"shows.sheet.quality": "Calitate",
 	"shows.sheet.size": "Mărime",
 	"shows.sheet.added": "Adăugat",

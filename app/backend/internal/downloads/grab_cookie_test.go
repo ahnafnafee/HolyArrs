@@ -56,7 +56,7 @@ func TestCookieStaysOnTheSourceSite(t *testing.T) {
 // Transmission and the other torrent Downloaders get the file too.
 func TestPrefetchSendsTheCookie(t *testing.T) {
 	cookieSite(t, "ipt.example")
-	if _, file := prefetchTorrentHeader(context.Background(), "http://ipt.example/x.torrent", false, "", http.Header{"Cookie": {"uid=1; pass=secret"}}); string(file) != string(grabPayload) {
+	if _, file, _ := prefetchTorrentHeader(context.Background(), "http://ipt.example/x.torrent", false, "", http.Header{"Cookie": {"uid=1; pass=secret"}}); string(file) != string(grabPayload) {
 		t.Fatalf("file %q", file)
 	}
 }

@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Otwórz w {name}"
+	"mediaservers.openIn": "Otwórz w {name}",
+	"mediaservers.owned.title": "Licz biblioteki jako posiadane",
+	"mediaservers.owned.hint": "Każdy film i serial w bibliotece włączonej tutaj liczy się jako posiadany w Odkrywaj, na stronach tytułów, w wyszukiwaniu i w Prośbach, i nie jest ponownie zamawiany. HolyArrs nie potrzebuje plików, więc to pasuje do bibliotek debrid, .strm i zdalnych.",
+	"mediaservers.owned.none": "Ten serwer nie ma bibliotek filmów ani seriali.",
+	"mediaservers.owned.notRead": "Jeszcze nie odczytano",
+	"mediaservers.owned.saved": "Zapisano",
+	"mediaservers.owned.savedReading": "Zapisano. Trwa odczyt bibliotek",
+	"mediaservers.owned.saveFailed": "Nie udało się zapisać posiadanych bibliotek"
 }

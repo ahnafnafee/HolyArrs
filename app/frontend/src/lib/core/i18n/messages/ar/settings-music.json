@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "عنوان MusicBrainz",
 	"settings.music.optional": "(اختياري)",
 	"settings.music.mbHint": "إذا تُرك فارغًا يُستخدم musicbrainz.org؛ والنسخ المرآتية تعمل",
-	"settings.music.cache": "احتفظ بالإجابات مدة (ساعات)"
+	"settings.music.cache": "احتفظ بالإجابات مدة (ساعات)",
+	"settings.music.existing": "الفنانون الموجودون في المكتبة",
+	"settings.music.existingDesc": "أعطهم الإعدادات أعلاه. الألبومات والطبعات التي اخترتها يدويًا تبقى كما هي.",
+	"settings.music.existingMonitor": "اطلب أيضًا الألبومات التي يضيفها هذا",
+	"settings.music.existingApply": "تطبيق على الفنانين الحاليين",
+	"settings.music.existingSave": "احفظ الإعدادات أولًا.",
+	"settings.music.appliedOne": "طُبّق على فنان واحد",
+	"settings.music.applied": "طُبّق على {n} فنانين"
 }

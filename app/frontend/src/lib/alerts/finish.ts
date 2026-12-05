@@ -58,6 +58,7 @@ export function alertForm(a: AlertView) {
 		webhook_auth: a.webhook_auth ?? ('sign' as const),
 		bot_token: '',
 		chat_id: a.chat_id ?? '',
+		thread_id: a.thread_id ?? '',
 		server_url: a.server_url ?? '',
 		topic: a.topic ?? '',
 		user_key: a.user_key ?? '',

@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "השאר אותן כבויות",
 	"settings.titleDefaults.order": "סדר פרקים",
 	"settings.titleDefaults.details": "פרטים מתוך",
+	"settings.titleDefaults.tvdbKey": "TheTVDB צריך מפתח משלך. <a>הוסיפו מפתח</a> כדי להשתמש בו.",
 	"settings.titleDefaults.where": "לכל <a>תיקיית ספרייה</a> יש ערכת איכות משלה. <a2>כללי בקשות</a2> ו<a3>רשימות חיצוניות</a3> שומרים על הבחירות שלהם."
 }

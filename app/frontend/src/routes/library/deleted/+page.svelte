@@ -17,6 +17,7 @@
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { plainReason } from '#lib/core/plain.ts';
 	import { appLocale, t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { session } from '#lib/core/session.svelte.ts';
 
 	// Recently deleted: files deleted by hand and copies an upgrade replaced, waiting in the holding folder. Pick some and Restore puts them back; when another file sits in a copy's place, the person chooses: swap back, keep both, or cancel. Nothing is ever overwritten.
 
@@ -116,6 +117,28 @@
 	$effect(() => {
 		if (!askOpen && taken.length) taken = [];
 	});
+
+	// Delete now: the owner empties picked files from the holding folder before their days are up. It cannot be undone, so it asks first.
+	let sureOpen = $state(false);
+	async function deleteNow() {
+		const ids = [...picked];
+		if (!ids.length || busy) return;
+		busy = true;
+		try {
+			const r = await api.post<{ results: RestoreResult[] }>('/holding/delete', { ids });
+			const n = r.results.filter((x) => x.result === 'deleted').length;
+			const bad = r.results.find((x) => x.result !== 'deleted' && x.result !== 'not in a holding folder');
+			if (n) toasts.push(t(n === 1 ? 'library.deleted.deletedOne' : 'library.deleted.deletedMany', { n }), 'ok');
+			if (bad) toasts.push(t('library.deleted.deleteFailed'), 'fail', { body: bad.result });
+			sureOpen = false;
+			picked = new Set();
+			await load();
+		} catch (e) {
+			toasts.push(t('library.deleted.deleteFailed'), 'fail', { body: message(e) });
+		} finally {
+			busy = false;
+		}
+	}
 </script>
 
 <svelte:head><title>{t('library.deleted.title')} · HolyArrs</title></svelte:head>
@@ -130,6 +153,11 @@
 			<Button variant="primary" icon="refresh" onclick={restore} disabled={!picked.size} {busy} data-testid="restore-deleted">
 				{t('library.deleted.restore')}{picked.size ? ` ${picked.size}` : ''}
 			</Button>
+			{#if session.can('owner')}
+				<Button variant="destructive" icon="trash" onclick={() => (sureOpen = true)} disabled={!picked.size} {busy} data-testid="delete-now">
+					{t('library.deleted.deleteNow')}{picked.size ? ` ${picked.size}` : ''}
+				</Button>
+			{/if}
 		</span>
 	{/snippet}
 
@@ -178,6 +206,16 @@
 {/if}
 </LibraryToolPage>
 
+<Sheet bind:open={sureOpen} title={t(picked.size === 1 ? 'library.deleted.deleteAskOne' : 'library.deleted.deleteAskMany', { n: picked.size })} size="sm">
+	<div class="ask" data-testid="delete-now-ask">
+		<p class="ask-why">{t('library.deleted.deleteAskBody')}</p>
+		<div class="ask-actions">
+			<Button variant="plain" onclick={() => (sureOpen = false)} disabled={busy} data-testid="delete-now-cancel">{t('library.deleted.cancel')}</Button>
+			<Button variant="destructive" onclick={deleteNow} {busy} data-testid="delete-now-yes">{t('library.deleted.deleteYes')}</Button>
+		</div>
+	</div>
+</Sheet>
+
 <Sheet bind:open={askOpen} title={t('library.deleted.takenTitle')} size="sm">
 	<div class="ask" data-testid="restore-taken">
 		<p class="ask-why">{t('library.deleted.takenBody', { name: asking?.name ?? '' })}</p>
@@ -223,7 +261,7 @@
 	.ask-row + .ask-row { box-shadow: inset 0 .5px 0 color-mix(in srgb, var(--text) 10%, transparent); }
 	.ask-row b { font: 600 15px/1.2 var(--font-ui); }
 	.ask-row small { color: var(--text-muted); font: var(--t-footnote); }
-	.ask-actions { display: flex; justify-content: flex-end; }
+	.ask-actions { display: flex; justify-content: flex-end; gap: 8px; }
 	@media (max-width: 639px) {
 		.all { padding: 0 16px; }
 		.row-item { flex-wrap: wrap; align-items: flex-start; }

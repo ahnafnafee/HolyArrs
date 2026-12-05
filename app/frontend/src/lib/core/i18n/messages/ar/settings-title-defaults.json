@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "اتركها متوقفة",
 	"settings.titleDefaults.order": "ترتيب الحلقات",
 	"settings.titleDefaults.details": "التفاصيل من",
+	"settings.titleDefaults.tvdbKey": "يحتاج TheTVDB إلى مفتاح خاص بك. <a>أضف مفتاحًا</a> لاستخدامه.",
 	"settings.titleDefaults.where": "لكل <a>مجلد مكتبة</a> مجموعة جودة خاصة به. أما <a2>قواعد الطلبات</a2> و<a3>القوائم الخارجية</a3> فتحتفظ باختياراتها."
 }

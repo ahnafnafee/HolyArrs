@@ -1,4 +1,5 @@
 {
+	"music.include": "Συμπερίληψη",
 	"music.everyAlbum": "Κάθε άλμπουμ",
 	"music.everyAlbumTheAlbum": "Κάθε άλμπουμ που περιλαμβάνουν τα είδη άλμπουμ.",
 	"music.albumsStillToCome": "Άλμπουμ που ακόμη έρχονται",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Το κομμάτι του έχει ήδη αρχείο",
 	"music.unmatched.reason.music_duplicate": "Κρατήθηκε μεγαλύτερο αντίγραφο του ίδιου κομματιού",
 	"music.unmatched.reason.music_other_artist": "Με ετικέτα για {name}, που είναι σε άλλο φάκελο βιβλιοθήκης",
-	"music.unmatched.reason.music_not_listed": "Το κομμάτι του δεν είναι πια στο άλμπουμ"
+	"music.unmatched.reason.music_not_listed": "Το κομμάτι του δεν είναι πια στο άλμπουμ",
+	"music.unmatched.reason.music_no_release": "Η κυκλοφορία MusicBrainz των ετικετών του δεν είναι κανένα άλμπουμ του καλλιτέχνη",
+	"music.unmatched.reason.music_recording_off": "Το αναγνωριστικό ηχογράφησής του δεν υπάρχει σε κανένα κομμάτι της έκδοσης που ακολουθείται",
+	"music.unmatched.reason.music_other_pressing": "Αυτή η ηχογράφηση είναι στην έκδοση {name}, όχι σε αυτή που ακολουθείται",
+	"music.unmatched.reason.music_other_edition": "Το κομμάτι του έχει ήδη αρχείο· αυτό το αντίγραφο είναι από την έκδοση {name}",
+	"music.linkAFolder": "Σύνδεση φακέλου",
+	"music.linkAFolderFor": "Σύνδεση φακέλου με {name}",
+	"music.pickTheFolder": "Διάλεξε τον φάκελο με αυτό το άλμπουμ.",
+	"music.noFoldersInside": "Ο φάκελος του καλλιτέχνη δεν έχει φακέλους.",
+	"music.linkFolderHint": "Κάθε αρχείο του {folder} και το κομμάτι του. Τίποτα δεν μετακινείται ή μετονομάζεται.",
+	"music.noTrack": "Κανένα κομμάτι",
+	"music.noAudioHere": "Κανένα αρχείο μουσικής σε αυτόν τον φάκελο.",
+	"music.otherFolder": "Άλλος φάκελος",
+	"music.link1File": "Σύνδεση 1 αρχείου",
+	"music.linkNFiles": "Σύνδεση {n} αρχείων",
+	"music.linkedCount": "συνδέθηκαν",
+	"music.notMatchedCount": "χωρίς αντιστοίχιση",
+	"music.linkDone": "Τέλος"
 }

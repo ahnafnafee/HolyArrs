@@ -63,6 +63,10 @@ func TestDownloadsViewOwnAsksOnly(t *testing.T) {
 	if other := viewAs(t, x, member(3)); len(other) != 0 {
 		t.Fatalf("someone else's download shown: %+v", other)
 	}
+	// A plugin holding downloads.read reads every download, with no actions.
+	if rows := viewAs(t, x, webserver.Caller{Via: "plugin", PluginID: "relay", Scopes: []string{"downloads.read"}}); len(rows) != 1 || rows[0].CanAct {
+		t.Fatalf("plugin rows %+v", rows)
+	}
 	admin := viewAs(t, x, webserver.Caller{UserID: 1, Role: webserver.RoleAdmin, Perms: []webserver.Perm{webserver.PermManageLibrary}, Via: "session"})
 	if len(admin) != 1 || !admin[0].CanAct {
 		t.Fatalf("admin rows %+v", admin)

@@ -48,6 +48,7 @@
 	"settings.requests.choices": "Những gì mọi người có thể yêu cầu",
 	"settings.requests.choicesDesc": "Các nút Chất lượng trên trang yêu cầu, theo thứ tự này. Đổi tên hoặc ẩn chúng ở đây; tài khoản trẻ em nhận nút hiển thị đầu tiên.",
 	"settings.requests.choiceShown": "Hiện cho mọi người",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · bản chính của tựa",
 	"settings.requests.choiceOwn": "{rules} · giữ thành một bản riêng",
 	"settings.requests.choiceNotReady": "Sẽ có khi đã thiết lập chất lượng 4K ở trên",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Không mục nào trong {total} mục có tệp của bạn có trên dịch vụ của bạn.",
 	"settings.requests.cleanupFailed": "Không kiểm tra được {n}; thử lại sau.",
 	"settings.requests.cleanupOn": "Trên {service} · {size}",
-	"settings.requests.cleanupRemove": "Xóa"
+	"settings.requests.cleanupRemove": "Xóa",
+	"settings.requests.plexAdd": "Thêm các tựa được yêu cầu vào danh sách xem Plex",
+	"settings.requests.plexAddHint": "Mỗi người tự bật cho mình trong Tài khoản của tôi. Tựa họ tự thêm sẽ không bao giờ bị gỡ."
 }

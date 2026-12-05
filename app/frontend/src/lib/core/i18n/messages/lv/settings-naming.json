@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "Faila nosaukuma shēma",
 	"settings.naming.filePatternHint": "{Words} tiek aizpildīti katrai filmai; tukšie tiek izlaisti",
 	"settings.naming.folderPattern": "Mapes nosaukuma shēma",
-	"settings.naming.folderPatternHint": "Tikai jaunām filmām; esošās mapes patur savus nosaukumus",
+	"settings.naming.folderPatternHint": "Faila vārdi, piemēram, {quality}, tiek aizpildīti importējot. “Pārdēvēt failus” atjaunina esošās mapes",
 	"settings.naming.example": "Piemērs",
 	"settings.naming.words": "Vārdi, ko vari izmantot",
 	"settings.naming.addToFile": "Pievienot {word} faila nosaukuma shēmai",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Citas rakstzīmes, ko disks nevar saturēt",
 	"settings.naming.illegalHint": "Priekš ? * un līdzīgām",
 	"settings.naming.titleLanguage": "Nosaukuma valoda",
-	"settings.naming.titleLanguageHint": "Filmu un seriālu nosaukumi jaunās mapēs un failos; esošie mainās tikai pārdēvējot",
+	"settings.naming.titleLanguageHint": "Filmu, seriālu un sēriju nosaukumi jaunās mapēs un failos; esošie mainās tikai pārdēvējot",
 	"settings.naming.titleLanguageDefault": "Angļu (noklusējums)",
 	"settings.naming.showNames": "Seriālu nosaukumi",
 	"settings.naming.showFolder": "Seriāla mapes shēma",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Katra jaunā seriāla mape tiek ielikta tā pirmā burta mapē, piemēram, O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Vairs nemeklēt dzēstās filmas",
 	"settings.naming.unkeepEpisodes": "Vairs nemeklēt dzēstās sērijas",
-	"settings.naming.unkeepHint": "Izslēdz “Uzturēt aktuālu”, kad atkārtota pārbaude atrod, ka fails no diska ir pazudis"
+	"settings.naming.unkeepHint": "Izslēdz “Uzturēt aktuālu”, kad atkārtota pārbaude atrod, ka fails no diska ir pazudis",
+	"settings.naming.idFiles": "ID faili multivides serveriem",
+	"settings.naming.idFilesHint": "Ieraksta katra seriāla un filmas ID tās mapē, lai Plex, Jellyfin un Emby tos atpazītu pēc ID. Vecs .plexmatch tiek aizstāts, ja tajā nav rindas # holyarrs: off; NFO, ko HolyArrs nav rakstījis, nekad netiek aizstāts.",
+	"settings.naming.idFilesOff": "Izslēgts",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby un Kodi (NFO)",
+	"settings.naming.idFilesBoth": "Abi"
 }

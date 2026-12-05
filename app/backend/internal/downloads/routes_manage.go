@@ -107,6 +107,18 @@ func (a *Web) addTorrents(w http.ResponseWriter, r *http.Request) {
 	}
 	b.Links = links
 	b.AllowLocal = dr.AllowLocal
+	// A link typed in by hand may only reach the home network at the address
+	// of a Source that was set up to; the Downloader's setting alone is not enough.
+	if dr.AllowLocal {
+		b.LocalHosts = map[string]bool{}
+		if srcs, err := database.Select[domain.Source](r.Context(), a.Store.Read(), "sources", "removed = 0"); err == nil {
+			for _, sc := range srcs {
+				if h := sourceLocalHost(sc.URL, sc.AllowLocal); h != "" {
+					b.LocalHosts[h] = true
+				}
+			}
+		}
+	}
 	b.Category, b.SavePath, err = a.ClientFolder(r.Context(), id, b.Category, b.SavePath, true)
 	if folderError(w, err) {
 		return

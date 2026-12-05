@@ -78,6 +78,7 @@ func subtitleMovie(t *testing.T, s *database.Store) (int64, int64, string) {
 // route: POST /api/v1/files/{id}/subtitles/choices
 // route: POST /api/v1/files/{id}/subtitles/choose
 // route: POST /api/v1/subtitles/{id}/sync
+// route: POST /api/v1/subtitles/{id}/sync/undo
 // route: POST /api/v1/subtitles/{id}/turn-down
 // route: POST /api/v1/subtitles/{id}/clean
 // route: POST /api/v1/titles/{id}/subtitles/clean
@@ -130,7 +131,7 @@ func TestSubtitleRoutes(t *testing.T) {
 		Kinds []struct{ Kind string } `json:"kinds"`
 	}
 	decodeJSON(t, do(t, "GET", u+"/subtitle-sites/kinds", "", 200), &kinds)
-	if len(kinds.Kinds) != 14 {
+	if len(kinds.Kinds) != 15 { // 12 sites, the plugin kind and the two lab sites
 		t.Fatalf("%v", kinds)
 	}
 	do(t, "POST", u+"/subtitle-sites", `{"kind": "nope"}`, 400)
@@ -233,8 +234,46 @@ func TestSubtitleRoutes(t *testing.T) {
 	do(t, "POST", u+"/subtitles/clean", `{}`, 202)
 	// Timing fix and turn down.
 	do(t, "POST", u+"/subtitles/"+itoa(subID)+"/sync", `{"offset_ms": 99999999}`, 409)
+	do(t, "POST", u+"/subtitles/"+itoa(subID)+"/sync", `{"breaks": [{"from_ms": 5000, "offset_ms": 100}, {"from_ms": 4000, "offset_ms": 200}]}`, 409)
+	do(t, "POST", u+"/subtitles/"+itoa(subID)+"/sync", `{"offset_ms": 100, "breaks": [{"from_ms": 0, "offset_ms": 200}]}`, 409)
 	var nr struct{ ID int64 }
 	decodeJSON(t, do(t, "POST", u+"/subtitles/"+itoa(subID)+"/sync", `{"offset_ms": 1000}`, 200), &nr)
+	var nb struct {
+		ID   int64
+		Sync map[string]any `json:"sync"`
+	}
+	decodeJSON(t, do(t, "POST", u+"/subtitles/"+itoa(nr.ID)+"/sync", `{"offset_ms": 500, "breaks": [{"from_ms": 60000, "offset_ms": 2500}]}`, 200), &nb)
+	bs, _ := nb.Sync["breaks"].([]any)
+	if len(bs) != 2 || nb.Sync["offset_ms"] != 500.0 {
+		t.Fatalf("breaks: %+v", nb.Sync)
+	}
+	for i, want := range [][2]float64{{0, 500}, {60000, 2500}} {
+		b, _ := bs[i].(map[string]any)
+		if b["from_ms"] != want[0] || b["offset_ms"] != want[1] || b["dropped"] != 0.0 || b["trimmed"] != 0.0 {
+			t.Fatalf("break %d: %+v", i, b)
+		}
+	}
+	// Undo, one fix at a time: the breaks first, then the 1 s shift, then
+	// nothing is left to undo.
+	if o, _ := nb.Sync["original"].(string); !strings.HasPrefix(o, ".holyarrs-replaced/") {
+		t.Fatalf("original: %+v", nb.Sync)
+	}
+	var u1, u2 struct {
+		ID   int64
+		Sync map[string]any `json:"sync"`
+	}
+	decodeJSON(t, do(t, "POST", u+"/subtitles/"+itoa(nb.ID)+"/sync/undo", `{}`, 200), &u1)
+	if u1.Sync["offset_ms"] != 1000.0 || u1.Sync["breaks"] != nil || u1.Sync["original"] == nil {
+		t.Fatalf("undo 1: %+v", u1.Sync)
+	}
+	do(t, "POST", u+"/subtitles/"+itoa(nb.ID)+"/sync/undo", `{}`, 409) // replaced by the undo
+	decodeJSON(t, do(t, "POST", u+"/subtitles/"+itoa(u1.ID)+"/sync/undo", `{}`, 200), &u2)
+	if u2.Sync["original"] != nil {
+		t.Fatalf("undo 2: %+v", u2.Sync)
+	}
+	do(t, "POST", u+"/subtitles/"+itoa(u2.ID)+"/sync/undo", `{}`, 409)
+	do(t, "POST", u+"/subtitles/9999/sync/undo", `{}`, 404)
+	nr.ID = u2.ID
 	do(t, "POST", u+"/subtitles/9999/sync", `{"offset_ms": 1000}`, 404)
 	do(t, "POST", u+"/subtitles/"+itoa(subID)+"/turn-down", `{}`, 409) // the old row is replaced
 	do(t, "POST", u+"/subtitles/"+itoa(nr.ID)+"/turn-down", `{"reason": "wrong film"}`, 204)

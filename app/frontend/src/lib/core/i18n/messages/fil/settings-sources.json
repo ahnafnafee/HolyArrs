@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Pinakakaunting seeder",
 	"settings.sources.tags": "Mga tag",
 	"settings.sources.tagsHint": "Ang mga title lang na may katugmang tag ang gagamit nito",
+	"settings.sources.seedGoal": "Layunin sa pag-seed",
+	"settings.sources.seedGoalHint": "Kailan sapat na ang na-seed ng mga torrent mula sa Source na ito. Kapag walang laman, gagamitin ang layunin ng Downloader. Pinupunan ito ng Prowlarr mula sa indexer.",
+	"settings.sources.seedRatio": "Layunin sa ratio",
+	"settings.sources.seedHours": "Layunin sa oras ng pag-seed (oras)",
+	"settings.sources.packHours": "Season pack o discography (oras)",
 	"settings.sources.limits": "Mga limit",
 	"settings.sources.cap": "Pinakamaraming paghahanap kada window",
 	"settings.sources.capHint": "0 para walang limit",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Ano ang ibig sabihin ng MULTi",
 	"settings.sources.multiLanguagesHint": "Mga code ng wika na dala rito ng MULTi release, gaya ng fr, en. Kapag walang laman, ang mga wika sa pangalan ang mananatili.",
 	"settings.sources.noLanguage": "Kapag walang wika sa pangalan",
-	"settings.sources.noLanguageHint": "Mga code ng wika ng audio na dala ng bawat release dito kapag walang wika sa pangalan, gaya ng uk. Kapag walang laman, binabasa ang pangalan bilang orihinal na wika ng title."
+	"settings.sources.noLanguageHint": "Mga code ng wika ng audio na dala ng bawat release dito kapag walang wika sa pangalan, gaya ng uk. Kapag walang laman, binabasa ang pangalan bilang orihinal na wika ng title.",
+	"settings.sources.picked": "napili",
+	"settings.sources.pickedTitle": "{n} napili sa nakaraang 30 araw · huling pinili {pick} · huling resulta {result}"
 }

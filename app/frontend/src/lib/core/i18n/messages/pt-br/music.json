@@ -1,4 +1,5 @@
 {
+	"music.include": "Incluir",
 	"music.everyAlbum": "Todos os álbuns",
 	"music.everyAlbumTheAlbum": "Todos os álbuns que os tipos de álbum incluem.",
 	"music.albumsStillToCome": "Álbuns que ainda vão sair",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "A faixa dele já tem um arquivo",
 	"music.unmatched.reason.music_duplicate": "Uma cópia maior da mesma faixa foi mantida",
 	"music.unmatched.reason.music_other_artist": "Marcado para {name}, que está em outra pasta da biblioteca",
-	"music.unmatched.reason.music_not_listed": "A faixa dele não está mais no álbum"
+	"music.unmatched.reason.music_not_listed": "A faixa dele não está mais no álbum",
+	"music.unmatched.reason.music_no_release": "O lançamento do MusicBrainz nas etiquetas não é nenhum álbum deste artista",
+	"music.unmatched.reason.music_recording_off": "O id da gravação não está em nenhuma faixa da edição seguida",
+	"music.unmatched.reason.music_other_pressing": "Esta gravação está na edição {name}, não na seguida",
+	"music.unmatched.reason.music_other_edition": "Sua faixa já tem um arquivo; esta cópia é da edição {name}",
+	"music.linkAFolder": "Vincular uma pasta",
+	"music.linkAFolderFor": "Vincular uma pasta a {name}",
+	"music.pickTheFolder": "Escolha a pasta que contém este álbum.",
+	"music.noFoldersInside": "A pasta do artista não tem pastas dentro.",
+	"music.linkFolderHint": "Cada arquivo de {folder} e a faixa dele. Nada é movido ou renomeado.",
+	"music.noTrack": "Sem faixa",
+	"music.noAudioHere": "Nenhum arquivo de música nesta pasta.",
+	"music.otherFolder": "Outra pasta",
+	"music.link1File": "Vincular 1 arquivo",
+	"music.linkNFiles": "Vincular {n} arquivos",
+	"music.linkedCount": "vinculados",
+	"music.notMatchedCount": "sem correspondência",
+	"music.linkDone": "Pronto"
 }

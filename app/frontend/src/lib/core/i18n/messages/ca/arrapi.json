@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Formats i perfils que han enviat apps com Profilarr. Aquí només es poden llegir.",
 	"arrapi.seerr.sentFormat": "Format",
 	"arrapi.seerr.sentProfile": "Perfil",
-	"arrapi.seerr.sentUpdated": "actualitzat {ago}"
+	"arrapi.seerr.sentUpdated": "actualitzat {ago}",
+	"arrapi.aiApprove.title": "Aprova accions d'IA",
+	"arrapi.aiApprove.intro": "Una app d'IA que has connectat vol fer això en nom teu. No passa res si no ho aproves.",
+	"arrapi.aiApprove.loading": "S'està carregant…",
+	"arrapi.aiApprove.none": "No hi ha res pendent",
+	"arrapi.aiApprove.noneBody": "Quan una app d'IA demani fer alguna cosa per tu, apareixerà aquí.",
+	"arrapi.aiApprove.askMovie": "Demanar la pel·lícula {name}",
+	"arrapi.aiApprove.askShow": "Demanar la sèrie {name}",
+	"arrapi.aiApprove.pluginTool": "Fer servir l'eina del connector {tool}",
+	"arrapi.aiApprove.via": "De {client}",
+	"arrapi.aiApprove.anApp": "una app d'IA",
+	"arrapi.aiApprove.waits": "Espera {min} min més",
+	"arrapi.aiApprove.approve": "Aprova",
+	"arrapi.aiApprove.deny": "Denega",
+	"arrapi.aiApprove.approved": "Aprovat. Digues a l'app d'IA que continuï.",
+	"arrapi.aiApprove.denied": "Denegat. L'app d'IA no pot fer-ho."
 }

@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Tøm",
 	"settings.logs.lines": "Linjer",
 	"settings.logs.newer": "Nyere",
-	"settings.logs.older": "Eldre"
+	"settings.logs.older": "Eldre",
+	"settings.logs.writeTitle": "Hva som skrives til loggen",
+	"settings.logs.writeLevel": "Loggnivå",
+	"settings.logs.writeHint": "Linjer under dette nivået skrives ikke. Startlinjen og nivåendringer skrives alltid. Detaljert legger til en linje for hver jobbrunde og hver fil en jobb plasserer, så eldre linjer forsvinner fortere.",
+	"settings.logs.ownerOnly": "Bare eieren kan endre dette.",
+	"settings.logs.lvError": "Feil",
+	"settings.logs.lvWarn": "Advarsel",
+	"settings.logs.lvInfo": "Info",
+	"settings.logs.lvVerbose": "Detaljert",
+	"settings.logs.saved": "Loggnivå lagret."
 }

@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Zurücksetzen",
 	"settings.logs.lines": "Zeilen",
 	"settings.logs.newer": "Neuer",
-	"settings.logs.older": "Älter"
+	"settings.logs.older": "Älter",
+	"settings.logs.writeTitle": "Was ins Log geschrieben wird",
+	"settings.logs.writeLevel": "Log-Level",
+	"settings.logs.writeHint": "Zeilen unter diesem Level werden nicht geschrieben. Die Startzeile und Level-Änderungen werden immer geschrieben. Ausführlich fügt eine Zeile für jeden Durchlauf eines Jobs und jede Datei hinzu, die ein Job ablegt, daher fallen ältere Zeilen früher heraus.",
+	"settings.logs.ownerOnly": "Nur der Besitzer kann das ändern.",
+	"settings.logs.lvError": "Fehler",
+	"settings.logs.lvWarn": "Warnung",
+	"settings.logs.lvInfo": "Info",
+	"settings.logs.lvVerbose": "Ausführlich",
+	"settings.logs.saved": "Log-Level gespeichert."
 }

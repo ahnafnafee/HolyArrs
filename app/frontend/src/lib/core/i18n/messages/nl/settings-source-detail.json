@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "Resultaat",
 	"settings.sourceDetail.time": "Tijd",
 	"settings.sourceDetail.answeredCell": "Beantwoord",
-	"settings.sourceDetail.noTimes": "Nog geen antwoorden"
+	"settings.sourceDetail.noTimes": "Nog geen antwoorden",
+	"settings.sourceDetail.lastResult": "Laatste resultaat",
+	"settings.sourceDetail.lastPick": "Laatst gekozen {ago}",
+	"settings.sourceDetail.noPick": "Nog niets gekozen"
 }

@@ -2,15 +2,23 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
@@ -168,6 +176,169 @@ func TestMetadataDetailsKeptWithoutTextsSourceRefuses(t *testing.T) {
 			if es := titleText(t, api.URL+"/api/v1/metadata/movie/11", map[string]string{"X-HolyArrs-Language": "es"}); es.Name != "Eleven" {
 				t.Fatalf("%d, %v old: kept page %+v", status, age, es)
 			}
+		}
+	}
+}
+
+// route: GET /api/v1/titles?grid=1
+// The Library list shows kept names in the person's language, like Explore
+// and the title page; it never asks outside and the stored record stays English.
+func TestLibraryTitlesInPersonsLanguage(t *testing.T) {
+	t.Parallel()
+	var hits atomic.Int32
+	srv, _ := discoverRig(t, languageTMDB(t, &hits))
+	// Keep the Spanish texts with the title's details first.
+	_ = titleText(t, srv.URL+"/api/v1/metadata/movie/11", map[string]string{"X-HolyArrs-Language": "es"})
+	before := hits.Load()
+	entryAt := func(path string, header map[string]string) (name, overview string) {
+		b, h := askIn(t, srv.URL+path, header)
+		if !strings.Contains(h.Get("Vary"), "X-HolyArrs-Language") {
+			t.Errorf("%s Vary %q", path, h.Get("Vary"))
+		}
+		var w struct {
+			Titles []struct {
+				Name     string            `json:"name"`
+				Overview string            `json:"overview"`
+				Kind     string            `json:"kind"`
+				IDs      map[string]string `json:"ids"`
+			} `json:"titles"`
+		}
+		if err := json.Unmarshal(b, &w); err != nil {
+			t.Fatal(err)
+		}
+		for _, ti := range w.Titles {
+			if ti.Kind == "movie" && ti.IDs["tmdb"] == "11" {
+				return ti.Name, ti.Overview
+			}
+		}
+		t.Fatalf("no movie 11 in %s: %+v", path, w.Titles)
+		return "", ""
+	}
+	if name, ov := entryAt("/api/v1/titles?grid=1", map[string]string{"X-HolyArrs-Language": "es"}); name != "Once" || ov != "Historia" {
+		t.Fatalf("Spanish Library grid %q / %q", name, ov)
+	}
+	if name, ov := entryAt("/api/v1/titles", map[string]string{"X-HolyArrs-Language": "es"}); name != "Once" || ov != "Historia" {
+		t.Fatalf("Spanish Library list %q / %q", name, ov)
+	}
+	if name, _ := entryAt("/api/v1/titles?grid=1", nil); name != "M11" {
+		t.Fatalf("English Library grid %q", name)
+	}
+	b, h := askIn(t, srv.URL+"/api/v1/titles/1", map[string]string{"X-HolyArrs-Language": "es"})
+	if !strings.Contains(h.Get("Vary"), "X-HolyArrs-Language") {
+		t.Errorf("/api/v1/titles/1 Vary %q", h.Get("Vary"))
+	}
+	var one titleTextAnswer
+	if err := json.Unmarshal(b, &one); err != nil {
+		t.Fatal(err)
+	}
+	if one.Name != "Once" || one.Overview != "Historia" {
+		t.Fatalf("Spanish GET title %+v", one)
+	}
+	if hits.Load() != before {
+		t.Fatalf("Library reads asked outside: %d -> %d", before, hits.Load())
+	}
+}
+
+// Adding a movie keeps its TMDB translations right away (without opening its
+// detail page first), returns the caller's language, and publishes the
+// canonical English TitleView on /live so other people's pages stay neutral.
+func TestAddAndEditTitleLanguageAndLivePublish(t *testing.T) {
+	t.Parallel()
+	var hits atomic.Int32
+	p := languageTMDB(t, &hits)
+	s, err := database.Open(t.TempDir(), database.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	p.Disk = metadata.LookupCache{Store: s}
+	err = s.Write(context.Background(), func(tx *sql.Tx) error {
+		_, err := database.Insert(tx, "library_folders", &mediafiles.LibraryFolder{
+			Path: t.TempDir(), Kind: "movie", Label: "Movies", Health: "ok", SameDiskAs: []int64{},
+		}, domain.System)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := jobs.New(s, jobs.Options{Workers: 1, PollInterval: 5 * time.Millisecond})
+	hub := webserver.NewLiveHub(webserver.LiveOptions{Heartbeat: time.Second})
+	t.Cleanup(hub.Close)
+	var mu sync.Mutex
+	var published []TitleView
+	hub.Tap(func(topic string, data json.RawMessage) {
+		if topic != "title" {
+			return
+		}
+		var tv TitleView
+		if json.Unmarshal(data, &tv) == nil {
+			mu.Lock()
+			published = append(published, tv)
+			mu.Unlock()
+		}
+	})
+	srv := httptest.NewServer(routes(buildHandlers(services{Store: s, Queue: q, Live: hub, Metadata: p, Version: "test"}), config{}))
+	t.Cleanup(srv.Close)
+
+	send := func(method, path, body string, want int) []byte {
+		req, _ := http.NewRequest(method, srv.URL+path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-HolyArrs-Language", "es")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		out, _ := io.ReadAll(resp.Body)
+		if resp.StatusCode != want {
+			t.Fatalf("%s %s: %d %s", method, path, resp.StatusCode, out)
+		}
+		return out
+	}
+
+	// Add movie 12 without visiting /api/v1/metadata/movie/12 first.
+	var added struct {
+		Title TitleView `json:"title"`
+	}
+	if err := json.Unmarshal(send(http.MethodPost, "/api/v1/titles", `{"id":"tmdb:12","search_on_add":false}`, http.StatusCreated), &added); err != nil {
+		t.Fatal(err)
+	}
+	if added.Title.Name != "Doce" {
+		t.Fatalf("POST /titles Spanish name %q, want Doce", added.Title.Name)
+	}
+	// The Library grid immediately shows Spanish without another TMDB call.
+	before := hits.Load()
+	b, _ := askIn(t, srv.URL+"/api/v1/titles?grid=1", map[string]string{"X-HolyArrs-Language": "es"})
+	var grid struct {
+		Titles []struct {
+			ID   int64  `json:"id"`
+			Name string `json:"name"`
+		} `json:"titles"`
+	}
+	if err := json.Unmarshal(b, &grid); err != nil {
+		t.Fatal(err)
+	}
+	if len(grid.Titles) != 1 || grid.Titles[0].Name != "Doce" || hits.Load() != before {
+		t.Fatalf("Spanish grid after add: %+v (hits %d -> %d)", grid.Titles, before, hits.Load())
+	}
+	// Edit in Spanish: HTTP response is Spanish, live broadcast stays English.
+	var edited struct {
+		Title TitleView `json:"title"`
+	}
+	if err := json.Unmarshal(send(http.MethodPut, "/api/v1/titles/"+strconv.FormatInt(added.Title.ID, 10), `{"keep_up_to_date":false}`, http.StatusOK), &edited); err != nil {
+		t.Fatal(err)
+	}
+	if edited.Title.Name != "Doce" {
+		t.Fatalf("PUT /titles Spanish name %q, want Doce", edited.Title.Name)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(published) != 2 {
+		t.Fatalf("live published %d title events, want 2: %+v", len(published), published)
+	}
+	for i, tv := range published {
+		if tv.Name != "Twelve" {
+			t.Errorf("live event %d published localized name %q, want canonical English Twelve", i, tv.Name)
 		}
 	}
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reducedMotion } from '#lib/core/motion.ts';
 	// What a music or TV ask is made of, folded under one line that opens: an artist ask's albums ("12 albums · 8 singles & EPs", one row per album with its other editions under a small "3 editions" note), or a show ask's seasons and episodes.
 	import { t, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -159,7 +160,7 @@
 		if (layout === 'split' && music && !openAlbum && rows.length) openAlbum = (albumPicks.find((p) => p.tick !== 'none') ?? albumPicks[0]).row.key;
 	});
 	let openEditions = $state('');
-	const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const reduced = () => reducedMotion();
 	const slideIn = () => ({ duration: reduced() ? 0 : DUR.base, easing: easeOut });
 	// The local day (late evening must not count as tomorrow), as lifecycle.ts does.
 	const today = (() => {

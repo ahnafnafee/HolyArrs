@@ -44,7 +44,9 @@ func stuckOnDownload(t *testing.T, state string) (*Service, *database.Store, int
 	if err != nil {
 		t.Fatal(err)
 	}
-	rel := filepath.ToSlash(filepath.Join("Lab Show (2025)", "Season 2", "Lab Show - S02E03 - Third.mkv"))
+	// TMDB calls S02E03 "TBA": a scene name, with no episode name to
+	// check, links by its numbers.
+	rel := filepath.ToSlash(filepath.Join("Lab Show (2025)", "Season 2", "Lab.Show.S02E03.1080p.WEB-DL-GRP.mkv"))
 	writeFile(t, filepath.Join(lf.Path, filepath.FromSlash(rel)), "placed by another app")
 	return svc, s, res[0].TitleID, dlID, rel
 }

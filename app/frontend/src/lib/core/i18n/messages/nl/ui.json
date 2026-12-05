@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Deels beschikbaar",
 	"ui.titleCards.downloading": "Wordt gedownload",
 	"ui.titleCards.requested": "Aangevraagd",
+	"ui.titleCards.ownedOn": "Op {server}",
 	"ui.titleCards.declined": "Geweigerd",
 	"ui.titleCards.downloadingPercent": "Wordt gedownload {percent}%",
 	"ui.titleCards.approvedWaiting": "Goedgekeurd, wacht op een kopie",

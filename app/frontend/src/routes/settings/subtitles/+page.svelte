@@ -178,10 +178,12 @@
 		{ k: 'overlap', label: t('settings.subtitles.cleanOverlap'), hint: t('settings.subtitles.cleanOverlapHint') }
 	] as const);
 	let cleanBusy = $state(false);
-	async function cleanAll() {
+	// With found, subtitles other apps left beside the videos are cleaned too, after a yes.
+	async function cleanAll(found = false) {
+		if (found && !(await ask(t('settings.subtitles.cleanFoundAsk'), { yes: t('settings.subtitles.cleanFound') }))) return;
 		cleanBusy = true;
 		try {
-			await api.post('/subtitles/clean', {});
+			await api.post(found ? '/subtitles/clean?found=true' : '/subtitles/clean', {});
 			toasts.push(t('settings.subtitles.cleanAllQueued'), 'info');
 		} catch (err) {
 			toasts.push(t('settings.subtitles.cleanAllFailed'), 'fail', { body: message(err) });
@@ -395,7 +397,7 @@
 					</Field>
 				</div>
 				<Field id="st-url" label={t('settings.subtitles.address')} style="margin-top: var(--s-4)">
-					<input id="st-url" class="input mono" bind:value={form.url} autocomplete="off" spellcheck="false" required />
+					<input id="st-url" class="input mono" bind:value={form.url} autocomplete="off" spellcheck="false" placeholder={form.kind === 'plugin' ? 'plugin://whisper-subtitles' : undefined} required />
 				</Field>
 				{#if formKind?.needs_account}
 					<fieldset class="group account" data-testid="site-account">
@@ -583,7 +585,8 @@
 					{/each}
 					<p class="small muted">{t('settings.subtitles.cleanNote')}</p>
 					<div>
-						<Button size="sm" variant="plain" onclick={cleanAll} disabled={cleanBusy} busy={cleanBusy} data-testid="subtitle-clean-library">{t('settings.subtitles.cleanAll')}</Button>
+						<Button size="sm" variant="plain" onclick={() => cleanAll()} disabled={cleanBusy} busy={cleanBusy} data-testid="subtitle-clean-library">{t('settings.subtitles.cleanAll')}</Button>
+						<Button size="sm" variant="plain" onclick={() => cleanAll(true)} disabled={cleanBusy} data-testid="subtitle-clean-library-found">{t('settings.subtitles.cleanFound')}</Button>
 					</div>
 				{/snippet}
 			</SettingsCard>

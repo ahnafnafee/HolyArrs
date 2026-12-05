@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "不追蹤",
 	"settings.titleDefaults.order": "集數順序",
 	"settings.titleDefaults.details": "詳情來源",
+	"settings.titleDefaults.tvdbKey": "TheTVDB 需要你自己的金鑰。<a>新增金鑰</a>後即可使用。",
 	"settings.titleDefaults.where": "每個<a>媒體庫資料夾</a>都有自己的畫質方案。<a2>請求規則</a2>和<a3>外部清單</a3>保留各自的選擇。"
 }

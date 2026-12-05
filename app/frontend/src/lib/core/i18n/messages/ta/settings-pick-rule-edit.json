@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "சிறந்த வெளியீடு வரலாம் என்பதற்காகக் காத்திரு",
 	"settings.pickRuleEdit.prefer": "விரும்பு",
 	"settings.pickRuleEdit.winsTie": "சமநிலையில் வெல்லும்",
+	"settings.pickRuleEdit.protocolFirst": "விரும்பிய நெறிமுறை முதலில்",
+	"settings.pickRuleEdit.protocolFirstHint": "மற்ற நெறிமுறையின் உயர்ந்த படியையோ அதிக புள்ளிகளையோ வெல்லும். விரும்பியதில் எதுவும் தேறாதபோது மட்டுமே மற்றது பயன்படும்.",
 	"settings.pickRuleEdit.waitTorrent": "டொரண்டுகளுக்குக் காத்திருப்பு (நிமிடங்கள்)",
 	"settings.pickRuleEdit.waitUsenet": "Usenet க்குக் காத்திருப்பு (நிமிடங்கள்)",
 	"settings.pickRuleEdit.skipWait": "போதுமான தரம் வந்ததும் காத்திருப்பைத் தவிர்",

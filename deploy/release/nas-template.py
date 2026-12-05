@@ -4,12 +4,15 @@ from pathlib import Path, PurePosixPath
 import re
 import xml.etree.ElementTree as ET
 
-# Optional media folders, one per library, as (name, container path, description).
+# Media mounts as (name, container path, description, display, default host path).
+# One shared /data folder comes first (TRaSH layout: downloads and media on one filesystem, so
+# imports hardlink or move instantly). The separate paths stay under "Show more settings", empty.
 MEDIA = (
-    ("Movies", "/movies", "Optional. Movie Library folder."),
-    ("Shows", "/tv", "Optional. Shows Library folder."),
-    ("Music", "/music", "Optional. Music Library folder."),
-    ("Downloads", "/downloads", "Optional. The Downloader's download folder."),
+    ("Data", "/data", "One shared folder with downloads and media inside. See the Folders page.", "always", "/mnt/user/data"),
+    ("Movies", "/movies", "Optional. Separate Movie Library folder; a separate mount means imports copy.", "advanced", ""),
+    ("Shows", "/tv", "Optional. Separate Shows Library folder; a separate mount means imports copy.", "advanced", ""),
+    ("Music", "/music", "Optional. Separate Music Library folder; a separate mount means imports copy.", "advanced", ""),
+    ("Downloads", "/downloads", "Optional. Separate download folder; a separate mount means imports copy.", "advanced", ""),
 )
 
 
@@ -26,7 +29,7 @@ def render(image: str, config: str, port: int, media: dict | None = None, allowe
         raise ValueError("allowed host names are plain names such as tower.local, separated by commas")
     if not re.fullmatch(r"[a-z0-9][a-z0-9./_-]*@sha256:[0-9a-f]{64}", image):
         raise ValueError("supply an immutable registry image reference, without credentials")
-    unknown = set(media) - {target for _, target, _ in MEDIA}
+    unknown = set(media) - {m[1] for m in MEDIA}
     if unknown:
         raise ValueError(f"unknown media folder {sorted(unknown)[0]}")
     for value in (config, *(v for v in media.values() if v)):
@@ -46,15 +49,15 @@ def render(image: str, config: str, port: int, media: dict | None = None, allowe
                        "WebUI": "http://[IP]:[PORT:6262]/", "Category": "MediaApp:Other:",
                        "Overview": "Unpublished candidate. NAS installation remains unverified. Keep config on a pool or one array disk (/mnt/<pool>/appdata/holyarrs or /mnt/disk1/appdata/holyarrs), never /mnt/user. "
                                    "HolyArrs runs as PUID:PGID (99:100 here) and gives the config folder to that user; "
-                                   "media folders are never changed. For hardlinks, map one share holding downloads and "
-                                   "Library folders instead of separate paths."}.items():
+                                   "media folders are never changed. Fill the one Data path with a share holding downloads and "
+                                   "media, so imports hardlink; the separate paths under Show more settings copy."}.items():
         ET.SubElement(root, name).text = text
     entries = [
         ("Web port", "6262", str(port), "Port", "tcp", "Choose an unused host port.", "always", "true"),
         ("Config", "/config", config, "Path", "rw", "A pool path such as /mnt/<pool>/appdata/holyarrs, or /mnt/disk1/appdata/holyarrs with no pool; not /mnt/user. HolyArrs gives it to PUID:PGID.", "always", "true"),
     ]
-    entries += [(name, target, media.get(target, ""), "Path", "rw", description, "always", "false")
-                for name, target, description in MEDIA]
+    entries += [(name, target, media.get(target) or default, "Path", "rw", description, display, "false")
+                for name, target, description, display, default in MEDIA]
     entries += [
         ("Completed downloads", "HOLYARRS_SAVE_PATH", "", "Variable", "",
          "The Downloader's save folder as the Downloader sees it; HolyArrs sends it with every download. "
@@ -77,7 +80,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", required=True)
     parser.add_argument("--config", required=True)
-    for _, target, _ in MEDIA:
+    for _, target, *_ in MEDIA:
         parser.add_argument("--" + target.lstrip("/"), default="", help=f"host path for {target} (optional)")
     parser.add_argument("--port", type=int, default=6262)
     parser.add_argument("--allowed-hosts", default="", help="comma-separated host names (optional)")
@@ -85,7 +88,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         content = render(args.image, args.config, args.port,
-                         {target: getattr(args, target.lstrip("/")) for _, target, _ in MEDIA},
+                         {target: getattr(args, target.lstrip("/")) for _, target, *_ in MEDIA},
                          allowed_hosts=args.allowed_hosts)
         with Path(args.output).open("xb") as output:
             output.write(content)

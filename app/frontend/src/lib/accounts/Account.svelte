@@ -13,7 +13,7 @@
 	import LanguageRetry from './LanguageRetry.svelte';
 	import AccountSecurity from './AccountSecurity.svelte';
 	import { strong } from './strong-error.ts';
-	import { profile, loadProfile, saveDisplayName } from './profile.svelte.ts';
+	import { profile, loadProfile, saveDisplayName, saveOpensOn } from './profile.svelte.ts';
 	import { displayNameError, roleWord, shownName } from './profile.ts';
 	import { showWatchlistCard, watchlistStateWord, type PlexWatchlist } from './watchlist.ts';
 	import { detailPath } from '../metadata/index.ts';
@@ -24,7 +24,7 @@
 	import { outsideWay } from '#lib/ui/sensitive.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
-	import { session } from '../core/session.svelte.ts';
+	import { session, type OpensOn } from '../core/session.svelte.ts';
 	import { toasts } from '../core/toasts.svelte.ts';
 	import { to } from '../core/paths.ts';
 	import { autoplayPref, previewPref, setAutoplayPref, setPreviewPref, type AutoplayPref, type PreviewPref } from '../core/trailer/trailer.ts';
@@ -54,6 +54,17 @@
 			nameError = message(err);
 		} finally {
 			nameBusy = false;
+		}
+	}
+
+	// The page the app opens on; a failed save puts the old pick back.
+	let opensOn = $state<OpensOn>(session.s.opensOn);
+	async function pickOpensOn(p: OpensOn) {
+		try {
+			session.setOpensOn(await saveOpensOn(p));
+		} catch (err) {
+			opensOn = session.s.opensOn;
+			toasts.push(t('accounts.account.saveFailed'), 'fail', { body: message(err) });
 		}
 	}
 
@@ -106,11 +117,11 @@
 	// Plex watchlist: new entries are asked for as me, when the owner allows it.
 	let watch = $state<PlexWatchlist | null>(null);
 	let watchBusy = $state(false);
-	async function setWatch(kind: 'movies' | 'shows', on: boolean) {
+	async function setWatch(kind: 'movies' | 'shows' | 'add', on: boolean) {
 		if (!watch) return;
 		watchBusy = true;
 		try {
-			watch = await api.put<PlexWatchlist>('/my/plex-watchlist', { movies: watch.movies, shows: watch.shows, [kind]: on });
+			watch = await api.put<PlexWatchlist>('/my/plex-watchlist', { movies: watch.movies, shows: watch.shows, add: !!watch.add, [kind]: on });
 			toasts.push(on ? t('accounts.account.watchOn') : t('accounts.account.settingsSaved'), 'ok', on ? { body: t('accounts.account.everyFew') } : undefined);
 		} catch (err) {
 			toasts.push(t('accounts.account.saveFailed'), 'fail', { body: message(err) });
@@ -222,6 +233,9 @@
 			pwBusy = false;
 		}
 	}
+
+	// People who are not the owner or an admin get the extras (Alerts and what they follow, devices, plugin links) folded under Advanced, so the page stays plain. The fold remembers each person's choice.
+	const plain = $derived(session.s.role !== 'owner' && session.s.role !== 'admin');
 
 	let pref = $state<AutoplayPref>(autoplayPref());
 	let hoverPref = $state<PreviewPref>(previewPref());
@@ -383,6 +397,10 @@
 		<div class="ctl"><LanguagePicker id="language-me" align="end" /></div>
 		<LanguageRetry />
 	</div>
+	<div class="srow" id="opens-on-me">
+		<div class="txt"><span class="label">{t('accounts.account.opensOn')}</span><span class="hint" title={t('accounts.account.opensOnHint')}>{t('accounts.account.opensOnHint')}</span></div>
+		<div class="ctl"><SegmentedControl size="sm" label={t('accounts.account.opensOn')} options={[{ value: 'home', label: t('frame.nav.home') }, { value: 'explore', label: t('frame.nav.explore') }, { value: 'popular', label: t('frame.nav.newPopular') }, { value: 'library', label: t('frame.nav.library') }] as { value: OpensOn; label: string }[]} bind:value={opensOn} onchange={(v) => void pickOpensOn(v)} /></div>
+	</div>
 	<div class="srow">
 		<div class="txt"><span class="label">{t('accounts.account.trailers')}</span>{#if minimalLook()}<span class="hint">{t('accounts.account.trailersMinimal')}</span>{:else}<span class="hint" title={t('accounts.account.trailersHint')}>{t('accounts.account.trailersHint')}</span>{/if}</div>
 		<div class="ctl"><SegmentedControl size="sm" label={t('accounts.account.playTrailers')} options={[{ value: 'auto', label: t('accounts.account.auto') }, { value: 'always', label: t('accounts.account.always') }, { value: 'never', label: t('accounts.account.never') }] as { value: AutoplayPref; label: string }[]} value={pref} onchange={(v) => { pref = v; setAutoplayPref(v); location.reload(); }} /></div>
@@ -398,7 +416,7 @@
 </SettingsCard>
 <AccountSecurity />
 
-<SettingsCard id="alerts-me" title={t('accounts.account.alerts')} description={t('accounts.account.alertsDesc')} icon="bell">
+{#snippet alertsBody()}
 	<form id="alerts-form" class="rows" onsubmit={saveTargets} novalidate>
 		<div class="srow">
 			<div class="txt"><label for="tg-email">{t('accounts.account.email')}</label><span class="hint">{emailReady ? t('accounts.account.emailNeeds') : t('accounts.account.emailNot')}</span></div>
@@ -434,7 +452,8 @@
 			</ul>
 		{/if}
 	</div>
-</SettingsCard>
+{/snippet}
+<SettingsCard id="alerts-me" title={t('accounts.account.alerts')} description={t('accounts.account.alertsDesc')} icon="bell" children={plain ? undefined : alertsBody} advanced={plain ? alertsBody : undefined} />
 
 {#if showWatchlistCard(watch) && watch}
 	<SettingsCard id="watchlist-me" title={t('accounts.account.watchlist')} description={t('accounts.account.watchlistDesc')} icon="requests">
@@ -461,6 +480,17 @@
 				</label>
 			</div>
 		</div>
+		{#if watch.add_on}
+			<div class="srow">
+				<div class="txt"><span class="label">{t('accounts.account.watchAdd')}</span><span class="hint">{t('accounts.account.watchAddHint')}</span></div>
+				<div class="ctl">
+					<label class="switch">
+						<input type="checkbox" checked={!!watch.add} disabled={watchBusy || (!watch.can_read && !watch.add)} onchange={(e) => setWatch('add', e.currentTarget.checked)} data-testid="watchlist-add" />
+						<span class="sw" aria-hidden="true"></span><span class="sr-only">{t('accounts.account.watchAdd')}</span>
+					</label>
+				</div>
+			</div>
+		{/if}
 		{#if watch.movies || watch.shows}
 			<div class="srow">
 				<div class="txt">
@@ -484,13 +514,11 @@
 	</SettingsCard>
 {/if}
 
-<SettingsCard id="sessions-me" title={t('accounts.account.devices')} description={t('accounts.account.devicesDesc')} icon="tv">
-	<Sessions path="/auth/sessions" first={5} />
-</SettingsCard>
+{#snippet devicesBody()}<Sessions path="/auth/sessions" first={5} />{/snippet}
+<SettingsCard id="sessions-me" title={t('accounts.account.devices')} description={t('accounts.account.devicesDesc')} icon="tv" children={plain ? undefined : devicesBody} advanced={plain ? devicesBody : undefined} />
 
-<SettingsCard id="plugin-links" title={t('accounts.pluginLinks.title')} description={t('accounts.pluginLinks.desc')} icon="plug">
-	<PluginLinks />
-</SettingsCard>
+{#snippet pluginsBody()}<PluginLinks />{/snippet}
+<SettingsCard id="plugin-links" title={t('accounts.pluginLinks.title')} description={t('accounts.pluginLinks.desc')} icon="plug" children={plain ? undefined : pluginsBody} advanced={plain ? pluginsBody : undefined} />
 </div>
 
 <SaveBar dirty={alertsDirty} form="alerts-form" saving={tgBusy} ondiscard={() => (targets = JSON.parse(savedTargets))} />

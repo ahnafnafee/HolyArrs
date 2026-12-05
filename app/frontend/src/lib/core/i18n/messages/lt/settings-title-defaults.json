@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Palikti išjungtus",
 	"settings.titleDefaults.order": "Epizodų tvarka",
 	"settings.titleDefaults.details": "Duomenys iš",
+	"settings.titleDefaults.tvdbKey": "TheTVDB reikia jūsų pačių rakto. <a>Pridėkite raktą</a>, kad galėtumėte jį naudoti.",
 	"settings.titleDefaults.where": "Kiekvienas <a>Bibliotekos aplankas</a> turi savo kokybės rinkinį. <a2>Užsakymų taisyklės</a2> ir <a3>Išoriniai sąrašai</a3> laiko savo pasirinkimus."
 }

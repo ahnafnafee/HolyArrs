@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Не вмикати їх",
 	"settings.titleDefaults.order": "Порядок серій",
 	"settings.titleDefaults.details": "Подробиці з",
+	"settings.titleDefaults.tvdbKey": "Для TheTVDB потрібен власний ключ. <a>Додайте ключ</a>, щоб ним користуватися.",
 	"settings.titleDefaults.where": "Кожна <a>тека бібліотеки</a> має власний набір якості. <a2>Правила запитів</a2> і <a3>Зовнішні списки</a3> зберігають власний вибір."
 }

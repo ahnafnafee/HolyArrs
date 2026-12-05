@@ -29,6 +29,8 @@ type Library struct {
 	On    bool     `json:"on"`
 	// Count is how many movies, shows or artists the library holds; nil when the server did not say.
 	Count *int `json:"count,omitempty"`
+	// Owned says the owner counts the library's titles as owned.
+	Owned bool `json:"owned,omitempty"`
 }
 
 // countLibraries fills each library's Count, all at once; a count the
@@ -179,10 +181,17 @@ func (h *Handlers) libraries(w http.ResponseWriter, r *http.Request) {
 	}
 	h.Linker.countLibraries(ctx, m, libs)
 	picked := pickedLibraries(r.Context(), h.Store.Read(), id)
+	owned := ownedLibraries(r.Context(), h.Store.Read(), id)
 	for i := range libs {
 		libs[i].On = slices.Contains(picked, libs[i].Key)
+		libs[i].Owned = slices.Contains(owned, libs[i].Key)
 	}
-	webserver.WriteJSON(w, http.StatusOK, map[string]any{"libraries": libs})
+	sum, err := ownedSummary(r.Context(), h.Store.Read(), id)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	webserver.WriteJSON(w, http.StatusOK, map[string]any{"libraries": libs, "owned": sum})
 }
 
 // pickLibraries saves which libraries are on and, with scan, asks the

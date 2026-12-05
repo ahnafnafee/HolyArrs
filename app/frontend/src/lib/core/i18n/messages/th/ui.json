@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "มีบางส่วน",
 	"ui.titleCards.downloading": "กำลังดาวน์โหลด",
 	"ui.titleCards.requested": "ขอแล้ว",
+	"ui.titleCards.ownedOn": "บน {server}",
 	"ui.titleCards.declined": "ปฏิเสธแล้ว",
 	"ui.titleCards.downloadingPercent": "กำลังดาวน์โหลด {percent}%",
 	"ui.titleCards.approvedWaiting": "อนุมัติแล้ว กำลังรอสำเนา",

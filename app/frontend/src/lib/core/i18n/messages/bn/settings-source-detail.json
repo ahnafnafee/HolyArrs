@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "ফলাফল",
 	"settings.sourceDetail.time": "সময়",
 	"settings.sourceDetail.answeredCell": "উত্তর পেয়েছে",
-	"settings.sourceDetail.noTimes": "এখনো কোনো উত্তর নেই"
+	"settings.sourceDetail.noTimes": "এখনো কোনো উত্তর নেই",
+	"settings.sourceDetail.lastResult": "শেষ ফলাফল",
+	"settings.sourceDetail.lastPick": "শেষ বাছাই {ago}",
+	"settings.sourceDetail.noPick": "এখনো কিছু বাছাই হয়নি"
 }

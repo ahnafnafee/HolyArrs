@@ -156,5 +156,6 @@
 	"core.plain.deleted": "verwijderd",
 	"core.plain.deletedName": "{name} (verwijderd)",
 	"core.api.handsOffFiles": "Handen-af-modus staat aan, dus HolyArrs laat de gedownloade bestanden met rust. Zet hem uit in Instellingen om bestanden te importeren, hernoemen, verplaatsen of scannen.",
-	"core.api.handsOffSubtitles": "Handen-af-modus staat aan, dus HolyArrs opent de gedownloade bestanden nooit. Zet hem uit in Instellingen om ondertitels te gebruiken."
+	"core.api.handsOffSubtitles": "Handen-af-modus staat aan, dus HolyArrs opent de gedownloade bestanden nooit. Zet hem uit in Instellingen om ondertitels te gebruiken.",
+	"core.plain.pluginImportCheck": "Een plugin kon een voltooide download niet controleren, dus die is ongecontroleerd geïmporteerd."
 }

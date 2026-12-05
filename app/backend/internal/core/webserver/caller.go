@@ -126,6 +126,10 @@ func RequireStrong(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
+// IsPlugin says the caller is a plugin's token. It holds scopes, not a
+// person's permissions, so a list its scope opens shows it every row.
+func (c Caller) IsPlugin() bool { return c.Via == "plugin" }
+
 // HasScope reports whether the request's key holds scope; a session or the
 // local network holds every scope. ScopeAll covers read, write and admin.
 func (c Caller) HasScope(scope string) bool {

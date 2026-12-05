@@ -409,15 +409,15 @@ func TestSubPinDueAndStaleFiles(t *testing.T) {
 	}
 	// Expect every present English or French wish that is due, plus the stale
 	// ones that were never looked at or were looked at under another wish.
-	// The due query ignores the File's state, so a missing File with a due row is
-	// listed, while the stale query only takes present main Files.
+	// Both queries take only present main Files: a search skips a missing File,
+	// so its due row is not listed.
 	for i, id := range b.epFile {
 		if id == 0 {
 			continue
 		}
 		looked := i%4 == 0
 		current := i%8 == 0
-		due := i%3 == 0 || i%3 == 1 && i%2 == 0 || i%10 == 0
+		due := b.epState[i] == "present" && (i%3 == 0 || i%3 == 1 && i%2 == 0 || i%10 == 0)
 		stale := b.epState[i] == "present" && (!looked || !current)
 		if want := due || stale; seen[id] != want {
 			t.Fatalf("episode %d (%s): listed %v, want %v (due %v stale %v)", i, b.epState[i], seen[id], want, due, stale)

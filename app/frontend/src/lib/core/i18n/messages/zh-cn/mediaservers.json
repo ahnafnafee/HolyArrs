@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "在 {name} 中打开"
+	"mediaservers.openIn": "在 {name} 中打开",
+	"mediaservers.owned.title": "将媒体库计为已拥有",
+	"mediaservers.owned.hint": "在这里开启的媒体库中的每部电影和剧集，都会在探索、作品页面、搜索和请求中计为已拥有，不会再次请求。HolyArrs 不需要这些文件，因此适合 debrid、.strm 和远程媒体库。",
+	"mediaservers.owned.none": "此服务器没有电影或剧集媒体库。",
+	"mediaservers.owned.notRead": "尚未读取",
+	"mediaservers.owned.saved": "已保存",
+	"mediaservers.owned.savedReading": "已保存。正在读取媒体库",
+	"mediaservers.owned.saveFailed": "无法保存已拥有的媒体库"
 }

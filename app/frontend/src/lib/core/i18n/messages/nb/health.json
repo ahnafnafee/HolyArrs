@@ -99,6 +99,7 @@
 	"health.log.noMatch": "Ingen linjer passer.",
 	"health.log.warning": "Advarsel",
 	"health.metadata.down": "Søk og nytt omslagsbilde venter til den svarer igjen.",
+	"health.metadata.ownKey": "Oppslag av filmer og serier bruker din egen TMDB-nøkkel til den svarer igjen.",
 	"health.metadata.name": "HolyArrs-metadata",
 	"health.one.alert": "varsel",
 	"health.one.downloader": "nedlaster",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Anbefalt: be eieren om nøkkelpakken",
 	"health.kind.sameDownloader": "Nedlaster lagt til to ganger",
 	"health.kind.peopleCheck": "Personsjekk",
-	"health.check.peopleCheck": "Personsjekk"
+	"health.check.peopleCheck": "Personsjekk",
+	"health.kind.pluginImportCheck": "Importsjekk fra plugin",
+	"health.check.pluginImportCheck": "Importsjekk fra plugin"
 }

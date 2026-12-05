@@ -99,8 +99,8 @@ func (sf statFact) bucket(kind, status, ext, val string) string {
 	return "unknown"
 }
 
-const statsFrom = ` FROM files f JOIN versions v ON v.id = f.version_id JOIN titles t ON t.id = v.title_id
-	WHERE f.state = 'present' AND f.role = 'main' AND t.state != 'removed' AND t.kind IN (`
+const statsFrom = ` FROM files f JOIN versions v ON v.id = f.version_id JOIN titles t ON t.id = v.title_id`
+const statsWhere = ` WHERE f.state = 'present' AND f.role = 'main' AND t.state != 'removed'`
 
 // factText is one fact as read from media_info: text as itself, a number
 // as its digits, anything else (an object, a list, true) as a word no
@@ -160,7 +160,7 @@ func LibraryStatsOf(ctx context.Context, s *database.Store, shown func(kind stri
 		paths += `, '$.` + sf.key + `'`
 	}
 	rows, err := s.Read().QueryContext(ctx, `SELECT t.kind, t.id, f.size, coalesce(json_extract(f.media_info, `+paths+`), '[]'),
-		coalesce(json_extract(f.quality, '$.source'), '')`+statsFrom+sqlList(kinds)+`)`)
+		coalesce(json_extract(f.quality, '$.source'), '')`+statsFrom+statsWhere+` AND t.kind IN (`+sqlList(kinds)+`)`)
 	if err != nil {
 		return out, err
 	}
@@ -174,11 +174,7 @@ func LibraryStatsOf(ctx context.Context, s *database.Store, shown func(kind stri
 		if err := rows.Scan(&kind, &title, &size, &raw, &ext); err != nil {
 			return out, err
 		}
-		var facts []any
-		if json.Unmarshal([]byte(raw), &facts) != nil || len(facts) != len(statFacts)+1 {
-			facts = make([]any, len(statFacts)+1)
-			facts[0] = "unreadable" // read, but not as facts
-		}
+		facts := decodeStatFacts(raw, len(statFacts)+1)
 		status := factText(facts[0])
 		if perKind[kind] == nil {
 			perKind[kind] = &statTally{titles: map[int64]bool{}}
@@ -227,4 +223,13 @@ func LibraryStatsOf(ctx context.Context, s *database.Store, shown func(kind stri
 		}
 	}
 	return out, nil
+}
+
+func decodeStatFacts(raw string, count int) []any {
+	var facts []any
+	if json.Unmarshal([]byte(raw), &facts) != nil || len(facts) != count {
+		facts = make([]any, count)
+		facts[0] = "unreadable"
+	}
+	return facts
 }

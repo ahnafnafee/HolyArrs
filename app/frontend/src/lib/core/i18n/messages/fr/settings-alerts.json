@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Identifiant de chat",
 	"settings.alerts.chatIdHint": "Un identifiant d'utilisateur, de groupe ou de canal, ou @canal. Écrivez d'abord au bot ou ajoutez-le.",
 	"settings.alerts.chatIdExample": "-1001234567890 ou @mychannel",
+	"settings.alerts.threadId": "ID du sujet",
+	"settings.alerts.threadIdHint": "Facultatif. Pour un groupe avec des sujets : le dernier nombre du lien du sujet. Vide envoie dans Général.",
 	"settings.alerts.serverAddress": "Adresse du serveur",
 	"settings.alerts.ntfyServerHint": "Vide : ntfy.sh. Un serveur à la maison demande « Joindre le réseau local ».",
 	"settings.alerts.topic": "Sujet",

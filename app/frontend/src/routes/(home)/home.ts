@@ -146,7 +146,8 @@ const healthWords = (): Record<HealthKind, { one: string; many: string; error: [
 	// The backups:key check: no key kit saved for the current master key.
 	key_kit: { one: t('home.masterKey'), many: t('home.masterKey'), error: [t('home.noKeyKitSaved'), t('home.noKeyKitSaved')], warning: [t('home.noKeyKitSaved'), t('home.noKeyKitSaved')] },
 	trailers: { one: t('home.trailers'), many: t('home.trailers'), error: [t('home.notLoading'), t('home.notLoading')], warning: [t('home.lookupsFailing'), t('home.lookupsFailing')] },
-	people_check: { one: t('home.peopleCheck'), many: t('home.peopleCheck'), error: [t('home.cantReadUsers'), t('home.cantReadUsers')], warning: [t('home.cantReadUsers'), t('home.cantReadUsers')] }
+	people_check: { one: t('home.peopleCheck'), many: t('home.peopleCheck'), error: [t('home.cantReadUsers'), t('home.cantReadUsers')], warning: [t('home.cantReadUsers'), t('home.cantReadUsers')] },
+	plugin_import_check: { one: t('home.pluginImportCheck'), many: t('home.pluginImportCheck'), error: [t('home.checkFailed'), t('home.checkFailed')], warning: [t('home.checkFailed'), t('home.checkFailed')] }
 });
 
 /**

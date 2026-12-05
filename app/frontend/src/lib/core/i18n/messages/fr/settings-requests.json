@@ -48,6 +48,7 @@
 	"settings.requests.choices": "Ce que les gens peuvent demander",
 	"settings.requests.choicesDesc": "Les boutons de qualité des fiches de demande, dans cet ordre. Renommez-les ou masquez-les ici ; les enfants ont le premier visible.",
 	"settings.requests.choiceShown": "Montrer aux gens",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · la copie principale du titre",
 	"settings.requests.choiceOwn": "{rules} · gardée comme copie à part",
 	"settings.requests.choiceNotReady": "Proposé une fois une qualité 4K définie plus haut",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Aucun de vos {total} titres avec fichiers n'est sur vos services.",
 	"settings.requests.cleanupFailed": "{n} n'ont pas pu être vérifiés ; réessayez plus tard.",
 	"settings.requests.cleanupOn": "Sur {service} · {size}",
-	"settings.requests.cleanupRemove": "Supprimer"
+	"settings.requests.cleanupRemove": "Supprimer",
+	"settings.requests.plexAdd": "Ajouter les titres demandés aux listes à voir Plex",
+	"settings.requests.plexAddHint": "Chacun l'active pour lui-même dans Mon compte. Un titre ajouté à la main n'est jamais retiré."
 }

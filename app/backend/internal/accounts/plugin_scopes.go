@@ -11,7 +11,7 @@ import (
 )
 
 // plugin_scopes.json is the one list of plugin scopes: the route map, the
-// closed routes, the scopes with no route yet and the 8 install groups. The
+// closed routes, the scopes with no route yet and the 11 install groups. The
 // plugin catalog's checks read the same file.
 //
 //go:embed plugin_scopes.json
@@ -71,7 +71,7 @@ func init() {
 // PluginScopeList is every named plugin scope, sorted.
 func PluginScopeList() []string { return slices.Clone(pluginList) }
 
-// PluginGroups are the 8 install-screen groups.
+// PluginGroups are the 11 install-screen groups.
 func PluginGroups() []PluginGroup { return slices.Clone(pluginGroups) }
 
 // PluginScopeGroup is the install group of a scope, or "".

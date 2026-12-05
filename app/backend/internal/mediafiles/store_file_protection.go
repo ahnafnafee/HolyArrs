@@ -37,3 +37,17 @@ func ProtectAt(ctx context.Context, q database.Execer, versionID int64, path str
 	_, err := q.ExecContext(ctx, "UPDATE files SET protected = 1 WHERE version_id = ? AND relative_path = ? AND state = 'present'", versionID, path)
 	return err
 }
+
+// FileProtected reports whether the File is a protected copy.
+func FileProtected(ctx context.Context, q database.Querier, fileID int64) (bool, error) {
+	var protected int
+	err := q.QueryRowContext(ctx, "SELECT protected FROM files WHERE id = ?", fileID).Scan(&protected)
+	return protected == 1, err
+}
+
+// PresentFileAt reports whether a present File sits at the Library-relative path.
+func PresentFileAt(ctx context.Context, q database.Querier, rel string) (bool, error) {
+	var n int
+	err := q.QueryRowContext(ctx, "SELECT count(*) FROM files WHERE relative_path = ? AND state = 'present'", rel).Scan(&n)
+	return n > 0, err
+}

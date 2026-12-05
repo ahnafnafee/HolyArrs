@@ -156,7 +156,7 @@ docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.versi
 `deploy/release/nas-template.py` writes an Unraid user template for one exact image. It pulls, installs and publishes nothing.
 
 ```sh
-python deploy/release/nas-template.py --image 'holyarrs/holyarrs@sha256:<digest>' --config '/mnt/<pool>/appdata/holyarrs-test' --movies /mnt/user/holyarrs-test-data/movies --downloads /mnt/user/holyarrs-test-data/downloads --port 6262 --output holyarrs-test.xml
+python deploy/release/nas-template.py --image 'holyarrs/holyarrs@sha256:<digest>' --config '/mnt/<pool>/appdata/holyarrs-test' --data /mnt/user/holyarrs-test-data --port 6262 --output holyarrs-test.xml
 ```
 
 Replace `<digest>` and `<pool>`.
@@ -165,7 +165,8 @@ Replace `<digest>` and `<pool>`.
 |---|---|
 | `--image` | The registry manifest digest, not a Docker image ID |
 | `--config` | A pool path. The tool refuses `/mnt/user` and `/mnt/user0` |
-| `--movies`, `--tv`, `--music`, `--downloads` | Optional. Separate paths are separate mounts, so imports copy |
+| `--data` | One shared folder with downloads and media inside; defaults to `/mnt/user/data`. Imports hardlink |
+| `--movies`, `--tv`, `--music`, `--downloads` | Optional, shown under Show more settings. Separate paths are separate mounts, so imports copy |
 | `--port` | Defaults to `6262` |
 | `--allowed-hosts` | Optional, comma-separated host names |
 | `--output` | The XML file to write |

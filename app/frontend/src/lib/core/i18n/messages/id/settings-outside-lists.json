@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "Daftar dihapus",
 	"settings.outsideLists.removeFailed": "Tidak bisa menghapus daftar",
 	"settings.outsideLists.pasteId": "Tempel Client ID aplikasi Trakt kamu.",
-	"settings.outsideLists.traktSaved": "Trakt disimpan",
 	"settings.outsideLists.traktKeySaved": "Kunci Trakt disimpan",
 	"settings.outsideLists.signInToChange": "Masuk dengan kata sandimu untuk mengubah kunci.",
 	"settings.outsideLists.giveNumber": "Isi nomor TMDB dan namanya.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "Hapus kunci",
 	"settings.outsideLists.mdblistKeySaved": "Kunci MDBList tersimpan",
 	"settings.outsideLists.mdblistKeyRemoved": "Kunci MDBList dihapus; daftar memakai tautan publiknya",
-	"settings.outsideLists.replaceVip": "Ganti token akses VIP",
-	"settings.outsideLists.vip": "Token akses VIP (opsional)",
-	"settings.outsideLists.vipHint": "Menambahkan tab Trakt di halaman judul: skor, penonton, dan komentar",
 	"settings.outsideLists.never": "Daftar jangan-tambah",
 	"settings.outsideLists.neverDesc": "Tidak pernah ditambahkan oleh daftar maupun manual sampai dihapus",
 	"settings.outsideLists.movieOrShow": "Film atau serial",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "Belum ada apa pun di daftar ini",
 	"settings.outsideLists.traktSignInTitle": "Masuk ke Trakt",
 	"settings.outsideLists.traktSignInInfo": "Masuk untuk membaca daftar Trakt pribadi dan watchlist-mu, serta menambahkan yang kamu tonton di Trakt ke riwayat tontonan.",
+	"settings.outsideLists.traktSignInVip": "Dengan akun Trakt VIP, masuk juga menambahkan tab Trakt ke halaman judul: skor, penonton, dan komentar.",
 	"settings.outsideLists.traktSignedInAs": "Masuk sebagai {name}.",
 	"settings.outsideLists.traktNotSignedIn": "Belum masuk. Hanya daftar publik yang dibaca.",
 	"settings.outsideLists.traktSignIn": "Masuk dengan Trakt",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Keluar dari Trakt",
 	"settings.outsideLists.traktSignedIn": "Sudah masuk ke Trakt",
 	"settings.outsideLists.traktSignedOut": "Sudah keluar dari Trakt",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (diperlukan untuk masuk dengan Trakt)",
-	"settings.outsideLists.traktSecretFirst": "Simpan dulu client secret aplikasi Trakt Anda; Trakt memerlukannya agar Anda tetap masuk."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (hanya jika aplikasi Trakt Anda punya)"
 }

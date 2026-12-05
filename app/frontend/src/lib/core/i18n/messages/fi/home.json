@@ -18,7 +18,7 @@
 	"home.gettingOld": "vanhenemassa",
 	"home.holyarrsUpdate": "HolyArrsin päivitys",
 	"home.holyarrsUpdates": "HolyArrsin päivitykset",
-	"home.checkFailed": "tarkistus epäonnistui",
+	"home.checkFailed": "ei voinut tarkistaa latausta",
 	"home.waiting": "odottaa",
 	"home.configFolder": "Asetuskansio",
 	"home.almostOutOfSpace": "tila melkein loppu",
@@ -290,5 +290,8 @@
 	"home.joined.track": "Seuraa jokaista kohdassa {requests}.",
 	"home.joined.noLimit": "Ei viikkorajaa.",
 	"home.joined.gotIt": "Selvä",
-	"home.joined.explore": "Avaa {explore}"
+	"home.joined.explore": "Avaa {explore}",
+	"home.joined.watch": "Katso palvelimella {server}: kirjaudu käyttäjänä {account}.",
+	"home.joined.open": "Avaa {server}",
+	"home.pluginImportCheck": "Laajennuksen tuontitarkistus"
 }

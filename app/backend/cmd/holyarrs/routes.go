@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"time"
 
 	setupmod "github.com/HolyArrs/holyarrs/app/backend/internal/setup"
 
@@ -93,7 +95,10 @@ func buildHandlers(s services) *handlers {
 	a := &handlers{s: s, media: &mediaservers.Handlers{Store: s.Store, Vault: s.Secrets, Linker: s.Media,
 		AskedBy: func(ctx context.Context) (map[int64][]int64, error) {
 			return requests.AskersByTitle(ctx, s.Store.Read())
-		}}}
+		}, Cleanup: s.Cleanup}}
+	if s.Cleanup != nil && s.Media != nil {
+		s.Cleanup.SetLinker(s.Media)
+	}
 	if s.Auth != nil {
 		a.media.PlexServerToken = s.Auth.PlexServerToken
 		a.media.MediaSignInKey = s.Auth.MediaSignInKey
@@ -114,6 +119,40 @@ func buildHandlers(s services) *handlers {
 			return t.Name
 		}
 		return ""
+	}
+	// A season that failed is not asked again for a minute, so a rename of
+	// many files never waits on a down TMDB once per file.
+	var failedMu sync.Mutex
+	failed := map[string]time.Time{}
+	mediafiles.EpisodeNamer = func(tmdbID string, season int, lang string) map[int]string {
+		st, ok := metadata.SeasonTexterFor(context.Background(), md)
+		if md == nil || !ok {
+			return nil
+		}
+		key := fmt.Sprint(tmdbID, "|", season, "|", lang)
+		failedMu.Lock()
+		at, bad := failed[key]
+		failedMu.Unlock()
+		if bad && time.Since(at) < time.Minute {
+			return nil
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		texts, err := st.SeasonText(ctx, tmdbID, season, lang)
+		if err != nil {
+			failedMu.Lock()
+			if len(failed) > 1000 {
+				failed = map[string]time.Time{}
+			}
+			failed[key] = time.Now()
+			failedMu.Unlock()
+			return nil
+		}
+		out := make(map[int]string, len(texts))
+		for n, x := range texts {
+			out[n] = x.Name
+		}
+		return out
 	}
 	a.mf.AlbumNames = a.albumNames
 	a.mf.TitleView = func(ctx context.Context, t mediafiles.Title) (any, error) { return a.titleView(ctx, t) }
@@ -138,7 +177,7 @@ func buildHandlers(s services) *handlers {
 	if s.PluginHooks != nil {
 		a.ai.PluginTools = pluginTools{s.PluginHooks}
 	}
-	a.shows = shows.NewHandlers(shows.Deps{Store: s.Store, Library: s.Library, Metadata: s.Metadata, AnimeMap: s.AnimeMap,
+	a.shows = shows.NewHandlers(shows.Deps{CardArt: a.explore.Cards.Lookup, Store: s.Store, Library: s.Library, Metadata: s.Metadata, AnimeMap: s.AnimeMap,
 		PackNext: func(ctx context.Context, titleID int64, season int, by domain.Actor) (int64, int, error) {
 			if a.s.Downloads == nil {
 				return 0, 0, downloads.ErrNoPack
@@ -157,6 +196,12 @@ func buildHandlers(s services) *handlers {
 			}
 			return b, nil
 		},
+		Copies: func(ctx context.Context, titleID int64) ([]string, error) {
+			if a.s.Asks == nil {
+				return nil, nil
+			}
+			return requests.CopiesOf(ctx, s.Store.Read(), titleID, "show")
+		},
 		Follow: func(r *http.Request, titleID int64) error {
 			if a.s.Asks == nil {
 				return nil
@@ -173,7 +218,10 @@ func buildHandlers(s services) *handlers {
 			}
 			return v, nil
 		},
-		KindDefaultsFor: a.kindDefaultsFor, TitleID: a.titleID, StateLabels: StateLabels, Trim: discover.TrimEpisodeSlots, LibraryError: library.WriteError})
+		KindDefaultsFor: a.kindDefaultsFor, TitleID: a.titleID, StateLabels: StateLabels, Trim: func(ctx context.Context, sl map[int64][]EpisodeSlot) {
+			discover.TrimEpisodeSlots(ctx, sl)
+			discover.AddPluginFiles(ctx, a.s.Store.Read(), sl, a.pluginFolderOf())
+		}, LibraryError: library.WriteError})
 	// newTrailers built the music handlers before the trailers and shows existed.
 	mh := a.mh()
 	mh.Trailers, mh.SlotOfTitle, mh.SeasonLabel = a.trailers, a.shows.SlotOfTitle, a.shows.SeasonLabel

@@ -31,9 +31,12 @@ func TestYTSSearchAndFeed(t *testing.T) {
 		it.InfoHash != strings.Repeat("a", 40) || it.GUID != it.InfoHash || it.Protocol != "torrent" || len(it.Languages) != 1 || it.Languages[0] != "en" {
 		t.Fatalf("first result %+v", it)
 	}
-	u, err := url.Parse(it.Link)
-	if err != nil || u.Scheme != "magnet" || u.Query().Get("xt") != "urn:btih:"+it.InfoHash || u.Query().Get("dn") != it.Title {
-		t.Fatalf("magnet %s: %v", it.Link, err)
+	if it.Link != "https://yts.pw/torrent/download/"+strings.Repeat("A", 40) {
+		t.Fatalf("torrent file link %s", it.Link)
+	}
+	u, err := url.Parse(items[1].Link) // no url given: magnet fallback
+	if err != nil || u.Scheme != "magnet" || u.Query().Get("xt") != "urn:btih:"+items[1].InfoHash || u.Query().Get("dn") != items[1].Title {
+		t.Fatalf("magnet %s: %v", items[1].Link, err)
 	}
 	parsed := releasename.Parse(items[1].Title, releasename.Hints{Size: items[1].Size})
 	if parsed.Resolution.Value != 2160 || parsed.Source.Value != "web_rip" || parsed.Codec.Value != "h265" {

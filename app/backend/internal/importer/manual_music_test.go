@@ -622,3 +622,42 @@ func TestSameSongAndEdition(t *testing.T) {
 		}
 	}
 }
+
+// An edition kept as its own album row takes the files tagged with
+// its release id; files tagged only with the album's id stay with the album.
+func TestByHandMusicKeptEdition(t *testing.T) {
+	w := musicSetup(t)
+	const rg, rel = "e0000000-0000-4000-8000-0000000000a2", "e0000000-0000-4000-8000-0000000000e2"
+	var edition int64
+	if err := w.s.Write(context.Background(), func(tx *sql.Tx) error {
+		rd := time.Date(2021, 5, 1, 0, 0, 0, 0, time.UTC)
+		p := &mediafiles.Part{TitleID: w.artist, Kind: "album", Name: "Part II: 20th Anniversary Edition", ReleaseDate: &rd, KeepUpToDate: true,
+			SourceIDs: map[string]string{"musicbrainz": rg, "edition": rel}, Pressings: []mediafiles.Pressing{}, SecondaryTypes: []string{}, Included: true}
+		if _, err := database.Insert(tx, "parts", p, domain.System); err != nil {
+			return err
+		}
+		edition = p.ID
+		disc, num, name := 1, 1, partTwo[0]
+		it := &mediafiles.Item{TitleID: w.artist, PartID: &p.ID, Kind: "track", Numbers: mediafiles.Numbers{Disc: &disc, Track: &num}, Name: &name,
+			KeepUpToDate: true, SourceIDs: map[string]string{}}
+		_, err := database.Insert(tx, "items", it, domain.System)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		dir, rel string
+		want     int64
+	}{{"Anniversary", rel, edition}, {"Original", "", w.album}} {
+		f := filepath.Join(w.in, c.dir, "01 - "+partTwo[0]+".flac")
+		tg := []string{"ARTIST=Brad Paisley", "ALBUM=Part II", "TITLE=" + partTwo[0], "TRACKNUMBER=1/12", "MUSICBRAINZ_RELEASEGROUPID=" + rg}
+		if c.rel != "" {
+			tg = append(tg, "MUSICBRAINZ_ALBUMID="+c.rel)
+		}
+		flacFixture(t, f, tg...)
+		got := w.scan(t, filepath.Dir(f))
+		if g := got["01 - "+partTwo[0]+".flac"].Guess; g.AlbumID != c.want {
+			t.Errorf("%s: album %d, want %d", c.dir, g.AlbumID, c.want)
+		}
+	}
+}

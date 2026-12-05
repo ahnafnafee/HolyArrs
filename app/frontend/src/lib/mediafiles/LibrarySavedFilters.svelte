@@ -9,12 +9,13 @@
 		saved: SavedFilter[];
 		filter: FilterState;
 		filtersOn: number;
-		setFilter: (patch: Partial<FilterState>) => void;
+		canSave: boolean;
+		applySaved: (sv: SavedFilter) => void;
 		forget: (name: string) => void;
 		clearFilters: () => void;
 		openSave: () => void;
 	};
-	let { sheet = false, saved, filter, filtersOn, setFilter, forget, clearFilters, openSave }: Props = $props();
+	let { sheet = false, saved, filter, filtersOn, canSave, applySaved, forget, clearFilters, openSave }: Props = $props();
 
 	const sameFilter = (a: FilterState, b: FilterState) => a.status === b.status && a.kept === b.kept && a.asker === b.asker && a.series === b.series && (a.codec ?? '') === (b.codec ?? '') && !!a.subs === !!b.subs;
 </script>
@@ -27,8 +28,8 @@
 
 {#snippet body()}
 <div class="sf-saved">
-	{#each saved as sv (sv.name)}<Chip label={sv.name} icon="star" selected={sameFilter(sv.filter, filter)} onclick={() => setFilter(sv.filter)} onremove={() => forget(sv.name)} />{/each}
-	<Button variant="secondary" size="md" icon="plus" disabled={!filtersOn} onclick={openSave}>{t('mediafiles.dialogs.saveFilter')}</Button>
+	{#each saved as sv (sv.name)}<Chip label={sv.name} icon="star" selected={sameFilter(sv.filter, filter)} onclick={() => applySaved(sv)} onremove={() => forget(sv.name)} />{/each}
+	<Button variant="secondary" size="md" icon="plus" disabled={!canSave} onclick={openSave}>{t('mediafiles.dialogs.saveFilter')}</Button>
 </div>
 <Button variant="secondary" size="md" disabled={!filtersOn} onclick={clearFilters}>{t('mediafiles.saved.clear')}</Button>
 {/snippet}

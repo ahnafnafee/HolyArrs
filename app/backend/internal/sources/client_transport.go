@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 )
@@ -60,12 +61,26 @@ func transport(cfg Config) *http.Transport {
 	}
 	d := outbound.DirectDialer(allow)
 	p := *cfg.Proxy
+	// Only the Source's own host and port may be on the local network; a
+	// Release link or redirect to another one is checked as public only.
+	own := ""
+	if u, err := url.Parse(cfg.URL); err == nil && u.Hostname() != "" {
+		port := u.Port()
+		if port == "" {
+			port = map[string]string{"http": "80", "https": "443"}[strings.ToLower(u.Scheme)]
+		}
+		own = net.JoinHostPort(strings.TrimSuffix(outbound.LowerASCII(u.Hostname()), "."), port)
+	}
 	target := func(ctx context.Context, addr string) (string, error) {
 		host, port, err := net.SplitHostPort(addr)
 		if err != nil {
 			return "", err
 		}
-		ip, err := checkName(ctx, cfg, host)
+		check := cfg
+		if !strings.EqualFold(net.JoinHostPort(strings.TrimSuffix(host, "."), port), own) {
+			check.AllowAddr = outbound.PublicOnly
+		}
+		ip, err := checkName(ctx, check, host)
 		if err != nil || ip == nil {
 			return addr, err
 		}
@@ -152,11 +167,12 @@ func httpConnect(ctx context.Context, d *net.Dialer, p *url.URL, addr string) (n
 		conn = tc
 	}
 	pass, _ := p.User.Password()
-	if err := outbound.HTTPConnect(ctx, conn, addr, p.User.Username(), pass); err != nil {
+	tc, err := outbound.HTTPConnect(ctx, conn, addr, p.User.Username(), pass)
+	if err != nil {
 		conn.Close()
 		return nil, err
 	}
-	return conn, nil
+	return tc, nil
 }
 
 // sameHostRedirect follows a redirect only to the same host, so the key in

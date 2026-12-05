@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "ID della chat",
 	"settings.alerts.chatIdHint": "L'ID di un utente, gruppo o canale, oppure @canale. Prima scrivi al bot o aggiungilo.",
 	"settings.alerts.chatIdExample": "-1001234567890 o @mychannel",
+	"settings.alerts.threadId": "ID argomento",
+	"settings.alerts.threadIdHint": "Facoltativo. Per un gruppo con argomenti: l'ultimo numero nel link dell'argomento. Vuoto invia a Generale.",
 	"settings.alerts.serverAddress": "Indirizzo del server",
 	"settings.alerts.ntfyServerHint": "Se vuoto usa ntfy.sh. Un server di casa richiede “Raggiungi la rete locale”.",
 	"settings.alerts.topic": "Topic",

@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Åbn i {name}"
+	"mediaservers.openIn": "Åbn i {name}",
+	"mediaservers.owned.title": "Tæl biblioteker som ejede",
+	"mediaservers.owned.hint": "Hver film og serie i et bibliotek, der er slået til her, tæller som ejet i Udforsk, på titelsider, i søgning og under Anmodninger og anmodes ikke igen. HolyArrs behøver ikke filerne, så det passer til debrid-, .strm- og fjernbiblioteker.",
+	"mediaservers.owned.none": "Denne server har ingen film- eller seriebiblioteker.",
+	"mediaservers.owned.notRead": "Ikke læst endnu",
+	"mediaservers.owned.saved": "Gemt",
+	"mediaservers.owned.savedReading": "Gemt. Læser bibliotekerne nu",
+	"mediaservers.owned.saveFailed": "Kunne ikke gemme de ejede biblioteker"
 }

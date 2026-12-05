@@ -1,4 +1,5 @@
 {
+	"music.include": "Sertakan",
 	"music.everyAlbum": "Setiap album",
 	"music.everyAlbumTheAlbum": "Setiap album yang dimasukkan oleh jenis album.",
 	"music.albumsStillToCome": "Album yang akan datang",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Treknya sudah ada fail",
 	"music.unmatched.reason.music_duplicate": "Salinan lebih besar bagi trek yang sama disimpan",
 	"music.unmatched.reason.music_other_artist": "Ditag untuk {name}, yang berada dalam folder pustaka lain",
-	"music.unmatched.reason.music_not_listed": "Treknya tiada lagi dalam album"
+	"music.unmatched.reason.music_not_listed": "Treknya tiada lagi dalam album",
+	"music.unmatched.reason.music_no_release": "Keluaran MusicBrainz dalam tagnya bukan album artis ini",
+	"music.unmatched.reason.music_recording_off": "ID rakamannya tiada pada mana-mana trek pressing yang diikuti",
+	"music.unmatched.reason.music_other_pressing": "Rakaman ini ada pada pressing {name}, bukan yang diikuti",
+	"music.unmatched.reason.music_other_edition": "Treknya sudah ada fail; salinan ini daripada pressing {name}",
+	"music.linkAFolder": "Pautkan folder",
+	"music.linkAFolderFor": "Pautkan folder kepada {name}",
+	"music.pickTheFolder": "Pilih folder yang mengandungi album ini.",
+	"music.noFoldersInside": "Folder artis tiada folder di dalamnya.",
+	"music.linkFolderHint": "Setiap fail dalam {folder} dan lagunya. Tiada apa dialih atau dinamakan semula.",
+	"music.noTrack": "Tiada lagu",
+	"music.noAudioHere": "Tiada fail muzik dalam folder ini.",
+	"music.otherFolder": "Folder lain",
+	"music.link1File": "Pautkan 1 fail",
+	"music.linkNFiles": "Pautkan {n} fail",
+	"music.linkedCount": "dipautkan",
+	"music.notMatchedCount": "tidak sepadan",
+	"music.linkDone": "Selesai"
 }

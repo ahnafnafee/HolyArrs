@@ -163,3 +163,69 @@ func TestAdoptPauseStopsOnCancel(t *testing.T) {
 		t.Fatal("a cancelled wait went on")
 	}
 }
+
+// A title the server keeps out under WithoutAdoptWait fails at once, marked
+// waitable, so an import can go on with the rest and ask again later.
+func TestAdoptWithoutWaitMarksWaitable(t *testing.T) {
+	shortWaits(t)
+	for _, c := range []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{"server down", metadata.ErrServiceUnavailable, true},
+		{"server busy", metadata.ErrServiceBusy, true},
+		{"owner's wrong key", metadata.ErrNoAccess, false},
+		{"not found", metadata.ErrNotFound, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			s := open(t)
+			lf := addFolder(t, s)
+			adoptTree(t, lf.Path)
+			md := &flakyMovies{Static: adoptTMDB, fails: 100, err: c.err}
+			svc := &Service{Store: s, Metadata: md, Now: func() time.Time { return now }}
+			ctx := WithAdoptWait(context.Background(), func(int, time.Duration) { t.Error("waited") })
+			if HasAdoptWait(WithoutAdoptWait(ctx)) || !HasAdoptWait(ctx) {
+				t.Fatal("HasAdoptWait wrong")
+			}
+			res, err := svc.Adopt(WithoutAdoptWait(ctx), lf.ID, []AdoptChoice{{Folder: "Heat (1995) {tmdb-949}", TMDB: "949"}}, domain.System)
+			if err != nil || res[0].TitleID != 0 || res[0].Error == "" {
+				t.Fatalf("res = %+v, err = %v", res[0], err)
+			}
+			if res[0].Waitable != c.want {
+				t.Fatalf("waitable = %v, want %v", res[0].Waitable, c.want)
+			}
+		})
+	}
+}
+
+// AdoptWaitRound waits once per round for all folders left; the waits run
+// out after the steps, and a folder that came in starts them over.
+func TestAdoptWaitRound(t *testing.T) {
+	shortWaits(t)
+	if AdoptWaitRound(context.Background(), 1, false) {
+		t.Fatal("waited without WithAdoptWait")
+	}
+	told := 0
+	ctx := WithAdoptWait(context.Background(), func(left int, _ time.Duration) {
+		told++
+		if left != 3 {
+			t.Errorf("left = %d, want 3", left)
+		}
+	})
+	rounds := 0
+	for AdoptWaitRound(ctx, 3, false) {
+		rounds++
+	}
+	if rounds != len(adoptWaitSteps) || told == 0 {
+		t.Fatalf("rounds = %d (told %d), want %d", rounds, told, len(adoptWaitSteps))
+	}
+	if !AdoptWaitRound(ctx, 3, true) {
+		t.Fatal("a folder that came in did not start the waits over")
+	}
+	cctx, cancel := context.WithCancel(WithAdoptWait(context.Background(), func(int, time.Duration) {}))
+	cancel()
+	if AdoptWaitRound(cctx, 3, false) {
+		t.Fatal("a stopped import waited")
+	}
+}

@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "Μοτίβο ονόματος αρχείου",
 	"settings.naming.filePatternHint": "Οι {Words} συμπληρώνονται ανά ταινία· όσες είναι κενές παραλείπονται",
 	"settings.naming.folderPattern": "Μοτίβο ονόματος φακέλου",
-	"settings.naming.folderPatternHint": "Μόνο για νέες ταινίες· οι υπάρχοντες φάκελοι κρατούν τα ονόματά τους",
+	"settings.naming.folderPatternHint": "Λέξεις αρχείου όπως {quality} συμπληρώνονται κατά την εισαγωγή. Η «Μετονομασία αρχείων» ενημερώνει τους υπάρχοντες φακέλους",
 	"settings.naming.example": "Παράδειγμα",
 	"settings.naming.words": "Λέξεις που μπορείτε να χρησιμοποιήσετε",
 	"settings.naming.addToFile": "Προσθήκη του {word} στο μοτίβο ονόματος αρχείου",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Άλλοι χαρακτήρες που ένας δίσκος δεν μπορεί να κρατήσει",
 	"settings.naming.illegalHint": "Για ? * και παρόμοιους",
 	"settings.naming.titleLanguage": "Γλώσσα ονόματος",
-	"settings.naming.titleLanguageHint": "Ονόματα ταινιών και σειρών σε νέους φακέλους και αρχεία· τα υπάρχοντα αλλάζουν μόνο με μετονομασία",
+	"settings.naming.titleLanguageHint": "Ονόματα ταινιών, σειρών και επεισοδίων σε νέους φακέλους και αρχεία· τα υπάρχοντα αλλάζουν μόνο με μετονομασία",
 	"settings.naming.titleLanguageDefault": "Αγγλικά (προεπιλογή)",
 	"settings.naming.showNames": "Ονόματα σειρών",
 	"settings.naming.showFolder": "Μοτίβο φακέλου σειράς",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Βάζει τον φάκελο κάθε νέας σειράς σε φάκελο με το πρώτο της γράμμα, όπως O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Διακοπή αναζήτησης διαγραμμένων ταινιών",
 	"settings.naming.unkeepEpisodes": "Διακοπή αναζήτησης διαγραμμένων επεισοδίων",
-	"settings.naming.unkeepHint": "Απενεργοποιεί το «Να μένει ενημερωμένο» όταν ένας νέος έλεγχος βρει ότι το αρχείο λείπει από τον δίσκο"
+	"settings.naming.unkeepHint": "Απενεργοποιεί το «Να μένει ενημερωμένο» όταν ένας νέος έλεγχος βρει ότι το αρχείο λείπει από τον δίσκο",
+	"settings.naming.idFiles": "Αρχεία ID για διακομιστές πολυμέσων",
+	"settings.naming.idFilesHint": "Γράφει τα ID κάθε σειράς και ταινίας στον φάκελό της, ώστε τα Plex, Jellyfin και Emby να την αναγνωρίζουν με ID. Ένα παλιό .plexmatch αντικαθίσταται, εκτός αν έχει τη γραμμή # holyarrs: off· ένα NFO που δεν έγραψε το HolyArrs δεν αντικαθίσταται ποτέ.",
+	"settings.naming.idFilesOff": "Ανενεργό",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby και Kodi (NFO)",
+	"settings.naming.idFilesBoth": "Και τα δύο"
 }

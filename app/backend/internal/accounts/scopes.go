@@ -1,9 +1,7 @@
 package accounts
 
 import (
-	"encoding/json"
 	"net/http"
-	"slices"
 	"strings"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
@@ -19,6 +17,10 @@ var RoutePerms = map[string]webserver.Perm{
 	"POST /api/v1/plugin-hooks/botcheck":                webserver.NeedOwner, // a plugin token only; the handler refuses people
 	"GET /api/v1/plugin-hooks/metadata":                 webserver.NeedOwner, // a plugin token only; the handler refuses people
 	"POST /api/v1/plugin-hooks/metadata":                webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"GET /api/v1/plugin-hooks/import-check":             webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"POST /api/v1/plugin-hooks/import-check":            webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"GET /api/v1/plugin-hooks/subtitles":                webserver.NeedOwner, // a plugin token only; the handler refuses people
+	"POST /api/v1/plugin-hooks/subtitles":               webserver.NeedOwner, // a plugin token only; the handler refuses people
 	"GET /api/v1/plugins/{id}/activity":                 webserver.NeedOwner,
 	"GET /api/v1/plugins/{id}/remote/status":            webserver.NeedOwner,
 	"POST /api/v1/plugins/{id}/remote/signout":          webserver.NeedOwner,
@@ -30,6 +32,7 @@ var RoutePerms = map[string]webserver.Perm{
 	"DELETE /api/v1/plugin-hooks/links/{user}":          webserver.NeedOwner, // a plugin token only; the handler refuses people
 	"GET /api/v1/my/plugin-links":                       webserver.NeedSelf,
 	"POST /api/v1/my/plugin-links":                      webserver.NeedSelf,
+	"GET /api/v1/my/plugin-links/code/{code}":           webserver.NeedSelf,
 	"DELETE /api/v1/my/plugin-links/{plugin}":           webserver.NeedSelf,
 	"GET /api/v1/plugin-widgets":                        webserver.NeedSignedIn,
 	"GET /api/v1/titles/{id}/plugin-sections":           webserver.NeedSignedIn,
@@ -54,6 +57,7 @@ var RoutePerms = map[string]webserver.Perm{
 	"GET /api/v1/plugin-hooks/users":                    webserver.NeedOwner, // a plugin token only; the handler refuses people
 	"POST /api/v1/plugin-hooks/stream":                  webserver.NeedOwner, // a plugin token only; the handler refuses people
 	"GET /api/v1/plugin-images/{path...}":               webserver.NeedOwner,
+	"POST /api/v1/plugins/refresh":                      webserver.NeedOwner,
 	"POST /api/v1/plugins/{id}/install":                 webserver.NeedOwner,
 	"POST /api/v1/plugins/{id}/start":                   webserver.NeedOwner,
 	"POST /api/v1/plugins/{id}/stop":                    webserver.NeedOwner,
@@ -76,6 +80,8 @@ var RoutePerms = map[string]webserver.Perm{
 	"POST /api/v1/data-packs/{id}/apply":                webserver.NeedOwner,
 	"GET /api/v1/titles/{id}/copies":                    webserver.PermManageLibrary,
 	"POST /api/v1/titles/{id}/versions/{vid}/adopt":     webserver.PermManageLibrary,
+	"POST /api/v1/titles/{id}/versions/{vid}/relink":    webserver.PermManageLibrary,
+	"GET /api/v1/titles/{id}/versions/{vid}/relink":     webserver.PermManageLibrary,
 	"GET /api/v1/people/search":                         webserver.NeedSignedIn,
 	"GET /api/v1/people/popular":                        webserver.NeedSignedIn,
 	"GET /api/v1/people/shelves":                        webserver.NeedSignedIn,
@@ -86,6 +92,7 @@ var RoutePerms = map[string]webserver.Perm{
 	"GET /api/v1/titles/{id}/people":                    webserver.NeedSignedIn,
 	"PUT /api/v1/titles/{id}/files/{fid}/choices":       webserver.PermManageLibrary,
 	"POST /api/v1/titles/{id}/files/{fid}/keep-and-add": webserver.PermManageLibrary,
+	"GET /api/v1/titles/{id}/files/{fid}/save":          webserver.PermSaveFiles, // the file itself, to the person's device
 	"PUT /api/v1/downloads/{id}/edition":                webserver.PermManageLibrary,
 	"GET /api/v1/collections":                           webserver.NeedSignedIn,
 	"GET /api/v1/collections/{id}":                      webserver.NeedSignedIn,
@@ -101,6 +108,15 @@ var RoutePerms = map[string]webserver.Perm{
 	"GET /api/v1/my/watched":                            webserver.NeedSignedIn,
 	"GET /api/v1/library/watched-by-anyone":             webserver.NeedUsers,
 	"GET /api/v1/library/watched-cleanup":               webserver.NeedUsers,
+	"GET /api/v1/library/cleanup-rules":                 webserver.NeedUsers,
+	"POST /api/v1/library/cleanup-rules":                webserver.NeedUsers,
+	"PUT /api/v1/library/cleanup-rules/{id}":            webserver.NeedUsers,
+	"DELETE /api/v1/library/cleanup-rules/{id}":         webserver.NeedUsers,
+	"POST /api/v1/library/cleanup-rules/preview":        webserver.NeedUsers,
+	"GET /api/v1/library/cleanup-rules/{id}/preview":    webserver.NeedUsers,
+	"GET /api/v1/library/leaving-soon":                  webserver.NeedSignedIn,
+	"GET /api/v1/titles/{id}/keep":                      webserver.NeedSignedIn,
+	"PUT /api/v1/titles/{id}/keep":                      webserver.NeedUsers,
 	"GET /api/v1/settings/watch-history":                webserver.NeedOwner,
 	"GET /api/v1/settings/hands-off":                    webserver.NeedOwner,
 	"PUT /api/v1/settings/hands-off":                    webserver.NeedOwner,
@@ -249,6 +265,9 @@ var RoutePerms = map[string]webserver.Perm{
 	"GET /mcp":                webserver.NeedSignedIn,
 	"GET /api/v1/settings/ai": webserver.NeedSignedIn,
 	"PUT /api/v1/settings/ai": webserver.NeedOwner,
+	// Approving an AI app's action: the person's own browser only (the handler refuses keys).
+	"GET /api/v1/ai/approvals":          webserver.NeedSignedIn,
+	"POST /api/v1/ai/approvals/{token}": webserver.NeedSignedIn,
 	// AI app sign-in (ai_signin.go): the app's own calls are public; allowing it
 	// needs the person's browser session.
 	"GET /.well-known/oauth-protected-resource":           webserver.NeedPublic,
@@ -283,6 +302,7 @@ var RoutePerms = map[string]webserver.Perm{
 	"GET /api/v1/my/profile":                 webserver.NeedSignedIn,
 	"PUT /api/v1/my/profile":                 webserver.NeedSignedIn,
 	"PUT /api/v1/my/language":                webserver.NeedSignedIn,
+	"PUT /api/v1/my/opens-on":                webserver.NeedSignedIn,
 	// Language packs: anyone signed in may add one (signed text only); only the owner removes one.
 	"GET /api/v1/languages":                          webserver.NeedSignedIn,
 	"POST /api/v1/languages/{code}":                  webserver.NeedSignedIn,
@@ -317,6 +337,7 @@ var RoutePerms = map[string]webserver.Perm{
 	"POST /api/v1/files/{id}/subtitles/choices":      webserver.PermManageLibrary,
 	"POST /api/v1/files/{id}/subtitles/choose":       webserver.PermManageLibrary,
 	"POST /api/v1/subtitles/{id}/sync":               webserver.PermManageLibrary,
+	"POST /api/v1/subtitles/{id}/sync/undo":          webserver.PermManageLibrary,
 	"POST /api/v1/subtitles/{id}/turn-down":          webserver.PermManageLibrary,
 	"POST /api/v1/subtitles/{id}/clean":              webserver.PermManageLibrary,
 	"POST /api/v1/titles/{id}/subtitles/clean":       webserver.PermManageLibrary,
@@ -344,6 +365,7 @@ var RoutePerms = map[string]webserver.Perm{
 	"POST /api/v1/media-servers/{id}/test":           webserver.PermSettings,
 	"GET /api/v1/media-servers/{id}/libraries":       webserver.PermSettings,
 	"PUT /api/v1/media-servers/{id}/libraries":       webserver.PermSettings,
+	"PUT /api/v1/media-servers/{id}/owned":           webserver.PermSettings,
 
 	// Running the Library.
 	"POST /api/v1/titles":           webserver.PermManageLibrary,
@@ -356,11 +378,12 @@ var RoutePerms = map[string]webserver.Perm{
 	"PUT /api/v1/episodes/{id}":                           webserver.PermManageLibrary,
 	"PUT /api/v1/settings/shows":                          webserver.PermSettings,
 	// Music.
-	"POST /api/v1/artists":           webserver.PermManageLibrary,
-	"PUT /api/v1/titles/{id}/artist": webserver.PermManageLibrary,
-	"PUT /api/v1/albums/{id}":        webserver.PermManageLibrary,
-	"GET /api/v1/settings/music":     webserver.PermManageLibrary,
-	"PUT /api/v1/settings/music":     webserver.PermSettings,
+	"POST /api/v1/artists":              webserver.PermManageLibrary,
+	"PUT /api/v1/titles/{id}/artist":    webserver.PermManageLibrary,
+	"PUT /api/v1/albums/{id}":           webserver.PermManageLibrary,
+	"GET /api/v1/settings/music":        webserver.PermManageLibrary,
+	"PUT /api/v1/settings/music":        webserver.PermSettings,
+	"POST /api/v1/settings/music/apply": webserver.PermManageLibrary,
 	// Organise.
 	"GET /api/v1/titles/{id}/rename":              webserver.PermManageLibrary,
 	"GET /api/v1/titles/{id}/episode-groups":      webserver.PermManageLibrary,
@@ -373,6 +396,7 @@ var RoutePerms = map[string]webserver.Perm{
 	"POST /api/v1/titles/{id}/rescan":             webserver.PermManageLibrary,
 	"GET /api/v1/rename":                          webserver.PermManageLibrary,
 	"POST /api/v1/rename":                         webserver.PermManageLibrary,
+	"POST /api/v1/rename/preview":                 webserver.PermManageLibrary,
 	"GET /api/v1/jobs/{id}":                       webserver.PermManageLibrary,
 	"GET /api/v1/jobs/active":                     webserver.PermManageLibrary,
 	"GET /api/v1/settings/naming":                 webserver.PermManageLibrary,
@@ -384,6 +408,7 @@ var RoutePerms = map[string]webserver.Perm{
 	"POST /api/v1/holding/clean":                  webserver.PermManageLibrary,
 	"GET /api/v1/holding":                         webserver.PermManageLibrary,
 	"POST /api/v1/holding/restore":                webserver.PermManageLibrary,
+	"POST /api/v1/holding/delete":                 webserver.NeedOwner, // cannot be undone
 	"POST /api/v1/library-folders/{id}/scan":      webserver.PermManageLibrary,
 	"POST /api/v1/library-folders/{id}/adopt":     webserver.PermManageLibrary,
 	"GET /api/v1/library-folders/{id}/tidy":       webserver.PermManageLibrary,
@@ -406,6 +431,7 @@ var RoutePerms = map[string]webserver.Perm{
 	// Searching.
 	"POST /api/v1/releases/{id}/choose":                          webserver.PermManageLibrary,
 	"POST /api/v1/releases/{id}/turn-down":                       webserver.PermManageLibrary,
+	"GET /api/v1/release-files/{id}":                             webserver.PermManageLibrary,
 	"POST /api/v1/releases/name-check":                           webserver.PermManageLibrary,
 	"POST /api/v1/releases/check":                                webserver.PermManageLibrary,
 	"GET /api/v1/releases/check/{id}":                            webserver.PermManageLibrary,
@@ -487,6 +513,7 @@ var RoutePerms = map[string]webserver.Perm{
 	"POST /api/v1/downloads/{id}/remove":                         webserver.PermManageLibrary,
 	"POST /api/v1/downloads/{id}/import":                         webserver.PermManageLibrary,
 	"POST /api/v1/downloads/clear-now":                           webserver.PermManageLibrary,
+	"POST /api/v1/downloads/{id}/cancel-removal":                 webserver.PermManageLibrary,
 	"POST /api/v1/downloads/{id}/pause":                          webserver.PermManageLibrary,
 	"POST /api/v1/downloads/{id}/resume":                         webserver.PermManageLibrary,
 	"POST /api/v1/downloads/{id}/top":                            webserver.PermManageLibrary,
@@ -585,6 +612,8 @@ var RoutePerms = map[string]webserver.Perm{
 	"POST /api/v1/users/{id}/password":         webserver.NeedUsers,
 	"POST /api/v1/users/{id}/sessions/end-all": webserver.NeedUsers,
 	"DELETE /api/v1/users/{id}/sessions/{sid}": webserver.NeedUsers,
+	"PUT /api/v1/users/new-people":             webserver.NeedOwner,
+	"POST /api/v1/users/new-people/apply":      webserver.NeedOwner,
 	"GET /api/v1/users/invites":                webserver.NeedUsers,
 	"POST /api/v1/users/invites":               webserver.NeedUsers,
 	"DELETE /api/v1/users/invites/{id}":        webserver.NeedUsers,
@@ -598,6 +627,7 @@ var RoutePerms = map[string]webserver.Perm{
 	"POST /api/v1/users/{id}/sso/unlink": webserver.NeedOwner,
 	// Linking someone to their account on a connected Jellyfin or Emby server.
 	"GET /api/v1/users/media-accounts":            webserver.NeedOwner,
+	"GET /api/v1/users/invite-media":              webserver.NeedOwner,
 	"PUT /api/v1/users/{id}/media-link":           webserver.NeedOwner,
 	"DELETE /api/v1/users/{id}/media-link/{kind}": webserver.NeedOwner,
 	// Setting up outside sign-in: link the owner's Plex, test an address, import people.
@@ -770,27 +800,4 @@ func Gate(m *http.ServeMux) http.Handler {
 		}
 		m.ServeHTTP(w, r)
 	})
-}
-
-func validPerm(p webserver.Perm) bool { return slices.Contains(webserver.AllPerms, p) }
-
-// parsePerms reads a JSON permission list, keeping only known ones.
-func parsePerms(s string) []webserver.Perm {
-	var raw []webserver.Perm
-	_ = json.Unmarshal([]byte(s), &raw)
-	out := []webserver.Perm{}
-	for _, p := range raw {
-		if validPerm(p) && !slices.Contains(out, p) {
-			out = append(out, p)
-		}
-	}
-	return out
-}
-
-func permsJSON(ps []webserver.Perm) string {
-	if ps == nil {
-		ps = []webserver.Perm{}
-	}
-	b, _ := json.Marshal(ps)
-	return string(b)
 }

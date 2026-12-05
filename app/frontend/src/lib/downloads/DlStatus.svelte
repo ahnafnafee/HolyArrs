@@ -18,8 +18,10 @@
 		limit?: string;
 		/** When set, the Speed pills form the button that opens the speed limit. */
 		onlimit?: () => void;
+		/** Address of the Held files page (Held and Turned down); empty for someone who only watches. */
+		held?: string;
 	}
-	let { down, up, eta, free, today, session = '', review, onreview, more, limit = '', onlimit }: Props = $props();
+	let { down, up, eta, free, today, session = '', review, onreview, more, limit = '', onlimit, held = '' }: Props = $props();
 
 	const time = $derived(timeWords(eta));
 	const timeTip = $derived(eta ? t('downloads.status.untilDone', { eta }) : t('downloads.status.nothingDownloading'));
@@ -38,6 +40,7 @@
 	{:else}
 		<span class="t" role="group" aria-label={t('downloads.status.speed')}>{@render speeds()}</span>
 	{/if}
+	{#if held}<a class="t hl" href={held} title={t('downloads.all.held')} aria-label={t('downloads.all.held')} data-testid="dl-held-link"><span class="sg"><Icon name="waiting" size={13} /><span class="sl">{t('downloads.all.held')}</span></span></a>{/if}
 	<span class="t" role="group" aria-label={t('downloads.status.storage')}>
 		{#if free}<span class="sg mp" data-testid="sb-free"><span class="ml"><span class="n">{@render num(free)}</span> <span class="sl">{t('downloads.status.free')}</span></span></span>{/if}
 		{#if today}<span class="sg x k1" data-testid="sb-today"><span class="sl">{t('downloads.day.today')}</span><span class="n">{@render num(today)}</span></span>
@@ -60,6 +63,13 @@
 	.tb .sg { cursor: pointer; }
 	.tb:hover .sg { color: var(--text); background: color-mix(in srgb, var(--surface-3) 55%, transparent); }
 	.tb:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.hl { color: inherit; text-decoration: none; }
+	.hl .sg { cursor: pointer; }
+	.hl:hover .sg { color: var(--text); background: color-mix(in srgb, var(--surface-3) 55%, transparent); }
+	.hl:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.hl :global(svg) { flex: none; }
+	/* Phones open Held files from the All downloads menu of the phone bar; every wider screen keeps the pill (icon only on narrow rows). */
+	@media (max-width: 640px) { .hl { display: none; } }
 	.cap :global(svg) { flex: none; }
 	.sg .n { color: inherit; font-weight: 600; font-variant-numeric: tabular-nums; }
 	.sg .n :global(b) { font-weight: inherit; }

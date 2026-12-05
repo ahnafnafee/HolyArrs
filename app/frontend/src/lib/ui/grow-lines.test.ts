@@ -28,11 +28,14 @@ describe('fitTags', () => {
 		expect(fitTags(['Sports', 'Reality', 'Talk'], ['Reality', 'Talk'])).toEqual(['Sports', 'Reality', 'Talk']);
 	});
 	it('drops a mood the genres contradict', () => {
-		expect(fitTags(['Scary', 'Witty'], ['Animation', 'Family'])).toEqual(['Witty', 'Animation']);
+		expect(fitTags(['Scary', 'Witty'], ['Animation', 'Family'])).toEqual(['Witty', 'Animation', 'Family']);
 	});
-	it('keeps fitting moods and tops up to two words', () => {
-		expect(fitTags(['Suspenseful', 'Dark'], ['Thriller'])).toEqual(['Suspenseful', 'Dark']);
-		expect(fitTags(['Scary'], ['Horror', 'Mystery'])).toEqual(['Scary', 'Horror']);
+	it('keeps one mood, then up to two genres', () => {
+		expect(fitTags(['Suspenseful', 'Dark'], ['Thriller'])).toEqual(['Suspenseful', 'Thriller']);
+		expect(fitTags(['Scary'], ['Horror', 'Mystery'])).toEqual(['Scary', 'Horror', 'Mystery']);
+		// The Simpsons showed "Witty · Feel-good" and no genre.
+		expect(fitTags(['Witty', 'Feel-good'], ['Animation', 'Comedy'])).toEqual(['Witty', 'Animation', 'Comedy']);
+		expect(fitTags(['Witty', 'Dark'], [])).toEqual(['Witty', 'Dark']);
 		expect(fitTags([], ['Drama', 'Comedy', 'Crime', 'War'])).toEqual(['Drama', 'Comedy']);
 		expect(fitTags(undefined, undefined)).toEqual([]);
 	});

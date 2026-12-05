@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reducedMotion } from '#lib/core/motion.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	// Shows a skeleton while loading, then fades the content in once timing rules allow.
 	import type { Snippet } from 'svelte';
@@ -44,7 +45,7 @@
 	// Fade only if the skeleton was visible, and never under reduced motion.
 	$effect(() => {
 		if (showSkeleton || !content || !fade) return;
-		if (matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+		if (reducedMotion()) return;
 		for (const el of Array.from(content.children)) el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: 'ease-out' });
 		fade = false;
 	});

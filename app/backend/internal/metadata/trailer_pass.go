@@ -122,6 +122,7 @@ func (t *Trailers) Pass(ctx context.Context, budget int) int {
 	if t.Store == nil || !t.Settings.AutoplayTrailers(ctx) {
 		return 0
 	}
+	listBegan := time.Now()
 	langs := t.Wants.PassLanguages(ctx)
 	// The noted titles (asked for or on screen with nothing kept) go first:
 	// people are looking at them. There are at most trailerAskedMax, and
@@ -218,6 +219,9 @@ func (t *Trailers) Pass(ctx context.Context, budget int) int {
 			rank = 2
 		}
 		dueList = append(dueList, passJob{j, ckey, renew, rank})
+	}
+	if took := time.Since(listBegan); took >= 5*time.Second {
+		log.Printf("trailers: read-ahead took %s to list %d titles", took.Round(time.Second), len(list))
 	}
 	due := dueList
 	slices.SortStableFunc(due, func(x, y passJob) int { return cmp.Compare(x.rank, y.rank) })

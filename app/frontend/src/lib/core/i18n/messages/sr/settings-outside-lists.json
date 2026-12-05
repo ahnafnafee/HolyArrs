@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "Листа је уклоњена",
 	"settings.outsideLists.removeFailed": "Листа није уклоњена",
 	"settings.outsideLists.pasteId": "Налепи Client ID своје Trakt апликације.",
-	"settings.outsideLists.traktSaved": "Trakt је сачуван",
 	"settings.outsideLists.traktKeySaved": "Trakt кључ је сачуван",
 	"settings.outsideLists.signInToChange": "Пријави се лозинком да промениш кључ.",
 	"settings.outsideLists.giveNumber": "Унеси TMDB број и назив.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "Уклони кључ",
 	"settings.outsideLists.mdblistKeySaved": "MDBList кључ сачуван",
 	"settings.outsideLists.mdblistKeyRemoved": "MDBList кључ уклоњен; листе користе своју јавну везу",
-	"settings.outsideLists.replaceVip": "Замени VIP приступни токен",
-	"settings.outsideLists.vip": "VIP приступни токен (опционо)",
-	"settings.outsideLists.vipHint": "Додаје Trakt картицу на странице наслова: оцена, гледаоци и коментари",
 	"settings.outsideLists.never": "Листа никад-не-додај",
 	"settings.outsideLists.neverDesc": "Никад га не додају листе нити ручно док се не уклони",
 	"settings.outsideLists.movieOrShow": "Филм или серија",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "На овој листи још нема ничега",
 	"settings.outsideLists.traktSignInTitle": "Пријава на Trakt",
 	"settings.outsideLists.traktSignInInfo": "Пријави се да би се читале твоје приватне Trakt листе и листа за гледање и да би се оно што си гледао на Trakt-у додало у историју гледања.",
+	"settings.outsideLists.traktSignInVip": "Са Trakt VIP налогом пријава додаје и картицу Trakt на странице наслова: оцену, гледаоце и коментаре.",
 	"settings.outsideLists.traktSignedInAs": "Пријављен као {name}.",
 	"settings.outsideLists.traktNotSignedIn": "Ниси пријављен. Читају се само јавне листе.",
 	"settings.outsideLists.traktSignIn": "Пријава преко Trakt-а",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Одјави се са Trakt-а",
 	"settings.outsideLists.traktSignedIn": "Пријављен на Trakt",
 	"settings.outsideLists.traktSignedOut": "Одјављен са Trakt-а",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (потребан за пријаву преко Trakt-а)",
-	"settings.outsideLists.traktSecretFirst": "Прво сачувајте client secret своје Trakt апликације; Trakt-у је потребан да бисте остали пријављени."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (само ако га ваша Trakt апликација има)"
 }

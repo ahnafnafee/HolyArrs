@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Μορφές και προφίλ που έστειλαν εφαρμογές όπως το Profilarr. Εδώ μόνο για ανάγνωση.",
 	"arrapi.seerr.sentFormat": "Μορφή",
 	"arrapi.seerr.sentProfile": "Προφίλ",
-	"arrapi.seerr.sentUpdated": "ενημερώθηκε {ago}"
+	"arrapi.seerr.sentUpdated": "ενημερώθηκε {ago}",
+	"arrapi.aiApprove.title": "Έγκριση ενεργειών ΤΝ",
+	"arrapi.aiApprove.intro": "Μια εφαρμογή ΤΝ που συνδέσατε θέλει να το κάνει αυτό εκ μέρους σας. Τίποτα δεν γίνεται χωρίς την έγκρισή σας.",
+	"arrapi.aiApprove.loading": "Φόρτωση…",
+	"arrapi.aiApprove.none": "Τίποτα σε αναμονή",
+	"arrapi.aiApprove.noneBody": "Όταν μια εφαρμογή ΤΝ ζητά να κάνει κάτι για εσάς, εμφανίζεται εδώ.",
+	"arrapi.aiApprove.askMovie": "Αίτημα για την ταινία {name}",
+	"arrapi.aiApprove.askShow": "Αίτημα για τη σειρά {name}",
+	"arrapi.aiApprove.pluginTool": "Χρήση του εργαλείου πρόσθετου {tool}",
+	"arrapi.aiApprove.via": "Από {client}",
+	"arrapi.aiApprove.anApp": "μια εφαρμογή ΤΝ",
+	"arrapi.aiApprove.waits": "Περιμένει ακόμη {min} λεπ.",
+	"arrapi.aiApprove.approve": "Έγκριση",
+	"arrapi.aiApprove.deny": "Απόρριψη",
+	"arrapi.aiApprove.approved": "Εγκρίθηκε. Πείτε στην εφαρμογή ΤΝ να συνεχίσει.",
+	"arrapi.aiApprove.denied": "Απορρίφθηκε. Η εφαρμογή ΤΝ δεν μπορεί να το κάνει."
 }

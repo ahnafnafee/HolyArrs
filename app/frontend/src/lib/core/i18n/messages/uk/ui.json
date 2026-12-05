@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Частково доступно",
 	"ui.titleCards.downloading": "Завантажується",
 	"ui.titleCards.requested": "Запрошено",
+	"ui.titleCards.ownedOn": "На {server}",
 	"ui.titleCards.declined": "Відхилено",
 	"ui.titleCards.downloadingPercent": "Завантаження {percent}%",
 	"ui.titleCards.approvedWaiting": "Схвалено, чекає на копію",

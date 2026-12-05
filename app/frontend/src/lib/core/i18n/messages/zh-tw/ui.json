@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "部分可用",
 	"ui.titleCards.downloading": "下載中",
 	"ui.titleCards.requested": "已請求",
+	"ui.titleCards.ownedOn": "在 {server} 上",
 	"ui.titleCards.declined": "已拒絕",
 	"ui.titleCards.downloadingPercent": "下載中 {percent}%",
 	"ui.titleCards.approvedWaiting": "已核准，等待副本",

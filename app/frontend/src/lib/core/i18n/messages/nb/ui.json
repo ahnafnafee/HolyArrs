@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Delvis tilgjengelig",
 	"ui.titleCards.downloading": "Laster ned",
 	"ui.titleCards.requested": "Forespurt",
+	"ui.titleCards.ownedOn": "På {server}",
 	"ui.titleCards.declined": "Avslått",
 	"ui.titleCards.downloadingPercent": "Laster ned {percent} %",
 	"ui.titleCards.approvedWaiting": "Godkjent, venter på en kopi",

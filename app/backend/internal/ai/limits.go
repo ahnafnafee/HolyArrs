@@ -9,15 +9,18 @@ import (
 // AI limits per key: reads a minute, actions an hour, and how long a
 // confirm token lives.
 const (
-	ReadsPerMin  = 60
-	ActsPerHour  = 5
-	confirmFor   = 5 * time.Minute
-	TextMax      = 300
-	listMax      = 25
-	bodyMax      = 64 << 10
-	clientsMax   = 1000
-	tokensMax    = 1000
-	argsLogLimit = 500
+	ReadsPerMin = 60
+	ActsPerHour = 5
+	confirmFor  = 10 * time.Minute
+	TextMax     = 300
+	listMax     = 25
+	bodyMax     = 64 << 10
+	clientsMax  = 1000
+	tokensMax   = 1000
+	// waitingPerKey is how many actions one key may have waiting for the
+	// person at once.
+	waitingPerKey = 5
+	argsLogLimit  = 500
 )
 
 // Limits is what AI connections keep in memory: use counts per key, the
@@ -31,12 +34,20 @@ type Limits struct {
 	now     func() time.Time
 }
 
-// token is one confirm step waiting for its second call.
+// token is one action waiting for the person to approve it in their
+// browser, then for the AI app's second call.
 type token struct {
 	user, key int64
 	tool      string
 	args      string
 	until     time.Time
+	// approved is set only from a browser sign-in of the same person; the
+	// AI app that got the token cannot set it.
+	approved bool
+	// shown is what the approve page lists: the summary and the app's name.
+	shown  map[string]any
+	client string
+	made   time.Time
 }
 
 func (s *Limits) clock() time.Time {
@@ -44,6 +55,27 @@ func (s *Limits) clock() time.Time {
 		return s.now()
 	}
 	return time.Now()
+}
+
+// Full says how long until a use fits when the limit is reached, without
+// counting one; zero means there is room.
+func (s *Limits) Full(m *map[int64][]time.Time, key int64, limit int, window time.Duration) time.Duration {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := s.clock()
+	n, oldest := 0, now
+	for _, t := range (*m)[key] {
+		if now.Sub(t) < window {
+			n++
+			if t.Before(oldest) {
+				oldest = t
+			}
+		}
+	}
+	if n < limit {
+		return 0
+	}
+	return window - now.Sub(oldest)
 }
 
 // Allow counts one use against the limit in the window, and when full

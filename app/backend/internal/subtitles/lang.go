@@ -24,7 +24,7 @@ var languages = []language{
 	{"ka", "geo", "kat", "Georgian"}, {"kk", "kaz", "kaz", "Kazakh"}, {"km", "khm", "khm", "Khmer"},
 	{"ko", "kor", "kor", "Korean"}, {"ku", "kur", "kur", "Kurdish"}, {"lt", "lit", "lit", "Lithuanian"},
 	{"lv", "lav", "lav", "Latvian"}, {"mk", "mac", "mkd", "Macedonian"}, {"ml", "mal", "mal", "Malayalam"},
-	{"mn", "mon", "mon", "Mongolian"}, {"ms", "may", "msa", "Malay"}, {"my", "bur", "mya", "Burmese"},
+	{"mn", "mon", "mon", "Mongolian"}, {"mr", "mar", "mar", "Marathi"}, {"kn", "kan", "kan", "Kannada"}, {"rm", "roh", "roh", "Romansh"}, {"ms", "may", "msa", "Malay"}, {"my", "bur", "mya", "Burmese"},
 	{"nb", "nob", "nob", "Norwegian Bokmål"}, {"ne", "nep", "nep", "Nepali"}, {"nl", "dut", "nld", "Dutch"},
 	{"nn", "nno", "nno", "Norwegian Nynorsk"}, {"no", "nor", "nor", "Norwegian"}, {"pa", "pan", "pan", "Punjabi"},
 	{"pl", "pol", "pol", "Polish"}, {"pt", "por", "por", "Portuguese"}, {"pt-br", "pob", "pob", "Portuguese (Brazil)"},

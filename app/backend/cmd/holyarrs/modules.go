@@ -210,6 +210,9 @@ func (a *handlers) holding() *mediafiles.HoldingHandlers {
 		RestoreHeld: func(ctx context.Context, ids []int64, how string, by domain.Actor) (any, []int64, error) {
 			return a.s.Library.RestoreHeld(ctx, ids, how, by)
 		},
+		DeleteHeld: func(ctx context.Context, ids []int64, by domain.Actor) (any, error) {
+			return a.s.Library.DeleteHeld(ctx, ids, by)
+		},
 		QueueRescan: func(ctx context.Context, by domain.Actor) (int64, error) {
 			id, _, err := a.s.Queue.Enqueue(ctx, library.KindRescan, nil, nil, library.KindRescan, by)
 			return id, err

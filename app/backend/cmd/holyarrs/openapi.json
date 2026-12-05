@@ -157,6 +157,13 @@
               "none"
             ],
             "type": "string"
+          },
+          "tags": {
+            "description": "Tags put on the title next to its Library folder's tags for new titles; tagged Sources and Downloaders serve only titles that share one. Cleaned like every tag: lowercase, spaces become '-', at most 20 of 40 characters.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -196,6 +203,13 @@
           },
           "search_on_add": {
             "type": "boolean"
+          },
+          "tags": {
+            "description": "Tags put on the title next to its Library folder's tags for new titles; tagged Sources and Downloaders serve only titles that share one. Cleaned like every tag: lowercase, spaces become '-', at most 20 of 40 characters.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -276,7 +290,7 @@
         "type": "object"
       },
       "AdoptCandidate": {
-        "description": "One folder in the Library folder. status: matched (score 0.9 or more, no close runner-up), unsure, unmatched, not_looked_up (the metadata server did not answer for it), no_video, in_library, never_add.",
+        "description": "One folder in the Library folder. status: matched (score 0.9 or more, no close runner-up), unsure, unmatched, not_looked_up (the metadata server did not answer for it), no_video, in_library, version (in the Library from another Library folder; adopting adds this folder as another Version), never_add.",
         "properties": {
           "albums": {
             "description": "An artist folder: each album folder, the album and Pressing it fits, and the track each file holds.",
@@ -382,7 +396,7 @@
             "type": "integer"
           },
           "status": {
-            "description": "matched, unsure, unmatched, not_looked_up (the metadata server did not answer for it), no_video (no video or audio file), in_library or never_add.",
+            "description": "matched, unsure, unmatched, not_looked_up (the metadata server did not answer for it), no_video (no video or audio file), in_library, version or never_add.",
             "type": "string"
           },
           "title_id": {
@@ -396,6 +410,10 @@
           "unknown": {
             "description": "A show folder: files that give no episode.",
             "type": "integer"
+          },
+          "version": {
+            "description": "status version: the label the folder's Version gets (4K on 4K Pick rules, else the Library folder's label).",
+            "type": "string"
           },
           "videos": {
             "items": {
@@ -661,6 +679,10 @@
             "description": "Addresses (comma separated) for the ask_waiting moment.",
             "type": "string"
           },
+          "thread_id": {
+            "description": "Optional topic a telegram Alert posts into, in a group with Topics on: its number. Empty posts to the General topic.",
+            "type": "string"
+          },
           "topic": {
             "description": "ntfy topic an ntfy Alert posts to: 1 to 64 letters, digits, - or _.",
             "type": "string"
@@ -787,6 +809,10 @@
           },
           "staff_to": {
             "description": "Addresses (comma separated) for the ask_waiting moment.",
+            "type": "string"
+          },
+          "thread_id": {
+            "description": "Optional topic a telegram Alert posts into, in a group with Topics on: its number. Empty posts to the General topic.",
             "type": "string"
           },
           "topic": {
@@ -1545,6 +1571,7 @@
             "type": "integer"
           },
           "keep_up_to_date": {
+            "description": "The title is kept up to date (for an episode or album, it too). Always sent; false for a followed show not in the Library yet.",
             "type": "boolean"
           },
           "kind": {
@@ -2190,7 +2217,7 @@
           "stalled_after_hours": {
             "default": 6,
             "maximum": 168,
-            "minimum": 1,
+            "minimum": 0.1,
             "type": "number"
           },
           "try_next_downloader": {
@@ -2455,6 +2482,16 @@
           "holding_days": {
             "description": "Days files stay in the holding folder; 0 keeps them.",
             "type": "integer"
+          },
+          "id_files": {
+            "description": "ID files written into each show and movie folder so a media server matches it by id: off, plex (a show's .plexmatch), nfo (tvshow.nfo, movie.nfo) or both.",
+            "enum": [
+              "off",
+              "plex",
+              "nfo",
+              "both"
+            ],
+            "type": "string"
           },
           "min_free_mb": {
             "description": "Free space an import must leave on the disk.",
@@ -3752,6 +3789,16 @@
           "display_name": {
             "type": "string"
           },
+          "opens_on": {
+            "description": "The page the app opens on: home, explore, popular (New & Popular) or library.",
+            "enum": [
+              "home",
+              "explore",
+              "popular",
+              "library"
+            ],
+            "type": "string"
+          },
           "username": {
             "type": "string"
           }
@@ -4123,10 +4170,6 @@
             },
             "type": "array"
           },
-          "private_release_search": {
-            "description": "Private release search is enabled for this installation.",
-            "type": "boolean"
-          },
           "safe_mode": {
             "type": "boolean"
           },
@@ -4196,7 +4239,7 @@
       },
       "PickRulesBody": {
         "additionalProperties": true,
-        "description": "The rules: steps (quality, allowed) in ladder order, good_enough_at, traits (trait, points), must_have, never, min_points, good_enough_points, size_limits (by step or *: min, max, per_minute), protocol (prefer, wait_minutes_torrent, wait_minutes_usenet, skip_wait_at_good_enough), language (wanted, original_ok), order, upgrade_min_points, proper_policy (mode, max_age_days).",
+        "description": "The rules: steps (quality, allowed) in ladder order, good_enough_at, traits (trait, points), must_have, never, min_points, good_enough_points, size_limits (by step or *: min, max, per_minute), protocol (prefer, wait_minutes_torrent, wait_minutes_usenet, skip_wait_at_good_enough, first: the preferred protocol ranks above quality and points), language (wanted, original_ok), order, upgrade_min_points, proper_policy (mode, max_age_days).",
         "type": "object"
       },
       "PickRulesDetail": {
@@ -4536,6 +4579,10 @@
           "episode": {
             "description": "Shows: the episodes it holds or was picked for (S01E02, S01E01, S01E02, or S01 (10 episodes)).",
             "type": "string"
+          },
+          "files": {
+            "description": "Torrents: how many files the Source says it holds.",
+            "type": "integer"
           },
           "found_by": {
             "enum": [
@@ -5695,6 +5742,29 @@
                 "minimum": 0,
                 "type": "integer"
               },
+              "seed_goal": {
+                "description": "Torrents only: when a torrent from this Source has seeded enough. Missing keeps the stored goal; an empty object clears it. Without one, the Downloader's goal applies.",
+                "nullable": true,
+                "properties": {
+                  "minutes": {
+                    "maximum": 525600,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "pack_minutes": {
+                    "description": "Whole seasons and discographies; missing uses minutes.",
+                    "maximum": 525600,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000,
+                    "type": "number"
+                  }
+                },
+                "type": "object"
+              },
               "timeout_ms": {
                 "minimum": 0,
                 "type": "integer"
@@ -5932,6 +6002,29 @@
                 "minimum": 0,
                 "type": "integer"
               },
+              "seed_goal": {
+                "description": "Torrents only: when a torrent from this Source has seeded enough. Missing keeps the stored goal; an empty object clears it. Without one, the Downloader's goal applies.",
+                "nullable": true,
+                "properties": {
+                  "minutes": {
+                    "maximum": 525600,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "pack_minutes": {
+                    "description": "Whole seasons and discographies; missing uses minutes.",
+                    "maximum": 525600,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "ratio": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000,
+                    "type": "number"
+                  }
+                },
+                "type": "object"
+              },
               "timeout_ms": {
                 "minimum": 0,
                 "type": "integer"
@@ -6094,12 +6187,13 @@
             "type": "string"
           },
           "made": {
-            "description": "What made the subtitle when a person did not: HolyArrs's own translation (whole or partial) or a site's machine-made file. Left out: a person.",
+            "description": "What made the subtitle when a person did not: HolyArrs's own translation (whole or partial), a site's machine-made file, or a file written from the video's own audio (transcribed, from a plugin site). Left out: a person.",
             "enum": [
               "translated",
               "translated_partial",
               "ai_translated",
-              "machine_translated"
+              "machine_translated",
+              "transcribed"
             ],
             "type": "string"
           },
@@ -6649,7 +6743,8 @@
               "bsplayer",
               "napiprojekt",
               "napisy24",
-              "assrt"
+              "assrt",
+              "plugin"
             ],
             "type": "string"
           },
@@ -7346,6 +7441,16 @@
           "name": {
             "type": "string"
           },
+          "opens_on": {
+            "description": "The page the app opens on: home, explore, popular (New & Popular) or library.",
+            "enum": [
+              "home",
+              "explore",
+              "popular",
+              "library"
+            ],
+            "type": "string"
+          },
           "rating_country": {
             "description": "The country whose ratings apply; US for now.",
             "type": "string"
@@ -7449,6 +7554,53 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/ai/approvals": {
+      "get": {
+        "description": "The signed-in person's own AI app actions waiting for them to approve or deny. Browser sign-in only.",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "403": {
+            "description": "Not a browser sign-in"
+          }
+        },
+        "summary": "AI actions waiting for approval",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/ai/approvals/{token}": {
+      "post": {
+        "description": "Send {\"allow\": true} to let the AI app make its second call, or {\"allow\": false} to drop it. Browser sign-in of the same person only.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "403": {
+            "description": "Not a browser sign-in, or AI connections are off"
+          },
+          "404": {
+            "description": "Not waiting: used, denied, timed out or another person's"
+          }
+        },
+        "summary": "Approve or deny an AI action",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "admin"
+      }
+    },
     "/api/v1/albums/{id}": {
       "get": {
         "description": "The album summary and every Pressing (chosen first) with status, country, date, formats and track list.",
@@ -7511,7 +7663,7 @@
         "x-holyarrs-scope": "read"
       },
       "put": {
-        "description": "Switches Keep up to date for the album and its tracks, and/or chooses its Pressing; the tracks follow the Pressing at once (tracks on both keep their rows, Slots and files) and a chosen Pressing is kept across refreshes while MusicBrainz lists it.",
+        "description": "Include this album with include=true without changing the artist's album kinds; restores a removed album, keeps it up to date and queues a details refresh. Also switches Keep up to date for the album and its tracks, and/or chooses its Pressing; the tracks follow the Pressing at once (tracks on both keep their rows, Slots and files) and a chosen Pressing is kept across refreshes while MusicBrainz lists it.",
         "operationId": "setAlbum",
         "parameters": [
           {
@@ -7530,6 +7682,9 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "include": {
+                    "type": "boolean"
+                  },
                   "keep_up_to_date": {
                     "type": "boolean"
                   },
@@ -7628,7 +7783,7 @@
     },
     "/api/v1/albums/{id}/tracks": {
       "get": {
-        "description": "Tracks of the chosen Pressing in disc and track order, each with its length, recording id and each Version's Slot state and reason.",
+        "description": "Tracks of the chosen Pressing in disc and track order, each with its length, recording id and each Version's Slot state and reason. For a plugin, a Slot whose file sits inside a folder the owner gave it also has plugin_file (folder name and path inside it, as under HOLYARRS_PLUGIN_FOLDER_<NAME>) and file without its Library path.",
         "operationId": "listTracks",
         "parameters": [
           {
@@ -8794,6 +8949,10 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "folders": {
+                    "description": "The Library folders this person's approved requests land in: {\"movie\": id, \"show\": id, \"music\": id}, 0 for the Request settings' folder.",
+                    "type": "object"
+                  },
                   "movies_per_week": {
                     "maximum": 1000,
                     "minimum": 0,
@@ -16415,6 +16574,56 @@
         "x-holyarrs-scope": "read"
       }
     },
+    "/api/v1/downloads/{id}/cancel-removal": {
+      "post": {
+        "description": "Drops a removal from the Downloader that is still waiting, such as one the Downloader refused: HolyArrs stops asking, and the job stays in the Downloader, where it shows as the Downloader's own again.",
+        "operationId": "cancelDownloadRemoval",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "cancelled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Cancelled."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No removal from the Downloader is waiting for this download."
+          }
+        },
+        "summary": "Cancel a waiting removal",
+        "tags": [
+          "Downloaders"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
+      }
+    },
     "/api/v1/downloads/{id}/detail": {
       "get": {
         "description": "What HolyArrs knows about the download, its own log lines, and the torrent client's detail while the download is active.",
@@ -16850,7 +17059,7 @@
     },
     "/api/v1/downloads/{id}/remove": {
       "post": {
-        "description": "Takes a Download away by hand, an active one or a finished (seeding) one on a Downloader HolyArrs may change: removed from the Downloader (with its files when delete_files), the Release turned down when turn_down, and the movie searched again when turn_down and search_again; otherwise it goes back to wanted. Missing choices come from Settings > Downloaders. With clear_problem, dismiss a failed or review record in HolyArrs and keep all files. search_again applies to the affected Slots still tied to this download. It defaults to false in this mode, which turns off automatic searches for them.",
+        "description": "Takes a Download away by hand, an active one or a finished (seeding) one on a Downloader HolyArrs may change: removed from the Downloader (with its files when delete_files), the Release turned down when turn_down, and the movie searched again when turn_down and search_again; otherwise it goes back to wanted. Missing choices come from Settings > Downloaders. On a Download already removed whose removal from the Downloader still waits (one the Downloader refused, say), it asks the Downloader again at once with delete_files as now given; client_note says if it failed again.",
         "operationId": "removeDownload",
         "parameters": [
           {
@@ -16867,9 +17076,6 @@
             "application/json": {
               "schema": {
                 "properties": {
-                  "clear_problem": {
-                    "type": "boolean"
-                  },
                   "delete_files": {
                     "type": "boolean"
                   },
@@ -17840,7 +18046,7 @@
     },
     "/api/v1/files/{id}/subtitles/choose": {
       "post": {
-        "description": "Saves one candidate from the choices at any score; it replaces a subtitle HolyArrs saved for that language (held aside).",
+        "description": "Saves one candidate from the choices at any score; it replaces a subtitle HolyArrs saved for that language (held aside). A plugin site's candidate is made in a Job of its own, which may take an hour: the answer is then 202.",
         "operationId": "chooseSubtitle",
         "parameters": [
           {
@@ -17889,6 +18095,26 @@
               }
             },
             "description": "Saved path."
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "making": {
+                      "description": "A plugin site makes it in a Job of its own.",
+                      "type": "boolean"
+                    },
+                    "path": {
+                      "description": "Empty until the Job saves it.",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "A plugin site is making it."
           },
           "400": {
             "content": {
@@ -18563,6 +18789,70 @@
         "x-holyarrs-part": "media",
         "x-holyarrs-permission": "manage_library",
         "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/holding/delete": {
+      "post": {
+        "description": "Removes the chosen deleted files from the holding folders for good, before their days are up. Owner only; it cannot be undone. A file that is no longer held, or a protected copy, stays and says why.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "ids": {
+                    "items": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "results": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "result": {
+                            "description": "deleted, or why it stayed.",
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Done."
+          }
+        },
+        "summary": "Delete held files now",
+        "tags": [
+          "Organise"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
       }
     },
     "/api/v1/holding/restore": {
@@ -19609,6 +19899,116 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/library/cleanup-rules": {
+      "get": {
+        "description": "The saved clean-up rules, whether watch history is on, and the watch-history accounts a rule can wait for. Needs the owner or an admin.",
+        "responses": {
+          "200": {
+            "description": "The rules, watch_history and people."
+          }
+        },
+        "summary": "Clean-up rules",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "users",
+        "x-holyarrs-scope": "admin"
+      },
+      "post": {
+        "description": "Saves a rule for movies or shows, optionally one Library folder. Conditions (all must hold): finished_by {people, days}, last_watched_days, added_unwatched_days, asked_by [user ids]. A new rule always starts in preview. Needs the owner or an admin.",
+        "responses": {
+          "201": {
+            "description": "The saved rule."
+          }
+        },
+        "summary": "Add a clean-up rule",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "users",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/library/cleanup-rules/preview": {
+      "post": {
+        "description": "What the rule in the body would pick today, with the conditions met, titles left alone and why, and the delete plan of the first 200. Nothing changes.",
+        "responses": {
+          "200": {
+            "description": "Matches, skipped, bytes, folder_titles and too_wide."
+          }
+        },
+        "summary": "Preview an unsaved clean-up rule",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "users",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/library/cleanup-rules/{id}": {
+      "delete": {
+        "description": "Deletes the rule and its Leaving soon marks; no title is deleted.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          }
+        },
+        "summary": "Delete a clean-up rule",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "users",
+        "x-holyarrs-scope": "admin"
+      },
+      "put": {
+        "description": "Changes a rule and its state (preview, on, off). Turning it on needs a preview from the last 24 hours; changing what it picks needs a new one (409). A rule no longer on drops its Leaving soon marks.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The saved rule."
+          }
+        },
+        "summary": "Change a clean-up rule",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "users",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/library/cleanup-rules/{id}/preview": {
+      "get": {
+        "description": "What the saved rule would pick today; stamps the preview so the rule may be turned on within 24 hours. Nothing else changes.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matches, skipped, bytes, folder_titles and too_wide."
+          }
+        },
+        "summary": "Preview a clean-up rule",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "users",
+        "x-holyarrs-scope": "admin"
+      }
+    },
     "/api/v1/library/copies": {
       "get": {
         "description": "Lists movie Files with their detected video codec and audio-track count for choosing copies that need another search.",
@@ -19736,6 +20136,20 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/library/leaving-soon": {
+      "get": {
+        "description": "Titles clean-up rules picked, soonest first, with the day each leaves. A Kid sees only titles within their age rating.",
+        "responses": {
+          "200": {
+            "description": "The titles."
+          }
+        },
+        "summary": "Leaving soon",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
     "/api/v1/library/search": {
       "get": {
         "description": "Search's In your Library row. Reads only the local database: Library titles by name, original name, aliases and year (accents and case folded), albums of Library artists and people credited in Library titles. kind is all, movie, show, music or people. Kid limits and parts that are off hide titles.",
@@ -19760,9 +20174,61 @@
     "/api/v1/library/stats": {
       "get": {
         "description": "Counts present main files per kind (movies, shows, music; only kinds whose part is on): titles, files and bytes split by video codec, resolution, HDR, container, audio codec and audio channels. Values outside the known list come back as \"other\", files not read yet as \"unchecked\", files that could not be read as \"unknown\". Music has no video facts.",
+        "parameters": [
+          {
+            "description": "File ID from the previous page's next field. Omit for the first page.",
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "List the files of this bucket: any value the stats give for the fact, such as flac or 1.0. Requires kind and fact.",
+            "in": "query",
+            "name": "bucket",
+            "schema": {
+              "pattern": "^[a-z0-9.+]+$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Fact whose bucket to list.",
+            "in": "query",
+            "name": "fact",
+            "schema": {
+              "enum": [
+                "video_codec",
+                "resolution",
+                "hdr",
+                "container",
+                "audio_codec",
+                "audio_channels"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Library kind whose bucket to list.",
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "enum": [
+                "movies",
+                "shows",
+                "music"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "The counts per kind and fact."
+            "description": "Counts per kind and fact, or a page of matching files with title, title ID, path and size when a bucket is requested. The next field is supplied when more files remain."
+          },
+          "400": {
+            "description": "The file list filter is invalid or unavailable."
           }
         },
         "summary": "Library files by fact",
@@ -20627,7 +21093,7 @@
     },
     "/api/v1/media-servers/{id}/libraries": {
       "get": {
-        "description": "The movie, TV and music libraries on the server, each with its folders and whether the owner turned it on.",
+        "description": "The movie, TV and music libraries on the server, each with its folders, whether the owner turned it on and whether its titles count as owned, plus what the last owned read found.",
         "operationId": "listMediaServerLibraries",
         "parameters": [
           {
@@ -20659,6 +21125,9 @@
                           "on": {
                             "type": "boolean"
                           },
+                          "owned": {
+                            "type": "boolean"
+                          },
                           "paths": {
                             "items": {
                               "type": "string"
@@ -20672,6 +21141,21 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "owned": {
+                      "properties": {
+                        "movies": {
+                          "type": "integer"
+                        },
+                        "read_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "shows": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
                     }
                   },
                   "type": "object"
@@ -20746,6 +21230,69 @@
           }
         },
         "summary": "Pick a media server's libraries",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/media-servers/{id}/owned": {
+      "put": {
+        "description": "Saves which of the server's movie and TV libraries count as owned and reads them now, in the background. Every title in them then shows as had (owned_on) on Explore, title pages and search, and a plain ask for it is refused, though HolyArrs holds no file. Plex, Jellyfin and Emby only; an empty list stops counting the server's titles at once.",
+        "operationId": "pickMediaServerOwnedLibraries",
+        "parameters": [
+          {
+            "description": "The record id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "keys": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "keys": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "reading": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Pick a media server's owned libraries",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "settings",
         "x-holyarrs-scope": "write"
@@ -20980,7 +21527,7 @@
     },
     "/api/v1/metadata/health": {
       "get": {
-        "description": "A cheap check of the HolyArrs metadata server, cached about a minute. While it is down, searches and new artwork wait; message is the notice to show.",
+        "description": "A cheap check of the HolyArrs metadata server, cached about a minute. While it is down, searches and new artwork wait; message is the notice to show. tmdb_own_key is true while it is down when movie and show lookups go on with your own TMDB key.",
         "operationId": "getMetadataHealth",
         "responses": {
           "200": {
@@ -20990,6 +21537,9 @@
                   "properties": {
                     "message": {
                       "type": "string"
+                    },
+                    "tmdb_own_key": {
+                      "type": "boolean"
                     },
                     "up": {
                       "type": "boolean"
@@ -22146,7 +22696,7 @@
                 }
               }
             },
-            "description": "The body is not a known app with an address or a full backup path."
+            "description": "The body is not a known app with an address or a full backup path, an upload lacks ?kind= or ?name=, or it did not finish."
           },
           "403": {
             "content": {
@@ -22861,13 +23411,37 @@
     },
     "/api/v1/migrate/read": {
       "post": {
-        "description": "Reads the whole setup into a snapshot kept for the move, with every secret left out and named in needs_reentry. The 50 newest snapshots are kept.",
+        "description": "Reads the whole setup into a snapshot kept for the move, with every secret left out and named in needs_reentry. The 50 newest snapshots are kept. A backup file can also be sent as the raw body (application/octet-stream) with ?kind= and ?name=; it is read like a backup path and deleted afterwards.",
         "operationId": "readOldApp",
+        "parameters": [
+          {
+            "description": "With an uploaded backup file (application/octet-stream body): the app it comes from.",
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "With an uploaded backup file: the file's own name, which says what a single database or settings file is.",
+            "in": "query",
+            "name": "name",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/MigrateSourceInput"
+              }
+            },
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
               }
             }
           },
@@ -23657,6 +24231,63 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/my/opens-on": {
+      "put": {
+        "description": "Saves the page the app opens on for me: home or explore. A link to another page still opens that page.",
+        "operationId": "putMyOpensOn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "opens_on": {
+                    "enum": [
+                      "home",
+                      "explore",
+                      "popular",
+                      "library"
+                    ],
+                    "example": "explore",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "opens_on"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfile"
+                }
+              }
+            },
+            "description": "Saved."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not home or explore."
+          }
+        },
+        "summary": "Set the page the app opens on",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      }
+    },
     "/api/v1/my/plex-watchlist": {
       "get": {
         "description": "My Plex watchlist switches, when it was last read and the newest entries with what came of each. Reads nothing from Plex.",
@@ -23797,6 +24428,29 @@
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "self",
         "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/my/plugin-links/code/{code}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The plugin and outside account a link code belongs to, without using the code"
+          }
+        },
+        "summary": "See who a plugin link code is for",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "self",
+        "x-holyarrs-scope": "admin"
       }
     },
     "/api/v1/my/plugin-links/{plugin}": {
@@ -25299,7 +25953,7 @@
         "x-holyarrs-scope": "read"
       },
       "post": {
-        "description": "Makes new Pick rules (never ready-made). Checks: name 1 to 200 characters and not taken by other Pick rules (any case); kinds one to three of movie, show, music, with music alone; steps from the ladder of those kinds, each once, at least one allowed; good_enough_at an allowed step; known traits with points from -10000 to 10000; safety traits (sample, executable, password_protected, disc_image) only in never; size limits keyed by * or a listed step with 0 <= min <= max <= 2^50; protocol prefer torrent, usenet or either and waits from 0 to 10080 minutes; known languages; order and proper_policy.mode known; proper_policy.max_age_days from 0 to 36500.",
+        "description": "Makes new Pick rules (never ready-made). Checks: name 1 to 200 characters and not taken by other Pick rules (any case); kinds one to three of movie, show, music, with music alone; steps from the ladder of those kinds, each once, at least one allowed; good_enough_at an allowed step; known traits with points from -10000 to 10000; safety traits (sample, executable, password_protected, disc_image, packed) only in never; size limits keyed by * or a listed step with 0 <= min <= max <= 2^50; protocol prefer torrent, usenet or either and waits from 0 to 10080 minutes; known languages; order and proper_policy.mode known; proper_policy.max_age_days from 0 to 36500.",
         "operationId": "addPickRules",
         "requestBody": {
           "content": {
@@ -25467,7 +26121,7 @@
         "x-holyarrs-scope": "read"
       },
       "put": {
-        "description": "Replaces name, kinds and body and bumps revision. Ready-made rules (preset) keep their name and kinds; their body may change. Rules in use (see in_use) cannot drop a kind something uses or switch between the video and music ladders. Checks: name 1 to 200 characters and not taken by other Pick rules (any case); kinds one to three of movie, show, music, with music alone; steps from the ladder of those kinds, each once, at least one allowed; good_enough_at an allowed step; known traits with points from -10000 to 10000; safety traits (sample, executable, password_protected, disc_image) only in never; size limits keyed by * or a listed step with 0 <= min <= max <= 2^50; protocol prefer torrent, usenet or either and waits from 0 to 10080 minutes; known languages; order and proper_policy.mode known; proper_policy.max_age_days from 0 to 36500.",
+        "description": "Replaces name, kinds and body and bumps revision. Ready-made rules (preset) keep their name and kinds; their body may change. Rules in use (see in_use) cannot drop a kind something uses or switch between the video and music ladders. Checks: name 1 to 200 characters and not taken by other Pick rules (any case); kinds one to three of movie, show, music, with music alone; steps from the ladder of those kinds, each once, at least one allowed; good_enough_at an allowed step; known traits with points from -10000 to 10000; safety traits (sample, executable, password_protected, disc_image, packed) only in never; size limits keyed by * or a listed step with 0 <= min <= max <= 2^50; protocol prefer torrent, usenet or either and waits from 0 to 10080 minutes; known languages; order and proper_policy.mode known; proper_policy.max_age_days from 0 to 36500.",
         "operationId": "editPickRules",
         "parameters": [
           {
@@ -25662,11 +26316,35 @@
         "x-holyarrs-scope": "admin"
       }
     },
+    "/api/v1/plugin-hooks/import-check": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "A job (check one finished download), or 204 when none came"
+          }
+        },
+        "summary": "Next import-check job for a plugin",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      },
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Answer taken"
+          }
+        },
+        "summary": "Answer an import-check job with pass, review or reject",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
     "/api/v1/plugin-hooks/link": {
       "post": {
         "responses": {
           "200": {
-            "description": "A short code the person types in My account to link the plugin to themselves"
+            "description": "A short code the person types in My account, and link_path: My account with the code filled in, for a button"
           }
         },
         "summary": "Link code for a plugin",
@@ -25839,6 +26517,30 @@
           }
         },
         "summary": "Short-lived stream link for a media file",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/plugin-hooks/subtitles": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "A job (search, or make one offered subtitle), or 204 when none came"
+          }
+        },
+        "summary": "Next subtitle-site job for a plugin",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      },
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Answer taken"
+          }
+        },
+        "summary": "Answer a subtitle-site job",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "owner",
         "x-holyarrs-scope": "admin"
@@ -26166,6 +26868,23 @@
           }
         },
         "summary": "Let plugins that list websites run without the network lock",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/plugins/refresh": {
+      "post": {
+        "description": "Owner only, never with an API key. Fetches the signed plugin lists and the language list from the plugin list server now instead of at the next 6-hour check; a second press within 30 seconds fetches nothing and answers changed false.",
+        "responses": {
+          "200": {
+            "description": "The plugin list, and whether a newer signed list came"
+          },
+          "502": {
+            "description": "The plugin list server could not be reached or its lists did not check out"
+          }
+        },
+        "summary": "Refresh the plugin lists",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "owner",
         "x-holyarrs-scope": "admin"
@@ -26768,6 +27487,35 @@
         "x-holyarrs-scope": "admin"
       }
     },
+    "/api/v1/release-files/{id}": {
+      "get": {
+        "description": "Reads a torrent release's .torrent from its Source, the way a pick fetches it, and lists its files biggest first: files (at most 500, each path and size), total, or reason when there is no list (usenet, magnet, grab_limit, key_changed, unreadable, not_torrent). Nothing is sent to a Downloader or stored. A Source with a grab limit is never read.",
+        "parameters": [
+          {
+            "description": "The release id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The files, or the reason there is no list."
+          },
+          "404": {
+            "description": "No such release."
+          }
+        },
+        "summary": "The files inside a torrent release",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
+      }
+    },
     "/api/v1/releases/check": {
       "post": {
         "description": "Queues a release check: the Sources are asked for the movie (tmdb, name, optional imdb, year, original_language) and every result is judged with pick_rules_id. Nothing is stored and no Slot moves. Checks for the same movie and Pick rules share one Job while it runs.",
@@ -27129,7 +27877,7 @@
         "x-holyarrs-scope": "read"
       },
       "post": {
-        "description": "Queues a rename Job for what the whole-Library preview showed (or for title_ids, with the hash of that preview). The Job plans again and fails with plan_changed, renaming nothing, when the plan differs from the preview: a file added since, other naming settings.",
+        "description": "Queues a rename Job for what the whole-Library preview showed, or for title_ids with the plan_hash of POST /api/v1/rename/preview for the same ids. The Job plans again and fails with plan_changed, renaming nothing, when the plan differs from the preview: a file added since, other naming settings.",
         "operationId": "renameAll",
         "requestBody": {
           "content": {
@@ -27186,6 +27934,63 @@
           }
         },
         "summary": "Rename the Library",
+        "tags": [
+          "Organise"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/rename/preview": {
+      "post": {
+        "description": "Every file of the given Titles whose name would change. The ids go in the body, so a large selection fits. Send the same title_ids with this plan_hash to POST /api/v1/rename.",
+        "operationId": "previewChosenRename",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "title_ids": {
+                    "items": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "title_ids"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenamePlan"
+                }
+              }
+            },
+            "description": "The plan."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad body."
+          }
+        },
+        "summary": "Rename preview for some Titles",
         "tags": [
           "Organise"
         ],
@@ -28944,6 +29749,59 @@
         ],
         "x-holyarrs-part": "music",
         "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/settings/music/apply": {
+      "post": {
+        "description": "Gives the artists already in the Library (all, or title_ids) the music defaults: new albums, album kinds, extra kinds and Pressing statuses. Albums an artist already includes keep their monitoring and chosen Pressing. With monitor false the albums the new kinds bring in are included but not wanted.",
+        "operationId": "applyMusicSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "monitor": {
+                    "description": "Want the albums the new kinds bring in (default true).",
+                    "type": "boolean"
+                  },
+                  "title_ids": {
+                    "description": "Only these artists; left out, every artist.",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "artists": {
+                      "description": "How many artists were changed.",
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Applied; each artist refreshes in the background."
+          }
+        },
+        "summary": "Apply the music settings to the artists in the Library",
+        "tags": [
+          "Settings"
+        ],
+        "x-holyarrs-part": "music",
+        "x-holyarrs-permission": "manage_library",
         "x-holyarrs-scope": "write"
       }
     },
@@ -31909,6 +32767,16 @@
       "post": {
         "description": "Queues a job that runs the cleanup on every SRT subtitle HolyArrs saved in the Library.",
         "operationId": "cleanAllSubtitles",
+        "parameters": [
+          {
+            "description": "true also cleans SRT subtitles another app left beside the videos, such as Bazarr's. The originals go to the holding folder.",
+            "in": "query",
+            "name": "found",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "202": {
             "content": {
@@ -32286,6 +33154,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "description": "true also cleans SRT subtitles another app left beside the videos, such as Bazarr's. The originals go to the holding folder.",
+            "in": "query",
+            "name": "found",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -32333,7 +33209,7 @@
     },
     "/api/v1/subtitles/{id}/sync": {
       "post": {
-        "description": "Moves every cue by offset_ms (up to 600000 either way) and/or scales times by from_fps/to_fps (1 to 120); SRT, VTT, ASS and SSA. The old text goes to the holding folder.",
+        "description": "Moves every cue by offset_ms (up to 600000 either way), or by breaks when the shift changes partway (up to 50, rising from_ms on the subtitle's own clock, each offset_ms the whole shift from there on, each jump up to 600000, an hour in all), and/or scales times by from_fps/to_fps (1 to 120); SRT, VTT, ASS and SSA. A cue moves with the break its start falls in; where the shift shrinks, cues the video does not have are left out and an end that runs into the next part is cut. The old text goes to the holding folder.",
         "operationId": "syncSubtitle",
         "parameters": [
           {
@@ -32350,6 +33226,20 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "breaks": {
+                    "items": {
+                      "properties": {
+                        "from_ms": {
+                          "type": "integer"
+                        },
+                        "offset_ms": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
                   "from_fps": {
                     "type": "number"
                   },
@@ -32399,6 +33289,61 @@
           }
         },
         "summary": "Fix subtitle timing",
+        "tags": [
+          "Subtitles"
+        ],
+        "x-holyarrs-part": "subtitles",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/subtitles/{id}/sync/undo": {
+      "post": {
+        "description": "Puts back the text a Sync fix replaced, from the holding folder, under the same name. The synced text goes to the holding folder in its place, and the row from before the fix comes back with its own sync, so an earlier fix can be undone in turn. Only a subtitle whose sync notes an original can be undone; subtitles synced before this route existed cannot.",
+        "operationId": "undoSyncSubtitle",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Subtitle"
+                }
+              }
+            },
+            "description": "The subtitle row as it was before the Sync fix, now present again."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such subtitle."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not a subtitle file beside the video, no Sync fix to undo, or the text from before is no longer in the holding folder."
+          }
+        },
+        "summary": "Undo a subtitle timing fix",
         "tags": [
           "Subtitles"
         ],
@@ -33437,7 +34382,7 @@
     },
     "/api/v1/titles/{id}/episodes": {
       "get": {
-        "description": "Episodes in aired order with air time, air day, absolute number and each Version's Slot state and reason; ?season= for one season.",
+        "description": "Episodes in aired order with air time, air day, absolute number and each Version's Slot state and reason; ?season= for one season. For a plugin, a Slot whose file sits inside a folder the owner gave it also has plugin_file (folder name and path inside it, as under HOLYARRS_PLUGIN_FOLDER_<NAME>) and file without its Library path.",
         "operationId": "listEpisodes",
         "parameters": [
           {
@@ -33620,6 +34565,47 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/titles/{id}/files/{fid}/save": {
+      "get": {
+        "description": "Sends one Library file as it is (no conversion) as an attachment named after the file, with range requests (Range, If-Range) so a broken save can resume; HEAD works too. Needs the save_files permission, which only the owner has until the owner gives it; a Kid account never has it. Only the main file of a Version of that title, present on disk inside its Library folder, is sent; a subtitle or other side file, a missing file, a folder, a link out of the Library folder or a file of another title answers 404. Plugins can't use it. Each save that starts from the first byte writes a file_saved Event (title and file ids).",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "fid",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file."
+          },
+          "206": {
+            "description": "The asked range of the file."
+          },
+          "403": {
+            "description": "No save_files permission, or the key's scope does not cover it."
+          },
+          "404": {
+            "description": "No such title or file, or not one that can be saved."
+          }
+        },
+        "summary": "Save a file to your device",
+        "x-holyarrs-part": "title",
+        "x-holyarrs-permission": "save_files",
+        "x-holyarrs-scope": "read"
+      }
+    },
     "/api/v1/titles/{id}/follow": {
       "delete": {
         "description": "No more new-episode or new-album notices for this title.",
@@ -33734,6 +34720,52 @@
         "x-holyarrs-part": "wishlist",
         "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/titles/{id}/keep": {
+      "get": {
+        "description": "Whether the title is marked Keep and, when a clean-up rule picked it, the day it leaves.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "keep and leaves_at."
+          }
+        },
+        "summary": "A title's Keep mark",
+        "x-holyarrs-part": "title",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      },
+      "put": {
+        "description": "{\"keep\": true} keeps every clean-up rule away from the title and takes it off Leaving soon; false lets rules pick it again. Needs the owner or an admin.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The new keep value."
+          }
+        },
+        "summary": "Set a title's Keep mark",
+        "x-holyarrs-part": "title",
+        "x-holyarrs-permission": "users",
+        "x-holyarrs-scope": "admin"
       }
     },
     "/api/v1/titles/{id}/leftovers": {
@@ -34234,6 +35266,15 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "description": "Only the Releases of this Source.",
+            "in": "query",
+            "name": "source_id",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -34251,6 +35292,22 @@
                           "items": {
                             "format": "int64",
                             "type": "integer"
+                          },
+                          "type": "array"
+                        },
+                        "sources": {
+                          "description": "The Sources of all the Releases listed, whatever the page or source_id.",
+                          "items": {
+                            "properties": {
+                              "id": {
+                                "format": "int64",
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
                           },
                           "type": "array"
                         }
@@ -34271,7 +35328,7 @@
                 }
               }
             },
-            "description": "Bad slot_id, item_id, season or version_id."
+            "description": "Bad slot_id, item_id, season, version_id or source_id."
           },
           "404": {
             "content": {
@@ -34522,6 +35579,11 @@
                     "description": "Shows and artists: only this Version.",
                     "format": "int64",
                     "type": "integer"
+                  },
+                  "words": {
+                    "description": "Movies and shows, with choose false: search for these words instead of the name (3 to 120 characters). The words also count as a name of the title for this search only; nothing is saved.",
+                    "maxLength": 120,
+                    "type": "string"
                   }
                 },
                 "type": "object"
@@ -34975,6 +36037,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "description": "true also cleans SRT subtitles another app left beside the videos, such as Bazarr's. The originals go to the holding folder.",
+            "in": "query",
+            "name": "found",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -35291,6 +36361,97 @@
           }
         },
         "summary": "Adopt an existing movie copy",
+        "x-holyarrs-part": "title",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/titles/{id}/versions/{vid}/relink": {
+      "get": {
+        "description": "Folders beside this Version's old one that no other title uses and that hold its missing files under the same names (found), best first; with no missing files, folders whose name holds the title's name. missing is how many files are gone.",
+        "operationId": "getVersionRelinkFolders",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "vid",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The folders to offer and the count of missing files."
+          },
+          "404": {
+            "description": "No such title or Version."
+          }
+        },
+        "summary": "List folders a renamed Version may now be in",
+        "x-holyarrs-part": "title",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "read"
+      },
+      "post": {
+        "description": "Points a Version at the folder its title now has inside the same Library folder, after it was renamed outside HolyArrs. File paths follow the new folder and the title is scanned again; nothing on disk moves.",
+        "operationId": "relinkVersionFolder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "vid",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "folder": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "folder"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The rescan counts."
+          },
+          "400": {
+            "description": "The folder does not exist, leaves the Library folder, or is used by or around another title."
+          },
+          "404": {
+            "description": "No such title or Version."
+          }
+        },
+        "summary": "Point a Version at its renamed folder",
         "x-holyarrs-part": "title",
         "x-holyarrs-permission": "manage_library",
         "x-holyarrs-scope": "write"
@@ -35747,6 +36908,31 @@
         "x-holyarrs-scope": "admin"
       }
     },
+    "/api/v1/users/invite-media": {
+      "get": {
+        "description": "Owner only: the connected Jellyfin and Emby servers an invite can make accounts on, each with the libraries a new account can be given (id and name). A server that did not answer carries error and no libraries.",
+        "operationId": "inviteMediaServers",
+        "responses": {
+          "200": {
+            "description": "The servers and their libraries."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Only the owner."
+          }
+        },
+        "summary": "Servers an invite can make accounts on",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
     "/api/v1/users/invites": {
       "get": {
         "description": "Open and used invites, newest first, each with the age-rating limit the new person gets.",
@@ -35772,7 +36958,7 @@
         "x-holyarrs-scope": "admin"
       },
       "post": {
-        "description": "Answers the invite link once; it ends after its days (1 to 30). max_rating is a Kid's age-rating limit: one value from G, PG, PG-13, R, NC-17 or TV-Y, TV-Y7, TV-G, TV-PG, TV-14, TV-MA, or empty for no limit. rating_country is US (only US ratings are known for now). The person who joins gets the invite's limit. Only member invites can carry a limit; an unknown rating, a country other than US, or a limit on an admin invite answers 400. A person with a limit may hold only the ask and auto_approve permissions; any other permission with a limit answers 400 \"A Kid account can only ask for titles.\"",
+        "description": "Answers the invite link once; it ends after its days (1 to 30). max_rating is a Kid's age-rating limit: one value from G, PG, PG-13, R, NC-17 or TV-Y, TV-Y7, TV-G, TV-PG, TV-14, TV-MA, or empty for no limit. rating_country is US (only US ratings are known for now). The person who joins gets the invite's limit. Only member invites can carry a limit; an unknown rating, a country other than US, or a limit on an admin invite answers 400. A person with a limit may hold only the ask and auto_approve permissions; any other permission with a limit answers 400 \"A Kid account can only ask for titles.\" media_server (owner only) makes each person who joins with a name and password an account with the same name and password on that Jellyfin or Emby server, linked to them; media_libraries lists the library ids from GET /api/v1/users/invite-media it may see, or is left out for every library.",
         "operationId": "makeInvite",
         "requestBody": {
           "content": {
@@ -35784,6 +36970,15 @@
                   },
                   "max_rating": {
                     "type": "string"
+                  },
+                  "media_libraries": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "media_server": {
+                    "type": "integer"
                   },
                   "note": {
                     "type": "string"
@@ -35898,6 +37093,135 @@
           }
         },
         "summary": "Accounts on the connected servers",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/users/new-people": {
+      "put": {
+        "description": "Owner only. The request permissions every new member starts with: people who sign in with Plex, Jellyfin, Emby, single sign-on or a trusted proxy, people imported from a media server, and invites that pick none. Kids stay ask-only. Only ask, ask_four_k, auto_approve and auto_approve_four_k are accepted; auto_approve_four_k needs auto_approve and ask_four_k.",
+        "operationId": "setNewPeoplePerms",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "perms": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "perms"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "options": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "perms": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "to_change": {
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Saved."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A permission is unknown, not allowed for new people, or 4K is ticked without auto-approve."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Only the owner, with a recent password sign-in."
+          }
+        },
+        "summary": "Choose what new people start with",
+        "tags": [
+          "People"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/users/new-people/apply": {
+      "post": {
+        "description": "Owner only. Sets the saved list on every member who is not a Kid, leaving the owner, admins, Kids and any other power a member holds alone. Answers how many members changed.",
+        "operationId": "applyNewPeoplePerms",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "changed": {
+                      "type": "integer"
+                    },
+                    "perms": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Only the owner, with a recent password sign-in."
+          }
+        },
+        "summary": "Apply what new people start with to current members",
+        "tags": [
+          "People"
+        ],
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "owner",
         "x-holyarrs-scope": "admin"

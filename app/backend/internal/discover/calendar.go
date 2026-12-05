@@ -91,6 +91,9 @@ func (h *Handlers) calendar(w http.ResponseWriter, r *http.Request) {
 		webserver.Internal(w, "api", err)
 		return
 	}
+	if titles == library.CalendarAll || titles == library.CalendarShows {
+		out = append(out, h.waitingEpisodes(r.Context(), from, to, h.KidMax(r))...)
+	}
 	h.calendarArt(r, out)
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"from": from.Format("2006-01-02"), "to": to.Format("2006-01-02"), "titles": titles, "dates": out,
 		"my_follows": mine, "people": people})
@@ -193,6 +196,12 @@ func (h *Handlers) calendarFollows(ctx context.Context, es []library.CalendarEnt
 		WHERE f.user_id = ? AND t.state != 'removed'`, me).Scan(&mine); err != nil {
 		return nil, 0, 0, err
 	}
+	// Shows followed before they are in the Library count too: their dates are on the calendar.
+	var waiting int
+	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM tmdb_follows WHERE user_id = ? AND kind = 'show'", me).Scan(&waiting); err != nil {
+		return nil, 0, 0, err
+	}
+	mine += waiting
 	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM users WHERE state = 'active'").Scan(&people); err != nil {
 		return nil, 0, 0, err
 	}

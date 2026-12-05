@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Csak a pilotepizód (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Csak az 1. évad első epizódja. Az új évadok kikapcsolva maradnak; később további epizódokat is bekapcsolhatsz.",
 	"shows.seasonChoice.all": "Minden évad",
 	"shows.seasonChoice.allHelp": "Minden évad minden epizódja (a különkiadások kimaradnak).",
 	"shows.seasonChoice.future": "Csak a jövőbeli évadok",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "Hiányzik",
 	"shows.sheet.lookForIt": "Keresés",
 	"shows.sheet.file": "Fájl",
+	"shows.sheet.saveToDevice": "Mentés az eszközre",
+	"shows.page.saveToDevice": "Mentés az eszközre",
 	"shows.sheet.quality": "Minőség",
 	"shows.sheet.size": "Méret",
 	"shows.sheet.added": "Hozzáadva",

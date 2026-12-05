@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -16,7 +17,10 @@ import (
 func TestMapEpisodeFilesTakesReleaseNameNumbers(t *testing.T) {
 	sh := metadata.Show{Name: "Mashle", Year: 2023}
 	for n := 1; n <= 25; n++ {
-		e := metadata.Episode{Season: 1, Number: n, Absolute: n}
+		e := metadata.Episode{Season: 1, Number: n, Absolute: n, Name: "Story " + strconv.Itoa(n)}
+		if n == 17 {
+			e.Name = "Something"
+		}
 		if n > 12 {
 			e.AltSeason, e.AltEpisode = 2, n-12
 		}

@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Остави ги изключени",
 	"settings.titleDefaults.order": "Ред на епизодите",
 	"settings.titleDefaults.details": "Данни от",
+	"settings.titleDefaults.tvdbKey": "TheTVDB изисква собствен ключ. <a>Добавете ключ</a>, за да го използвате.",
 	"settings.titleDefaults.where": "Всяка <a>папка на библиотеката</a> има собствен набор за качество. <a2>Правилата за заявки</a2> и <a3>външните списъци</a3> запазват собствения си избор."
 }

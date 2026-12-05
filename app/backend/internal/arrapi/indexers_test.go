@@ -3,6 +3,7 @@ package arrapi
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"io"
 	"net/http/httptest"
@@ -13,6 +14,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
@@ -91,6 +93,9 @@ func sourceOf(h *handler, p push) domain.Source {
 	in := p.input(h.sourceKind(), p.name)
 	src := domain.Source{Name: in.Name, Format: in.Format, Protocol: in.Protocol, URL: in.URL, UseFor: *in.UseFor, Kinds: in.Kinds,
 		Categories: in.Categories, MinSeeders: in.MinSeeders, Priority: *in.Priority, AllowLocal: true, Extra: h.extras(nil, p, p.name)}
+	if in.Limits != nil {
+		src.Limits = *in.Limits // the seed goal Prowlarr sent
+	}
 	ref := int64(1)
 	src.SecretRef = &ref
 	src.ID = 9
@@ -231,8 +236,37 @@ func TestIndexerWriteTellsTheApp(t *testing.T) {
 		t.Fatalf("id: %v %s saved %v", err, rec.Body, saved)
 	}
 	id := strconv.FormatInt(made.ID, 10)
+	// A pushed Source arrives on, with the flags Prowlarr sent, and a move
+	// of its address leaves it on. A person's pause stays.
+	stateOf := func() domain.Source {
+		var src domain.Source
+		if err := database.Get(context.Background(), st.Read(), "sources", made.ID, &src); err != nil {
+			t.Fatal(err)
+		}
+		return src
+	}
+	if src := stateOf(); src.State != "enabled" || !src.UseFor.Feed || !src.UseFor.AutoSearch || !src.UseFor.HandSearch {
+		t.Fatalf("added Source: state %q use %+v", src.State, src.UseFor)
+	}
+	fieldRows(body)[0]["value"] = "http://prowlarr:9696/4/"
+	if rec = send("PUT", "/sonarr/api/v3/indexer/"+id+"?forceSave=true", body); rec.Code != 202 || stateOf().State != "enabled" {
+		t.Fatalf("moved: %d %s state %q", rec.Code, rec.Body, stateOf().State)
+	}
+	if err := st.Write(context.Background(), func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE sources SET state = 'disabled' WHERE id = ?", made.ID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	fieldRows(body)[0]["value"] = "http://prowlarr:9696/5/"
+	if rec = send("PUT", "/sonarr/api/v3/indexer/"+id+"?forceSave=true", body); rec.Code != 202 || stateOf().State != "disabled" {
+		t.Fatalf("paused: %d %s state %q", rec.Code, rec.Body, stateOf().State)
+	}
+	if rec = send("PUT", "/sonarr/api/v3/indexer/"+id+"?forceSave=true", body); rec.Code != 202 || len(saved) != 3 {
+		t.Fatalf("same: %d %s saved %v", rec.Code, rec.Body, saved)
+	}
 	body["name"] = "Lab Tracker renamed"
-	if rec = send("PUT", "/sonarr/api/v3/indexer/"+id+"?forceSave=true", body); rec.Code != 202 || len(saved) != 2 {
+	if rec = send("PUT", "/sonarr/api/v3/indexer/"+id+"?forceSave=true", body); rec.Code != 202 || len(saved) != 4 {
 		t.Fatalf("put: %d %s saved %v", rec.Code, rec.Body, saved)
 	}
 	if len(removed) != 0 {
@@ -240,5 +274,44 @@ func TestIndexerWriteTellsTheApp(t *testing.T) {
 	}
 	if rec = send("DELETE", "/sonarr/api/v3/indexer/"+id, nil); rec.Code != 200 || !slices.Equal(removed, []int64{made.ID}) {
 		t.Fatalf("delete: %d %s removed %v", rec.Code, rec.Body, removed)
+	}
+}
+
+// Prowlarr sends a disabled indexer with all three switches off. It lands
+// on, used for nothing, as in Sonarr and Radarr, and is never searched.
+func TestIndexerAdd_AllSwitchesOff(t *testing.T) {
+	st := settingsStore(t)
+	v, err := secrets.Open(context.Background(), st, make([]byte, secrets.KeySize))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, side := range []string{"sonarr", "radarr"} {
+		var srv = Sonarr(Deps{Store: st, Secrets: v})
+		if side == "radarr" {
+			srv = Radarr(Deps{Store: st, Secrets: v})
+		}
+		ctx := webserver.ContextWith(context.Background(), webserver.Caller{UserID: 1, Via: "api_key", Role: webserver.RoleOwner,
+			Perms: webserver.DefaultPerms(webserver.RoleOwner), Scopes: []string{webserver.ScopeCompat}})
+		body := prowlarrBody(&handler{side: side}, "newznab", nil)
+		body["name"] = "Off " + side
+		body["enableRss"], body["enableAutomaticSearch"], body["enableInteractiveSearch"] = false, false, false
+		b, _ := json.Marshal(body)
+		rec := httptest.NewRecorder()
+		srv.ServeHTTP(rec, httptest.NewRequest("POST", "/"+side+"/api/v3/indexer?forceSave=true", bytes.NewReader(b)).WithContext(ctx))
+		var made struct {
+			ID                    int64 `json:"id"`
+			EnableRss             bool  `json:"enableRss"`
+			EnableAutomaticSearch bool  `json:"enableAutomaticSearch"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &made); err != nil || rec.Code != 201 || made.EnableRss || made.EnableAutomaticSearch {
+			t.Fatalf("%s: %d %s", side, rec.Code, rec.Body)
+		}
+		var src domain.Source
+		if err := database.Get(context.Background(), st.Read(), "sources", made.ID, &src); err != nil {
+			t.Fatal(err)
+		}
+		if src.State != "enabled" || src.UseFor != (domain.SourceUse{}) {
+			t.Errorf("%s: state %q use %+v", side, src.State, src.UseFor)
+		}
 	}
 }

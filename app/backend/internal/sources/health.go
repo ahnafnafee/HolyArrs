@@ -63,6 +63,11 @@ type Summary struct {
 	Calls       int     `json:"calls_24h"`
 	Failures    int     `json:"failures_24h"`
 	AvgMS       int     `json:"avg_ms_24h"`
+	// LastResult is when the Source last gave back a Release, LastGrab when one of its Releases was last picked.
+	LastResult *string `json:"last_result"`
+	LastGrab   *string `json:"last_grab"`
+	// Grabs counts its Releases picked in the last 30 days, as picksSince counts them.
+	Grabs int `json:"grabs_30d"`
 }
 
 // Day is one day of a Source's calls and grabs, in UTC.
@@ -150,7 +155,7 @@ func Record(ctx context.Context, s *database.Store, sourceID int64, op string, t
 // The last success and failure are searched within the kept record only.
 func Summarise(ctx context.Context, db *sql.DB, now time.Time) (map[int64]Summary, error) {
 	day, kept := since(now, 1), database.FormatTime(now.Add(-keepCalls))
-	return callSummaries(ctx, db, kept, day)
+	return callSummaries(ctx, db, kept, day, since(now, 30))
 }
 
 // StatsFor reads a Source's last days, oldest first with every day listed, and its last 20 calls.

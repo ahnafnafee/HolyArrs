@@ -9,6 +9,20 @@ import (
 // stored Release, so the search screens can open it.
 const infoURLKey = "info_url"
 
+// fileCountKey keeps how many files a Source says a torrent holds with a
+// stored Release.
+const fileCountKey = "file_count"
+
+// storedFileCount reads back the count kept with a Release: 0 when the Source
+// gave none. Usenet counts are not files on disk, so only torrents keep one.
+func storedFileCount(parsed map[string]any) int {
+	n, _ := parsed[fileCountKey].(float64)
+	if n < 1 {
+		return 0
+	}
+	return int(n)
+}
+
 // webLink returns s when it is an http or https address with a host, and ""
 // for anything else, so no script or data link reaches a screen.
 func webLink(s string) string {

@@ -3,6 +3,7 @@ package importer
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -57,4 +58,35 @@ func showImportSummary(state string, placed int, unpackWhy string, slotIDs []int
 		}
 	}
 	return summary, placedIDs
+}
+
+// publishSlotOutcomes sends each live slot's new state and records an
+// event for every slot the download did not hold or lied about.
+func (im *Importer) publishSlotOutcomes(ctx context.Context, d domain.Download, slots map[int64]*showSlot, importID, titleID int64, by domain.Actor) {
+	ti, dl := titleID, d.ID
+	for _, id := range d.SlotIDs {
+		ss := slots[id]
+		if ss.live && ss.to != "" {
+			im.publish("slot", map[string]any{"id": id, "state": ss.to, "reason": ss.reason})
+		}
+		if ss.outcome == "lied" || ss.outcome == "missing" {
+			slotID := id
+			e := &domain.Event{Actor: by, Kind: "import_rejected", TitleID: &ti, SlotID: &slotID, DownloadID: &dl,
+				Summary: "Import rejected for " + refLabel(ss.it) + ": " + ss.reason,
+				Data:    map[string]any{"import_id": importID, "release_id": d.ReleaseID, "reason": ss.reason}, GroupKey: "slot:" + strconv.FormatInt(id, 10)}
+			if im.Store.AddEvent(ctx, e) == nil {
+				im.publish("event", e)
+			}
+		}
+	}
+}
+
+// anyMissing says whether a live slot found nothing for it in the download.
+func anyMissing(ids []int64, slots map[int64]*showSlot) bool {
+	for _, id := range ids {
+		if ss := slots[id]; ss != nil && ss.live && ss.outcome == "missing" {
+			return true
+		}
+	}
+	return false
 }

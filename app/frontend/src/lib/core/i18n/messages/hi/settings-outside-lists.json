@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "सूची हटाई गई",
 	"settings.outsideLists.removeFailed": "सूची हटा नहीं सके",
 	"settings.outsideLists.pasteId": "अपने Trakt ऐप की Client ID पेस्ट करें।",
-	"settings.outsideLists.traktSaved": "Trakt सेव हुआ",
 	"settings.outsideLists.traktKeySaved": "Trakt कुंजी सेव हुई",
 	"settings.outsideLists.signInToChange": "कुंजी बदलने के लिए अपने पासवर्ड से साइन इन करें।",
 	"settings.outsideLists.giveNumber": "TMDB नंबर और नाम दें।",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "कुंजी हटाएं",
 	"settings.outsideLists.mdblistKeySaved": "MDBList कुंजी सेव हो गई",
 	"settings.outsideLists.mdblistKeyRemoved": "MDBList कुंजी हटा दी गई; सूचियां अपना सार्वजनिक लिंक इस्तेमाल करती हैं",
-	"settings.outsideLists.replaceVip": "VIP एक्सेस टोकन बदलें",
-	"settings.outsideLists.vip": "VIP एक्सेस टोकन (वैकल्पिक)",
-	"settings.outsideLists.vipHint": "टाइटल पेज पर Trakt टैब जोड़ता है: स्कोर, देखने वाले और कमेंट",
 	"settings.outsideLists.never": "कभी-न-जोड़ें सूची",
 	"settings.outsideLists.neverDesc": "हटाए जाने तक न सूचियों से जुड़ेंगे, न हाथ से",
 	"settings.outsideLists.movieOrShow": "फ़िल्म या शो",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "इस सूची में अभी कुछ नहीं है",
 	"settings.outsideLists.traktSignInTitle": "Trakt साइन-इन",
 	"settings.outsideLists.traktSignInInfo": "अपनी निजी Trakt सूचियां और वॉचलिस्ट पढ़ने, और Trakt पर देखी गई चीज़ें देखने के इतिहास में जोड़ने के लिए साइन इन करें।",
+	"settings.outsideLists.traktSignInVip": "Trakt VIP खाते से साइन इन करने पर टाइटल पेजों पर Trakt टैब भी जुड़ता है: स्कोर, देखने वाले और टिप्पणियां।",
 	"settings.outsideLists.traktSignedInAs": "{name} के रूप में साइन इन है।",
 	"settings.outsideLists.traktNotSignedIn": "साइन इन नहीं है। केवल सार्वजनिक सूचियां पढ़ी जाती हैं।",
 	"settings.outsideLists.traktSignIn": "Trakt से साइन इन करें",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Trakt से साइन आउट करें",
 	"settings.outsideLists.traktSignedIn": "Trakt में साइन इन हो गया",
 	"settings.outsideLists.traktSignedOut": "Trakt से साइन आउट हो गया",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (Trakt से साइन इन के लिए ज़रूरी)",
-	"settings.outsideLists.traktSecretFirst": "पहले अपने Trakt ऐप का client secret सहेजें; आपको साइन इन रखने के लिए Trakt को इसकी ज़रूरत है।"
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (सिर्फ़ अगर आपके Trakt ऐप में हो)"
 }

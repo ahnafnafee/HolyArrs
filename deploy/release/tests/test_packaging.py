@@ -171,7 +171,7 @@ class PackagingTests(unittest.TestCase):
         for bad in ("/mnt/user/appdata/holyarrs", "/mnt/user0/appdata/holyarrs", "/mnt/remotes/appdata/holyarrs", "/mnt/cache/../appdata/holyarrs", "/mnt/cache"):
             with self.assertRaises(ValueError):
                 nas.render(image, bad, 6262)
-        for media in ({"/movies": "/mnt/cache/appdata"}, {"/tv": "/mnt/user/../etc"}, {"/data": "/mnt/user/media"}, {"/music": "relative"}):
+        for media in ({"/movies": "/mnt/cache/appdata"}, {"/tv": "/mnt/user/../etc"}, {"/other": "/mnt/user/media"}, {"/data": "relative"}, {"/music": "relative"}):
             with self.subTest(media=media), self.assertRaises(ValueError):
                 nas.render(image, config, 6262, media)
         with self.assertRaises(ValueError):
@@ -184,10 +184,17 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(doc.findtext("WebUI"), "http://[IP]:[PORT:6262]/")
         configs = {c.attrib["Target"]: c for c in doc.findall("Config")}
         paths = [(c.attrib["Target"], c.text or "", c.attrib["Required"]) for c in doc.findall("Config") if c.attrib["Type"] == "Path"]
-        self.assertEqual(paths, [("/config", config, "true"), ("/movies", "/mnt/user/media/movies", "false"),
+        self.assertEqual(paths, [("/config", config, "true"), ("/data", "/mnt/user/data", "false"),
+                                 ("/movies", "/mnt/user/media/movies", "false"),
                                  ("/tv", "", "false"), ("/music", "", "false"),
                                  ("/downloads", "/mnt/user/media/downloads", "false")])
-        self.assertNotIn("/data", configs)
+        # One shared /data is the main path; the separate ones sit under "Show more settings".
+        self.assertEqual(configs["/data"].attrib["Display"], "always")
+        for target in ("/movies", "/tv", "/music", "/downloads"):
+            self.assertEqual(configs[target].attrib["Display"], "advanced")
+        self.assertIn("Folders page", configs["/data"].attrib["Description"])
+        custom = ET.fromstring(nas.render(image, config, 6262, {"/data": "/mnt/pool/share"}))
+        self.assertEqual({c.attrib["Target"]: c.text for c in custom.findall("Config")}["/data"], "/mnt/pool/share")
         self.assertEqual(configs["6262"].attrib["Type"], "Port")
         for target, default in (("PUID", "99"), ("PGID", "100"), ("UMASK", "022")):
             with self.subTest(target=target):

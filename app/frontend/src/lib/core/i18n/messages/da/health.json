@@ -99,6 +99,7 @@
 	"health.log.noMatch": "Ingen linjer matcher.",
 	"health.log.warning": "Advarsel",
 	"health.metadata.down": "Søgning og nyt artwork venter, til den svarer igen.",
+	"health.metadata.ownKey": "Opslag af film og serier bruger din egen TMDB-nøgle, indtil den svarer igen.",
 	"health.metadata.name": "HolyArrs-metadata",
 	"health.one.alert": "underretning",
 	"health.one.downloader": "downloader",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Anbefalet: bed ejeren om nøglesættet",
 	"health.kind.sameDownloader": "Downloader tilføjet to gange",
 	"health.kind.peopleCheck": "Personkontrol",
-	"health.check.peopleCheck": "Personkontrol"
+	"health.check.peopleCheck": "Personkontrol",
+	"health.kind.pluginImportCheck": "Plugin-importtjek",
+	"health.check.pluginImportCheck": "Plugin-importtjek"
 }

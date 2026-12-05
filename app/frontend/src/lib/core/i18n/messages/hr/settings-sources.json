@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Najmanje seedera",
 	"settings.sources.tags": "Oznake",
 	"settings.sources.tagsHint": "Koriste ga samo naslovi s odgovarajućom oznakom",
+	"settings.sources.seedGoal": "Cilj dijeljenja",
+	"settings.sources.seedGoalHint": "Kada su torrenti s ovog izvora dovoljno dijelili. Prazno koristi cilj klijenta za preuzimanje. Prowlarr ih popunjava iz indeksera.",
+	"settings.sources.seedRatio": "Ciljni omjer",
+	"settings.sources.seedHours": "Ciljno vrijeme seedanja (sati)",
+	"settings.sources.packHours": "Paket sezone ili diskografija (sati)",
 	"settings.sources.limits": "Ograničenja",
 	"settings.sources.cap": "Najviše pretraga po razdoblju",
 	"settings.sources.capHint": "0 za bez ograničenja",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Što znači MULTi",
 	"settings.sources.multiLanguagesHint": "Kodovi jezika koje ovdje nosi MULTi izdanje, npr. fr, en. Prazno zadržava jezike iz naziva.",
 	"settings.sources.noLanguage": "Kad naziv ne navodi jezik",
-	"settings.sources.noLanguageHint": "Kodovi audio jezika koje ima svako izdanje ovdje kad naziv ne navodi nijedan, npr. uk. Prazno čita takav naziv kao izvorni jezik naslova."
+	"settings.sources.noLanguageHint": "Kodovi audio jezika koje ima svako izdanje ovdje kad naziv ne navodi nijedan, npr. uk. Prazno čita takav naziv kao izvorni jezik naslova.",
+	"settings.sources.picked": "odabrano",
+	"settings.sources.pickedTitle": "{n} odabrano u zadnjih 30 dana · zadnji odabir {pick} · zadnji rezultat {result}"
 }

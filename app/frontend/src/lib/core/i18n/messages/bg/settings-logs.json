@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Изчистване",
 	"settings.logs.lines": "Редове",
 	"settings.logs.newer": "По-нови",
-	"settings.logs.older": "По-стари"
+	"settings.logs.older": "По-стари",
+	"settings.logs.writeTitle": "Какво се записва в дневника",
+	"settings.logs.writeLevel": "Ниво на дневника",
+	"settings.logs.writeHint": "Редовете под това ниво не се записват. Редът при стартиране и промените на нивото се записват винаги. Подробно добавя ред за всяко минаване на задача и всеки файл, който задача поставя, така че по-старите редове отпадат по-бързо.",
+	"settings.logs.ownerOnly": "Само собственикът може да променя това.",
+	"settings.logs.lvError": "Грешка",
+	"settings.logs.lvWarn": "Предупреждение",
+	"settings.logs.lvInfo": "Информация",
+	"settings.logs.lvVerbose": "Подробно",
+	"settings.logs.saved": "Нивото на дневника е запазено."
 }

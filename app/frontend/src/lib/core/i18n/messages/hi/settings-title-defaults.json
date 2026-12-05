@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "उन्हें बंद रखें",
 	"settings.titleDefaults.order": "एपिसोड का क्रम",
 	"settings.titleDefaults.details": "जानकारी कहां से",
+	"settings.titleDefaults.tvdbKey": "TheTVDB के लिए आपकी अपनी कुंजी चाहिए। इस्तेमाल करने के लिए <a>एक कुंजी जोड़ें</a>।",
 	"settings.titleDefaults.where": "हर <a>लाइब्रेरी फ़ोल्डर</a> का अपना क्वालिटी सेट होता है। <a2>रिक्वेस्ट के नियम</a2> और <a3>बाहरी सूचियां</a3> अपने चुनाव अलग रखती हैं।"
 }

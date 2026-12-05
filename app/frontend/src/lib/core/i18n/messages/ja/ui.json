@@ -184,6 +184,7 @@
 "ui.titleCards.partial": "一部あり",
 "ui.titleCards.downloading": "ダウンロード中",
 "ui.titleCards.requested": "リクエスト済み",
+	"ui.titleCards.ownedOn": "{server} にあり",
 "ui.titleCards.declined": "却下",
 "ui.titleCards.downloadingPercent": "ダウンロード中 {percent}%",
 "ui.titleCards.approvedWaiting": "承認済み、コピーを待っています",

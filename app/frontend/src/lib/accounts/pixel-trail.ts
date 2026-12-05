@@ -1,3 +1,4 @@
+import { reducedMotion } from '#lib/core/motion.ts';
 // The sign-in page's pixel language, ported from the website's hero effect: the same 8x8 media symbols (film frame, music note, play), the same cross-shaped spray along the pointer path, the same 0.3 s energy decay with a 0.04 floor, and alpha capped at 0.65. Here it lives inside one button at a time instead of the hero, and the same grid drives the page's block transitions.
 
 export type Grid = { cols: number; rows: number; cell: number; energy: Float32Array };
@@ -90,7 +91,7 @@ export function paint(ctx: CanvasRenderingContext2D, g: Grid, color: string, sca
 	ctx.globalAlpha = 1;
 }
 
-const calmQuery = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calmQuery = () => reducedMotion();
 
 // Timings for the button effects (ms).
 export const SWEEP_MS = 520;

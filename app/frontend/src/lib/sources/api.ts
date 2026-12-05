@@ -26,6 +26,10 @@ export interface SourceForm {
 	window_hours: number;
 	gap_ms: number;
 	timeout_s: number;
+	// Seed goal: empty is unset. Times are hours, as on the Downloader.
+	seed_ratio: number | '' | null;
+	seed_hours: number | '' | null;
+	pack_hours: number | '' | null;
 	allow_local_network: boolean;
 	proxy: string;
 	proxy_password: string;
@@ -94,6 +98,9 @@ export function emptyForm(): SourceForm {
 		window_hours: 1,
 		gap_ms: 0,
 		timeout_s: 30,
+		seed_ratio: '',
+		seed_hours: '',
+		pack_hours: '',
 		allow_local_network: false,
 		proxy: '',
 		proxy_password: '',
@@ -128,6 +135,9 @@ export function formFrom(s: SourceView): SourceForm {
 		window_hours: s.limits?.window_seconds ? s.limits.window_seconds / 3600 : 1,
 		gap_ms: s.limits?.gap_ms ?? 0,
 		timeout_s: s.limits?.timeout_ms ? s.limits.timeout_ms / 1000 : 30,
+		seed_ratio: s.limits?.seed_goal?.ratio ?? '',
+		seed_hours: hoursOf(s.limits?.seed_goal?.minutes),
+		pack_hours: hoursOf(s.limits?.seed_goal?.pack_minutes),
 		allow_local_network: s.allow_local_network,
 		proxy: s.proxy,
 		proxy_password: s.proxy_password,
@@ -198,7 +208,8 @@ export function formBody(f: SourceForm): Record<string, unknown> {
 			searches_per_window: Number(f.searches_per_window) || 0,
 			window_seconds: Math.round((Number(f.window_hours) || 0) * 3600),
 			gap_ms: Number(f.gap_ms) || 0,
-			timeout_ms: Math.round((Number(f.timeout_s) || 0) * 1000)
+			timeout_ms: Math.round((Number(f.timeout_s) || 0) * 1000),
+			seed_goal: f.protocol === 'torrent' || f.format === 'site' ? seedGoalOf(f) : {}
 		},
 		allow_local_network: f.allow_local_network,
 		proxy: f.proxy.trim(),
@@ -225,4 +236,21 @@ export function sendToChoices(
 export function barHeight(n: number, most: number): number {
 	if (!most || n <= 0) return 0;
 	return Math.max(4, Math.round((n / most) * 100));
+}
+
+// hoursOf shows stored minutes as hours; '' when unset.
+function hoursOf(min: number | undefined): number | '' {
+	return min ? Math.round((min / 60) * 100) / 100 : '';
+}
+
+type SeedGoal = { ratio?: number; minutes?: number; pack_minutes?: number };
+
+// seedGoalOf is the form's seed goal; an empty one clears the stored goal.
+export function seedGoalOf(f: Pick<SourceForm, 'seed_ratio' | 'seed_hours' | 'pack_hours'>): SeedGoal {
+	const out: SeedGoal = {};
+	const set = (v: number | '' | null) => v != null && v !== '' && Number(v) > 0;
+	if (set(f.seed_ratio)) out.ratio = Number(f.seed_ratio);
+	if (set(f.seed_hours)) out.minutes = Math.max(1, Math.round(Number(f.seed_hours) * 60));
+	if (set(f.pack_hours)) out.pack_minutes = Math.max(1, Math.round(Number(f.pack_hours) * 60));
+	return out;
 }

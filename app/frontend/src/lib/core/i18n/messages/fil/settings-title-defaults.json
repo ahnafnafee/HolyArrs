@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Huwag",
 	"settings.titleDefaults.order": "Pagkakasunod ng episode",
 	"settings.titleDefaults.details": "Mga detalye mula sa",
+	"settings.titleDefaults.tvdbKey": "Kailangan ng TheTVDB ng sarili mong key. <a>Magdagdag ng isa</a> para magamit ito.",
 	"settings.titleDefaults.where": "May sariling set ng kalidad ang bawat <a>Library folder</a>. May sarili ring pinili ang <a2>Mga panuntunan sa request</a2> at <a3>Mga Panlabas na listahan</a3>."
 }

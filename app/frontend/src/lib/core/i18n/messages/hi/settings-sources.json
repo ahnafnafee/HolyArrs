@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "कम से कम सीडर",
 	"settings.sources.tags": "टैग",
 	"settings.sources.tagsHint": "सिर्फ़ मेल खाते टैग वाले टाइटल इसे इस्तेमाल करते हैं",
+	"settings.sources.seedGoal": "सीडिंग लक्ष्य",
+	"settings.sources.seedGoalHint": "इस सोर्स के टोरेंट ने कब पर्याप्त सीड किया। खाली रहने पर डाउनलोडर का लक्ष्य लागू होता है। Prowlarr इन्हें इंडेक्सर से भरता है।",
+	"settings.sources.seedRatio": "रेशियो लक्ष्य",
+	"settings.sources.seedHours": "सीडिंग समय लक्ष्य (घंटे)",
+	"settings.sources.packHours": "सीज़न पैक या डिस्कोग्राफी (घंटे)",
 	"settings.sources.limits": "सीमाएं",
 	"settings.sources.cap": "हर विंडो में ज़्यादा से ज़्यादा खोज",
 	"settings.sources.capHint": "0 यानी कोई सीमा नहीं",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "MULTi का मतलब",
 	"settings.sources.multiLanguagesHint": "यहाँ MULTi रिलीज़ में आने वाली भाषाओं के कोड, जैसे fr, en। खाली रखने पर नाम में दी भाषाएँ ही रहती हैं।",
 	"settings.sources.noLanguage": "जब नाम में भाषा न हो",
-	"settings.sources.noLanguageHint": "ऑडियो भाषा कोड जो यहाँ हर रिलीज़ में होते हैं जब नाम में कोई भाषा न हो, जैसे uk. खाली रखने पर ऐसा नाम टाइटल की मूल भाषा माना जाता है।"
+	"settings.sources.noLanguageHint": "ऑडियो भाषा कोड जो यहाँ हर रिलीज़ में होते हैं जब नाम में कोई भाषा न हो, जैसे uk. खाली रखने पर ऐसा नाम टाइटल की मूल भाषा माना जाता है।",
+	"settings.sources.picked": "चुने गए",
+	"settings.sources.pickedTitle": "पिछले 30 दिनों में {n} चुने गए · आख़िरी चुनाव {pick} · आख़िरी नतीजा {result}"
 }

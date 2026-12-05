@@ -228,15 +228,14 @@ test('tags are set on a Downloader and on a title, and shown where they are kept
 		await expect(sab.getByTestId('downloader-tags')).toHaveText('tags 4k-only, kids');
 
 		expect(ironPage).not.toBe('');
-		// A title's tags are set through the API: the title page's Tags row
-		// is not shown (docs/downloads/downloaders.md).
+		// A title's tags set through the API show in the Tags row of its Library tab.
 		const titleId = ironPage.match(/\/library\/(\d+)/)?.[1];
 		const tagged = await call('PUT', `/titles/${titleId}`, { tags: ['kids'] });
 		expect(tagged.ok(), await tagged.text()).toBe(true);
 		expect(((await (await call('GET', `/titles/${titleId}`)).json()) as { tags: string[] }).tags).toEqual(['kids']);
 		await page.goto(ironPage);
 		await page.getByTestId('own-tabs').getByRole('tab', { name: 'Library' }).click();
-		await expect(page.getByTestId('tags-row')).toHaveCount(0);
+		await expect(page.getByTestId('tags-row')).toContainText('kids');
 		const cleared = await call('PUT', `/titles/${titleId}`, { tags: [] });
 		expect(cleared.ok(), await cleared.text()).toBe(true);
 	} finally {

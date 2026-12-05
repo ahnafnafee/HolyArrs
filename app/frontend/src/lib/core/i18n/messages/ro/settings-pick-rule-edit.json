@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "Așteaptă în caz că apare o Lansare mai bună",
 	"settings.pickRuleEdit.prefer": "Preferă",
 	"settings.pickRuleEdit.winsTie": "Câștigă la egalitate",
+	"settings.pickRuleEdit.protocolFirst": "Mai întâi protocolul preferat",
+	"settings.pickRuleEdit.protocolFirstHint": "Învinge un pas mai înalt sau mai multe puncte pe celălalt protocol. Celălalt e folosit doar când nimic de pe cel preferat nu trece.",
 	"settings.pickRuleEdit.waitTorrent": "Așteaptă pentru torente (minute)",
 	"settings.pickRuleEdit.waitUsenet": "Așteaptă pentru Usenet (minute)",
 	"settings.pickRuleEdit.skipWait": "Sari peste așteptare când e suficient",

@@ -48,6 +48,7 @@
 	"settings.requests.choices": "Какво може да заявяват хората",
 	"settings.requests.choicesDesc": "Бутоните за качество в прозорците за заявки, в този ред. Преименувайте или скрийте ги тук; децата получават първия видим.",
 	"settings.requests.choiceShown": "Показвай на хората",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · основното копие на заглавието",
 	"settings.requests.choiceOwn": "{rules} · пази се като отделно копие",
 	"settings.requests.choiceNotReady": "Предлага се, след като горе е зададено 4K качество",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Нито едно от твоите {total} заглавия с файлове не е в твоите услуги.",
 	"settings.requests.cleanupFailed": "{n} не можаха да се проверят; опитай по-късно.",
 	"settings.requests.cleanupOn": "В {service} · {size}",
-	"settings.requests.cleanupRemove": "Премахни"
+	"settings.requests.cleanupRemove": "Премахни",
+	"settings.requests.plexAdd": "Добавяй заявените заглавия в списъците за гледане в Plex",
+	"settings.requests.plexAddHint": "Всеки го включва за себе си в „Моят акаунт“. Заглавие, добавено ръчно, никога не се премахва."
 }

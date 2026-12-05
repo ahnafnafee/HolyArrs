@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "일부 보유",
 	"ui.titleCards.downloading": "다운로드 중",
 	"ui.titleCards.requested": "요청됨",
+	"ui.titleCards.ownedOn": "{server}에 있음",
 	"ui.titleCards.declined": "거절됨",
 	"ui.titleCards.downloadingPercent": "다운로드 중 {percent}%",
 	"ui.titleCards.approvedWaiting": "승인됨, 사본 대기 중",

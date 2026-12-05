@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Dla wszystkich",
 	"settings.appearance.everyoneDesc": "Dotyczy każdej osoby na tym serwerze",
 	"settings.appearance.autoplay": "Odtwarzaj zwiastuny samoczynnie",
-	"settings.appearance.autoplayHint": "Bez dźwięku, w Odkrywaj. Nigdy dla kont Dziecko, przy Ogranicz ruch ani przy wolnym połączeniu.",
+	"settings.appearance.autoplayHint": "Startuje bez dźwięku, w Odkrywaj, na stronach tytułów i kartach biblioteki. Nigdy dla kont Dziecko, na telefonach, przy Ogranicz ruch ani przy wolnym połączeniu.",
 	"settings.appearance.signinArt": "Pokaż grafiki Biblioteki na stronie logowania",
 	"settings.appearance.signinArtHint": "Widzi je każdy, bez filtra ocen wiekowych",
 	"settings.appearance.rowTitles": "Tytuły rzędów w Odkrywaj",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Wg nastroju",
 	"settings.appearance.row.hero": "Górny baner",
 	"settings.appearance.motion": "Ruch",
-	"settings.appearance.motionNote": "Zgodnie z ustawieniem Ogranicz ruch na twoim urządzeniu"
+	"settings.appearance.motionNote": "Zgodnie z ustawieniem Ogranicz ruch na twoim urządzeniu",
+	"settings.appearance.motionReduce": "Ograniczony"
 }

@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "তালিকা সরানো হয়েছে",
 	"settings.outsideLists.removeFailed": "তালিকা সরানো যায়নি",
 	"settings.outsideLists.pasteId": "আপনার Trakt অ্যাপের ক্লায়েন্ট আইডি পেস্ট করুন।",
-	"settings.outsideLists.traktSaved": "Trakt সেভ হয়েছে",
 	"settings.outsideLists.traktKeySaved": "Trakt কী সেভ হয়েছে",
 	"settings.outsideLists.signInToChange": "কী বদলাতে পাসওয়ার্ড দিয়ে সাইন ইন করুন।",
 	"settings.outsideLists.giveNumber": "TMDB নম্বর ও নাম দিন।",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "কী সরান",
 	"settings.outsideLists.mdblistKeySaved": "MDBList কী সেভ হয়েছে",
 	"settings.outsideLists.mdblistKeyRemoved": "MDBList কী সরানো হয়েছে; তালিকাগুলো তাদের পাবলিক লিংক ব্যবহার করে",
-	"settings.outsideLists.replaceVip": "VIP অ্যাক্সেস টোকেন বদলান",
-	"settings.outsideLists.vip": "VIP অ্যাক্সেস টোকেন (ঐচ্ছিক)",
-	"settings.outsideLists.vipHint": "টাইটেল পেজে একটি Trakt ট্যাব যোগ করে: স্কোর, দর্শক ও মন্তব্য",
 	"settings.outsideLists.never": "কখনো-যোগ-না-করার তালিকা",
 	"settings.outsideLists.neverDesc": "সরানো না হওয়া পর্যন্ত তালিকা বা হাত, কোনোভাবেই যোগ হয় না",
 	"settings.outsideLists.movieOrShow": "সিনেমা বা শো",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "এই তালিকায় এখনও কিছু নেই",
 	"settings.outsideLists.traktSignInTitle": "Trakt সাইন ইন",
 	"settings.outsideLists.traktSignInInfo": "আপনার ব্যক্তিগত Trakt তালিকা ও ওয়াচলিস্ট পড়তে এবং Trakt-এ যা দেখেছেন তা দেখার ইতিহাসে যোগ করতে সাইন ইন করুন।",
+	"settings.outsideLists.traktSignInVip": "Trakt VIP অ্যাকাউন্ট থাকলে সাইন ইন করলে টাইটেল পেজে Trakt ট্যাবও যোগ হয়: স্কোর, দর্শক আর মন্তব্য।",
 	"settings.outsideLists.traktSignedInAs": "{name} হিসেবে সাইন ইন করা আছে।",
 	"settings.outsideLists.traktNotSignedIn": "সাইন ইন করা নেই। শুধু পাবলিক তালিকা পড়া হয়।",
 	"settings.outsideLists.traktSignIn": "Trakt দিয়ে সাইন ইন করুন",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Trakt থেকে সাইন আউট করুন",
 	"settings.outsideLists.traktSignedIn": "Trakt-এ সাইন ইন হয়েছে",
 	"settings.outsideLists.traktSignedOut": "Trakt থেকে সাইন আউট হয়েছে",
-	"settings.outsideLists.traktClientSecretLabel": "ক্লায়েন্ট সিক্রেট (Trakt দিয়ে সাইন ইন করতে লাগে)",
-	"settings.outsideLists.traktSecretFirst": "আগে আপনার Trakt অ্যাপের ক্লায়েন্ট সিক্রেট সেভ করুন; আপনাকে সাইন ইন রাখতে Trakt-এর এটি লাগে।"
+	"settings.outsideLists.traktClientSecretLabel": "ক্লায়েন্ট সিক্রেট (শুধু যদি আপনার Trakt অ্যাপে থাকে)"
 }

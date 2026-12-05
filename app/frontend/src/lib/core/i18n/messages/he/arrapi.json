@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "פורמטים ופרופילים שאפליקציות כמו Profilarr שלחו. מוצגים כאן לקריאה בלבד.",
 	"arrapi.seerr.sentFormat": "פורמט",
 	"arrapi.seerr.sentProfile": "פרופיל",
-	"arrapi.seerr.sentUpdated": "עודכן {ago}"
+	"arrapi.seerr.sentUpdated": "עודכן {ago}",
+	"arrapi.aiApprove.title": "אישור פעולות בינה מלאכותית",
+	"arrapi.aiApprove.intro": "אפליקציית בינה מלאכותית שחיברת רוצה לעשות זאת בשמך. שום דבר לא קורה בלי אישורך.",
+	"arrapi.aiApprove.loading": "טוען…",
+	"arrapi.aiApprove.none": "אין דבר ממתין",
+	"arrapi.aiApprove.noneBody": "כשאפליקציית בינה מלאכותית תבקש לעשות משהו בשבילך, זה יופיע כאן.",
+	"arrapi.aiApprove.askMovie": "בקשת הסרט {name}",
+	"arrapi.aiApprove.askShow": "בקשת הסדרה {name}",
+	"arrapi.aiApprove.pluginTool": "שימוש בכלי התוסף {tool}",
+	"arrapi.aiApprove.via": "מאת {client}",
+	"arrapi.aiApprove.anApp": "אפליקציית בינה מלאכותית",
+	"arrapi.aiApprove.waits": "ממתין עוד {min} דק׳",
+	"arrapi.aiApprove.approve": "אישור",
+	"arrapi.aiApprove.deny": "דחייה",
+	"arrapi.aiApprove.approved": "אושר. אמור לאפליקציית הבינה המלאכותית להמשיך.",
+	"arrapi.aiApprove.denied": "נדחה. אפליקציית הבינה המלאכותית לא יכולה לעשות זאת."
 }

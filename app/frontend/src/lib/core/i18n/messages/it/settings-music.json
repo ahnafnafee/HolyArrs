@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "Indirizzo di MusicBrainz",
 	"settings.music.optional": "(facoltativo)",
 	"settings.music.mbHint": "Se vuoto usa musicbrainz.org; i mirror funzionano",
-	"settings.music.cache": "Tieni in cache le risposte per (ore)"
+	"settings.music.cache": "Tieni in cache le risposte per (ore)",
+	"settings.music.existing": "Artisti già nella Libreria",
+	"settings.music.existingDesc": "Dai loro le impostazioni qui sopra. Gli album e le edizioni scelti a mano restano come sono.",
+	"settings.music.existingMonitor": "Vuoi anche gli album che aggiunge",
+	"settings.music.existingApply": "Applica agli artisti esistenti",
+	"settings.music.existingSave": "Salva prima le impostazioni.",
+	"settings.music.appliedOne": "Applicato a 1 artista",
+	"settings.music.applied": "Applicato a {n} artisti"
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reducedMotion } from '#lib/core/motion.ts';
 	// The sign-in page's edge frame and panel portals. A solid frame sits inset on every browser edge. From 11 s in, a hole tears open in the sign-in panel's glass near one corner, inside its padding. The page's media symbols (film frame, music note, play; pixel-trail.ts) rise out of it, run along the padding band to a hole at the next corner (counter-clockwise from top right, one leg every 5 s) and dive in; both holes seal. Phones use the floating card the same way. One canvas, time based; the clock stops while the tab is hidden or the user is signing in; off with reduced motion.
 	import { MASKS } from './pixel-trail.ts';
 	import { IDLE_MS } from './signin-art.ts';
@@ -275,7 +276,7 @@
 		let clock = 0, last = 0, raf = 0, lastInput = -1e9;
 		function loop(now: number) {
 			raf = 0;
-			if (document.hidden || motion.matches) return;
+			if (document.hidden || reducedMotion()) return;
 			const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
 			last = now;
 			// Pause only while the user types; it resumes IDLE_MS after the last key.
@@ -292,7 +293,7 @@
 		// Phones skip the portals: the card is small and the run would crowd the fields.
 		const phone = () => window.innerWidth <= 600;
 		function start() {
-			if (!symbols || raf || document.hidden || motion.matches || phone()) return;
+			if (!symbols || raf || document.hidden || reducedMotion() || phone()) return;
 			last = 0;
 			raf = requestAnimationFrame(loop);
 		}
@@ -305,7 +306,7 @@
 			else start();
 		}
 		function onMotion() {
-			if (motion.matches) {
+			if (reducedMotion()) {
 				stop();
 				ctx!.setTransform(1, 0, 0, 1, 0, 0);
 				ctx!.clearRect(0, 0, cv.width, cv.height);

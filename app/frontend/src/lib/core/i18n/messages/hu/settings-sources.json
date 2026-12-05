@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Legkevesebb seeder",
 	"settings.sources.tags": "Címkék",
 	"settings.sources.tagsHint": "Csak a megfelelő címkéjű címek használják",
+	"settings.sources.seedGoal": "Megosztási cél",
+	"settings.sources.seedGoalHint": "Mikor osztották meg eleget az ebből a forrásból származó torrentek. Üresen a letöltő célja érvényes. A Prowlarr az indexelőből tölti ki.",
+	"settings.sources.seedRatio": "Arány célja",
+	"settings.sources.seedHours": "Seedelési idő célja (óra)",
+	"settings.sources.packHours": "Évadcsomag vagy diszkográfia (óra)",
 	"settings.sources.limits": "Korlátok",
 	"settings.sources.cap": "Legtöbb keresés időablakonként",
 	"settings.sources.capHint": "A 0 nem korlátoz",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Mit jelent a MULTi",
 	"settings.sources.multiLanguagesHint": "Az itteni MULTi kiadások nyelvkódjai, pl. fr, en. Üresen a névben szereplő nyelvek maradnak.",
 	"settings.sources.noLanguage": "Ha a név nem jelöl nyelvet",
-	"settings.sources.noLanguageHint": "Hangsávnyelvek kódjai, amelyek minden kiadásban megvannak itt, ha a név nem jelöl nyelvet, pl. uk. Üresen az ilyen név a cím eredeti nyelvének számít."
+	"settings.sources.noLanguageHint": "Hangsávnyelvek kódjai, amelyek minden kiadásban megvannak itt, ha a név nem jelöl nyelvet, pl. uk. Üresen az ilyen név a cím eredeti nyelvének számít.",
+	"settings.sources.picked": "kiválasztva",
+	"settings.sources.pickedTitle": "{n} kiválasztva az elmúlt 30 napban · utolsó választás {pick} · utolsó találat {result}"
 }

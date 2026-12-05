@@ -9,7 +9,9 @@ import (
 	"testing"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/logs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 )
 
 // route: GET /api/v1/settings/ui
@@ -63,5 +65,52 @@ func TestUISettingsOldUpdateSwitchIgnored(t *testing.T) {
 	var n int
 	if err := st.Read().QueryRow("SELECT COUNT(*) FROM settings WHERE grp = 'this_app' AND key = 'ytdlp_auto_update'").Scan(&n); err != nil || n != 0 {
 		t.Fatalf("old switch stored: %d %v", n, err)
+	}
+}
+
+// route: PUT /api/v1/settings/ui
+// The log level saves for the owner as one of error, warn, info or verbose,
+// answers back as that word and is put in force; anything else is refused
+// with nothing saved, and a non-owner is refused too. A page that never
+// sends it keeps info.
+func TestUISettingsLogLevel(t *testing.T) {
+	st, err := database.Open(t.TempDir(), database.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close(); logs.SetLevel("info") })
+	if got := UISettingsOf(t.Context(), st).LogLevel; got != "info" {
+		t.Fatalf("default %q", got)
+	}
+	h := &UIHandlers{Store: st, Actor: func(*http.Request) domain.Actor { return domain.System }}
+	put := func(role, body string) (int, string) {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest("PUT", "/api/v1/settings/ui", strings.NewReader(body))
+		r = r.WithContext(webserver.ContextWith(r.Context(), webserver.Caller{UserID: 1, Role: role}))
+		m := http.NewServeMux()
+		h.Routes(m)
+		m.ServeHTTP(w, r)
+		return w.Code, w.Body.String()
+	}
+	if code, _ := put(webserver.RoleOwner, `{"autoplay_trailers":false}`); code != 200 || logs.CurrentLevel() != "info" {
+		t.Fatalf("a page that does not send it: %d, level %s", code, logs.CurrentLevel())
+	}
+	for _, want := range []string{"verbose", "error", "warn", "info"} {
+		code, body := put(webserver.RoleOwner, `{"log_level":"`+want+`"}`)
+		if code != 200 || !strings.Contains(body, `"log_level":"`+want+`"`) || logs.CurrentLevel() != want {
+			t.Fatalf("%s: %d %s, in force %s", want, code, body, logs.CurrentLevel())
+		}
+	}
+	put(webserver.RoleOwner, `{"log_level":"error"}`)
+	for _, bad := range []string{`{"log_level":"loud"}`, `{"log_level":""}`} {
+		if code, _ := put(webserver.RoleOwner, bad); code != http.StatusBadRequest {
+			t.Fatalf("%s: %d", bad, code)
+		}
+	}
+	if code, _ := put("user", `{"log_level":"verbose"}`); code != http.StatusForbidden {
+		t.Fatalf("non-owner: %d", code)
+	}
+	if got := UISettingsOf(t.Context(), st).LogLevel; got != "error" || logs.CurrentLevel() != "error" {
+		t.Fatalf("refused changes altered it: %q / %s", got, logs.CurrentLevel())
 	}
 }

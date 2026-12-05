@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Pokalbio ID",
 	"settings.alerts.chatIdHint": "Naudotojo, grupės ar kanalo ID arba @channel. Pirmiausia parašykite robotui arba jį pridėkite.",
 	"settings.alerts.chatIdExample": "-1001234567890 arba @mychannel",
+	"settings.alerts.threadId": "Temos ID",
+	"settings.alerts.threadIdHint": "Neprivaloma. Grupei su temomis: paskutinis skaičius temos nuorodoje. Tuščia siunčia į Bendra.",
 	"settings.alerts.serverAddress": "Serverio adresas",
 	"settings.alerts.ntfyServerHint": "Jei tuščia, naudojamas ntfy.sh. Namų serveriui reikia „Pasiekti vietinį tinklą“.",
 	"settings.alerts.topic": "Tema",

@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "ID chatu",
 	"settings.alerts.chatIdHint": "ID uživatele, skupiny nebo kanálu, nebo @channel. Nejdřív botovi napište nebo ho přidejte.",
 	"settings.alerts.chatIdExample": "-1001234567890 nebo @mychannel",
+	"settings.alerts.threadId": "ID tématu",
+	"settings.alerts.threadIdHint": "Nepovinné. Pro skupinu s tématy: poslední číslo v odkazu na téma. Prázdné posílá do Obecné.",
 	"settings.alerts.serverAddress": "Adresa serveru",
 	"settings.alerts.ntfyServerHint": "Prázdné použije ntfy.sh. Domácí server potřebuje „Dosáhnout do místní sítě“.",
 	"settings.alerts.topic": "Téma",

@@ -2,6 +2,7 @@ package subtitles
 
 import (
 	"context"
+	"database/sql"
 	"os"
 	"path/filepath"
 	"strings"
@@ -76,7 +77,7 @@ func TestService_CleanOnSaveAndAgain(t *testing.T) {
 	if c := got.CleanFor("fr"); c.HI || !c.Ads {
 		t.Fatalf("%+v", c)
 	}
-	n, err := s.CleanTitle(ctx, f.movie, domain.System)
+	n, err := s.CleanTitle(ctx, f.movie, false, domain.System)
 	if err != nil || n != 1 {
 		t.Fatalf("%d %v", n, err)
 	}
@@ -92,6 +93,62 @@ func TestService_CleanOnSaveAndAgain(t *testing.T) {
 	}
 	es = eventsOf(t, f.st, EventCleaned)
 	if !strings.Contains(es[0].Summary+es[len(es)-1].Summary, "0 of 1 changed") {
+		t.Fatalf("%+v", es)
+	}
+}
+
+// A subtitle another app left beside the video, such as Bazarr's, is cleaned
+// only when asked with found; its original is held and it stays found.
+func TestService_CleanFound(t *testing.T) {
+	f := newFix(t)
+	site := &fakesite.Site{Subs: []fakesite.Sub{
+		{ID: "ok", Kind: "movie", Language: "en", Title: "The Lantern", Year: 2010, Release: "The.Lantern.2010.1080p.BluRay.x264-GRP", Format: "srt", Text: adSub},
+	}}
+	s, _ := svc(t, f, site)
+	ctx := context.Background()
+	wishAll(t, f, Want{Language: "en"})
+	res, _ := s.Search(ctx, f.movieFile, SearchOptions{}, domain.System)
+	rel := res.Outcomes[0].Path
+	rows, _ := database.Select[Subtitle](ctx, f.st.Read(), "subtitles", "place = 'beside' AND state = 'present'")
+	id := rows[0].ID
+	if err := f.st.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, "UPDATE subtitles SET origin = 'found' WHERE id = ?", id)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	bazarr := "1\n00:00:01,000 --> 00:00:02,000\nSubtitles by Bazarr Fan\n\n2\n00:00:03,000 --> 00:00:04,000\nHello there\n\n"
+	if err := os.WriteFile(f.abs(rel), []byte(bazarr), 0o666); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.CleanOne(ctx, id, false, domain.System); err != ErrNotOurs {
+		t.Fatalf("without found: %v", err)
+	}
+	if n, _ := s.CleanTitle(ctx, f.movie, false, domain.System); n != 0 {
+		t.Fatalf("title without found cleaned %d", n)
+	}
+	if b, _ := os.ReadFile(f.abs(rel)); string(b) != bazarr {
+		t.Fatal("found subtitle changed without being asked")
+	}
+	n, err := s.CleanTitle(ctx, f.movie, true, domain.System)
+	if err != nil || n != 1 {
+		t.Fatalf("%d %v", n, err)
+	}
+	if b, _ := os.ReadFile(f.abs(rel)); strings.Contains(string(b), "Bazarr Fan") || !strings.Contains(string(b), "Hello there") {
+		t.Fatalf("not cleaned: %q", b)
+	}
+	if heldWith(t, f, "Bazarr Fan") != 1 {
+		t.Fatal("original not held")
+	}
+	rows, _ = database.Select[Subtitle](ctx, f.st.Read(), "subtitles", "place = 'beside' AND state = 'present'")
+	if len(rows) != 1 || rows[0].Origin != "found" {
+		t.Fatalf("%+v", rows)
+	}
+	// The Library job with found checks it; without found it is not counted.
+	if err := s.handleClean(ctx, &jobs.Run{Job: jobs.Job{Params: map[string]any{"found": true}}}); err != nil {
+		t.Fatal(err)
+	}
+	if es := eventsOf(t, f.st, EventCleaned); !strings.Contains(es[0].Summary+es[len(es)-1].Summary, "0 of 1 changed") {
 		t.Fatalf("%+v", es)
 	}
 }

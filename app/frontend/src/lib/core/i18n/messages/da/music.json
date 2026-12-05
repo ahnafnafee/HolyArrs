@@ -1,4 +1,5 @@
 {
+	"music.include": "Inkluder",
 	"music.everyAlbum": "Alle album",
 	"music.everyAlbumTheAlbum": "Alle album, som albumtyperne omfatter.",
 	"music.albumsStillToCome": "Album, der stadig kommer",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Dens nummer har allerede en fil",
 	"music.unmatched.reason.music_duplicate": "En større kopi af samme nummer blev beholdt",
 	"music.unmatched.reason.music_other_artist": "Tagget til {name}, som er i en anden biblioteksmappe",
-	"music.unmatched.reason.music_not_listed": "Dens nummer er ikke længere på albummet"
+	"music.unmatched.reason.music_not_listed": "Dens nummer er ikke længere på albummet",
+	"music.unmatched.reason.music_no_release": "Dets MusicBrainz-udgivelse fra tags er ingen af kunstnerens album",
+	"music.unmatched.reason.music_recording_off": "Dets optagelses-id er på ingen af det fulgte pressings spor",
+	"music.unmatched.reason.music_other_pressing": "Denne optagelse er på pressingen {name}, ikke den fulgte",
+	"music.unmatched.reason.music_other_edition": "Dets spor har allerede en fil; denne kopi er fra pressingen {name}",
+	"music.linkAFolder": "Tilknyt en mappe",
+	"music.linkAFolderFor": "Tilknyt en mappe til {name}",
+	"music.pickTheFolder": "Vælg mappen med dette album.",
+	"music.noFoldersInside": "Kunstnerens mappe har ingen mapper.",
+	"music.linkFolderHint": "Hver fil i {folder} og det nummer, den får. Intet flyttes eller omdøbes.",
+	"music.noTrack": "Intet nummer",
+	"music.noAudioHere": "Ingen musikfiler i denne mappe.",
+	"music.otherFolder": "Anden mappe",
+	"music.link1File": "Tilknyt 1 fil",
+	"music.linkNFiles": "Tilknyt {n} filer",
+	"music.linkedCount": "tilknyttet",
+	"music.notMatchedCount": "ikke matchet",
+	"music.linkDone": "Færdig"
 }

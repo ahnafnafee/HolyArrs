@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { alsoPills, arrowPill, memberRow, ownerRow, qualityName, qualityTag } from './quality-row.ts';
+import { arrowPill, copyMissing, pickedOnMain, tapPill, manyQualities, memberRow, ownerRow, qualityName, qualityTag } from './quality-row.ts';
 import type { QualityChoice } from './types.ts';
 
 const std: QualityChoice = { id: 'standard', name: '', extra: false, pick_rules_id: 0 };
@@ -47,6 +48,34 @@ describe('the Quality row on a request sheet', () => {
 	it('starts on the preferred line when it can be asked', () => {
 		expect(memberRow([std, uhd], { prefer: '4k' }).selected).toBe('4k');
 		expect(memberRow([std, uhd], { prefer: '4k', has4k: true }).selected).toBe('standard');
+	});
+});
+
+describe('the + on an Explore card for a member', () => {
+	const own: QualityChoice = { id: 'own-hd', name: 'HD', extra: false, pick_rules_id: 3 };
+
+	it('opens the request sheet when the person may pick from more than one quality', () => {
+		expect(manyQualities([std, uhd])).toBe(true);
+		expect(manyQualities([std, own])).toBe(true);
+	});
+
+	it('asks in one tap with one quality or none (4K not allowed for this person, a Kid, or the lines could not be read)', () => {
+		expect(manyQualities([std])).toBe(false);
+		expect(manyQualities([uhd])).toBe(false);
+		expect(manyQualities([])).toBe(false);
+	});
+
+	it('decides as the sheet decides to show its Quality row', () => {
+		for (const lines of [[], [std], [std, uhd], [std, own, uhd]]) expect(manyQualities(lines)).toBe(memberRow(lines).shown);
+	});
+
+	it('reads the lines this person may use for the card kind before it sends anything', () => {
+		const src = readFileSync(new URL('./QuickAsk.svelte', import.meta.url), 'utf8');
+		const at = src.indexOf('export async function askNow(');
+		const fn = src.slice(at, src.indexOf('\n\t}\n', at));
+		expect(fn).toContain('if (manyQualities((await askQualities())[c.kind])) {');
+		expect(fn).toContain("return open(c, 'ask');");
+		expect(fn.indexOf('manyQualities(')).toBeLessThan(fn.indexOf('api.post'));
 	});
 });
 
@@ -116,16 +145,72 @@ describe('arrow keys on the quality tiles', () => {
 	});
 });
 
-describe('alsoPills', () => {
-	const pills = memberRow([std, uhd]).pills;
-	it('offers the 4K copy on top of Standard only when picking more than one is on', () => {
-		expect(alsoPills(pills, 'standard', true).map((p) => p.key)).toEqual(['4k']);
-		expect(alsoPills(pills, 'standard', false)).toEqual([]);
+
+describe('a line kept as its own copy (an owner-added dub)', () => {
+	const orig: QualityChoice = { ...std, name: 'Original' };
+	const dub: QualityChoice = { id: 'own-1', name: 'Dub', extra: true, pick_rules_id: 9 };
+
+
+	it('is off when the movie has its dub, while the original stays free', () => {
+		const r = memberRow([orig, dub], { inLibrary: true, copies: ['own-1'] });
+		expect(r.pills.map((p) => [p.key, p.disabled])).toEqual([['standard', false], ['own-1', true]]);
+		expect(r.selected).toBe('standard');
 	});
-	it('never offers the picked line, a second main-copy line or one that is off', () => {
-		const own: QualityChoice = { id: 'own-hd', name: 'HD', extra: false, pick_rules_id: 3 };
-		expect(alsoPills(memberRow([std, own, uhd]).pills, '4k', true)).toEqual([]);
-		expect(alsoPills(memberRow([std, uhd], { has4k: true }).pills, 'standard', true)).toEqual([]);
-		expect(alsoPills(pills, '', true)).toEqual([]);
+
+	it('stays free on a movie that is in the Library in the original only', () => {
+		const r = memberRow([orig, dub], { inLibrary: true, copies: ['main'] });
+		expect(r.pills.map((p) => [p.key, p.disabled])).toEqual([['standard', true], ['own-1', false]]);
+		expect(r.selected).toBe('own-1');
+	});
+
+	it('follows the 4K mark when the copies are not known', () => {
+		const r = memberRow([orig, dub], { inLibrary: true });
+		expect(r.pills.map((p) => p.disabled)).toEqual([true, false]);
+	});
+
+
+});
+
+describe('picking more than one quality by tapping the tiles', () => {
+	const orig: QualityChoice = { ...std, name: 'Original' };
+	const dub: QualityChoice = { id: 'own-1', name: 'Dub', extra: true, pick_rules_id: 9 };
+	const kids: QualityChoice = { id: 'own-2', name: 'Kids', extra: false, pick_rules_id: 6 };
+	const pills = memberRow([orig, uhd, dub, kids]).pills;
+
+	it('adds lines kept as their own copy to the pick, in either order', () => {
+		expect(tapPill(pills, ['standard'], 'own-1')).toEqual(['standard', 'own-1']);
+		expect(tapPill(pills, ['standard', 'own-1'], '4k')).toEqual(['standard', 'own-1', '4k']);
+		expect(tapPill(pills, ['own-1'], 'standard')).toEqual(['standard', 'own-1']);
+	});
+
+	it('lets one main-copy line take the place of another', () => {
+		expect(tapPill(pills, ['standard', 'own-1'], 'own-2')).toEqual(['own-2', 'own-1']);
+	});
+
+	it('lets a tile go, but never the last one', () => {
+		expect(tapPill(pills, ['standard', 'own-1'], 'standard')).toEqual(['own-1']);
+		expect(tapPill(pills, ['own-1'], 'own-1')).toEqual(['own-1']);
+	});
+
+	it('does nothing on a tile that is off', () => {
+		const off = memberRow([orig, dub], { inLibrary: true, copies: ['main'] }).pills;
+		expect(tapPill(off, ['own-1'], 'standard')).toEqual(['own-1']);
+	});
+});
+
+describe('what can still be asked for on a title in the Library', () => {
+	const lines = [
+		{ id: 'standard', extra: false },
+		{ id: '4k', extra: true },
+		{ id: 'own-1', extra: true }
+	];
+	it('is any line whose copy is missing, the main copy counting for the main-copy lines', () => {
+		expect(copyMissing(lines, ['main', '4k'])).toBe(true);
+		expect(copyMissing(lines, ['main', '4k', 'own-1'])).toBe(false);
+		expect(copyMissing([{ id: 'standard', extra: false }], ['own-1'])).toBe(true);
+	});
+	it('counts the main copy\'s seasons only while every picked line is on it', () => {
+		expect(pickedOnMain(lines, ['standard'])).toBe(true);
+		expect(pickedOnMain(lines, ['standard', 'own-1'])).toBe(false);
 	});
 });

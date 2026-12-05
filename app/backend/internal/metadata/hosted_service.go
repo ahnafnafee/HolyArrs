@@ -27,7 +27,8 @@ const installationGroup, installationKey = "links", "metadata_service_installati
 // TMDB reads go through its /v1/tmdb with this install's credential, music
 // lookups through its schema-1 API. A person's own TMDB key
 // (HOLYARRS_TMDB_KEY, or the lab's HOLYARRS_TMDB_TOKEN_FILE) sends TMDB reads
-// straight to TMDB instead. There is no fallback from the server to TMDB.
+// straight to TMDB instead. A TMDB key saved in Settings is used while the
+// server is down (Fallback).
 type Hosted struct {
 	Service    *Service
 	Health     *Health
@@ -50,6 +51,9 @@ type Hosted struct {
 	// Direct reaches outside sources over public addresses while Your own
 	// keys is picked (a stand-in may be on this machine).
 	Direct *http.Client
+	// Fallback sends TMDB reads to TMDB itself with the saved TMDB key while
+	// the server is down.
+	Fallback *Fallback
 	// stand is the TMDB stand-in (tests), "" for TMDB itself.
 	stand string
 }
@@ -96,6 +100,7 @@ func NewHosted(v *secrets.Vault) (*Hosted, error) {
 		webserver.ImageHosts += " " + fan
 	}
 	h.Direct = directClient(modes, stand != "")
+	h.Fallback = &Fallback{Key: h.KeyReader(KeyTMDB), Base: stand, HTTP: modes.Client(stand != "", NotOff)}
 	switch key, file := strings.TrimSpace(os.Getenv(EnvTMDBKey)), os.Getenv(EnvTokenFile); {
 	case key != "":
 		h.OwnKey, h.TMDBBase = true, stand

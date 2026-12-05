@@ -22,6 +22,7 @@ func (s *Service) event(ctx context.Context, e *domain.Event) {
 		log.Printf("asks: event %s: %v", e.Kind, err)
 		return
 	}
+	s.watchlistPush(ctx, e)
 	if s.Live == nil {
 		return
 	}
@@ -153,15 +154,17 @@ func (s *Service) Withdraw(ctx context.Context, id int64, p Person, staff bool) 
 	if err != nil {
 		return err
 	}
+	gone := ids // who no longer has the ask: p only when the others keep it
+	if left {
+		gone = []int64{p.UserID}
+	}
 	s.event(ctx, &domain.Event{Actor: p.actor(), Kind: domain.EventAskWithdrawn, Summary: p.Name + " took back the ask for " + label(a),
-		Data: map[string]any{"ask_id": a.ID}, GroupKey: groupKey(a.ID)})
+		Data: map[string]any{"ask_id": a.ID, "gone_ids": gone}, GroupKey: groupKey(a.ID)})
 	if s.Live != nil {
 		s.Live.PublishApprovers("ask_removed", map[string]any{"id": id})
 		// The people who asked see it go from their own open pages too:
 		// only p when the others keep the ask, else everyone on it.
-		gone := ids
 		if left {
-			gone = []int64{p.UserID}
 			s.changed(ctx, id)
 		}
 		for _, u := range gone {
@@ -178,10 +181,31 @@ func (s *Service) CheckReady(ctx context.Context) (int, error) {
 	if _, err := s.TellMovieFollows(ctx); err != nil {
 		log.Printf("asks: followed movies ready: %v", err)
 	}
-	// A 4K ask is ready once its 4K copy (the Version with the 4K mark) is in.
-	as, err := database.Select[domain.Ask](ctx, s.Store.Read(), "asks", checkReadySQL)
+	// An ask is ready once its own copy is in: the 4K copy for a 4K ask,
+	// a line's own copy for a line kept apart, else the plain copy.
+	found, err := database.Select[domain.Ask](ctx, s.Store.Read(), "asks", checkReadySQL)
 	if err != nil {
 		return 0, err
+	}
+	as := []domain.Ask{}
+	own, err := ownCopyLines(ctx, s.Store.Read(), "movie")
+	if err != nil {
+		return 0, err
+	}
+	for _, a := range found {
+		vid, err := copyFor(ctx, s.Store.Read(), *a.TitleID, askTarget(a), own)
+		if err != nil {
+			return 0, err
+		}
+		var n int
+		if vid != 0 {
+			if err := s.Store.Read().QueryRowContext(ctx, copyReadySQL, vid).Scan(&n); err != nil {
+				return 0, err
+			}
+		}
+		if n > 0 {
+			as = append(as, a)
+		}
 	}
 	if err := s.applySongPicks(ctx); err != nil {
 		return 0, err

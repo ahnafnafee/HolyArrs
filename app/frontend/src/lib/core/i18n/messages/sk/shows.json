@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Iba pilotná epizóda (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Iba prvá epizóda 1. série. Nové série zostanú vypnuté; ďalšie epizódy môžete zapnúť neskôr.",
 "shows.seasonChoice.all": "Všetky série",
 "shows.seasonChoice.allHelp": "Každá epizóda každej série (špeciály zostanú vypnuté).",
 "shows.seasonChoice.future": "Iba budúce série",
@@ -115,6 +117,8 @@
 "shows.sheet.missing": "Chýba",
 "shows.sheet.lookForIt": "Hľadať ju",
 "shows.sheet.file": "Súbor",
+"shows.sheet.saveToDevice": "Uložiť do zariadenia",
+"shows.page.saveToDevice": "Uložiť do zariadenia",
 "shows.sheet.quality": "Kvalita",
 "shows.sheet.size": "Veľkosť",
 "shows.sheet.added": "Pridané",

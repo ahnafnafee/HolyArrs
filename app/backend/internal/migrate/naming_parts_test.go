@@ -119,3 +119,17 @@ func TestNamingWordFromOtherPartListedNotFailed(t *testing.T) {
 		t.Fatalf("naming: %+v", ns)
 	}
 }
+
+// A Radarr movie folder format with file words moves like any other: the folder
+// is filled in at import and renamed after it (#1254).
+func TestNamingFolderFileWordsMoved(t *testing.T) {
+	p := BuildPlan([]Input{{ID: 1, Snap: &Snapshot{Kind: Radarr, Naming: map[string]any{
+		"movieFolderFormat": "{Movie Title} ({Release Year}) {Edition Tags}", "standardMovieFormat": "{Movie Title} ({Release Year}) {Quality Full}"}}}}, Choices{})
+	got := item(t, p, GroupNaming, "naming:radarr").Naming
+	if got["folder_pattern"] != "{title} ({year}) {edition}" {
+		t.Fatalf("folder pattern: %v", got)
+	}
+	if got["file_pattern"] == "" {
+		t.Fatalf("file pattern lost: %v", got)
+	}
+}

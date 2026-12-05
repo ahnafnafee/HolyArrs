@@ -16,6 +16,9 @@ type TMDBRoute struct {
 	Off    bool
 	// Direct: the request goes to TMDB itself, not through the metadata server.
 	Direct bool
+	// Fallback, on a route through the metadata server, sends reads to TMDB
+	// itself with the owner's saved key while the server is down.
+	Fallback *Fallback
 }
 
 func (r TMDBRoute) base() string {

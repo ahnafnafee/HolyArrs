@@ -297,3 +297,20 @@
      At 0s the end state lands in the same frame and end events still fire. */
   :not(#hl, #hl *), :not(#hl, #hl *)::before, :not(#hl, #hl *)::after { animation-duration: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; scroll-behavior: auto !important; }
 }
+
+/* The in-app Reduce motion switch (Settings, Appearance) does the same as the device setting above. */
+html[data-motion='reduce'] {
+  --dur-instant: 1ms; --dur-fast: 1ms; --dur: 1ms; --dur-slow: 1ms; --dur-page: 1ms; --dur-glide: 1ms; --dur-hero: 1ms;
+  --stagger: 0ms; --lift: 0px; --press: 1; --press-round: 1; --press-card: 1; --rise: 0px;
+}
+html[data-motion='reduce'] [data-press][data-pressed] { transform: none; }
+html[data-motion='reduce'] [data-reveal] { transform: none !important; }
+/* Silhouette under reduced motion: no sweep, a still tinted tile. */
+html[data-motion='reduce'] .sk { background-image: none !important; animation: none !important; }
+html[data-motion='reduce']::view-transition-group(*), html[data-motion='reduce']::view-transition-old(*), html[data-motion='reduce']::view-transition-new(*) { animation: none !important; }
+/* The loader (#hl) is exempt: its ring always spins. */
+/* 0s, not 1ms: every element's transition-property defaults to all, so a
+   1ms duration would turn every layout change into a transition and paint
+   one stale frame first (the Library list flickered by a screen on scroll).
+   At 0s the end state lands in the same frame and end events still fire. */
+html[data-motion='reduce'] :not(#hl, #hl *), html[data-motion='reduce'] :not(#hl, #hl *)::before, html[data-motion='reduce'] :not(#hl, #hl *)::after { animation-duration: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; scroll-behavior: auto !important; }

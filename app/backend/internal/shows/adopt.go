@@ -34,6 +34,11 @@ var reShowTag = regexp.MustCompile(`(?i)[\[{(]?(tvdb|tmdb|tvmaze|imdb)(?:id)?[-_
 // showFolderName reads "Name (Year)", a bare name or a release-style name
 // from a show folder name.
 func showFolderName(s string) (string, int) {
+	name, year := showFolderNameRaw(s)
+	return library.LeadingArticle(name), year
+}
+
+func showFolderNameRaw(s string) (string, int) {
 	if library.ReFolderYear.MatchString(s) {
 		return library.FolderName(s)
 	}
@@ -141,47 +146,31 @@ func matchShowFolder(ctx context.Context, p metadata.ShowProvider, folder string
 }
 
 // mapEpisodeFiles matches each video of a show folder to its episodes by
-// name (S01E02, multi-episode names, an air day or a running number). The
-// folder is the show's, so the show name in a file name does not count, as
-// in Sonarr. A file naming no episode, or an episode a bigger file holds
-// too, is listed with the reason and left alone.
+// name (S01E02, multi-episode names, an air day or a running number),
+// checked against the episode name the file name gives (adopt_identity.go).
+// The folder is the show's, so the show name in a file name does not
+// count, as in Sonarr. A file naming no episode, whose numbers and name
+// disagree, or naming an episode a bigger file holds too, is listed with
+// the reason and left alone.
 func mapEpisodeFiles(vids []library.AdoptVideo, sh metadata.Show, order string) []library.AdoptEpisodeFile {
-	refs := make([]mediafiles.EpisodeRef, len(sh.Episodes))
-	for i, e := range sh.Episodes {
-		refs[i] = mediafiles.EpisodeRef{ItemID: int64(i + 1), Season: e.Season, Episode: e.Number, Absolute: e.Absolute, AirDay: e.AirDay, AltSeason: e.AltSeason, AltEpisode: e.AltEpisode}
-	}
-	taken := map[[2]int]bool{}
+	x := newEpisodeIndex(sh)
 	out := make([]library.AdoptEpisodeFile, 0, len(vids))
+	ms := make([]fileMatch, 0, len(vids))
 	for _, v := range vids { // biggest first
-		f := library.AdoptEpisodeFile{Path: v.Path, Size: v.Size, Episodes: []string{}}
+		var m fileMatch
 		p := releasename.Parse(path.Base(v.Path), releasename.Hints{Size: v.Size, Show: true})
 		switch {
 		case !p.IsShow():
-			f.Why = "the file name gives no episode numbers"
+			m.why = "the file name gives no episode numbers"
 		case mediafiles.IsPack(p):
-			f.Why = "the file name names whole seasons, not episodes"
+			m.why = "the file name names whole seasons, not episodes"
 		default:
-			found, why := mediafiles.MatchEpisodes(p, order, refs)
-			if len(found) == 0 {
-				f.Why = why
-				break
-			}
-			clash := false
-			for _, r := range found {
-				clash = clash || taken[[2]int{r.Season, r.Episode}]
-			}
-			if clash {
-				f.Why = "a bigger file in this folder holds the same episode"
-				break
-			}
-			for _, r := range found {
-				taken[[2]int{r.Season, r.Episode}] = true
-				f.Keys = append(f.Keys, [2]int{r.Season, r.Episode})
-				f.Episodes = append(f.Episodes, r.Label())
-			}
+			m = x.matchFile(p, path.Base(v.Path), order)
 		}
-		out = append(out, f)
+		out = append(out, library.AdoptEpisodeFile{Path: v.Path, Size: v.Size, Episodes: []string{}})
+		ms = append(ms, m)
 	}
+	x.claim(out, ms)
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Path < out[j].Path })
 	return out
 }
@@ -305,6 +294,14 @@ func PlanShowAdoptFrom(ctx context.Context, db library.Reader, shows metadata.Sh
 			} else {
 				c.Unknown++
 			}
+			// A link is not an agreement: the plan says how many files the
+			// episode name in their name confirms, and how many it contradicts.
+			switch f.Check {
+			case checkAgree:
+				c.Agree++
+			case checkByName, checkDisagree:
+				c.Disagree++
+			}
 		}
 		close := len(ms) > 1 && ms[1].Score > c.Match.Score-0.1
 		label := c.Match.Name
@@ -313,7 +310,7 @@ func PlanShowAdoptFrom(ctx context.Context, db library.Reader, shows metadata.Sh
 		}
 		switch {
 		case inLib != 0:
-			c.Status, c.Why, c.TitleID = "in_library", "this show is already in the Library in another folder", inLib
+			library.AnotherVersion(ctx, db, &c, lf, inLib, "show")
 		case never:
 			c.Status, c.Why = "never_add", "this show is on the Never-add list"
 		case len(vids) == 0:
@@ -329,6 +326,9 @@ func PlanShowAdoptFrom(ctx context.Context, db library.Reader, shows metadata.Sh
 		default:
 			c.Status, c.Why = "matched", fmt.Sprintf("%s at %.0f%%: %d episodes in %d files, %d files with no episode", label, c.Match.Score*100,
 				c.Episodes, len(c.Files)-c.Unknown, c.Unknown)
+			if c.Agree+c.Disagree > 0 {
+				c.Why += fmt.Sprintf("; episode names agree in %d files and disagree in %d", c.Agree, c.Disagree)
+			}
 		}
 		p.Folders = append(p.Folders, c)
 		p.Counts[c.Status]++
@@ -490,7 +490,13 @@ func (s *Service) adoptShowOne(ctx context.Context, lf mediafiles.LibraryFolder,
 		return r, err
 	}
 	a := &ShowAdoption{FolderName: c.Folder, LibraryPath: lf.Path}
-	id, _, err := s.AddShow(ctx, c.ID, ShowAddOptions{LibraryFolderID: lf.ID, WhyAdded: "import", Adopt: a, SeasonsDiffer: c.SeasonsDiffer}, by)
+	id, _, err := s.AddShow(ctx, c.ID, ShowAddOptions{LibraryFolderID: lf.ID, WhyAdded: "import", Adopt: a, SeasonsDiffer: c.SeasonsDiffer,
+		EpisodeOrder: c.EpisodeOrder, NewSeasons: c.NewSeasons}, by)
+	if dup := (*ShowAlreadyAddedError)(nil); errors.As(err, &dup) {
+		// In the Library from another Library folder: this one is another Version.
+		r.TitleID = dup.TitleID
+		return r, s.AdoptVersion(ctx, lf, dup.TitleID, c.Folder, by)
+	}
 	if err != nil {
 		return r, err
 	}
@@ -551,7 +557,9 @@ func (s *Service) recordFoundEpisodes(ctx context.Context, lf mediafiles.Library
 	if err != nil {
 		return 0, err
 	}
-	sh := metadata.Show{Name: t.Name, OtherNames: t.Aliases}
+	// The source says whether the stored running numbers are its own or
+	// counted by place, which the matcher does not trust.
+	sh := metadata.Show{Source: t.MetadataSource, Name: t.Name, OtherNames: t.Aliases}
 	if t.Year != nil {
 		sh.Year = *t.Year
 	}
@@ -561,6 +569,9 @@ func (s *Service) recordFoundEpisodes(ctx context.Context, lf mediafiles.Library
 			continue
 		}
 		e := metadata.Episode{Season: *it.Numbers.Season, Number: *it.Numbers.Episode}
+		if it.Name != nil {
+			e.Name = *it.Name
+		}
 		if it.Numbers.Absolute != nil {
 			e.Absolute = *it.Numbers.Absolute
 		}
@@ -704,7 +715,8 @@ func (s *Service) recordFoundEpisodes(ctx context.Context, lf mediafiles.Library
 		if info == nil {
 			info = map[string]any{}
 		}
-		f := &mediafiles.File{SlotIDs: slotIDs, VersionID: v.ID, RelativePath: af.Path, Size: af.Size, AddedAt: s.Clock(), Languages: []string{},
+		f := &mediafiles.File{SlotIDs: slotIDs, VersionID: v.ID, RelativePath: af.Path, Size: af.Size, AddedAt: s.Clock(),
+			Quality: mediafiles.OwnedQuality(release, info), Languages: []string{},
 			MediaInfo: info, ReleaseName: &release, Origin: "found", PlacedBy: "none", Role: "main", State: "present", LeftoverReason: &reason}
 		f.Languages = library.InspectedLanguages(info)
 		if err := s.Store.Write(ctx, func(tx *sql.Tx) error { _, err := database.Insert(tx, "files", f, by); return err }); err != nil {

@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "Naalis ang listahan",
 	"settings.outsideLists.removeFailed": "Hindi naalis ang listahan",
 	"settings.outsideLists.pasteId": "I-paste ang Client ID ng Trakt app mo.",
-	"settings.outsideLists.traktSaved": "Na-save ang Trakt",
 	"settings.outsideLists.traktKeySaved": "Na-save ang Trakt key",
 	"settings.outsideLists.signInToChange": "Mag-sign in gamit ang password mo para mabago ang key.",
 	"settings.outsideLists.giveNumber": "Ilagay ang numero ng TMDB at ang pangalan.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "Alisin ang key",
 	"settings.outsideLists.mdblistKeySaved": "Na-save ang MDBList key",
 	"settings.outsideLists.mdblistKeyRemoved": "Inalis ang MDBList key; ginagamit ng mga listahan ang pampublikong link nila",
-	"settings.outsideLists.replaceVip": "Palitan ang VIP access token",
-	"settings.outsideLists.vip": "VIP access token (opsyonal)",
-	"settings.outsideLists.vipHint": "Nagdaragdag ng tab na Trakt sa mga pahina ng title: score, mga nanonood at komento",
 	"settings.outsideLists.never": "Listahan ng Huwag Idagdag",
 	"settings.outsideLists.neverDesc": "Hindi kailanman idinadagdag ng mga listahan o mano-mano hangga't hindi inaalis",
 	"settings.outsideLists.movieOrShow": "Pelikula o show",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "Wala pang laman ang listahang ito",
 	"settings.outsideLists.traktSignInTitle": "Pag-sign in sa Trakt",
 	"settings.outsideLists.traktSignInInfo": "Mag-sign in para mabasa ang mga pribado mong listahan at watchlist sa Trakt, at para maidagdag sa kasaysayan ng panonood ang mga napanood mo sa Trakt.",
+	"settings.outsideLists.traktSignInVip": "Kung Trakt VIP account ang gamit, idinadagdag din ng pag-sign in ang Trakt tab sa mga title page: score, nanonood at mga komento.",
 	"settings.outsideLists.traktSignedInAs": "Naka-sign in bilang {name}.",
 	"settings.outsideLists.traktNotSignedIn": "Hindi naka-sign in. Mga pampublikong listahan lang ang binabasa.",
 	"settings.outsideLists.traktSignIn": "Mag-sign in gamit ang Trakt",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Mag-sign out sa Trakt",
 	"settings.outsideLists.traktSignedIn": "Naka-sign in sa Trakt",
 	"settings.outsideLists.traktSignedOut": "Naka-sign out sa Trakt",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (kailangan para mag-sign in gamit ang Trakt)",
-	"settings.outsideLists.traktSecretFirst": "I-save muna ang client secret ng iyong Trakt app; kailangan ito ng Trakt para manatili kang naka-sign in."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (kung mayroon lang ang iyong Trakt app)"
 }

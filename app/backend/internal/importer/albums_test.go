@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -286,6 +287,64 @@ func TestPlanTracksMatching(t *testing.T) {
 	}
 }
 
+func TestPlanTracksSideNumberedNames(t *testing.T) {
+	at := AlbumTarget{LibraryPath: "/lib", ArtistFolder: "A", Album: "B", Tracks: []Track{
+		{ItemID: 1, Disc: 1, Number: 1, Name: "Dawn", SlotID: 11, Wanted: true},
+		{ItemID: 2, Disc: 1, Number: 9, Name: "Pimpf / Interlude #1: Mission Impossible", SlotID: 12, Wanted: true},
+		{ItemID: 3, Disc: 1, Number: 10, Name: "The Sun and the Rainfall", SlotID: 13, Wanted: true},
+		{ItemID: 4, Disc: 1, Number: 11, Name: "Rock & Roll Part One", SlotID: 14, Wanted: true},
+		{ItemID: 5, Disc: 1, Number: 12, Name: "Lovesong", SlotID: 15, Wanted: true},
+		{ItemID: 6, Disc: 1, Number: 13, Name: "Sun: Rise", SlotID: 16, Wanted: true},
+	}}
+	for _, c := range []struct {
+		file string
+		slot int64
+	}{
+		{"B05 The Sun & The Rainfall.flac", 13},
+		{"B05 Pimpf.flac", 12},
+		{"A3 Rock and Roll Part One.flac", 14},
+		{"A4 Rock Roll Part One.flac", 14},
+		{"A1 Love.flac", 0},
+		{"A2 Sun.flac", 0},
+		{"20 Pimpf.flac", 0},
+	} {
+		st := PlanTracks([]Candidate{{Path: "/d/" + c.file, Size: 10}}, at)[0]
+		switch {
+		case c.slot == 0 && st.Method == "hardlink":
+			t.Errorf("%s: placed on %v (%v)", c.file, st.TargetSlotIDs, st.Why)
+		case c.slot != 0 && (st.Method != "hardlink" || !slices.Equal(st.TargetSlotIDs, []int64{c.slot})):
+			t.Errorf("%s: %s %v, want slot %d (%v)", c.file, st.Method, st.TargetSlotIDs, c.slot, st.Why)
+		}
+	}
+}
+
+func TestPlanTracksShortTitleOnTwoTracksNeedsADecision(t *testing.T) {
+	at := AlbumTarget{LibraryPath: "/lib", ArtistFolder: "A", Album: "B", Tracks: []Track{
+		{ItemID: 1, Disc: 1, Number: 9, Name: "Pimpf / Interlude #1: Mission Impossible", SlotID: 11, Wanted: true},
+		{ItemID: 2, Disc: 1, Number: 10, Name: "Pimpf (Reprise)", SlotID: 12, Wanted: true},
+	}}
+	st := PlanTracks([]Candidate{{Path: "/d/B05 Pimpf.flac", Size: 10}}, at)[0]
+	if st.Method == "hardlink" {
+		t.Fatalf("a shared first part was given to one track: %+v", st)
+	}
+	if len(st.TargetSlotIDs) != 2 || !strings.Contains(strings.Join(st.Why, " "), "more than one track") {
+		t.Fatalf("the step does not name both tracks: %+v", st)
+	}
+}
+
+func TestPlanTracksAndSignTwinsNeedADecision(t *testing.T) {
+	at := AlbumTarget{LibraryPath: "/lib", ArtistFolder: "A", Album: "B", Tracks: []Track{
+		{ItemID: 1, Disc: 1, Number: 1, Name: "Rock and Roll", SlotID: 11, Wanted: true},
+		{ItemID: 2, Disc: 1, Number: 2, Name: "Rock & Roll", SlotID: 12, Wanted: true},
+	}}
+	for _, f := range []string{"A1 Rock & Roll.flac", "A2 Rock and Roll.flac"} {
+		st := PlanTracks([]Candidate{{Path: "/d/" + f, Size: 10}}, at)[0]
+		if st.Method == "hardlink" || !strings.Contains(strings.Join(st.Why, " "), "more than one track") {
+			t.Errorf("%s: %s %v (%v), want a decision", f, st.Method, st.TargetSlotIDs, st.Why)
+		}
+	}
+}
+
 func (w albumWorld) haveTracks(t *testing.T, ext, listing string) {
 	t.Helper()
 	names := []string{"Dawn", "Glass River", "Night Train"}
@@ -483,5 +542,38 @@ func TestAlbumImportKeepsUnreadableM4ACopy(t *testing.T) {
 		if err != nil || lossyRefused(imp) != 3 {
 			t.Fatalf("%s: import %v: %+v", stored, err, imp.Plan)
 		}
+	}
+}
+
+// Two copies of a track where the bigger one, listed first, has not reached
+// the disk yet: the track waits for it with a reason that is tried again,
+// never the smaller copy's "a bigger file holds the same track" (which left
+// the track out of every later import).
+func TestAlbumImportBiggerCopyNotHereYetIsTriedAgain(t *testing.T) {
+	w := albumSetup(t, 1, "01 - Dawn.flac", "02 - Glass River (LP).flac", "03 - Night Train.flac")
+	big := domain.SeenFile{Name: albumRel + "/02 - Glass River (Clean).flac", Size: 4096}
+	var dl domain.Download
+	if err := database.Get(context.Background(), w.s.Read(), "downloads", w.dlID, &dl); err != nil {
+		t.Fatal(err)
+	}
+	dl.FilesSeen = append([]domain.SeenFile{big}, dl.FilesSeen...)
+	seen, err := json.Marshal(dl.FilesSeen)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := execSQL(w.s, "UPDATE downloads SET files_seen = ? WHERE id = ?", string(seen), w.dlID); err != nil {
+		t.Fatal(err)
+	}
+	im := &Importer{Store: w.s}
+	if _, err := im.Import(context.Background(), w.dlID, false, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	var sl mediafiles.Slot
+	if err := database.Get(context.Background(), w.s.Read(), "slots", w.slots[1], &sl); err != nil {
+		t.Fatal(err)
+	}
+	reason := ptrText(sl.LastReason)
+	if strings.Contains(reason, biggerTrackWhy) || !FilesPending(reason) {
+		t.Fatalf("track 2: %s, reason %q: want a reason that is tried again", sl.State, reason)
 	}
 }

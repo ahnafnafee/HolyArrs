@@ -99,6 +99,7 @@
 	"health.log.noMatch": "Няма съвпадащи редове.",
 	"health.log.warning": "Предупреждение",
 	"health.metadata.down": "Търсенето и новите изображения чакат, докато не отговори отново.",
+	"health.metadata.ownKey": "Търсенето на филми и сериали използва вашия собствен TMDB ключ, докато не отговори отново.",
 	"health.metadata.name": "Метаданни на HolyArrs",
 	"health.one.alert": "известие",
 	"health.one.downloader": "програма за изтегляне",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Препоръчително: помолете собственика за комплекта с ключове",
 	"health.kind.sameDownloader": "Програма за изтегляне, добавена два пъти",
 	"health.kind.peopleCheck": "Проверка на хората",
-	"health.check.peopleCheck": "Проверка на хората"
+	"health.check.peopleCheck": "Проверка на хората",
+	"health.kind.pluginImportCheck": "Проверка при внасяне от плъгин",
+	"health.check.pluginImportCheck": "Проверка при внасяне от плъгин"
 }

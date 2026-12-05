@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Profilarr 等应用发送的格式和配置文件。此处仅供查看。",
 	"arrapi.seerr.sentFormat": "格式",
 	"arrapi.seerr.sentProfile": "配置文件",
-	"arrapi.seerr.sentUpdated": "更新于 {ago}"
+	"arrapi.seerr.sentUpdated": "更新于 {ago}",
+	"arrapi.aiApprove.title": "批准 AI 操作",
+	"arrapi.aiApprove.intro": "你连接的 AI 应用想以你的身份执行此操作。除非你批准，否则什么都不会发生。",
+	"arrapi.aiApprove.loading": "正在加载…",
+	"arrapi.aiApprove.none": "没有待处理的项目",
+	"arrapi.aiApprove.noneBody": "当 AI 应用请求为你做某事时，会显示在这里。",
+	"arrapi.aiApprove.askMovie": "请求电影《{name}》",
+	"arrapi.aiApprove.askShow": "请求剧集《{name}》",
+	"arrapi.aiApprove.pluginTool": "使用插件工具 {tool}",
+	"arrapi.aiApprove.via": "来自 {client}",
+	"arrapi.aiApprove.anApp": "一个 AI 应用",
+	"arrapi.aiApprove.waits": "还会等待 {min} 分钟",
+	"arrapi.aiApprove.approve": "批准",
+	"arrapi.aiApprove.deny": "拒绝",
+	"arrapi.aiApprove.approved": "已批准。请告诉 AI 应用继续。",
+	"arrapi.aiApprove.denied": "已拒绝。AI 应用无法执行此操作。"
 }

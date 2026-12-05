@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createHomeAttention } from './home-attention.svelte.ts';
+import { session } from '#lib/core/session.svelte.ts';
 import { partsNow, type PartsAnswer } from '#lib/mediafiles/index.ts';
 
 // Home with one Library folder and one working Downloader, no Source, set up and read.
@@ -27,6 +28,7 @@ function sourcesSwitch(on: boolean): PartsAnswer {
 }
 
 afterEach(() => {
+	session.s.handsOff = false;
 	partsNow.answer = null;
 });
 
@@ -46,5 +48,16 @@ describe('Home and the Sources part', () => {
 		expect(v.fixes.filter((f) => f.href === '/settings/sources')).toEqual([]);
 		v = home([{ name: 'Lab', state: 'unreachable' }]);
 		expect(v.fixes.filter((f) => f.href === '/settings/sources')).toEqual([]);
+	});
+});
+
+describe('Home and hands-off mode', () => {
+	it('asks for a Library folder normally', () => {
+		expect(home().steps.map((s) => s.href)).toContain('/settings/library-folders');
+	});
+	it('asks for no Library folder in hands-off mode', () => {
+		session.s.handsOff = true;
+		const v = home();
+		expect(v.steps.map((s) => s.href)).not.toContain('/settings/library-folders');
 	});
 });

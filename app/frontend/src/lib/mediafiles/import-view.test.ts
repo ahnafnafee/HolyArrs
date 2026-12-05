@@ -32,6 +32,12 @@ describe('sortFolders', () => {
 	it('puts the folders to check first, then by title, and the ones left alone last', () => {
 		expect(sortFolders([owned, heat, notes, amelie, alien]).map((x) => x.folder)).toEqual(['Alien (1979)', 'Amelie', 'Notes', 'Heat (1995)', 'Coco (2017)']);
 	});
+	it('lists the unsure folders from the surest match down, a folder with no match last of them', () => {
+		const mid = f('Zed', { status: 'unsure', match: { tmdb_id: '1', name: 'Zed', year: 2000, score: 0.7 } });
+		const low = f('Aaa', { status: 'unsure', match: { tmdb_id: '2', name: 'Aaa', year: 2000, score: 0.55 } });
+		const none = f('Mmm', { status: 'unsure' });
+		expect(sortFolders([none, low, mid, amelie, alien]).map((x) => x.folder)).toEqual(['Alien (1979)', 'Amelie', 'Zed', 'Aaa', 'Mmm']);
+	});
 	it('does not change the list it is given', () => {
 		const list = [heat, alien];
 		sortFolders(list);

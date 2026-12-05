@@ -92,30 +92,67 @@ func (c slotCtx) ref() mediafiles.TitleRef {
 	return ref
 }
 
-// dedupe drops repeats of one Release across Sources, matching on the lower-cased name or on the info hash.
+// dedupe drops repeats of one Release: the same info hash, the same item of one Source, or the same
+// name from two Sources when neither copy has a hash.
 func dedupe(all []found) []found { return dedupeEach(all, nil) }
 
 // dedupeEach is dedupe that tells dropped about each repeat it leaves out.
+// Different torrents can share a name, so a name alone never merges two results that each carry a hash
+// or two items of one Source. Results with a hash are judged first, so the order of results never hides one.
 func dedupeEach(all []found, dropped func(found)) []found {
 	seen := map[string]bool{}
+	names := map[string]int64{} // name -> Source of the first copy kept; -1 once two Sources kept it
+	drop := make([]bool, len(all))
+	nameOf := func(f found) string { return strings.ToLower(strings.TrimSpace(f.item.Title)) }
+	itemOf := func(f found) string {
+		id := strings.TrimSpace(f.item.GUID)
+		if id == "" {
+			id = strings.TrimSpace(f.item.Link)
+		}
+		if id == "" {
+			id = "n:" + nameOf(f)
+		}
+		return "i:" + strconv.FormatInt(f.src.ID, 10) + ":" + id
+	}
+	keep := func(f found) {
+		n := nameOf(f)
+		if s, ok := names[n]; !ok {
+			names[n] = f.src.ID
+		} else if s != f.src.ID {
+			names[n] = -1
+		}
+	}
+	for pass := 0; pass < 2; pass++ {
+		for i, f := range all {
+			hashed := f.item.InfoHash != ""
+			if hashed != (pass == 0) {
+				continue
+			}
+			item := itemOf(f)
+			var dup bool
+			if hashed {
+				// The hash alone decides: different hashes are different torrents, even behind one link.
+				h := "h:" + strings.ToLower(f.item.InfoHash)
+				dup = seen[h]
+				seen[h] = true
+			} else if s, ok := names[nameOf(f)]; seen[item] || ok && s != f.src.ID {
+				dup = true // the same item of this Source, or the same release from another Source
+			}
+			seen[item] = true
+			if dup {
+				drop[i] = true
+				continue
+			}
+			keep(f)
+		}
+	}
 	var out []found
-	for _, f := range all {
-		keys := []string{"n:" + strings.ToLower(strings.TrimSpace(f.item.Title))}
-		if f.item.InfoHash != "" {
-			keys = append(keys, "h:"+strings.ToLower(f.item.InfoHash))
-		}
-		dup := false
-		for _, k := range keys {
-			dup = dup || seen[k]
-		}
-		if dup {
+	for i, f := range all {
+		if drop[i] {
 			if dropped != nil {
 				dropped(f)
 			}
 			continue
-		}
-		for _, k := range keys {
-			seen[k] = true
 		}
 		out = append(out, f)
 	}
@@ -140,7 +177,7 @@ func (s *Searcher) judgeAll(ctx context.Context, c slotCtx, all []found, out, ha
 	vs := make([]mediafiles.Verdict, len(all))
 	for i, f := range all {
 		p := parseItem(f.item, releasename.Hints{Size: f.item.Size, MultiLanguages: f.src.MultiLanguages, NoLanguage: f.src.NoLanguageLanguages})
-		rels[i] = mediafiles.ReleaseFacts{Name: f.item.Title, Parse: p, Size: f.item.Size, Protocol: f.item.Protocol, Seeders: f.item.Seeders,
+		rels[i] = mediafiles.ReleaseFacts{Name: f.item.Title, Parse: p, Size: f.item.Size, Protocol: f.item.Protocol, Seeders: f.item.Seeders, ClaimedSeeders: f.item.ClaimedSeeders,
 			PublishedAt: f.item.Published, InfoHash: f.item.InfoHash, SourcePriority: f.src.Priority, Dangerous: bad.has(listingHash(f.item.InfoHash, f.item.Link), f.item.Title)}
 		m := mediafiles.MatchRelease(p, []mediafiles.TitleRef{ref})
 		// A local name the matcher cannot read ("La Mummia Il Ritorno") is
@@ -280,6 +317,9 @@ func (s *Searcher) storeAll(ctx context.Context, by domain.Actor, jobID *int64, 
 			}
 			if u := keepInfoURL(f.item.InfoURL, f.keys); u != "" {
 				rel.Parsed[infoURLKey] = u
+			}
+			if f.item.Files > 0 && f.item.Protocol == "torrent" {
+				rel.Parsed[fileCountKey] = f.item.Files
 			}
 			if len(f.item.Languages) > 0 {
 				rel.Parsed[sourceLanguagesKey] = f.item.Languages

@@ -1,4 +1,5 @@
 {
+	"music.include": "Includi",
 	"music.everyAlbum": "Ogni album",
 	"music.everyAlbumTheAlbum": "Ogni album che i tipi di album includono.",
 	"music.albumsStillToCome": "Album ancora da uscire",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "La sua traccia ha già un file",
 	"music.unmatched.reason.music_duplicate": "È stata tenuta una copia più grande della stessa traccia",
 	"music.unmatched.reason.music_other_artist": "Taggato per {name}, che è in un'altra cartella della libreria",
-	"music.unmatched.reason.music_not_listed": "La sua traccia non è più nell'album"
+	"music.unmatched.reason.music_not_listed": "La sua traccia non è più nell'album",
+	"music.unmatched.reason.music_no_release": "L'uscita MusicBrainz nei suoi tag non è nessun album di questo artista",
+	"music.unmatched.reason.music_recording_off": "Il suo id di registrazione non è su nessuna traccia dell'edizione seguita",
+	"music.unmatched.reason.music_other_pressing": "Questa registrazione è sull'edizione {name}, non su quella seguita",
+	"music.unmatched.reason.music_other_edition": "La sua traccia ha già un file; questa copia è dell'edizione {name}",
+	"music.linkAFolder": "Collega una cartella",
+	"music.linkAFolderFor": "Collega una cartella a {name}",
+	"music.pickTheFolder": "Scegli la cartella che contiene questo album.",
+	"music.noFoldersInside": "La cartella dell'artista non contiene cartelle.",
+	"music.linkFolderHint": "Ogni file di {folder} e la sua traccia. Nulla viene spostato o rinominato.",
+	"music.noTrack": "Nessuna traccia",
+	"music.noAudioHere": "Nessun file musicale in questa cartella.",
+	"music.otherFolder": "Altra cartella",
+	"music.link1File": "Collega 1 file",
+	"music.linkNFiles": "Collega {n} file",
+	"music.linkedCount": "collegati",
+	"music.notMatchedCount": "non abbinati",
+	"music.linkDone": "Fatto"
 }

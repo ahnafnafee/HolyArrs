@@ -3,6 +3,8 @@ package model
 import (
 	"net/url"
 	"strings"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 )
 
 // SameClient says two Downloaders reach the same download app: the same
@@ -44,5 +46,5 @@ func clientHost(raw string) (string, string, bool) {
 			port = "80"
 		}
 	}
-	return strings.ToLower(u.Hostname()) + ":" + port, strings.ToLower(strings.Trim(u.Path, "/")), true
+	return outbound.LowerASCII(u.Hostname()) + ":" + port, strings.ToLower(strings.Trim(u.Path, "/")), true
 }

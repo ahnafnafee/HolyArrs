@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Profilarr போன்ற ஆப்கள் அனுப்பிய வடிவங்களும் சுயவிவரங்களும். இங்கே படிக்க மட்டும்.",
 	"arrapi.seerr.sentFormat": "வடிவம்",
 	"arrapi.seerr.sentProfile": "சுயவிவரம்",
-	"arrapi.seerr.sentUpdated": "புதுப்பிக்கப்பட்டது {ago}"
+	"arrapi.seerr.sentUpdated": "புதுப்பிக்கப்பட்டது {ago}",
+	"arrapi.aiApprove.title": "AI செயல்களை அனுமதி",
+	"arrapi.aiApprove.intro": "நீங்கள் இணைத்த AI செயலி உங்கள் சார்பில் இதைச் செய்ய விரும்புகிறது. நீங்கள் அனுமதிக்காவிட்டால் எதுவும் நடக்காது.",
+	"arrapi.aiApprove.loading": "ஏற்றுகிறது…",
+	"arrapi.aiApprove.none": "எதுவும் காத்திருக்கவில்லை",
+	"arrapi.aiApprove.noneBody": "AI செயலி உங்களுக்காக ஏதாவது செய்யக் கேட்டால், அது இங்கே தோன்றும்.",
+	"arrapi.aiApprove.askMovie": "{name} திரைப்படத்தைக் கோரு",
+	"arrapi.aiApprove.askShow": "{name} தொடரைக் கோரு",
+	"arrapi.aiApprove.pluginTool": "செருகுநிரல் கருவி {tool} ஐப் பயன்படுத்து",
+	"arrapi.aiApprove.via": "{client} இலிருந்து",
+	"arrapi.aiApprove.anApp": "ஒரு AI செயலி",
+	"arrapi.aiApprove.waits": "இன்னும் {min} நிமி. காத்திருக்கும்",
+	"arrapi.aiApprove.approve": "அனுமதி",
+	"arrapi.aiApprove.deny": "மறு",
+	"arrapi.aiApprove.approved": "அனுமதிக்கப்பட்டது. AI செயலியைத் தொடரச் சொல்லுங்கள்.",
+	"arrapi.aiApprove.denied": "மறுக்கப்பட்டது. AI செயலியால் இதைச் செய்ய முடியாது."
 }

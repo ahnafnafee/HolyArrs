@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { canDeleteFile, copyActions, copyBadges, editionDevice, editionProblem, editionRefused, saveThenReload, showSaved } from './copy-menu.ts';
 
 describe('movie copy menu', () => {
-	it('offers nothing for a Version that has no file and cannot be removed', () => {
-		expect(copyActions({ main: true }, undefined)).toEqual([]);
+	it('offers only to point a Version with no file at its folder when it cannot be removed', () => {
+		expect(copyActions({ main: true }, undefined)).toEqual(['relink']);
 	});
 
 	it('offers edition, protection, keep-and-add and delete for a copy that exists', () => {
@@ -16,7 +16,8 @@ describe('movie copy menu', () => {
 
 	it('keeps removing a second Version, with or without a file', () => {
 		expect(copyActions({ main: false }, { Protected: false })).toEqual(['edition', 'protect', 'keepAdd', 'deleteFile', 'remove']);
-		expect(copyActions({ main: false }, undefined)).toEqual(['remove']);
+		expect(copyActions({ main: false }, undefined)).toEqual(['relink', 'remove']);
+		expect(copyActions({ main: true }, { State: 'missing', Origin: 'imported' })).toEqual(['edition', 'protect', 'keepAdd', 'relink']);
 	});
 
 	it('never offers to delete a file in a look-only Library folder', () => {

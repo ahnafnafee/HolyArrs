@@ -87,7 +87,7 @@ export { pickService } from './popular.ts';
 export { plainPath } from './search-plain.ts';
 export { putOffsets } from './explore-return.ts';
 export { rangeChunks } from './calendar.ts';
-export { rankTop } from './search-address.ts';
+export { isIDTerm, rankTop } from './search-address.ts';
 export { readAnchor } from './explore-return.ts';
 export { readCategory } from './search-browse.ts';
 export { readFollows } from './calendar.ts';

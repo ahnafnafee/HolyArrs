@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "Seznam odebrán",
 	"settings.outsideLists.removeFailed": "Seznam se nepodařilo odebrat",
 	"settings.outsideLists.pasteId": "Vložte Client ID své aplikace Trakt.",
-	"settings.outsideLists.traktSaved": "Trakt uložen",
 	"settings.outsideLists.traktKeySaved": "Klíč Traktu uložen",
 	"settings.outsideLists.signInToChange": "Pro změnu klíče se přihlaste heslem.",
 	"settings.outsideLists.giveNumber": "Zadejte číslo TMDB a název.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "Odebrat klíč",
 	"settings.outsideLists.mdblistKeySaved": "Klíč MDBList uložen",
 	"settings.outsideLists.mdblistKeyRemoved": "Klíč MDBList odebrán; seznamy používají svůj veřejný odkaz",
-	"settings.outsideLists.replaceVip": "Vyměnit přístupový token VIP",
-	"settings.outsideLists.vip": "Přístupový token VIP (volitelné)",
-	"settings.outsideLists.vipHint": "Přidá na stránky titulů kartu Trakt: skóre, diváky a komentáře",
 	"settings.outsideLists.never": "Seznam nikdy nepřidávat",
 	"settings.outsideLists.neverDesc": "Seznamy ani ruční přidání je nikdy nepřidají, dokud je neodeberete",
 	"settings.outsideLists.movieOrShow": "Film nebo seriál",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "Na tomto seznamu zatím nic není",
 	"settings.outsideLists.traktSignInTitle": "Přihlášení k Traktu",
 	"settings.outsideLists.traktSignInInfo": "Přihlaste se, aby šlo číst vaše soukromé seznamy a seznam ke zhlédnutí na Traktu a přidávat to, co jste viděli na Traktu, do historie sledování.",
+	"settings.outsideLists.traktSignInVip": "S účtem Trakt VIP přihlášení přidá na stránky titulů také kartu Trakt: hodnocení, diváky a komentáře.",
 	"settings.outsideLists.traktSignedInAs": "Přihlášeno jako {name}.",
 	"settings.outsideLists.traktNotSignedIn": "Nepřihlášeno. Čtou se jen veřejné seznamy.",
 	"settings.outsideLists.traktSignIn": "Přihlásit se přes Trakt",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Odhlásit se z Traktu",
 	"settings.outsideLists.traktSignedIn": "Přihlášeno k Traktu",
 	"settings.outsideLists.traktSignedOut": "Odhlášeno z Traktu",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (nutný pro přihlášení přes Trakt)",
-	"settings.outsideLists.traktSecretFirst": "Nejdřív uložte client secret své aplikace Trakt; Trakt ho potřebuje, abyste zůstali přihlášeni."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (jen pokud ho vaše aplikace Trakt má)"
 }

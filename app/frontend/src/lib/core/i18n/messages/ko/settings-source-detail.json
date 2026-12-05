@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "결과",
 	"settings.sourceDetail.time": "시간",
 	"settings.sourceDetail.answeredCell": "응답함",
-	"settings.sourceDetail.noTimes": "아직 응답 없음"
+	"settings.sourceDetail.noTimes": "아직 응답 없음",
+	"settings.sourceDetail.lastResult": "마지막 결과",
+	"settings.sourceDetail.lastPick": "마지막 선택 {ago}",
+	"settings.sourceDetail.noPick": "아직 선택된 것이 없음"
 }

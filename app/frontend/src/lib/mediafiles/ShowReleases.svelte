@@ -5,7 +5,7 @@
 	import ReleaseSearchForm from './ReleaseSearchForm.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import { chooseWarnings, facts, keyReasons, pager, verdict, verdictTone } from './releases.ts';
-	import type { ReleaseScope as Scope } from './releases.ts';
+	import type { ReleaseSource, ReleaseScope as Scope } from './releases.ts';
 	import { api, ApiError, message } from '../core/api.ts';
 	import { bytes } from '../core/format.ts';
 	import { unit } from './organise.ts';
@@ -33,6 +33,9 @@
 	let releases = $state<ReleaseView[]>([]);
 	let total = $state(0);
 	let offset = $state(0);
+	let sources = $state<ReleaseSource[]>([]);
+	// Id of the Source to show, 0 for all.
+	let source = $state(0);
 	let running = $state<number[]>([]);
 	let loaded = $state(false);
 	let searching = $state(false);
@@ -53,12 +56,14 @@
 	const fillsMany = $derived(!!target && !scope.slotId && (target.slot_ids?.length ?? 0) > 1);
 	const warnings = $derived(target ? chooseWarnings(target, scope.slotState, true, music) : []);
 	const needsForce = $derived(!!target && (target.needs_force || forceReasons.length > 0));
-	// Reading scope.query makes a new scope restart from page one.
+	const query = $derived(scope.query);
+	// Only a new scope or search restarts from page one with every Source: load reads the page and Source, which must not restart it.
 	$effect(() => {
-		void scope.query;
-		offset = 0;
+		void query;
 		running = [...jobs];
 		selectedJobs = scope.slotId && !music ? [...jobs] : [];
+		offset = 0;
+		source = 0;
 		untrack(() => void load());
 	});
 
@@ -105,14 +110,18 @@
 
 	// Running ids are trimmed to the ones the server still lists.
 	async function load() {
+		const from = source;
 		const id = ++request;
 		try {
 			const params = new URLSearchParams(scope.query);
 			params.set('limit', String(limit));
 			params.set('offset', String(offset));
+			if (from) params.set('source_id', String(from));
 			if (selectedJobs.length) params.set('jobs', selectedJobs.join(','));
 			const p = await api.get<ReleasePage>(`/titles/${titleId}/releases?${params}`);
-			if (id !== request) return;
+			if (id !== request || from !== source) return;
+			sources = p.sources ?? [];
+			if (from && !sources.some((s) => s.id === from)) return pickSource(0);
 			releases = p.releases;
 			total = p.total;
 			const still = p.running_job_ids ?? [];
@@ -130,6 +139,10 @@
 		void load();
 	}
 
+	function pickSource(id: number) {
+		source = id;
+		go(0);
+	}
 
 	function askChoose(r: ReleaseView) {
 		target = r;
@@ -197,6 +210,15 @@
 	</div>
 	{#if scope.slotId && !music}
 		{#key scope.slotId}<ReleaseSearchForm hint={searchHint} busy={searching || running.length > 0} onsearch={search} />{/key}
+	{/if}
+	{#if sources.length > 1}
+		<label class="rel-source">
+			<span class="sr-only">{t('mediafiles.releaseSheet.sourceLabel')}</span>
+			<select value={source} onchange={(e) => pickSource(Number(e.currentTarget.value))} data-testid="release-source">
+				<option value={0}>{t('mediafiles.releaseSheet.anySource')}</option>
+				{#each sources as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
+			</select>
+		</label>
 	{/if}
 	{#if total}<p class="xs muted">{t('mediafiles.showReleases.found', { n: total })}</p>{/if}
 	<p class="small muted" aria-live="polite" data-testid="search-running">
@@ -301,6 +323,10 @@
 		gap: var(--s-3);
 		flex-wrap: wrap;
 	}
+	/* Same look as the Source filter in Choose a release. */
+	.rel-source { display: block; margin-block: var(--s-2); }
+	.rel-source select { max-width: 260px; height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); }
+	@media (pointer: coarse) { .rel-source select { height: 44px; } }
 	.rels {
 		margin-top: var(--s-3);
 	}

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -44,7 +45,7 @@ func collectionEntries(ents []os.DirEntry, shared bool) []string {
 	var files []string
 	titles := map[string]bool{}
 	for _, e := range ents {
-		if !e.Type().IsRegular() || !videoExt[strings.ToLower(filepath.Ext(e.Name()))] || sampleVideo(e.Name()) {
+		if !e.Type().IsRegular() || importer.IsAppleDouble(e.Name()) || !videoExt[strings.ToLower(filepath.Ext(e.Name()))] || sampleVideo(e.Name()) {
 			continue
 		}
 		files = append(files, e.Name())

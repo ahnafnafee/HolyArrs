@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "За всички",
 	"settings.appearance.everyoneDesc": "Важи за всеки човек на този сървър",
 	"settings.appearance.autoplay": "Пускане на трейлъри автоматично",
-	"settings.appearance.autoplayHint": "Без звук, в „Разгледай“. Никога за деца, при намалено движение или бавна връзка.",
+	"settings.appearance.autoplayHint": "Започва без звук, в „Разгледай“, на страниците на заглавия и картите в библиотеката. Никога за деца, на телефони, при намалено движение или бавна връзка.",
 	"settings.appearance.signinArt": "Показване на изображения от библиотеката на страницата за вход",
 	"settings.appearance.signinArtHint": "Всеки може да ги види, без филтър по възрастова оценка",
 	"settings.appearance.rowTitles": "Заглавия на редовете в „Разгледай“",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "По настроение",
 	"settings.appearance.row.hero": "Горен банер",
 	"settings.appearance.motion": "Движение",
-	"settings.appearance.motionNote": "Следва настройката на устройството за намалено движение"
+	"settings.appearance.motionNote": "Следва настройката на устройството за намалено движение",
+	"settings.appearance.motionReduce": "Намалено"
 }

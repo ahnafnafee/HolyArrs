@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "Resultat",
 	"settings.sourceDetail.time": "Tid",
 	"settings.sourceDetail.answeredCell": "Besvarat",
-	"settings.sourceDetail.noTimes": "Inga svar än"
+	"settings.sourceDetail.noTimes": "Inga svar än",
+	"settings.sourceDetail.lastResult": "Senaste resultat",
+	"settings.sourceDetail.lastPick": "Senast vald {ago}",
+	"settings.sourceDetail.noPick": "Inget valt än"
 }

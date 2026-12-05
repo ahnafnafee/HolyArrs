@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Formati i profili koje su poslale aplikacije poput Profilarra. Ovdje samo za čitanje.",
 	"arrapi.seerr.sentFormat": "Format",
 	"arrapi.seerr.sentProfile": "Profil",
-	"arrapi.seerr.sentUpdated": "ažurirano {ago}"
+	"arrapi.seerr.sentUpdated": "ažurirano {ago}",
+	"arrapi.aiApprove.title": "Odobri AI radnje",
+	"arrapi.aiApprove.intro": "AI aplikacija koju ste povezali želi to učiniti u vaše ime. Ništa se ne događa bez vašeg odobrenja.",
+	"arrapi.aiApprove.loading": "Učitavanje…",
+	"arrapi.aiApprove.none": "Ništa ne čeka",
+	"arrapi.aiApprove.noneBody": "Kad AI aplikacija zatraži da nešto učini za vas, pojavit će se ovdje.",
+	"arrapi.aiApprove.askMovie": "Zatraži film {name}",
+	"arrapi.aiApprove.askShow": "Zatraži seriju {name}",
+	"arrapi.aiApprove.pluginTool": "Koristi alat dodatka {tool}",
+	"arrapi.aiApprove.via": "Od {client}",
+	"arrapi.aiApprove.anApp": "AI aplikacija",
+	"arrapi.aiApprove.waits": "Čeka još {min} min",
+	"arrapi.aiApprove.approve": "Odobri",
+	"arrapi.aiApprove.deny": "Odbij",
+	"arrapi.aiApprove.approved": "Odobreno. Recite AI aplikaciji da nastavi.",
+	"arrapi.aiApprove.denied": "Odbijeno. AI aplikacija to ne može učiniti."
 }

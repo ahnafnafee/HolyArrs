@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Biarkan dimatikan",
 	"settings.titleDefaults.order": "Susunan episod",
 	"settings.titleDefaults.details": "Butiran daripada",
+	"settings.titleDefaults.tvdbKey": "TheTVDB memerlukan kunci anda sendiri. <a>Tambah satu</a> untuk menggunakannya.",
 	"settings.titleDefaults.where": "Setiap <a>Folder pustaka</a> mempunyai set kualitinya sendiri. <a2>Peraturan permintaan</a2> dan <a3>Senarai luar</a3> mengekalkan pilihan masing-masing."
 }

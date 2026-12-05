@@ -154,6 +154,50 @@ test('an AI app finds a title from a description', async () => {
 	expect(JSON.stringify(r.result.structuredContent)).toContain('Driftwood Moon');
 });
 
+test('an AI action waits for the person to approve it in the browser', async () => {
+	const ask = (args: object) => mcp({ method: 'tools/call', params: { name: 'ask_for_title', arguments: { tmdb_id: '438631', kind: 'movie', ...args } } }).then((r) => r.json());
+	const first = await ask({});
+	const tok: string = first.result.structuredContent.confirm_token;
+	expect(tok).toBeTruthy();
+	expect(first.result.structuredContent.approve_at).toMatch(/\/ai\/approve$/);
+	// The AI app sending its own token back is not the person agreeing.
+	const self = await ask({ confirm_token: tok });
+	expect(self.result.isError).toBe(true);
+	expect(JSON.stringify(self.result)).toContain('not approved');
+	// A key can't approve, even a full one.
+	expect((await page.request.post(`/api/v1/ai/approvals/${tok}`, { headers: { 'X-Api-Key': key }, data: { allow: true } })).ok()).toBe(false);
+	// The person approves on the page the link opens.
+	await page.goto('/ai/approve');
+	const item = page.getByTestId('ai-approve-item').first();
+	await expect(item).toContainText('Claude Desktop');
+	await item.getByRole('button', { name: 'Approve' }).click();
+	await expect(item.getByTestId('ai-approve-done')).toContainText('Approved');
+	const second = await ask({ confirm_token: tok });
+	expect(JSON.stringify(second.result)).not.toContain('not approved');
+	// Used once.
+	expect(JSON.stringify((await ask({ confirm_token: tok })).result)).toContain('unknown');
+	// Deny drops the next one.
+	const next = (await ask({ kind: 'show' })).result.structuredContent.confirm_token;
+	await page.goto('/ai/approve');
+	await page.getByTestId('ai-approve-item').first().getByRole('button', { name: 'Deny' }).click();
+	await expect(page.getByTestId('ai-approve-done').first()).toContainText('Denied');
+	expect(JSON.stringify((await ask({ kind: 'show', confirm_token: next })).result)).toContain('denied');
+});
+
+test('a plugin tool that changes things shows its name and arguments to approve', async () => {
+	// The lab runs no plugins, so the list is stubbed; the backend tests cover the plugin call itself.
+	const item = { token: 'p1', tool: 'plugin.ren.rename', client: 'Claude Desktop', approved: false, expires_in_s: 600, made: '2026-12-03T12:00:00Z', plugin_tool: 'plugin.ren.rename', args: '{"path":"/media/a.mkv","to":"b.mkv"}' };
+	await page.route('**/api/v1/ai/approvals', (r) => r.fulfill({ json: { enabled: true, approvals: [item] } }));
+	await page.route('**/api/v1/ai/approvals/p1', (r) => r.fulfill({ json: { approved: true, expires_in_s: 600 } }));
+	await page.goto('/ai/approve');
+	const card = page.getByTestId('ai-approve-item');
+	await expect(card.getByRole('heading')).toHaveText('Use the plugin tool plugin.ren.rename');
+	await expect(card.getByTestId('ai-approve-args')).toHaveText('{"path":"/media/a.mkv","to":"b.mkv"}');
+	await card.getByRole('button', { name: 'Approve' }).click();
+	await expect(card.getByTestId('ai-approve-done')).toContainText('Approved');
+	await page.unrouteAll();
+});
+
 test('search in plain words shows what it understood', async () => {
 	await page.goto('/search?q=' + encodeURIComponent('driftwood moon movie'));
 	const plain = page.getByTestId('search-plain');
@@ -178,6 +222,10 @@ test('AI apps and plain-words search fit a phone screen', async () => {
 	await noSidewaysScroll(page);
 	await page.goto('/search?q=' + encodeURIComponent('driftwood moon movie'));
 	await expect(page.getByTestId('search-plain')).toBeVisible();
+	await noSidewaysScroll(page);
+	await mcp({ method: 'tools/call', params: { name: 'ask_for_title', arguments: { tmdb_id: '438631', kind: 'movie' } } });
+	await page.goto('/ai/approve');
+	await expect(page.getByTestId('ai-approve-item').first().getByRole('button', { name: 'Approve' })).toBeVisible();
 	await noSidewaysScroll(page);
 	// Leave it off for the other specs.
 	await page.setViewportSize({ width: 1280, height: 800 });

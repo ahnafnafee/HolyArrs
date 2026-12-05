@@ -67,7 +67,7 @@
 	<section class="sf-col sf-filter" aria-label={t('mediafiles.sortFilter.filter')}>
 		<h3 class="sf-h">{t('mediafiles.col.status')}</h3>
 		<div class="sf-chips">
-			{#each filters as [f, label] (f)}<span class="sf-chip t-{f}"><Chip {label} count={loaded ? counts.status[f] : undefined} selected={filter.status === f} onclick={() => setFilter({ status: f })} /></span>{/each}
+			{#each filters.filter(([f]) => f !== 'file_missing' || counts.status[f] || filter.status === f) as [f, label] (f)}<span class="sf-chip t-{f}"><Chip {label} count={loaded ? counts.status[f] : undefined} selected={filter.status === f} onclick={() => setFilter({ status: f })} /></span>{/each}
 		</div>
 		<h3 class="sf-h">{t('mediafiles.select.keep')}</h3>
 		<div class="sf-chips">
@@ -149,7 +149,7 @@
 	/* A status chip carries its status colour as a dot, the same colours the rows use. */
 	.sf-chip { display: inline-flex; }
 	.sf-chip:not(.t-all) :global(.main)::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--dot, var(--text-faint)); }
-	.sf-chip.t-missing { --dot: var(--warn, #d9822b); }
+	.sf-chip.t-missing, .sf-chip.t-file_missing { --dot: var(--warn, #d9822b); }
 	.sf-chip.t-not_out_yet { --dot: var(--text-muted); }
 	.sf-chip.t-better { --dot: var(--info, #409cff); }
 	.sf-chip.t-have { --dot: var(--ok, #2fa36b); }

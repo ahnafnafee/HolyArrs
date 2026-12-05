@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Vestluse ID",
 	"settings.alerts.chatIdHint": "Kasutaja, grupi või kanali ID või @kanal. Kirjuta esmalt botile või lisa see.",
 	"settings.alerts.chatIdExample": "-1001234567890 või @minukanal",
+	"settings.alerts.threadId": "Teema ID",
+	"settings.alerts.threadIdHint": "Valikuline. Teemadega grupi jaoks: teema lingi viimane number. Tühjana läheb Üldisse.",
 	"settings.alerts.serverAddress": "Serveri aadress",
 	"settings.alerts.ntfyServerHint": "Tühjana kasutatakse ntfy.sh-i. Koduserver vajab valikut „Luba ligipääs kohtvõrku“.",
 	"settings.alerts.topic": "Teema",

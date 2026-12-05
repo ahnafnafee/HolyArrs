@@ -81,11 +81,11 @@ func TestGroupRoleAppliedOnSignIn(t *testing.T) {
 	}
 	// A new person joins with the group's role.
 	id, _, err := f.a.ssoIdentityRole(ctx, "oidc", iss, "sub-a", "alex", true, webserver.RoleAdmin)
-	if err != nil || roleOf(id) != `admin ["ask","auto_approve","approve","manage_library"]` {
+	if err != nil || roleOf(id) != `admin ["ask","ask_four_k","auto_approve","approve","manage_library"]` {
 		t.Fatalf("join as admin: %v %s", err, roleOf(id))
 	}
 	// No claim leaves the role alone.
-	if _, _, err := f.a.ssoIdentityRole(ctx, "oidc", iss, "sub-a", "alex", false, ""); err != nil || roleOf(id) != `admin ["ask","auto_approve","approve","manage_library"]` {
+	if _, _, err := f.a.ssoIdentityRole(ctx, "oidc", iss, "sub-a", "alex", false, ""); err != nil || roleOf(id) != `admin ["ask","ask_four_k","auto_approve","approve","manage_library"]` {
 		t.Fatalf("missing claim changed the role: %s", roleOf(id))
 	}
 	// Taken out of the group: back to member, and other sessions end.

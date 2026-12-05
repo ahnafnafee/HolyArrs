@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "MusicBrainz adrese",
 	"settings.music.optional": "(neobligāti)",
 	"settings.music.mbHint": "Ja tukšs, izmanto musicbrainz.org; der arī spoguļserveri",
-	"settings.music.cache": "Glabāt atbildes (stundas)"
+	"settings.music.cache": "Glabāt atbildes (stundas)",
+	"settings.music.existing": "Izpildītāji, kas jau ir Bibliotēkā",
+	"settings.music.existingDesc": "Piešķir viņiem iepriekš minētos iestatījumus. Albumi un Izdevumi, ko izvēlējies ar roku, paliek, kā ir.",
+	"settings.music.existingMonitor": "Vēlēties arī albumus, ko tas pievieno",
+	"settings.music.existingApply": "Lietot esošajiem izpildītājiem",
+	"settings.music.existingSave": "Vispirms saglabā iestatījumus.",
+	"settings.music.appliedOne": "Lietots 1 izpildītājam",
+	"settings.music.applied": "Lietots izpildītājiem: {n}"
 }

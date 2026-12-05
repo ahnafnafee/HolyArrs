@@ -91,7 +91,7 @@ func (r *run) sameIndexerHere(it Item) string {
 }
 
 // sameAlert names an Alert here of the same kind that writes to the same
-// place (a Telegram chat, or the same mail server, sender and recipients), or "".
+// place (a Telegram chat and topic, or the same mail server, sender and recipients), or "".
 // ntfy and Gotify never match on the server alone: the topic or app token
 // is not imported, so two Alerts on one server may go to different places.
 func (r *run) sameAlert(a *AlertPlan) string {
@@ -101,7 +101,7 @@ func (r *run) sameAlert(a *AlertPlan) string {
 	}
 	for _, h := range have {
 		switch {
-		case a.ChatID != "" && h.ChatID == a.ChatID:
+		case a.ChatID != "" && h.ChatID == a.ChatID && h.ThreadID == a.ThreadID:
 			return h.Name
 		case a.SMTPHost != "" && strings.EqualFold(h.SMTPHost, a.SMTPHost) && strings.EqualFold(h.SMTPFrom, a.SMTPFrom) && strings.EqualFold(strings.TrimSpace(h.StaffTo), strings.TrimSpace(a.StaffTo)):
 			return h.Name

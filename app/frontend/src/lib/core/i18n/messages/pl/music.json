@@ -1,4 +1,5 @@
 {
+	"music.include": "Uwzględnij",
 	"music.everyAlbum": "Każdy album",
 	"music.everyAlbumTheAlbum": "Każdy album, który obejmują rodzaje albumów.",
 	"music.albumsStillToCome": "Albumy, które dopiero wyjdą",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Jego utwór ma już plik",
 	"music.unmatched.reason.music_duplicate": "Zachowano większą kopię tego samego utworu",
 	"music.unmatched.reason.music_other_artist": "Otagowany dla {name}, który jest w innym folderze biblioteki",
-	"music.unmatched.reason.music_not_listed": "Jego utworu nie ma już na albumie"
+	"music.unmatched.reason.music_not_listed": "Jego utworu nie ma już na albumie",
+	"music.unmatched.reason.music_no_release": "Wydanie MusicBrainz z tagów nie jest żadnym albumem tego wykonawcy",
+	"music.unmatched.reason.music_recording_off": "Jego identyfikator nagrania nie występuje na żadnym utworze śledzonego wydania",
+	"music.unmatched.reason.music_other_pressing": "To nagranie jest na wydaniu {name}, nie na śledzonym",
+	"music.unmatched.reason.music_other_edition": "Jego utwór ma już plik; ta kopia pochodzi z wydania {name}",
+	"music.linkAFolder": "Połącz folder",
+	"music.linkAFolderFor": "Połącz folder z {name}",
+	"music.pickTheFolder": "Wybierz folder z tym albumem.",
+	"music.noFoldersInside": "Folder wykonawcy nie zawiera folderów.",
+	"music.linkFolderHint": "Każdy plik z {folder} i jego utwór. Nic nie jest przenoszone ani zmieniane.",
+	"music.noTrack": "Brak utworu",
+	"music.noAudioHere": "Brak plików muzycznych w tym folderze.",
+	"music.otherFolder": "Inny folder",
+	"music.link1File": "Połącz 1 plik",
+	"music.linkNFiles": "Połącz pliki: {n}",
+	"music.linkedCount": "połączone",
+	"music.notMatchedCount": "niedopasowane",
+	"music.linkDone": "Gotowe"
 }

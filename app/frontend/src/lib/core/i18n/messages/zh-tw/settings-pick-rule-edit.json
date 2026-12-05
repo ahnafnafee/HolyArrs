@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "等一等，看有沒有更好的資源出現",
 	"settings.pickRuleEdit.prefer": "優先",
 	"settings.pickRuleEdit.winsTie": "並列時勝出",
+	"settings.pickRuleEdit.protocolFirst": "首選協定優先",
+	"settings.pickRuleEdit.protocolFirstHint": "勝過另一協定中更高的檔位或更多的分數。只有首選協定上沒有通過的資源時才用另一協定。",
 	"settings.pickRuleEdit.waitTorrent": "種子的等待時間（分鐘）",
 	"settings.pickRuleEdit.waitUsenet": "Usenet 的等待時間（分鐘）",
 	"settings.pickRuleEdit.skipWait": "達標後跳過等待",

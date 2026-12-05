@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "Poczekaj na wypadek, gdyby pojawił się lepszy release",
 	"settings.pickRuleEdit.prefer": "Preferuj",
 	"settings.pickRuleEdit.winsTie": "Wygrywa remis",
+	"settings.pickRuleEdit.protocolFirst": "Najpierw preferowany protokół",
+	"settings.pickRuleEdit.protocolFirstHint": "Wygrywa z wyższym stopniem lub większą liczbą punktów na drugim protokole. Drugi jest używany tylko, gdy nic na preferowanym nie przechodzi.",
 	"settings.pickRuleEdit.waitTorrent": "Czekaj na torrenty (minuty)",
 	"settings.pickRuleEdit.waitUsenet": "Czekaj na Usenet (minuty)",
 	"settings.pickRuleEdit.skipWait": "Pomiń czekanie, gdy jest wystarczająco dobrze",

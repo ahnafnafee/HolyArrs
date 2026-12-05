@@ -48,6 +48,7 @@
 	"settings.requests.choices": "Ko cilvēki var pieprasīt",
 	"settings.requests.choicesDesc": "Kvalitātes pogas pieprasījumu logos, šādā secībā. Šeit tās pārdēvē vai paslēp; bērni saņem pirmo redzamo.",
 	"settings.requests.choiceShown": "Rādīt cilvēkiem",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · nosaukuma galvenā kopija",
 	"settings.requests.choiceOwn": "{rules} · glabāta kā atsevišķa kopija",
 	"settings.requests.choiceNotReady": "Piedāvā, kad augstāk ir iestatīta 4K kvalitāte",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Neviens no taviem {total} nosaukumiem ar failiem nav tavos pakalpojumos.",
 	"settings.requests.cleanupFailed": "Neizdevās pārbaudīt: {n}; mēģini vēlāk.",
 	"settings.requests.cleanupOn": "{service} · {size}",
-	"settings.requests.cleanupRemove": "Noņemt"
+	"settings.requests.cleanupRemove": "Noņemt",
+	"settings.requests.plexAdd": "Pievienot pieprasītos nosaukumus Plex vēlmju sarakstiem",
+	"settings.requests.plexAddHint": "Katrs to ieslēdz sev sadaļā Mans konts. Paša pievienots nosaukums nekad netiek noņemts."
 }

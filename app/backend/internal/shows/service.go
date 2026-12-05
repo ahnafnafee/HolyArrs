@@ -264,6 +264,8 @@ func seasonKeep(t mediafiles.Title, number, latest int, choice string, keepSpeci
 		return true
 	case library.SeasonsLatest:
 		return number == latest
+	case library.SeasonsPilot:
+		return number == 1
 	case library.SeasonsNone:
 		return false
 	}
@@ -518,6 +520,9 @@ func syncShowTx(ctx context.Context, tx *sql.Tx, t mediafiles.Title, sh metadata
 		}
 		season, number := e.Season, e.Number
 		keep := p.KeepUpToDate
+		if choice == library.SeasonsPilot || (choice == "" && t.SeasonChoice != nil && *t.SeasonChoice == library.SeasonsPilot) {
+			keep = t.KeepUpToDate && season == 1 && number == 1
+		}
 		if cut := futureCut(t, choice, now); cut != nil && e.AirDate != nil && !e.AirDate.After(*cut) {
 			keep = false // future: only episodes still to air
 		}

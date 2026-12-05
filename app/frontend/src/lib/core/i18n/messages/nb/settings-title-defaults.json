@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "La dem stå av",
 	"settings.titleDefaults.order": "Episoderekkefølge",
 	"settings.titleDefaults.details": "Detaljer fra",
+	"settings.titleDefaults.tvdbKey": "TheTVDB trenger din egen nøkkel. <a>Legg til en</a> for å bruke den.",
 	"settings.titleDefaults.where": "Hver <a>Bibliotekmappe</a> har sitt eget kvalitetssett. <a2>Forespørselsregler</a2> og <a3>Eksterne lister</a3> beholder sine egne valg."
 }

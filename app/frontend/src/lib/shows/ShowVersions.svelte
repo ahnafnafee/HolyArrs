@@ -2,11 +2,11 @@
 	import { ask } from '#lib/ui/ask.svelte.ts';
 	// Card and dialog for a show's Versions: list, add, change and remove.
 	import Button from '#lib/ui/Button.svelte';
-	import Menu from '#lib/ui/Menu.svelte';
+	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 	import TitleSection from '#lib/ui/TitleSection.svelte';
 	import { shortFolder } from '#lib/ui/TitleHero.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
-	import { secondVersion } from '../mediafiles/index.ts';
+	import { RelinkFolder, secondVersion } from '../mediafiles/index.ts';
 	import { api, message } from '../core/api.ts';
 	import { toasts } from '../core/toasts.svelte.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
@@ -15,6 +15,7 @@
 	let { title, staff, onchange }: { title: TitleView; staff: boolean; onchange: () => void | Promise<void> } = $props();
 
 	let dialog: HTMLDialogElement | undefined = $state();
+	let relinker: RelinkFolder | undefined = $state();
 	// Shows every Version instead of only the lead one.
 	let all = $state(false);
 	let rules = $state<PickRulesView[]>([]);
@@ -132,9 +133,7 @@
 					<details class="xs muted"><summary>{t('shows.versions.details')}</summary><span class="mono path">{v.folder_path}</span></details>
 					<div class="row">
 						<Button variant="plain" onclick={() => openEdit(v)} aria-label={t('shows.versions.changeThe', { label: v.label })}>{t('shows.versions.change')}</Button>
-						{#if !v.main}
-							<Menu label={t('shows.versions.actionsFor', { label: v.label })} items={[{ label: t('shows.versions.remove', { label: v.label }), icon: 'trash', destructive: true, onselect: () => remove(v) }]} width={220} align="start" />
-						{/if}
+						<Menu label={t('shows.versions.actionsFor', { label: v.label })} items={[{ label: t('mediafiles.copy.relink'), icon: 'folder', onselect: () => relinker?.open(v) }, ...(v.main ? [] : [{ label: t('shows.versions.remove', { label: v.label }), icon: 'trash', destructive: true, onselect: () => remove(v) }])] as MenuItem[]} width={260} align="start" />
 					</div>
 				{/if}
 			</li>
@@ -145,6 +144,8 @@
 	{/if}
 </TitleSection>
 {/if}
+
+<RelinkFolder bind:this={relinker} titleId={title.id} {onchange} />
 
 <dialog bind:this={dialog} aria-labelledby="show-version-title" class="modal">
 	<form onsubmit={save}>

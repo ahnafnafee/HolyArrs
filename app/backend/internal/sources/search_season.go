@@ -72,6 +72,18 @@ func absoluteQuery(ti mediafiles.Title, ep *epSlot) (Query, bool) {
 	return Query{TV: true, Title: fmt.Sprintf("%s %02d", name, ep.ref.Absolute)}, true
 }
 
+// seasonNameQuery is the extra search for a season that has a name of its
+// own: the show's name and the season's ("Some Show Rising"), as releases of
+// such seasons are named instead of "S02". ok is false for a season with only
+// a number.
+func seasonNameQuery(set showSet, season int) (q Query, ok bool) {
+	name := set.seasonNames[season]
+	if name == "" {
+		return Query{}, false
+	}
+	return Query{TV: true, Title: set.ti.Name + " " + name}, true
+}
+
 // handlesTV says whether a Source is set up for shows; no kinds means every kind.
 func handlesTV(src domain.Source) bool {
 	return len(src.Kinds) == 0 || slices.Contains(src.Kinds, "tv")
@@ -157,6 +169,8 @@ func (s *Searcher) HandleSeason(ctx context.Context, r *jobs.Run) error {
 	if part.Number != nil {
 		season = *part.Number
 	}
+	words := searchWords(r)
+	withWords(&ti, words)
 	set, err := s.loadShow(ctx, ti, ver)
 	if err != nil {
 		return err
@@ -280,10 +294,19 @@ func (s *Searcher) HandleSeason(ctx context.Context, r *jobs.Run) error {
 
 	sq := showQuery(ti, season, nil)
 	sq.other = s.nameAsk(ctx, ti, hand)
-	withWanted(&sq, wantedNames(ti, ver.AudioLanguages, s.titleLanguage(ctx)))
+	wanted, english := wantedNames(ti, ver.AudioLanguages, s.titleLanguage(ctx))
+	withWanted(&sq, wanted, english)
+	pinWords(&sq, words)
 	found, failures, answered, skipped, note, err := s.askAll(ctx, r, sq, hand, true, ti, ver.ID, set.pr.Body.Tags)
 	if err != nil {
 		return err
+	}
+	if nq, ok := seasonNameQuery(set, season); ok && !keptApart(note) {
+		more, _, n, _, _, err := s.askAll(ctx, r, nq, hand, true, ti, ver.ID, set.pr.Body.Tags)
+		if err != nil {
+			return err
+		}
+		found, answered = append(found, more...), max(answered, n)
 	}
 	if keptApart(note) && len(targets) > 0 {
 		rest(note)
@@ -305,11 +328,20 @@ func (s *Searcher) HandleSeason(ctx context.Context, r *jobs.Run) error {
 			continue
 		}
 		asked[named] = true
-		more, _, n, _, _, err := s.askAll(ctx, r, showQuery(ti, named, nil), hand, true, ti, ver.ID, set.pr.Body.Tags)
+		oq := showQuery(ti, named, nil)
+		pinWords(&oq, words)
+		more, _, n, _, _, err := s.askAll(ctx, r, oq, hand, true, ti, ver.ID, set.pr.Body.Tags)
 		if err != nil {
 			return err
 		}
 		found, answered = append(found, more...), max(answered, n)
+		if nq, ok := seasonNameQuery(set, named); ok {
+			more, _, n, _, _, err := s.askAll(ctx, r, nq, hand, true, ti, ver.ID, set.pr.Body.Tags)
+			if err != nil {
+				return err
+			}
+			found, answered = append(found, more...), max(answered, n)
+		}
 	}
 	if reason, data, ok, failed := noAnswer(failures, answered, skipped); ok {
 		rest(reason)
@@ -320,6 +352,7 @@ func (s *Searcher) HandleSeason(ctx context.Context, r *jobs.Run) error {
 		return errors.New(reason)
 	}
 	all := dedupe(found)
+	s.realSeeders(ctx, all)
 	rels, vs, err := s.judgeShow(ctx, set, all, hand, skipGate, s.showRules(ctx))
 	if err != nil {
 		return err

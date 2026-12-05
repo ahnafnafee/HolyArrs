@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 )
@@ -53,6 +54,20 @@ func scoreTraits(p releasename.Result, rules PickRulesBody) (int, []traitHit) {
 	return int(max(-MaxPoints, min(MaxPoints, n))), hits
 }
 
+// sameRelease says two release names are one release, written with other
+// separators or case ("S W A T S01 DDP5 1" and "S.W.A.T.S01.DDP5.1").
+func sameRelease(a, b string) bool {
+	key := func(s string) string {
+		return strings.Map(func(r rune) rune {
+			if unicode.IsLetter(r) || unicode.IsDigit(r) {
+				return unicode.ToLower(r)
+			}
+			return -1
+		}, s)
+	}
+	return key(a) != "" && key(a) == key(b)
+}
+
 // gainOver reports whether points beat cur by at least step, worked out in
 // 64 bits so the difference of two large totals cannot wrap around.
 func gainOver(points, cur, step int) bool { return int64(points)-int64(cur) >= int64(step) }
@@ -77,6 +92,13 @@ func (v *Verdict) safety(rel ReleaseFacts, rules PickRulesBody, step string, set
 			}
 		}
 		v.add("hard", "safety:executable", "fail", "contains "+what+", not a video", 0)
+	}
+	if never("packed") {
+		if p.Has("packed") {
+			v.add("hard", "safety:packed", "fail", "is packed in an archive (rar, zip or 7z)", 0)
+		} else if packedFiles(rel.Files) {
+			v.add("hard", "safety:packed", "fail", "its video is inside an archive (rar, zip or 7z)", 0)
+		}
 	}
 	if p.Has("password_hint") {
 		v.add("hard", "safety:password_protected", "fail", "archive needs a password", 0)
@@ -151,7 +173,7 @@ var langNames = map[string]string{"en": "English", "fr": "French", "de": "German
 	"pl": "Polish", "nl": "Dutch", "pt": "Portuguese", "sv": "Swedish", "da": "Danish", "no": "Norwegian",
 	"fi": "Finnish", "cs": "Czech", "hu": "Hungarian", "el": "Greek", "he": "Hebrew", "tr": "Turkish",
 	"ar": "Arabic", "hi": "Hindi", "zh": "Chinese", "th": "Thai", "vi": "Vietnamese", "uk": "Ukrainian",
-	"bg": "Bulgarian", "ro": "Romanian", "ca": "Catalan", "lv": "Latvian", "lt": "Lithuanian", "sk": "Slovak", "is": "Icelandic", "fa": "Persian", "bn": "Bengali", "ta": "Tamil", "te": "Telugu", "ml": "Malayalam", "kn": "Kannada", "ka": "Georgian", "ur": "Urdu", "et": "Estonian", "sr": "Serbian", "hr": "Croatian", "sl": "Slovenian", "id": "Indonesian", "ms": "Malay", "sq": "Albanian", "af": "Afrikaans", "mr": "Marathi", "tl": "Filipino", "mk": "Macedonian", "bs": "Bosnian", "pa": "Punjabi", "gu": "Gujarati"}
+	"bg": "Bulgarian", "ro": "Romanian", "ca": "Catalan", "lv": "Latvian", "lt": "Lithuanian", "sk": "Slovak", "is": "Icelandic", "fa": "Persian", "bn": "Bengali", "ta": "Tamil", "te": "Telugu", "ml": "Malayalam", "kn": "Kannada", "ka": "Georgian", "ur": "Urdu", "et": "Estonian", "sr": "Serbian", "hr": "Croatian", "sl": "Slovenian", "id": "Indonesian", "ms": "Malay", "sq": "Albanian", "af": "Afrikaans", "mr": "Marathi", "tl": "Filipino", "mk": "Macedonian", "bs": "Bosnian", "pa": "Punjabi", "gu": "Gujarati", "rm": "Romansh", "mn": "Mongolian"}
 
 func (v *Verdict) language(p releasename.Result, rules PickRulesBody, t *TitleRef) {
 	langs := p.Languages
@@ -239,6 +261,12 @@ func LanguageCode(v string) string {
 // better applies pick-rules.md section 4. A fix of the same step counts
 // first under take_any, with no time limit, so a proper replaces a copy that is already good enough.
 func (v *Verdict) better(rel ReleaseFacts, rules PickRulesBody, cur *Current, idx, points, runtime int) {
+	if sameRelease(rel.Name, cur.Download) {
+		// The same release from another Source or protocol: its points can
+		// differ only by how the name is written, never by the copy.
+		v.add("better", "same_release", "fail", "the same release as the current file", 0)
+		return
+	}
 	curIdx := stepIndex(rules, cur.Step)
 	if rankStep(rules, idx) >= rankStep(rules, curIdx) && cur.parse != nil && FileUnderMin(rules, cur.Step, cur.parse.Size, runtime) {
 		v.add("better", "under_min", "pass", "the current file is below the smallest size for "+StepWord(cur.Step), 0)
@@ -271,6 +299,13 @@ func (v *Verdict) better(rel ReleaseFacts, rules PickRulesBody, cur *Current, id
 		}
 	case -1:
 		v.add("better", "french_version", "fail", "the current file has a wanted French version; this one does not", 0)
+		return
+	}
+	// Preferred protocol first: a file that came on the preferred protocol
+	// is never replaced by a Release on another one, or the Release that
+	// lost the rank would be taken as an upgrade once the file is in.
+	if pref := rules.Protocol.Prefer; rules.Protocol.First && pref != "either" && cur.Protocol == pref && rel.Protocol != pref {
+		v.add("better", "preferred_protocol", "fail", "the current file came on the preferred protocol ("+pref+")", 0)
 		return
 	}
 	// Points first is a choice old apps do not have, so once it is set
@@ -338,22 +373,4 @@ func (v *Verdict) betterImported(rules PickRulesBody, cur *Current, idx, curIdx,
 	default:
 		v.add("better", "not_better", "fail", "not better than the current file", 0)
 	}
-}
-
-// seederBand puts seeders into the bands of section 3.2.
-func seederBand(s *int) int {
-	if s == nil {
-		return 0
-	}
-	switch {
-	case *s >= 200:
-		return 4
-	case *s >= 50:
-		return 3
-	case *s >= 10:
-		return 2
-	case *s >= 1:
-		return 1
-	}
-	return 0
 }

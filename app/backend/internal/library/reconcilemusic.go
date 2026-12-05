@@ -58,6 +58,11 @@ func (s *Service) reconcileFoundTracksOf(ctx context.Context, lf mediafiles.Libr
 	if err != nil {
 		return 0, err
 	}
+	if ns.MusicReadTags {
+		if err := s.followFoundPressings(ctx, lf, v, files, by); err != nil {
+			return 0, err
+		}
+	}
 	if err := importer.MatchFoundMusic(ctx, db, t, v.ID, ns.MusicReadTags, files); err != nil {
 		return 0, err
 	}
@@ -70,7 +75,7 @@ func (s *Service) reconcileFoundTracksOf(ctx context.Context, lf mediafiles.Libr
 	if cross {
 		var owners *importer.MusicOwners
 		for _, ff := range files {
-			if ff.Reason != importer.FoundNoAlbum || ff.Tags.Empty() {
+			if !importer.NoAlbum(ff.Reason) || ff.Tags.Empty() {
 				continue
 			}
 			if owners == nil {
@@ -198,7 +203,7 @@ func foundMusicFiles(ctx context.Context, db *sql.DB, lf mediafiles.LibraryFolde
 	}
 	refs := make([]albumRef, len(parts))
 	for i, p := range parts {
-		refs[i] = albumRef{ID: p.SourceIDs["musicbrainz"], Name: p.Name, PartID: p.ID, Included: p.Included}
+		refs[i] = albumRef{ID: p.SourceIDs["musicbrainz"], Name: p.Name, PartID: p.ID, Included: p.Included, Edition: p.Edition() != ""}
 		if p.ReleaseDate != nil {
 			refs[i].Year = p.ReleaseDate.Year()
 		}

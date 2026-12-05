@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "متاح جزئيًا",
 	"ui.titleCards.downloading": "جارٍ التنزيل",
 	"ui.titleCards.requested": "مطلوب",
+	"ui.titleCards.ownedOn": "على {server}",
 	"ui.titleCards.declined": "مرفوض",
 	"ui.titleCards.downloadingPercent": "جارٍ التنزيل {percent}%",
 	"ui.titleCards.approvedWaiting": "تمت الموافقة، بانتظار نسخة",

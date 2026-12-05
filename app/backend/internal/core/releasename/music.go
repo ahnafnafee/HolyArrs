@@ -36,7 +36,37 @@ var (
 	reMusicYearRange     = regexp.MustCompile(`\b((?:19|20)\d\d) ?- ?((?:19|20)\d\d)\b`)
 	reMusicKbps          = regexp.MustCompile(`^(\d{2,3}) ?(?:kbps|kbit|kbits|k)$`)
 	reMusicWord          = regexp.MustCompile(`[a-z0-9]+(?:\.[0-9]+)?`)
+	// A leading "For someone: " (a usenet poster's dedication).
+	reMusicForPrefix = regexp.MustCompile(`(?i)^for [^\s:\-]{1,40}: +`)
 )
+
+// musicBracket returns the inside of a bracket at the start of s and what
+// follows it; ok is false when s does not start with a closed bracket.
+func musicBracket(s string) (inner, rest string, ok bool) {
+	if s == "" || (s[0] != '[' && s[0] != '(') {
+		return "", s, false
+	}
+	j := strings.IndexByte(s, map[byte]byte{'[': ']', '(': ')'}[s[0]])
+	if j < 0 {
+		return "", s, false
+	}
+	return s[1:j], strings.TrimSpace(s[j+1:]), true
+}
+
+// musicTagStart says a " - " piece starts with tags: a year as its first word
+// ("1977, FLAC (tracks) (Rock)", "1977/2017 (Rock)") or a bracket of tags
+// ("(1977) FLAC"), whatever words follow (RuTracker adds layout and genre).
+func musicTagStart(seg string) bool {
+	if inner, _, ok := musicBracket(seg); ok {
+		return musicTagText(inner)
+	}
+	f := strings.Fields(seg)
+	if len(f) == 0 {
+		return false
+	}
+	w, _, _ := strings.Cut(strings.TrimRight(f[0], ",;:"), "/")
+	return isYearWord(w)
+}
 
 var musicFormats = map[string]struct {
 	format   string
@@ -196,8 +226,8 @@ func parseMusic(name string, h Hints) Result {
 	r.Music = m
 	flags := map[string]bool{}
 	s := strings.TrimSpace(name)
-	if loc := reSitePrefix.FindStringIndex(s); loc != nil {
-		s = s[loc[1]:]
+	if n := sitePrefixLen(s); n > 0 {
+		s = s[n:]
 		flags["site_prefix"] = true
 	}
 	// Extensions at the end: a program after an audio or video one hides a
@@ -259,7 +289,16 @@ func parseMusic(name string, h Hints) Result {
 	s = musicNormalise(s)
 
 	var artist, album string
-	var tags []string
+	var tags, lead []string
+	s = strings.TrimSpace(reMusicForPrefix.ReplaceAllString(s, ""))
+	// Leading brackets of tags ("[16/44] Artist - ...", "[FLAC] Artist - ...").
+	for {
+		inner, rest, ok := musicBracket(s)
+		if !ok || rest == "" || !musicTagText(inner) {
+			break
+		}
+		lead, s = append(lead, inner), rest
+	}
 	if i := strings.Index(s, " - "); i > 0 {
 		artist = strings.TrimSpace(s[:i])
 		rest := s[i+3:]
@@ -272,7 +311,7 @@ func parseMusic(name string, h Hints) Result {
 		segs := strings.Split(rest, " - ")
 		album, tags = musicAlbumRegion(segs[0])
 		for _, seg := range segs[1:] {
-			if len(tags) == 0 && !musicAllTags(seg) {
+			if len(tags) == 0 && !musicAllTags(seg) && !musicTagStart(seg) {
 				// More of the album name: "Album - Part Two".
 				a, t := musicAlbumRegion(seg)
 				album = strings.TrimSpace(album + " - " + a)
@@ -330,11 +369,17 @@ func parseMusic(name string, h Hints) Result {
 		r.Kind = sure(KindDiscography)
 		album = ""
 	}
+	// A plain note at the end of the album ("Album (Mixed By Steven Wilson)")
+	// may not be part of its real name: the album without it is another reading.
+	if k := strings.LastIndexByte(album, '('); k > 0 && strings.HasSuffix(album, ")") {
+		m.Alts = append(m.Alts, MusicAlt{Artist: artist, Album: strings.TrimSpace(album[:k])})
+	}
 	m.Artist, m.Album = artist, album
 	r.Title = Field[string]{artist, m.Conf}
 	if artist == "" {
 		r.Title.Conf = Unknown
 	}
+	tags = append(tags, lead...)
 	readMusicTags(&r, m, strings.ToLower(strings.Join(tags, " ")), flags)
 	if m.Format != "" {
 		r.Audio.Format = m.Format

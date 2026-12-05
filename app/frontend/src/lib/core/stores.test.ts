@@ -3,7 +3,7 @@ import { createLive, type SourceFactory } from './live.svelte.ts';
 import { createToasts } from './toasts.svelte.ts';
 import { createSession } from './session.svelte.ts';
 import { createViews } from './views.svelte.ts';
-import { createClient } from './api.ts';
+import { ApiError, createClient } from './api.ts';
 import { watchedNow } from '../mediafiles/watched.svelte.ts';
 import { watchedIndex } from '../mediafiles/watched.ts';
 
@@ -243,6 +243,26 @@ describe('session', () => {
 		expect(await s.load()).toBe('signed_in');
 		expect(s.s.name).toBe('luis');
 		expect(c.csrf()).toBe('abc');
+	});
+
+	it('says the cookie was lost when a sign-in is accepted but the next call is signed out (#1350)', async () => {
+		const routes = { 'GET /auth/me': json(401, { error: 'sign in first' }), 'GET /auth/state': json(200, {}) };
+		for (const [key, call] of [
+			['POST /auth/login', (s: ReturnType<typeof createSession>) => s.login('luis', 'pw')],
+			['POST /auth/login/two-factor', (s: ReturnType<typeof createSession>) => s.loginCode('t', '123456')]
+		] as const) {
+			const s = createSession(server({ ...routes, [key]: json(200, { csrf: 'abc', name: 'luis' }) }));
+			const err = await call(s).catch((e: unknown) => e);
+			expect(err).toBeInstanceOf(ApiError);
+			expect((err as ApiError).message).toContain('proxy');
+			expect(s.s.state).toBe('signed_out');
+		}
+		// A wrong password still says so; only an accepted sign-in gets the cookie hint.
+		const wrong = createSession(server({ ...routes, 'POST /auth/login': json(401, { error: 'wrong name or password' }) }));
+		expect(((await wrong.login('luis', 'x').catch((e: unknown) => e)) as ApiError).message).toBe('wrong name or password');
+		// A /auth/me that fails for another reason keeps its own message.
+		const down = createSession(server({ 'POST /auth/login': json(200, { csrf: 'abc' }), 'GET /auth/me': json(500, { error: 'database is busy' }), 'GET /auth/state': json(200, {}) }));
+		expect(((await down.login('luis', 'pw').catch((e: unknown) => e)) as ApiError).message).toBe('database is busy');
 	});
 
 	it('knows the server runs in safe mode, signed in or out', async () => {

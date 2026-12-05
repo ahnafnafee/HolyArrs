@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Profilarr 等應用程式傳送的格式與設定檔。此處僅供檢視。",
 	"arrapi.seerr.sentFormat": "格式",
 	"arrapi.seerr.sentProfile": "設定檔",
-	"arrapi.seerr.sentUpdated": "更新於 {ago}"
+	"arrapi.seerr.sentUpdated": "更新於 {ago}",
+	"arrapi.aiApprove.title": "核准 AI 操作",
+	"arrapi.aiApprove.intro": "你連結的 AI 應用程式想以你的身分執行此操作。除非你核准，否則不會發生任何事。",
+	"arrapi.aiApprove.loading": "載入中…",
+	"arrapi.aiApprove.none": "沒有待處理的項目",
+	"arrapi.aiApprove.noneBody": "當 AI 應用程式要求替你做某事時，會顯示在這裡。",
+	"arrapi.aiApprove.askMovie": "請求電影《{name}》",
+	"arrapi.aiApprove.askShow": "請求影集《{name}》",
+	"arrapi.aiApprove.pluginTool": "使用外掛工具 {tool}",
+	"arrapi.aiApprove.via": "來自 {client}",
+	"arrapi.aiApprove.anApp": "一個 AI 應用程式",
+	"arrapi.aiApprove.waits": "還會等待 {min} 分鐘",
+	"arrapi.aiApprove.approve": "核准",
+	"arrapi.aiApprove.deny": "拒絕",
+	"arrapi.aiApprove.approved": "已核准。請告訴 AI 應用程式繼續。",
+	"arrapi.aiApprove.denied": "已拒絕。AI 應用程式無法執行此操作。"
 }

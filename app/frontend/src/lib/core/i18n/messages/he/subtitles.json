@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "הקובץ כבר מכיל את השפה הזו.",
 	"subtitles.panel.coveredPicture": "הקובץ כבר מכיל את השפה הזו ככתוביות תמונה. כדי שכתוביות טקסט יורדו אוטומטית, הפעילו את „{setting}” בהגדרות.",
 	"subtitles.panel.chosen": "הכתובית נשמרה",
+	"subtitles.panel.making": "הכתובית נוצרת. היא תישמר כשתהיה מוכנה, וזה עשוי לקחת זמן.",
 	"subtitles.panel.defaultLanguages": "שפות ברירת המחדל",
 	"subtitles.panel.emptyEpisode": "רשימה ריקה פירושה בלי כתוביות לפרק הזה.",
 	"subtitles.panel.emptyMovie": "רשימה ריקה פירושה בלי כתוביות לסרט הזה.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "תיקון סנכרון עבור {name}",
 	"subtitles.panel.syncIntro": "הזז כל שורה, שנה את מהירות הפריימים, או שניהם. הקובץ הישן עובר לתיקיית ההמתנה.",
 	"subtitles.panel.timingFixed": "התזמון תוקן",
+	"subtitles.panel.syncUndone": "התזמון הוחזר",
+	"subtitles.panel.undoFailed": "לא ניתן לבטל את תיקון הסנכרון",
+	"subtitles.panel.undoSync": "ביטול סנכרון",
+	"subtitles.panel.undoSyncFor": "ביטול תיקון הסנכרון עבור {name}",
 	"subtitles.panel.title": "כתוביות",
 	"subtitles.panel.titleOf": "כתוביות של {label}",
 	"subtitles.panel.turnDown": "פסילה",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "תורגם חלקית",
 	"subtitles.made.ai": "תורגם ב-AI",
 	"subtitles.made.machine": "תורגם במכונה",
+	"subtitles.made.transcribed": "נכתב מהשמע",
 	"subtitles.wants.translateFrom": "תרגום מ",
 	"subtitles.wants.noTranslate": "לא לתרגם",
 	"subtitles.panel.picture": "תמונה",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "ניקוי הכול",
 	"subtitles.panel.cleanedCount": "כתוביות שנוקו: {n}",
 	"subtitles.panel.cleanFailed": "לא ניתן לנקות את הכתובית",
-	"subtitles.panel.nothingToClean": "אין מה לנקות"
+	"subtitles.panel.nothingToClean": "אין מה לנקות",
+	"subtitles.panel.cleanFoundAsk": "אפליקציה אחרת שמרה את הכתובית הזו. לנקות בכל זאת? המקור יעבור לתיקיית ההמתנה.",
+	"subtitles.panel.cleanAllFoundAsk": "כתוביות שנשמרו על ידי אפליקציה אחרת: {n}. לנקות גם אותן? המקורות שלהן יעברו לתיקיית ההמתנה."
 }

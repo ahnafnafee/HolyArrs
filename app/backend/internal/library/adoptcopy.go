@@ -162,7 +162,18 @@ func (s *Service) adoptMovieCopy(ctx context.Context, titleID, versionID int64, 
 				return err
 			}
 		}
-		_, err = tx.Exec(`UPDATE slots SET file_id = ?, state = 'in_library', last_reason = 'adopted an existing copy', updated_at = ?, updated_by = ? WHERE id = ?`, f.ID, database.FormatTime(s.now()), ActorText(by), slot.ID)
+		// Below good enough and kept up to date, the Slot looks for a better
+		// copy, as the other adoption paths do.
+		var pr mediafiles.PickRules
+		if err := database.Get(ctx, tx, "pick_rules", v.PickRulesID, &pr); err != nil {
+			return err
+		}
+		ge := mediafiles.OwnedReachesGoodEnoughFor(name, facts, t, pr.Body)
+		state, why := mediafiles.SlotInLibrary, "adopted an existing copy"
+		if !ge && t.KeepUpToDate && v.KeepUpToDate {
+			state, why = mediafiles.SlotBetterWanted, "adopted below good enough, so a better copy is sought"
+		}
+		_, err = tx.Exec(`UPDATE slots SET file_id = ?, good_enough = ?, state = ?, last_reason = ?, updated_at = ?, updated_by = ? WHERE id = ?`, f.ID, ge, string(state), why, database.FormatTime(s.now()), ActorText(by), slot.ID)
 		return err
 	})
 	if err == nil {

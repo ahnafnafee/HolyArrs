@@ -101,9 +101,18 @@ func (e *PluginEngine) Get(ctx context.Context, id string) (downloads.Job, error
 	return out, nil
 }
 
-// Remove removes one download, with its files when asked.
+// Remove removes one download, with its files when asked. A plugin that
+// answers it does not support that (deleting the files, say) is marked as
+// not offering it, so HolyArrs stops asking the same again.
 func (e *PluginEngine) Remove(ctx context.Context, id string, deleteFiles bool) error {
-	return e.call(ctx, "remove", map[string]any{"id": id, "delete_files": deleteFiles}, nil)
+	err := e.call(ctx, "remove", map[string]any{"id": id, "delete_files": deleteFiles}, nil)
+	if err == nil {
+		return nil
+	}
+	if low := strings.ToLower(err.Error()); strings.Contains(low, "not supported") || strings.Contains(low, "unsupported") {
+		return errors.Join(err, downloads.ErrNotSupported)
+	}
+	return err
 }
 
 // PauseItem pauses one download.

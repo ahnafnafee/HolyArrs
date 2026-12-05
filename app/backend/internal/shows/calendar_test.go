@@ -3,6 +3,8 @@ package shows
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -40,8 +42,20 @@ func TestCalendarEpisodes(t *testing.T) {
 	if ms, _ := library.Calendar(ctx, s.Read(), from, from.AddDate(0, 0, 14), library.CalendarMovies); len(ms) != 0 {
 		t.Fatalf("movies only %+v", ms)
 	}
-	if ss, _ := library.Calendar(ctx, s.Read(), from, from.AddDate(0, 0, 14), library.CalendarShows); len(ss) != 2 {
+	if ss, _ := library.Calendar(ctx, s.Read(), from, from.AddDate(0, 0, 14), library.CalendarShows); len(ss) != 2 || !ss[0].KeepUpToDate {
 		t.Fatalf("shows only %+v", ss)
+	}
+	// A show no longer kept up to date says so on its episodes, whatever their own switch.
+	if err := s.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE titles SET keep_up_to_date = 0 WHERE id = ?", id)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if ss, _ := library.Calendar(ctx, s.Read(), from, from.AddDate(0, 0, 14), library.CalendarShows); len(ss) != 2 || ss[0].KeepUpToDate || ss[1].KeepUpToDate {
+		t.Fatalf("not kept %+v", ss)
+	} else if b, _ := json.Marshal(ss[0]); !strings.Contains(string(b), `"keep_up_to_date":false`) {
+		t.Fatalf("a date not kept must say so, not leave the flag out: %s", b)
 	}
 	if _, err := svc.Remove(ctx, id, library.RemoveChoice{}, true, domain.System); err != nil {
 		t.Fatal(err)

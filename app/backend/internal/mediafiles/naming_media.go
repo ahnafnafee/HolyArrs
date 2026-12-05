@@ -55,3 +55,41 @@ func HDRLabel(kinds string) string {
 	}
 	return out.String()
 }
+
+// AddMedia fills an audio codec, channel count or HDR kind the release name
+// left out from what the media inspection read (the facts stored as a
+// File's MediaInfo): a hash-named file says nothing in its name, and a mono
+// release rarely writes 1.0, while the inspection still knows. A label the
+// release name gave stays, as it is the finer of the two (DTS-HD MA against
+// the inspection's DTS).
+func (f *NameFacts) AddMedia(info map[string]any) {
+	if f.Audio == "" {
+		if ac, ok := info["audio_codec"].(string); ok && ac != "" {
+			f.Audio = AudioLabel(ac)
+		}
+	}
+	if f.Channels == "" {
+		if ch, ok := info["audio_channels"].(string); ok {
+			f.Channels = ch
+		}
+	}
+	if f.HDR == "" {
+		if h, ok := info["hdr"].(string); ok && h != "" {
+			f.HDR = HDRLabel(h)
+		}
+	}
+}
+
+// NeedsMedia says a pattern uses a word the inspection can fill and the
+// release name left empty, so an import reads the file before naming it.
+func (f NameFacts) NeedsMedia(patterns ...string) bool {
+	need := map[string]bool{"audio": f.Audio == "", "audio_channels": f.Channels == "", "hdr": f.HDR == "", "hdr_type": f.HDR == ""}
+	for _, p := range patterns {
+		for w, empty := range need {
+			if empty && UsesWord(p, w) {
+				return true
+			}
+		}
+	}
+	return false
+}

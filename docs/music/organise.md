@@ -29,6 +29,8 @@ Lab Lanterns/Lab Lanterns - Night Ferry (2022)/01 - Fog.mp3
 
 Album folders named "Album (Year)", "Year - Album" and "Artist - Album (Year)" all match. HolyArrs picks the pressing whose track count matches your files. If that is not the usual pressing, the album's History says so.
 
+Choosing another edition on the album page removes tracks absent from that edition. Their imported or adopted audio files move to the holding folder, where the normal retention period applies. Protected files, look-only folders, files HolyArrs only found, and files shared with tracks that stay retain the usual deletion safeguards. Automatic metadata refreshes keep file-backed tracks instead of deleting their files.
+
 ## Change how tracks are named
 
 Open **Settings > Naming and files > Music names**. By default an album looks like this:
@@ -44,7 +46,7 @@ If **Rename files when they are imported** is off, the album folder still follow
 
 ## Rename files
 
-1. Pick what to rename: press **Rename files** on an album or artist page, or open **Library > Rename files** for everything.
+1. Pick what to rename: press **Rename files** on an album or artist page, tick some artists in **Library** after **Select** and press **Rename files** in the bar, or open **Library > Rename files** for everything.
 2. Read the preview. It lists each file's name now and its new name. Skipped files say why.
 3. Press **Rename**.
    You should see the new names on the album page.
@@ -87,7 +89,7 @@ When files are imported, renamed or deleted, your media servers rescan that albu
 
 **Symptom:** an album folder is left alone.
 **Cause:** its name matched no album of the artist, or it is an album kind you leave out, such as a single or a live album.
-**Fix:** rename the folder to "Album (Year)" and scan again, or use **Look up**.
+**Fix:** rename the folder to "Album (Year)" and scan again, or use **Look up**. You can also open the artist, press the folder button on the album and pick the folder: HolyArrs shows the track each file would take, and links them only when you confirm.
 
 **Symptom:** files are left alone.
 **Cause:** their names and tags did not point to one track.
@@ -115,6 +117,8 @@ Once a day HolyArrs checks the Library on disk:
 Artists land in one of 6 groups: Matched, Unsure, Not matched, Already in the Library, On the Never-add list, No audio file. Each artist folder is looked up at MusicBrainz by name. On adopt, albums and pressings come from MusicBrainz and every matched file becomes the file of its track.
 
 </details>
+
+To include one album or EP without changing the artist's album kinds, open the artist's **Library** tab, choose **Not included**, and press **Include** on that release. This also restores an album you previously removed. HolyArrs keeps it up to date and refreshes its tracks; other excluded releases stay excluded. The album's own Library page has the same **Include** button.
 
 ## Related
 

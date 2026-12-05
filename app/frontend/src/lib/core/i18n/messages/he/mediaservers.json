@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "פתח ב-{name}"
+	"mediaservers.openIn": "פתח ב-{name}",
+	"mediaservers.owned.title": "לספור ספריות כבבעלותך",
+	"mediaservers.owned.hint": "כל סרט וסדרה בספרייה שמופעלת כאן נחשבים בבעלותך בגילוי, בדפי הכותרים, בחיפוש ובבקשות, ולא מתבקשים שוב. HolyArrs לא צריך את הקבצים, כך שזה מתאים לספריות debrid, .strm וספריות מרוחקות.",
+	"mediaservers.owned.none": "לשרת הזה אין ספריות סרטים או סדרות.",
+	"mediaservers.owned.notRead": "עדיין לא נקרא",
+	"mediaservers.owned.saved": "נשמר",
+	"mediaservers.owned.savedReading": "נשמר. הספריות נקראות עכשיו",
+	"mediaservers.owned.saveFailed": "לא ניתן היה לשמור את הספריות"
 }

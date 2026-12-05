@@ -18,7 +18,7 @@
 	"home.gettingOld": "raakt oud",
 	"home.holyarrsUpdate": "Update voor HolyArrs",
 	"home.holyarrsUpdates": "Updates voor HolyArrs",
-	"home.checkFailed": "controle mislukt",
+	"home.checkFailed": "kon een download niet controleren",
 	"home.waiting": "wacht",
 	"home.configFolder": "Configuratiemap",
 	"home.almostOutOfSpace": "bijna zonder ruimte",
@@ -290,5 +290,8 @@
 	"home.joined.track": "Volg ze allemaal in {requests}.",
 	"home.joined.noLimit": "Geen weeklimiet.",
 	"home.joined.gotIt": "Begrepen",
-	"home.joined.explore": "{explore} openen"
+	"home.joined.explore": "{explore} openen",
+	"home.joined.watch": "Kijk op {server}: log in als {account}.",
+	"home.joined.open": "{server} openen",
+	"home.pluginImportCheck": "Importcontrole door plugin"
 }

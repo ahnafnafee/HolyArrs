@@ -3,6 +3,7 @@ package hooks
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -98,5 +99,29 @@ func TestPluginDownloaderTable(t *testing.T) {
 	b.Drop("dlplug")
 	if _, err := e.Health(ctx); err == nil {
 		t.Error("a dropped plugin still answers as a download client")
+	}
+}
+
+// A plugin that answers it does not support a removal (deleting the files)
+// reads as not offering it, with its own words first; any other answer does not.
+func TestPluginRemoveNotSupported(t *testing.T) {
+	b := newTestBroker(map[string][]string{"dlplug": {"sources.downloader"}})
+	stub(t, b, "dlplug", Downloader, func(j Job) Answer {
+		var r struct {
+			DeleteFiles bool `json:"delete_files"`
+		}
+		_ = json.Unmarshal(j.Payload, &r)
+		if r.DeleteFiles {
+			return Answer{Error: "file deletion is not supported; remove with Keep files"}
+		}
+		return Answer{Error: "slskd did not answer"}
+	})
+	e := &PluginEngine{Broker: b, Plugin: "dlplug", Wait: time.Second}
+	err := e.Remove(context.Background(), "j1", true)
+	if !errors.Is(err, downloads.ErrNotSupported) || !strings.HasPrefix(err.Error(), "file deletion is not supported") {
+		t.Fatalf("delete files: %v", err)
+	}
+	if err := e.Remove(context.Background(), "j1", false); err == nil || errors.Is(err, downloads.ErrNotSupported) {
+		t.Fatalf("keep files: %v", err)
 	}
 }

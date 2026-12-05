@@ -32,7 +32,7 @@ var sourceRules = []sourceRule{
 	{"web_dl", Likely, []string{"web"}},
 	{"tv", Sure, []string{"hdtv", "pdtv", "sdtv", "ahdtv", "uhdtv", "hdtvrip", "tvrip", "dsr", "dsrip", "dthrip", "dvbrip",
 		"satrip", "dvb", "dvb-s", "dvb-s2", "dvb-t", "dvb-t2", "dvb-c", "rawhd", "ppv", "bs11", "bs12", "tbs", "at-x"}},
-	{"dvd", Sure, []string{"dvdrip", "dvd", "dvdr", "dvd-r", "dvd5", "dvd9", "ntsc", "pal", "vhsrip", "vhs", "ldrip", "laserdisc"}},
+	{"dvd", Sure, []string{"dvdrip", "dvdip", "dvd", "dvdr", "dvd-r", "dvd5", "dvd9", "ntsc", "pal", "vhsrip", "vhs", "ldrip", "laserdisc"}},
 	{"workprint", Sure, []string{"workprint", "wp"}},
 	{"cam", Sure, []string{"hdcam", "cam", "camrip"}},
 	{"telesync", Sure, []string{"hdts", "ts", "telesync", "pdvd"}},

@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Minste seeders",
 	"settings.sources.tags": "Tags",
 	"settings.sources.tagsHint": "Alleen titels met een passende tag gebruiken hem",
+	"settings.sources.seedGoal": "Seeddoel",
+	"settings.sources.seedGoalHint": "Wanneer torrents van deze bron genoeg hebben geseed. Leeg gebruikt het doel van de downloader. Prowlarr vult ze in vanuit de indexer.",
+	"settings.sources.seedRatio": "Ratiodoel",
+	"settings.sources.seedHours": "Seedtijddoel (uren)",
+	"settings.sources.packHours": "Seizoenspakket of discografie (uren)",
 	"settings.sources.limits": "Limieten",
 	"settings.sources.cap": "Meeste zoekopdrachten per venster",
 	"settings.sources.capHint": "0 voor geen limiet",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Wat MULTi betekent",
 	"settings.sources.multiLanguagesHint": "Taalcodes die een MULTi-release hier bevat, bijv. fr, en. Leeg houdt de talen uit de naam.",
 	"settings.sources.noLanguage": "Als de naam geen taal noemt",
-	"settings.sources.noLanguageHint": "Codes van de audiotalen die elke release hier heeft als de naam er geen noemt, zoals uk. Leeg leest zo'n naam als de originele taal van de titel."
+	"settings.sources.noLanguageHint": "Codes van de audiotalen die elke release hier heeft als de naam er geen noemt, zoals uk. Leeg leest zo'n naam als de originele taal van de titel.",
+	"settings.sources.picked": "gekozen",
+	"settings.sources.pickedTitle": "{n} gekozen in de laatste 30 dagen · laatst gekozen {pick} · laatste resultaat {result}"
 }

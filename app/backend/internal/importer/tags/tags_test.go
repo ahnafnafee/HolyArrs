@@ -180,7 +180,10 @@ func FuzzRead(f *testing.F) {
 	f.Add(id3(4, [2]string{"TPOS", "2"}))
 	f.Add(flac("TITLE=a", "TRACKNUMBER=2"))
 	f.Add([]byte("fLaC\x84\x00\x00\x08\x00\x00\x00\x00\xff\xff\xff\xff"))
+	f.Add(m4a(true, textItem("\xa9alb", "a"), numItem("trkn", 2, 9), freeform("MusicBrainz Album Id", "ce37f6b9-fa75-4e59-950f-716ec7e91637")))
+	f.Add(m4aKeys([]string{"title", "track"}, "a", "3/9"))
 	f.Fuzz(func(t *testing.T, b []byte) {
+		_ = Length(bytes.NewReader(b), int64(len(b)))
 		got, _ := Read(bytes.NewReader(b))
 		for _, v := range []string{got.Title, got.Artist, got.Album} {
 			if len(v) > maxValueBytes || !utf8.ValidString(v) {
@@ -221,6 +224,25 @@ func TestReadFileRegularOnly(t *testing.T) {
 	if os.Symlink(f, link) == nil {
 		if _, err := ReadFile(link); err == nil {
 			t.Fatal("a link was followed")
+		}
+	}
+}
+
+// A path with a ".." part is refused before it is opened.
+func TestReadFileRefusesDotDot(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "a.mp3"), []byte("ID3"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.Mkdir(filepath.Join(dir, "sub"), 0o755)
+	if _, err := ReadFile(dir + "/sub/../a.mp3"); err != ErrNotRegular {
+		t.Fatalf("err = %v, want ErrNotRegular", err)
+	}
+	// A path that is not absolute is refused too.
+	t.Chdir(dir)
+	for _, p := range []string{"a.mp3", "./a.mp3", "", ".", "sub/../a.mp3"} {
+		if _, err := ReadFile(p); err != ErrNotRegular {
+			t.Fatalf("ReadFile(%q): err = %v, want ErrNotRegular", p, err)
 		}
 	}
 }

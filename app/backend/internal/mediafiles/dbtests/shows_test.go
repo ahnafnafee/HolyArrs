@@ -182,7 +182,7 @@ func TestEpisodeRows(t *testing.T) {
 	refused := map[string]string{
 		"second season 1":   `INSERT INTO parts (created_at, created_by, updated_at, updated_by, title_id, kind, number, name) VALUES ('x', '{}', 'x', '{}', ?, 'season', 1, 'again')`,
 		"second S01E01":     `INSERT INTO items (created_at, created_by, updated_at, updated_by, title_id, kind, numbers) VALUES ('x', '{}', 'x', '{}', ?, 'episode', '{"season":1,"episode":1}')`,
-		"bad season choice": `UPDATE titles SET season_choice = 'pilot' WHERE id = ?`,
+		"bad season choice": `UPDATE titles SET season_choice = 'first' WHERE id = ?`,
 	}
 	for name, q := range refused {
 		err := s.Write(ctx, func(tx *sql.Tx) error { _, err := tx.Exec(q, show.ID); return err })

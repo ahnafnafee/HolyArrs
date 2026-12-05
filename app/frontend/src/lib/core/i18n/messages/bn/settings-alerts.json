@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "চ্যাট আইডি",
 	"settings.alerts.chatIdHint": "একজন ইউজার, গ্রুপ বা চ্যানেলের আইডি, বা @channel। আগে বটকে মেসেজ দিন বা যোগ করুন।",
 	"settings.alerts.chatIdExample": "-1001234567890 বা @mychannel",
+	"settings.alerts.threadId": "টপিক আইডি",
+	"settings.alerts.threadIdHint": "ঐচ্ছিক। টপিক চালু থাকা গ্রুপের জন্য: টপিকের লিংকের শেষ সংখ্যা। খালি রাখলে General-এ যায়।",
 	"settings.alerts.serverAddress": "সার্ভারের ঠিকানা",
 	"settings.alerts.ntfyServerHint": "খালি রাখলে ntfy.sh ব্যবহার হয়। বাড়ির সার্ভারের জন্য “লোকাল নেটওয়ার্কে পৌঁছান” লাগে।",
 	"settings.alerts.topic": "টপিক",

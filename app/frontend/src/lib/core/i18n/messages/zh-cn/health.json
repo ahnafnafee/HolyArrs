@@ -104,6 +104,7 @@
 	"health.log.noMatch": "没有匹配的行。",
 	"health.log.warning": "警告",
 	"health.metadata.down": "在它恢复响应之前，搜索和新海报会暂停。",
+	"health.metadata.ownKey": "在它恢复响应之前，电影和剧集查询会使用你自己的 TMDB 密钥。",
 	"health.metadata.name": "HolyArrs 元数据",
 	"health.one.alert": "个通知",
 	"health.one.downloader": "个下载器",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "建议：向所有者索取密钥包",
 	"health.kind.sameDownloader": "下载器重复添加",
 	"health.kind.peopleCheck": "人员检查",
-	"health.check.peopleCheck": "人员检查"
+	"health.check.peopleCheck": "人员检查",
+	"health.kind.pluginImportCheck": "插件导入检查",
+	"health.check.pluginImportCheck": "插件导入检查"
 }

@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Tik bandomasis epizodas (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Tik pirmasis 1 sezono epizodas. Nauji sezonai lieka išjungti; vėliau galite įjungti daugiau epizodų.",
 	"shows.seasonChoice.all": "Visi sezonai",
 	"shows.seasonChoice.allHelp": "Kiekvienas kiekvieno sezono epizodas (specialieji lieka išjungti).",
 	"shows.seasonChoice.future": "Tik būsimi sezonai",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "Trūksta",
 	"shows.sheet.lookForIt": "Ieškoti",
 	"shows.sheet.file": "Failas",
+	"shows.sheet.saveToDevice": "Įrašyti į įrenginį",
+	"shows.page.saveToDevice": "Įrašyti į įrenginį",
 	"shows.sheet.quality": "Kokybė",
 	"shows.sheet.size": "Dydis",
 	"shows.sheet.added": "Pridėta",

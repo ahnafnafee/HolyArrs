@@ -20,5 +20,12 @@
 "settings.music.mbAddress": "Adresa MusicBrainz",
 "settings.music.optional": "(nepovinné)",
 "settings.music.mbHint": "Prázdne použije musicbrainz.org; fungujú aj zrkadlá",
-"settings.music.cache": "Ukladať odpovede do vyrovnávacej pamäte (hodiny)"
+"settings.music.cache": "Ukladať odpovede do vyrovnávacej pamäte (hodiny)",
+	"settings.music.existing": "Umelci, ktorí už sú v Knižnici",
+	"settings.music.existingDesc": "Dajte im nastavenia vyššie. Albumy a Edície, ktoré ste vybrali ručne, zostanú tak, ako sú.",
+	"settings.music.existingMonitor": "Chcieť aj albumy, ktoré tým pribudnú",
+	"settings.music.existingApply": "Použiť na existujúcich umelcov",
+	"settings.music.existingSave": "Najprv uložte nastavenia.",
+	"settings.music.appliedOne": "Použité na 1 umelca",
+	"settings.music.applied": "Použité na {n} umelcov"
 }

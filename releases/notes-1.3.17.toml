@@ -1,0 +1,48 @@
+version = "1.3.17"
+theme = "A folder per person, Plex watchlists, and smarter subtitle cleanup."
+images = [
+  {registry = "Docker Hub", name = "holyarrs/holyarrs"},
+]
+highlights = [
+  {line = "Pick a different folder for each person's requests.", issues = [983], shot = "person-folders"},
+  {line = "Requested titles land on the person's Plex watchlist.", issues = [774], shot = "plex-watchlist-add"},
+  {line = "Subtitle cleanup catches ads mid-file and cleans other apps' subtitles.", issues = [825], shot = "subtitle-cleanup"},
+]
+docs_url = ""
+known_issues = []
+security = []
+credits = [
+  {name = "samAnnisBrown", link = "https://github.com/HolyArrs/HolyArrs/issues/983", github = "samAnnisBrown", issues = [983]},
+  {name = "sittingmongoose", link = "https://github.com/HolyArrs/HolyArrs/issues/774", github = "sittingmongoose", issues = [774]},
+  {name = "mandopatriot", link = "https://github.com/HolyArrs/HolyArrs/issues/825", github = "mandopatriot", issues = [825]},
+  {name = "Nviviri", link = "https://github.com/HolyArrs/HolyArrs/issues/700", github = "Nviviri", issues = [700]},
+  {name = "jammin1911", link = "https://github.com/HolyArrs/HolyArrs/issues/694", github = "jammin1911", issues = [694]},
+  {name = "21omen", link = "https://github.com/HolyArrs/HolyArrs/issues/847", github = "21omen", issues = [847]},
+  {name = "aaronkyriesenbach", link = "https://github.com/HolyArrs/HolyArrs/issues/1115", github = "aaronkyriesenbach", issues = [1115]},
+  {name = "Nippo", link = "https://community.holyarrs.com/t/113", issues = [759]},
+]
+
+[groups]
+Requests = [
+  "Added qualities can have their own folders and their own copy. (#700)",
+]
+Accounts = [
+  "Members see a plainer account page and only their own media server. (#694)",
+]
+"Media servers" = [
+  "New titles get their Plex label a minute after arriving. (#759)",
+]
+Metadata = [
+  "The Explore hover preview shows genres. (#847)",
+]
+Setup = [
+  "Setup reads the Sonarr and Radarr variable names. (#1115)",
+]
+Plugins = [
+  "Every plugin can be allowed to reach your own servers. (#1272)",
+]
+
+[stats]
+issues_done = 9
+still_building = 0
+people_credited = 8

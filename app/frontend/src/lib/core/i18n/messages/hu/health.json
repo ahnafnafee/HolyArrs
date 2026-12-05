@@ -99,6 +99,7 @@
 	"health.log.noMatch": "Egy sor sem egyezik.",
 	"health.log.warning": "Figyelmeztetés",
 	"health.metadata.down": "A keresés és az új borítók addig várnak, amíg újra nem válaszol.",
+	"health.metadata.ownKey": "A film- és sorozatkeresés a saját TMDB-kulcsodat használja, amíg újra nem válaszol.",
 	"health.metadata.name": "HolyArrs metaadatok",
 	"health.one.alert": "értesítés",
 	"health.one.downloader": "letöltő",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Ajánlott: kérje el a kulcscsomagot a tulajdonostól",
 	"health.kind.sameDownloader": "Kétszer hozzáadott letöltő",
 	"health.kind.peopleCheck": "Személyek ellenőrzése",
-	"health.check.peopleCheck": "Személyek ellenőrzése"
+	"health.check.peopleCheck": "Személyek ellenőrzése",
+	"health.kind.pluginImportCheck": "Bővítmény importellenőrzése",
+	"health.check.pluginImportCheck": "Bővítmény importellenőrzése"
 }

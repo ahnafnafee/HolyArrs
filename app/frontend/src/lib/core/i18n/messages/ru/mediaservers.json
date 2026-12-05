@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Открыть в {name}"
+	"mediaservers.openIn": "Открыть в {name}",
+	"mediaservers.owned.title": "Считать библиотеки своими",
+	"mediaservers.owned.hint": "Каждый фильм и сериал из включённой здесь библиотеки считается вашим в Обзоре, на страницах тайтлов, в поиске и в Запросах и больше не запрашивается. HolyArrs не нужны сами файлы, поэтому это подходит для debrid, .strm и удалённых библиотек.",
+	"mediaservers.owned.none": "На этом сервере нет библиотек фильмов или сериалов.",
+	"mediaservers.owned.notRead": "Ещё не прочитано",
+	"mediaservers.owned.saved": "Сохранено",
+	"mediaservers.owned.savedReading": "Сохранено. Библиотеки читаются сейчас",
+	"mediaservers.owned.saveFailed": "Не удалось сохранить библиотеки"
 }

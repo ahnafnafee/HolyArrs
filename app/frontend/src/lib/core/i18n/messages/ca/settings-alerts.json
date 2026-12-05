@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "ID del xat",
 	"settings.alerts.chatIdHint": "Un ID d'usuari, grup o canal, o @canal. Escriu primer al bot o afegeix-lo.",
 	"settings.alerts.chatIdExample": "-1001234567890 o @elmeucanal",
+	"settings.alerts.threadId": "ID del tema",
+	"settings.alerts.threadIdHint": "Opcional. Per a un grup amb temes: l'últim número de l'enllaç del tema. Buit envia a General.",
 	"settings.alerts.serverAddress": "Adreça del servidor",
 	"settings.alerts.ntfyServerHint": "Buit fa servir ntfy.sh. Un servidor de casa necessita “Accedeix a la xarxa local”.",
 	"settings.alerts.topic": "Tema",

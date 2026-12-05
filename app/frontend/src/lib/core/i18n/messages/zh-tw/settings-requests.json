@@ -48,6 +48,7 @@
 	"settings.requests.choices": "可以請求的內容",
 	"settings.requests.choicesDesc": "請求視窗中的畫質按鈕，依此順序顯示。可在這裡改名或隱藏；兒童帳號只會得到第一個顯示的按鈕。",
 	"settings.requests.choiceShown": "向大家顯示",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · 作品的主副本",
 	"settings.requests.choiceOwn": "{rules} · 作為獨立副本保留",
 	"settings.requests.choiceNotReady": "在上方設定 4K 畫質後才會提供",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "你有檔案的 {total} 個作品都不在你的服務上。",
 	"settings.requests.cleanupFailed": "有 {n} 個無法檢查，請稍後再試。",
 	"settings.requests.cleanupOn": "在 {service} · {size}",
-	"settings.requests.cleanupRemove": "移除"
+	"settings.requests.cleanupRemove": "移除",
+	"settings.requests.plexAdd": "把請求的作品加入 Plex 想看清單",
+	"settings.requests.plexAddHint": "每個人在「我的帳號」中為自己開啟。自己手動加入的作品永遠不會被移除。"
 }

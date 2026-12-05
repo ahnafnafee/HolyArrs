@@ -34,7 +34,7 @@ describe('pack-lang', () => {
 		// The pack goes outside src, so no page build takes it in; it names its language and app version.
 		const fr = JSON.parse(readFileSync(join(r.dir, 'lang-out', 'fr.json'), 'utf8'));
 		const { fit } = JSON.parse(readFileSync(join(r.dir, 'src/lib/core/i18n/packs/fit.json'), 'utf8'));
-		expect(fr).toEqual({ lang: 'fr', app: '1.2.3', fit, values: ['Dites <b>oui</b>', 'Bonjour {name}', null] });
+		expect(fr).toEqual({ lang: 'fr', app: '1.2.3', fit, keys: ['a.bold', 'a.hello', 'a.left'], values: ['Dites <b>oui</b>', 'Bonjour {name}', null] });
 		expect(existsSync(join(r.dir, 'src/lib/core/i18n/packs/fr.json'))).toBe(false);
 	});
 

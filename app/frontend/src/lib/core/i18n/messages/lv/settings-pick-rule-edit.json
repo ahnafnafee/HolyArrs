@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "Pagaidi, ja parādās labāks Izlaidums",
 	"settings.pickRuleEdit.prefer": "Dot priekšroku",
 	"settings.pickRuleEdit.winsTie": "Uzvar neizšķirtā",
+	"settings.pickRuleEdit.protocolFirst": "Vispirms vēlamais protokols",
+	"settings.pickRuleEdit.protocolFirstHint": "Uzvar augstāku pakāpi vai vairāk punktu otrā protokolā. Otru izmanto tikai tad, ja vēlamajā nekas neder.",
 	"settings.pickRuleEdit.waitTorrent": "Gaidīt torentus (minūtes)",
 	"settings.pickRuleEdit.waitUsenet": "Gaidīt Usenet (minūtes)",
 	"settings.pickRuleEdit.skipWait": "Izlaist gaidīšanu, kad pietiekami labs",

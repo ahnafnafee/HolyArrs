@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 )
 
 // The list reads on from ?offset=, so a long one can be read page by page
@@ -17,9 +19,12 @@ func TestAskListPagesWithOffset(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	page := func(q string) []View {
-		rec := httptest.NewRecorder()
-		askRoutes(r).ServeHTTP(rec, httptest.NewRequest("GET", "/api/v1/asks?"+q, nil))
+	page := func(q string, as ...webserver.Caller) []View {
+		rec, req := httptest.NewRecorder(), httptest.NewRequest("GET", "/api/v1/asks?"+q, nil)
+		for _, c := range as {
+			req = req.WithContext(webserver.ContextWith(req.Context(), c))
+		}
+		askRoutes(r).ServeHTTP(rec, req)
 		var got struct {
 			Asks  []View `json:"asks"`
 			Total int    `json:"total"`
@@ -49,5 +54,9 @@ func TestAskListPagesWithOffset(t *testing.T) {
 	}
 	if n := len(page("offset=-2")); n != 4 {
 		t.Fatalf("a bad offset gave %d", n)
+	}
+	// A plugin holding requests.read reads everyone's asks, not none.
+	if n := len(page("", webserver.Caller{Via: "plugin", PluginID: "relay", Scopes: []string{"requests.read"}})); n != 4 {
+		t.Fatalf("a plugin read %d of 4", n)
 	}
 }

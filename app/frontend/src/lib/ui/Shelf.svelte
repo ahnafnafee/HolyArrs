@@ -1,5 +1,6 @@
 <!-- Titled horizontal row of cards with paging arrows and lazy mounting. -->
 <script lang="ts" generics="T = unknown">
+	import { reducedMotion } from '#lib/core/motion.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { untrack, type Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
@@ -114,7 +115,7 @@
 	function page(dir: 1 | -1) {
 		if (!scroller) return;
 		const step = whole ? scroller.clientWidth + (parseFloat(getComputedStyle(scroller).columnGap) || 0) : scroller.clientWidth * 0.9;
-		scroller.scrollBy({ left: dir * step * (getComputedStyle(scroller).direction === 'rtl' ? -1 : 1), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+		scroller.scrollBy({ left: dir * step * (getComputedStyle(scroller).direction === 'rtl' ? -1 : 1), behavior: reducedMotion() ? 'auto' : 'smooth' });
 	}
 </script>
 

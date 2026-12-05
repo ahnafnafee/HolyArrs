@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Buka dalam {name}"
+	"mediaservers.openIn": "Buka dalam {name}",
+	"mediaservers.owned.title": "Kira pustaka sebagai milik",
+	"mediaservers.owned.hint": "Setiap filem dan rancangan dalam pustaka yang dihidupkan di sini dikira sebagai milik dalam Teroka, halaman tajuk, carian dan Permintaan, dan tidak diminta lagi. HolyArrs tidak memerlukan failnya, jadi ini sesuai untuk pustaka debrid, .strm dan jauh.",
+	"mediaservers.owned.none": "Pelayan ini tiada pustaka filem atau rancangan TV.",
+	"mediaservers.owned.notRead": "Belum dibaca",
+	"mediaservers.owned.saved": "Disimpan",
+	"mediaservers.owned.savedReading": "Disimpan. Pustaka sedang dibaca",
+	"mediaservers.owned.saveFailed": "Tidak dapat menyimpan pustaka milik"
 }

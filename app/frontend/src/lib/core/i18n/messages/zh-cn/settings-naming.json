@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "文件名格式",
 	"settings.naming.filePatternHint": "{Words} 会按每部电影填入；为空的会被省略",
 	"settings.naming.folderPattern": "文件夹名格式",
-	"settings.naming.folderPatternHint": "仅用于新电影；已有文件夹保持原名",
+	"settings.naming.folderPatternHint": "{quality} 等文件词在导入时填入。“重命名文件”会更新已有文件夹",
 	"settings.naming.example": "示例",
 	"settings.naming.words": "可用的变量",
 	"settings.naming.addToFile": "把 {word} 加入文件名格式",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "磁盘无法保存的其他字符",
 	"settings.naming.illegalHint": "例如 ? * 及类似字符",
 	"settings.naming.titleLanguage": "名称语言",
-	"settings.naming.titleLanguageHint": "新文件夹和文件中的电影与剧集名称；已有的仅在重命名时更改",
+	"settings.naming.titleLanguageHint": "新文件夹和文件中的电影、剧集与单集名称；已有的仅在重命名时更改",
 	"settings.naming.titleLanguageDefault": "英语（默认）",
 	"settings.naming.showNames": "剧集命名",
 	"settings.naming.showFolder": "剧集文件夹格式",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "把每部新剧集的文件夹放进其首字母文件夹，例如 O/The Office (2005)。",
 	"settings.naming.unkeepMovies": "不再寻找已删除的电影",
 	"settings.naming.unkeepEpisodes": "不再寻找已删除的剧集",
-	"settings.naming.unkeepHint": "重新扫描发现文件已从磁盘删除时，关闭“持续追踪”"
+	"settings.naming.unkeepHint": "重新扫描发现文件已从磁盘删除时，关闭“持续追踪”",
+	"settings.naming.idFiles": "媒体服务器的 ID 文件",
+	"settings.naming.idFilesHint": "把每部剧集和电影的 ID 写入其文件夹，让 Plex、Jellyfin 和 Emby 按 ID 匹配。旧的 .plexmatch 会被替换，除非其中含有 # holyarrs: off 这一行；不是 HolyArrs 写入的 NFO 绝不会被替换。",
+	"settings.naming.idFilesOff": "关闭",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin、Emby 和 Kodi (NFO)",
+	"settings.naming.idFilesBoth": "两者"
 }

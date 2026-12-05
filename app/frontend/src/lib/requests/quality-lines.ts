@@ -15,7 +15,7 @@ export function addLine(lines: QualityLine[], rulesId: number): QualityLine[] {
 	if (lines.length >= LINES_MAX) return lines;
 	let n = 1;
 	while (lines.some((l) => l.id === `own-${n}`)) n++;
-	return [...lines, { id: `own-${n}`, name: '', label: '', hidden: false, extra: false, pick_rules_id: rulesId, library_folder_id: 0, ready: true }];
+	return [...lines, { id: `own-${n}`, name: '', label: '', hidden: false, extra: false, pick_rules_id: rulesId, library_folder_id: 0, ready: true, folder_id: 0, own_copy: false }];
 }
 
 /** The list with line i one place up (-1) or down (1); unchanged at either end. */

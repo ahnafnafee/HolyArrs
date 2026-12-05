@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "بخشی موجود",
 	"ui.titleCards.downloading": "در حال دانلود",
 	"ui.titleCards.requested": "درخواست شده",
+	"ui.titleCards.ownedOn": "در {server}",
 	"ui.titleCards.declined": "رد شده",
 	"ui.titleCards.downloadingPercent": "در حال دانلود {percent}%",
 	"ui.titleCards.approvedWaiting": "تأیید شد، منتظر یک نسخه",

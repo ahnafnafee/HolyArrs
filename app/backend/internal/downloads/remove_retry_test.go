@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"testing"
+	"time"
 )
 
 func TestRemoveRetriesWhenTheDownloaderWasDown(t *testing.T) {
@@ -26,6 +27,12 @@ func TestRemoveRetriesWhenTheDownloaderWasDown(t *testing.T) {
 	w.fake.mu.Lock()
 	w.fake.refuse = false
 	w.fake.mu.Unlock()
+	// A failed try waits before the next one, longer each time.
+	_, _ = m.SyncOnce(context.Background())
+	if len(w.fake.deleted) != 0 {
+		t.Fatalf("asked again before the wait was over: %v", w.fake.deleted)
+	}
+	w.advance(2 * time.Minute)
 	_, _ = m.SyncOnce(context.Background())
 	if len(w.fake.deleted) != 1 || w.fake.deleted[0] != hash+"|true" {
 		t.Fatalf("deleted %v", w.fake.deleted)

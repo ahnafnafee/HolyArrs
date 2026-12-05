@@ -50,6 +50,10 @@ type Approval struct {
 	OwnerLimits *Resources `json:"owner_limits,omitempty"`
 	// Events are the events the owner approved (see EventNames).
 	Events []string `json:"events,omitempty"`
+	// ImportCheckHold: when this import-check plugin cannot answer (stopped,
+	// too slow, a bad answer), hold the download in Review instead of
+	// importing it unchecked.
+	ImportCheckHold bool `json:"import_check_hold,omitempty"`
 }
 
 // FolderGrant is one approved folder: its real path and the device and
@@ -229,6 +233,8 @@ type ApproveInput struct {
 	OwnerHosts *[]string         `json:"owner_hosts,omitempty"`
 	// Limits are the owner's caps for this plugin; nil keeps the saved ones.
 	Limits *Resources `json:"limits,omitempty"`
+	// ImportCheckHold sets Approval.ImportCheckHold; nil keeps it.
+	ImportCheckHold *bool `json:"import_check_hold,omitempty"`
 }
 
 // Approve records the owner's OK for what the installed version asks for
@@ -325,6 +331,9 @@ func (e *Engine) approve(id string, in ApproveInput, withHosts bool) error {
 		}
 	}
 	a.Grants = grants
+	if in.ImportCheckHold != nil {
+		a.ImportCheckHold = *in.ImportCheckHold
+	}
 	if in.OwnerHosts != nil {
 		hosts, err := cleanOwnerHosts(*in.OwnerHosts)
 		if err != nil {
@@ -505,9 +514,11 @@ func (e *Engine) showAccess(p *Plugin, in *Installed, m *Manifest) {
 		p.NeedsApproval = accessDiff(pm, approvalFor(in, pm))
 		a := approvalFor(in, m)
 		p.Grants, p.OwnerHosts, p.Resources, p.OwnerLimits = a.Grants, a.OwnerHosts, pm.Resources, a.OwnerLimits
+		p.ImportCheckHold = a.ImportCheckHold
 	} else if m != nil && m.Version == in.Version {
 		a := approvalFor(in, m)
 		p.NeedsApproval, p.Grants, p.OwnerHosts = accessDiff(m, a), a.Grants, a.OwnerHosts
+		p.ImportCheckHold = a.ImportCheckHold
 		p.Resources, p.OwnerLimits = m.Resources, a.OwnerLimits
 	}
 	p.BlockedCount, p.BlockedRecent = e.proxy().Blocked(p.ID)
@@ -582,6 +593,33 @@ func (e *Engine) DownloadTypes(id string) []string {
 	return m.DownloadTypes
 }
 
+// FolderOf names the folder id was given that holds file (a real path, links
+// followed) and the path inside it with forward slashes, as the plugin
+// finds it under HOLYARRS_PLUGIN_FOLDER_<NAME>. ok is false when no folder
+// of id holds it, or its approval does not cover what it asks for.
+func (e *Engine) FolderOf(id, file string) (name, rel string, ok bool) {
+	if len(e.GrantedScopes(id)) == 0 {
+		return "", "", false
+	}
+	p, err := e.installed(id)
+	if err != nil {
+		return "", "", false
+	}
+	m := e.readManifest(id)
+	for _, g := range grantsFor(m, approvalFor(p, m)) {
+		roots := []string{filepath.Clean(g.Path)}
+		if real, err := filepath.EvalSymlinks(g.Path); err == nil && real != roots[0] {
+			roots = append(roots, real)
+		}
+		for _, root := range roots {
+			if r, err := filepath.Rel(root, file); err == nil && filepath.IsLocal(r) {
+				return g.Name, filepath.ToSlash(r), true
+			}
+		}
+	}
+	return "", "", false
+}
+
 // GrantedFolders are the real folders the owner gave id, when its current
 // approval covers what it asks for; none otherwise.
 func (e *Engine) GrantedFolders(id string) []string {
@@ -595,6 +633,27 @@ func (e *Engine) GrantedFolders(id string) []string {
 	var out []string
 	for _, g := range p.Approval.Grants {
 		out = append(out, g.Path)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// ImportCheckHolders are the plugins that may check imports and whose owner
+// chose to hold a download in Review when they cannot answer: turned
+// on, approved, and granted sources.import-check.
+func (e *Engine) ImportCheckHolders() []string {
+	if e.init() != nil {
+		return nil
+	}
+	st, err := e.store.Load()
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for id, p := range st.Plugins {
+		if p.Enabled && p.Approval != nil && p.Approval.ImportCheckHold && slices.Contains(e.GrantedScopes(id), "sources.import-check") {
+			out = append(out, id)
+		}
 	}
 	sort.Strings(out)
 	return out

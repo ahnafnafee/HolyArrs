@@ -18,7 +18,6 @@ import (
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
-	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -123,7 +122,11 @@ func PlanTidy(ctx context.Context, db Reader, folderID int64) (TidyPlan, error) 
 	if err != nil {
 		return TidyPlan{}, err
 	}
-	p := planTidy(lf.Path, owned, lf.Flat)
+	ns, err := mediafiles.ReadNaming(ctx, db)
+	if err != nil {
+		return TidyPlan{}, err
+	}
+	p := planTidy(ns, lf.Path, owned, lf.Flat)
 	p.LibraryFolderID = lf.ID
 	if u, ok := readTidyUndo(ctx, db, lf.ID); ok {
 		p.UndoFiles = len(u.Moved)
@@ -133,7 +136,7 @@ func PlanTidy(ctx context.Context, db Reader, folderID int64) (TidyPlan, error) 
 
 // A movie always gets its folder inside the subfolder it was in, so the
 // person's own genre folders stay, whether Group by genre is on or off.
-func planTidy(root string, owned map[string]int64, flat bool) TidyPlan {
+func planTidy(ns mediafiles.NamingSettings, root string, owned map[string]int64, flat bool) TidyPlan {
 	fold := FoldsCase(root)
 	p := TidyPlan{Moves: []TidyMove{}, Blocked: []TidyMove{}, Unmatched: []string{}}
 	ents, err := os.ReadDir(root)
@@ -178,7 +181,7 @@ func planTidy(root string, owned map[string]int64, flat bool) TidyPlan {
 			if !strings.Contains(name, " ") {
 				name = strings.Join(strings.FieldsFunc(name, func(r rune) bool { return r == '.' || r == '_' }), " ")
 			}
-			newBase := importer.FolderName(name, year)
+			newBase := mediafiles.Folder(ns, mediafiles.NameFacts{Title: name, Year: year})
 			folder := path.Join(rel, newBase)
 			to := path.Join(folder, newBase+filepath.Ext(v))
 			// A second cut of the same movie keeps its own name in the folder.

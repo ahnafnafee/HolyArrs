@@ -13,7 +13,7 @@ import (
 // move, where all six files of The Office were left alone).
 func TestMapEpisodeFilesTakesTheFolderShowsOtherNames(t *testing.T) {
 	sh := metadata.Show{Name: "The Office", Year: 2005, OtherNames: []string{"The Office (U.S.)", "The Office US"},
-		Episodes: []metadata.Episode{{Season: 1, Number: 1}, {Season: 1, Number: 2}}}
+		Episodes: []metadata.Episode{{Season: 1, Number: 1, Name: "Pilot"}, {Season: 1, Number: 2, Name: "Diversity Day"}}}
 	vids := []library.AdoptVideo{{Path: "Season 1/The Office (US) - S01E01 - Pilot.mkv", Size: 1 << 20},
 		{Path: "Season 1/The Office (US) - S01E02 - Diversity Day.mkv", Size: 1 << 20}}
 	for _, f := range mapEpisodeFiles(vids, sh, "aired") {

@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "У файлі вже є ця мова.",
 	"subtitles.panel.coveredPicture": "У файлі вже є ця мова у вигляді графічних субтитрів. Щоб текстові субтитри завантажувалися самі, увімкніть «{setting}» у Налаштуваннях.",
 	"subtitles.panel.chosen": "Субтитри збережено",
+	"subtitles.panel.making": "Субтитри створюються. Їх буде збережено, коли вони будуть готові; це може зайняти час.",
 	"subtitles.panel.defaultLanguages": "Типові мови",
 	"subtitles.panel.emptyEpisode": "Порожній список означає, що для цієї серії субтитрів не буде.",
 	"subtitles.panel.emptyMovie": "Порожній список означає, що для цього фільму субтитрів не буде.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Виправлення синхронізації: {name}",
 	"subtitles.panel.syncIntro": "Зсунь усі рядки, зміни частоту кадрів або зроби і те, і те. Старий файл піде до теки очікування.",
 	"subtitles.panel.timingFixed": "Таймінг виправлено",
+	"subtitles.panel.syncUndone": "Таймінг повернуто",
+	"subtitles.panel.undoFailed": "Не вдалося скасувати виправлення синхронізації",
+	"subtitles.panel.undoSync": "Скасувати синхронізацію",
+	"subtitles.panel.undoSyncFor": "Скасувати виправлення синхронізації для {name}",
 	"subtitles.panel.title": "Субтитри",
 	"subtitles.panel.titleOf": "Субтитри: {label}",
 	"subtitles.panel.turnDown": "Відкинути",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Перекладено частково",
 	"subtitles.made.ai": "Перекладено ШІ",
 	"subtitles.made.machine": "Машинний переклад",
+	"subtitles.made.transcribed": "Записано за звуком",
 	"subtitles.wants.translateFrom": "Перекладати з",
 	"subtitles.wants.noTranslate": "Не перекладати",
 	"subtitles.panel.picture": "Зображення",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Очистити всі",
 	"subtitles.panel.cleanedCount": "Очищено субтитрів: {n}",
 	"subtitles.panel.cleanFailed": "Не вдалося очистити субтитри",
-	"subtitles.panel.nothingToClean": "Нічого очищати"
+	"subtitles.panel.nothingToClean": "Нічого очищати",
+	"subtitles.panel.cleanFoundAsk": "Цей субтитр зберегла інша програма. Все одно очистити? Оригінал потрапить до теки очікування.",
+	"subtitles.panel.cleanAllFoundAsk": "Субтитри, збережені іншою програмою: {n}. Очистити й їх? Їхні оригінали потраплять до теки очікування."
 }

@@ -14,5 +14,14 @@
 	"settings.logs.clear": "ניקוי",
 	"settings.logs.lines": "שורות",
 	"settings.logs.newer": "חדשות יותר",
-	"settings.logs.older": "ישנות יותר"
+	"settings.logs.older": "ישנות יותר",
+	"settings.logs.writeTitle": "מה נכתב ליומן",
+	"settings.logs.writeLevel": "רמת היומן",
+	"settings.logs.writeHint": "שורות מתחת לרמה הזו לא נכתבות. שורת ההפעלה ושינויי הרמה נכתבים תמיד. מפורט מוסיף שורה לכל סבב של משימה ולכל קובץ שמשימה מציבה, כך ששורות ישנות יוצאות מהר יותר.",
+	"settings.logs.ownerOnly": "רק הבעלים יכול לשנות את זה.",
+	"settings.logs.lvError": "שגיאה",
+	"settings.logs.lvWarn": "אזהרה",
+	"settings.logs.lvInfo": "מידע",
+	"settings.logs.lvVerbose": "מפורט",
+	"settings.logs.saved": "רמת היומן נשמרה."
 }

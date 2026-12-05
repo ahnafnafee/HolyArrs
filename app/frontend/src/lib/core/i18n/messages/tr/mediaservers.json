@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "{name} içinde aç"
+	"mediaservers.openIn": "{name} içinde aç",
+	"mediaservers.owned.title": "Kitaplıkları sahip olunan say",
+	"mediaservers.owned.hint": "Burada açılan bir kitaplıktaki her film ve dizi Keşfet'te, başlık sayfalarında, aramada ve İsteklerde sahip olunan sayılır ve yeniden istenmez. HolyArrs'ın dosyalara ihtiyacı yoktur, bu yüzden debrid, .strm ve uzak kitaplıklar için uygundur.",
+	"mediaservers.owned.none": "Bu sunucuda film veya dizi kitaplığı yok.",
+	"mediaservers.owned.notRead": "Henüz okunmadı",
+	"mediaservers.owned.saved": "Kaydedildi",
+	"mediaservers.owned.savedReading": "Kaydedildi. Kitaplıklar şimdi okunuyor",
+	"mediaservers.owned.saveFailed": "Sahip olunan kitaplıklar kaydedilemedi"
 }

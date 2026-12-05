@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Vismazāk sējēju",
 	"settings.sources.tags": "Birkas",
 	"settings.sources.tagsHint": "To izmanto tikai nosaukumi ar atbilstošu birku",
+	"settings.sources.seedGoal": "Koplietošanas mērķis",
+	"settings.sources.seedGoalHint": "Kad šī avota torenti ir pietiekami koplietoti. Tukšs izmanto lejupielādētāja mērķi. Prowlarr tos aizpilda no indeksētāja.",
+	"settings.sources.seedRatio": "Attiecības mērķis",
+	"settings.sources.seedHours": "Sējas laika mērķis (stundas)",
+	"settings.sources.packHours": "Sezonas pakete vai diskogrāfija (stundas)",
 	"settings.sources.limits": "Ierobežojumi",
 	"settings.sources.cap": "Maksimālais meklējumu skaits logā",
 	"settings.sources.capHint": "0 bez ierobežojuma",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Ko nozīmē MULTi",
 	"settings.sources.multiLanguagesHint": "Valodu kodi, kas šeit ir MULTi laidienā, piem., fr, en. Tukšs atstāj nosaukuma valodas.",
 	"settings.sources.noLanguage": "Ja nosaukumā nav valodas",
-	"settings.sources.noLanguageHint": "Audio valodu kodi, kas ir katram izdevumam šeit, ja nosaukumā nav valodas, piem., uk. Tukšs nolasa šādu nosaukumu kā nosaukuma oriģinālvalodu."
+	"settings.sources.noLanguageHint": "Audio valodu kodi, kas ir katram izdevumam šeit, ja nosaukumā nav valodas, piem., uk. Tukšs nolasa šādu nosaukumu kā nosaukuma oriģinālvalodu.",
+	"settings.sources.picked": "izvēlēti",
+	"settings.sources.pickedTitle": "{n} izvēlēti pēdējās 30 dienās · pēdējā izvēle {pick} · pēdējais rezultāts {result}"
 }

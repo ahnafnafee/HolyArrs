@@ -39,7 +39,7 @@
 "settings.appearance.everyone": "Pre všetkých",
 "settings.appearance.everyoneDesc": "Platí pre každého na tomto serveri",
 "settings.appearance.autoplay": "Prehrávať ukážky samy",
-"settings.appearance.autoplayHint": "Stlmené, v Preskúmať. Nikdy pre Deti, pri Obmedzení pohybu ani pri pomalom pripojení.",
+"settings.appearance.autoplayHint": "Začína stlmene, v Preskúmať, na stránkach titulov a kartách knižnice. Nikdy pre Deti, na telefónoch, pri Obmedzení pohybu ani pri pomalom pripojení.",
 "settings.appearance.signinArt": "Zobraziť obrázky Knižnice na stránke prihlásenia",
 "settings.appearance.signinArtHint": "Môže ich vidieť ktokoľvek, bez filtra vekového hodnotenia",
 "settings.appearance.rowTitles": "Názvy riadkov v Preskúmať",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Podľa nálady",
 	"settings.appearance.row.hero": "Horný banner",
 "settings.appearance.motion": "Pohyb",
-"settings.appearance.motionNote": "Riadi sa nastavením Obmedziť pohyb vášho zariadenia"
+"settings.appearance.motionNote": "Riadi sa nastavením Obmedziť pohyb vášho zariadenia",
+	"settings.appearance.motionReduce": "Obmedzený"
 }

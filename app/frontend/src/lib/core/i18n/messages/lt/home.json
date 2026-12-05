@@ -18,7 +18,7 @@
 	"home.gettingOld": "senstelėjo",
 	"home.holyarrsUpdate": "HolyArrs naujinys",
 	"home.holyarrsUpdates": "HolyArrs naujiniai",
-	"home.checkFailed": "patikra nepavyko",
+	"home.checkFailed": "negalėjo patikrinti atsisiuntimo",
 	"home.waiting": "laukia",
 	"home.configFolder": "Config aplankas",
 	"home.almostOutOfSpace": "beveik pasibaigė vieta",
@@ -290,5 +290,8 @@
 	"home.joined.track": "Sekite kiekvieną skiltyje {requests}.",
 	"home.joined.noLimit": "Savaitės limito nėra.",
 	"home.joined.gotIt": "Supratau",
-	"home.joined.explore": "Atidaryti {explore}"
+	"home.joined.explore": "Atidaryti {explore}",
+	"home.joined.watch": "Žiūrėk serveryje {server}: prisijunk kaip {account}.",
+	"home.joined.open": "Atidaryti {server}",
+	"home.pluginImportCheck": "Papildinio importo patikra"
 }

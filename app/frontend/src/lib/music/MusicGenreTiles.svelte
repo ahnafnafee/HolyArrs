@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reducedMotion } from '#lib/core/motion.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Shelf from '#lib/ui/Shelf.svelte';
@@ -72,7 +73,7 @@
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let seen = false;
 		const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-		const awake = () => seen && !document.hidden && !reduce.matches;
+		const awake = () => seen && !document.hidden && !reducedMotion();
 		const load = (i: number) => new Promise<boolean>((resolve) => {
 			if (ready[i]) return resolve(true);
 			if (dead[i]) return resolve(false);

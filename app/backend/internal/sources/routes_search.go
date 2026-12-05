@@ -40,6 +40,7 @@ type ReleaseView struct {
 	SourceID   int64  `json:"source_id"`
 	SourceName string `json:"source_name"`
 	InfoURL    string `json:"info_url,omitempty"` // the release's page on its Source
+	Files      int    `json:"files,omitempty"`    // torrents: how many files its Source says it holds
 	SlotID     *int64 `json:"slot_id,omitempty"`
 	Version    string `json:"version,omitempty"`
 	TitleID    *int64 `json:"title_id,omitempty"`
@@ -72,7 +73,7 @@ func releaseView(x domain.Release) ReleaseView {
 	v := ReleaseView{ID: x.ID, Name: x.Name, Size: x.Size, Seeders: x.Seeders, Peers: x.Peers, Protocol: x.Protocol, State: x.State, FoundBy: x.FoundBy,
 		JobID: x.JobID, SourceID: x.SourceID, Published: x.PublishedAt, HoldUntil: x.HoldUntil, Verdict: x.Verdict, CreatedAt: x.CreatedAt,
 		Reasons: []Reason{}, NeedsForce: x.State == "refused" || x.State == "turned_down" || RefusedByRules(x),
-		InfoURL: storedInfoURL(x.Parsed)}
+		InfoURL: storedInfoURL(x.Parsed), Files: storedFileCount(x.Parsed)}
 	if len(x.MatchedSlotIDs) > 0 {
 		id := x.MatchedSlotIDs[0]
 		v.SlotID = &id
@@ -146,7 +147,7 @@ func (h *Handlers) named(ctx context.Context, vs []ReleaseView) {
 
 // titleReleases lists the Releases of the newest search of each Slot of
 // the Title (or of slot_id), winners first, then passed over, then
-// refused; paged with limit and offset.
+// refused; paged with limit and offset. source_id keeps one Source's.
 func (h *Handlers) titleReleases(w http.ResponseWriter, r *http.Request) {
 	t, ok := h.Catalog.TitleFromPath(w, r)
 	if !ok {
@@ -169,6 +170,15 @@ func (h *Handlers) titleReleases(w http.ResponseWriter, r *http.Request) {
 		}
 		filters = append(filters, slotFilter{cond: f.cond, id: id})
 		oneEpisode = oneEpisode || f.param == "slot_id" || f.param == "item_id"
+	}
+	var sourceID int64
+	if v := r.URL.Query().Get("source_id"); v != "" {
+		id, err := strconv.ParseInt(v, 10, 64)
+		if err != nil {
+			webserver.Fail(w, http.StatusBadRequest, "source_id must be a number")
+			return
+		}
+		sourceID = id
 	}
 	var jobIDs []any
 	var running []int64
@@ -198,6 +208,7 @@ func (h *Handlers) titleReleases(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := []ReleaseView{}
+	from := []ReleaseSource{}
 	total := 0
 	if len(jobIDs) > 0 {
 		// One episode lists only its own Releases, not those a wider
@@ -210,8 +221,12 @@ func (h *Handlers) titleReleases(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		var rels []domain.Release
-		rels, total, err = releasesOfJobs(r.Context(), db, jobIDs, only, n, off)
+		rels, total, err = releasesOfJobs(r.Context(), db, jobIDs, only, sourceID, n, off)
 		if err != nil {
+			webserver.Internal(w, "sources", err)
+			return
+		}
+		if from, err = sourcesOfJobs(r.Context(), db, jobIDs, only); err != nil {
 			webserver.Internal(w, "sources", err)
 			return
 		}
@@ -221,9 +236,9 @@ func (h *Handlers) titleReleases(w http.ResponseWriter, r *http.Request) {
 		h.named(r.Context(), out)
 	}
 	stale := len(jobIDs) > 0 && rulesChangedSince(r.Context(), db, t.ID, jobIDs)
-	body := map[string]any{"releases": out, "total": total, "limit": n, "offset": off, "running_job_ids": running, "rules_changed": stale}
+	body := map[string]any{"releases": out, "total": total, "limit": n, "offset": off, "running_job_ids": running, "rules_changed": stale, "sources": from}
 	// With nothing to list, say whether a search ran and what came of it.
-	if total == 0 {
+	if total == 0 && sourceID == 0 {
 		if ls := lastSearch(r.Context(), db, t.ID, filters); ls != nil {
 			body["last_search"] = ls
 		}

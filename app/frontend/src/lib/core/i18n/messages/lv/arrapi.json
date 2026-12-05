@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Formāti un profili, ko nosūtīja lietotnes, piemēram, Profilarr. Šeit tikai lasīšanai.",
 	"arrapi.seerr.sentFormat": "Formāts",
 	"arrapi.seerr.sentProfile": "Profils",
-	"arrapi.seerr.sentUpdated": "atjaunināts {ago}"
+	"arrapi.seerr.sentUpdated": "atjaunināts {ago}",
+	"arrapi.aiApprove.title": "Apstiprināt MI darbības",
+	"arrapi.aiApprove.intro": "Pievienota MI lietotne vēlas to izdarīt jūsu vārdā. Bez jūsu apstiprinājuma nekas nenotiek.",
+	"arrapi.aiApprove.loading": "Ielādē…",
+	"arrapi.aiApprove.none": "Nekas negaida",
+	"arrapi.aiApprove.noneBody": "Kad MI lietotne lūgs kaut ko izdarīt jūsu vietā, tas parādīsies šeit.",
+	"arrapi.aiApprove.askMovie": "Pieprasīt filmu {name}",
+	"arrapi.aiApprove.askShow": "Pieprasīt seriālu {name}",
+	"arrapi.aiApprove.pluginTool": "Izmantot spraudņa rīku {tool}",
+	"arrapi.aiApprove.via": "No {client}",
+	"arrapi.aiApprove.anApp": "MI lietotne",
+	"arrapi.aiApprove.waits": "Gaidīs vēl {min} min",
+	"arrapi.aiApprove.approve": "Apstiprināt",
+	"arrapi.aiApprove.deny": "Noraidīt",
+	"arrapi.aiApprove.approved": "Apstiprināts. Pasakiet MI lietotnei turpināt.",
+	"arrapi.aiApprove.denied": "Noraidīts. MI lietotne to nevar izdarīt."
 }

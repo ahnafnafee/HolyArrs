@@ -54,7 +54,9 @@ func (im *Importer) ReviewFile(ctx context.Context, downloadID int64) string {
 	if found == "" {
 		return ""
 	}
-	if fi, err := os.Lstat(found); err != nil || !fi.Mode().IsRegular() {
+	if fi, err := os.Lstat(found); err != nil {
+		return ""
+	} else if _, isLink := LinkedFile(found); !fi.Mode().IsRegular() && !isLink {
 		return ""
 	}
 	return found
@@ -132,7 +134,7 @@ func (im *Importer) ImportReviewFile(ctx context.Context, slotID, downloadID int
 		return ByHandResult{}, err
 	}
 	it := ByHandItem{Path: src, SlotID: slotID, Replace: replace, fromDownload: downloadID}
-	r, err := im.importOneByHand(ctx, db, ns, folders, ByHandPlaces{}, it, by)
+	r, err := im.importOneByHand(ctx, db, ns, folders, src, it, by)
 	if err != nil {
 		// The system's words of a fault that is not a placing go to the log, never onto the card.
 		log.Printf("importer: review import of slot %d: %v", slotID, err)

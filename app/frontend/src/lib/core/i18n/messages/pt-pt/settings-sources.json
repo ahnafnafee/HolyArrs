@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Mínimo de seeders",
 	"settings.sources.tags": "Tags",
 	"settings.sources.tagsHint": "Só títulos com uma tag correspondente a usam",
+	"settings.sources.seedGoal": "Objetivo de partilha",
+	"settings.sources.seedGoalHint": "Quando os torrents desta fonte já partilharam o suficiente. Vazio usa o objetivo do gestor de transferências. O Prowlarr preenche a partir do indexador.",
+	"settings.sources.seedRatio": "Objetivo de rácio",
+	"settings.sources.seedHours": "Objetivo de tempo de seeding (horas)",
+	"settings.sources.packHours": "Pacote de temporada ou discografia (horas)",
 	"settings.sources.limits": "Limites",
 	"settings.sources.cap": "Máximo de pesquisas por janela",
 	"settings.sources.capHint": "0 para sem limite",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "O que significa MULTi",
 	"settings.sources.multiLanguagesHint": "Códigos dos idiomas de um lançamento MULTi aqui, como fr, en. Vazio mantém os idiomas do nome.",
 	"settings.sources.noLanguage": "Quando o nome não indica idioma",
-	"settings.sources.noLanguageHint": "Códigos dos idiomas de áudio que cada lançamento aqui traz quando o nome não indica nenhum, como uk. Vazio lê esse nome como o idioma original do título."
+	"settings.sources.noLanguageHint": "Códigos dos idiomas de áudio que cada lançamento aqui traz quando o nome não indica nenhum, como uk. Vazio lê esse nome como o idioma original do título.",
+	"settings.sources.picked": "escolhidos",
+	"settings.sources.pickedTitle": "{n} escolhidos nos últimos 30 dias · última escolha {pick} · último resultado {result}"
 }

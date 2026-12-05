@@ -101,9 +101,9 @@ describe('albums', () => {
 
 describe('Choose a release filters and points sort (#539)', () => {
 	const list = [
-		rel({ id: 1, source_name: 'Usenet One', points: 10, rank: 1, read: { languages: ['fr'] } as ReleaseView['read'] }),
-		rel({ id: 2, source_name: 'Torrent Hub', points: 40, rank: 2, read: { languages: ['fr', 'en'] } as ReleaseView['read'] }),
-		rel({ id: 3, source_name: 'Torrent Hub', points: 25, passed: false, outcome: 'refused', rank: 0 }),
+		rel({ id: 1, source_id: 8, source_name: 'Usenet One', points: 10, rank: 1, read: { languages: ['fr'] } as ReleaseView['read'] }),
+		rel({ id: 2, source_id: 5, source_name: 'Torrent Hub', points: 40, rank: 2, read: { languages: ['fr', 'en'] } as ReleaseView['read'] }),
+		rel({ id: 3, source_id: 5, source_name: 'Torrent Hub', points: 25, passed: false, outcome: 'refused', rank: 0 }),
 		rel({ id: 4, source_name: '', points: -5, rank: 3 })
 	];
 	it('sorts by points, refused ones included, highest first', () => {
@@ -113,7 +113,7 @@ describe('Choose a release filters and points sort (#539)', () => {
 		expect(sortReleases(list, 'best').map((r) => r.id)).toEqual([1, 2, 4, 3]);
 	});
 	it('lists each source once, A to Z, skipping blanks', () => {
-		expect(sourcesOf(list)).toEqual(['Torrent Hub', 'Usenet One']);
+		expect(sourcesOf(list)).toEqual([{ id: 5, name: 'Torrent Hub' }, { id: 8, name: 'Usenet One' }]);
 	});
 	it('lists read languages, most common first', () => {
 		expect(languagesOf(list)).toEqual(['fr', 'en']);

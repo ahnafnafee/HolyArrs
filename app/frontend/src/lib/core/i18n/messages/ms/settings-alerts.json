@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "ID sembang",
 	"settings.alerts.chatIdHint": "ID pengguna, kumpulan atau saluran, atau @channel. Mesej bot atau tambahkannya dahulu.",
 	"settings.alerts.chatIdExample": "-1001234567890 atau @mychannel",
+	"settings.alerts.threadId": "ID topik",
+	"settings.alerts.threadIdHint": "Pilihan. Untuk kumpulan dengan Topik: nombor terakhir dalam pautan topik. Kosong menghantar ke Umum.",
 	"settings.alerts.serverAddress": "Alamat pelayan",
 	"settings.alerts.ntfyServerHint": "Kosong menggunakan ntfy.sh. Pelayan rumah memerlukan “Capai rangkaian setempat”.",
 	"settings.alerts.topic": "Topik",

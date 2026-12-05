@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Fișierul conține deja această limbă.",
 	"subtitles.panel.coveredPicture": "Fișierul conține deja această limbă ca subtitrare imagine. Pentru a se descărca automat o subtitrare text, activează „{setting}” în Setări.",
 	"subtitles.panel.chosen": "Subtitrare salvată",
+	"subtitles.panel.making": "Subtitrarea se creează. Va fi salvată când e gata, ceea ce poate dura ceva timp.",
 	"subtitles.panel.defaultLanguages": "Limbile implicite",
 	"subtitles.panel.emptyEpisode": "O listă goală înseamnă nicio subtitrare pentru acest episod.",
 	"subtitles.panel.emptyMovie": "O listă goală înseamnă nicio subtitrare pentru acest film.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Reparare sincronizare pentru {name}",
 	"subtitles.panel.syncIntro": "Decalează fiecare linie, schimbă rata de cadre sau ambele. Fișierul vechi merge în dosarul de păstrare.",
 	"subtitles.panel.timingFixed": "Sincronizare reparată",
+	"subtitles.panel.syncUndone": "Sincronizare readusă",
+	"subtitles.panel.undoFailed": "Repararea sincronizării nu a putut fi anulată",
+	"subtitles.panel.undoSync": "Anulează sincronizarea",
+	"subtitles.panel.undoSyncFor": "Anulează repararea sincronizării pentru {name}",
 	"subtitles.panel.title": "Subtitrări",
 	"subtitles.panel.titleOf": "Subtitrările pentru {label}",
 	"subtitles.panel.turnDown": "Respinge",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Tradus parțial",
 	"subtitles.made.ai": "Tradus cu AI",
 	"subtitles.made.machine": "Tradus automat",
+	"subtitles.made.transcribed": "Scris după sunet",
 	"subtitles.wants.translateFrom": "Tradu din",
 	"subtitles.wants.noTranslate": "Nu traduce",
 	"subtitles.panel.picture": "Imagine",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Curăță tot",
 	"subtitles.panel.cleanedCount": "Subtitrări curățate: {n}",
 	"subtitles.panel.cleanFailed": "Subtitrarea nu a putut fi curățată",
-	"subtitles.panel.nothingToClean": "Nimic de curățat"
+	"subtitles.panel.nothingToClean": "Nimic de curățat",
+	"subtitles.panel.cleanFoundAsk": "O altă aplicație a salvat această subtitrare. O curăță oricum? Originalul merge în dosarul de păstrare.",
+	"subtitles.panel.cleanAllFoundAsk": "Subtitrări salvate de o altă aplicație: {n}. Le curăță și pe ele? Originalele lor merg în dosarul de păstrare."
 }

@@ -17,7 +17,9 @@
 	const tiles = $derived(inviteTiles(session.s.ways as Way[]));
 	const wayWord = { jellyfin: 'Jellyfin', emby: 'Emby' } as const;
 
-	let invite = $state<{ role: string; max_rating?: string } | null>(null);
+	// media: the Jellyfin or Emby account a name-and-password join also makes; the home page offers to open it.
+	type InviteInfo = { role: string; max_rating?: string; media?: { kind: string; name: string; web_url: string } };
+	let invite = $state<InviteInfo | null>(null);
 	let gone = $state('');
 	let name = $state('');
 	let pw = $state('');
@@ -47,7 +49,7 @@
 		// /auth/state gives both the shortest password and the ways that are on.
 		void session.loadWays();
 		try {
-			invite = await api.get<{ role: string; max_rating?: string }>(`/auth/invites/${encodeURIComponent(linkPart)}`);
+			invite = await api.get<InviteInfo>(`/auth/invites/${encodeURIComponent(linkPart)}`);
 		} catch (e) {
 			// A gone link (404 or 410) asks for a new one; anything else is worth a retry.
 			gone = e instanceof ApiError && (e.status === 404 || e.status === 410) ? 'gone' : message(e) || t('accounts.invite.openFailed');
@@ -262,6 +264,7 @@
 						<label for="pwAgain">{t('accounts.invite.confirm')}</label>
 						<input id="pwAgain" class="input" type={showPw ? 'text' : 'password'} bind:value={pwAgain} autocomplete="new-password" required />
 					</div>
+					{#if invite.media}<p class="lead" data-testid="invite-media-note">{t('accounts.invite.mediaNote', { server: invite.media.name })}</p>{/if}
 					{@render problem()}
 					<div class="submit"><Button variant="primary" size="lg" full type="submit" {busy}>{t('accounts.invite.joinSignIn')}</Button></div>
 				</form>

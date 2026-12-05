@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Daļēji pieejams",
 	"ui.titleCards.downloading": "Lejupielādē",
 	"ui.titleCards.requested": "Pieprasīts",
+	"ui.titleCards.ownedOn": "Serverī {server}",
 	"ui.titleCards.declined": "Noraidīts",
 	"ui.titleCards.downloadingPercent": "Lejupielādē: {percent}%",
 	"ui.titleCards.approvedWaiting": "Apstiprināts, gaida kopiju",

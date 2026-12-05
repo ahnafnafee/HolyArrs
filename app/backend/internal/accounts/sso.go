@@ -104,6 +104,7 @@ func SSOFromEnv(urlBase string) (SSOOptions, error) {
 		if v.AllowJoin, err = flag(prefix + "FORWARD_AUTH_ALLOW_JOIN"); err != nil {
 			return out, err
 		}
+		v.MediaIDHeader = strings.TrimSpace(os.Getenv(prefix + "FORWARD_AUTH_MEDIA_ID_HEADER"))
 		if _, err := newForwardRuntime(*v); err != nil {
 			return out, errors.New("forward-auth configuration is invalid")
 		}

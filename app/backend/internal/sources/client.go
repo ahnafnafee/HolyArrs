@@ -20,9 +20,6 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 )
 
-// maxRetryAfter caps a Source's Retry-After, in seconds (one day).
-const maxRetryAfter = 86400
-
 const (
 	// Error kinds. They match the reasons a Source can be paused for.
 	KindDown         = "down"
@@ -44,6 +41,10 @@ type Error struct {
 	// mainApp names Prowlarr or Jackett when its own main page answered an
 	// address with no site in it.
 	mainApp string
+	// reason is the Source's own words for a slow-down answer, and waitSaid
+	// whether it named the wait (Retry-After); the test line shows both.
+	reason   string
+	waitSaid bool
 }
 
 // Error describes the failure without the URL.
@@ -163,16 +164,6 @@ func (c *Client) scrub(msg string) string {
 		hide(pass)
 	}
 	return msg
-}
-
-// Backoff is how long a Source stays paused after n failures in a row: one
-// minute, doubling, at most six hours.
-func Backoff(n int) time.Duration {
-	d := time.Minute
-	for i := 1; i < n && d < 6*time.Hour; i++ {
-		d *= 2
-	}
-	return min(d, 6*time.Hour)
 }
 
 // wait spaces requests by the gap and refuses once the window is full.
@@ -347,9 +338,9 @@ func (c *Client) judge(req *http.Request, resp *http.Response, body []byte) ([]b
 	}
 	switch {
 	case resp.StatusCode == http.StatusTooManyRequests:
-		e := &Error{Kind: KindRateLimited, Msg: "the Source asked us to slow down", RetryAfter: Backoff(1)}
-		if s, err := strconv.ParseInt(strings.TrimSpace(resp.Header.Get("Retry-After")), 10, 64); err == nil && s > 0 {
-			e.RetryAfter = time.Duration(min(s, maxRetryAfter)) * time.Second
+		e := &Error{Kind: KindRateLimited, Msg: "the Source asked us to slow down", RetryAfter: Backoff(1), reason: slowReason(body)}
+		if d := retryAfter(resp.Header.Get("Retry-After"), time.Now()); d > 0 {
+			e.RetryAfter, e.waitSaid = d, true
 		}
 		return nil, e
 	case (resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden) && siteFeedPath(req.URL.Path):
@@ -506,18 +497,20 @@ type Query struct {
 
 // Item is one search result, before parsing and judging.
 type Item struct {
-	Title      string
-	GUID       string
-	Link       string
-	Size       int64
-	Protocol   string
-	Seeders    *int
-	Peers      *int
-	Published  time.Time
-	InfoHash   string
-	Files      int
-	CoverURL   string
-	DetailsURL string
+	Title    string
+	GUID     string
+	Link     string
+	Size     int64
+	Protocol string
+	Seeders  *int
+	// ClaimedSeeders is the count the site gave, kept when trackers gave a different one (see realSeeders). nil: Seeders is still the site's.
+	ClaimedSeeders *int
+	Peers          *int
+	Published      time.Time
+	InfoHash       string
+	Files          int
+	CoverURL       string
+	DetailsURL     string
 	// InfoURL is the release's own page on the Source; "" when it gives none.
 	InfoURL string
 	// TVDB, TMDb and IMDb are the ids the Source gives for the release's
@@ -573,6 +566,11 @@ func searchValues(q Query, caps Caps, withIDs bool) (url.Values, bool, error) {
 	switch {
 	case q.Music && caps.MusicSearch:
 		v.Set("t", "music")
+		// Like an id: a reissue tagged another year misses it, so the retry by words drops it.
+		if withIDs && q.Year > 0 && caps.Supports("music", "year") {
+			v.Set("year", strconv.Itoa(q.Year))
+			ids = true
+		}
 		named := false
 		if caps.Supports("music", "artist") {
 			v.Set("artist", q.Artist)
@@ -760,6 +758,11 @@ func parseItems(body []byte, protocol string) ([]Item, error) {
 				}
 			case "infohash":
 				if h := strings.ToLower(strings.TrimSpace(a.Value)); releasename.ValidInfoHash(h) {
+					i.InfoHash = h
+				}
+			case "magneturl":
+				// Prowlarr gives magnet-only indexers (Knaben) a download address but the magnet here; its hash needs no download.
+				if h := MagnetHash(strings.TrimSpace(a.Value)); h != "" && i.InfoHash == "" {
 					i.InfoHash = h
 				}
 			case "files":

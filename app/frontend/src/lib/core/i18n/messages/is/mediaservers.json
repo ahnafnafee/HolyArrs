@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Opna í {name}"
+	"mediaservers.openIn": "Opna í {name}",
+	"mediaservers.owned.title": "Telja söfn sem í eigu",
+	"mediaservers.owned.hint": "Hver kvikmynd og þáttaröð í safni sem kveikt er á hér telst í eigu í Kanna, á titilsíðum, í leit og í Beiðnum, og er ekki beðið um aftur. HolyArrs þarf ekki skrárnar, svo þetta hentar debrid-, .strm- og fjarsöfnum.",
+	"mediaservers.owned.none": "Þessi þjónn hefur engin kvikmynda- eða þáttasöfn.",
+	"mediaservers.owned.notRead": "Ekki lesið enn",
+	"mediaservers.owned.saved": "Vistað",
+	"mediaservers.owned.savedReading": "Vistað. Les söfnin núna",
+	"mediaservers.owned.saveFailed": "Ekki tókst að vista söfnin í eigu"
 }

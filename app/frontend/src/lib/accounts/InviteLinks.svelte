@@ -16,6 +16,9 @@
 		uses: number;
 		joined: string[];
 		never_expires: boolean;
+		// The Jellyfin or Emby server the link makes each person's account on (0 for none), named while it is connected.
+		media_server?: number;
+		media_server_name?: string;
 	}
 </script>
 
@@ -35,14 +38,14 @@
 
 	let { invites, roleWord, onchange }: { invites: Invite[]; roleWord: Record<string, string>; onchange: () => Promise<void> } = $props();
 
-	async function takeBack(i: Invite) {
+	// An open link people joined through stays in the list, ended; one nobody used, or an ended one, goes. The page reads the list again.
+	async function takeBack(i: Invite, ended = false) {
 		try {
 			await api.del(`/users/invites/${i.id}`);
-			// A link people joined through stays in the list, ended; one nobody used goes. The page reads the list again.
 			await onchange();
-			toasts.push(t('settings.users.takenBack'), 'ok');
+			toasts.push(t(ended ? 'settings.users.inviteRemoved' : 'settings.users.takenBack'), 'ok');
 		} catch (e) {
-			toasts.push(t('settings.users.takeBackFailed'), 'fail', { body: message(e) });
+			toasts.push(t(ended ? 'settings.users.removeInviteFailed' : 'settings.users.takeBackFailed'), 'fail', { body: message(e) });
 		}
 	}
 
@@ -71,11 +74,13 @@
 			{#each invites as i (i.id)}
 				<li>
 					<div class="grow">
-						<div class="name">{i.note || t('settings.users.roleInvite', { role: roleWord[i.role] })} <span class="chip">{roleWord[i.role]}</span>{#if i.max_rating}<span class="chip">{kidLabel(i.max_rating)}</span>{/if}</div>
+						<div class="name">{i.note || t('settings.users.roleInvite', { role: roleWord[i.role] })} <span class="chip">{roleWord[i.role]}</span>{#if i.max_rating}<span class="chip">{kidLabel(i.max_rating)}</span>{/if}{#if i.media_server}<span class="chip" data-testid="invite-media-chip">{t('settings.users.mediaChip', { server: i.media_server_name || t('settings.users.mediaServerGone') })}</span>{/if}</div>
 						<div class="xs muted"><PersonText text={t('settings.users.madeBy', { who: shownPerson(i.created_by), ago: ago(i.created_at) })} /> · <PersonText text={inviteState(i)} />{#if inviteJoined(i)} · <PersonText text={inviteJoined(i)} />{/if}</div>
 					</div>
 					{#if !i.used_at && new Date(i.expires_at).getTime() > Date.now()}
 						<Button variant="secondary" type="button" onclick={() => takeBack(i)}>{t('settings.users.revoke')}</Button>
+					{:else}
+						<Button variant="secondary" type="button" onclick={() => takeBack(i, true)}>{t('settings.users.removeInvite')}</Button>
 					{/if}
 				</li>
 			{/each}

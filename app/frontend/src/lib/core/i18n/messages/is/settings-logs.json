@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Hreinsa",
 	"settings.logs.lines": "Línur",
 	"settings.logs.newer": "Nýrra",
-	"settings.logs.older": "Eldra"
+	"settings.logs.older": "Eldra",
+	"settings.logs.writeTitle": "Hvað er skrifað í annálinn",
+	"settings.logs.writeLevel": "Annálsstig",
+	"settings.logs.writeHint": "Línur undir þessu stigi eru ekki skrifaðar. Ræsilínan og breytingar á stigi eru alltaf skrifaðar. Ítarlegt bætir við línu fyrir hverja umferð verks og hverja skrá sem verk setur, svo eldri línur detta fyrr út.",
+	"settings.logs.ownerOnly": "Aðeins eigandinn getur breytt þessu.",
+	"settings.logs.lvError": "Villa",
+	"settings.logs.lvWarn": "Viðvörun",
+	"settings.logs.lvInfo": "Upplýsingar",
+	"settings.logs.lvVerbose": "Ítarlegt",
+	"settings.logs.saved": "Annálsstig vistað."
 }

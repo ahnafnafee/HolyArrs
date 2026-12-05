@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.6: plugin lists update again after the signing key change.** 1.3.5 brought a fix for missing movie files blocking new ones, Prowlarr music indexers searching for albums, and language packs installing again. [See what's new](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.3.24: 9 fixes for importing from Sonarr and Lidarr, subtitles, Pick rules and plugin wording.** 1.3.23 added better music copies, Calendar filters and Telegram topics. [See what's new](https://holyarrs.com/whats-new/)
 
 > Every poster, trailer and score in your HolyArrs comes from a server I run and pay for myself, so it stays free for everyone. If HolyArrs made movie night a little better, a sponsor keeps the lights on for all of us 💛
 >
@@ -175,7 +175,7 @@ Open **Settings > Import from other apps**, add each old app's address and API k
 
 HolyArrs only reads your old apps and changes nothing in them, so you can run both side by side until you trust it.
 
-Keys and passwords stay behind; you type them in again or import them from a file. Custom formats, tags and history don't come over. Media files never move. Step by step: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Keys and passwords stay behind; you type them in again or import them from a file. Custom formats come over as traits of the Pick rules that score them; tags and history don't. Media files never move. Step by step: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 What it doesn't do yet
 

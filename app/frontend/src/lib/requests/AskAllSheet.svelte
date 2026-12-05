@@ -104,7 +104,7 @@
 
 	function wordsOf(l: AskAllLine): string {
 		const key = lineWords(l, adding, noRoom);
-		return key ? t(key) : (l.reason ?? '');
+		return key ? t(key, { server: l.reason ?? '' }) : (l.reason ?? '');
 	}
 
 	// The folders and Pick rules can arrive after the sheet opens: the starting choices are made then.

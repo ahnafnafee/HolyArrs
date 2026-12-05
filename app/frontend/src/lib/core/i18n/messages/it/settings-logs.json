@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Azzera",
 	"settings.logs.lines": "Righe",
 	"settings.logs.newer": "Più recenti",
-	"settings.logs.older": "Più vecchie"
+	"settings.logs.older": "Più vecchie",
+	"settings.logs.writeTitle": "Cosa viene scritto nel log",
+	"settings.logs.writeLevel": "Livello del log",
+	"settings.logs.writeHint": "Le righe sotto questo livello non vengono scritte. La riga di avvio e i cambi di livello vengono scritti sempre. Dettagliato aggiunge una riga per ogni passaggio di un'attività e ogni file che un'attività colloca, quindi le righe più vecchie escono prima.",
+	"settings.logs.ownerOnly": "Solo il proprietario può cambiarlo.",
+	"settings.logs.lvError": "Errore",
+	"settings.logs.lvWarn": "Avviso",
+	"settings.logs.lvInfo": "Info",
+	"settings.logs.lvVerbose": "Dettagliato",
+	"settings.logs.saved": "Livello del log salvato."
 }

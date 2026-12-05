@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "Resultat",
 	"settings.sourceDetail.time": "Temps",
 	"settings.sourceDetail.answeredCell": "Contestada",
-	"settings.sourceDetail.noTimes": "Encara cap resposta"
+	"settings.sourceDetail.noTimes": "Encara cap resposta",
+	"settings.sourceDetail.lastResult": "Últim resultat",
+	"settings.sourceDetail.lastPick": "Última tria {ago}",
+	"settings.sourceDetail.noPick": "Encara no s’ha triat res"
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { addRecent, rankTop, readRecent, readScope, scopeAddress, searchAddress, topMatches, RECENT_MAX } from './search-address.ts';
+import { addRecent, isIDTerm, rankTop, readRecent, readScope, scopeAddress, searchAddress, topMatches, RECENT_MAX } from './search-address.ts';
 
 describe('search page scope and recents', () => {
 	it('reads and writes the scope in the address', () => {
@@ -47,6 +47,11 @@ describe('search page scope and recents', () => {
 		expect(rankTop([[n('Vera Drake'), n('Drake & Josh')], [n('Drake')]], ' drake ', 3).map((c) => c.name)).toEqual(['Drake', 'Vera Drake', 'Drake & Josh']);
 		expect(rankTop([[n('Drake')], [n('Drake'), n('Drake'), n('X')]], 'drake', 4).map((c) => c.name)).toEqual(['Drake', 'Drake', 'Drake', 'X']);
 		expect(rankTop([[n('A')], [n('B')]], '', 6).map((c) => c.name)).toEqual(['A', 'B']);
+		// Words that end in a year count the hit of that name and year.
+		const y = (name: string, year: number) => ({ name, year });
+		expect(rankTop([[y('Journey to the West: The Demons Strike Back', 2017), y('Strike Team', 2017)], [y('Strike Back', 2010), y('Strike', 2017)]], 'Strike 2017', 3).map((c) => c.name)).toEqual(['Strike', 'Journey to the West: The Demons Strike Back', 'Strike Back']);
+		expect(rankTop([[y('Strike', 2010)], [y('Strike Back', 2017)]], 'Strike (2017)', 2).map((c) => c.name)).toEqual(['Strike', 'Strike Back']);
+		expect(rankTop([[y('Blade Runner 2049', 2017)]], 'Blade Runner 2049', 1).map((c) => c.name)).toEqual(['Blade Runner 2049']);
 	});
 });
 
@@ -59,5 +64,10 @@ describe('libraryNote', () => {
 		expect(libraryNote({ kind: 'movie', slots: [{ state: 'downloading' }] }, 'In your Library')).toBe('Downloading');
 		expect(libraryNote({ kind: 'movie', slots: [] }, 'In your Library')).toBe('In your Library');
 		expect(libraryNote({ kind: 'artist', artist: { albums: 1, missing: 0 } })).toBe('1 album · up to date');
+	});
+
+	it('reads a title id as an id', () => {
+		for (const q of ['tmdb:72748', ' TVDB : 319742 ', 'tvdbid:1', 'tvmaze:82', 'imdb:tt4276618', 'IMDBID:TT01']) expect(isIDTerm(q)).toBe(true);
+		for (const q of ['Strike 2017', 'imdb:4276618', 'tmdb:', 'tmdb:12a', 'netflix:1', 'Mission: 2', '']) expect(isIDTerm(q)).toBe(false);
 	});
 });

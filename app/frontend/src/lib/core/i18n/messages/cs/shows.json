@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Pouze pilotní díl (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Pouze první díl 1. sezóny. Nové sezóny zůstanou vypnuté; další díly můžete zapnout později.",
 	"shows.seasonChoice.all": "Všechny sezóny",
 	"shows.seasonChoice.allHelp": "Každá epizoda každé sezóny (speciály zůstanou vypnuté).",
 	"shows.seasonChoice.future": "Jen budoucí sezóny",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "Chybí",
 	"shows.sheet.lookForIt": "Najít ji",
 	"shows.sheet.file": "Soubor",
+	"shows.sheet.saveToDevice": "Uložit do zařízení",
+	"shows.page.saveToDevice": "Uložit do zařízení",
 	"shows.sheet.quality": "Kvalita",
 	"shows.sheet.size": "Velikost",
 	"shows.sheet.added": "Přidáno",

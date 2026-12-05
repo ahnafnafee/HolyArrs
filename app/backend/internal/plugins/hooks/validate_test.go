@@ -27,6 +27,14 @@ func TestCheckCardTable(t *testing.T) {
 		{"empty title", `{"title":"","rows":[]}`, false},
 		{"too many rows", `{"title":"x","rows":[` + strings.Repeat(`{"text":"a"},`, 20) + `{"text":"a"}]}`, false},
 		{"not json", `<html>`, false},
+		{"value", `{"title":"x","rows":[{"value":"1,234","text":"to look at","link":"/library/movies"}]}`, true},
+		{"value with a unit", `{"title":"x","rows":[{"value":"12 TB","text":"on disk"}]}`, true},
+		{"value at the limit", `{"title":"x","rows":[{"value":"` + strings.Repeat("9", 12) + `","text":"a"}]}`, true},
+		{"value too long", `{"title":"x","rows":[{"value":"` + strings.Repeat("9", 13) + `","text":"a"}]}`, false},
+		{"value with markup", `{"title":"x","rows":[{"value":"<b>1</b>","text":"a"}]}`, false},
+		{"value on two lines", `{"title":"x","rows":[{"value":"1\n2","text":"a"}]}`, false},
+		{"value only spaces", `{"title":"x","rows":[{"value":"   ","text":"a"}]}`, false},
+		{"value without text", `{"title":"x","rows":[{"value":"1"}]}`, false},
 	} {
 		_, err := CheckCard([]byte(c.in))
 		if (err == nil) != c.ok {

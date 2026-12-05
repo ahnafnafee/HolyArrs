@@ -48,7 +48,7 @@ export function pagePrefetchURLs(href: string | null | undefined): string[] {
 	const music = musicPrefetchURLs(href);
 	if (music.length) return music;
 	let m = TITLE.exec(href);
-	if (m) return [`/metadata/${m[1]}/${m[2]}`, `${m[1] === 'movie' ? '/titles' : '/shows'}/lookup?term=${encodeURIComponent(`tmdb:${m[2]}`)}`];
+	if (m) return [`/metadata/${m[1]}/${m[2]}`, `${m[1] === 'movie' ? '/titles' : '/shows'}/lookup?term=${encodeURIComponent(`tmdb:${m[2]}`)}${m[1] === 'movie' ? '' : '&source=tmdb'}`];
 	m = LIBRARY.exec(href);
 	return m ? [`/titles/${m[1]}`] : [];
 }

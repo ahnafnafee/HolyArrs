@@ -108,6 +108,9 @@ func ModeHosts(mode Mode, has func(string) bool) []string {
 		hosts := r.Hosts
 		if mode == ModeServer && r.ID == "tmdb" {
 			hosts = []string{"image.tmdb.org"} // posters are saved from TMDB itself
+			if has(KeyTMDB) {
+				hosts = append(hosts, "api.themoviedb.org") // while the server is down
+			}
 		}
 		for _, h := range hosts {
 			seen[h] = true

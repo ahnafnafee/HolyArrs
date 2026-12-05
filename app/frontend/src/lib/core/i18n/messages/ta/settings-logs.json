@@ -14,5 +14,14 @@
 	"settings.logs.clear": "அழி",
 	"settings.logs.lines": "வரிகள்",
 	"settings.logs.newer": "புதியவை",
-	"settings.logs.older": "பழையவை"
+	"settings.logs.older": "பழையவை",
+	"settings.logs.writeTitle": "பதிவில் என்ன எழுதப்படுகிறது",
+	"settings.logs.writeLevel": "பதிவு நிலை",
+	"settings.logs.writeHint": "இந்த நிலைக்குக் கீழுள்ள வரிகள் எழுதப்படாது. தொடக்க வரியும் நிலை மாற்றங்களும் எப்போதும் எழுதப்படும். விரிவானது ஒவ்வொரு பணி சுற்றுக்கும் பணி வைக்கும் ஒவ்வொரு கோப்புக்கும் ஒரு வரி சேர்க்கும், அதனால் பழைய வரிகள் விரைவில் நீங்கும்.",
+	"settings.logs.ownerOnly": "உரிமையாளர் மட்டுமே இதை மாற்ற முடியும்.",
+	"settings.logs.lvError": "பிழை",
+	"settings.logs.lvWarn": "எச்சரிக்கை",
+	"settings.logs.lvInfo": "தகவல்",
+	"settings.logs.lvVerbose": "விரிவானது",
+	"settings.logs.saved": "பதிவு நிலை சேமிக்கப்பட்டது."
 }

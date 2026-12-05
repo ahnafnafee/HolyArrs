@@ -1,6 +1,7 @@
 package accounts
 
 import (
+	"context"
 	"errors"
 	"net"
 	"net/http"
@@ -15,6 +16,10 @@ type ForwardAuthOptions struct {
 	Issuer       string
 	TrustedPeers []string
 	AllowJoin    bool
+	// MediaIDHeader names an optional header from the proxy that carries the
+	// person's Jellyfin user id. Empty (the default) ignores it, so nothing
+	// changes unless the owner turns it on.
+	MediaIDHeader string
 }
 
 type forwardRuntime struct {
@@ -57,7 +62,44 @@ func newForwardRuntime(opt ForwardAuthOptions) (*forwardRuntime, error) {
 	if len(f.peers) == 0 {
 		return nil, errors.New("forward-auth requires explicit trusted peers")
 	}
+	if h := opt.MediaIDHeader; h != "" && (len(h) > 100 || !validHeaderName(h)) {
+		return nil, errors.New("invalid forward-auth media id header")
+	}
 	return f, nil
+}
+
+// validHeaderName is true for a plain HTTP header name (letters, digits, dashes).
+func validHeaderName(h string) bool {
+	for _, c := range h {
+		if !(c == '-' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z') {
+			return false
+		}
+	}
+	return true
+}
+
+// forwardMediaID is the Jellyfin user id the proxy vouched for, "" when the
+// option is off or the header is absent. Only called for a request that
+// already passed the trusted-peer check in forwardIdentity. A header that is
+// sent twice or is not a Jellyfin id (32 hex characters, dashes and capitals
+// allowed) is ignored (the sign-in still goes by name), never trusted. The
+// id is returned lowercase without dashes, as Jellyfin stores it.
+func forwardMediaID(r *http.Request, fwd *forwardRuntime) (id string, bad bool) {
+	if fwd.opt.MediaIDHeader == "" {
+		return "", false
+	}
+	v := r.Header.Values(fwd.opt.MediaIDHeader)
+	if len(v) == 0 || len(v) == 1 && v[0] == "" {
+		return "", false
+	}
+	// A header sent twice or holding something other than a Jellyfin id is
+	// refused: a proxy that appends instead of replacing would otherwise let
+	// a client skip the id check by sending a second copy.
+	if len(v) != 1 || !ssoText(v[0], 100) {
+		return "", true
+	}
+	id, ok := normalJellyfinID(v[0])
+	return id, !ok
 }
 
 func (a *Auth) forwardIdentity(r *http.Request, fwd *forwardRuntime) (string, string, bool) {
@@ -157,13 +199,27 @@ func (a *Auth) forwardLogin(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusForbidden, "trusted proxy identity required")
 		return
 	}
-	id, name, err := a.ssoIdentity(r.Context(), "forward_auth", fwd.opt.Issuer, subject, display, fwd.opt.AllowJoin, 0)
+	ctx := r.Context()
+	note := &mediaNote{}
+	mid, bad := forwardMediaID(r, fwd)
+	if bad {
+		a.failedEvent(r, outsideName(display), "the Jellyfin id header was repeated or not a Jellyfin id")
+		fail(w, http.StatusForbidden, "this identity is not allowed to sign in")
+		return
+	}
+	if mid != "" {
+		ctx = context.WithValue(context.WithValue(ctx, mediaIDKey{}, mid), mediaNoteKey{}, note)
+	}
+	id, name, err := a.ssoIdentity(ctx, "forward_auth", fwd.opt.Issuer, subject, display, fwd.opt.AllowJoin, 0)
 	if err != nil {
 		a.failedEvent(r, outsideName(display), ssoRefusal("forward_auth", err))
 		fail(w, http.StatusForbidden, "this identity is not allowed to sign in")
 		return
 	}
 	a.ssoPassed(r)
+	if note.userID != 0 {
+		a.accountEvent(r, note.userID, note.action, note.summary, map[string]any{"provider": "forward_auth"})
+	}
 	a.passedAs(w, r, id, name, "forward_auth")
 }
 

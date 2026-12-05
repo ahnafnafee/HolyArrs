@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reducedMotion } from '#lib/core/motion.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import ArtPlaceholder from '#lib/ui/ArtPlaceholder.svelte';
@@ -32,7 +33,7 @@
 	const shots = $derived(aboutStills.length ? aboutStills : picture ? [picture] : []);
 	$effect(() => {
 		const n = aboutStills.length;
-		if (n < 2 || minimal || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		if (n < 2 || minimal || reducedMotion()) return;
 		const t = setInterval(() => (still = (still + 1) % n), 7000);
 		return () => clearInterval(t);
 	});

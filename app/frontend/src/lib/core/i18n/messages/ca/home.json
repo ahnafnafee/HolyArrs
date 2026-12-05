@@ -18,7 +18,7 @@
 	"home.gettingOld": "s'estan quedant antigues",
 	"home.holyarrsUpdate": "Actualització de HolyArrs",
 	"home.holyarrsUpdates": "Actualitzacions de HolyArrs",
-	"home.checkFailed": "la comprovació ha fallat",
+	"home.checkFailed": "no ha pogut comprovar una baixada",
 	"home.waiting": "en espera",
 	"home.configFolder": "Carpeta config",
 	"home.almostOutOfSpace": "gairebé sense espai",
@@ -290,5 +290,8 @@
 	"home.joined.track": "Segueix cadascuna a {requests}.",
 	"home.joined.noLimit": "Sense límit setmanal.",
 	"home.joined.gotIt": "Entesos",
-	"home.joined.explore": "Obre {explore}"
+	"home.joined.explore": "Obre {explore}",
+	"home.joined.watch": "Mira-ho a {server}: inicia la sessió com a {account}.",
+	"home.joined.open": "Obre {server}",
+	"home.pluginImportCheck": "Comprovació d'importació del connector"
 }

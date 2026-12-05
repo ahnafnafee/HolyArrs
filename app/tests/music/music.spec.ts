@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { join } from 'node:path';
-import { moviesDir, noSidewaysScroll, owner, signIn, openRequests, libraryKind, libraryView, openAdvanced, openFromSearch } from '../helpers/helpers.ts';
+import { moviesDir, noSidewaysScroll, owner, signIn, titleAction, openRequests, libraryKind, libraryView, openAdvanced, openFromSearch } from '../helpers/helpers.ts';
 import { axe } from '../helpers/axe.ts';
 
 // Music (2.3.4 to 2.3.8): the owner adds a music folder, looks at Settings >
@@ -58,7 +58,7 @@ test('the owner adds a music folder and looks at Settings > Music', async () => 
 	await own.getByRole('button', { name: 'Add a folder' }).first().click();
 	await own.getByLabel('Holds').selectOption('music');
 	await own.getByLabel('Folder path').fill(musicDir);
-	await own.getByLabel(/^Name/).fill('Music');
+	await own.locator('#lf-label').fill('Music');
 	await own.getByRole('button', { name: 'Add', exact: true }).click();
 	await expect(own.getByTestId('folder-kind').filter({ hasText: 'For music' })).toHaveCount(1);
 
@@ -183,6 +183,48 @@ test('the album page lists tracks and Pressings, and the owner picks another Pre
 	await own.getByRole('link', { name: 'Tin Lanterns', exact: true }).first().click();
 	const lib = await libraryTab(own);
 	await expect(lib.getByTestId('album').filter({ hasText: 'Harbour Songs' }).getByTestId('album-count')).toContainText('/ 4');
+});
+
+test('the owner keeps a second edition as its own album, checks it on a phone, then deletes it (#737)', async ({ browser }) => {
+	const lib = await libraryTab(own);
+	const row = lib.getByTestId('album').filter({ hasText: 'Harbour Songs' });
+	await row.getByRole('button', { expanded: false }).click();
+	await row.getByRole('link', { name: 'Open the album page of Harbour Songs' }).click();
+	await expect(own.getByTestId('chosen-pressing')).toContainText('deluxe');
+	await own.getByTestId('chosen-pressing').getByRole('button', { name: 'Edition' }).click();
+	await own.getByRole('menuitemradio', { name: /XW · Digital Media · 3 tracks/ }).or(own.getByRole('menuitem', { name: /XW · Digital Media · 3 tracks/ })).click();
+	const dlg = own.getByRole('dialog', { name: 'Follow this edition?' });
+	await expect(dlg).toContainText('Or keep both: this edition gets its own album, tracks and folder.');
+	await dlg.getByRole('button', { name: 'Keep both' }).click();
+	await expect(own.getByRole('status')).toContainText('Edition kept as its own album');
+	// The kept edition is its own album page: its own name, three tracks, its edition fixed.
+	await expect(own.getByRole('heading', { level: 1, name: 'Harbour Songs (2019 XW Digital Media)' })).toBeVisible(slow);
+	await expect(own.getByTestId('track')).toHaveCount(3);
+	await expect(own.getByTestId('track-state').first()).toHaveText('Missing');
+	await expect(own.getByTestId('kept-edition')).toContainText('Kept as its own album');
+	await expect(own.getByTestId('chosen-pressing')).toHaveCount(0);
+	await axe(own, 'kept edition page');
+	const editionURL = own.url();
+	// On a phone: the same page, nothing scrolls sideways.
+	const phone = await fresh(browser, 390);
+	await signIn(phone, owner());
+	await phone.goto(editionURL);
+	await expect(phone.getByTestId('kept-edition')).toContainText('Kept as its own album');
+	await noSidewaysScroll(phone);
+	await phone.context().close();
+	// The artist lists the album (deluxe, 4 tracks) and the kept edition (3 tracks).
+	await own.getByRole('link', { name: 'Tin Lanterns', exact: true }).first().click();
+	const lib2 = await libraryTab(own);
+	await expect(lib2.getByTestId('album').filter({ hasText: 'Harbour Songs' })).toHaveCount(2);
+	await expect(lib2.getByTestId('album').filter({ hasText: 'Harbour Songs (2019 XW Digital Media)' }).getByTestId('album-count')).toContainText('/ 3');
+	// Deleting the kept edition (no files) removes it; the album stays.
+	await own.goto(editionURL);
+	await titleAction(own, 'More actions', 'Delete album');
+	await expect(own.getByTestId('show-delete').getByTestId('delete-plan')).toContainText('3 tracks');
+	await own.getByTestId('show-delete').getByRole('button', { name: /^Delete/ }).last().click();
+	await expect(own).toHaveURL(/\/library\/\d+$/, slow);
+	const lib3 = await libraryTab(own);
+	await expect(lib3.getByTestId('album').filter({ hasText: 'Harbour Songs' })).toHaveCount(1);
 });
 
 test('artists sit in the Library with a Music kind', async () => {

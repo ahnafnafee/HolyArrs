@@ -156,5 +156,6 @@
 	"core.plain.deleted": "zmazaný",
 	"core.plain.deletedName": "{name} (zmazaný)",
 	"core.api.handsOffFiles": "Režim bez zásahu je zapnutý, takže HolyArrs stiahnuté súbory nechá na pokoji. Na import, premenovanie, presun alebo prehľadanie súborov ho vypnite v Nastaveniach.",
-	"core.api.handsOffSubtitles": "Režim bez zásahu je zapnutý, takže HolyArrs stiahnuté súbory nikdy neotvára. Na titulky ho vypnite v Nastaveniach."
+	"core.api.handsOffSubtitles": "Režim bez zásahu je zapnutý, takže HolyArrs stiahnuté súbory nikdy neotvára. Na titulky ho vypnite v Nastaveniach.",
+	"core.plain.pluginImportCheck": "Doplnok nemohol skontrolovať dokončené sťahovanie, preto bolo importované bez kontroly."
 }

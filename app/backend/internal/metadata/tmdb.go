@@ -291,13 +291,41 @@ var errBadQuery = errors.New("query refused")
 // turn upstream, then keeps the answer for the next ask.
 const tmdbAttempt = 25 * time.Second
 
-// fetch makes one request (one retry after a 429).
+// fetch makes one request (one retry after a 429). While the metadata
+// server is down, the read goes to TMDB itself with the owner's saved key
+// (Fallback); when that fails too, the server's error stands.
 func (t *TMDB) fetch(ctx context.Context, u string) ([]byte, error) {
-	ahead := IsAhead(ctx)
-	if ahead && t.hold.held(time.Now()) {
+	if IsAhead(ctx) && t.hold.held(time.Now()) {
 		return nil, ErrRateLimited
 	}
 	r := t.route(ctx)
+	f := r.Fallback
+	rest, ok := strings.CutPrefix(u, r.base())
+	if f == nil || r.Off || r.Direct || !ok {
+		return t.send(ctx, r, u)
+	}
+	spare := func(d TMDBRoute, serverErr error) ([]byte, error) {
+		body, err := t.send(ctx, d, d.base()+rest)
+		if err != nil && !errors.Is(err, ErrNotFound) {
+			return nil, serverErr
+		}
+		return body, err
+	}
+	if d, ok := f.held(ctx); ok {
+		return spare(d, fmt.Errorf("TMDB: %w", ErrServiceUnavailable))
+	}
+	body, err := t.send(ctx, r, u)
+	if err == nil || errors.Is(err, ErrNotFound) {
+		f.answered()
+	} else if d, ok := f.failed(ctx, err); ok {
+		return spare(d, err)
+	}
+	return body, err
+}
+
+// send makes one request on route r.
+func (t *TMDB) send(ctx context.Context, r TMDBRoute, u string) ([]byte, error) {
+	ahead := IsAhead(ctx)
 	if r.Off {
 		return nil, ErrSourceOff
 	}
@@ -480,6 +508,9 @@ func (t *TMDB) Movie(ctx context.Context, id string) (Movie, error) {
 		var m tmdbMovie
 		if err := json.Unmarshal(b, &m); err != nil {
 			return Movie{}, fmt.Errorf("TMDB: odd answer: %w", err)
+		}
+		if m.Translations != nil {
+			t.keepTexts(ctx, "movie", strconv.FormatInt(n, 10), withOriginal(titleTexts(m.Translations.List), m.OriginalLanguage, m.OriginalTitle))
 		}
 		return m.movieWithCollection(t.images(), true), nil
 	}

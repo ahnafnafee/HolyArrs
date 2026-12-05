@@ -117,6 +117,14 @@ func (h *handler) removeDownloads(w http.ResponseWriter, r *http.Request, ids []
 			internalError(w, err)
 			return
 		}
+		// A download already removed is off the queue here: a second remove
+		// is refused, as before. Only the Downloads page asks a waiting
+		// removal again.
+		var d domain.Download
+		if database.Get(ctx, h.Store.Read(), "downloads", id, &d) == nil && d.State == "cleaned" {
+			message(w, http.StatusConflict, downloads.ErrNotActive.Error())
+			return
+		}
 	}
 	if h.Downloads == nil || h.Downloads() == nil {
 		message(w, http.StatusServiceUnavailable, "Downloads are not running in HolyArrs right now.")

@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Zostaw wyłączone",
 	"settings.titleDefaults.order": "Kolejność odcinków",
 	"settings.titleDefaults.details": "Szczegóły z",
+	"settings.titleDefaults.tvdbKey": "TheTVDB wymaga własnego klucza. <a>Dodaj klucz</a>, aby z niego korzystać.",
 	"settings.titleDefaults.where": "Każdy <a>folder biblioteki</a> ma własny zestaw jakości. <a2>Reguły próśb</a2> i <a3>Listy zewnętrzne</a3> zachowują własne wybory."
 }

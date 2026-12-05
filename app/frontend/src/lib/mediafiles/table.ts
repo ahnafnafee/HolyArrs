@@ -1,6 +1,6 @@
 // Library table: column layout, sorting, filtering and saved views.
 import type { ShowInfo, TitleView } from '../core/types.ts';
-import { matches, type Filter } from './library.ts';
+import { matches, ofKind, type Filter, type Kind } from './library.ts';
 import { libraryState } from './library-state.ts';
 import { shownScore } from '../core/rating.ts';
 import { t as tr } from '../core/i18n/i18n.svelte.ts';
@@ -66,6 +66,8 @@ export interface FilterCounts {
 export interface SavedFilter {
 	name: string;
 	filter: FilterState;
+	// The sort saved with the filter; older saves have none and leave the sort as it is.
+	sort?: { key: SortKey; dir: SortDir };
 }
 
 // Each label reads its words when used, so it follows the language.
@@ -285,9 +287,19 @@ export function passes(t: TitleView, f: FilterState, ctx: FilterContext, skip?: 
 	return true;
 }
 
+// How many titles of the kind shown have a status: what Search all missing and Search for better copies would search.
+export function statusCount(ts: TitleView[], kind: Kind, status: Filter, ctx: FilterContext): number {
+	return ts.filter((t) => ofKind(t, kind) && passes(t, { ...noFilter, status }, ctx)).length;
+}
+
+// The body of POST /search/missing and /search/better: nothing searches every kind.
+export function bulkSearchBody(kind: Kind): { kind: LibKind } | undefined {
+	return kind === 'all' ? undefined : { kind };
+}
+
 export function filterCounts(ts: TitleView[], f: FilterState, ctx: FilterContext): FilterCounts {
 	const out: FilterCounts = {
-		status: { all: 0, missing: 0, not_out_yet: 0, better: 0, have: 0 },
+		status: { all: 0, missing: 0, file_missing: 0, not_out_yet: 0, better: 0, have: 0 },
 		kept: { any: 0, on: 0, off: 0 },
 		askers: new Map(),
 		series: new Map(),
@@ -295,7 +307,7 @@ export function filterCounts(ts: TitleView[], f: FilterState, ctx: FilterContext
 		subs: 0,
 		watched: 0
 	};
-	const statuses: Filter[] = ['all', 'missing', 'not_out_yet', 'better', 'have'];
+	const statuses: Filter[] = ['all', 'missing', 'file_missing', 'not_out_yet', 'better', 'have'];
 	for (const t of ts) {
 		if (passes(t, f, ctx, 'status')) for (const s of statuses) if (matches(t, s)) out.status[s]++;
 		if (passes(t, f, ctx, 'kept')) {
@@ -326,9 +338,31 @@ export function savedKey(member: number | undefined, kind: string): string {
 export function loadSaved(member: number | undefined, kind: string, store: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): SavedFilter[] {
 	try {
 		const v = JSON.parse(store?.getItem(savedKey(member, kind)) ?? '[]');
-		return Array.isArray(v) ? v.filter((s) => s && typeof s.name === 'string' && s.filter).map((s) => ({ name: s.name.slice(0, 60), filter: { ...noFilter, ...s.filter } })) : [];
+		return Array.isArray(v) ? v.filter((s) => s && typeof s.name === 'string' && s.filter).map((s) => ({ name: s.name.slice(0, 60), filter: { ...noFilter, ...s.filter }, ...(s.sort && typeof s.sort.key === 'string' && (s.sort.dir === 'asc' || s.sort.dir === 'desc') ? { sort: { key: s.sort.key, dir: s.sort.dir } } : {}) })) : [];
 	} catch {
 		return [];
+	}
+}
+
+// The sort last picked in each library, per member and kept in this browser, so a reload, a closed tab or a change of page opens on it (the address still wins when it names a sort).
+export function sortKey(member: number | undefined, kind: string): string {
+	return `holyarrs.library-sort.${member ?? 'me'}.${kind}`;
+}
+
+export function loadSort(member: number | undefined, kind: string, store: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): { key: string; dir: string } | null {
+	try {
+		const v = JSON.parse(store?.getItem(sortKey(member, kind)) ?? 'null');
+		return v && typeof v.key === 'string' ? { key: v.key, dir: v.dir } : null;
+	} catch {
+		return null;
+	}
+}
+
+export function saveSort(member: number | undefined, kind: string, sort: { key: string; dir: string }, store: Pick<Storage, 'setItem'> | undefined = globalThis.localStorage) {
+	try {
+		store?.setItem(sortKey(member, kind), JSON.stringify({ key: sort.key, dir: sort.dir }));
+	} catch {
+		// Storage can be blocked or full; the sort just will not be remembered.
 	}
 }
 

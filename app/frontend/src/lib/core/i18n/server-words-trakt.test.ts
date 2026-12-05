@@ -10,11 +10,11 @@ afterEach(() => {
 	lang.words = start.words;
 });
 
-describe('Trakt sign-in without a client secret', () => {
+describe('Trakt sign-in when an older app needs its client secret', () => {
 	it('shows the refusal in the picked language', () => {
 		lang.value = 'de';
 		lang.words = { ...(en as Record<string, string>), ...(de as Record<string, string>) };
-		expect(serverWords("Add your Trakt app's client secret in Settings first; Trakt needs it to keep you signed in.")).toBe(
+		expect(serverWords("Trakt wants this app's client secret; save it under Settings > Outside lists and sign in again")).toBe(
 			(de as Record<string, string>)['server.metadata.add-your-trakt-app-s-client']
 		);
 	});

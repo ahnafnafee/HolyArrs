@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "معرّف المحادثة",
 	"settings.alerts.chatIdHint": "معرّف مستخدم أو مجموعة أو قناة، أو @channel. راسل البوت أو أضفه أولًا.",
 	"settings.alerts.chatIdExample": "-1001234567890 أو @mychannel",
+	"settings.alerts.threadId": "معرّف الموضوع",
+	"settings.alerts.threadIdHint": "اختياري. لمجموعة فيها مواضيع: الرقم الأخير في رابط الموضوع. إن تُرك فارغًا تُرسل إلى العام.",
 	"settings.alerts.serverAddress": "عنوان الخادم",
 	"settings.alerts.ntfyServerHint": "إذا تُرك فارغًا يُستخدم ntfy.sh. الخادم المنزلي يحتاج إلى «الوصول إلى الشبكة المحلية».",
 	"settings.alerts.topic": "الموضوع",

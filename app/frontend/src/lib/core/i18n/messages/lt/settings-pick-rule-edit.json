@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "Palaukti, gal atsiras geresnis Leidimas",
 	"settings.pickRuleEdit.prefer": "Teikti pirmenybę",
 	"settings.pickRuleEdit.winsTie": "Laimi lygiųjų atveju",
+	"settings.pickRuleEdit.protocolFirst": "Pirmiausia pageidaujamas protokolas",
+	"settings.pickRuleEdit.protocolFirstHint": "Laimi prieš aukštesnį žingsnį ar daugiau taškų kitame protokole. Kitas naudojamas tik tada, kai pageidaujamame niekas netinka.",
 	"settings.pickRuleEdit.waitTorrent": "Laukti torentų (minučių)",
 	"settings.pickRuleEdit.waitUsenet": "Laukti Usenet (minučių)",
 	"settings.pickRuleEdit.skipWait": "Praleisti laukimą, kai jau pakankamai gera",

@@ -153,6 +153,7 @@
 	"core.plain.noDownloader": "Your Sources find downloads that no Downloader you set up can take, so none can be sent.",
 	"core.plain.sameDownloader": "Two Downloaders reach the same download app, so downloads can show twice.",
 	"core.plain.peopleCheck": "The media server's user list can't be read, so people removed there are not turned off here.",
+	"core.plain.pluginImportCheck": "A plugin could not check a finished download, so it was imported unchecked.",
 	"core.plain.deleted": "deleted",
 	"core.plain.deletedName": "{name} (deleted)",
 	"core.api.handsOffFiles": "Hands-off mode is on, so HolyArrs leaves the downloaded files alone. Turn it off in Settings to import, rename, move or scan files.",

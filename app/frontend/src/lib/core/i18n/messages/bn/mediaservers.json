@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "{name}-এ খুলুন"
+	"mediaservers.openIn": "{name}-এ খুলুন",
+	"mediaservers.owned.title": "লাইব্রেরিগুলোকে নিজের ধরুন",
+	"mediaservers.owned.hint": "এখানে চালু করা লাইব্রেরির প্রতিটি সিনেমা ও শো এক্সপ্লোর, টাইটেল পাতা, খোঁজ এবং অনুরোধে আপনার বলে গণ্য হয় এবং আবার অনুরোধ করা হয় না। HolyArrs-এর ফাইলগুলোর দরকার নেই, তাই এটি debrid, .strm ও দূরের লাইব্রেরির জন্য উপযুক্ত।",
+	"mediaservers.owned.none": "এই সার্ভারে কোনো সিনেমা বা টিভি লাইব্রেরি নেই।",
+	"mediaservers.owned.notRead": "এখনো পড়া হয়নি",
+	"mediaservers.owned.saved": "সংরক্ষিত",
+	"mediaservers.owned.savedReading": "সংরক্ষিত। লাইব্রেরিগুলো এখন পড়া হচ্ছে",
+	"mediaservers.owned.saveFailed": "নিজের লাইব্রেরিগুলো সংরক্ষণ করা যায়নি"
 }

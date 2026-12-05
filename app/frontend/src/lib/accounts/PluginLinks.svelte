@@ -1,7 +1,10 @@
 <script lang="ts">
 	// Plugins you linked to your account (a chat bot, a list sync): each may make requests and follow titles
-	// for you, with your own rights and limits. A plugin shows you a code; you type it here.
-	import { onMount } from 'svelte';
+	// for you, with your own rights and limits. A plugin shows you a code; you type it here, or it sends a
+	// button that opens this page with ?link=<code>: you see which plugin and outside account first, then Link.
+	import { onMount, tick } from 'svelte';
+	import { page } from '$app/state';
+	import { replaceState } from '$app/navigation';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import { api } from '#lib/core/api.ts';
@@ -18,6 +21,7 @@
 	let code = $state('');
 	let busy = $state(false);
 	let error = $state('');
+	let offer = $state<{ code: string; plugin: string; external: string } | null>(null);
 
 	async function load() {
 		try {
@@ -27,13 +31,31 @@
 		}
 	}
 
-	async function add(e: SubmitEvent) {
-		e.preventDefault();
+	// A code from a plugin's button: show who it is, then drop it from the address bar and history.
+	async function fromLink() {
+		const c = page.url.searchParams.get('link')?.trim();
+		if (!c) return;
+		const u = new URL(page.url.href);
+		u.searchParams.delete('link');
+		replaceState(u, page.state);
+		try {
+			const who = await api.get<{ plugin: string; external: string }>(`/my/plugin-links/code/${encodeURIComponent(c)}`);
+			offer = { code: c, ...who };
+			await tick();
+			document.querySelector('[data-testid="plugin-link-offer"]')?.scrollIntoView({ block: 'center' });
+		} catch (e) {
+			error = message(e);
+		}
+	}
+
+	async function add(e?: SubmitEvent) {
+		e?.preventDefault();
 		busy = true;
 		error = '';
 		try {
-			links = (await api.post<{ links: Link[] }>('/my/plugin-links', { code: code.trim() })).links;
+			links = (await api.post<{ links: Link[] }>('/my/plugin-links', { code: offer?.code ?? code.trim() })).links;
 			code = '';
+			offer = null;
 			toasts.push(t('accounts.pluginLinks.linked'), 'ok');
 		} catch (err) {
 			error = message(err);
@@ -53,10 +75,22 @@
 		}
 	}
 
-	onMount(load);
+	onMount(() => {
+		void load();
+		void fromLink();
+	});
 </script>
 
 <div class="links" data-testid="plugin-links">
+	{#if offer}
+		<div class="offer" role="group" aria-label={t('accounts.pluginLinks.offerLabel')} data-testid="plugin-link-offer">
+			<p class="small">{t('accounts.pluginLinks.offer', { plugin: offer.plugin, external: offer.external })}</p>
+			<div class="row">
+				<Button variant="primary" type="button" disabled={busy} onclick={() => add()}>{t('accounts.pluginLinks.link')}</Button>
+				<Button variant="secondary" type="button" disabled={busy} onclick={() => (offer = null)}>{t('accounts.pluginLinks.notMe')}</Button>
+			</div>
+		</div>
+	{/if}
 	<form class="code" onsubmit={add}>
 		<label class="small" for="plugin-link-code">{t('accounts.pluginLinks.codeLabel')}</label>
 		<div class="row">
@@ -78,6 +112,8 @@
 </div>
 
 <style>
+	.offer { display: flex; flex-direction: column; gap: 8px; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-card); overflow-wrap: anywhere; }
+	.offer .row :global(button) { min-height: 44px; }
 	.code { display: flex; flex-direction: column; gap: 6px; }
 	.row { display: flex; flex-wrap: wrap; gap: 8px; }
 	.row input { flex: 1 1 140px; min-width: 0; min-height: 44px; }

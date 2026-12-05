@@ -117,6 +117,52 @@ test('a movie not out yet: every Release is listed, and one that did not pass is
 	await page.keyboard.press('Escape');
 });
 
+// A torrent's files, read from its .torrent only when its row asks: the 1080p copy says 3 files and lists
+// them biggest first; the 720p copy's site refuses its file, which is said in plain words. At phone width too.
+test('Choose a release lists the files inside a torrent', async () => {
+	await openMovie(page, 'The Lantern Keepers');
+	const sheet = await chooseRelease(page);
+	await sheet.getByRole('tab', { name: /^All/ }).click();
+	await expect(sheet.getByTestId('release')).toHaveCount(3);
+	const best = release(sheet, '.1080p.');
+	const files = best.getByRole('button', { name: '3 files' });
+	await expect(files).toHaveAttribute('aria-expanded', 'false');
+	await files.click();
+	await expect(files).toHaveAttribute('aria-expanded', 'true');
+	const list = best.getByTestId('release-file-list').locator('li');
+	await expect(list).toHaveCount(3);
+	await expect(list.first()).toContainText('The.Lantern.Keepers.2031.1080p.WEB-DL.H264-HOLYARRS.mkv');
+	await expect(list.nth(1)).toContainText('Sample/sample.mkv');
+	await expect(list.last()).toContainText('Torrent downloaded from lab.txt');
+	const a11y = await new AxeBuilder({ page }).include('[data-testid="release-sheet"]').analyze();
+	expect(a11y.violations).toEqual([]);
+	await page.screenshot({ path: process.env.HOLYARRS_E2E_SHOTS ? `${process.env.HOLYARRS_E2E_SHOTS}/958-desktop.png` : undefined });
+	// Closed and opened again: the list is kept, not read again.
+	await files.click();
+	await expect(best.getByTestId('release-file-list')).toHaveCount(0);
+	await files.click();
+	await expect(list).toHaveCount(3);
+
+	const other = release(sheet, '.720p.');
+	await other.getByRole('button', { name: 'Files', exact: true }).click();
+	await expect(other.getByTestId('release-file-list')).toContainText('The torrent file could not be read from the source.');
+
+	await page.keyboard.press('Escape');
+	await expect(sheet).toBeHidden();
+	// At phone width the sheet opens again and the list fits without sideways scrolling.
+	await page.setViewportSize({ width: 390, height: 844 });
+	const phone = await chooseRelease(page);
+	await phone.getByRole('tab', { name: /^All/ }).click();
+	const phoneBest = release(phone, '.1080p.');
+	await phoneBest.getByRole('button', { name: '3 files' }).click();
+	await expect(phoneBest.getByTestId('release-file-list').locator('li')).toHaveCount(3);
+	await noSidewaysScroll(page);
+	await page.screenshot({ path: process.env.HOLYARRS_E2E_SHOTS ? `${process.env.HOLYARRS_E2E_SHOTS}/958-phone.png` : undefined });
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await page.keyboard.press('Escape');
+	await expect(phone).toBeHidden();
+});
+
 test('a movie with two Versions: Choose a release searches it', async () => {
 	await openMovie(page, 'Glass Meridian');
 	await openLibraryTab(page);

@@ -41,7 +41,8 @@
           {
             "mbid": "s",
             "monitored": true,
-            "watched_edition": "s"
+            "watched_edition": "s",
+            "name": "s"
           }
         ],
         "extra": {

@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "El fitxer ja té aquest idioma a dins.",
 	"subtitles.panel.coveredPicture": "El fitxer ja té aquest idioma a dins, com a subtítol d’imatge. Perquè se n’obtingui un de text automàticament, activa «{setting}» a Configuració.",
 	"subtitles.panel.chosen": "Subtítol desat",
+	"subtitles.panel.making": "S'està fent el subtítol. Es desarà quan estigui llest, i pot trigar una estona.",
 	"subtitles.panel.defaultLanguages": "Els idiomes per defecte",
 	"subtitles.panel.emptyEpisode": "Una llista buida vol dir sense subtítols per a aquest episodi.",
 	"subtitles.panel.emptyMovie": "Una llista buida vol dir sense subtítols per a aquesta pel·lícula.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Correcció de sincronia de {name}",
 	"subtitles.panel.syncIntro": "Desplaça totes les línies, canvia la taxa de fotogrames, o les dues coses. El fitxer antic va a la carpeta de retenció.",
 	"subtitles.panel.timingFixed": "Temps corregit",
+	"subtitles.panel.syncUndone": "Temps restablert",
+	"subtitles.panel.undoFailed": "No s'ha pogut desfer la correcció de sincronia",
+	"subtitles.panel.undoSync": "Desfés la sincronia",
+	"subtitles.panel.undoSyncFor": "Desfés la correcció de sincronia de {name}",
 	"subtitles.panel.title": "Subtítols",
 	"subtitles.panel.titleOf": "Subtítols de {label}",
 	"subtitles.panel.turnDown": "Descarta",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Traduït en part",
 	"subtitles.made.ai": "Traduït per IA",
 	"subtitles.made.machine": "Traduït per màquina",
+	"subtitles.made.transcribed": "Escrit a partir de l'àudio",
 	"subtitles.wants.translateFrom": "Tradueix des de",
 	"subtitles.wants.noTranslate": "No tradueixis",
 	"subtitles.panel.picture": "Imatge",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Netejar-ho tot",
 	"subtitles.panel.cleanedCount": "Subtítols netejats: {n}",
 	"subtitles.panel.cleanFailed": "No s'ha pogut netejar el subtítol",
-	"subtitles.panel.nothingToClean": "No hi ha res a netejar"
+	"subtitles.panel.nothingToClean": "No hi ha res a netejar",
+	"subtitles.panel.cleanFoundAsk": "Una altra aplicació ha desat aquest subtítol. El vols netejar igualment? L'original va a la carpeta de retenció.",
+	"subtitles.panel.cleanAllFoundAsk": "Subtítols desats per una altra aplicació: {n}. Els vols netejar també? Els originals van a la carpeta de retenció."
 }

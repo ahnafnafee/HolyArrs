@@ -68,6 +68,8 @@ type watchlistView struct {
 	WatchlistState
 	// On: the owner allows watchlists (Request rules).
 	On bool `json:"on"`
+	// AddOn: the owner allows adding asked titles to the Plex watchlist.
+	AddOn bool `json:"add_on"`
 	// Everyone: the owner turned it on for everyone with a Plex sign-in.
 	Everyone bool `json:"everyone"`
 	// Linked: a Plex account is linked to this person; PlexName is its name.
@@ -100,7 +102,7 @@ func (h *WatchlistHandlers) watchlistView(r *http.Request) (watchlistView, error
 	if err != nil {
 		return watchlistView{}, err
 	}
-	v := watchlistView{WatchlistState: st, On: set.PlexWatchlists, MayAsk: mayAsk(r)}
+	v := watchlistView{WatchlistState: st, On: set.PlexWatchlists, AddOn: set.PlexWatchlistAdd, MayAsk: mayAsk(r)}
 	err = db.QueryRowContext(ctx, plexLinkNameSQL, uid).Scan(&v.PlexName)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return v, err
@@ -144,17 +146,21 @@ func (h *WatchlistHandlers) putMyWatchlist(w http.ResponseWriter, r *http.Reques
 		webserver.Fail(w, http.StatusForbidden, "your account may not ask for titles")
 		return
 	}
-	if body.Movies || body.Shows {
+	if body.Movies || body.Shows || body.Add {
 		v, err := h.watchlistView(r)
 		if err != nil {
 			webserver.Internal(w, "api", err)
 			return
 		}
-		if !v.On {
+		if (body.Movies || body.Shows) && !v.On {
 			webserver.Fail(w, http.StatusConflict, "the owner has not turned on Plex watchlists in Request rules")
 			return
 		}
-		if !v.CanRead && !v.ReadByOwner {
+		if body.Add && !v.AddOn {
+			webserver.Fail(w, http.StatusConflict, "the owner has not turned on adding to Plex watchlists in Request rules")
+			return
+		}
+		if !v.CanRead && !(v.ReadByOwner && !body.Add) {
 			webserver.Fail(w, http.StatusConflict, "link your Plex account first")
 			return
 		}

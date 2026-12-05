@@ -11,7 +11,7 @@
 	import { homeArt, startArt } from './(home)/art.svelte.ts';
 	import { wall } from './(home)/pick.ts';
 	import { arrive, coverPage, push, settingsNav, swap } from './(home)/zoom.ts';
-	import { askInView, inView } from '#lib/core/motion.ts';
+	import { askInView, inView, reducedMotion } from '#lib/core/motion.ts';
 	import { backdrop } from '#lib/accounts/index.ts';
 	import { minimalLook } from '#lib/core/look.svelte.ts';
 	import { partsNow, offPartName, partOff } from '#lib/mediafiles/index.ts';
@@ -136,7 +136,7 @@
 			done = el;
 			for (let d = el.closest('details'); d; d = d.parentElement?.closest('details') ?? null) if (!d.open) d.open = true;
 			const spot = (el.closest('.field, .checkline, fieldset') as HTMLElement | null) ?? el;
-			spot.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+			spot.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
 			const focusable = el.matches('input, select, textarea, button, a[href], [tabindex]') ? el : (el.querySelector('input, select, textarea, button') as HTMLElement | null);
 			focusable?.focus({ preventScroll: true });
 			spot.classList.remove('flash-target');

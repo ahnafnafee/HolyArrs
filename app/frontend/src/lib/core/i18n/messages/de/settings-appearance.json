@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Für alle",
 	"settings.appearance.everyoneDesc": "Gilt für jede Person auf diesem Server",
 	"settings.appearance.autoplay": "Trailer von selbst abspielen",
-	"settings.appearance.autoplayHint": "Stumm, unter Entdecken. Nie für Kinder, bei reduzierter Bewegung oder langsamer Verbindung.",
+	"settings.appearance.autoplayHint": "Startet stumm, unter Entdecken, auf Titelseiten und Bibliothekskarten. Nie für Kinder, auf Handys, bei reduzierter Bewegung oder langsamer Verbindung.",
 	"settings.appearance.signinArt": "Bilder aus der Bibliothek auf der Anmeldeseite zeigen",
 	"settings.appearance.signinArtHint": "Jeder kann sie sehen, ohne Altersfilter",
 	"settings.appearance.rowTitles": "Titel der Reihen unter Entdecken",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Nach Stimmung",
 	"settings.appearance.row.hero": "Oberes Banner",
 	"settings.appearance.motion": "Bewegung",
-	"settings.appearance.motionNote": "Folgt der Einstellung deines Geräts für reduzierte Bewegung"
+	"settings.appearance.motionNote": "Folgt der Einstellung deines Geräts für reduzierte Bewegung",
+	"settings.appearance.motionReduce": "Reduziert"
 }

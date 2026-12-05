@@ -63,6 +63,9 @@ You get a message on the Requests page when a request is approved, declined or r
 **Symptom:** a season or album cannot be ticked.
 **Cause:** it is already in the Library.
 
+**Symptom:** a title shows **On** and a server's name, with no **Request** button, or a request says it is already on that server.
+**Cause:** the owner counts that Plex, Jellyfin or Emby library as owned, so the title is there to watch. **Fix:** watch it there. For a show you can still pick the seasons the server lacks. See [Count libraries as owned](../library/media-servers.md#count-libraries-as-owned).
+
 ## Related
 
 - [Approve or decline](approving.md)

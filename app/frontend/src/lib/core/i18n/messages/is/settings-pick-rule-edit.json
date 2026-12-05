@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "Bíða ef betri útgáfa skyldi birtast",
 	"settings.pickRuleEdit.prefer": "Kjósa",
 	"settings.pickRuleEdit.winsTie": "Vinnur jafntefli",
+	"settings.pickRuleEdit.protocolFirst": "Valin samskiptaregla fyrst",
+	"settings.pickRuleEdit.protocolFirstHint": "Vinnur hærra þrep eða fleiri stig á hinni samskiptareglunni. Hin er aðeins notuð þegar ekkert á þeirri völdu stenst.",
 	"settings.pickRuleEdit.waitTorrent": "Bið eftir torrentum (mínútur)",
 	"settings.pickRuleEdit.waitUsenet": "Bið eftir Usenet (mínútur)",
 	"settings.pickRuleEdit.skipWait": "Sleppa biðinni þegar nógu gott",

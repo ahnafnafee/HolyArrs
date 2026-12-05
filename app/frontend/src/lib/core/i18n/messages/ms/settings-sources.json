@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Seeder paling sedikit",
 	"settings.sources.tags": "Tag",
 	"settings.sources.tagsHint": "Hanya tajuk dengan tag yang sepadan menggunakannya",
+	"settings.sources.seedGoal": "Sasaran seeding",
+	"settings.sources.seedGoalHint": "Bila torrent daripada Sumber ini sudah cukup di-seed. Kosong guna sasaran Pemuat Turun. Prowlarr mengisinya daripada pengindeks.",
+	"settings.sources.seedRatio": "Sasaran nisbah",
+	"settings.sources.seedHours": "Sasaran masa seeding (jam)",
+	"settings.sources.packHours": "Pek musim atau diskografi (jam)",
 	"settings.sources.limits": "Had",
 	"settings.sources.cap": "Carian paling banyak setiap tetingkap",
 	"settings.sources.capHint": "0 bermaksud tiada had",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Maksud MULTi",
 	"settings.sources.multiLanguagesHint": "Kod bahasa yang dibawa keluaran MULTi di sini, contohnya fr, en. Kosong mengekalkan bahasa dalam nama.",
 	"settings.sources.noLanguage": "Apabila nama tidak menyebut bahasa",
-	"settings.sources.noLanguageHint": "Kod bahasa audio yang ada pada setiap keluaran di sini apabila namanya tidak menyebut bahasa, seperti uk. Kosong membaca nama itu sebagai bahasa asal tajuk."
+	"settings.sources.noLanguageHint": "Kod bahasa audio yang ada pada setiap keluaran di sini apabila namanya tidak menyebut bahasa, seperti uk. Kosong membaca nama itu sebagai bahasa asal tajuk.",
+	"settings.sources.picked": "dipilih",
+	"settings.sources.pickedTitle": "{n} dipilih dalam 30 hari lepas · pilihan terakhir {pick} · hasil terakhir {result}"
 }

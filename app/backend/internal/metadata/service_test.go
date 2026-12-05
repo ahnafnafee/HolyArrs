@@ -88,13 +88,22 @@ func TestServiceFreshnessSchemaBoundsAndCancellation(t *testing.T) {
 			t.Fatalf("invalid response: %v", err)
 		}
 	}
-	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
-		_ = json.NewEncoder(w).Encode(map[string]any{"schema_version": 1, "source": "tmdb", "source_id": "1", "fetched_at": time.Now().Add(-2 * time.Hour), "expires_at": time.Now().Add(-time.Hour), "stale": false, "completeness": "complete", "data": map[string]any{}})
-	})
-	if _, err := s.detail(context.Background(), "tmdb", "movie", "1"); !errors.Is(err, ErrServiceInvalid) {
-		t.Fatalf("expired: %v", err)
+	// Still refused: no stale flag, no expiry, fetched in the future, or
+	// expiring before it was fetched.
+	for _, env := range []map[string]any{
+		{"fetched_at": time.Now().Add(-time.Hour), "expires_at": time.Now().Add(time.Hour)},
+		{"fetched_at": time.Now().Add(-time.Hour), "stale": true},
+		{"fetched_at": time.Now().Add(time.Hour), "expires_at": time.Now().Add(2 * time.Hour), "stale": false},
+		{"fetched_at": time.Now().Add(-time.Hour), "expires_at": time.Now().Add(-2 * time.Hour), "stale": true},
+	} {
+		env["schema_version"], env["source"], env["source_id"], env["completeness"] = 1, "tmdb", "1", "complete"
+		env["data"] = map[string]any{"source": "tmdb", "source_id": "1", "kind": "movie", "source_data": map[string]any{"id": 1, "title": "Fixture"}}
+		s := testService(t, func(w http.ResponseWriter, r *http.Request) { _ = json.NewEncoder(w).Encode(env) })
+		if _, err := s.detail(context.Background(), "tmdb", "movie", "1"); !errors.Is(err, ErrServiceInvalid) {
+			t.Fatalf("malformed freshness %v: %v", env, err)
+		}
 	}
-	s = testService(t, func(w http.ResponseWriter, r *http.Request) { <-r.Context().Done() })
+	s := testService(t, func(w http.ResponseWriter, r *http.Request) { <-r.Context().Done() })
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer cancel()
 	if _, err := s.detail(ctx, "tmdb", "movie", "1"); !errors.Is(err, context.DeadlineExceeded) {
@@ -136,7 +145,7 @@ func TestServiceOtherAvailabilityFailuresDoNotRetry(t *testing.T) {
 }
 
 func TestServiceRejectsNonSearchCursorAndInvalidTimestamps(t *testing.T) {
-	for _, change := range []string{"cursor", "zero", "future", "stale"} {
+	for _, change := range []string{"cursor", "zero", "future"} {
 		for _, season := range []bool{false, true} {
 			s := testService(t, func(w http.ResponseWriter, r *http.Request) {
 				fetched := time.Now().Add(-time.Second)
@@ -418,6 +427,50 @@ func TestAnimeShowsNumbersTheTMDBSource(t *testing.T) {
 	for _, c := range []struct{ i, season, number int }{{11, 0, 0}, {16, 2, 5}, {24, 2, 13}} {
 		if e := got.Episodes[c.i]; e.AltSeason != c.season || e.AltEpisode != c.number {
 			t.Errorf("E%d: %+v", c.i+1, e)
+		}
+	}
+}
+
+// Movies, shows and seasons use a stored copy the server marks stale or that
+// expired a week ago (also how a fast local clock sees every answer): one
+// call, no wait.
+func TestServiceStaleCopyUsedForEveryKind(t *testing.T) {
+	item := func(kind string) map[string]any {
+		return map[string]any{"source": "tmdb", "source_id": "1", "kind": kind, "source_data": map[string]any{"id": 1, "title": "Fixture", "name": "Fixture"}}
+	}
+	for _, c := range []struct {
+		name string
+		data map[string]any
+		call func(*Service) error
+	}{
+		{"movie", item("movie"), func(s *Service) error { _, err := s.detail(context.Background(), "tmdb", "movie", "1"); return err }},
+		{"show", item("show"), func(s *Service) error { _, err := s.detail(context.Background(), "tmdb", "show", "1"); return err }},
+		{"season", item("show"), func(s *Service) error { _, err := s.season(context.Background(), "1", 1); return err }},
+		{"search", map[string]any{"items": []any{item("movie")}, "pagination": map[string]any{"page": 1, "total_pages": 1, "total_results": 1}},
+			func(s *Service) error {
+				_, err := s.search(context.Background(), "tmdb", "movie", "Fixture", 1, 20)
+				return err
+			}},
+	} {
+		for _, expired := range []bool{false, true} {
+			var calls atomic.Int32
+			s := testService(t, func(w http.ResponseWriter, r *http.Request) {
+				calls.Add(1)
+				expires := time.Now().Add(time.Hour)
+				if expired {
+					expires = time.Now().Add(-7 * 24 * time.Hour)
+				}
+				src := ""
+				if c.name != "search" {
+					src = "1"
+				}
+				_ = json.NewEncoder(w).Encode(map[string]any{"schema_version": 1, "source": "tmdb", "source_id": src,
+					"fetched_at": time.Now().Add(-30 * 24 * time.Hour), "expires_at": expires, "stale": true, "completeness": "complete", "data": c.data})
+			})
+			start := time.Now()
+			if err := c.call(s); err != nil || calls.Load() != 1 || time.Since(start) > time.Second {
+				t.Fatalf("%s expired=%v: %v, calls %d, took %v", c.name, expired, err, calls.Load(), time.Since(start))
+			}
 		}
 	}
 }

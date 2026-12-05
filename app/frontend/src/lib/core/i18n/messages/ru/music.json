@@ -1,4 +1,5 @@
 {
+	"music.include": "Включить",
 	"music.everyAlbum": "Все альбомы",
 	"music.everyAlbumTheAlbum": "Все альбомы, которые входят в выбранные виды альбомов.",
 	"music.albumsStillToCome": "Будущие альбомы",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "У его трека уже есть файл",
 	"music.unmatched.reason.music_duplicate": "Сохранена более крупная копия того же трека",
 	"music.unmatched.reason.music_other_artist": "Помечен для {name}, который в другой папке библиотеки",
-	"music.unmatched.reason.music_not_listed": "Его трека больше нет в альбоме"
+	"music.unmatched.reason.music_not_listed": "Его трека больше нет в альбоме",
+	"music.unmatched.reason.music_no_release": "Релиз MusicBrainz из его тегов не входит в альбомы этого исполнителя",
+	"music.unmatched.reason.music_recording_off": "Идентификатор его записи не указан ни у одного трека выбранного издания",
+	"music.unmatched.reason.music_other_pressing": "Эта запись есть в издании {name}, а не в выбранном",
+	"music.unmatched.reason.music_other_edition": "У трека уже есть файл; эта копия из издания {name}",
+	"music.linkAFolder": "Привязать папку",
+	"music.linkAFolderFor": "Привязать папку к {name}",
+	"music.pickTheFolder": "Выберите папку с этим альбомом.",
+	"music.noFoldersInside": "В папке исполнителя нет папок.",
+	"music.linkFolderHint": "Каждый файл из {folder} и его трек. Ничего не перемещается и не переименовывается.",
+	"music.noTrack": "Нет трека",
+	"music.noAudioHere": "В этой папке нет музыкальных файлов.",
+	"music.otherFolder": "Другая папка",
+	"music.link1File": "Привязать 1 файл",
+	"music.linkNFiles": "Привязать файлы: {n}",
+	"music.linkedCount": "привязано",
+	"music.notMatchedCount": "не сопоставлено",
+	"music.linkDone": "Готово"
 }

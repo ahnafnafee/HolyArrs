@@ -20,5 +20,12 @@
 "settings.music.mbAddress": "MusicBrainz のアドレス",
 "settings.music.optional": "(任意)",
 "settings.music.mbHint": "空欄なら musicbrainz.org を使います。ミラーも使えます",
-"settings.music.cache": "回答をキャッシュする時間(時間)"
+"settings.music.cache": "回答をキャッシュする時間(時間)",
+	"settings.music.existing": "すでにライブラリにあるアーティスト",
+	"settings.music.existingDesc": "上の設定を適用します。手動で選んだアルバムと盤はそのまま残ります。",
+	"settings.music.existingMonitor": "これで加わるアルバムも欲しいものにする",
+	"settings.music.existingApply": "既存のアーティストに適用",
+	"settings.music.existingSave": "先に設定を保存してください。",
+	"settings.music.appliedOne": "1 人のアーティストに適用しました",
+	"settings.music.applied": "{n} 人のアーティストに適用しました"
 }

@@ -23,6 +23,28 @@ Every variable the HolyArrs container reads. Most installs set only `PUID`, `PGI
 | `HOLYARRS_UPDATE_CHECK` | `off` starts with **Tell me about new versions** off: no update request at all. For installs updated by Watchtower or similar. Changing the switch later wins. | on | `off` |
 | `HOLYARRS_MASTER_KEY_FILE` | Read the vault's master key from its own file. The `PUID` user must be able to read it. | `/config/holyarrs.key` | `/keys/holyarrs.key` |
 
+### Names in the Sonarr and Radarr shape
+
+HolyArrs also reads the names Sonarr, Radarr, Lidarr and Prowlarr use, with `HOLYARRS` in front, in any case. Copy a setup from those apps and swap the app name. If both shapes are set to different values, HolyArrs stops and names both.
+
+| Variable | Same as | Example |
+| --- | --- | --- |
+| `HOLYARRS__SERVER__PORT` | `HOLYARRS_PORT` | `8080` |
+| `HOLYARRS__SERVER__BINDADDRESS` | The host part of `HOLYARRS_ADDR`. `*` means every address. | `0.0.0.0` |
+| `HOLYARRS__SERVER__URLBASE` | `HOLYARRS_URL_BASE` | `/holyarrs` |
+| `HOLYARRS__AUTH__INITIALUSERNAME` | `HOLYARRS_OWNER_NAME`. `admin` when only the password is set. | `admin` |
+| `HOLYARRS__AUTH__INITIALPASSWORD` | `HOLYARRS_OWNER_PASSWORD_FILE`, with the password itself as the value. | none |
+| `HOLYARRS__AUTH__APIKEY` | `HOLYARRS_API_KEY_FILE`, with the key itself as the value. It must be a HolyArrs key (`hak_` and 43 characters), not one copied from Sonarr. | none |
+
+A value in a variable shows in `docker inspect`. For the password and the key, prefer a file: `FILE__HOLYARRS__AUTH__APIKEY=/run/secrets/holyarrs_api_key` reads the value from that file. Other names in this shape are ignored with a line in the log.
+
+## Tracker checks
+
+| Variable | What it does | Default | Example |
+| --- | --- | --- | --- |
+| `HOLYARRS_TRACKER_CHECK` | `off` stops the seeder check: HolyArrs asks no tracker, and every Release keeps the seeder count its site lists. The check asks the public trackers named in each torrent (its `udp://` announce addresses) and sends them only the torrent's info hash. | on | `off` |
+| `HOLYARRS_SCRAPE_RELAY` | Base address of a relay that asks the trackers for the real seeder counts, so the checks leave from the relay's network (a VPN, for instance) and not from yours. HolyArrs sends it `POST /scrape` with JSON `{"trackers": ["udp://host:port/announce"], "hashes": ["40 hex"]}` and expects `{"answers": [{"tracker": "...", "counts": {"hash": {"seeders": 0, "leechers": 0, "completed": 0}}}]}`. If the relay fails, the Releases keep the site's numbers; HolyArrs never falls back to asking the trackers itself. Unset, HolyArrs asks the trackers directly over UDP. | none | `http://gluetun:8899` |
+
 ## Values from files
 
 Put `FILE__` in front of any variable to read its value from a file, such as a Docker secret.
@@ -52,7 +74,8 @@ For installs made by a tool, with nobody to open the wizard. HolyArrs reads thes
 | `HOLYARRS_SAFE_MODE` | Start only the core: sign-in, Library, settings, backups and health. Remove it after the fix. | off | `1` |
 | `HOLYARRS_LOW_MEMORY` | `1` forces low-memory mode on, `0` forces it off. Unset, it turns on at about 2.5 GiB of RAM or less. | by machine size | `1` |
 | `HOLYARRS_WRITE_CAP` | Advanced. How long one database write may run before HolyArrs stops it and rolls it back. Set it only if you keep seeing "a write took too long" in the log on a very large Library or a slow disk. While one write runs, the rest of HolyArrs waits for it, so a higher cap can make the app pause instead of showing the error. Takes `90s`, `5m` or plain seconds, from `20s` to `1h`. A lower or unreadable value keeps `20s`, a higher one is cut to `1h`, and the log says so at start. Big imports keep their own longer cap. | `20s` | `5m` |
-| `HOLYARRS_FOLLOW_LINKS` | `1` lets the Library scan and imports use video and music files that are symlinks (libraries built from links into a mounted drive). A linked download is placed in the Library as a link. | off | `1` |
+| `HOLYARRS_FOLLOW_LINKS` | `1` lets the Library scan, imports and subtitles (built-in tracks) use video and music files that are symlinks (libraries built from links into a mounted drive). A linked download is placed in the Library as a link. | off | `1` |
+| `HOLYARRS_LINK_TARGETS` | Folders a followed link may point into even when its target's name has another extension than the link, or none (streaming mounts such as infinidysk name their files by id). Separate several with `:` (`;` on Windows). Needs `HOLYARRS_FOLLOW_LINKS` or a link path pair. A filesystem root or the data folder is never trusted. | none | `/mnt/infinidysk` |
 | `GOMEMLIMIT` | Override the memory target HolyArrs sets for itself. | set by HolyArrs | `1GiB` |
 | `HOLYARRS_SKIP_SPACE_CHECK` | Skip the free-space check before a database update. | off | `yes` |
 | `HOLYARRS_CONFIG_IN_MEMORY` | Allow `/config` on a memory-backed folder. For test boxes; data is lost on restart. | off | `yes` |
@@ -74,7 +97,7 @@ Set these before start. If `HOLYARRS_OIDC_ENABLED` is present at all, even as `f
 | `HOLYARRS_OIDC_CLIENT_ID` | Registered client id. | none |
 | `HOLYARRS_OIDC_CLIENT_SECRET_FILE` | File holding the client secret, at most 4096 bytes. Leave out for a public client. | none |
 | `HOLYARRS_OIDC_REDIRECT_URL` | Exact callback: your address, URL base if any, then `/api/v1/auth/oidc/callback`. | none |
-| `HOLYARRS_OIDC_ALLOW_JOIN` | New people join as members who can only ask. | `false` |
+| `HOLYARRS_OIDC_ALLOW_JOIN` | New people join as members with what [new people start with](../users/roles.md#choose-what-new-people-start-with), only asking unless changed. | `false` |
 | `HOLYARRS_OIDC_GROUPS_CLAIM` | Claim that carries the groups, often `groups`. Empty sets roles only in HolyArrs. | none |
 | `HOLYARRS_OIDC_GROUP_ROLES` | Group to role, like `admins=admin,family=member`. Each sign-in gives the highest role; people in none are members. Never makes or changes the owner; a missing claim leaves the role alone. | none |
 | `HOLYARRS_OIDC_ALLOW_LOCAL_NETWORK` | Allow a provider on your private network. | `false` |
@@ -82,7 +105,8 @@ Set these before start. If `HOLYARRS_OIDC_ENABLED` is present at all, even as `f
 | `HOLYARRS_FORWARD_AUTH_ENABLED` | Turn on trusted proxy sign-in. | `false` |
 | `HOLYARRS_FORWARD_AUTH_ISSUER` | Stable HTTPS name for the proxy. | none |
 | `HOLYARRS_FORWARD_AUTH_TRUSTED_PEERS` | Proxy addresses or ranges allowed to send identity headers, comma separated. | none |
-| `HOLYARRS_FORWARD_AUTH_ALLOW_JOIN` | New proxy names join as members who can only ask. | `false` |
+| `HOLYARRS_FORWARD_AUTH_MEDIA_ID_HEADER` | Name of a proxy header carrying the person's Jellyfin user id, so one person stays one account. The proxy must fill it only from the person's own signed-in session and strip it from incoming requests. It must be a Jellyfin user id (32 hex characters); a repeated or malformed value refuses the sign-in. Joining must be on to attach a new proxy name to an existing person. Empty ignores it. | none |
+| `HOLYARRS_FORWARD_AUTH_ALLOW_JOIN` | New proxy names join as members with what [new people start with](../users/roles.md#choose-what-new-people-start-with), only asking unless changed. | `false` |
 
 A bad setup stops HolyArrs from starting. Steps are in [Sign-in and passwords](../users/sign-in.md).
 

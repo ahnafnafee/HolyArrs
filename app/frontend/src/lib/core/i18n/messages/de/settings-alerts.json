@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chat-ID",
 	"settings.alerts.chatIdHint": "Eine Benutzer-, Gruppen- oder Kanal-ID, oder @channel. Schreib dem Bot zuerst oder füg ihn hinzu.",
 	"settings.alerts.chatIdExample": "-1001234567890 oder @mychannel",
+	"settings.alerts.threadId": "Themen-ID",
+	"settings.alerts.threadIdHint": "Optional. Für eine Gruppe mit Themen: die letzte Zahl im Link des Themas. Leer sendet an Allgemein.",
 	"settings.alerts.serverAddress": "Serveradresse",
 	"settings.alerts.ntfyServerHint": "Leer nutzt ntfy.sh. Ein Heimserver braucht „Lokales Netzwerk erreichen“.",
 	"settings.alerts.topic": "Topic",

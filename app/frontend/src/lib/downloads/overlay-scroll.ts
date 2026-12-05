@@ -1,5 +1,6 @@
 // Overlay pill scrollbar: a Svelte action for one scroll box. Native scrolling stays untouched; the rails only mirror scrollTop and scrollLeft and let you drag or page. Mounted only for a fine pointer on wide screens; phones keep the native bar.
 import './overlay-scroll.css';
+import { reducedMotion } from '#lib/core/motion.ts';
 
 export type OverlayScrollOpts = { header?: string };
 
@@ -31,7 +32,7 @@ export function overlayScroll(node: HTMLElement, opts: OverlayScrollOpts = {}) {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let rails: Record<Axis, HTMLElement> | null = null;
 	let ro: ResizeObserver | null = null, mo: MutationObserver | null = null;
-	const reduce = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const reduce = () => reducedMotion();
 
 	const wake = () => {
 		if (!host) return;

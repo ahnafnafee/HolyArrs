@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "कुछ हिस्सा उपलब्ध",
 	"ui.titleCards.downloading": "डाउनलोड हो रहा है",
 	"ui.titleCards.requested": "रिक्वेस्ट किया गया",
+	"ui.titleCards.ownedOn": "{server} पर",
 	"ui.titleCards.declined": "नामंज़ूर",
 	"ui.titleCards.downloadingPercent": "{percent}% डाउनलोड हुआ",
 	"ui.titleCards.approvedWaiting": "मंज़ूर, कॉपी का इंतज़ार",

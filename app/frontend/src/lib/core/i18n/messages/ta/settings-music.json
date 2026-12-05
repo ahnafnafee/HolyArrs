@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "MusicBrainz முகவரி",
 	"settings.music.optional": "(விருப்பம்)",
 	"settings.music.mbHint": "காலியாக இருந்தால் musicbrainz.org; ஆடிகளும் வேலை செய்யும்",
-	"settings.music.cache": "பதில்களை இத்தனை மணிநேரம் தேக்கு"
+	"settings.music.cache": "பதில்களை இத்தனை மணிநேரம் தேக்கு",
+	"settings.music.existing": "ஏற்கெனவே நூலகத்தில் உள்ள கலைஞர்கள்",
+	"settings.music.existingDesc": "அவர்களுக்கு மேலே உள்ள அமைப்புகளைக் கொடுக்கவும். நீங்கள் கையால் தேர்ந்தெடுத்த ஆல்பங்களும் அச்சுகளும் அப்படியே இருக்கும்.",
+	"settings.music.existingMonitor": "இது சேர்க்கும் ஆல்பங்களையும் வேண்டு",
+	"settings.music.existingApply": "இருக்கும் கலைஞர்களுக்குப் பயன்படுத்து",
+	"settings.music.existingSave": "முதலில் அமைப்புகளைச் சேமிக்கவும்.",
+	"settings.music.appliedOne": "1 கலைஞருக்குப் பயன்படுத்தப்பட்டது",
+	"settings.music.applied": "{n} கலைஞர்களுக்குப் பயன்படுத்தப்பட்டது"
 }

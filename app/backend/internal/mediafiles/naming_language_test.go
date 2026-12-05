@@ -39,3 +39,43 @@ func TestNamingLanguage(t *testing.T) {
 		t.Fatal("odd language accepted")
 	}
 }
+
+// Episode names follow the naming language too, in aired order only.
+func TestNamingLanguageEpisodes(t *testing.T) {
+	old := EpisodeNamer
+	t.Cleanup(func() { EpisodeNamer = old })
+	EpisodeNamer = func(tmdbID string, season int, lang string) map[int]string {
+		if lang == "de" && tmdbID == "1" && season == 1 {
+			return map[int]string{1: "Wie oben, so unten", 2: "Inmitten von Visionen"}
+		}
+		return nil
+	}
+	base := EpisodeFacts{NameFacts: NameFacts{Title: "Show", TMDB: "1", Ext: ".mkv"}, Order: OrderAired, Season: 1, Episodes: []int{1}, Titles: []string{"As Above"}}
+	de := NamingDefaults()
+	de.TitleLanguage = "de"
+	multi := base
+	multi.Episodes, multi.Titles = []int{1, 3}, []string{"As Above", "Murmuration"}
+	other := base
+	other.TMDB = "2"
+	season2 := base
+	season2.Season = 2
+	abs := base
+	abs.Order = OrderAbsolute
+	for _, c := range []struct {
+		name string
+		s    NamingSettings
+		f    EpisodeFacts
+		want string
+	}{
+		{"no language keeps the name", NamingDefaults(), base, "Show - S01E01 - As Above.mkv"},
+		{"german", de, base, "Show - S01E01 - Wie oben, so unten.mkv"},
+		{"multi keeps the name it has no translation for", de, multi, "Show - S01E01-E03 - Wie oben, so unten + Murmuration.mkv"},
+		{"no translation kept", de, other, "Show - S01E01 - As Above.mkv"},
+		{"season without one", de, season2, "Show - S02E01 - As Above.mkv"},
+		{"absolute order is not asked", de, abs, "Show - S01E01 - As Above.mkv"},
+	} {
+		if got := EpisodeFile(c.s, c.f); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+}

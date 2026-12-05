@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Atstāt tās izslēgtas",
 	"settings.titleDefaults.order": "Epizožu secība",
 	"settings.titleDefaults.details": "Detaļas no",
+	"settings.titleDefaults.tvdbKey": "TheTVDB vajag jūsu pašu atslēgu. <a>Pievienojiet atslēgu</a>, lai to izmantotu.",
 	"settings.titleDefaults.where": "Katrai <a>Bibliotēkas mapei</a> ir sava kvalitātes kopa. <a2>Pieprasījumu noteikumi</a2> un <a3>Ārējie saraksti</a3> glabā savas izvēles."
 }

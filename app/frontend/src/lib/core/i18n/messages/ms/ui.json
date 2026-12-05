@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Sebahagian tersedia",
 	"ui.titleCards.downloading": "Sedang dimuat turun",
 	"ui.titleCards.requested": "Diminta",
+	"ui.titleCards.ownedOn": "Di {server}",
 	"ui.titleCards.declined": "Ditolak",
 	"ui.titleCards.downloadingPercent": "Memuat turun {percent}%",
 	"ui.titleCards.approvedWaiting": "Diluluskan, menunggu salinan",

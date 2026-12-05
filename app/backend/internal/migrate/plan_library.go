@@ -23,15 +23,7 @@ func (b *builder) folderList(s *Snapshot) {
 			continue
 		}
 		np, _ := MapPath(b.rules, op)
-		b.p.Paths = append(b.p.Paths, op)
-		label := path.Base(np)
-		b.folders = append(b.folders, FolderPlan{OldPath: op, Path: np, Kind: kind, Label: label})
-		detail := "at " + np
-		if np != op {
-			detail = op + " becomes " + np
-		}
-		b.add(GroupFolders, Item{Key: "folder:" + np, Name: label, From: from, Detail: detail,
-			Folder: &FolderPlan{OldPath: op, Path: np, Kind: kind, Label: clip(label, 100), Left: b.leave[op]}})
+		b.addFolder(op, np, kind, from, "")
 		keys := make([]string, 0, len(f.Extra))
 		for k := range f.Extra {
 			keys = append(keys, k)
@@ -41,6 +33,23 @@ func (b *builder) folderList(s *Snapshot) {
 			b.not(GroupFolders, from+"."+k, k, "a library folder here has a path, a kind and default Pick rules only")
 		}
 	}
+}
+
+// addFolder plans a Library folder: old path op becomes np. note, when
+// set, says why it comes (a folder found from its titles).
+func (b *builder) addFolder(op, np, kind, from, note string) {
+	b.p.Paths = append(b.p.Paths, op)
+	label := path.Base(np)
+	b.folders = append(b.folders, FolderPlan{OldPath: op, Path: np, Kind: kind, Label: label})
+	detail := "at " + np
+	if np != op {
+		detail = op + " becomes " + np
+	}
+	if note != "" {
+		detail += "; " + note
+	}
+	b.add(GroupFolders, Item{Key: "folder:" + np, Name: label, From: from, Detail: detail,
+		Folder: &FolderPlan{OldPath: op, Path: np, Kind: kind, Label: clip(label, 100), Left: b.leave[op]}})
 }
 
 // fourKCutoff says a profile's cutoff aims for 2160p (the 4K kind).
@@ -512,7 +521,7 @@ func musicPolicy(s *Snapshot, t Title) (*MusicPolicyPlan, []musicIssue) {
 			issues = append(issues, musicIssue{fmt.Sprintf("music_albums[%d].mbid", i), a.MBID, "the album id is invalid, so its monitoring choice is left unchanged"})
 			continue
 		}
-		ap := MusicAlbumPlan{MBID: strings.ToLower(a.MBID), KeepUpToDate: a.Monitored}
+		ap := MusicAlbumPlan{MBID: strings.ToLower(a.MBID), KeepUpToDate: a.Monitored, Name: a.Name}
 		if isMBID(a.WatchedEdition) {
 			ap.PressingMBID = strings.ToLower(a.WatchedEdition)
 		} else if a.WatchedEdition != "" {
@@ -580,6 +589,7 @@ func isMBID(s string) bool {
 
 func (b *builder) titleList(s *Snapshot) {
 	b.cover("titles")
+	b.outsideParents(s)
 	extras := map[string]int{}
 	tags := 0
 	usedMetadata := map[int64]bool{}
@@ -664,6 +674,9 @@ func (b *builder) titleList(s *Snapshot) {
 				}
 			}
 		}
+		if kind == "show" {
+			gateNote += b.showSettings(tp, t.Extra, from, name)
+		}
 		tp.Library, tp.Folder, tp.Unresolved = b.place(t)
 		b.titles[kind+":"+id] = name
 		for _, v := range t.IDs {
@@ -672,7 +685,7 @@ func (b *builder) titleList(s *Snapshot) {
 			}
 		}
 		key := "title:" + kind + ":" + id
-		if kind == "movie" && b.keys[key] && b.mergeFourK(key, tp, from, t, gateNote, &gated) {
+		if (kind == "movie" || kind == "show") && b.keys[key] && b.mergeFourK(key, tp, from, t, gateNote, &gated) {
 			for k := range t.Extra {
 				if k != "minimum_availability" {
 					extras[k]++
@@ -683,7 +696,7 @@ func (b *builder) titleList(s *Snapshot) {
 		}
 		if tp.Unresolved != "" {
 			b.not(GroupTitles, from, name, "not placed: "+tp.Unresolved+"; add a path rule and plan again")
-			if _, seen := b.unplaced[key]; kind == "movie" && !seen {
+			if _, seen := b.unplaced[key]; (kind == "movie" || kind == "show") && !seen {
 				b.unplaced[key] = unplacedCopy{tp: tp, from: from, snap: b.snapID, fourK: b.fourK[b.presetKey(s.Kind, t.ProfileID)], addr: b.addr,
 					note: b.p.NotMoved[len(b.p.NotMoved)-1]}
 			}
@@ -739,7 +752,8 @@ func (b *builder) titleList(s *Snapshot) {
 			}
 		}
 		for k := range t.Extra {
-			if s.Kind == Lidarr && (k == "new_albums" || k == "metadata_profile_id") || s.Kind == Radarr && k == "minimum_availability" {
+			if s.Kind == Lidarr && (k == "new_albums" || k == "metadata_profile_id") || s.Kind == Radarr && k == "minimum_availability" ||
+				s.Kind == Sonarr && (k == "show_type" || k == "new_seasons") {
 				continue
 			}
 			extras[k]++

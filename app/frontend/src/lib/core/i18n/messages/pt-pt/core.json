@@ -156,5 +156,6 @@
 	"core.plain.deleted": "eliminado",
 	"core.plain.deletedName": "{name} (eliminado)",
 	"core.api.handsOffFiles": "O modo sem intervenção está ativo, por isso o HolyArrs não mexe nos ficheiros transferidos. Desative-o nas Definições para importar, mudar o nome, mover ou analisar ficheiros.",
-	"core.api.handsOffSubtitles": "O modo sem intervenção está ativo, por isso o HolyArrs nunca abre os ficheiros transferidos. Desative-o nas Definições para usar legendas."
+	"core.api.handsOffSubtitles": "O modo sem intervenção está ativo, por isso o HolyArrs nunca abre os ficheiros transferidos. Desative-o nas Definições para usar legendas.",
+	"core.plain.pluginImportCheck": "Um plugin não conseguiu verificar uma transferência concluída, por isso foi importada sem verificação."
 }

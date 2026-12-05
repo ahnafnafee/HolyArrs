@@ -48,6 +48,7 @@
 	"settings.requests.choices": "Hvad folk kan anmode om",
 	"settings.requests.choicesDesc": "Kvalitetsknapperne på anmodningsarkene, i denne rækkefølge. Omdøb eller skjul dem her; børn får den første, der vises.",
 	"settings.requests.choiceShown": "Vis for folk",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · titlens hovedkopi",
 	"settings.requests.choiceOwn": "{rules} · gemmes som sin egen kopi",
 	"settings.requests.choiceNotReady": "Tilbydes, når en 4K-kvalitet er sat op ovenfor",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Ingen af dine {total} titler med filer er på dine tjenester.",
 	"settings.requests.cleanupFailed": "{n} kunne ikke tjekkes; prøv igen senere.",
 	"settings.requests.cleanupOn": "På {service} · {size}",
-	"settings.requests.cleanupRemove": "Fjern"
+	"settings.requests.cleanupRemove": "Fjern",
+	"settings.requests.plexAdd": "Føj titler, der anmodes om, til Plex-ønskelister",
+	"settings.requests.plexAddHint": "Hver person slår det til for sig selv under Min konto. En titel, de selv har tilføjet, fjernes aldrig."
 }

@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "Список прибрано",
 	"settings.outsideLists.removeFailed": "Не вдалося прибрати список",
 	"settings.outsideLists.pasteId": "Встав ідентифікатор клієнта (Client ID) свого застосунку Trakt.",
-	"settings.outsideLists.traktSaved": "Trakt збережено",
 	"settings.outsideLists.traktKeySaved": "Ключ Trakt збережено",
 	"settings.outsideLists.signInToChange": "Увійди за допомогою пароля, щоб змінити ключ.",
 	"settings.outsideLists.giveNumber": "Вкажи номер TMDB і назву.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "Прибрати ключ",
 	"settings.outsideLists.mdblistKeySaved": "Ключ MDBList збережено",
 	"settings.outsideLists.mdblistKeyRemoved": "Ключ MDBList прибрано; списки використовують своє публічне посилання",
-	"settings.outsideLists.replaceVip": "Замінити токен доступу VIP",
-	"settings.outsideLists.vip": "Токен доступу VIP (необов’язково)",
-	"settings.outsideLists.vipHint": "Додає вкладку Trakt на сторінки тайтлів: оцінка, глядачі й коментарі",
 	"settings.outsideLists.never": "Список «ніколи не додавати»",
 	"settings.outsideLists.neverDesc": "Не додається ні списками, ні вручну, доки не прибрати",
 	"settings.outsideLists.movieOrShow": "Фільм чи серіал",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "У цьому списку поки нічого немає",
 	"settings.outsideLists.traktSignInTitle": "Вхід у Trakt",
 	"settings.outsideLists.traktSignInInfo": "Увійди, щоб читати твої приватні списки й список «Буду дивитися» в Trakt та додавати переглянуте в Trakt до історії переглядів.",
+	"settings.outsideLists.traktSignInVip": "З обліковим записом Trakt VIP вхід також додає вкладку Trakt на сторінки назв: оцінка, глядачі й коментарі.",
 	"settings.outsideLists.traktSignedInAs": "Вхід виконано як {name}.",
 	"settings.outsideLists.traktNotSignedIn": "Вхід не виконано. Читаються лише публічні списки.",
 	"settings.outsideLists.traktSignIn": "Увійти через Trakt",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Вийти з Trakt",
 	"settings.outsideLists.traktSignedIn": "Вхід у Trakt виконано",
 	"settings.outsideLists.traktSignedOut": "Вихід із Trakt виконано",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (потрібен для входу через Trakt)",
-	"settings.outsideLists.traktSecretFirst": "Спершу збережіть client secret свого застосунку Trakt; він потрібен Trakt, щоб ви залишалися в системі."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (лише якщо він є у вашого застосунку Trakt)"
 }

@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "מזהה צ׳אט",
 	"settings.alerts.chatIdHint": "מזהה של משתמש, קבוצה או ערוץ, או @channel. שלח הודעה לבוט או הוסף אותו קודם.",
 	"settings.alerts.chatIdExample": "-1001234567890 או @mychannel",
+	"settings.alerts.threadId": "מזהה נושא",
+	"settings.alerts.threadIdHint": "אופציונלי. לקבוצה עם נושאים: המספר האחרון בקישור של הנושא. ריק שולח לכללי.",
 	"settings.alerts.serverAddress": "כתובת שרת",
 	"settings.alerts.ntfyServerHint": "ריק משתמש ב־ntfy.sh. שרת ביתי צריך \"גישה לרשת המקומית\".",
 	"settings.alerts.topic": "נושא",

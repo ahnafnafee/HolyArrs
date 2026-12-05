@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "הרשימה הוסרה",
 	"settings.outsideLists.removeFailed": "לא ניתן להסיר את הרשימה",
 	"settings.outsideLists.pasteId": "הדבק את ה־Client ID של אפליקציית ה־Trakt שלך.",
-	"settings.outsideLists.traktSaved": "Trakt נשמר",
 	"settings.outsideLists.traktKeySaved": "מפתח Trakt נשמר",
 	"settings.outsideLists.signInToChange": "התחבר עם הסיסמה שלך כדי לשנות את המפתח.",
 	"settings.outsideLists.giveNumber": "הזן את מספר ה־TMDB ואת השם.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "הסרת המפתח",
 	"settings.outsideLists.mdblistKeySaved": "מפתח MDBList נשמר",
 	"settings.outsideLists.mdblistKeyRemoved": "מפתח MDBList הוסר; הרשימות משתמשות בקישור הציבורי שלהן",
-	"settings.outsideLists.replaceVip": "החלפת אסימון הגישה של VIP",
-	"settings.outsideLists.vip": "אסימון גישה של VIP (לא חובה)",
-	"settings.outsideLists.vipHint": "מוסיף לשונית Trakt לעמודי כותרים: ציון, צופים ותגובות",
 	"settings.outsideLists.never": "רשימת אל־תוסיף",
 	"settings.outsideLists.neverDesc": "לא יתווסף לעולם, לא על ידי רשימות ולא ידנית, עד שיוסר",
 	"settings.outsideLists.movieOrShow": "סרט או סדרה",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "אין עדיין כלום ברשימה הזו",
 	"settings.outsideLists.traktSignInTitle": "התחברות ל־Trakt",
 	"settings.outsideLists.traktSignInInfo": "התחבר כדי לקרוא את הרשימות הפרטיות ואת רשימת הצפייה שלך ב־Trakt, וכדי להוסיף להיסטוריית הצפייה את מה שצפית בו ב־Trakt.",
+	"settings.outsideLists.traktSignInVip": "עם חשבון Trakt VIP, ההתחברות מוסיפה גם את לשונית Trakt לדפי הכותרים: ציון, צופים ותגובות.",
 	"settings.outsideLists.traktSignedInAs": "מחובר בתור {name}.",
 	"settings.outsideLists.traktNotSignedIn": "לא מחובר. נקראות רק רשימות ציבוריות.",
 	"settings.outsideLists.traktSignIn": "התחברות עם Trakt",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "התנתקות מ־Trakt",
 	"settings.outsideLists.traktSignedIn": "מחובר ל־Trakt",
 	"settings.outsideLists.traktSignedOut": "מנותק מ־Trakt",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (נדרש להתחברות עם Trakt)",
-	"settings.outsideLists.traktSecretFirst": "קודם שמרו את ה-client secret של אפליקציית Trakt שלכם; Trakt צריך אותו כדי להשאיר אתכם מחוברים."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (רק אם לאפליקציית Trakt שלך יש כזה)"
 }

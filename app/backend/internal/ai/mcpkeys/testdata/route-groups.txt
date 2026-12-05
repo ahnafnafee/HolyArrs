@@ -17,6 +17,7 @@ DELETE /api/v1/held/{id} delete
 DELETE /api/v1/hidden/{id} delete
 DELETE /api/v1/languages/{code} delete
 DELETE /api/v1/library-folders/{id} delete
+DELETE /api/v1/library/cleanup-rules/{id} delete
 DELETE /api/v1/media-servers/{id} delete
 DELETE /api/v1/metadata/album/{mbid}/follow delete
 DELETE /api/v1/metadata/movie/{tmdb_id}/follow delete
@@ -64,6 +65,7 @@ GET / see
 GET /.well-known/oauth-authorization-server admin
 GET /.well-known/oauth-protected-resource admin
 GET /.well-known/oauth-protected-resource/{path...} admin
+GET /api/v1/ai/approvals see
 GET /api/v1/albums/{id} see
 GET /api/v1/albums/{id}/cover see
 GET /api/v1/albums/{id}/tracks see
@@ -157,7 +159,10 @@ GET /api/v1/languages see
 GET /api/v1/languages/{code}/pack see
 GET /api/v1/library-folders see
 GET /api/v1/library-folders/{id}/tidy see
+GET /api/v1/library/cleanup-rules see
+GET /api/v1/library/cleanup-rules/{id}/preview see
 GET /api/v1/library/copies see
+GET /api/v1/library/leaving-soon see
 GET /api/v1/library/search see
 GET /api/v1/library/stats see
 GET /api/v1/library/stats/watched see
@@ -200,6 +205,7 @@ GET /api/v1/my/alerts see
 GET /api/v1/my/follows see
 GET /api/v1/my/plex-watchlist see
 GET /api/v1/my/plugin-links see
+GET /api/v1/my/plugin-links/code/{code} see
 GET /api/v1/my/profile see
 GET /api/v1/my/views see
 GET /api/v1/my/watched see
@@ -219,11 +225,13 @@ GET /api/v1/pick-rules/{id} see
 GET /api/v1/plugin-hooks/botcheck see
 GET /api/v1/plugin-hooks/downloader see
 GET /api/v1/plugin-hooks/events see
+GET /api/v1/plugin-hooks/import-check see
 GET /api/v1/plugin-hooks/links see
 GET /api/v1/plugin-hooks/metadata see
 GET /api/v1/plugin-hooks/pages see
 GET /api/v1/plugin-hooks/releases see
 GET /api/v1/plugin-hooks/sections see
+GET /api/v1/plugin-hooks/subtitles see
 GET /api/v1/plugin-hooks/tools see
 GET /api/v1/plugin-hooks/users see
 GET /api/v1/plugin-images/{path...} admin
@@ -238,6 +246,7 @@ GET /api/v1/plugins/{id}/settings admin
 GET /api/v1/public/languages see
 GET /api/v1/public/signin-art see
 GET /api/v1/public/signin-pic/t/p/{size}/{file} see
+GET /api/v1/release-files/{id} control
 GET /api/v1/releases/check/{id} see
 GET /api/v1/rename see
 GET /api/v1/reports see
@@ -296,7 +305,9 @@ GET /api/v1/titles/{id}/albums see
 GET /api/v1/titles/{id}/copies see
 GET /api/v1/titles/{id}/episode-groups see
 GET /api/v1/titles/{id}/episodes see
+GET /api/v1/titles/{id}/files/{fid}/save see
 GET /api/v1/titles/{id}/follow see
+GET /api/v1/titles/{id}/keep see
 GET /api/v1/titles/{id}/leftovers see
 GET /api/v1/titles/{id}/people see
 GET /api/v1/titles/{id}/plugin-sections see
@@ -306,6 +317,7 @@ GET /api/v1/titles/{id}/rename see
 GET /api/v1/titles/{id}/search-outcome see
 GET /api/v1/titles/{id}/seasons see
 GET /api/v1/titles/{id}/subtitles see
+GET /api/v1/titles/{id}/versions/{vid}/relink see
 GET /api/v1/trailer/batch see
 GET /api/v1/trailer/stream/{id}/manifest.m3u8 see
 GET /api/v1/trailer/stream/{id}/seg/{n} see
@@ -313,6 +325,7 @@ GET /api/v1/trailer/{kind}/{tmdb_id} see
 GET /api/v1/trash/profiles see
 GET /api/v1/turned-down see
 GET /api/v1/users admin
+GET /api/v1/users/invite-media admin
 GET /api/v1/users/invites admin
 GET /api/v1/users/media-accounts admin
 GET /api/v1/users/{id}/avatar admin
@@ -388,6 +401,7 @@ GET /update see
 GET /wanted/cutoff see
 GET /wanted/missing see
 POST / add
+POST /api/v1/ai/approvals/{token} add
 POST /api/v1/alerts settings
 POST /api/v1/alerts/{id}/test settings
 POST /api/v1/app/restart admin
@@ -486,6 +500,7 @@ POST /api/v1/downloads/matches/run control
 POST /api/v1/downloads/matches/{id}/pick control
 POST /api/v1/downloads/pause-all control
 POST /api/v1/downloads/resume-all control
+POST /api/v1/downloads/{id}/cancel-removal control
 POST /api/v1/downloads/{id}/import control
 POST /api/v1/downloads/{id}/mark-failed control
 POST /api/v1/downloads/{id}/pause control
@@ -502,6 +517,7 @@ POST /api/v1/files/{id}/subtitles/translate add
 POST /api/v1/health/checks/run settings
 POST /api/v1/hidden add
 POST /api/v1/holding/clean delete
+POST /api/v1/holding/delete delete
 POST /api/v1/holding/restore control
 POST /api/v1/languages/{code} add
 POST /api/v1/library-folders settings
@@ -510,6 +526,8 @@ POST /api/v1/library-folders/{id}/check settings
 POST /api/v1/library-folders/{id}/scan settings
 POST /api/v1/library-folders/{id}/tidy settings
 POST /api/v1/library-folders/{id}/tidy/undo settings
+POST /api/v1/library/cleanup-rules settings
+POST /api/v1/library/cleanup-rules/preview see
 POST /api/v1/library/copies/search control
 POST /api/v1/library/copies/search/preview control
 POST /api/v1/links/{kind}/{id}/restart admin
@@ -549,6 +567,7 @@ POST /api/v1/pick-rules/{id}/trash delete
 POST /api/v1/plugin-hooks/artwork add
 POST /api/v1/plugin-hooks/botcheck add
 POST /api/v1/plugin-hooks/downloader add
+POST /api/v1/plugin-hooks/import-check add
 POST /api/v1/plugin-hooks/link add
 POST /api/v1/plugin-hooks/metadata add
 POST /api/v1/plugin-hooks/notify add
@@ -556,10 +575,12 @@ POST /api/v1/plugin-hooks/pages add
 POST /api/v1/plugin-hooks/releases add
 POST /api/v1/plugin-hooks/sections add
 POST /api/v1/plugin-hooks/stream add
+POST /api/v1/plugin-hooks/subtitles add
 POST /api/v1/plugin-hooks/tools add
 POST /api/v1/plugin-pages/{plugin}/call plugins
 POST /api/v1/plugin-pages/{plugin}/play plugins
 POST /api/v1/plugin-pages/{plugin}/{page}/open plugins
+POST /api/v1/plugins/refresh admin
 POST /api/v1/plugins/{id}/approve admin
 POST /api/v1/plugins/{id}/dev-install admin
 POST /api/v1/plugins/{id}/install admin
@@ -574,6 +595,7 @@ POST /api/v1/releases/name-check control
 POST /api/v1/releases/{id}/choose control
 POST /api/v1/releases/{id}/turn-down control
 POST /api/v1/rename control
+POST /api/v1/rename/preview control
 POST /api/v1/reports add
 POST /api/v1/reports/{id}/fix add
 POST /api/v1/reports/{id}/reopen add
@@ -584,6 +606,7 @@ POST /api/v1/search/missing control
 POST /api/v1/settings/asks/streaming-cleanup settings
 POST /api/v1/settings/import-secrets admin
 POST /api/v1/settings/metadata/test settings
+POST /api/v1/settings/music/apply settings
 POST /api/v1/settings/naming/example see
 POST /api/v1/settings/old-app-api/keys/{side} admin
 POST /api/v1/settings/plex-labels/run settings
@@ -609,6 +632,7 @@ POST /api/v1/subtitles/missing/search control
 POST /api/v1/subtitles/search control
 POST /api/v1/subtitles/{id}/clean delete
 POST /api/v1/subtitles/{id}/sync control
+POST /api/v1/subtitles/{id}/sync/undo control
 POST /api/v1/subtitles/{id}/turn-down control
 POST /api/v1/system/key-kit admin
 POST /api/v1/titles add
@@ -626,7 +650,9 @@ POST /api/v1/titles/{id}/seasons/{number}/pack-next add
 POST /api/v1/titles/{id}/subtitles/clean delete
 POST /api/v1/titles/{id}/versions add
 POST /api/v1/titles/{id}/versions/{vid}/adopt add
+POST /api/v1/titles/{id}/versions/{vid}/relink add
 POST /api/v1/users/invites admin
+POST /api/v1/users/new-people/apply admin
 POST /api/v1/users/{id}/password admin
 POST /api/v1/users/{id}/sessions/end-all admin
 POST /api/v1/users/{id}/sso/unlink admin
@@ -671,13 +697,16 @@ PUT /api/v1/downloads/{id}/files control
 PUT /api/v1/episodes/{id} add
 PUT /api/v1/library-folders/{id} settings
 PUT /api/v1/library-folders/{id}/path settings
+PUT /api/v1/library/cleanup-rules/{id} settings
 PUT /api/v1/media-servers/{id} settings
 PUT /api/v1/media-servers/{id}/libraries settings
+PUT /api/v1/media-servers/{id}/owned settings
 PUT /api/v1/metadata/album/{mbid}/follow add
 PUT /api/v1/metadata/movie/{tmdb_id}/follow add
 PUT /api/v1/metadata/show/{tmdb_id}/follow add
 PUT /api/v1/my/alerts settings
 PUT /api/v1/my/language settings
+PUT /api/v1/my/opens-on settings
 PUT /api/v1/my/plex-watchlist settings
 PUT /api/v1/my/profile settings
 PUT /api/v1/my/views settings
@@ -729,10 +758,12 @@ PUT /api/v1/titles/{id} add
 PUT /api/v1/titles/{id}/artist add
 PUT /api/v1/titles/{id}/files/{fid}/choices add
 PUT /api/v1/titles/{id}/follow add
+PUT /api/v1/titles/{id}/keep add
 PUT /api/v1/titles/{id}/leftovers/{fid} add
 PUT /api/v1/titles/{id}/seasons/{number} add
 PUT /api/v1/titles/{id}/subtitle-wish add
 PUT /api/v1/titles/{id}/versions/{vid} add
+PUT /api/v1/users/new-people admin
 PUT /api/v1/users/{id} admin
 PUT /api/v1/users/{id}/media-link admin
 PUT /config/mediamanagement settings

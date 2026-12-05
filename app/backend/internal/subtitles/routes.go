@@ -47,6 +47,7 @@ func (a *Handlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/v1/files/{id}/subtitles/choices", a.subtitleChoices)
 	m.HandleFunc("POST /api/v1/files/{id}/subtitles/choose", a.chooseSubtitle)
 	m.HandleFunc("POST /api/v1/subtitles/{id}/sync", a.syncSubtitle)
+	m.HandleFunc("POST /api/v1/subtitles/{id}/sync/undo", a.undoSyncSubtitle)
 	m.HandleFunc("POST /api/v1/subtitles/{id}/turn-down", a.turnDownSubtitle)
 	m.HandleFunc("POST /api/v1/subtitles/{id}/clean", a.cleanSubtitle)
 	m.HandleFunc("POST /api/v1/titles/{id}/subtitles/clean", a.cleanTitleSubtitles)
@@ -65,7 +66,7 @@ func subtitleError(w http.ResponseWriter, err error) {
 	case errors.Is(err, ErrNotFound):
 		webserver.Fail(w, http.StatusNotFound, err.Error())
 	case errors.Is(err, ErrMusic), errors.Is(err, ErrNotMain), errors.Is(err, ErrNotBeside),
-		errors.Is(err, ErrNotOurs), errors.Is(err, subtext.ErrBadFix), errors.Is(err, subtext.ErrNotSubtitle),
+		errors.Is(err, ErrNotOurs), errors.Is(err, ErrNoUndo), errors.Is(err, subtext.ErrBadFix), errors.Is(err, subtext.ErrNotSubtitle),
 		errors.Is(err, ErrNeedsAccount):
 		webserver.Fail(w, http.StatusConflict, err.Error())
 	case errors.As(err, &fe):
@@ -354,6 +355,11 @@ func (a *Handlers) chooseSubtitle(w http.ResponseWriter, r *http.Request) {
 		subtitleError(w, err)
 		return
 	}
+	if p == "" {
+		// A plugin site makes it in a Job of its own.
+		webserver.WriteJSON(w, http.StatusAccepted, map[string]any{"path": "", "making": true})
+		return
+	}
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"path": p})
 }
 
@@ -364,10 +370,25 @@ func (a *Handlers) syncSubtitle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var fix subtext.Fix
-	if !webserver.Decode(w, r, &fix, `send {"offset_ms": 1500} and/or {"from_fps": 25, "to_fps": 23.976}`) {
+	if !webserver.Decode(w, r, &fix, `send any of {"offset_ms": 1500, "breaks": [{"from_ms": 600000, "offset_ms": 4500}], "from_fps": 25, "to_fps": 23.976}`) {
 		return
 	}
 	row, err := a.svc.Sync(r.Context(), id, fix, actorOf(r))
+	if err != nil {
+		subtitleError(w, err)
+		return
+	}
+	webserver.WriteJSON(w, http.StatusOK, row)
+}
+
+// undoSyncSubtitle puts back the text from before a Sync fix.
+func (a *Handlers) undoSyncSubtitle(w http.ResponseWriter, r *http.Request) {
+	id, ok := subID(r)
+	if !ok {
+		webserver.Fail(w, http.StatusNotFound, "no such subtitle")
+		return
+	}
+	row, err := a.svc.UndoSync(r.Context(), id, actorOf(r))
 	if err != nil {
 		subtitleError(w, err)
 		return
@@ -513,13 +534,17 @@ func limitOf(r *http.Request, def int) int {
 	return n
 }
 
+// foundToo reads ?found=true: also clean subtitles other apps left beside the
+// videos. Left out, only the ones HolyArrs saved are cleaned.
+func foundToo(r *http.Request) bool { return r.URL.Query().Get("found") == "true" }
+
 func (a *Handlers) cleanSubtitle(w http.ResponseWriter, r *http.Request) {
 	id, ok := subID(r)
 	if !ok {
 		webserver.Fail(w, http.StatusNotFound, "no such subtitle")
 		return
 	}
-	changed, err := a.svc.CleanAgain(r.Context(), id, actorOf(r))
+	changed, err := a.svc.CleanOne(r.Context(), id, foundToo(r), actorOf(r))
 	if err != nil {
 		subtitleError(w, err)
 		return
@@ -532,7 +557,7 @@ func (a *Handlers) cleanTitleSubtitles(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	n, err := a.svc.CleanTitle(r.Context(), t.ID, actorOf(r))
+	n, err := a.svc.CleanTitle(r.Context(), t.ID, foundToo(r), actorOf(r))
 	if err != nil {
 		subtitleError(w, err)
 		return
@@ -541,7 +566,7 @@ func (a *Handlers) cleanTitleSubtitles(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *Handlers) cleanAllSubtitles(w http.ResponseWriter, r *http.Request) {
-	if err := a.svc.QueueCleanAll(r.Context()); err != nil {
+	if err := a.svc.QueueCleanAll(r.Context(), foundToo(r)); err != nil {
 		subtitleError(w, err)
 		return
 	}

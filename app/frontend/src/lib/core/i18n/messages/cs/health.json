@@ -99,6 +99,7 @@
 	"health.log.noMatch": "Žádné řádky neodpovídají.",
 	"health.log.warning": "Varování",
 	"health.metadata.down": "Hledání a nové obrázky počkají, dokud znovu neodpoví.",
+	"health.metadata.ownKey": "Vyhledávání filmů a seriálů používá váš vlastní klíč TMDB, dokud znovu neodpoví.",
 	"health.metadata.name": "Metadata HolyArrs",
 	"health.one.alert": "upozornění",
 	"health.one.downloader": "stahovač",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Doporučeno: požádejte vlastníka o sadu klíčů",
 	"health.kind.sameDownloader": "Stahovač přidán dvakrát",
 	"health.kind.peopleCheck": "Kontrola lidí",
-	"health.check.peopleCheck": "Kontrola lidí"
+	"health.check.peopleCheck": "Kontrola lidí",
+	"health.kind.pluginImportCheck": "Kontrola importu pluginem",
+	"health.check.pluginImportCheck": "Kontrola importu pluginem"
 }

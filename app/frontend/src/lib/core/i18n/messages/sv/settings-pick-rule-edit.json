@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "Vänta ifall en bättre release dyker upp",
 	"settings.pickRuleEdit.prefer": "Föredra",
 	"settings.pickRuleEdit.winsTie": "Vinner vid lika",
+	"settings.pickRuleEdit.protocolFirst": "Föredraget protokoll först",
+	"settings.pickRuleEdit.protocolFirstHint": "Slår ett högre steg eller mer poäng på det andra protokollet. Det andra används bara när inget på det föredragna klarar sig.",
 	"settings.pickRuleEdit.waitTorrent": "Vänta på torrenter (minuter)",
 	"settings.pickRuleEdit.waitUsenet": "Vänta på Usenet (minuter)",
 	"settings.pickRuleEdit.skipWait": "Hoppa över väntan när det är tillräckligt bra",

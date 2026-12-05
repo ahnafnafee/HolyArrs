@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "பட்டியல் நீக்கப்பட்டது",
 	"settings.outsideLists.removeFailed": "பட்டியலை நீக்க முடியவில்லை",
 	"settings.outsideLists.pasteId": "உங்கள் Trakt ஆப்பின் Client ID ஐ ஒட்டுங்கள்.",
-	"settings.outsideLists.traktSaved": "Trakt சேமிக்கப்பட்டது",
 	"settings.outsideLists.traktKeySaved": "Trakt விசை சேமிக்கப்பட்டது",
 	"settings.outsideLists.signInToChange": "விசையை மாற்ற உங்கள் கடவுச்சொல்லுடன் உள்நுழையுங்கள்.",
 	"settings.outsideLists.giveNumber": "TMDB எண்ணையும் பெயரையும் கொடுங்கள்.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "விசையை நீக்கு",
 	"settings.outsideLists.mdblistKeySaved": "MDBList விசை சேமிக்கப்பட்டது",
 	"settings.outsideLists.mdblistKeyRemoved": "MDBList விசை நீக்கப்பட்டது; பட்டியல்கள் அவற்றின் பொது இணைப்பைப் பயன்படுத்தும்",
-	"settings.outsideLists.replaceVip": "VIP அணுகல் டோக்கனை மாற்று",
-	"settings.outsideLists.vip": "VIP அணுகல் டோக்கன் (விருப்பம்)",
-	"settings.outsideLists.vipHint": "தலைப்புப் பக்கங்களில் Trakt தாவலைச் சேர்க்கும்: மதிப்பெண், பார்வையாளர்கள், கருத்துகள்",
 	"settings.outsideLists.never": "ஒருபோதும் சேர்க்காத பட்டியல்",
 	"settings.outsideLists.neverDesc": "நீக்கும் வரை பட்டியல்களாலோ கையாலோ ஒருபோதும் சேர்க்கப்படாது",
 	"settings.outsideLists.movieOrShow": "திரைப்படம் அல்லது தொடர்",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "இந்தப் பட்டியலில் இன்னும் எதுவும் இல்லை",
 	"settings.outsideLists.traktSignInTitle": "Trakt உள்நுழைவு",
 	"settings.outsideLists.traktSignInInfo": "உங்கள் தனிப்பட்ட Trakt பட்டியல்களையும் பார்க்கவேண்டிய பட்டியலையும் படிக்கவும், Trakt இல் பார்த்தவற்றைப் பார்வை வரலாற்றில் சேர்க்கவும் உள்நுழையுங்கள்.",
+	"settings.outsideLists.traktSignInVip": "Trakt VIP கணக்குடன் உள்நுழைந்தால் தலைப்புப் பக்கங்களில் Trakt தாவலும் சேரும்: மதிப்பெண், பார்வையாளர்கள், கருத்துகள்.",
 	"settings.outsideLists.traktSignedInAs": "{name} ஆக உள்நுழைந்துள்ளீர்கள்.",
 	"settings.outsideLists.traktNotSignedIn": "உள்நுழையவில்லை. பொதுப் பட்டியல்கள் மட்டுமே படிக்கப்படும்.",
 	"settings.outsideLists.traktSignIn": "Trakt மூலம் உள்நுழை",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Trakt இலிருந்து வெளியேறு",
 	"settings.outsideLists.traktSignedIn": "Trakt இல் உள்நுழைந்தீர்கள்",
 	"settings.outsideLists.traktSignedOut": "Trakt இலிருந்து வெளியேறினீர்கள்",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (Trakt மூலம் உள்நுழைய தேவை)",
-	"settings.outsideLists.traktSecretFirst": "முதலில் உங்கள் Trakt ஆப்பின் client secret-ஐ சேமிக்கவும்; உங்களை உள்நுழைந்த நிலையில் வைக்க Trakt-க்கு இது தேவை."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (உங்கள் Trakt செயலியில் இருந்தால் மட்டும்)"
 }

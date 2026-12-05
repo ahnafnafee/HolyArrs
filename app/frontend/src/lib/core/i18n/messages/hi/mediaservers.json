@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "{name} में खोलें"
+	"mediaservers.openIn": "{name} में खोलें",
+	"mediaservers.owned.title": "लाइब्रेरी को अपनी मानें",
+	"mediaservers.owned.hint": "यहाँ चालू की गई लाइब्रेरी की हर फ़िल्म और शो एक्सप्लोर, टाइटल पेज, खोज और अनुरोधों में आपका माना जाता है और दोबारा अनुरोध नहीं होता। HolyArrs को फ़ाइलों की ज़रूरत नहीं है, इसलिए यह debrid, .strm और दूर की लाइब्रेरी के लिए ठीक है।",
+	"mediaservers.owned.none": "इस सर्वर पर कोई फ़िल्म या टीवी लाइब्रेरी नहीं है।",
+	"mediaservers.owned.notRead": "अभी पढ़ा नहीं गया",
+	"mediaservers.owned.saved": "सहेजा गया",
+	"mediaservers.owned.savedReading": "सहेजा गया। लाइब्रेरी अभी पढ़ी जा रही हैं",
+	"mediaservers.owned.saveFailed": "अपनी लाइब्रेरी सहेजी नहीं जा सकीं"
 }

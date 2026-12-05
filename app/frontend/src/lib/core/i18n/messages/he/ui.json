@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "זמין חלקית",
 	"ui.titleCards.downloading": "בהורדה",
 	"ui.titleCards.requested": "התבקש",
+	"ui.titleCards.ownedOn": "ב-{server}",
 	"ui.titleCards.declined": "נדחה",
 	"ui.titleCards.downloadingPercent": "בהורדה {percent}%",
 	"ui.titleCards.approvedWaiting": "אושר, ממתין לעותק",

@@ -1,6 +1,7 @@
 package migrate
 
 import (
+	"fmt"
 	"maps"
 	"os"
 	"path"
@@ -16,7 +17,7 @@ import (
 
 // fourKDryWords says what the real run will do with a movie's 4K copy,
 // by the same checks addFourK makes, and claims its folder when it comes.
-func (r *run) fourKDryWords(fk *FourKPlan) string {
+func (r *run) fourKDryWords(kind string, fk *FourKPlan) string {
 	if fk.Unresolved != "" {
 		return "; its 4K copy is not placed: " + fk.Unresolved
 	}
@@ -25,17 +26,17 @@ func (r *run) fourKDryWords(fk *FourKPlan) string {
 	if r.left[lib] {
 		return "; its 4K copy is left out: " + filepath.ToSlash(lib) + " is set to \"Don't bring them\""
 	}
-	if lfID == 0 && !slices.Contains(r.coming["movie"], lib) {
+	if lfID == 0 && !slices.Contains(r.coming[kind], lib) {
 		return "; its 4K copy will not be brought: its Library folder " + fk.Library + " is not on this server"
 	}
 	// The Library folder must be usable, as adding the Version checks; one
 	// this run adds is checked as it will be once added.
 	paths, _ := library.DownloadPaths(r.ctx, r.m.Store.Read(), r.m.Library.SavePath)
 	if lfID != 0 {
-		if _, err := library.CheckVersionFolder(r.ctx, r.m.Store.Read(), lfID, "movie", paths); err != nil {
+		if _, err := library.CheckVersionFolder(r.ctx, r.m.Store.Read(), lfID, kind, paths); err != nil {
 			return "; its 4K copy will not be brought: " + err.Error()
 		}
-	} else if h := library.CheckUse(mediafiles.LibraryFolder{Path: lib, Kind: "movie"}, paths); !h.Usable() {
+	} else if h := library.CheckUse(mediafiles.LibraryFolder{Path: lib, Kind: kind}, paths); !h.Usable() {
 		return "; its 4K copy will not be brought: " + (&library.FolderError{Health: h}).Error()
 	} else if library.UnsafeFolder(lib, r.m.Store.Dir()) {
 		return "; its 4K copy will not be brought: its Library folder " + fk.Library + " cannot be added: " + library.ErrFolderPath.Error()
@@ -285,9 +286,10 @@ func (r *run) addFourK(titleID int64, fk *FourKPlan) string {
 	keep := fk.KeepUpToDate
 	// Pick rules made from the 4K app's profile, or the 4K ones when that
 	// group was left out, never the main copy's.
-	pr := r.presetID(fk.Preset, "movie")
+	kind := mediafiles.TitleKind(r.ctx, r.m.Store.Read(), titleID)
+	pr := r.presetID(fk.Preset, kind)
 	if pr == 0 {
-		pr = r.presetID("4K", "movie")
+		pr = r.presetID("4K", kind)
 	}
 	paths, _ := library.DownloadPaths(r.ctx, r.m.Store.Read(), r.m.Library.SavePath)
 	v, err := library.AddVersion(r.ctx, r.m.Store, titleID, library.VersionInput{Label: "4K", FourK: true,
@@ -307,6 +309,9 @@ func (r *run) addFourK(titleID int64, fk *FourKPlan) string {
 // adopted is removed again, so the line's "not brought" stays true.
 func (r *run) linkFourK(titleID, vID int64, lib string, fk *FourKPlan, fresh bool) string {
 	note := "; its 4K copy came over as a 4K Version using the folder " + filepath.ToSlash(filepath.Join(lib, fk.Folder)) + " where it is"
+	if mediafiles.TitleKind(r.ctx, r.m.Store.Read(), titleID) == "show" {
+		return note + r.linkFourKEpisodes(titleID, vID, fk)
+	}
 	video := fourKVideo(lib, fk.Folder, recordedNames(fk.File, fk.Qualities))
 	switch {
 	case video == "":
@@ -329,6 +334,20 @@ func (r *run) linkFourK(titleID, vID int64, lib string, fk *FourKPlan, fresh boo
 		_, _ = r.m.Library.SetVersionRecordedFiles(r.ctx, titleID, vID, fk.Qualities, fk.Releases, r.by)
 	}
 	return note
+}
+
+// linkFourKEpisodes links a merged show's episode files in its 4K folder
+// to the 4K Version vID, as a rescan of the title finds them, and puts
+// the quality the 4K app recorded on them.
+func (r *run) linkFourKEpisodes(titleID, vID int64, fk *FourKPlan) string {
+	res, err := r.m.Library.RescanTitle(r.ctx, titleID, r.by)
+	if err != nil {
+		return "; its files were not linked: " + err.Error()
+	}
+	if len(fk.Qualities) > 0 || len(fk.Releases) > 0 {
+		_, _ = r.m.Library.SetVersionRecordedFiles(r.ctx, titleID, vID, fk.Qualities, fk.Releases, r.by)
+	}
+	return fmt.Sprintf(", with %d episode files", res.Found)
 }
 
 // fourKVideo picks the 4K copy's file in its folder: a file the 4K app

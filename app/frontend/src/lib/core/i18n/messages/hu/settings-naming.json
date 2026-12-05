@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "Fájlnév-minta",
 	"settings.naming.filePatternHint": "A {Words} filmenként kitöltődik; az üresek kimaradnak",
 	"settings.naming.folderPattern": "Mappanév-minta",
-	"settings.naming.folderPatternHint": "Csak új filmekre; a meglévő mappák megtartják a nevüket",
+	"settings.naming.folderPatternHint": "A fájlból jövő szavak, mint a {quality}, importáláskor töltődnek ki. A „Fájlok átnevezése” a meglévő mappákat is frissíti",
 	"settings.naming.example": "Példa",
 	"settings.naming.words": "Használható szavak",
 	"settings.naming.addToFile": "{word} hozzáadása a fájlnév-mintához",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Egyéb karakterek, amelyeket a lemez nem tud tárolni",
 	"settings.naming.illegalHint": "A ? * és hasonlókhoz",
 	"settings.naming.titleLanguage": "Név nyelve",
-	"settings.naming.titleLanguageHint": "Film- és sorozatnevek új mappákban és fájlokban; a meglévők csak átnevezéskor változnak",
+	"settings.naming.titleLanguageHint": "Film-, sorozat- és epizódnevek új mappákban és fájlokban; a meglévők csak átnevezéskor változnak",
 	"settings.naming.titleLanguageDefault": "Angol (alapértelmezett)",
 	"settings.naming.showNames": "Sorozatnevek",
 	"settings.naming.showFolder": "Sorozatmappa-minta",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Minden új sorozat mappája a kezdőbetűje mappájába kerül, például O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Ne keresse tovább a törölt filmeket",
 	"settings.naming.unkeepEpisodes": "Ne keresse tovább a törölt epizódokat",
-	"settings.naming.unkeepHint": "Kikapcsolja a(z) „Naprakészen tartás” beállítást, ha egy újbóli átnézés szerint a fájl eltűnt a lemezről"
+	"settings.naming.unkeepHint": "Kikapcsolja a(z) „Naprakészen tartás” beállítást, ha egy újbóli átnézés szerint a fájl eltűnt a lemezről",
+	"settings.naming.idFiles": "ID-fájlok médiaszerverekhez",
+	"settings.naming.idFilesHint": "Beírja minden sorozat és film azonosítóit a mappájába, így a Plex, a Jellyfin és az Emby azonosító alapján párosítja őket. A régi .plexmatch fájlt lecseréli, kivéve ha tartalmazza a # holyarrs: off sort; a nem a HolyArrs által írt NFO-t soha nem cseréli le.",
+	"settings.naming.idFilesOff": "Ki",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby és Kodi (NFO)",
+	"settings.naming.idFilesBoth": "Mindkettő"
 }

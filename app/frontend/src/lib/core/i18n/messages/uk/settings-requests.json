@@ -48,6 +48,7 @@
 	"settings.requests.choices": "Що можна запросити",
 	"settings.requests.choicesDesc": "Кнопки якості у вікнах запиту, у цьому порядку. Тут їх можна перейменувати або приховати; діти отримують першу видиму.",
 	"settings.requests.choiceShown": "Показувати людям",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · основна копія тайтлу",
 	"settings.requests.choiceOwn": "{rules} · зберігається як окрема копія",
 	"settings.requests.choiceNotReady": "Стане доступним, коли вище буде задано якість 4K",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Жодна з ваших {total} назв із файлами не є у ваших сервісах.",
 	"settings.requests.cleanupFailed": "Не вдалося перевірити: {n}; спробуйте пізніше.",
 	"settings.requests.cleanupOn": "У {service} · {size}",
-	"settings.requests.cleanupRemove": "Видалити"
+	"settings.requests.cleanupRemove": "Видалити",
+	"settings.requests.plexAdd": "Додавати запитані тайтли до списків перегляду Plex",
+	"settings.requests.plexAddHint": "Кожен вмикає це для себе в розділі «Мій обліковий запис». Тайтл, доданий вручну, ніколи не прибирається."
 }

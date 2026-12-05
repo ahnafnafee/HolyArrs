@@ -94,11 +94,18 @@ func (s *Service) saveClean(ctx context.Context, fc *fileCtx, row *Subtitle, tex
 // before the cleanup moves to the holding folder, as with a timing fix, so it
 // can be put back. It reports false when there was nothing to clean.
 func (s *Service) CleanAgain(ctx context.Context, id int64, by domain.Actor) (bool, error) {
+	return s.CleanOne(ctx, id, false, by)
+}
+
+// CleanOne is CleanAgain that, with found, also cleans a subtitle another app
+// left beside the video. The owner asks for that by hand; the original waits
+// in the holding folder like any cleaned subtitle.
+func (s *Service) CleanOne(ctx context.Context, id int64, found bool, by domain.Actor) (bool, error) {
 	row, fc, err := s.besideRow(ctx, id)
 	if err != nil {
 		return false, err
 	}
-	if row.Origin == "found" {
+	if row.Origin == "found" && !found {
 		return false, ErrNotOurs
 	}
 	rel := *row.RelativePath
@@ -140,13 +147,13 @@ func (s *Service) CleanAgain(ctx context.Context, id int64, by domain.Actor) (bo
 
 // cleanRows cleans each subtitle in ids and counts the ones that changed.
 // One that fails is skipped so the rest still run.
-func (s *Service) cleanRows(ctx context.Context, ids []int64, by domain.Actor) int {
+func (s *Service) cleanRows(ctx context.Context, ids []int64, found bool, by domain.Actor) int {
 	n := 0
 	for _, id := range ids {
 		if ctx.Err() != nil {
 			break
 		}
-		if ok, _ := s.CleanAgain(ctx, id, by); ok {
+		if ok, _ := s.CleanOne(ctx, id, found, by); ok {
 			n++
 		}
 	}
@@ -154,37 +161,43 @@ func (s *Service) cleanRows(ctx context.Context, ids []int64, by domain.Actor) i
 }
 
 // CleanTitle cleans every subtitle the app saved beside the videos of one
-// title, in every Version, and returns how many changed.
-func (s *Service) CleanTitle(ctx context.Context, titleID int64, by domain.Actor) (int, error) {
+// title, in every Version, and returns how many changed. With found, the
+// subtitles other apps left there are cleaned too.
+func (s *Service) CleanTitle(ctx context.Context, titleID int64, found bool, by domain.Actor) (int, error) {
 	files, err := FilesOf(ctx, s.Store.Read(), titleID, 0)
 	if err != nil {
 		return 0, err
 	}
 	n := 0
 	for _, f := range files {
-		ids, err := s.cleanIDs(ctx, f)
+		ids, err := s.cleanIDs(ctx, f, found)
 		if err != nil {
 			return n, err
 		}
-		n += s.cleanRows(ctx, ids, by)
+		n += s.cleanRows(ctx, ids, found, by)
 	}
 	return n, nil
 }
 
-// QueueCleanAll queues a cleanup of every subtitle the app saved in the Library.
-func (s *Service) QueueCleanAll(ctx context.Context) error {
+// QueueCleanAll queues a cleanup of every subtitle the app saved in the
+// Library, and with found of the ones other apps left there too.
+func (s *Service) QueueCleanAll(ctx context.Context, found bool) error {
 	if s.Enqueue == nil {
 		return errors.New("the job queue is not running")
+	}
+	if found {
+		return s.Enqueue(ctx, KindClean, nil, map[string]any{"found": true}, KindClean+":found")
 	}
 	return s.Enqueue(ctx, KindClean, nil, nil, KindClean)
 }
 
 func (s *Service) handleClean(ctx context.Context, r *jobs.Run) error {
-	ids, err := s.cleanIDs(ctx, 0)
+	found, _ := r.Job.Params["found"].(bool)
+	ids, err := s.cleanIDs(ctx, 0, found)
 	if err != nil {
 		return err
 	}
-	n := s.cleanRows(ctx, ids, jobActor(r))
+	n := s.cleanRows(ctx, ids, found, jobActor(r))
 	s.event(ctx, &domain.Event{Actor: jobActor(r), Kind: EventCleaned,
 		Summary: fmt.Sprintf("Cleaned subtitles in the Library: %d of %d changed", n, len(ids)),
 		Data:    map[string]any{"changed": n, "checked": len(ids)}})

@@ -10,7 +10,7 @@
 	import type { LookupShow } from '../core/types.ts';
 	import { askQualities } from './four-k-ready.ts';
 	import QualityPills from './QualityPills.svelte';
-	import { alsoPills, memberRow } from './quality-row.ts';
+	import { memberRow, pickedOnMain } from './quality-row.ts';
 	import type { QualityChoice } from './types.ts';
 
 	let {
@@ -23,10 +23,10 @@
 
 	let sheetOpen = $state(false);
 	let picked = $state<LookupShow | null>(null);
-	// Seasons a Library show already keeps up to date: shown as kept, not ticked.
-	let kept = $state<number[]>([]);
+	// Seasons a Library show's main copy already keeps up to date: shown as kept, not ticked.
+	let mainKept = $state<number[]>([]);
 	// Seasons a Library show already holds in full: shown as in the Library, not ticked.
-	let complete = $state<number[]>([]);
+	let mainComplete = $state<number[]>([]);
 	// Follow puts it on my calendar (ticked by default).
 	let follow = $state(true);
 	// The Quality row: the lines of what people can ask for that I may use (one line or none hides it).
@@ -34,13 +34,19 @@
 	let quality = $state('');
 	// Each opening reads the lines again; an answer for an earlier opening is dropped.
 	let opened = 0;
-	const row = $derived(memberRow(choices));
+	// The main copy is done when the show is in the Library with no season left to ask: its lines are off then. Lines kept as their
+	// own copy (a dub) stay free, as their copy's seasons are not known here; the server says when one has everything.
+	const mainDone = $derived(!!picked?.title_id && (picked?.seasons ?? []).every((s) => s.number <= 0 || mainKept.includes(s.number) || mainComplete.includes(s.number)));
+	const row = $derived(memberRow(choices, { copies: mainDone ? ['main'] : [] }));
 	// With "pick more than one" on: lines kept as their own copy (4K) asked for too, each as its own ask.
 	let pickMany = $state(false);
 	let also = $state<string[]>([]);
+	// The seasons shown as already there are the main copy's, so they count only while every picked line is on the main copy.
+	const onMain = $derived(pickedOnMain(choices, [quality, ...(pickMany ? also : [])]));
+	const kept = $derived(onMain ? mainKept : []);
+	const complete = $derived(onMain ? mainComplete : []);
 	// Lines already asked for in this opening, so a retry after an error sends only the rest.
 	let sent: string[] = [];
-	const extras = $derived(alsoPills(row.pills, quality, pickMany));
 	let mode = $state<'all' | 'choose' | 'future'>('all');
 	let chosen = $state<number[]>([]);
 	// Single episodes picked, by season (seasons not ticked whole).
@@ -57,8 +63,8 @@
 
 	/** Shows the dialog for one looked-up show. */
 	export function open(s: LookupShow, keptSeasons: number[] = [], completeSeasons: number[] = []) {
-		kept = keptSeasons;
-		complete = completeSeasons;
+		mainKept = keptSeasons;
+		mainComplete = completeSeasons;
 		follow = true;
 		choices = [];
 		quality = '';
@@ -119,7 +125,7 @@
 		error = '';
 		const show = picked;
 		// The picked line, then each added line as its own ask; one that went through is not asked again on a retry.
-		const todo = [quality, ...extras.filter((p) => also.includes(p.key)).map((p) => p.key)];
+		const todo = [quality, ...(pickMany ? also : [])];
 		try {
 			for (const q of todo) {
 				const r = await api.post<{ ask: Ask; joined: boolean; already: boolean }>('/asks', {
@@ -198,13 +204,7 @@
 					{/each}
 				</fieldset>
 			{/if}
-			{#if row.shown}<QualityPills pills={row.pills} bind:selected={quality} stacked />{/if}
-			{#each extras as p (p.key)}
-				<label class="checkline" data-testid="also-{p.key}">
-					<input type="checkbox" bind:group={also} value={p.key} />
-					<span><b>{t('requests.ask.alsoAsk', { name: p.label })}</b></span>
-				</label>
-			{/each}
+			{#if row.shown}<QualityPills pills={row.pills} bind:selected={quality} bind:more={also} multi={pickMany} stacked />{/if}
 			<label class="checkline" data-testid="follow-box">
 				<input type="checkbox" bind:checked={follow} />
 				<span><b>{t('requests.add.follow')}</b><br /><span class="hint">{t('requests.add.followHint')}</span></span>

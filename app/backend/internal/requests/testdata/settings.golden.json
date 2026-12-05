@@ -17,6 +17,7 @@
   "show_anime_library_folder_id": 7,
   "plex_watchlists": true,
   "plex_watchlists_everyone": true,
+  "plex_watchlist_add": true,
   "plex_friends": true,
   "owner_auto_approve": true,
   "qualities": {
@@ -29,7 +30,9 @@
         "pick_rules_id": 7,
         "library_folder_id": 7,
         "extra": true,
-        "ready": true
+        "ready": true,
+        "folder_id": 7,
+        "own_copy": true
       }
     ],
     "show": [
@@ -41,7 +44,9 @@
         "pick_rules_id": 7,
         "library_folder_id": 7,
         "extra": true,
-        "ready": true
+        "ready": true,
+        "folder_id": 7,
+        "own_copy": true
       }
     ]
   },

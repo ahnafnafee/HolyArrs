@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "برای همه",
 	"settings.appearance.everyoneDesc": "روی همه افراد این سرور اعمال می‌شود",
 	"settings.appearance.autoplay": "پخش خودکار تریلرها",
-	"settings.appearance.autoplayHint": "بی‌صدا، در کاوش. هرگز برای بچه‌ها، کاهش حرکت یا اتصال‌های کند.",
+	"settings.appearance.autoplayHint": "بی‌صدا شروع می‌شود، در کاوش، صفحه‌های عنوان و کارت‌های کتابخانه. هرگز برای بچه‌ها، روی تلفن، با کاهش حرکت یا اتصال‌های کند.",
 	"settings.appearance.signinArt": "نمایش تصویر کتابخانه در صفحه ورود",
 	"settings.appearance.signinArtHint": "هر کسی می‌تواند آن‌ها را ببیند، بدون فیلتر رده‌بندی",
 	"settings.appearance.rowTitles": "عنوان ردیف‌های کاوش",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "بر اساس حال‌وهوا",
 	"settings.appearance.row.hero": "بنر بالا",
 	"settings.appearance.motion": "حرکت",
-	"settings.appearance.motionNote": "از تنظیم «کاهش حرکت» دستگاهت پیروی می‌کند"
+	"settings.appearance.motionNote": "از تنظیم «کاهش حرکت» دستگاهت پیروی می‌کند",
+	"settings.appearance.motionReduce": "کاهش‌یافته"
 }

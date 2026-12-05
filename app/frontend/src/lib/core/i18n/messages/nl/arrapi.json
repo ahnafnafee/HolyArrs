@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Formaten en profielen die apps zoals Profilarr stuurden. Hier alleen om te lezen.",
 	"arrapi.seerr.sentFormat": "Formaat",
 	"arrapi.seerr.sentProfile": "Profiel",
-	"arrapi.seerr.sentUpdated": "bijgewerkt {ago}"
+	"arrapi.seerr.sentUpdated": "bijgewerkt {ago}",
+	"arrapi.aiApprove.title": "AI-acties goedkeuren",
+	"arrapi.aiApprove.intro": "Een gekoppelde AI-app wil dit namens jou doen. Er gebeurt niets zonder jouw goedkeuring.",
+	"arrapi.aiApprove.loading": "Laden…",
+	"arrapi.aiApprove.none": "Niets wacht",
+	"arrapi.aiApprove.noneBody": "Als een AI-app iets voor je wil doen, verschijnt het hier.",
+	"arrapi.aiApprove.askMovie": "De film {name} aanvragen",
+	"arrapi.aiApprove.askShow": "De serie {name} aanvragen",
+	"arrapi.aiApprove.pluginTool": "De plug-intool {tool} gebruiken",
+	"arrapi.aiApprove.via": "Van {client}",
+	"arrapi.aiApprove.anApp": "een AI-app",
+	"arrapi.aiApprove.waits": "Wacht nog {min} min",
+	"arrapi.aiApprove.approve": "Goedkeuren",
+	"arrapi.aiApprove.deny": "Weigeren",
+	"arrapi.aiApprove.approved": "Goedgekeurd. Laat de AI-app verdergaan.",
+	"arrapi.aiApprove.denied": "Geweigerd. De AI-app kan dit niet doen."
 }

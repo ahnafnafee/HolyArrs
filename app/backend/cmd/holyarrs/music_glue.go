@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"net/http"
 	"time"
 
@@ -37,7 +38,7 @@ func (a *handlers) mh() *music.Handlers {
 			},
 			Limit: func(userID int64, now time.Time) bool { return a.discover.Allow(userID, now) },
 			TrackRoutes: func(m *http.ServeMux) {
-				music.TrackHandlers[EpisodeSlot]{Store: a.s.Store, Slots: discover.TrackSlots}.Routes(m)
+				music.TrackHandlers[EpisodeSlot]{Store: a.s.Store, Slots: a.trackSlots}.Routes(m)
 			}}}
 		if a.shows != nil {
 			h.SlotOfTitle, h.SeasonLabel = a.shows.SlotOfTitle, a.shows.SeasonLabel
@@ -79,3 +80,24 @@ func musicError(w http.ResponseWriter, err error) { music.Error(w, err, library.
 
 // MusicLoops are Music's background loops (main adds them to the parts).
 func (a *handlers) MusicLoops() []jobs.Loop { return a.mh().MusicLoops() }
+
+// trackSlots is discover.TrackSlots plus, for a plugin, where it finds each
+// track's file (see discover.AddPluginFiles).
+func (a *handlers) trackSlots(ctx context.Context, db *sql.DB, p mediafiles.Part) (map[int64][]EpisodeSlot, error) {
+	m, err := discover.TrackSlots(ctx, db, p)
+	if err == nil {
+		discover.AddPluginFiles(ctx, db, m, a.pluginFolderOf())
+	}
+	return m, err
+}
+
+// pluginFolderOf is the plugins' FolderOf, nil before they are set up.
+func (a *handlers) pluginFolderOf() discover.FolderOf {
+	if a.s.PluginFolderOf != nil {
+		return a.s.PluginFolderOf
+	}
+	if a.s.Plugins == nil {
+		return nil
+	}
+	return a.s.Plugins.FolderOf
+}

@@ -156,5 +156,6 @@
 	"core.plain.deleted": "削除済み",
 	"core.plain.deletedName": "{name}（削除済み）",
 	"core.api.handsOffFiles": "ハンズオフモードがオンのため、HolyArrs はダウンロードしたファイルに触れません。ファイルの取り込み、名前の変更、移動、スキャンを行うには、設定でオフにしてください。",
-	"core.api.handsOffSubtitles": "ハンズオフモードがオンのため、HolyArrs はダウンロードしたファイルを開きません。字幕を使うには、設定でオフにしてください。"
+	"core.api.handsOffSubtitles": "ハンズオフモードがオンのため、HolyArrs はダウンロードしたファイルを開きません。字幕を使うには、設定でオフにしてください。",
+	"core.plain.pluginImportCheck": "プラグインが完了したダウンロードを確認できなかったため、確認せずに取り込みました。"
 }

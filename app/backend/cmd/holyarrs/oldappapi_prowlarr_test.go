@@ -166,14 +166,14 @@ func TestOldAppProwlarrFlow(t *testing.T) {
 		if c := feed.calls(); len(c) == 0 || c[len(c)-1] != "/0/api" {
 			t.Fatalf("%s: the test did not reach Prowlarr: %v", side.name, c)
 		}
-		// Add: tested first, then kept as a paused Source that may reach
+		// Add: tested first, then kept as a Source that is on that may reach
 		// the local network, with the key in the vault.
 		sent := fillIndexer(t, tmpl, "Lab Tracker (Prowlarr)", feed.URL+"/1/", side.set)
 		sent["priority"], sent["enableRss"], sent["tags"] = 20, true, []any{}
 		added := f.arrOK(side.key, "POST", p+"indexer", jsonOf(sent), 201).(map[string]any)
 		id := num(added["id"])
 		src := f.mustSource(id)
-		if src.State != "disabled" || !src.AllowLocal || src.URL != feed.URL+"/1/api" || !slices.Equal(src.Kinds, []string{side.kind}) ||
+		if src.State != "enabled" || !src.AllowLocal || src.URL != feed.URL+"/1/api" || !slices.Equal(src.Kinds, []string{side.kind}) ||
 			src.Priority != 20 || src.Name != "Lab Tracker (Prowlarr)" || src.SecretRef == nil {
 			t.Fatalf("%s: source %+v", side.name, src)
 		}
@@ -188,6 +188,10 @@ func TestOldAppProwlarrFlow(t *testing.T) {
 			wantCats = []int{5030, 5040, 5070}
 			if src.MinSeeders == nil || *src.MinSeeders != 2 {
 				t.Errorf("seeders: %v", src.MinSeeders)
+			}
+			// Prowlarr's seed goal is kept on the Source.
+			if g := src.Limits.SeedGoal; g == nil || g.Ratio == nil || *g.Ratio != 1.5 || g.Minutes == nil || *g.Minutes != 120 || g.PackMinutes == nil || *g.PackMinutes != 240 {
+				t.Errorf("seed goal: %+v", g)
 			}
 		}
 		if !slices.Equal(src.Categories[side.kind], wantCats) {
@@ -223,15 +227,15 @@ func TestOldAppProwlarrFlow(t *testing.T) {
 		if after := f.mustSource(id); !after.UpdatedAt.Equal(before.UpdatedAt) {
 			t.Fatalf("%s: a read-back update wrote the Source", side.name)
 		}
-		// A changed one is written; it stays paused, its key stays.
+		// A changed one is written; it stays on, its key stays.
 		sent["priority"], sent["name"] = 10, "Lab Tracker 2 (Prowlarr)"
 		f.arrOK(side.key, "PUT", p+"indexer/"+arrItoa(id), jsonOf(sent), 202)
 		src = f.mustSource(id)
-		if src.Priority != 10 || src.Name != "Lab Tracker 2 (Prowlarr)" || src.State != "disabled" || src.SecretRef == nil {
+		if src.Priority != 10 || src.Name != "Lab Tracker 2 (Prowlarr)" || src.State != "enabled" || src.SecretRef == nil {
 			t.Fatalf("%s: changed source %+v", side.name, src)
 		}
 		// Resumed by a person, it stays on through a change of priority,
-		// and is paused again when its address moves.
+		// and stays on when its address moves.
 		if st, b := f.session("POST", "/api/v1/sources/"+arrItoa(id)+"/resume", ""); st != 200 {
 			t.Fatalf("resume: %d %s", st, b)
 		}
@@ -243,7 +247,7 @@ func TestOldAppProwlarrFlow(t *testing.T) {
 		moved := fillIndexer(t, tmpl, "Lab Tracker 2 (Prowlarr)", feed.URL+"/2/", side.set)
 		moved["priority"] = 11
 		f.arrOK(side.key, "PUT", p+"indexer/"+arrItoa(id), jsonOf(moved), 202)
-		if src = f.mustSource(id); src.State != "disabled" || src.URL != feed.URL+"/2/api" {
+		if src = f.mustSource(id); src.State != "enabled" || src.URL != feed.URL+"/2/api" {
 			t.Fatalf("%s: moved source %+v", side.name, src)
 		}
 		if c := feed.calls(); c[len(c)-1] != "/2/api" {
@@ -319,7 +323,7 @@ func TestOldAppProwlarrRules(t *testing.T) {
 		t.Fatalf("dead indexer: %d %s", st, b)
 	}
 	did := num(f.arrOK(f.sonarrKey, "POST", "/sonarr/api/v3/indexer?forceSave=true", jsonOf(dead), 201).(map[string]any)["id"])
-	if src := f.mustSource(did); src.State != "disabled" || src.Format != "newznab" || src.Protocol != "usenet" || src.MinSeeders != nil {
+	if src := f.mustSource(did); src.State != "enabled" || src.Format != "newznab" || src.Protocol != "usenet" || src.MinSeeders != nil {
 		t.Errorf("forced source: %+v", src)
 	}
 	// Another kind of indexer is refused, never pretended.
@@ -361,7 +365,7 @@ func TestOldAppProwlarrRules(t *testing.T) {
 	}
 	rad["priority"] = 30
 	f.arrOK(f.radarrKey, "PUT", "/radarr/api/v3/indexer/"+arrItoa(rid), jsonOf(rad), 202)
-	if src := f.mustSource(rid); !src.AllowLocal || src.State != "disabled" {
+	if src := f.mustSource(rid); !src.AllowLocal || src.State != "enabled" {
 		t.Errorf("local network back on: %v %s", src.AllowLocal, src.State)
 	}
 	// A key made by someone who may manage the Library but not change

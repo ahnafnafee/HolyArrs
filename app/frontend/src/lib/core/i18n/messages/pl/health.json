@@ -104,6 +104,7 @@
 	"health.log.noMatch": "Żadna linia nie pasuje.",
 	"health.log.warning": "Ostrzeżenie",
 	"health.metadata.down": "Wyszukiwanie i nowe grafiki czekają, aż znów odpowie.",
+	"health.metadata.ownKey": "Wyszukiwanie filmów i seriali używa Twojego klucza TMDB, dopóki znowu nie odpowie.",
 	"health.metadata.name": "Metadane HolyArrs",
 	"health.one.alert": "powiadomienie",
 	"health.one.downloader": "downloader",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Zalecane: poproś właściciela o zestaw kluczy",
 	"health.kind.sameDownloader": "Downloader dodany dwa razy",
 	"health.kind.peopleCheck": "Sprawdzanie osób",
-	"health.check.peopleCheck": "Sprawdzanie osób"
+	"health.check.peopleCheck": "Sprawdzanie osób",
+	"health.kind.pluginImportCheck": "Sprawdzanie importu przez wtyczkę",
+	"health.check.pluginImportCheck": "Sprawdzanie importu przez wtyczkę"
 }

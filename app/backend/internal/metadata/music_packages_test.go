@@ -182,3 +182,30 @@ func TestTracklistOnlyNeverFansOut(t *testing.T) {
 		t.Fatalf("a page ask should fall back past the album answer: %v", paths)
 	}
 }
+
+type stubArtists struct{ name string }
+
+func (s stubArtists) SearchArtists(context.Context, string) ([]Artist, error) { return nil, nil }
+func (s stubArtists) Artist(_ context.Context, mbid string) (Artist, error) {
+	return Artist{MBID: mbid, Name: s.name}, nil
+}
+func (s stubArtists) Pressings(context.Context, string) ([]Pressing, error) { return nil, nil }
+
+func TestOwnKeysModeSkipsKeptPackage(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		own  bool
+		want string
+	}{{"server mode answers from the package", false, "Kept"}, {"own keys asks MusicBrainz", true, "Fresh"}} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := testService(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusServiceUnavailable) })
+			s.SetLocalMusic(&fakeLocal{})
+			own := tc.own
+			s.PackagesOff = func() bool { return own }
+			a, err := s.Artists(stubArtists{"Fresh"}).Artist(context.Background(), pkgArtist)
+			if err != nil || a.Name != tc.want {
+				t.Fatalf("artist %+v err %v, want %s", a, err, tc.want)
+			}
+		})
+	}
+}

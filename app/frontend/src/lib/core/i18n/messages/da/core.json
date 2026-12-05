@@ -156,5 +156,6 @@
 	"core.plain.deleted": "slettet",
 	"core.plain.deletedName": "{name} (slettet)",
 	"core.api.handsOffFiles": "Hands-off-tilstand er slået til, så HolyArrs rører ikke de downloadede filer. Slå den fra i Indstillinger for at importere, omdøbe, flytte eller scanne filer.",
-	"core.api.handsOffSubtitles": "Hands-off-tilstand er slået til, så HolyArrs åbner aldrig de downloadede filer. Slå den fra i Indstillinger for at bruge undertekster."
+	"core.api.handsOffSubtitles": "Hands-off-tilstand er slået til, så HolyArrs åbner aldrig de downloadede filer. Slå den fra i Indstillinger for at bruge undertekster.",
+	"core.plain.pluginImportCheck": "Et plugin kunne ikke tjekke en færdig download, så den blev importeret uden tjek."
 }

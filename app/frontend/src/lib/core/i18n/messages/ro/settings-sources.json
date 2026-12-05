@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Cei mai puțini seederi",
 	"settings.sources.tags": "Etichete",
 	"settings.sources.tagsHint": "O folosesc doar titlurile cu o etichetă potrivită",
+	"settings.sources.seedGoal": "Obiectiv de seeding",
+	"settings.sources.seedGoalHint": "Când torrentele din această sursă au partajat suficient. Gol folosește obiectivul descărcătorului. Prowlarr le completează din indexator.",
+	"settings.sources.seedRatio": "Țintă de raport",
+	"settings.sources.seedHours": "Țintă de timp de seeding (ore)",
+	"settings.sources.packHours": "Pachet de sezon sau discografie (ore)",
 	"settings.sources.limits": "Limite",
 	"settings.sources.cap": "Cele mai multe căutări pe fereastră",
 	"settings.sources.capHint": "0 pentru fără limită",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Ce înseamnă MULTi",
 	"settings.sources.multiLanguagesHint": "Codurile limbilor dintr-o lansare MULTi de aici, de ex. fr, en. Gol păstrează limbile din nume.",
 	"settings.sources.noLanguage": "Când numele nu indică limba",
-	"settings.sources.noLanguageHint": "Coduri ale limbilor audio pe care le are fiecare lansare aici când numele nu indică niciuna, ca uk. Gol citește numele ca limba originală a titlului."
+	"settings.sources.noLanguageHint": "Coduri ale limbilor audio pe care le are fiecare lansare aici când numele nu indică niciuna, ca uk. Gol citește numele ca limba originală a titlului.",
+	"settings.sources.picked": "alese",
+	"settings.sources.pickedTitle": "{n} alese în ultimele 30 de zile · ultima alegere {pick} · ultimul rezultat {result}"
 }

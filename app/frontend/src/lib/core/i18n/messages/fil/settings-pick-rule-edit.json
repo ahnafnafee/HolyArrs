@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "Maghintay kung sakaling may lumabas na mas magandang Release",
 	"settings.pickRuleEdit.prefer": "Piliin muna",
 	"settings.pickRuleEdit.winsTie": "Nananalo kapag pantay",
+	"settings.pickRuleEdit.protocolFirst": "Unahin ang piniling protocol",
+	"settings.pickRuleEdit.protocolFirstHint": "Tinatalo ang mas mataas na hakbang o mas maraming puntos sa ibang protocol. Ginagamit lang ang iba kapag walang pumapasa sa pinili.",
 	"settings.pickRuleEdit.waitTorrent": "Maghintay para sa mga torrent (minuto)",
 	"settings.pickRuleEdit.waitUsenet": "Maghintay para sa Usenet (minuto)",
 	"settings.pickRuleEdit.skipWait": "Laktawan ang paghihintay kapag sapat na",

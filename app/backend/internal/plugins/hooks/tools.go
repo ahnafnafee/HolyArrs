@@ -86,6 +86,28 @@ func (r *Registry) ToolsFor(covers func(string) bool) []ToolView {
 	return out
 }
 
+// ToolChanges says whether a plugin tool may change things: it declares a
+// scope beyond reading, or no scope at all. An unknown tool counts as
+// changing.
+func (r *Registry) ToolChanges(name string) bool {
+	rest, _ := strings.CutPrefix(name, ToolPrefix)
+	plugin, tool, _ := strings.Cut(rest, ".")
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, t := range r.tools[plugin] {
+		if t.Name != tool {
+			continue
+		}
+		for _, s := range t.Scopes {
+			if !strings.HasSuffix(s, ".read") {
+				return true
+			}
+		}
+		return len(t.Scopes) == 0
+	}
+	return true
+}
+
 // CallTool runs one plugin tool for a person. issue makes the call's token
 // for the given scopes and returns its end; nil sends none.
 func (r *Registry) CallTool(ctx context.Context, name string, args map[string]any, covers func(string) bool,

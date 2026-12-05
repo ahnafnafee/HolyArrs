@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "குறைந்தபட்ச சீடர்கள்",
 	"settings.sources.tags": "குறிச்சொற்கள்",
 	"settings.sources.tagsHint": "பொருந்தும் குறிச்சொல் கொண்ட தலைப்புகள் மட்டுமே இதைப் பயன்படுத்தும்",
+	"settings.sources.seedGoal": "சீடிங் இலக்கு",
+	"settings.sources.seedGoalHint": "இந்த மூலத்தின் டொரெண்டுகள் போதுமான அளவு சீட் செய்தது எப்போது. காலியாக இருந்தால் பதிவிறக்கியின் இலக்கு பயன்படும். Prowlarr இவற்றை இண்டெக்சரிலிருந்து நிரப்பும்.",
+	"settings.sources.seedRatio": "விகித இலக்கு",
+	"settings.sources.seedHours": "சீடிங் நேர இலக்கு (மணி)",
+	"settings.sources.packHours": "சீசன் பேக் அல்லது டிஸ்கோகிராபி (மணி)",
 	"settings.sources.limits": "வரம்புகள்",
 	"settings.sources.cap": "ஒரு சாளரத்துக்கு அதிகபட்சத் தேடல்கள்",
 	"settings.sources.capHint": "வரம்பு இல்லையெனில் 0",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "MULTi என்றால் என்ன",
 	"settings.sources.multiLanguagesHint": "இங்கே MULTi வெளியீட்டில் உள்ள மொழிக் குறியீடுகள், எ.கா. fr, en. காலியாக இருந்தால் பெயரில் உள்ள மொழிகளே இருக்கும்.",
 	"settings.sources.noLanguage": "பெயரில் மொழி இல்லாதபோது",
-	"settings.sources.noLanguageHint": "பெயரில் மொழி இல்லாதபோது இங்குள்ள ஒவ்வொரு வெளியீட்டிலும் இருக்கும் ஒலி மொழிக் குறியீடுகள், எ.கா. uk. காலியாக இருந்தால் அந்தப் பெயர் தலைப்பின் மூல மொழியாகக் கொள்ளப்படும்."
+	"settings.sources.noLanguageHint": "பெயரில் மொழி இல்லாதபோது இங்குள்ள ஒவ்வொரு வெளியீட்டிலும் இருக்கும் ஒலி மொழிக் குறியீடுகள், எ.கா. uk. காலியாக இருந்தால் அந்தப் பெயர் தலைப்பின் மூல மொழியாகக் கொள்ளப்படும்.",
+	"settings.sources.picked": "தேர்ந்தவை",
+	"settings.sources.pickedTitle": "கடந்த 30 நாட்களில் {n} தேர்ந்தவை · கடைசி தேர்வு {pick} · கடைசி முடிவு {result}"
 }

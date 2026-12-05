@@ -137,6 +137,14 @@ describe('the server step when the page has no live detail (#139)', () => {
 		expect(lifecycle(approved, stepFacts({ kind: 'not_out' })).label).toBe('Upcoming');
 		expect(lifecycle(approved, stepFacts(undefined)).label).toBe('Processing');
 	});
+	it('says the missing part is not kept up to date, instead of a Processing that never ends', () => {
+		const life = lifecycle(approved, stepFacts({ kind: 'not_kept' }));
+		expect(life).toMatchObject({ stage: 'getting', tone: 'wait', status: 'not kept', label: 'Not kept up to date' });
+		// One of two asked seasons is in: the line keeps that much filled.
+		const half = lifecycle(approved, { ...stepFacts({ kind: 'not_kept' }), partial: { have: 1, total: 2, unit: 'seasons' } });
+		expect(half.label).toBe('Not kept up to date');
+		expect(half.pct).toBeGreaterThan(life.pct);
+	});
 	it('waiting says why and when it last looked, instead of a bare Processing', () => {
 		const life = lifecycle(approved, stepFacts({ kind: 'waiting', text: 'no Release passed the Pick rules (2 found, 2 refused)', searched_at: '2026-11-03T08:00:00Z' }));
 		expect(life).toMatchObject({ label: 'Looking for a release', tone: 'wait', reason: 'no Release passed the Pick rules (2 found, 2 refused)', searchedAt: '2026-11-03T08:00:00Z' });

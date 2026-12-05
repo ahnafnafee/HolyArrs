@@ -385,3 +385,14 @@ func TestTrustedWebRipStillUsesQualityAndSizeRules(t *testing.T) {
 		t.Fatalf("trusted release escaped a blocked quality tier: %+v", v.Reasons)
 	}
 }
+
+func TestSeedersFar(t *testing.T) {
+	for _, c := range []struct {
+		claimed, real int
+		far           bool
+	}{{203, 9, true}, {171, 156, false}, {10, 3, true}, {8, 4, false}, {100, 80, false}, {100, 70, true}, {9, 203, true}} {
+		if got := seedersFar(c.claimed, c.real); got != c.far {
+			t.Errorf("claimed %d real %d: far=%v, want %v", c.claimed, c.real, got, c.far)
+		}
+	}
+}

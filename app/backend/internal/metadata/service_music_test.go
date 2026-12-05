@@ -221,6 +221,39 @@ func TestServicePressingsBuildsRelationshipsAndFillsRecording(t *testing.T) {
 	}
 }
 
+func TestServicePressingsPreservesHiddenTrackZero(t *testing.T) {
+	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
+		id := musicRequestID(r)
+		if id == serviceAlbumID {
+			serviceReply(w, "musicbrainz", id, musicItem(id, "release-group", "Reise, Reise", map[string]any{
+				"id": id, "releases": []any{map[string]any{"id": servicePressingID}},
+			}))
+			return
+		}
+		tracks := []any{}
+		for i := 0; i < 2; i++ {
+			tracks = append(tracks, map[string]any{
+				"id": fmt.Sprintf("a1000000-0000-4000-8000-%012d", i), "position": i,
+				"title": []string{"Flugzeuglärm", "Reise, Reise"}[i], "length": 36000,
+				"recording": map[string]any{"id": serviceRecordingID},
+			})
+		}
+		serviceReply(w, "musicbrainz", id, musicItem(id, "release", "Reise, Reise", map[string]any{
+			"id": id, "title": "Reise, Reise", "release-group": map[string]any{"id": serviceAlbumID},
+			"media": []any{map[string]any{"position": 1, "track-count": 2, "tracks": tracks}},
+		}))
+	})
+	ps, err := s.Artists(nil).Pressings(context.Background(), serviceAlbumID)
+	if !errors.Is(err, ErrListCut) || len(ps) != 1 || len(ps[0].Tracks) != 2 {
+		t.Fatalf("hidden track rejected: %+v, %v", ps, err)
+	}
+	for i, track := range ps[0].Tracks {
+		if track.Number != i || track.Position != i+1 {
+			t.Fatalf("track %d: number %d, position %d", i, track.Number, track.Position)
+		}
+	}
+}
+
 func TestServicePressingsRejectsWrongGroupWithoutDirectFallback(t *testing.T) {
 	wrongGroup := "b0000000-0000-4000-8000-000000000099"
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
@@ -348,7 +381,7 @@ func TestServiceMusicBoundsRelationshipFanout(t *testing.T) {
 		t.Fatalf("release bound: %d, %v", len(ids), err)
 	}
 
-	tracks := []serviceTrackData{{ID: serviceTrackID, Position: 1, Title: "Track"}}
+	tracks := []serviceTrackData{{ID: serviceTrackID, Position: intPointer(1), Title: "Track"}}
 	tracks[0].Length = new(int)
 	tracks[0].Recording.ID = serviceRecordingID
 	media := []serviceMediumData{{Position: 1, TrackCount: intPointer(1), Tracks: &tracks}}
@@ -542,5 +575,34 @@ func TestServiceArtistLongListWithDirectOffKeepsServerList(t *testing.T) {
 	got, err := s.Artists(direct).Artist(context.Background(), serviceArtistID)
 	if err != nil || !got.Partial || len(got.Albums) != serviceReleaseLimit+1 {
 		t.Fatalf("long list, direct off: %d albums, partial %v, %v", len(got.Albums), got.Partial, err)
+	}
+}
+
+// A search the server answers with its stored copy, marked stale or past its
+// expiry, uses that copy at once (the server refreshes it in the background):
+// one call, no wait, the direct source not asked.
+func TestServiceMusicSearchStaleCopyUsed(t *testing.T) {
+	for _, change := range []string{"stale", "expired", "both"} {
+		var calls atomic.Int32
+		s := testService(t, func(w http.ResponseWriter, r *http.Request) {
+			calls.Add(1)
+			expires := time.Now().Add(time.Hour)
+			if change != "stale" {
+				expires = time.Now().Add(-7 * 24 * time.Hour)
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"schema_version": 1, "source": "musicbrainz", "source_id": "",
+				"fetched_at": time.Now().Add(-30 * 24 * time.Hour), "expires_at": expires, "stale": change != "expired", "completeness": "complete",
+				"data": map[string]any{"items": []any{musicItem(serviceArtistID, "artist", "Stored Artist", map[string]any{"id": serviceArtistID, "name": "Stored Artist", "score": 100})},
+					"pagination": map[string]any{"page": 1, "limit": serviceMusicSearchLimit, "offset": 0, "total_results": 1}}})
+		})
+		direct := &serviceDirectMusic{search: []Artist{{MBID: serviceArtistID, Name: "Direct Artist"}}}
+		start := time.Now()
+		got, err := s.Artists(direct).SearchArtists(context.Background(), "Stored Artist")
+		if err != nil || len(got) != 1 || got[0].Name != "Stored Artist" || calls.Load() != 1 || direct.searchHits.Load() != 0 || time.Since(start) > time.Second {
+			t.Fatalf("%s: %#v, %v, server calls %d, direct hits %d, took %v", change, got, err, calls.Load(), direct.searchHits.Load(), time.Since(start))
+		}
+		if got, err := s.Artists(nil).SearchArtists(context.Background(), "Stored Artist"); err != nil || len(got) != 1 {
+			t.Fatalf("%s without direct: %#v, %v", change, got, err)
+		}
 	}
 }

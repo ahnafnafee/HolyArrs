@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "Tunggu kalau-kalau Rilis yang lebih baik muncul",
 	"settings.pickRuleEdit.prefer": "Utamakan",
 	"settings.pickRuleEdit.winsTie": "Menang saat seri",
+	"settings.pickRuleEdit.protocolFirst": "Protokol pilihan lebih dulu",
+	"settings.pickRuleEdit.protocolFirstHint": "Mengalahkan langkah yang lebih tinggi atau poin lebih banyak di protokol lain. Protokol lain dipakai hanya jika tidak ada yang lolos di protokol pilihan.",
 	"settings.pickRuleEdit.waitTorrent": "Tunggu untuk torrent (menit)",
 	"settings.pickRuleEdit.waitUsenet": "Tunggu untuk Usenet (menit)",
 	"settings.pickRuleEdit.skipWait": "Lewati tunggu setelah cukup baik",

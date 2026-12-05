@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "MusicBrainz-adresse",
 	"settings.music.optional": "(valgfri)",
 	"settings.music.mbHint": "Tom bruger musicbrainz.org; spejle virker",
-	"settings.music.cache": "Gem svar i (timer)"
+	"settings.music.cache": "Gem svar i (timer)",
+	"settings.music.existing": "Kunstnere, der allerede er i Biblioteket",
+	"settings.music.existingDesc": "Giv dem indstillingerne ovenfor. Album og Udgaver, du har valgt i hånden, forbliver som de er.",
+	"settings.music.existingMonitor": "Ønsk også de album, dette tilføjer",
+	"settings.music.existingApply": "Anvend på eksisterende kunstnere",
+	"settings.music.existingSave": "Gem indstillingerne først.",
+	"settings.music.appliedOne": "Anvendt på 1 kunstner",
+	"settings.music.applied": "Anvendt på {n} kunstnere"
 }

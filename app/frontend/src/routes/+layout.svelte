@@ -26,7 +26,7 @@
 	import { decisionPins, feedPins, startBellFeeds } from './(frame)/bell-feeds.svelte.ts';
 	import { inbox, refreshInbox } from '#lib/core/inbox.svelte.ts';
 	import { partsNow, refreshParts, offPartName } from '#lib/mediafiles/index.ts';
-	import { settingsNow, refreshSettingsStatus, needsAttention, dotReasons, DotList, alertFixes } from '#lib/alerts/index.ts';
+	import { settingsNow, refreshSettingsStatus, needsAttention, dotReasons, DotList, alertFixes, alertItems, bellBadge } from '#lib/alerts/index.ts';
 	import { navigateWithTransition } from '#lib/core/motion.ts';
 	import { installPersonPrefetch, installHeroAhead, checkHero, installScrollBar, showBar, arrived, leaving } from '#lib/discover/index.ts';
 	import { forgetMusicPrefetch, installMusicPrefetch, prefetchMusicOnScreen, installArtistVideoPrefetch } from '#lib/music/index.ts';
@@ -49,6 +49,7 @@
 	import { trackInputModality } from './(frame)/focus.ts';
 	import { focusField, pluginScope, rememberReturn, searchField } from '#lib/core/search-field.svelte.ts';
 	import AskHost from './(frame)/AskHost.svelte';
+	import { openedAtRoot, openingHere } from './(frame)/opening.ts';
 	import {
 		buildNav,
 		currentHref,
@@ -324,15 +325,15 @@
 	const roleWord = $derived(({ owner: t('frame.layout.owner'), admin: t('frame.layout.admin'), member: t('frame.layout.member') } as Record<string, string>)[session.s.role] ?? t('frame.layout.member'));
 	// The display name from My account when set; else an id-like account name (preview-..., e2e-...) reads as "You".
 	const shownName = $derived(profile.displayName.trim() || personName(session.s.name, t('frame.layout.you')));
-	// The bell counts new alerts plus Settings warnings still open (those stay until fixed).
-	const openFixes = $derived(alertFixes(settingsAttention ? (settingsNow.answer?.items ?? []) : [], settingsPages, feedPins.update ? [feedPins.update] : [], [...decisionPins(), ...(feedPins.clear ? [feedPins.clear] : [])]).length);
+	// The bell counts new alerts plus the pinned rows the panel lists: Settings warnings still open, decisions, Clear now and an update.
+	const openFixes = $derived(alertFixes(alertItems(settingsNow.answer, settingsOn), settingsPages, feedPins.update ? [feedPins.update] : [], [...decisionPins(), ...(feedPins.clear ? [feedPins.clear] : [])]));
 	// Request updates, failed downloads and a new version reach the bell from any page.
 	$effect(() => {
 		if (session.s.state !== 'signed_in') return;
 		return startBellFeeds(allowed('manage'));
 	});
-	const unseenAlerts = $derived(toasts.unseen() + openFixes);
-	const hasFailAlert = $derived(openFixes > 0 || toasts.past.some((p) => p.fresh && p.tone === 'fail'));
+	const unseenAlerts = $derived(bellBadge(openFixes, toasts.unseen()));
+	const hasFailAlert = $derived(openFixes.length > 0 || toasts.past.some((p) => p.fresh && p.tone === 'fail'));
 	const accountItems = $derived<MenuItem[]>([
 		{ label: t('frame.layout.account'), icon: 'user', href: to('/account') },
 		// Support sits on the Status page, so only accounts that can open Status see it.
@@ -397,6 +398,15 @@
 		// The live stream carries Library and download news for staff. On Downloads with push updates, everyone else gets their own rows' patches, and on Requests their own asks and downloads as they move.
 		if (st === 'signed_in' && (allowed('manage_library') || (path === '/downloads' && dlPush.on) || path === '/requests')) live.start();
 		else live.stop();
+	});
+
+	// The app opened at its bare root: once it is known who this is, go on to the page they open on (see opening.ts), drawing nothing in between. Only the first page counts: Home from the menu or the logo stays Home.
+	let openingAtRoot = $state(openedAtRoot(page.url));
+	const toOpening = $derived(openingAtRoot && ready && path === '/' && openingHere() !== '/');
+	$effect(() => {
+		if (!openingAtRoot || !ready) return;
+		if (!toOpening) openingAtRoot = false;
+		else void goto(to(openingHere()), { replace: true }).finally(() => (openingAtRoot = false));
 	});
 
 	// Which parts are on: asked on page changes and every minute.
@@ -529,6 +539,8 @@
 	<main id="main">{@render children()}</main>
 {:else if session.s.setupOpen && path !== '/login'}
 	<!-- On the way to the first-run setup: draw nothing, so no app page shows before it. -->
+{:else if toOpening}
+	<!-- On the way to the page this person opens on: Home never shows first. -->
 {:else}
 	<a class="skip" href="#main">{t('frame.layout.skip')}</a>
 	<!-- Background behind every page: plain by default, or this Library's posters (Settings > Appearance). Settings home draws its own. -->

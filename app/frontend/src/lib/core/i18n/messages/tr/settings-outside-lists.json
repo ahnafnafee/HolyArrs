@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "Liste kaldırıldı",
 	"settings.outsideLists.removeFailed": "Liste kaldırılamadı",
 	"settings.outsideLists.pasteId": "Trakt uygulamanın Client ID'sini yapıştır.",
-	"settings.outsideLists.traktSaved": "Trakt kaydedildi",
 	"settings.outsideLists.traktKeySaved": "Trakt anahtarı kaydedildi",
 	"settings.outsideLists.signInToChange": "Anahtarı değiştirmek için parolanla giriş yap.",
 	"settings.outsideLists.giveNumber": "TMDB numarasını ve adı yaz.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "Anahtarı kaldır",
 	"settings.outsideLists.mdblistKeySaved": "MDBList anahtarı kaydedildi",
 	"settings.outsideLists.mdblistKeyRemoved": "MDBList anahtarı kaldırıldı; listeler herkese açık bağlantılarını kullanır",
-	"settings.outsideLists.replaceVip": "VIP erişim token'ını değiştir",
-	"settings.outsideLists.vip": "VIP erişim token'ı (isteğe bağlı)",
-	"settings.outsideLists.vipHint": "Başlık sayfalarına bir Trakt sekmesi ekler: puan, izleyenler ve yorumlar",
 	"settings.outsideLists.never": "Asla ekleme listesi",
 	"settings.outsideLists.neverDesc": "Kaldırılana kadar ne listelerle ne elle eklenir",
 	"settings.outsideLists.movieOrShow": "Film ya da dizi",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "Bu listede henüz bir şey yok",
 	"settings.outsideLists.traktSignInTitle": "Trakt girişi",
 	"settings.outsideLists.traktSignInInfo": "Özel Trakt listelerini ve izleme listeni okumak, Trakt'ta izlediklerini izleme geçmişine eklemek için giriş yap.",
+	"settings.outsideLists.traktSignInVip": "Trakt VIP hesabıyla oturum açmak başlık sayfalarına Trakt sekmesini de ekler: puan, izleyenler ve yorumlar.",
 	"settings.outsideLists.traktSignedInAs": "{name} olarak giriş yapıldı.",
 	"settings.outsideLists.traktNotSignedIn": "Giriş yapılmadı. Yalnızca herkese açık listeler okunur.",
 	"settings.outsideLists.traktSignIn": "Trakt ile giriş yap",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Trakt'tan çıkış yap",
 	"settings.outsideLists.traktSignedIn": "Trakt'a giriş yapıldı",
 	"settings.outsideLists.traktSignedOut": "Trakt'tan çıkış yapıldı",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (Trakt ile oturum açmak için gerekli)",
-	"settings.outsideLists.traktSecretFirst": "Önce Trakt uygulamanızın client secret değerini kaydedin; Trakt oturumunuzu açık tutmak için buna ihtiyaç duyar."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (yalnızca Trakt uygulamanızda varsa)"
 }

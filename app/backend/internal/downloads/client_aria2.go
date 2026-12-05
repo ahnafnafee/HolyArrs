@@ -63,7 +63,7 @@ func NewAria2(base, secret string, h *http.Client) *Aria2 {
 		u.Path, u.RawPath = Aria2Path(u.Path), ""
 		base = u.String()
 	}
-	return &Aria2{endpoint: base, secret: secret, http: h}
+	return &Aria2{endpoint: base, secret: strings.TrimSpace(secret), http: h}
 }
 
 func jsonInto(raw json.RawMessage, out any) error {

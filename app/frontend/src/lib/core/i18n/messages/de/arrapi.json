@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Formate und Profile, die Apps wie Profilarr gesendet haben. Hier nur zum Lesen.",
 	"arrapi.seerr.sentFormat": "Format",
 	"arrapi.seerr.sentProfile": "Profil",
-	"arrapi.seerr.sentUpdated": "aktualisiert {ago}"
+	"arrapi.seerr.sentUpdated": "aktualisiert {ago}",
+	"arrapi.aiApprove.title": "KI-Aktionen freigeben",
+	"arrapi.aiApprove.intro": "Eine verbundene KI-App möchte das in deinem Namen tun. Ohne deine Freigabe passiert nichts.",
+	"arrapi.aiApprove.loading": "Wird geladen…",
+	"arrapi.aiApprove.none": "Nichts wartet",
+	"arrapi.aiApprove.noneBody": "Wenn eine KI-App etwas für dich tun möchte, erscheint es hier.",
+	"arrapi.aiApprove.askMovie": "Film {name} anfragen",
+	"arrapi.aiApprove.askShow": "Serie {name} anfragen",
+	"arrapi.aiApprove.pluginTool": "Plugin-Werkzeug {tool} verwenden",
+	"arrapi.aiApprove.via": "Von {client}",
+	"arrapi.aiApprove.anApp": "einer KI-App",
+	"arrapi.aiApprove.waits": "Wartet noch {min} Min.",
+	"arrapi.aiApprove.approve": "Freigeben",
+	"arrapi.aiApprove.deny": "Ablehnen",
+	"arrapi.aiApprove.approved": "Freigegeben. Sag der KI-App, dass sie weitermachen kann.",
+	"arrapi.aiApprove.denied": "Abgelehnt. Die KI-App kann das nicht tun."
 }

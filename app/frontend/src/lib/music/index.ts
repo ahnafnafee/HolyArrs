@@ -70,3 +70,4 @@ export type { PageAlbum } from './music-pages.ts';
 export type { PageArtist } from './music-pages.ts';
 export type { PageCredit } from './music-pages.ts';
 export type { PageTrack } from './music-pages.ts';
+export { refreshArtist } from './refresh.ts';

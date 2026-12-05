@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Filen har allerede dette sprog indbygget.",
 	"subtitles.panel.coveredPicture": "Filen har allerede dette sprog indbygget som billedundertekster. Slå „{setting}“ til i Indstillinger for at få en tekstversion hentet automatisk.",
 	"subtitles.panel.chosen": "Undertekst gemt",
+	"subtitles.panel.making": "Underteksten laves. Den gemmes, når den er klar, og det kan tage et stykke tid.",
 	"subtitles.panel.defaultLanguages": "Standardsprogene",
 	"subtitles.panel.emptyEpisode": "En tom liste betyder ingen undertekster til denne episode.",
 	"subtitles.panel.emptyMovie": "En tom liste betyder ingen undertekster til denne film.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Ret synkronisering for {name}",
 	"subtitles.panel.syncIntro": "Forskyd hver linje, ændr billedhastigheden, eller begge dele. Den gamle fil flyttes til holdemappen.",
 	"subtitles.panel.timingFixed": "Timing rettet",
+	"subtitles.panel.syncUndone": "Timing sat tilbage",
+	"subtitles.panel.undoFailed": "Synkroniseringsrettelsen kunne ikke fortrydes",
+	"subtitles.panel.undoSync": "Fortryd synkronisering",
+	"subtitles.panel.undoSyncFor": "Fortryd synkroniseringsrettelsen for {name}",
 	"subtitles.panel.title": "Undertekster",
 	"subtitles.panel.titleOf": "Undertekster til {label}",
 	"subtitles.panel.turnDown": "Afvis",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Delvist oversat",
 	"subtitles.made.ai": "AI-oversat",
 	"subtitles.made.machine": "Maskinoversat",
+	"subtitles.made.transcribed": "Skrevet ud fra lyden",
 	"subtitles.wants.translateFrom": "Oversæt fra",
 	"subtitles.wants.noTranslate": "Oversæt ikke",
 	"subtitles.panel.picture": "Billede",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Ryd op i alle",
 	"subtitles.panel.cleanedCount": "Undertekster ryddet op: {n}",
 	"subtitles.panel.cleanFailed": "Underteksten kunne ikke ryddes op",
-	"subtitles.panel.nothingToClean": "Intet at rydde op"
+	"subtitles.panel.nothingToClean": "Intet at rydde op",
+	"subtitles.panel.cleanFoundAsk": "En anden app har gemt denne undertekst. Ryd op i den alligevel? Originalen flyttes til holdemappen.",
+	"subtitles.panel.cleanAllFoundAsk": "Undertekster gemt af en anden app: {n}. Ryd også op i dem? Deres originaler flyttes til holdemappen."
 }

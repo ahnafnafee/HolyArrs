@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "Chờ phòng khi có Bản phát hành tốt hơn",
 	"settings.pickRuleEdit.prefer": "Ưu tiên",
 	"settings.pickRuleEdit.winsTie": "Thắng khi hòa",
+	"settings.pickRuleEdit.protocolFirst": "Ưu tiên giao thức đã chọn trước",
+	"settings.pickRuleEdit.protocolFirstHint": "Thắng bậc cao hơn hoặc nhiều điểm hơn ở giao thức kia. Giao thức kia chỉ được dùng khi không có gì ở giao thức đã chọn đạt.",
 	"settings.pickRuleEdit.waitTorrent": "Chờ torrent (phút)",
 	"settings.pickRuleEdit.waitUsenet": "Chờ Usenet (phút)",
 	"settings.pickRuleEdit.skipWait": "Bỏ qua chờ khi đã đủ tốt",

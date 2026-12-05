@@ -5,7 +5,8 @@ Thanks for wanting to help. This page gets you from a fresh clone to a pull requ
 ## How it works
 
 1. Open an issue first, or comment on one that exists. Say what you want to change and why.
-2. Then open your pull request and link it to that issue (write `Refs #123` in the description). You don't need to wait for a reply before opening it.
+2. Small fix or change: open your pull request and link it to that issue (write `Refs #123` in the description). You don't need to wait for a reply before opening it.
+   New feature or big change: wait for the maintainer's OK in the issue before you build it.
 3. Every issue and pull request gets reviewed by hand before anything is merged. Nothing merges on its own.
 4. Keep the pull request small. One fix or one feature per pull request.
 

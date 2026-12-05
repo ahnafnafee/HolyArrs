@@ -18,7 +18,7 @@
 	"home.gettingOld": "เริ่มเก่า",
 	"home.holyarrsUpdate": "อัปเดต HolyArrs",
 	"home.holyarrsUpdates": "อัปเดต HolyArrs",
-	"home.checkFailed": "ตรวจไม่สำเร็จ",
+	"home.checkFailed": "ตรวจดาวน์โหลดไม่ได้",
 	"home.waiting": "กำลังรอ",
 	"home.configFolder": "โฟลเดอร์ config",
 	"home.almostOutOfSpace": "พื้นที่เกือบเต็ม",
@@ -290,5 +290,8 @@
 	"home.joined.track": "ติดตามแต่ละรายการใน {requests}",
 	"home.joined.noLimit": "ไม่มีขีดจำกัดรายสัปดาห์",
 	"home.joined.gotIt": "เข้าใจแล้ว",
-	"home.joined.explore": "เปิด {explore}"
+	"home.joined.explore": "เปิด {explore}",
+	"home.joined.watch": "ดูบน {server}: ลงชื่อเข้าใช้เป็น {account}",
+	"home.joined.open": "เปิด {server}",
+	"home.pluginImportCheck": "การตรวจก่อนนำเข้าของปลั๊กอิน"
 }

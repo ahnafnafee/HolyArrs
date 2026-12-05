@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chat-ID",
 	"settings.alerts.chatIdHint": "Et bruger-, gruppe- eller kanal-ID, eller @kanal. Skriv først til botten, eller tilføj den.",
 	"settings.alerts.chatIdExample": "-1001234567890 eller @minkanal",
+	"settings.alerts.threadId": "Emne-ID",
+	"settings.alerts.threadIdHint": "Valgfrit. Til en gruppe med emner: det sidste tal i emnets link. Tomt sender til Generelt.",
 	"settings.alerts.serverAddress": "Serveradresse",
 	"settings.alerts.ntfyServerHint": "Tom bruger ntfy.sh. En hjemmeserver kræver “Nå det lokale netværk”.",
 	"settings.alerts.topic": "Emne",

@@ -99,6 +99,7 @@
 	"health.log.noMatch": "Walang tugmang linya.",
 	"health.log.warning": "Babala",
 	"health.metadata.down": "Maghihintay ang paghahanap at mga bagong artwork hanggang sumagot ito ulit.",
+	"health.metadata.ownKey": "Ginagamit ng paghahanap ng pelikula at palabas ang sarili mong TMDB key hanggang sumagot ito muli.",
 	"health.metadata.name": "Metadata ng HolyArrs",
 	"health.one.alert": "alerto",
 	"health.one.downloader": "downloader",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Inirerekomenda: hingin sa owner ang key kit",
 	"health.kind.sameDownloader": "Downloader na dalawang beses idinagdag",
 	"health.kind.peopleCheck": "Pagsusuri ng mga tao",
-	"health.check.peopleCheck": "Pagsusuri ng mga tao"
+	"health.check.peopleCheck": "Pagsusuri ng mga tao",
+	"health.kind.pluginImportCheck": "Pagsusuri ng plugin bago mag-import",
+	"health.check.pluginImportCheck": "Pagsusuri ng plugin bago mag-import"
 }

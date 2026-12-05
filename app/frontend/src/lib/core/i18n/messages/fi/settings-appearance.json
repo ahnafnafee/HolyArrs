@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Kaikille",
 	"settings.appearance.everyoneDesc": "Koskee jokaista tämän palvelimen käyttäjää",
 	"settings.appearance.autoplay": "Toista trailerit itsestään",
-	"settings.appearance.autoplayHint": "Äänettömänä, Selaa-sivulla. Ei koskaan Lapsille, Vähennä liikettä -asetuksella tai hitailla yhteyksillä.",
+	"settings.appearance.autoplayHint": "Alkaa äänettömänä, Selaa-sivulla, nimikesivuilla ja kirjaston korteissa. Ei koskaan Lapsille, puhelimissa, Vähennä liikettä -asetuksella tai hitailla yhteyksillä.",
 	"settings.appearance.signinArt": "Näytä kirjastokuvat kirjautumissivulla",
 	"settings.appearance.signinArtHint": "Kuka tahansa näkee ne, ilman ikärajasuodatusta",
 	"settings.appearance.rowTitles": "Selaa-rivien otsikot",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Tunnelman mukaan",
 	"settings.appearance.row.hero": "Yläbanneri",
 	"settings.appearance.motion": "Liike",
-	"settings.appearance.motionNote": "Noudattaa laitteesi Vähennä liikettä -asetusta"
+	"settings.appearance.motionNote": "Noudattaa laitteesi Vähennä liikettä -asetusta",
+	"settings.appearance.motionReduce": "Vähennetty"
 }

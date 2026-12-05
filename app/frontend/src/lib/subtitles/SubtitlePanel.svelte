@@ -5,6 +5,7 @@
 	import WishEditor from './LanguageWants.svelte';
 	import {
 		fileName,
+		foundSrt,
 		fromWords,
 		kindLabel,
 		langName,
@@ -18,6 +19,7 @@
 		scoreLines,
 		sourceLabel,
 		syncBody,
+		canUndoSync,
 		translateBody,
 		translateSources,
 		wantLabel,
@@ -31,6 +33,7 @@
 		type Translator,
 		type Want
 	} from './api.ts';
+	import { ask } from '#lib/ui/ask.svelte.ts';
 	import { onMount } from 'svelte';
 	import { to } from '../core/paths.ts';
 	import { api, message } from '../core/api.ts';
@@ -57,6 +60,7 @@
 	let error = $state('');
 	let searching = $state(false);
 	let cleaning = $state(0); // a subtitle id, or -1 for the whole title
+	let undoing = $state(0);
 
 	let editing = $state(false);
 	let own = $state(false);
@@ -228,8 +232,10 @@
 	async function choose(fileId: number, site: string, key: string) {
 		choosingKey = key;
 		try {
-			const r = await api.post<{ path: string }>(`/files/${fileId}/subtitles/choose`, { site, key });
-			toasts.push(t('subtitles.panel.chosen'), 'ok', { body: fileName(r.path) });
+			const r = await api.post<{ path: string; making?: boolean }>(`/files/${fileId}/subtitles/choose`, { site, key });
+			// A plugin site makes it in a Job of its own, which can take a while.
+			if (r.making) toasts.push(t('subtitles.panel.making'), 'ok');
+			else toasts.push(t('subtitles.panel.chosen'), 'ok', { body: fileName(r.path) });
 			choosing = 0;
 			await load();
 		} catch (e) {
@@ -267,6 +273,20 @@
 		}
 	}
 
+	// Puts back the text from before the Sync fix; the synced one goes to the holding folder.
+	async function undoSync(id: number) {
+		undoing = id;
+		try {
+			await api.post(`/subtitles/${id}/sync/undo`, {});
+			toasts.push(t('subtitles.panel.syncUndone'), 'ok', { body: t('subtitles.panel.oldInHolding') });
+			await load();
+		} catch (e) {
+			toasts.push(t('subtitles.panel.undoFailed'), 'fail', { body: message(e) });
+		} finally {
+			undoing = 0;
+		}
+	}
+
 	function openTurn(s: SubtitleRow) {
 		closeForms();
 		turning = s.ID;
@@ -275,12 +295,17 @@
 	}
 
 	// Runs the cleanup steps from Settings again; the text before goes to the holding folder.
-	async function clean(id?: number) {
+	// A subtitle another app left there is cleaned only after the owner says yes.
+	async function clean(id?: number, found = false) {
+		const others = id ? 0 : (data?.files ?? []).flatMap((f) => present(f.subtitles)).filter(foundSrt).length;
+		if (found && !(await ask(t('subtitles.panel.cleanFoundAsk'), { yes: t('subtitles.panel.clean') }))) return;
+		if (others && !(await ask(t('subtitles.panel.cleanAllFoundAsk', { n: others }), { yes: t('subtitles.panel.cleanAll') }))) return;
+		const q = found || others ? '?found=true' : '';
 		cleaning = id ?? -1;
 		try {
 			const r = id
-				? await api.post<{ changed: boolean }>(`/subtitles/${id}/clean`, {})
-				: await api.post<{ changed: number }>(`/titles/${titleId}/subtitles/clean`, {});
+				? await api.post<{ changed: boolean }>(`/subtitles/${id}/clean${q}`, {})
+				: await api.post<{ changed: number }>(`/titles/${titleId}/subtitles/clean${q}`, {});
 			const n = typeof r.changed === 'number' ? r.changed : r.changed ? 1 : 0;
 			if (n) toasts.push(id ? t('subtitles.panel.cleaned') : t('subtitles.panel.cleanedCount', { n }), 'ok', { body: t('subtitles.panel.oldInHolding') });
 			else toasts.push(t('subtitles.panel.nothingToClean'), 'ok');
@@ -314,7 +339,7 @@
 		<Button size="sm" icon="search" onclick={search} disabled={searching} busy={searching} data-testid="subtitle-search">
 			{t('subtitles.panel.look')}
 		</Button>
-		{#if showFiles && myFiles.some((f) => present(f.subtitles).some((s) => ours(s) && s.relative_path?.endsWith('.srt')))}
+		{#if showFiles && myFiles.some((f) => present(f.subtitles).some((s) => (ours(s) && s.relative_path?.endsWith('.srt')) || foundSrt(s)))}
 			<Button size="sm" variant="plain" onclick={() => clean()} disabled={cleaning !== 0} busy={cleaning === -1} data-testid="subtitle-clean-all">{t('subtitles.panel.cleanAll')}</Button>
 		{/if}
 	</div>
@@ -385,8 +410,13 @@
 										{#if ours(s)}
 											<span class="row sub-actions">
 												<Button variant="plain" size="sm" onclick={() => openSync(s)} aria-label={t('subtitles.panel.syncFor', { name: langName(s.language, langs) })} data-testid="subtitle-sync">{t('subtitles.panel.syncFix')}</Button>
+												{#if canUndoSync(s)}<Button variant="plain" size="sm" onclick={() => undoSync(s.ID)} disabled={undoing !== 0} busy={undoing === s.ID} aria-label={t('subtitles.panel.undoSyncFor', { name: langName(s.language, langs) })} data-testid="subtitle-undo-sync">{t('subtitles.panel.undoSync')}</Button>{/if}
 												{#if s.relative_path?.endsWith('.srt')}<Button variant="plain" size="sm" onclick={() => clean(s.ID)} disabled={cleaning !== 0} busy={cleaning === s.ID} aria-label={t('subtitles.panel.cleanFor', { name: langName(s.language, langs) })} data-testid="subtitle-clean">{t('subtitles.panel.clean')}</Button>{/if}
 												<Button variant="plain" size="sm" onclick={() => openTurn(s)} aria-label={t('subtitles.panel.turnDownFor', { name: langName(s.language, langs) })} data-testid="subtitle-turn-down">{t('subtitles.panel.turnDown')}</Button>
+											</span>
+										{:else if foundSrt(s)}
+											<span class="row sub-actions">
+												<Button variant="plain" size="sm" onclick={() => clean(s.ID, true)} disabled={cleaning !== 0} busy={cleaning === s.ID} aria-label={t('subtitles.panel.cleanFor', { name: langName(s.language, langs) })} data-testid="subtitle-clean-found">{t('subtitles.panel.clean')}</Button>
 											</span>
 										{/if}
 									</div>

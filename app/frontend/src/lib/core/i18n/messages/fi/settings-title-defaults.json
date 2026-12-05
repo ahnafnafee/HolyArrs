@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Jätä ne pois",
 	"settings.titleDefaults.order": "Jaksojärjestys",
 	"settings.titleDefaults.details": "Tiedot lähteestä",
+	"settings.titleDefaults.tvdbKey": "TheTVDB tarvitsee oman avaimen. <a>Lisää avain</a>, jotta voit käyttää sitä.",
 	"settings.titleDefaults.where": "Jokaisella <a>kirjastokansiolla</a> on oma laatuasetuksensa. <a2>Pyyntösäännöt</a2> ja <a3>ulkoiset listat</a3> säilyttävät omat valintansa."
 }

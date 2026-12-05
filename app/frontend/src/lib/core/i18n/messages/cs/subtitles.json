@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Soubor už tento jazyk obsahuje.",
 	"subtitles.panel.coveredPicture": "Soubor už tento jazyk obsahuje jako obrázkové titulky. Aby se textové stáhly samy, zapněte v Nastavení „{setting}“.",
 	"subtitles.panel.chosen": "Titulky uloženy",
+	"subtitles.panel.making": "Titulky se vytvářejí. Uloží se, až budou hotové, což může chvíli trvat.",
 	"subtitles.panel.defaultLanguages": "Výchozí jazyky",
 	"subtitles.panel.emptyEpisode": "Prázdný seznam znamená žádné titulky pro tuto epizodu.",
 	"subtitles.panel.emptyMovie": "Prázdný seznam znamená žádné titulky pro tento film.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Oprava synchronizace: {name}",
 	"subtitles.panel.syncIntro": "Posuňte každý řádek, změňte snímkovou frekvenci, nebo obojí. Starý soubor se přesune do odkládací složky.",
 	"subtitles.panel.timingFixed": "Časování opraveno",
+	"subtitles.panel.syncUndone": "Časování vráceno",
+	"subtitles.panel.undoFailed": "Opravu synchronizace se nepodařilo vrátit",
+	"subtitles.panel.undoSync": "Vrátit synchronizaci",
+	"subtitles.panel.undoSyncFor": "Vrátit opravu synchronizace pro {name}",
 	"subtitles.panel.title": "Titulky",
 	"subtitles.panel.titleOf": "Titulky: {label}",
 	"subtitles.panel.turnDown": "Zamítnout",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Částečně přeloženo",
 	"subtitles.made.ai": "Přeloženo AI",
 	"subtitles.made.machine": "Přeloženo strojově",
+	"subtitles.made.transcribed": "Přepsáno ze zvuku",
 	"subtitles.wants.translateFrom": "Přeložit z",
 	"subtitles.wants.noTranslate": "Nepřekládat",
 	"subtitles.panel.picture": "Obrázek",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Vyčistit vše",
 	"subtitles.panel.cleanedCount": "Vyčištěné titulky: {n}",
 	"subtitles.panel.cleanFailed": "Titulky se nepodařilo vyčistit",
-	"subtitles.panel.nothingToClean": "Není co čistit"
+	"subtitles.panel.nothingToClean": "Není co čistit",
+	"subtitles.panel.cleanFoundAsk": "Tyto titulky uložila jiná aplikace. Přesto je vyčistit? Originál půjde do odkládací složky.",
+	"subtitles.panel.cleanAllFoundAsk": "Titulky uložené jinou aplikací: {n}. Vyčistit je také? Jejich originály půjdou do odkládací složky."
 }

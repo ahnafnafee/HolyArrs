@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Mažiausiai sėjikų",
 	"settings.sources.tags": "Žymos",
 	"settings.sources.tagsHint": "Naudoja tik kūriniai su atitinkama žyma",
+	"settings.sources.seedGoal": "Dalijimosi tikslas",
+	"settings.sources.seedGoalHint": "Kada šio šaltinio torrentai pakankamai dalijosi. Tuščia naudoja atsisiuntimo programos tikslą. Prowlarr užpildo juos iš indeksuotojo.",
+	"settings.sources.seedRatio": "Santykio tikslas",
+	"settings.sources.seedHours": "Sėjimo laiko tikslas (valandos)",
+	"settings.sources.packHours": "Sezono paketas arba diskografija (val.)",
 	"settings.sources.limits": "Limitai",
 	"settings.sources.cap": "Daugiausia paieškų per langą",
 	"settings.sources.capHint": "0 reiškia be limito",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Ką reiškia MULTi",
 	"settings.sources.multiLanguagesHint": "Kalbų kodai, kuriuos čia turi MULTi leidimas, pvz., fr, en. Tuščia palieka pavadinimo kalbas.",
 	"settings.sources.noLanguage": "Kai pavadinime nėra kalbos",
-	"settings.sources.noLanguageHint": "Garso kalbų kodai, kuriuos turi kiekvienas leidimas čia, kai pavadinime nėra kalbos, pvz., uk. Tuščia skaito tokį pavadinimą kaip kūrinio originalo kalbą."
+	"settings.sources.noLanguageHint": "Garso kalbų kodai, kuriuos turi kiekvienas leidimas čia, kai pavadinime nėra kalbos, pvz., uk. Tuščia skaito tokį pavadinimą kaip kūrinio originalo kalbą.",
+	"settings.sources.picked": "pasirinkta",
+	"settings.sources.pickedTitle": "{n} pasirinkta per paskutines 30 dienų · paskutinis pasirinkimas {pick} · paskutinis rezultatas {result}"
 }

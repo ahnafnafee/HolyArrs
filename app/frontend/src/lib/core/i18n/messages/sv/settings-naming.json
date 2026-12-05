@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "Mönster för filnamn",
 	"settings.naming.filePatternHint": "{Words} fylls i per film; tomma faller bort",
 	"settings.naming.folderPattern": "Mönster för mappnamn",
-	"settings.naming.folderPatternHint": "Bara nya filmer; befintliga mappar behåller sina namn",
+	"settings.naming.folderPatternHint": "Filord som {quality} fylls i vid import. ”Byt namn på filer” uppdaterar befintliga mappar",
 	"settings.naming.example": "Exempel",
 	"settings.naming.words": "Ord du kan använda",
 	"settings.naming.addToFile": "Lägg till {word} i filnamnsmönstret",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Andra tecken som en disk inte kan hantera",
 	"settings.naming.illegalHint": "För ? * och liknande",
 	"settings.naming.titleLanguage": "Namnspråk",
-	"settings.naming.titleLanguageHint": "Film- och serienamn i nya mappar och filer; befintliga ändras bara vid namnbyte",
+	"settings.naming.titleLanguageHint": "Film-, serie- och avsnittsnamn i nya mappar och filer; befintliga ändras bara vid namnbyte",
 	"settings.naming.titleLanguageDefault": "Engelska (standard)",
 	"settings.naming.showNames": "Serienamn",
 	"settings.naming.showFolder": "Mönster för seriemapp",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Lägger varje ny series mapp i en mapp med dess första bokstav, som O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Sluta leta efter raderade filmer",
 	"settings.naming.unkeepEpisodes": "Sluta leta efter raderade avsnitt",
-	"settings.naming.unkeepHint": "Stänger av ”Håll uppdaterad” när en ny genomsökning ser att filen är borta från disken"
+	"settings.naming.unkeepHint": "Stänger av ”Håll uppdaterad” när en ny genomsökning ser att filen är borta från disken",
+	"settings.naming.idFiles": "ID-filer för medieservrar",
+	"settings.naming.idFilesHint": "Skriver ID:n för varje serie och film till dess mapp, så att Plex, Jellyfin och Emby matchar den via ID. En gammal .plexmatch ersätts om den inte har raden # holyarrs: off; en NFO som HolyArrs inte har skrivit ersätts aldrig.",
+	"settings.naming.idFilesOff": "Av",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby och Kodi (NFO)",
+	"settings.naming.idFilesBoth": "Båda"
 }

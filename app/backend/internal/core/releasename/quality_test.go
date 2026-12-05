@@ -84,6 +84,7 @@ func TestQualityTokens(t *testing.T) {
 		// Codecs.
 		{"Movie.2020.1080p.WEB-DL.VP9-GRP", "web_dl", 1080, "vp9", ""},
 		{"Movie.2020.DVDRip.DivX-GRP", "dvd", 480, "divx", ""},
+		{"Movie - Part One - 2003 DVDip [GRP]", "dvd", 480, "", ""}, // a common typo of DVDRip
 		{"Movie.2020.1080p.BluRay.Hi10P.x264-GRP", "bluray", 1080, "h264", ""},
 		// Audio.
 		{"Movie.2020.2160p.BluRay.REMUX.HEVC.DTS-X-GRP", "remux", 2160, "h265", "dts_x"},

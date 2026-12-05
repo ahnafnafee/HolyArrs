@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Atidaryti per {name}"
+	"mediaservers.openIn": "Atidaryti per {name}",
+	"mediaservers.owned.title": "Laikyti bibliotekas turimomis",
+	"mediaservers.owned.hint": "Kiekvienas filmas ir serialas čia įjungtoje bibliotekoje laikomas turimu skiltyje Naršyti, pavadinimų puslapiuose, paieškoje ir Užklausose, ir nebeprašomas iš naujo. HolyArrs nereikia failų, todėl tai tinka debrid, .strm ir nuotolinėms bibliotekoms.",
+	"mediaservers.owned.none": "Šiame serveryje nėra filmų ar serialų bibliotekų.",
+	"mediaservers.owned.notRead": "Dar neperskaityta",
+	"mediaservers.owned.saved": "Išsaugota",
+	"mediaservers.owned.savedReading": "Išsaugota. Bibliotekos skaitomos dabar",
+	"mediaservers.owned.saveFailed": "Nepavyko išsaugoti turimų bibliotekų"
 }

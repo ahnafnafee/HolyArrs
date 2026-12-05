@@ -72,7 +72,7 @@ export const lang = $state<{ value: Locale; choice: LocaleChoice; words: Record<
 });
 
 /** A language asked for whose pack is not installed on the server yet (it shows in English meanwhile); null when none. */
-export const langPack = $state<{ missing: Locale | null }>({ missing: null });
+export const langPack = $state<{ missing: Locale | null; stale: Locale | null }>({ missing: null, stale: null });
 
 /** The line for `key` in the current language, with {name} filled from `vars`. */
 export function t(key: string, vars?: Record<string, string | number>): string {
@@ -170,12 +170,17 @@ async function use(l: Locale): Promise<void> {
 	want = l;
 	let words: Record<string, string> = en;
 	if (l !== 'en') {
-		const got = await readPack(to(`/api/v1/languages/${l}/pack`));
+		let stale = false;
+		const got = await readPack(to(`/api/v1/languages/${l}/pack`), () => (stale = true));
 		if (want !== l) return;
 		langPack.missing = got ? null : l;
+		langPack.stale = stale ? l : null;
 		if (got) words = got;
 		else l = 'en';
-	} else langPack.missing = null;
+	} else {
+		langPack.missing = null;
+		langPack.stale = null;
+	}
 	lang.value = l;
 	lang.words = words;
 	if (typeof document !== 'undefined') {
@@ -185,17 +190,24 @@ async function use(l: Locale): Promise<void> {
 }
 
 /** One language's words from its pack (lines it lacks in English); null when the pack is not installed or doesn't fit this build. */
-export async function readPack(url: string | undefined): Promise<Words | null> {
+export async function readPack(url: string | undefined, onStale?: () => void): Promise<Words | null> {
 	try {
 		if (!url) return null;
 		const res = await fetch(url);
 		if (!res.ok) return null;
-		const p = (await res.json()) as { fit: string; values: (string | null)[] };
-		if (p.fit !== fit || !Array.isArray(p.values) || p.values.length !== ORDER.length) return null;
+		const p = (await res.json()) as { fit: string; keys?: string[]; values: (string | null)[] };
+		// A pack that names its keys fits any build: it fills the lines both know and the rest stay English. One without
+		// keys is positional and only fits the key list it was built from.
+		const named = Array.isArray(p.keys) && Array.isArray(p.values) && p.keys.length === p.values.length;
+		if (!named && (p.fit !== fit || !Array.isArray(p.values) || p.values.length !== ORDER.length)) {
+			onStale?.();
+			return null;
+		}
 		const got: Words = {};
-		ORDER.forEach((k, i) => {
+		const keys = named ? p.keys! : ORDER;
+		keys.forEach((k, i) => {
 			const v = p.values[i];
-			if (typeof v === 'string') got[k] = v;
+			if (typeof v === 'string' && k in en) got[k] = v;
 		});
 		return { ...en, ...got };
 	} catch {

@@ -29,6 +29,7 @@ Press **Follow** on its row. Press **Unfollow** to stop. Asking for a title foll
 | **My follows** | What you follow |
 | **Everyone's follows** | What anyone on the server follows, with who. Only when the server has more than one person |
 | **Whole Library** | Every date in the Library |
+| **Kept up to date** | Dates of titles in the Library that are kept up to date. A show you stopped keeping up to date drops off |
 
 If you follow nothing yet, the calendar opens on **Whole Library**.
 

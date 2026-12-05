@@ -18,11 +18,11 @@ type TitleWithEpisodes struct {
 }
 
 // TitlesWithFilesUnprotected lists the movies and shows with present files
-// and no protected copy, biggest first, each show with its episodes on disk.
+// and no protected copy or Keep mark, biggest first, each show with its episodes on disk.
 func TitlesWithFilesUnprotected(ctx context.Context, db database.Lister) ([]TitleWithEpisodes, error) {
 	rows, err := db.QueryContext(ctx, `SELECT t.id, t.kind, t.name, COALESCE(t.year, 0), SUM(f.size)
 		FROM titles t JOIN versions v ON v.title_id = t.id JOIN files f ON f.version_id = v.id AND f.state = 'present'
-		WHERE t.kind IN ('movie', 'show') AND t.state != 'removed'
+		WHERE t.kind IN ('movie', 'show') AND t.state != 'removed' AND t.keep = 0
 		AND NOT EXISTS (SELECT 1 FROM versions pv JOIN files pf ON pf.version_id = pv.id WHERE pv.title_id = t.id AND pf.protected = 1 AND pf.state = 'present')
 		GROUP BY t.id ORDER BY SUM(f.size) DESC, t.id`)
 	if err != nil {

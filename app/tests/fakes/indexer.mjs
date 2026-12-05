@@ -16,10 +16,13 @@ export const movieReleaseHash = (tmdbId, releaseNumber) => `${tmdbId}`.padStart(
 /** @param {typeof tmdbMovies[number]} m */
 function releasesFor(m) {
 	const dotted = `${m.title.replace(/[^A-Za-z0-9]+/g, '.')}.${m.release_date.slice(0, 4)}`;
+	// The Lantern Keepers' 1080p copy says it holds 3 files and its .torrent can be read (packTorrent); no test picks it.
+	const pack = (/** @type {string} */ hash) => m.id === 900001 && hash === movieReleaseHash(m.id, 1);
 	const one = (/** @type {string} */ name, /** @type {number} */ size, /** @type {number} */ seeders, /** @type {string} */ hash) =>
 		`<item><title>${name}</title><guid>${name}</guid><pubDate>Mon, 01 Jan 2024 00:00:00 +0000</pubDate>` +
-		`<enclosure url="http://127.0.0.1:${indexerPort}/dl/${hash}.torrent" length="${size}" type="application/x-bittorrent"/>` +
-		`<torznab:attr name="seeders" value="${seeders}"/><torznab:attr name="peers" value="${seeders + 5}"/><torznab:attr name="infohash" value="${hash}"/></item>`;
+		`<enclosure url="http://127.0.0.1:${indexerPort}/${pack(hash) ? 'pack' : 'dl'}/${hash}.torrent" length="${size}" type="application/x-bittorrent"/>` +
+		`<torznab:attr name="seeders" value="${seeders}"/><torznab:attr name="peers" value="${seeders + 5}"/><torznab:attr name="infohash" value="${hash}"/>` +
+		(pack(hash) ? '<torznab:attr name="files" value="3"/>' : '') + '</item>';
 	return one(`${dotted}.1080p.WEB-DL.H264-HOLYARRS`, 4_000_000_000, 50, movieReleaseHash(m.id, 1)) +
 		one(`${dotted}.720p.WEB.H264-HOLYARRS`, 1_500_000_000, 20, movieReleaseHash(m.id, 2)) +
 		one(`${dotted}.HDCAM.x264-NOPE`, 1_000_000_000, 5, movieReleaseHash(m.id, 3));
@@ -107,6 +110,16 @@ function animeReleasesFor(s, season, ep) {
 		(abs < regular.length ? one(`[Lab Fansub] ${s.name} - ${two(abs + 1)} [1080p]`, 1_300_000_000, 70) : '');
 }
 
+/** @param {string} s */
+const bstr = (s) => `${Buffer.byteLength(s)}:${s}`;
+/** A .torrent holding a movie, a sample and a stray note, as a pack from a site would. */
+export const packFiles = [
+	['The.Lantern.Keepers.2031.1080p.WEB-DL.H264-HOLYARRS.mkv', 3_900_000_000],
+	['Sample/sample.mkv', 52_000_000],
+	['Torrent downloaded from lab.txt', 64]
+];
+const packTorrent = Buffer.from('d4:infod5:filesl' + packFiles.map(([p, n]) => `d6:lengthi${n}e4:pathl${String(p).split('/').map(bstr).join('')}ee`).join('') + 'e4:name' + bstr('The.Lantern.Keepers.2031.1080p.WEB-DL.H264-HOLYARRS') + '12:piece lengthi262144e6:pieces0:ee');
+
 /** Starts the fake Torznab Source and rss feed. */
 export function startIndexerFake() {
 	const indexer = createServer((req, res) => {
@@ -132,6 +145,11 @@ export function startIndexerFake() {
 			}
 			res.end('<?xml version="1.0" encoding="UTF-8"?><indexers><indexer id="labsite" configured="true"><title>Lab Jackett Site</title><type>public</type>' +
 				'<caps><categories><category id="2000" name="Movies"><subcat id="2040" name="Movies/HD"/></category><category id="5000" name="TV"/></categories></caps></indexer></indexers>');
+			return;
+		}
+		if (url.pathname.startsWith('/pack/')) {
+			res.setHeader('Content-Type', 'application/x-bittorrent');
+			res.end(packTorrent);
 			return;
 		}
 		if (url.pathname === '/rss') {

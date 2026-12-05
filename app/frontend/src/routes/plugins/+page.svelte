@@ -18,9 +18,9 @@
 	import { to } from '#lib/core/paths.ts';
 	import '../(frame)/settings-content.css';
 	import { date } from '#lib/core/format.ts';
-	import { PluginInfo, PluginSettings, AddSheet, DevActions, NoLockCard, NoNetLockCard, ApproveAccess, wheelSideways, fitChips, tagRoom, arrowKeys, tint, LanguagesSection, languageCard, LANGUAGE_PACKS_VERSION, LANGUAGE_PACKS_ICON } from '#lib/plugins/index.ts';
+	import { PluginInfo, PluginSettings, AddSheet, DevActions, NoLockCard, NoNetLockCard, ApproveAccess, wheelSideways, fitChips, tagRoom, arrowKeys, tint, LanguagesSection, RefreshButton, languageCard, LANGUAGE_PACKS_VERSION, LANGUAGE_PACKS_ICON } from '#lib/plugins/index.ts';
 	import { listLanguages, packList } from '#lib/core/i18n/language-packs.svelte.ts';
-	import { abilities, newAbilities, noLockNotice, categories, categoryLabel, categoryOf, developers, findPlugins, hasUpdate, inTab, notices, pluginAbout, pluginState, pluginBadge as badge, showsNoLockCard, showsNoNetLockCard, showsNoLockTag, shownName, shownVersion, sortPlugins, stateLabel, foldersMissing, isNew, freshUpdate, trendingIds, shortCount, shortDate as shortDay, numDate as numDay, pluginIcon, devPicture, isProject, brokenPics as broken, settingsPage, type Plugin, type PluginOverview, type PluginSort, type PluginTab } from '#lib/plugins/index.ts';
+	import { abilities, newAbilities, noLockNotice, categories, categoryLabel, categoryOf, developers, findPlugins, hasUpdate, inTab, notices, pluginAbout, pluginState, pluginBadge as badge, showsNoLockCard, showsNoNetLockCard, showsNoLockTag, shownName, shownVersion, sortPlugins, stateLabel, canStart, foldersMissing, isNew, freshUpdate, trendingIds, shortCount, shortDate as shortDay, numDate as numDay, pluginIcon, devPicture, isProject, brokenPics as broken, settingsPage, type Plugin, type PluginOverview, type PluginSort, type PluginTab } from '#lib/plugins/index.ts';
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import { DlFind } from '#lib/downloads/index.ts';
 	import { barTools, barLead, pluginScope } from '#lib/core/search-field.svelte.ts';
@@ -229,13 +229,10 @@
 			(tile ?? document.getElementById('h-plugins'))?.focus();
 		}
 	}
-	// Start shows for an off plugin only when the owner stopped it (or no reason is given); other reasons need a fix first.
-	// A plugin turned off for the missing file lock can start again once the owner allowed it to run without.
-	const startable = (p: Plugin) =>
-		!p.disabled_reason || p.disabled_reason === 'stopped by the owner' || p.disabled_reason === 'signed out by the owner' || (!!ov?.allow_no_file_lock && p.disabled_reason.includes('(Landlock)')) || (!!ov?.allow_no_net_lock && p.disabled_reason.includes('(seccomp user-notify)'));
+	const startable = (p: Plugin) => canStart(p, ov);
 	const path = (p: Plugin) => `/plugins/${encodeURIComponent(p.id)}`;
 	// Install or update with the steps on the button: the list is read again while the engine works.
-	// An update that asks for more than the installed version asks first.
+	// An update that asks for more than the installed version asks first; a first install opens the details first (#1425).
 	function install(p: Plugin) {
 		const adds = newAbilities(p);
 		if (adds.length) askAccess = { list: [p], adds };
@@ -387,7 +384,7 @@
 	{#if step}<span class="get step" role="status" data-testid="plugin-step">{#if p.install_step || installing === p.id}<span class="spin" aria-hidden="true"></span>{:else}<Icon name="owned" size={14} />{/if}{step}</span>
 	{:else if p.needs_app && !p.installed}<span class="xs muted need nchip" title={t('plugins.needsApp', { version: p.needs_app })} data-testid="plugin-card-needs-app"><span class="sr-only">{t('plugins.needsApp', { version: p.needs_app })}</span><span aria-hidden="true">{t('plugins.needsAppShort', { version: p.needs_app })}</span></span>
 	{:else if p.install_error && !p.installed}<button type="button" class="get" aria-label={t('plugins.retryName', { name })} disabled={!canInstall || !!busy} onclick={() => install(p)} data-testid="plugin-card-retry"><Icon name="refresh" size={14} />{t('plugins.retry')}</button>
-	{:else if !p.installed}<button type="button" class="get" aria-label={t('plugins.installName', { name })} disabled={!canInstall || !!busy || (!!p.dev && (!ov?.dev_mode || !!p.dev_error))} onclick={() => install(p)} data-testid="plugin-card-install"><Icon name="plus" size={14} />{t('plugins.install')}</button>
+	{:else if !p.installed}<button type="button" class="get" aria-label={t('plugins.installName', { name })} disabled={!canInstall || !!busy || (!!p.dev && (!ov?.dev_mode || !!p.dev_error))} onclick={() => show(p)} data-testid="plugin-card-install"><Icon name="plus" size={14} />{t('plugins.install')}</button>
 	{:else if hasUpdate(p) && !p.needs_app}<button type="button" class="get" aria-label={t('plugins.updateName', { name })} disabled={!canInstall || !!busy} onclick={() => install(p)} data-testid="plugin-card-update"><Icon name="download" size={14} />{t('plugins.update')}</button>
 	{:else if s === 'running'}<button type="button" class="get" aria-label={t('plugins.stopName', { name })} disabled={!!busy} onclick={() => act(p, () => api.post(`${path(p)}/stop`), 'plugins.stopped', 'plugins.stopFailed')} data-testid="plugin-card-stop">{#if busy === p.id}<span class="spin" aria-hidden="true"></span>{:else}<Icon name="pause" size={14} />{/if}{t('plugins.stop')}</button>
 	{:else}<button type="button" class="get" aria-label={t('plugins.startName', { name })} title={foldersMissing(p) ? t('plugins.chooseFolders') : s === 'off' && !startable(p) ? stateLabel(p) : undefined} disabled={!ov?.can_run || !!busy || foldersMissing(p) || (s === 'off' && !startable(p))} onclick={() => act(p, () => api.post(`${path(p)}/start`), 'plugins.started', 'plugins.startFailed')} data-testid="plugin-card-start">{#if busy === p.id}<span class="spin" aria-hidden="true"></span>{:else}<Icon name="play" size={14} />{/if}{t('plugins.start')}</button>{/if}
@@ -439,7 +436,7 @@
 
 {#snippet info(p: Plugin)}
 	{#if editing === p.id}<PluginSettings {p} onback={() => (editing = '')} />{:else}
-	<PluginInfo {p} badge={badge(p)} {noLockTag} noLockReason={ov?.file_lock_reason} onclose={close}>
+	<PluginInfo {p} badge={badge(p)} {noLockTag} noCaps={!!ov?.no_caps} noLockReason={ov?.file_lock_reason} onclose={close}>
 		{#snippet actions()}{@render acts(p)}{/snippet}
 		{#snippet extra()}<ApproveAccess {p} reload={load} />{/snippet}
 	</PluginInfo>{/if}
@@ -449,6 +446,7 @@
 	{@const name = shownName(sel)}
 	{#if settingsPage(sel)}<Button href={to(settingsPage(sel))} icon="sliders" aria-label={t('plugins.settingsName', { name })} data-testid="plugin-settings">{t('plugins.settings')}</Button>
 	{:else if sel.settings?.length}<Button icon="sliders" aria-label={t('plugins.settingsName', { name })} onclick={() => (editing = sel.id)} data-testid="plugin-settings">{t('plugins.settings')}</Button>{/if}
+	<Button href={to(`/settings/logs?q=${encodeURIComponent(sel.id)}`)} icon="list" aria-label="{t('settings.logs.title')}: {name}" data-testid="plugin-logs">{t('settings.logs.title')}</Button>
 {/snippet}
 
 {#snippet acts(sel: Plugin)}
@@ -459,7 +457,6 @@
 	{:else if s === 'not_installed'}
 		{#if sel.needs_app}<span class="xs muted need" data-testid="plugin-needs-app">{t('plugins.needsApp', { version: sel.needs_app })}</span>
 		{:else}<Button variant="primary" aria-label={t('plugins.installName', { name })} disabled={!canInstall || !!busy || !!sel.install_step} busy={busy === sel.id || !!sel.install_step} onclick={() => install(sel)} data-testid="plugin-main-install">{stepLabel(sel) || (sel.install_error ? t('plugins.retry') : t('plugins.install'))}</Button>{/if}
-		<span class="signed xs" title={t('plugins.signedHint')} data-testid="plugin-signed"><Icon name="shield" size={13} />{t('plugins.signed')}</span>
 	{:else}
 		{#if hasUpdate(sel) && !sel.needs_app}
 			<Button variant="primary" aria-label={t('plugins.updateName', { name })} disabled={!canInstall || !!busy || !!sel.install_step} busy={(busy === sel.id && !removing) || !!sel.install_step} onclick={() => install(sel)} data-testid="plugin-main-update">{stepLabel(sel) || t('plugins.update')}</Button>
@@ -501,8 +498,8 @@
 		{#if noNetCard}<NoNetLockCard {ov} reload={load} />{/if}
 		{#if all.length > 0 || lang}
 				<div class="ptools" class:phone role="toolbar" aria-label={t('plugins.toolsLabel')}>
-					{#if vw < 768}{@render addBtn()}{/if}
 					<span class="pfind"><DlFind bind:term={pluginScope.term} shown={shown.length} total={all.length} searchKey="" placeholder={t('plugins.search')} testid="plugins-find" /></span>
+					{#if vw < 768}{@render addBtn()}{/if}
 					{#if vw < 768}{@render pageTools()}{/if}
 				</div>
 				<div class="tabs" role="group" aria-label={t('plugins.tabsLabel')} data-testid="plugins-tabs" use:wheelSideways>
@@ -578,6 +575,7 @@
 {/snippet}
 
 {#snippet pageTools()}
+	<span class="cap" data-testid="plugins-refresh"><RefreshButton onlist={(x) => (ov = x)} /></span>
 	<span class="cap" data-testid="plugins-filter"><Menu label={t('plugins.filter')} variant="icon" icon="sliders" items={filterItems} width={220} align="end" /></span>
 	{#if updates.length}<span class="cap" data-testid="plugins-update-all">{#if phone}<IconButton icon="download" label={t('plugins.updateN', { n: updates.length })} disabled={!canInstall || !!busy} onclick={updateAll} />{:else}<Button icon="download" disabled={!canInstall || !!busy} onclick={updateAll}>{t('plugins.updateN', { n: updates.length })}</Button>{/if}</span>{/if}
 {/snippet}
@@ -588,7 +586,9 @@
 	/* The toolbar row: the same search well and glass capsule as the Library's toolbar. */
 	.ptools { position: relative; z-index: 2; grid-column: 1 / -1; display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
 	.ptools :global(.dlfind) { flex: 1 1 260px; min-width: 0; }
-	.ptools.phone :global(.dlfind) { flex: 1 1 0; }
+	/* Phones put the search on its own line with the tools under it, as the Import toolbar does: four tools beside it left the words no room. */
+	.ptools.phone { flex-wrap: wrap; }
+	.ptools.phone :global(.dlfind) { flex: 1 1 100%; }
 	/* From 768px the app's top search box searches plugins, so the page's own box steps out. */
 	.pfind { display: contents; }
 	@media (min-width: 768px) { .ptools { display: none; } }
@@ -717,7 +717,6 @@
 	@keyframes pspin { to { transform: rotate(360deg); } }
 	@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 	.need { color: var(--text-muted); }
-	.signed { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border-radius: 999px; background: color-mix(in srgb, var(--ok, var(--accent)) 14%, var(--surface-2)); font-weight: 600; white-space: nowrap; }
 	.adds { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; gap: 6px; }
 	.adds li { display: flex; align-items: flex-start; gap: 6px; }
 	.adds :global(svg) { flex: none; margin-top: 2px; color: var(--wait, var(--accent)); }

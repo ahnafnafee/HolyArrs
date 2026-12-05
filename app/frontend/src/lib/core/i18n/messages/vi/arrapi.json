@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Định dạng và hồ sơ do các ứng dụng như Profilarr gửi. Ở đây chỉ để xem.",
 	"arrapi.seerr.sentFormat": "Định dạng",
 	"arrapi.seerr.sentProfile": "Hồ sơ",
-	"arrapi.seerr.sentUpdated": "cập nhật {ago}"
+	"arrapi.seerr.sentUpdated": "cập nhật {ago}",
+	"arrapi.aiApprove.title": "Duyệt thao tác AI",
+	"arrapi.aiApprove.intro": "Một ứng dụng AI bạn đã kết nối muốn làm việc này thay bạn. Không có gì xảy ra nếu bạn không duyệt.",
+	"arrapi.aiApprove.loading": "Đang tải…",
+	"arrapi.aiApprove.none": "Không có gì đang chờ",
+	"arrapi.aiApprove.noneBody": "Khi một ứng dụng AI muốn làm gì đó cho bạn, nó sẽ hiện ở đây.",
+	"arrapi.aiApprove.askMovie": "Yêu cầu phim {name}",
+	"arrapi.aiApprove.askShow": "Yêu cầu chương trình {name}",
+	"arrapi.aiApprove.pluginTool": "Dùng công cụ plugin {tool}",
+	"arrapi.aiApprove.via": "Từ {client}",
+	"arrapi.aiApprove.anApp": "một ứng dụng AI",
+	"arrapi.aiApprove.waits": "Chờ thêm {min} phút",
+	"arrapi.aiApprove.approve": "Duyệt",
+	"arrapi.aiApprove.deny": "Từ chối",
+	"arrapi.aiApprove.approved": "Đã duyệt. Hãy bảo ứng dụng AI tiếp tục.",
+	"arrapi.aiApprove.denied": "Đã từ chối. Ứng dụng AI không thể làm việc này."
 }

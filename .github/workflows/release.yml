@@ -39,16 +39,32 @@ jobs:
     environment: release
     permissions:
       contents: read
+    outputs:
+      newest: ${{ steps.newest.outputs.newest }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+          fetch-depth: 0
+
+      # An older version published after a newer one must not take latest.
+      - name: Is this the newest version
+        id: newest
+        run: |
+          top="$( (git tag --list '[0-9]*.[0-9]*.[0-9]*'; echo "$VERSION") | sort -V | tail -n1)"
+          if [ "$top" = "$VERSION" ]; then n=true; else n=false; fi
+          echo "newest=$n" >> "$GITHUB_OUTPUT"
+          echo "newest version: $top; latest moves: $n"
 
       - name: Check the version matches VERSION
         run: |
           file="$(tr -d '[:space:]' < VERSION)"
           [ "$file" = "$VERSION" ] || { echo "::error::VERSION says $file, not $VERSION."; exit 1; }
+
+      # Packs for this version must be in the signed list before the image ships (issue 1125).
+      - name: Check the language packs are published
+        run: python3 deploy/check_pack_list.py "$VERSION"
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
@@ -96,12 +112,13 @@ jobs:
           build-args: VERSION=${{ env.VERSION }}
           tags: |
             ${{ env.DOCKERHUB_IMAGE }}:${{ env.VERSION }}
-            ${{ env.DOCKERHUB_IMAGE }}:latest
+            ${{ steps.newest.outputs.newest == 'true' && format('{0}:latest', env.DOCKERHUB_IMAGE) || '' }}
 
   update-dockerhub-description:
     name: Update Docker Hub description
     runs-on: ubuntu-latest
     needs: build-and-push
+    if: needs.build-and-push.outputs.newest == 'true'
     environment: release
     permissions:
       contents: read
@@ -139,9 +156,10 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+          NEWEST: ${{ needs.build-and-push.outputs.newest }}
         run: |
           python3 deploy/release/changelog_notes.py "$GITHUB_REF_NAME" > notes.md
-          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag --latest="$NEWEST"
 
   sign:
     name: Sign

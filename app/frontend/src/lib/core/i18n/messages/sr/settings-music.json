@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "MusicBrainz адреса",
 	"settings.music.optional": "(опционо)",
 	"settings.music.mbHint": "Празно користи musicbrainz.org; огледала раде",
-	"settings.music.cache": "Чувај одговоре (сати)"
+	"settings.music.cache": "Чувај одговоре (сати)",
+	"settings.music.existing": "Извођачи који су већ у Библиотеци",
+	"settings.music.existingDesc": "Дај им подешавања изнад. Албуми и Издања која си ручно изабрао остају каква јесу.",
+	"settings.music.existingMonitor": "Жели и албуме које ово додаје",
+	"settings.music.existingApply": "Примени на постојеће извођаче",
+	"settings.music.existingSave": "Прво сачувај подешавања.",
+	"settings.music.appliedOne": "Примењено на 1 извођача",
+	"settings.music.applied": "Примењено на {n} извођача"
 }

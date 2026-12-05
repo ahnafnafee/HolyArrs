@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "Modèle de nom de fichier",
 	"settings.naming.filePatternHint": "Les {Words} se remplissent pour chaque film ; les vides disparaissent",
 	"settings.naming.folderPattern": "Modèle de nom de dossier",
-	"settings.naming.folderPatternHint": "Nouveaux films seulement ; les dossiers existants gardent leur nom",
+	"settings.naming.folderPatternHint": "Les mots du fichier comme {quality} sont remplis à l’import. « Renommer les fichiers » met à jour les dossiers existants",
 	"settings.naming.example": "Exemple",
 	"settings.naming.words": "Mots utilisables",
 	"settings.naming.addToFile": "Ajouter {word} au modèle de nom de fichier",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Autres caractères qu'un disque ne peut pas contenir",
 	"settings.naming.illegalHint": "Pour ? * et similaires",
 	"settings.naming.titleLanguage": "Langue du nom",
-	"settings.naming.titleLanguageHint": "Noms des films et séries dans les nouveaux dossiers et fichiers ; les existants ne changent qu'au renommage",
+	"settings.naming.titleLanguageHint": "Noms des films, séries et épisodes dans les nouveaux dossiers et fichiers ; les existants ne changent qu'au renommage",
 	"settings.naming.titleLanguageDefault": "Anglais (par défaut)",
 	"settings.naming.showNames": "Noms des séries",
 	"settings.naming.showFolder": "Modèle de dossier de série",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Place le dossier de chaque nouvelle série dans un dossier à sa première lettre, comme O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Ne plus chercher les films supprimés",
 	"settings.naming.unkeepEpisodes": "Ne plus chercher les épisodes supprimés",
-	"settings.naming.unkeepHint": "Désactive « Tenir à jour » quand un nouveau passage voit que le fichier n’est plus sur le disque"
+	"settings.naming.unkeepHint": "Désactive « Tenir à jour » quand un nouveau passage voit que le fichier n’est plus sur le disque",
+	"settings.naming.idFiles": "Fichiers d'ID pour serveurs multimédias",
+	"settings.naming.idFilesHint": "Écrit les ID de chaque série et de chaque film dans son dossier, pour que Plex, Jellyfin et Emby le reconnaissent par ID. Un ancien .plexmatch est remplacé, sauf s'il contient la ligne # holyarrs: off ; un NFO que HolyArrs n'a pas écrit n'est jamais remplacé.",
+	"settings.naming.idFilesOff": "Désactivé",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby et Kodi (NFO)",
+	"settings.naming.idFilesBoth": "Les deux"
 }

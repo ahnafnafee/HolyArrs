@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "آدرس MusicBrainz",
 	"settings.music.optional": "(اختیاری)",
 	"settings.music.mbHint": "خالی یعنی musicbrainz.org؛ آینه‌ها هم کار می‌کنند",
-	"settings.music.cache": "نگه‌داشتن پاسخ‌ها به مدت (ساعت)"
+	"settings.music.cache": "نگه‌داشتن پاسخ‌ها به مدت (ساعت)",
+	"settings.music.existing": "هنرمندانی که از قبل در کتابخانه هستند",
+	"settings.music.existingDesc": "تنظیمات بالا را به آن‌ها بدهید. آلبوم‌ها و ویرایش‌هایی که دستی انتخاب کرده‌اید همان‌طور می‌مانند.",
+	"settings.music.existingMonitor": "آلبوم‌هایی را که این اضافه می‌کند هم بخواه",
+	"settings.music.existingApply": "اعمال روی هنرمندان موجود",
+	"settings.music.existingSave": "اول تنظیمات را ذخیره کنید.",
+	"settings.music.appliedOne": "روی ۱ هنرمند اعمال شد",
+	"settings.music.applied": "روی {n} هنرمند اعمال شد"
 }

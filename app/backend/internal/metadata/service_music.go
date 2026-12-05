@@ -357,7 +357,7 @@ type serviceMediumData struct {
 
 type serviceTrackData struct {
 	ID        string `json:"id"`
-	Position  int    `json:"position"`
+	Position  *int   `json:"position"`
 	Title     string `json:"title"`
 	Length    *int   `json:"length"`
 	Recording struct {
@@ -623,11 +623,11 @@ func parseServicePressingItem(ctx context.Context, service *Service, albumMBID s
 				return Pressing{}, ErrServiceInvalid
 			}
 			position++
-			trackPosition := raw.Position
-			if trackPosition <= 0 {
-				trackPosition = trackIndex + 1
+			trackPosition := trackIndex + 1
+			if raw.Position != nil {
+				trackPosition = *raw.Position
 			}
-			if trackPosition > len(*medium.Tracks) || seenTrackPositions[trackPosition] {
+			if trackPosition < 0 || trackPosition > len(*medium.Tracks) || seenTrackPositions[trackPosition] {
 				return Pressing{}, ErrServiceInvalid
 			}
 			seenTrackPositions[trackPosition] = true

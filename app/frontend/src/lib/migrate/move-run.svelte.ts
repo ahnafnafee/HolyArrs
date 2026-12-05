@@ -5,7 +5,13 @@ import { plainMessage as message } from '#lib/core/settings.ts';
 import { toasts } from '#lib/core/toasts.svelte.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 
+/** Waits (up to a minute) until no plan or test run is going. */
+async function settledOf(ctx: { [key: string]: any }) {
+	for (let n = 0; n < 600 && (ctx.planning || ctx.trying) && !ctx.destroyed; n++) await new Promise((r) => setTimeout(r, 100));
+}
+
 export function createMoveRun(ctx: { moves: Move[]; picked: number[]; [key: string]: any }) {
+	const settled = () => settledOf(ctx);
 	async function moveNow() {
 		if (ctx.checking || ctx.starting) return;
 		// Setup's Folders step: the import starts at once from the plan on screen; it checks each title itself while setup goes on.
@@ -16,12 +22,23 @@ export function createMoveRun(ctx: { moves: Move[]; picked: number[]; [key: stri
 		ctx.checking = true;
 		ctx.actionError = '';
 		try {
-			// A change while it runs makes it old: run again (a few times at most).
-			for (let i = 0; i < 3 && (!ctx.dry || ctx.stale || ctx.trying); i++) {
+			// A change while it runs makes it old: run again (a few times at most). A plan or test already
+			// running (a field just lost focus) is waited for, not raced: two runs would cancel each other.
+			for (let i = 0; i < 3; i++) {
+				await settled();
+				if (ctx.destroyed || ctx.gone) return;
+				if (ctx.dry && !ctx.stale) break;
 				await ctx.runTry();
 				if (ctx.destroyed || ctx.tryFailed || ctx.gone) return;
 			}
-			if (!ctx.dry || ctx.stale || ctx.step !== 'choose') return;
+			await settled();
+			// A folder the new plan marked shows its own message.
+			if (ctx.destroyed || ctx.step !== 'choose' || ctx.ruleErrors > 0) return;
+			if (!ctx.dry || ctx.stale) {
+				// A failed plan already says why; otherwise say it is still being worked out.
+				if (!ctx.planError) ctx.actionError = t('migrate.stillBeingPlanned');
+				return;
+			}
 			if (ctx.problems > 0) ctx.beforeOpen = true;
 			// Setup asks nothing more: the import starts.
 			else if (ctx.embedded) void start();

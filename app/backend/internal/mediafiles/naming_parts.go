@@ -64,7 +64,7 @@ func (s NamingSettings) Validate() error {
 				return fmt.Errorf("the %s cannot use music words such as {%s}", p.name, w)
 			}
 		}
-		hasName := words["title"] || words["sort_title"] || words["title_year"] || (p.name != "folder pattern" && p.name != "show folder pattern" && words["release"])
+		hasName := words["title"] || words["sort_title"] || words["title_year"] || (p.name != "folder pattern" && p.name != "show folder pattern" && (words["release"] || words["release_torrent"]))
 		switch p.name {
 		case "file pattern", "folder pattern", "show folder pattern":
 			if show {
@@ -86,7 +86,7 @@ func (s NamingSettings) Validate() error {
 			if !hasName {
 				return fmt.Errorf("the %s must hold {title} or {sort_title}", p.name)
 			}
-			if !words[need] && !words["episode"] && !words["release"] {
+			if !words[need] && !words["episode"] && !words["release"] && !words["release_torrent"] {
 				return fmt.Errorf("the %s must hold {%s} or {episode}", p.name, need)
 			}
 		}

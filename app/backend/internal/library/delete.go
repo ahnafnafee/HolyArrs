@@ -415,6 +415,7 @@ func (s *Service) removeEmptyFolders(ctx context.Context, titleID int64, held []
 			}
 		}
 		if showFolder {
+			removeIDFiles(dir)
 			_ = os.Remove(dir) // only an empty one goes
 		}
 	}
@@ -556,6 +557,11 @@ func (s *Service) holdFiles(ctx context.Context, p *RemovePlan, titleID int64, b
 func (s *Service) CleanHolding(ctx context.Context, by domain.Actor) (int, error) {
 	unlock := s.Store.LockFiles()
 	defer unlock()
+	// Reading the held list moves rows whose file is already gone out of
+	// the holding folder, so the badge heals even if the page is never opened.
+	if _, err := s.heldFiles(ctx, 0, 0); err != nil {
+		return 0, err
+	}
 	db := s.Store.Read()
 	rules, err := importer.ReadFileRules(ctx, db)
 	if err != nil || rules.HoldingDays == 0 {
@@ -660,7 +666,8 @@ func (s *Service) cleanHeldFiles(ctx context.Context, by domain.Actor, lf mediaf
 	for _, h := range old {
 		rel := h.rel
 		full := filepath.Join(lf.Path, filepath.FromSlash(rel))
-		if fi, err := os.Lstat(full); err != nil || !fi.Mode().IsRegular() {
+		// A held link goes as the link; the file it points at stays.
+		if fi, err := os.Lstat(full); err != nil || !fi.Mode().IsRegular() && fi.Mode()&os.ModeSymlink == 0 {
 			continue // emptied already
 		}
 		dir := filepath.Dir(full)
@@ -702,13 +709,20 @@ func (s *Service) cleanHeldFiles(ctx context.Context, by domain.Actor, lf mediaf
 	return n, nil
 }
 
+// goneDir is where a held row's path moves once its file left the disk, so
+// nothing counts or lists it as held again, even when a new file recreates
+// the same day folder.
+const goneDir = importer.HoldingDir + "-gone"
+
 // markHeldGone marks the held rows under prefix (or the one row at exact)
-// gone once their file left the disk.
+// gone once their file left the disk, and moves their path out of the
+// holding folder (the id keeps it unique when a held name was used twice).
 func (s *Service) markHeldGone(ctx context.Context, by domain.Actor, lfID int64, prefix, exact string) error {
 	return s.Store.Write(ctx, func(tx *sql.Tx) error {
-		q := `UPDATE files SET state = 'gone', updated_at = ?, updated_by = ? WHERE state IN ('replaced', 'gone')
-			AND substr(relative_path, 1, ?) = ? AND version_id IN (SELECT id FROM versions WHERE library_folder_id = ?)`
-		args := []any{database.FormatTime(s.now()), ActorText(by), len(prefix), prefix, lfID}
+		q := `UPDATE files SET state = 'gone', relative_path = ? || substr(relative_path, ?) || '~' || id, updated_at = ?, updated_by = ? WHERE state IN ('replaced', 'gone')
+			AND substr(relative_path, 1, ?) = ? AND substr(relative_path, 1, ?) = ? AND version_id IN (SELECT id FROM versions WHERE library_folder_id = ?)`
+		hp := importer.HoldingDir + "/"
+		args := []any{goneDir + "/", len(hp) + 1, database.FormatTime(s.now()), ActorText(by), len(prefix), prefix, len(hp), hp, lfID}
 		if exact != "" {
 			q += " AND relative_path = ?"
 			args = append(args, exact)

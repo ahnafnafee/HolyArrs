@@ -151,6 +151,21 @@ func TestHandle_SeveralSourcesStatesAndStats(t *testing.T) {
 	if grabs != 1 {
 		t.Fatalf("grabs %d, want 1 (the chosen Release)", grabs)
 	}
+	// The list shows picks over 30 days, the last pick and the last result.
+	a1, b1 := sum[f.srcID], sum[idB]
+	if a1.Grabs+b1.Grabs != 1 || (a1.LastGrab == nil) == (b1.LastGrab == nil) {
+		t.Fatalf("picks a=%+v b=%+v, want one pick on one Source", a1, b1)
+	}
+	if a1.LastResult == nil || b1.LastResult == nil {
+		t.Fatalf("last result a=%v b=%v, both Sources gave Releases", a1.LastResult, b1.LastResult)
+	}
+	if k := sum[idKey]; k.LastResult != nil || k.LastGrab != nil || k.Grabs != 0 {
+		t.Fatalf("wrong key gave nothing, got %+v", k)
+	}
+	later, _ := Summarise(ctx, f.s.Read(), time.Now().Add(31*24*time.Hour))
+	if n := later[f.srcID].Grabs + later[idB].Grabs; n != 0 || later[idB].LastResult == nil {
+		t.Fatalf("after 31 days picks=%d last result=%v, want 0 picks and the result kept", n, later[idB].LastResult)
+	}
 }
 
 const plainRSS = `<?xml version="1.0"?><rss version="2.0"><channel><title>lab</title>

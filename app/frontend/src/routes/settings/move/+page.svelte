@@ -71,6 +71,7 @@
 	let readStart = $state<AppKind>('radarr');
 	let readAgain = $state(false);
 	let readAddress = $state('');
+	let readWay = $state<'api' | 'backup'>('api');
 	let reading = $state('');
 	let forgetting = $state<Snapshot | null>(null);
 	let forgetOpen = $state(false);
@@ -125,8 +126,7 @@
 	let confirmUndo = $state(false);
 	let undoing = $state(false);
 
-	// The one list sheet every "Show" opens.
-	let listOpen = $state(false);
+	let listOpen = $state(false); // the one list sheet every "Show" opens
 	let listTitle = $state('');
 	let listItems = $state.raw<readonly unknown[]>([]);
 	let listRow = $state.raw<(t: unknown, i: number) => SheetRow>(() => ({ key: '', name: '' }));
@@ -395,6 +395,7 @@
 	function readAgainFor(s: Snapshot) {
 		readStart = s.kind as AppKind;
 		readAddress = s.address ?? '';
+		readWay = s.via === 'backup' ? 'backup' : 'api';
 		readAgain = true;
 		readOpen = true;
 	}
@@ -737,7 +738,7 @@
 	{/if}
 {/if}
 
-<ReadSheet inline={!!embedded} bind:open={readOpen} bind:reading start={readStart} startAddress={readAddress} again={readAgain} via={embedded?.via} saved={savedKeys} known={snapshots.map((s) => s.address ?? '')} {onread} />
+<ReadSheet inline={!!embedded} bind:open={readOpen} bind:reading start={readStart} startAddress={readAddress} startWay={readWay} again={readAgain} via={embedded?.via} saved={savedKeys} known={snapshots.map((s) => s.address ?? '')} {onread} />
 
 <ItemsSheet bind:open={listOpen} title={listTitle} items={listItems} row={listRow} />
 

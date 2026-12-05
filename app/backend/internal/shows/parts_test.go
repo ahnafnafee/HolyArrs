@@ -2,6 +2,7 @@ package shows
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"testing"
 	"time"
@@ -39,6 +40,10 @@ func TestRefreshTitleRoutesShowsThroughShowParts(t *testing.T) {
 	if e := episodes(t, s, id)["S02E04"]; e.State != mediafiles.SlotWanted {
 		t.Fatalf("a refreshed episode that already aired is %s, want wanted", e.State)
 	}
+	var before mediafiles.Title
+	if err := database.Get(ctx, s.Read(), "titles", id, &before); err != nil || before.RefreshedAt == nil {
+		t.Fatalf("fetched show has no fetch time: %+v %v", before.RefreshedAt, err)
+	}
 	// The source forgets the show.
 	tmdb.mu.Lock()
 	tmdb.shows = map[string]metadata.Show{}
@@ -50,6 +55,24 @@ func TestRefreshTitleRoutesShowsThroughShowParts(t *testing.T) {
 	var ti mediafiles.Title
 	if err := database.Get(ctx, s.Read(), "titles", id, &ti); err != nil || ti.DroppedAt == nil {
 		t.Fatalf("title not flagged: %+v %v", ti.DroppedAt, err)
+	}
+	// "Not found" fetched nothing, so the fetch time stays as it was (#1187).
+	if ti.RefreshedAt == nil || !ti.RefreshedAt.Equal(*before.RefreshedAt) {
+		t.Fatalf("fetch time moved on a not-found answer: before %v after %v", before.RefreshedAt, ti.RefreshedAt)
+	}
+	// A show never fetched stays never fetched, so it is asked again next run.
+	if err := s.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE titles SET refreshed_at = NULL, dropped_at = NULL WHERE id = ?", id)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = svc.Service.RefreshTitle(ctx, id, domain.System, nil); err != nil {
+		t.Fatal(err)
+	}
+	var never mediafiles.Title
+	if err := database.Get(ctx, s.Read(), "titles", id, &never); err != nil || never.RefreshedAt != nil || never.DroppedAt == nil {
+		t.Fatalf("never-fetched show after not-found: fetched %v dropped %v %v", never.RefreshedAt, never.DroppedAt, err)
 	}
 }
 

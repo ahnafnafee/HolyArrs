@@ -13,6 +13,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/alerts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/downloads"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediaservers"
 
@@ -163,13 +164,7 @@ func trim(s string) string { return strings.TrimSpace(s) }
 
 func cleanURL(s string) string { return strings.TrimRight(trim(s), "/") }
 
-func hostOf(raw string) string {
-	u, err := url.Parse(trim(raw))
-	if err != nil {
-		return ""
-	}
-	return strings.ToLower(u.Scheme + "://" + u.Host)
-}
+func hostOf(raw string) string { return outbound.Origin(trim(raw)) }
 
 // secretIs says whether the vault secret at ref holds plain.
 func (r *run) secretIs(ref *int64, plain string) bool {
@@ -493,6 +488,9 @@ func (r *run) downloaders() {
 
 func (r *run) downloaderItem(item, adapter, name, addr, user, secret string, local, hasUser bool) {
 	addr, user = cleanURL(addr), trim(user)
+	if !hasUser {
+		secret = trim(secret)
+	}
 	if empty(addr, user, secret) {
 		r.add(item, Empty)
 		return
@@ -683,13 +681,14 @@ func (r *run) alertItems() {
 		r.add("webhook", "skipped (no url yet; a signing secret alone makes no Alert)")
 		return
 	}
-	in := alerts.Input{Name: "Webhook", Kind: "webhook", URL: trim(w.URL), Secret: w.SigningSecret, WebhookAuth: "sign", AllowLocal: &w.AllowLocalNetwork}
-	if w.SigningSecret == "" {
+	sec := trim(w.SigningSecret)
+	in := alerts.Input{Name: "Webhook", Kind: "webhook", URL: trim(w.URL), Secret: sec, WebhookAuth: "sign", AllowLocal: &w.AllowLocalNetwork}
+	if sec == "" {
 		in.WebhookAuth = "none"
 	}
 	r.alert("webhook", in, func(a domain.Alert) bool {
 		return a.AllowLocal == w.AllowLocalNetwork && a.WebhookAuth == in.WebhookAuth && r.secretIs(a.URLSecretID, in.URL) &&
-			(w.SigningSecret == "" || r.secretIs(a.PasswordSecretID, w.SigningSecret))
+			(sec == "" || r.secretIs(a.PasswordSecretID, sec))
 	})
 }
 

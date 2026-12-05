@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"strings"
 
@@ -39,4 +40,32 @@ func CountLive(ctx context.Context, db *sql.DB, ids []int64) (int, error) {
 	err := db.QueryRowContext(ctx, "SELECT count(*) FROM jobs WHERE state IN ('queued', 'running') AND id IN ("+
 		strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",")+")", args...).Scan(&n)
 	return n, err
+}
+
+// LiveJob is a queued or running Job as LiveOf reads it.
+type LiveJob struct {
+	DedupeKey string
+	Params    map[string]any
+}
+
+// LiveOf lists the queued and running Jobs of kind.
+func LiveOf(ctx context.Context, db *sql.DB, kind string) ([]LiveJob, error) {
+	rows, err := db.QueryContext(ctx, "SELECT COALESCE(dedupe_key, ''), params FROM jobs WHERE kind = ? AND state IN ('queued', 'running')", kind)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []LiveJob
+	for rows.Next() {
+		var j LiveJob
+		var params sql.NullString
+		if err := rows.Scan(&j.DedupeKey, &params); err != nil {
+			return nil, err
+		}
+		if params.Valid {
+			_ = json.Unmarshal([]byte(params.String), &j.Params)
+		}
+		out = append(out, j)
+	}
+	return out, rows.Err()
 }

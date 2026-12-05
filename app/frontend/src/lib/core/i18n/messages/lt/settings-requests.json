@@ -48,6 +48,7 @@
 	"settings.requests.choices": "Ką žmonės gali užsakyti",
 	"settings.requests.choicesDesc": "Kokybės mygtukai užsakymo languose, šia tvarka. Čia juos pervadinkite arba paslėpkite; vaikai gauna pirmą rodomą.",
 	"settings.requests.choiceShown": "Rodyti žmonėms",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · pagrindinė pavadinimo kopija",
 	"settings.requests.choiceOwn": "{rules} · laikoma kaip atskira kopija",
 	"settings.requests.choiceNotReady": "Siūloma, kai aukščiau nustatoma 4K kokybė",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Nė vienas iš tavo {total} pavadinimų su failais nėra tavo paslaugose.",
 	"settings.requests.cleanupFailed": "Nepavyko patikrinti: {n}; bandyk vėliau.",
 	"settings.requests.cleanupOn": "{service} · {size}",
-	"settings.requests.cleanupRemove": "Pašalinti"
+	"settings.requests.cleanupRemove": "Pašalinti",
+	"settings.requests.plexAdd": "Pridėti užsakytus pavadinimus į Plex stebėjimo sąrašus",
+	"settings.requests.plexAddHint": "Kiekvienas tai įsijungia sau skiltyje Mano paskyra. Rankiniu būdu pridėtas pavadinimas niekada nepašalinamas."
 }

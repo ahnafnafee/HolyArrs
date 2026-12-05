@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Para todos",
 	"settings.appearance.everyoneDesc": "Vale para todas as pessoas neste servidor",
 	"settings.appearance.autoplay": "Reproduzir trailers sozinhos",
-	"settings.appearance.autoplayHint": "Sem som, em Explorar. Nunca para Crianças, Reduzir movimento ou ligações lentas.",
+	"settings.appearance.autoplayHint": "Começa sem som, em Explorar, nas páginas de títulos e nos cartões da biblioteca. Nunca para Crianças, em telemóveis, Reduzir movimento ou ligações lentas.",
 	"settings.appearance.signinArt": "Mostrar arte da Biblioteca na página de início de sessão",
 	"settings.appearance.signinArtHint": "Qualquer pessoa pode ver, sem filtro de classificação",
 	"settings.appearance.rowTitles": "Títulos das fileiras de Explorar",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Por ambiente",
 	"settings.appearance.row.hero": "Faixa do topo",
 	"settings.appearance.motion": "Movimento",
-	"settings.appearance.motionNote": "Segue a configuração Reduzir movimento do seu dispositivo"
+	"settings.appearance.motionNote": "Segue a configuração Reduzir movimento do seu dispositivo",
+	"settings.appearance.motionReduce": "Reduzido"
 }

@@ -96,6 +96,18 @@ describe('title details', () => {
 		expect(d?.show?.name).toBe('Fargo');
 	});
 
+	it('asks the show lookup for TMDB so a TheTVDB default cannot hide the page', async () => {
+		const asked: string[] = [];
+		const get = async <T,>(path: string): Promise<T> => {
+			asked.push(path);
+			if (path.startsWith('/metadata/')) return { name: 'Fargo', genres: [] } as T;
+			return { shows: [{ name: 'Fargo', ids: { tmdb: '60622' }, never_add: false, title_id: 0 }] } as T;
+		};
+		const d = await loadDetails(get, 'show', '60622');
+		expect(asked).toContain('/shows/lookup?term=tmdb%3A60622&source=tmdb');
+		expect(d?.show?.name).toBe('Fargo');
+	});
+
 	it('asks the metadata and the lookup at once and hands the metadata answer over first', async () => {
 		const asked: string[] = [];
 		let answerLookup: (v: unknown) => void = () => {};
@@ -151,5 +163,81 @@ describe('title details', () => {
 		expect(fourKOffer({ kind: 'movie', titleId: 7, has4k: true })).toBeNull();
 		expect(fourKOffer({ kind: 'movie', titleId: 7, neverAdd: true })).toBeNull();
 		expect(fourKOffer({ kind: 'show', titleId: 7, ask: mine })).toBeNull();
+	});
+});
+
+describe('owned on a media server', () => {
+	it('reads the servers that hold the title, and none when the list is empty', () => {
+		expect(fromMetadata('movie', '603', { title: 'The Matrix', owned_on: ['Debrid Plex', 7] }).ownedOn).toEqual(['Debrid Plex']);
+		expect(fromMetadata('movie', '603', { title: 'The Matrix', owned_on: [] }).ownedOn).toBeUndefined();
+		expect(fromMetadata('movie', '603', { title: 'The Matrix' }).ownedOn).toBeUndefined();
+	});
+
+	describe('the metadata server is down for a Library title', () => {
+		const record = { id: 7, kind: 'movie', name: 'Ember Road', year: 2019, overview: 'A drive.', artwork: ['/p.jpg'], backdrop: '/b.jpg', genres: ['Drama'], runtime_minutes: 101, rating: 'PG' };
+		const down = (status: number, lookup: 'fail' | 'empty' = 'fail') => {
+			const asked: string[] = [];
+			const get = async <T,>(path: string): Promise<T> => {
+				asked.push(path);
+				if (path.startsWith('/metadata/')) throw new ApiError('down', status);
+				if (path.startsWith('/titles/7')) return record as T;
+				if (lookup === 'fail') throw new ApiError('down', status);
+				return { movies: [] } as T;
+			};
+			return { get, asked };
+		};
+
+		it.each([502, 503, 0])('opens from the stored record on a %i', async (status) => {
+			const { get } = down(status);
+			const d = await loadDetails(get, 'movie', '900006', undefined, undefined, 1, 7);
+			expect(d).toMatchObject({ name: 'Ember Road', year: 2019, overview: 'A drive.', poster: '/p.jpg', backdrop: '/b.jpg', genres: ['Drama'], runtime: 101, titleId: 7, cast: [], similar: [], partial: true });
+		});
+
+		it('uses the lookup when it still answers', async () => {
+			const get = async <T,>(path: string): Promise<T> => {
+				if (path.startsWith('/metadata/')) throw new ApiError('down', 503);
+				return { movies: [{ name: 'Ember Road', ids: { tmdb: '900006' }, title_id: 7 }] } as T;
+			};
+			const d = await loadDetails(get, 'movie', '900006', undefined, undefined, 1, 7);
+			expect(d).toMatchObject({ name: 'Ember Road', titleId: 7, partial: true });
+		});
+
+		it('opens a show from its stored record too', async () => {
+			const get = async <T,>(path: string): Promise<T> => {
+				if (path === '/titles/160') return { id: 160, kind: 'show', name: 'Fargo', year: 2014, artwork: [], genres: [] } as T;
+				throw new ApiError('down', 503);
+			};
+			expect(await loadDetails(get, 'show', '60622', undefined, undefined, 1, 160)).toMatchObject({ kind: 'show', name: 'Fargo', titleId: 160, poster: null, partial: true });
+		});
+
+		it('an aborted page never falls back', async () => {
+			const stop = new AbortController();
+			stop.abort();
+			const { get } = down(503);
+			await expect(loadDetails(get, 'movie', '900006', stop.signal, undefined, 1, 7)).rejects.toBeDefined();
+		});
+
+		it('still throws when the title is not in the Library', async () => {
+			const { get } = down(503);
+			await expect(loadDetails(get, 'movie', '900006', undefined, undefined, 1)).rejects.toMatchObject({ status: 503 });
+		});
+
+		it('a 403 is never opened from the record', async () => {
+			const { get, asked } = down(403);
+			await expect(loadDetails(get, 'movie', '900006', undefined, undefined, 1, 7)).rejects.toMatchObject({ status: 403 });
+			expect(asked.some((p) => p.startsWith('/titles/7'))).toBe(false);
+		});
+
+		it('a server that answers is not partial', async () => {
+			const get = async <T,>(path: string): Promise<T> => (path.startsWith('/metadata/') ? { title: 'Ember Road' } : { movies: [] }) as T;
+			expect((await loadDetails(get, 'movie', '900006', undefined, undefined, 1, 7))?.partial).toBeUndefined();
+		});
+
+		it('fails when the stored record cannot be read either', async () => {
+			const get = async <T,>(path: string): Promise<T> => {
+				throw new ApiError(path.startsWith('/titles/7') ? 'gone' : 'down', path.startsWith('/titles/7') ? 404 : 503);
+			};
+			await expect(loadDetails(get, 'movie', '900006', undefined, undefined, 1, 7)).rejects.toMatchObject({ status: 404 });
+		});
 	});
 });

@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "ที่อยู่ MusicBrainz",
 	"settings.music.optional": "(ไม่บังคับ)",
 	"settings.music.mbHint": "ถ้าเว้นว่างจะใช้ musicbrainz.org และใช้มิเรอร์ได้",
-	"settings.music.cache": "แคชคำตอบไว้ (ชั่วโมง)"
+	"settings.music.cache": "แคชคำตอบไว้ (ชั่วโมง)",
+	"settings.music.existing": "ศิลปินที่อยู่ในไลบรารีแล้ว",
+	"settings.music.existingDesc": "ให้การตั้งค่าด้านบนกับพวกเขา อัลบั้มและฉบับพิมพ์ที่คุณเลือกเองจะคงเดิม",
+	"settings.music.existingMonitor": "ต้องการอัลบั้มที่เพิ่มเข้ามาด้วย",
+	"settings.music.existingApply": "ใช้กับศิลปินที่มีอยู่",
+	"settings.music.existingSave": "บันทึกการตั้งค่าก่อน",
+	"settings.music.appliedOne": "ใช้กับศิลปิน 1 ราย",
+	"settings.music.applied": "ใช้กับศิลปิน {n} ราย"
 }

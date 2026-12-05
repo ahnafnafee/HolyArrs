@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "Endereço do MusicBrainz",
 	"settings.music.optional": "(opcional)",
 	"settings.music.mbHint": "Vazio usa musicbrainz.org; espelhos funcionam",
-	"settings.music.cache": "Guardar respostas por (horas)"
+	"settings.music.cache": "Guardar respostas por (horas)",
+	"settings.music.existing": "Artistas que já estão na Biblioteca",
+	"settings.music.existingDesc": "Dê a eles as configurações acima. Álbuns e Edições que você escolheu à mão ficam como estão.",
+	"settings.music.existingMonitor": "Querer também os álbuns que isso adiciona",
+	"settings.music.existingApply": "Aplicar aos artistas existentes",
+	"settings.music.existingSave": "Salve as configurações primeiro.",
+	"settings.music.appliedOne": "Aplicado a 1 artista",
+	"settings.music.applied": "Aplicado a {n} artistas"
 }

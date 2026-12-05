@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "최소 시더 수",
 	"settings.sources.tags": "태그",
 	"settings.sources.tagsHint": "일치하는 태그가 있는 작품만 사용합니다",
+	"settings.sources.seedGoal": "시딩 목표",
+	"settings.sources.seedGoalHint": "이 소스의 토렌트가 충분히 시딩한 시점입니다. 비워 두면 다운로더의 목표를 씁니다. Prowlarr가 인덱서에서 채웁니다.",
+	"settings.sources.seedRatio": "비율 목표",
+	"settings.sources.seedHours": "시딩 시간 목표(시간)",
+	"settings.sources.packHours": "시즌 팩 또는 디스코그래피(시간)",
 	"settings.sources.limits": "한도",
 	"settings.sources.cap": "기간당 최대 검색 횟수",
 	"settings.sources.capHint": "0이면 제한 없음",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "MULTi의 뜻",
 	"settings.sources.multiLanguagesHint": "여기서 MULTi 릴리스에 들어 있는 언어 코드(예: fr, en). 비워 두면 이름에 적힌 언어만 씁니다.",
 	"settings.sources.noLanguage": "이름에 언어가 없을 때",
-	"settings.sources.noLanguageHint": "이름에 언어가 없을 때 이곳의 모든 릴리스에 들어 있는 오디오 언어 코드(예: uk). 비워 두면 그런 이름을 작품의 원래 언어로 봅니다."
+	"settings.sources.noLanguageHint": "이름에 언어가 없을 때 이곳의 모든 릴리스에 들어 있는 오디오 언어 코드(예: uk). 비워 두면 그런 이름을 작품의 원래 언어로 봅니다.",
+	"settings.sources.picked": "선택",
+	"settings.sources.pickedTitle": "최근 30일 선택 {n}개 · 마지막 선택 {pick} · 마지막 결과 {result}"
 }

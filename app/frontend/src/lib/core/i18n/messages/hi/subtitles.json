@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "फ़ाइल में यह भाषा पहले से मौजूद है।",
 	"subtitles.panel.coveredPicture": "फ़ाइल में यह भाषा पहले से चित्र सबटाइटल के रूप में मौजूद है। टेक्स्ट सबटाइटल अपने-आप लाने के लिए सेटिंग्स में “{setting}” चालू करें।",
 	"subtitles.panel.chosen": "सबटाइटल सेव हुआ",
+	"subtitles.panel.making": "सबटाइटल बन रहा है। तैयार होने पर सेव होगा, इसमें कुछ समय लग सकता है।",
 	"subtitles.panel.defaultLanguages": "डिफ़ॉल्ट भाषाएं",
 	"subtitles.panel.emptyEpisode": "खाली सूची का मतलब है इस एपिसोड के लिए कोई सबटाइटल नहीं।",
 	"subtitles.panel.emptyMovie": "खाली सूची का मतलब है इस फ़िल्म के लिए कोई सबटाइटल नहीं।",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "{name} का सिंक ठीक करें",
 	"subtitles.panel.syncIntro": "हर लाइन को खिसकाएं, फ़्रेम रेट बदलें, या दोनों करें। पुरानी फ़ाइल होल्डिंग फ़ोल्डर में चली जाती है।",
 	"subtitles.panel.timingFixed": "टाइमिंग ठीक हो गई",
+	"subtitles.panel.syncUndone": "टाइमिंग वापस की गई",
+	"subtitles.panel.undoFailed": "सिंक ठीक करना पूर्ववत नहीं हो सका",
+	"subtitles.panel.undoSync": "सिंक पूर्ववत करें",
+	"subtitles.panel.undoSyncFor": "{name} के लिए सिंक ठीक करना पूर्ववत करें",
 	"subtitles.panel.title": "सबटाइटल",
 	"subtitles.panel.titleOf": "{label} के सबटाइटल",
 	"subtitles.panel.turnDown": "ठुकराएं",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "आंशिक अनुवाद",
 	"subtitles.made.ai": "AI अनुवाद",
 	"subtitles.made.machine": "मशीन अनुवाद",
+	"subtitles.made.transcribed": "ऑडियो से लिखा गया",
 	"subtitles.wants.translateFrom": "इससे अनुवाद",
 	"subtitles.wants.noTranslate": "अनुवाद न करें",
 	"subtitles.panel.picture": "चित्र",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "सब साफ़ करें",
 	"subtitles.panel.cleanedCount": "साफ़ हुए सबटाइटल: {n}",
 	"subtitles.panel.cleanFailed": "सबटाइटल साफ़ नहीं हो सका",
-	"subtitles.panel.nothingToClean": "साफ़ करने को कुछ नहीं"
+	"subtitles.panel.nothingToClean": "साफ़ करने को कुछ नहीं",
+	"subtitles.panel.cleanFoundAsk": "इस सबटाइटल को किसी दूसरे ऐप ने सेव किया है। फिर भी साफ़ करें? मूल फ़ाइल होल्डिंग फ़ोल्डर में जाएगी।",
+	"subtitles.panel.cleanAllFoundAsk": "किसी दूसरे ऐप के सेव किए सबटाइटल: {n}। इन्हें भी साफ़ करें? इनकी मूल फ़ाइलें होल्डिंग फ़ोल्डर में जाएँगी।"
 }

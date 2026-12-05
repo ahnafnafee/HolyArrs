@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Voor iedereen",
 	"settings.appearance.everyoneDesc": "Geldt voor iedereen op deze server",
 	"settings.appearance.autoplay": "Trailers vanzelf afspelen",
-	"settings.appearance.autoplayHint": "Gedempt, op Ontdekken. Nooit voor Kids, bij Beweging beperken of bij trage verbindingen.",
+	"settings.appearance.autoplayHint": "Start gedempt, op Ontdekken, titelpagina's en bibliotheekkaarten. Nooit voor Kids, op telefoons, bij Beweging beperken of bij trage verbindingen.",
 	"settings.appearance.signinArt": "Bibliotheekafbeeldingen tonen op de aanmeldpagina",
 	"settings.appearance.signinArtHint": "Iedereen kan ze zien, zonder filter op leeftijdsklasse",
 	"settings.appearance.rowTitles": "Titels van rijen in Ontdekken",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Per stemming",
 	"settings.appearance.row.hero": "Bovenste banner",
 	"settings.appearance.motion": "Beweging",
-	"settings.appearance.motionNote": "Volgt de instelling Beweging beperken van je apparaat"
+	"settings.appearance.motionNote": "Volgt de instelling Beweging beperken van je apparaat",
+	"settings.appearance.motionReduce": "Beperkt"
 }

@@ -27,7 +27,7 @@ func TestEventsNameDeletedPersonForKey(t *testing.T) {
 	}
 	read := func(c context.Context) string {
 		w := httptest.NewRecorder()
-		listEvents(s, w, httptest.NewRequest(http.MethodGet, "/api/v1/events", nil).WithContext(c))
+		listEvents(s, nil, w, httptest.NewRequest(http.MethodGet, "/api/v1/events", nil).WithContext(c))
 		return w.Body.String()
 	}
 	if b := read(webserver.ContextWith(ctx, webserver.Caller{UserID: 1, Role: webserver.RoleOwner, KeyID: 3})); strings.Contains(b, "⁣") || !strings.Contains(b, "maria (deleted)") {
@@ -63,7 +63,7 @@ func TestEventsAskedNamesByID(t *testing.T) {
 	}
 	read := func(c context.Context) string {
 		w := httptest.NewRecorder()
-		listEvents(s, w, httptest.NewRequest(http.MethodGet, "/api/v1/events", nil).WithContext(c))
+		listEvents(s, nil, w, httptest.NewRequest(http.MethodGet, "/api/v1/events", nil).WithContext(c))
 		return w.Body.String()
 	}
 	b := read(webserver.ContextWith(ctx, webserver.Caller{UserID: 1, Role: webserver.RoleOwner}))

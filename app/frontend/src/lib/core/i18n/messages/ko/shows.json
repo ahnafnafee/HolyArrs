@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "첫 에피소드만 (S01E01)",
+	"shows.seasonChoice.pilotHelp": "시즌 1의 첫 번째 에피소드만 선택합니다. 새 시즌은 비활성화된 상태로 유지되며, 나중에 다른 에피소드를 활성화할 수 있습니다.",
 	"shows.seasonChoice.all": "모든 시즌",
 	"shows.seasonChoice.allHelp": "모든 시즌의 모든 에피소드(스페셜 제외).",
 	"shows.seasonChoice.future": "앞으로 나올 시즌만",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "없음",
 	"shows.sheet.lookForIt": "찾기",
 	"shows.sheet.file": "파일",
+	"shows.sheet.saveToDevice": "기기에 저장",
+	"shows.page.saveToDevice": "기기에 저장",
 	"shows.sheet.quality": "품질",
 	"shows.sheet.size": "크기",
 	"shows.sheet.added": "추가됨",

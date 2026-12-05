@@ -18,7 +18,7 @@
 	"home.gettingOld": "starnú",
 	"home.holyarrsUpdate": "Aktualizácia HolyArrs",
 	"home.holyarrsUpdates": "Aktualizácie HolyArrs",
-	"home.checkFailed": "kontrola zlyhala",
+	"home.checkFailed": "nemohol skontrolovať sťahovanie",
 	"home.waiting": "čaká",
 	"home.configFolder": "Priečinok config",
 	"home.almostOutOfSpace": "takmer došlo miesto",
@@ -290,5 +290,8 @@
 	"home.joined.track": "Sledujte každú v {requests}.",
 	"home.joined.noLimit": "Bez týždenného limitu.",
 	"home.joined.gotIt": "Rozumiem",
-	"home.joined.explore": "Otvoriť {explore}"
+	"home.joined.explore": "Otvoriť {explore}",
+	"home.joined.watch": "Pozeraj na {server}: prihlás sa ako {account}.",
+	"home.joined.open": "Otvoriť {server}",
+	"home.pluginImportCheck": "Kontrola importu doplnkom"
 }

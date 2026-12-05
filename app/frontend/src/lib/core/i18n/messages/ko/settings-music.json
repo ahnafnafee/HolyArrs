@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "MusicBrainz 주소",
 	"settings.music.optional": "(선택)",
 	"settings.music.mbHint": "비워 두면 musicbrainz.org를 사용하며, 미러도 사용할 수 있습니다",
-	"settings.music.cache": "응답 캐시 시간 (시간)"
+	"settings.music.cache": "응답 캐시 시간 (시간)",
+	"settings.music.existing": "이미 라이브러리에 있는 아티스트",
+	"settings.music.existingDesc": "위 설정을 적용합니다. 직접 고른 앨범과 발매판은 그대로 유지됩니다.",
+	"settings.music.existingMonitor": "이로 인해 추가되는 앨범도 원함으로 설정",
+	"settings.music.existingApply": "기존 아티스트에 적용",
+	"settings.music.existingSave": "먼저 설정을 저장하세요.",
+	"settings.music.appliedOne": "아티스트 1명에 적용됨",
+	"settings.music.applied": "아티스트 {n}명에 적용됨"
 }

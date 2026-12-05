@@ -30,7 +30,7 @@
 	const page = $derived(to(entryHref(e)));
 	let failed = $state(false);
 	// Where each date stands, in words (the dots on the calendar say the same by colour).
-	const dotWord = $derived<Record<ItemDot, string>>({ have: t('discover.calWindow.inTheLibrary'), getting: t('discover.calWindow.downloading'), problem: t('discover.calWindow.needsAttention'), missing: t('discover.calWindow.missing'), upcoming: t('discover.calWindow.comingUp') });
+	const dotWord = $derived<Record<ItemDot, string>>({ have: t('discover.calWindow.inTheLibrary'), getting: t('discover.calWindow.downloading'), problem: t('discover.calWindow.needsAttention'), missing: t('discover.calWindow.missing'), upcoming: t('discover.calWindow.comingUp'), notkept: t('discover.titleLibrary.notKeptUpToDate') });
 	const status = $derived(have ? 'have' : itemDot(e, today));
 	// A search right from the calendar, as on the title page: each date not yet in the Library.
 	const wanted = $derived(g.entries.filter((x) => canSearch(x, today)));
@@ -115,4 +115,5 @@
 	.sd.missing { background: var(--fail); }
 	.sd.getting { background: var(--wait); }
 	.sd.problem { background: transparent; box-shadow: inset 0 0 0 1.5px var(--fail); }
+	.sd.notkept { background: var(--text-faint); }
 </style>

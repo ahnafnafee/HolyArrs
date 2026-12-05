@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Tyhjennä",
 	"settings.logs.lines": "Rivejä",
 	"settings.logs.newer": "Uudemmat",
-	"settings.logs.older": "Vanhemmat"
+	"settings.logs.older": "Vanhemmat",
+	"settings.logs.writeTitle": "Mitä lokiin kirjoitetaan",
+	"settings.logs.writeLevel": "Lokin taso",
+	"settings.logs.writeHint": "Tätä tasoa alempia rivejä ei kirjoiteta. Käynnistysrivi ja tason muutokset kirjoitetaan aina. Yksityiskohtainen lisää rivin jokaisesta työn kierroksesta ja jokaisesta tiedostosta, jonka työ sijoittaa, joten vanhemmat rivit poistuvat nopeammin.",
+	"settings.logs.ownerOnly": "Vain omistaja voi muuttaa tätä.",
+	"settings.logs.lvError": "Virhe",
+	"settings.logs.lvWarn": "Varoitus",
+	"settings.logs.lvInfo": "Tieto",
+	"settings.logs.lvVerbose": "Yksityiskohtainen",
+	"settings.logs.saved": "Lokin taso tallennettu."
 }

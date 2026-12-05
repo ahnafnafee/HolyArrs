@@ -39,13 +39,21 @@ func TestWantedNames(t *testing.T) {
 			{[]string{"fr"}, "fr", []string{"Le Voyage de Chihiro"}},
 		}
 		for _, tc := range cases {
-			if got := wantedNames(ti, tc.langs, tc.titleLang); !slices.Equal(got, tc.want) {
+			if got, _ := wantedNames(ti, tc.langs, tc.titleLang); !slices.Equal(got, tc.want) {
 				t.Errorf("%s %v %q: %q, want %q", kind, tc.langs, tc.titleLang, got, tc.want)
 			}
 		}
 	}
 	// No TMDB id: no kept names.
-	if got := wantedNames(mediafiles.Title{Kind: "movie", Name: "X"}, []string{"fr"}, ""); got != nil {
+	// A romaji-named show: its English name is asked first.
+	mediafiles.TitleNamer = func(kind, tmdbID, lang string) string {
+		return map[string]string{"en": "Star of Heaven", "fr": "Tengoku no Hoshi"}[lang]
+	}
+	romaji := mediafiles.Title{Kind: "show", Name: "Tengoku no Hoshi", SourceIDs: map[string]string{"tmdb": "4242"}}
+	if got, en := wantedNames(romaji, []string{"ja"}, ""); !slices.Equal(got, []string{"Star of Heaven"}) || !en {
+		t.Errorf("romaji show: %q english %v, want [Star of Heaven] true", got, en)
+	}
+	if got, _ := wantedNames(mediafiles.Title{Kind: "movie", Name: "X"}, []string{"fr"}, ""); got != nil {
 		t.Errorf("no id: %q", got)
 	}
 }
@@ -55,19 +63,34 @@ func TestWantedNames(t *testing.T) {
 func TestWithWanted(t *testing.T) {
 	q := Query{Title: "Spirited Away", Aliases: []string{"Sen to Chihiro no Kamikakushi"}}
 	q.other.n = 0
-	withWanted(&q, []string{"Le Voyage de Chihiro"})
+	withWanted(&q, []string{"Le Voyage de Chihiro"}, false)
 	if q.other.n != 1 || q.other.wanted != 1 || q.Aliases[0] != "Le Voyage de Chihiro" || len(q.Aliases) != 2 {
 		t.Fatalf("got n %d wanted %d aliases %q", q.other.n, q.other.wanted, q.Aliases)
 	}
 	q = Query{Title: "Spirited Away"}
 	q.other.n = maxNameSearches
-	withWanted(&q, []string{"a", "b", "c", "d"})
+	withWanted(&q, []string{"a", "b", "c", "d"}, false)
 	if q.other.n != maxNameSearches || q.other.wanted != maxNameSearches {
 		t.Fatalf("cap: n %d wanted %d", q.other.n, q.other.wanted)
 	}
 	q = Query{Title: "Spirited Away", Aliases: []string{"x"}}
-	withWanted(&q, nil)
+	withWanted(&q, nil, false)
 	if q.other.n != 0 || len(q.Aliases) != 1 {
 		t.Fatalf("none: %+v", q.other)
+	}
+	// The English name is asked on top of the other names: an automatic
+	// search that asks one other name now asks the English name and that one.
+	q = Query{Title: "Tengoku no Hoshi", Aliases: []string{"天国の星"}}
+	q.other.n = maxAutoNameSearches
+	withWanted(&q, []string{"Star of Heaven"}, true)
+	if q.other.n != 2 || q.Aliases[0] != "Star of Heaven" || q.Aliases[1] != "天国の星" {
+		t.Fatalf("english on top: n %d aliases %q", q.other.n, q.Aliases)
+	}
+	// With a wanted-language name too, only the English name is extra.
+	q = Query{Title: "Tengoku no Hoshi", Aliases: []string{"天国の星"}}
+	q.other.n = maxAutoNameSearches
+	withWanted(&q, []string{"Star of Heaven", "L'Étoile du ciel"}, true)
+	if q.other.n != 2 || q.other.wanted != 2 {
+		t.Fatalf("english plus french: n %d wanted %d", q.other.n, q.other.wanted)
 	}
 }

@@ -30,6 +30,11 @@ const (
 	unreadCheckWhy = "could not read the file to check it"
 )
 
+// deadLinkWhy is the reason for a downloaded file that is a link to nothing:
+// a streaming drive (InfiniDysk, AltMount) that is not mounted where the
+// link points. Mounting it and importing again is the fix.
+const deadLinkWhy = "the downloaded file is a link to a file that is not there; check that the drive it points to is mounted in HolyArrs, then import again"
+
 // fileTakenWhy is the reason for a file that is gone while its download folder is still there.
 const fileTakenWhy = "the file could not be placed: " + notInFolderWhy
 
@@ -43,7 +48,7 @@ const SlowReadWhy = "reading the download folder took too long; try again"
 // be imported again. So can one that matched no file: by hand finds nothing
 // in a download that holds only archives.
 func CanImportAgain(reason string) bool {
-	return reason == noMovieWhy || reason == noTrackWhy || reason == noEpisodeWhy || FilesPending(reason) || reason == noReadWhy || reason == noWriteWhy || reason == gaveUpWhy || reason == SlowReadWhy || strings.Contains(reason, "HOLYARRS_SAVE_PATH")
+	return reason == noMovieWhy || reason == deadLinkWhy || reason == noTrackWhy || reason == noEpisodeWhy || FilesPending(reason) || reason == noReadWhy || reason == noWriteWhy || reason == gaveUpWhy || reason == SlowReadWhy || strings.Contains(reason, "HOLYARRS_SAVE_PATH") || strings.HasPrefix(reason, ReviewHeldPrefix)
 }
 
 // goneWhy is the reason for a file that is not there: the path pair and the
@@ -64,7 +69,7 @@ func unreadOr(why string, facts map[string]any, file string) string {
 	}
 	f, err := os.Open(file)
 	if err != nil {
-		return unreadable(err)
+		return unreadable(file, err)
 	}
 	_ = f.Close()
 	return why
@@ -89,7 +94,7 @@ func placeWhy(err error, raw, src string) string {
 // couldNotPlace is the reason for a file that matched but was not placed. The
 // plain lines stand alone; the system's words follow a lead.
 func couldNotPlace(why string) string {
-	if why == targetTakenWhy || why == noWriteWhy || why == noReadWhy {
+	if why == targetTakenWhy || why == noWriteWhy || why == noReadWhy || why == deadLinkWhy {
 		return why
 	}
 	return "the file could not be placed: " + why
@@ -137,6 +142,33 @@ func episodeNotPlacedWhy(root string, s mediafiles.PlanStep, r mediafiles.PlaceR
 	return couldNotPlace(r.Error)
 }
 
+// biggerTrackWhy and biggerEpisodeWhy mark a copy set aside because a bigger
+// file in the same download holds the same track or episode.
+const (
+	biggerTrackWhy   = "a bigger file in the same download holds the same track"
+	biggerEpisodeWhy = "a bigger file in the same download holds the same episode"
+)
+
+// setAside says the step is a copy set aside for a bigger one: its why says
+// nothing of why the track or episode was not placed.
+func setAside(why []string) bool {
+	return slices.Contains(why, biggerTrackWhy) || slices.Contains(why, biggerEpisodeWhy)
+}
+
+// slotRefusedWhy is the reason of the last plan step meant for the Slot. A
+// copy set aside for a bigger one only gives its reason when no other file
+// was meant for the Slot: the bigger copy's reason (a file not there yet,
+// which is tried again) is the real one. ok is false when no step was.
+func slotRefusedWhy(root, label string, plan []mediafiles.PlanStep, slotID int64) (why string, ok bool) {
+	aside := true
+	for _, st := range plan {
+		if slices.Contains(st.TargetSlotIDs, slotID) && (aside || !setAside(st.Why)) {
+			why, ok, aside = episodeRefusedWhy(root, label, st.Why), true, setAside(st.Why)
+		}
+	}
+	return why, ok
+}
+
 // episodeRefusedWhy is the reason of an episode or track file the plan
 // refused for why: the path pair and the mount to check when the file was not
 // found and the download folder root is not there either. A file that was
@@ -151,6 +183,8 @@ func episodeRefusedWhy(root, label string, why []string) string {
 		return CopyingWhy
 	case slices.Contains(why, noReadCheckWhy):
 		return noReadWhy
+	case slices.Contains(why, deadLinkWhy):
+		return deadLinkWhy
 	case slices.Contains(why, notInFolderWhy) && goneWhy(root) == notThereWhy:
 		return notThereWhy
 	case slices.Contains(why, notInFolderWhy):
@@ -183,6 +217,8 @@ func notPlacedWhy(root string, plan []mediafiles.PlanStep, res []mediafiles.Plac
 			return CopyingWhy
 		case slices.Contains(s.Why, noReadCheckWhy):
 			return noReadWhy
+		case slices.Contains(s.Why, deadLinkWhy):
+			return deadLinkWhy
 		case slices.Contains(s.Why, notInFolderWhy):
 			return goneWhy(root)
 		case slices.Contains(s.Why, unreadCheckWhy):

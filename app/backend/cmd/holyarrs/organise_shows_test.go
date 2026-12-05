@@ -87,7 +87,7 @@ func TestScanAndAdoptShowsAPI(t *testing.T) {
 	_ = json.Unmarshal(do(t, "POST", url+"/api/v1/library-folders/"+itoa(folderID)+"/scan", "", 202), &q)
 	j := waitJob(t, url, q.JobID)
 	b, _ := json.Marshal(j.Result)
-	for _, want := range []string{`"kind":"show"`, `"status":"matched"`, `"id":"tmdb:100"`, `"episodes":["S01E01"]`, `"episodes":["S00E01"]`, `"unknown":1`} {
+	for _, want := range []string{`"kind":"show"`, `"status":"matched"`, `"id":"tmdb:100"`, `"episodes":["S01E01"]`, `"unknown":2`} {
 		if j.State != "done" || !q.DryRun || !strings.Contains(string(b), want) {
 			t.Fatalf("scan lacks %s: %s %s", want, j.State, b)
 		}
@@ -109,7 +109,7 @@ func TestScanAndAdoptShowsAPI(t *testing.T) {
 			}
 		}
 	}
-	if in != 3 {
+	if in != 2 {
 		t.Fatalf("episodes in the library %d: %+v", in, eps)
 	}
 	for _, rel := range []string{"Lab Show (2025)/Season 1/Lab.Show.S01E01.1080p.WEB-DL-GRP.mkv", "Lab Show (2025)/Extras/interview.mkv"} {

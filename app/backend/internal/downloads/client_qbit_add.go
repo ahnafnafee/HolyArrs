@@ -33,6 +33,9 @@ type AddBatch struct {
 	SavePath   string
 	Paused     bool
 	AllowLocal bool
+	// LocalHosts are the host:port pairs of Sources that may reach the local
+	// network; a link on the home network is read only at one of those.
+	LocalHosts map[string]bool
 }
 
 // AddOutcome counts what happened to each item of a batch. Bad names the items that could not be read; Dropped counts tracker addresses removed from magnets as unsafe.
@@ -80,7 +83,7 @@ func (q *Qbittorrent) AddTorrents(ctx context.Context, b AddBatch) (AddOutcome, 
 		}
 		low := strings.ToLower(l)
 		if strings.HasPrefix(low, "http://") || strings.HasPrefix(low, "https://") {
-			data, err := fetchTorrentLink(ctx, l, b.AllowLocal)
+			data, err := fetchTorrentLink(ctx, l, b.AllowLocal && b.LocalHosts[sourceLocalHost(l, true)])
 			if err != nil {
 				out.Bad = append(out.Bad, linkName(l))
 				out.Failed++
@@ -122,6 +125,16 @@ func (q *Qbittorrent) AddTorrents(ctx context.Context, b AddBatch) (AddOutcome, 
 			continue
 		}
 		seen[h] = true
+		// Uploaded and fetched files get the same address clean-up as grabs.
+		if !b.AllowLocal {
+			clean, err := safeTorrent(f.Data)
+			if err != nil {
+				out.Bad = append(out.Bad, f.Name)
+				out.Failed++
+				continue
+			}
+			f.Data = clean
+		}
 		files = append(files, f)
 	}
 	n := len(links) + len(files)

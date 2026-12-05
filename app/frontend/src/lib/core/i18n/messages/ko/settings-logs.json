@@ -14,5 +14,14 @@
 	"settings.logs.clear": "지우기",
 	"settings.logs.lines": "줄 수",
 	"settings.logs.newer": "최신",
-	"settings.logs.older": "이전"
+	"settings.logs.older": "이전",
+	"settings.logs.writeTitle": "로그에 기록되는 내용",
+	"settings.logs.writeLevel": "로그 수준",
+	"settings.logs.writeHint": "이 수준보다 낮은 줄은 기록되지 않습니다. 시작 줄과 수준 변경은 항상 기록됩니다. 상세는 작업 실행마다, 작업이 배치한 파일마다 한 줄을 추가하므로 오래된 줄이 더 빨리 밀려납니다.",
+	"settings.logs.ownerOnly": "소유자만 변경할 수 있습니다.",
+	"settings.logs.lvError": "오류",
+	"settings.logs.lvWarn": "경고",
+	"settings.logs.lvInfo": "정보",
+	"settings.logs.lvVerbose": "상세",
+	"settings.logs.saved": "로그 수준을 저장했습니다."
 }

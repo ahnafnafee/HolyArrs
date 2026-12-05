@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Profilarr 같은 앱이 보낸 형식과 프로필입니다. 여기서는 보기만 할 수 있어요.",
 	"arrapi.seerr.sentFormat": "형식",
 	"arrapi.seerr.sentProfile": "프로필",
-	"arrapi.seerr.sentUpdated": "{ago} 업데이트"
+	"arrapi.seerr.sentUpdated": "{ago} 업데이트",
+	"arrapi.aiApprove.title": "AI 작업 승인",
+	"arrapi.aiApprove.intro": "연결한 AI 앱이 회원님으로서 이 작업을 하려고 합니다. 승인하지 않으면 아무 일도 일어나지 않습니다.",
+	"arrapi.aiApprove.loading": "불러오는 중…",
+	"arrapi.aiApprove.none": "기다리는 항목 없음",
+	"arrapi.aiApprove.noneBody": "AI 앱이 회원님을 대신해 무언가를 하려고 하면 여기에 표시됩니다.",
+	"arrapi.aiApprove.askMovie": "영화 {name} 요청",
+	"arrapi.aiApprove.askShow": "시리즈 {name} 요청",
+	"arrapi.aiApprove.pluginTool": "플러그인 도구 {tool} 사용",
+	"arrapi.aiApprove.via": "{client}에서",
+	"arrapi.aiApprove.anApp": "AI 앱",
+	"arrapi.aiApprove.waits": "{min}분 더 대기",
+	"arrapi.aiApprove.approve": "승인",
+	"arrapi.aiApprove.deny": "거부",
+	"arrapi.aiApprove.approved": "승인했습니다. AI 앱에 계속하라고 알려 주세요.",
+	"arrapi.aiApprove.denied": "거부했습니다. AI 앱은 이 작업을 할 수 없습니다."
 }

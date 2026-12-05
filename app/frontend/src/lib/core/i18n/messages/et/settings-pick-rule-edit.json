@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "Oota juhuks, kui ilmub parem väljalase",
 	"settings.pickRuleEdit.prefer": "Eelista",
 	"settings.pickRuleEdit.winsTie": "Võidab viigi",
+	"settings.pickRuleEdit.protocolFirst": "Eelistatud protokoll enne",
+	"settings.pickRuleEdit.protocolFirstHint": "Võidab teise protokolli kõrgema astme või rohkemate punktide vastu. Teist kasutatakse ainult siis, kui eelistatul ei läbi midagi.",
 	"settings.pickRuleEdit.waitTorrent": "Oota torrenteid (minutit)",
 	"settings.pickRuleEdit.waitUsenet": "Oota Usenetti (minutit)",
 	"settings.pickRuleEdit.skipWait": "Jäta ootamine vahele, kui piisavalt hea",

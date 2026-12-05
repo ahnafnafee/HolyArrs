@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "नतीजा",
 	"settings.sourceDetail.time": "समय",
 	"settings.sourceDetail.answeredCell": "जवाब मिला",
-	"settings.sourceDetail.noTimes": "अभी कोई जवाब नहीं"
+	"settings.sourceDetail.noTimes": "अभी कोई जवाब नहीं",
+	"settings.sourceDetail.lastResult": "आख़िरी नतीजा",
+	"settings.sourceDetail.lastPick": "आख़िरी चुनाव {ago}",
+	"settings.sourceDetail.noPick": "अभी तक कुछ नहीं चुना गया"
 }

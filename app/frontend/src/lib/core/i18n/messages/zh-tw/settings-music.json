@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "MusicBrainz 位址",
 	"settings.music.optional": "（可選）",
 	"settings.music.mbHint": "留空則使用 musicbrainz.org；也可以使用映像檔",
-	"settings.music.cache": "快取結果時長（小時）"
+	"settings.music.cache": "快取結果時長（小時）",
+	"settings.music.existing": "已在媒體庫中的藝人",
+	"settings.music.existingDesc": "為他們套用上面的設定。你手動選擇的專輯和版次保持不變。",
+	"settings.music.existingMonitor": "也想要由此新增的專輯",
+	"settings.music.existingApply": "套用到現有藝人",
+	"settings.music.existingSave": "請先儲存設定。",
+	"settings.music.appliedOne": "已套用到 1 位藝人",
+	"settings.music.applied": "已套用到 {n} 位藝人"
 }

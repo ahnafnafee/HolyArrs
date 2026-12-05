@@ -156,11 +156,27 @@ func firstOf(items map[string]string, ids []string) string {
 // and later ignore AnyProviderIdEquals, so the list is read whole.
 func (l *Linker) jellyItems(ctx context.Context, m domain.MediaServer, itemType string) (map[string]string, error) {
 	out := map[string]string{}
+	err := l.jellyWalk(ctx, m, "", itemType, func(item string, ids []string) {
+		for _, id := range ids {
+			out[id] = item
+		}
+	})
+	return out, err
+}
+
+// jellyWalk reads every item of itemType (Movie, Series) on a Jellyfin or
+// Emby server, or in one of its libraries (parent; "" for all), a page at
+// a time, with its ids (tvdb:1, tmdb:2, imdb:tt3).
+func (l *Linker) jellyWalk(ctx context.Context, m domain.MediaServer, parent, itemType string, each func(item string, ids []string)) error {
+	in := ""
+	if parent != "" {
+		in = "&ParentId=" + url.QueryEscape(parent)
+	}
 	for start := 0; ; start += watchPage {
-		b, err := l.do(ctx, m, http.MethodGet, "/Items?Recursive=true&IncludeItemTypes="+itemType+"&Fields=ProviderIds&EnableImages=false&EnableUserData=false"+
+		b, err := l.do(ctx, m, http.MethodGet, "/Items?Recursive=true&IncludeItemTypes="+itemType+in+"&Fields=ProviderIds&EnableImages=false&EnableUserData=false"+
 			"&StartIndex="+strconv.Itoa(start)+"&Limit="+strconv.Itoa(watchPage), nil)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		var r struct {
 			Items []struct {
@@ -169,17 +185,19 @@ func (l *Linker) jellyItems(ctx context.Context, m domain.MediaServer, itemType 
 			}
 		}
 		if err := json.Unmarshal(b, &r); err != nil {
-			return nil, errors.New("the server's answer was not an item list")
+			return errors.New("the server's answer was not an item list")
 		}
 		for _, it := range r.Items {
+			var ids []string
 			for k, v := range it.ProviderIDs {
 				if k = strings.ToLower(k); v != "" && (k == "tvdb" || k == "tmdb" || k == "imdb") {
-					out[k+":"+v] = it.ID
+					ids = append(ids, k+":"+v)
 				}
 			}
+			each(it.ID, ids)
 		}
 		if len(r.Items) < watchPage {
-			return out, nil
+			return nil
 		}
 	}
 }

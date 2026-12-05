@@ -22,17 +22,21 @@ type EventPage struct {
 	slots    map[int64]pageSlot
 	items    map[int64]downloads.EpisodeLine
 	versions map[int64]pageVersion
+	// itemTitle is each delete-Event item's title.
+	itemTitle map[int64]int64
 }
 
 type pageTitle struct {
-	name, kind string
-	versions   int
+	name, kind   string
+	tmdb, source string // the title's TMDB id and where its details come from
+	versions     int
 }
 
 type pageSlot struct {
 	line    downloads.EpisodeLine
 	isTrack bool
 	label   string // the Slot's Version
+	title   int64  // the Slot's title
 }
 
 type pageVersion struct {
@@ -106,7 +110,7 @@ func eventItems(e domain.Event) []int64 {
 // LoadEventPage reads, in a few queries, the titles, Slots, Items and
 // Versions a page of Events names.
 func LoadEventPage(ctx context.Context, db Queryer, es []domain.Event) (*EventPage, error) {
-	p := &EventPage{titles: map[int64]pageTitle{}, slots: map[int64]pageSlot{}, items: map[int64]downloads.EpisodeLine{}, versions: map[int64]pageVersion{}}
+	p := &EventPage{titles: map[int64]pageTitle{}, slots: map[int64]pageSlot{}, items: map[int64]downloads.EpisodeLine{}, versions: map[int64]pageVersion{}, itemTitle: map[int64]int64{}}
 	seen := map[string]map[int64]bool{"t": {}, "s": {}, "i": {}, "v": {}}
 	var titles, slots, items, versions []int64
 	add := func(kind string, list *[]int64, id int64) {
@@ -133,10 +137,10 @@ func LoadEventPage(ctx context.Context, db Queryer, es []domain.Event) (*EventPa
 			add("v", &versions, int64(f))
 		}
 	}
-	err := eachIn(ctx, db, `SELECT t.id, t.name, t.kind, (SELECT count(*) FROM versions v WHERE v.title_id = t.id) FROM titles t WHERE t.id IN (%s)`, titles, func(r *sql.Rows) error {
+	err := eachIn(ctx, db, `SELECT t.id, t.name, t.kind, (SELECT count(*) FROM versions v WHERE v.title_id = t.id), COALESCE(CAST(json_extract(t.source_ids, '$.tmdb') AS TEXT), ''), COALESCE(t.metadata_source, '') FROM titles t WHERE t.id IN (%s)`, titles, func(r *sql.Rows) error {
 		var id int64
 		var t pageTitle
-		if err := r.Scan(&id, &t.name, &t.kind, &t.versions); err != nil {
+		if err := r.Scan(&id, &t.name, &t.kind, &t.versions, &t.tmdb, &t.source); err != nil {
 			return err
 		}
 		p.titles[id] = t
@@ -146,13 +150,13 @@ func LoadEventPage(ctx context.Context, db Queryer, es []domain.Event) (*EventPa
 		return nil, err
 	}
 	err = eachIn(ctx, db, `SELECT s.id, s.state, i.kind, CASE i.kind WHEN 'track' THEN COALESCE(json_extract(i.numbers, '$.disc'), 1) ELSE json_extract(i.numbers, '$.season') END,
-		CASE i.kind WHEN 'track' THEN json_extract(i.numbers, '$.track') ELSE json_extract(i.numbers, '$.episode') END, i.name, v.label
+		CASE i.kind WHEN 'track' THEN json_extract(i.numbers, '$.track') ELSE json_extract(i.numbers, '$.episode') END, i.name, v.label, i.title_id
 		FROM slots s JOIN items i ON i.id = s.item_id JOIN versions v ON v.id = s.version_id WHERE s.id IN (%s)`, slots, func(r *sql.Rows) error {
 		var s pageSlot
 		var kind string
 		var season, episode sql.NullInt64
 		var name sql.NullString
-		if err := r.Scan(&s.line.SlotID, &s.line.State, &kind, &season, &episode, &name, &s.label); err != nil {
+		if err := r.Scan(&s.line.SlotID, &s.line.State, &kind, &season, &episode, &name, &s.label, &s.title); err != nil {
 			return err
 		}
 		s.line.Season, s.line.Episode, s.line.Name = int(season.Int64), int(episode.Int64), name.String
@@ -170,14 +174,15 @@ func LoadEventPage(ctx context.Context, db Queryer, es []domain.Event) (*EventPa
 	if err != nil {
 		return nil, err
 	}
-	err = eachIn(ctx, db, `SELECT id, json_extract(numbers, '$.season'), json_extract(numbers, '$.episode'), name FROM items WHERE id IN (%s)`, items, func(r *sql.Rows) error {
-		var id int64
+	err = eachIn(ctx, db, `SELECT id, json_extract(numbers, '$.season'), json_extract(numbers, '$.episode'), name, title_id FROM items WHERE id IN (%s)`, items, func(r *sql.Rows) error {
+		var id, title int64
 		var se, ep sql.NullInt64
 		var name sql.NullString
-		if err := r.Scan(&id, &se, &ep, &name); err != nil {
+		if err := r.Scan(&id, &se, &ep, &name, &title); err != nil {
 			return err
 		}
 		p.items[id] = downloads.EpisodeLine{Season: int(se.Int64), Episode: int(ep.Int64), Label: fmt.Sprintf("S%02dE%02d", se.Int64, ep.Int64), Name: name.String}
+		p.itemTitle[id] = title
 		return nil
 	})
 	if err != nil {

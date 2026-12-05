@@ -7,8 +7,9 @@ import (
 	"unicode/utf8"
 )
 
-// maxAliases caps the other names kept on one Title.
-const maxAliases = 30
+// maxAliases is a safety cap on the other names kept on one Title; Radarr has
+// none. Matching runs in memory, so a few hundred names cost little.
+const maxAliases = 200
 
 // genericNames are common words that cannot tell one Title from another.
 var genericNames = map[string]bool{
@@ -49,9 +50,10 @@ func usableAlias(clean string) bool {
 	return n >= 5
 }
 
-// mergeAliases keeps the names a Title already has, then adds the usable new
-// ones, skipping repeats (same clean name) and the Title's own name, up to
-// maxAliases.
+// MergeAliases puts the fresh names first, then keeps the names a Title already
+// has, skipping repeats (same clean name) and the Title's own name, up to
+// maxAliases. Fresh first means a refresh rebuilds a list an older version
+// filled with the wrong names, instead of freezing it.
 func MergeAliases(have []string, name string, more []string) []string {
 	out := make([]string, 0, len(have)+len(more))
 	seen := map[string]bool{releasename.CleanName(name): true}
@@ -66,7 +68,7 @@ func MergeAliases(have []string, name string, more []string) []string {
 			out = append(out, a)
 		}
 	}
-	add(have, false)
 	add(more, true)
+	add(have, false)
 	return out
 }

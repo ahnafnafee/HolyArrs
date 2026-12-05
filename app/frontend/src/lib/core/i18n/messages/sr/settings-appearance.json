@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "За све",
 	"settings.appearance.everyoneDesc": "Важи за сваку особу на овом серверу",
 	"settings.appearance.autoplay": "Сами пуштај трејлере",
-	"settings.appearance.autoplayHint": "Без звука, на Истражи. Никад за Децу, Смањено кретање или споре везе.",
+	"settings.appearance.autoplayHint": "Почиње без звука, на Истражи, страницама наслова и картицама библиотеке. Никад за Децу, на телефонима, Смањено кретање или споре везе.",
 	"settings.appearance.signinArt": "Прикажи слике Библиотеке на страници за пријаву",
 	"settings.appearance.signinArtHint": "Свако их може видети, без филтера по узрасту",
 	"settings.appearance.rowTitles": "Наслови редова на Истражи",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "По расположењу",
 	"settings.appearance.row.hero": "Горњи банер",
 	"settings.appearance.motion": "Кретање",
-	"settings.appearance.motionNote": "Прати подешавање Смањено кретање на твом уређају"
+	"settings.appearance.motionNote": "Прати подешавање Смањено кретање на твом уређају",
+	"settings.appearance.motionReduce": "Smanjeno"
 }

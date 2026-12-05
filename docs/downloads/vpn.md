@@ -90,8 +90,9 @@ Not `docker compose down`, which also stops everything else in the file.
 
 A VPN can fail quietly. gluetun stays up and qBittorrent's page still answers, but nothing downloads. HolyArrs handles this the safe way:
 
-- A download with no progress for **Stalled after** (6 hours by default) counts as stalled. A stall alone never turns the Release down and never deletes its files, so the same Release resumes once the tunnel works again.
+- A download with no progress for **Stalled after** (6 hours by default) counts as stalled. A stall alone never turns the Release down and never deletes its files, so the same Release resumes once the tunnel works again. The stall clock pauses while the Downloader is unreachable or checking the torrent, for 10 minutes after it comes back or HolyArrs starts, and across a gap in polling (the computer slept, or HolyArrs was down).
 - After **Try the next Release after** (24 hours by default) HolyArrs searches again. A Release that keeps stalling waits longer before each re-send, so a dead tunnel does not get the same Release over and over.
+- When at least two downloads that had started all stop for **Stalled after**, HolyArrs reports that every download on the Downloader stopped at the same time. A download that never started (no data yet) does not count toward that, so dead torrents cannot hold back the rest.
 - **Status** flags a Downloader that stopped answering.
 
 One setting can still fail torrents during a long outage: **Give up on dead torrents sooner** fails a torrent that stays slow for the hours you set. Leave it off if your VPN can take hours to recover.

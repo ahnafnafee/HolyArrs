@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "לכולם",
 	"settings.appearance.everyoneDesc": "חל על כל אדם בשרת הזה",
 	"settings.appearance.autoplay": "ניגון טריילרים מעצמם",
-	"settings.appearance.autoplayHint": "מושתקים, בגילוי. אף פעם לא לילדים, עם הפחתת תנועה או בחיבור איטי.",
+	"settings.appearance.autoplayHint": "מתחילים מושתקים, בגילוי, בדפי הכותרים ובכרטיסי הספרייה. אף פעם לא לילדים, בטלפונים, עם הפחתת תנועה או בחיבור איטי.",
 	"settings.appearance.signinArt": "הצגת תמונות מהספרייה בעמוד ההתחברות",
 	"settings.appearance.signinArtHint": "כל אחד יכול לראות אותן, ללא סינון לפי דירוג",
 	"settings.appearance.rowTitles": "כותרות השורות בגילוי",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "לפי מצב רוח",
 	"settings.appearance.row.hero": "באנר עליון",
 	"settings.appearance.motion": "תנועה",
-	"settings.appearance.motionNote": "עוקב אחר הגדרת הפחתת התנועה של המכשיר שלך"
+	"settings.appearance.motionNote": "עוקב אחר הגדרת הפחתת התנועה של המכשיר שלך",
+	"settings.appearance.motionReduce": "מופחת"
 }

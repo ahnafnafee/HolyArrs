@@ -2,6 +2,7 @@ package library
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"os"
@@ -12,6 +13,70 @@ import (
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
+
+func TestSetAlbumSmallerPressingDeletesExtraFiles(t *testing.T) {
+	for _, protected := range []bool{false, true} {
+		t.Run(fmt.Sprintf("protected=%v", protected), func(t *testing.T) {
+			svc, lf, id := adoptedLabBand(t)
+			ctx := context.Background()
+			album := partOf(t, svc, id, rgOld)
+			var pressing, fileID int64
+			var extraPath string
+			if err := svc.Store.Read().QueryRow("SELECT id FROM pressings WHERE part_id = ? AND mbid != ? ORDER BY id LIMIT 1", album, relOldDx).Scan(&pressing); err != nil {
+				t.Fatal(err)
+			}
+			if err := svc.Store.Read().QueryRow(`SELECT f.id, f.relative_path FROM files f JOIN slots s ON s.file_id = f.id
+				JOIN items i ON i.id = s.item_id WHERE i.part_id = ? AND json_extract(i.numbers, '$.disc') = 2`, album).Scan(&fileID, &extraPath); err != nil {
+				t.Fatal(err)
+			}
+			setProtection := func(value bool) {
+				t.Helper()
+				if err := svc.Store.Write(ctx, func(tx *sql.Tx) error {
+					_, err := tx.Exec("UPDATE files SET protected = ? WHERE id = ?", value, fileID)
+					return err
+				}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			setProtection(protected)
+			_, err := svc.SetAlbum(ctx, album, nil, pressing, domain.System)
+			if protected {
+				if !errors.Is(err, ErrProtectedCopy) {
+					t.Fatalf("protected extra file: %v", err)
+				}
+				if _, err := os.Stat(filepath.Join(lf.Path, extraPath)); err != nil {
+					t.Fatal(err)
+				}
+				setProtection(false)
+				_, err = svc.SetAlbum(ctx, album, nil, pressing, domain.System)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := tracksOf(t, svc.Store, album); len(got) != 3 {
+				t.Fatalf("smaller pressing tracks: %+v", got)
+			}
+			if _, err := os.Stat(filepath.Join(lf.Path, extraPath)); !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("extra file remains: %v", err)
+			}
+			var heldPath, state string
+			if err := svc.Store.Read().QueryRow("SELECT relative_path, state FROM files WHERE id = ?", fileID).Scan(&heldPath, &state); err != nil {
+				t.Fatal(err)
+			}
+			if state != "gone" {
+				t.Fatalf("extra file state: %s", state)
+			}
+			if _, err := os.Stat(filepath.Join(lf.Path, heldPath)); err != nil {
+				t.Fatal(err)
+			}
+			for _, tr := range tracksOf(t, svc.Store, album) {
+				if tr.State != mediafiles.SlotInLibrary {
+					t.Fatalf("retained track lost file: %+v", tr)
+				}
+			}
+		})
+	}
+}
 
 // adoptedLabBand adopts the lab music folder and adds a found file and an
 // imported file, returning the artist.
@@ -84,6 +149,50 @@ func TestRemoveAlbum(t *testing.T) {
 	_ = svc.Store.Read().QueryRow("SELECT state FROM titles WHERE id = ?", id).Scan(&state)
 	if keepAlbum || state == "removed" {
 		t.Fatalf("album kept %v, artist %s", keepAlbum, state)
+	}
+}
+
+func TestRemovedAlbumStaysExcludedUntilAddedAgain(t *testing.T) {
+	ctx := context.Background()
+	for _, files := range []bool{false, true} {
+		t.Run(fmt.Sprint("delete_files=", files), func(t *testing.T) {
+			svc, lf, id := adoptedLabBand(t)
+			album := partOf(t, svc, id, rgOld)
+			check := func(included, keep bool) {
+				t.Helper()
+				got := albumsOf(t, svc.Store, id)[rgOld]
+				if got.Included != included || got.Keep != keep {
+					t.Fatalf("album %+v, want included=%v keep=%v", got, included, keep)
+				}
+			}
+			if _, err := svc.RemoveEpisodes(ctx, id, RemoveScope{AlbumID: &album}, RemoveChoice{DeleteFiles: files}, false, domain.System); err != nil {
+				t.Fatal(err)
+			}
+			check(true, true)
+			if _, err := svc.RemoveEpisodes(ctx, id, RemoveScope{AlbumID: &album}, RemoveChoice{DeleteFiles: files}, true, domain.System); err != nil {
+				t.Fatal(err)
+			}
+			check(false, false)
+			if !files {
+				if _, err := os.Stat(filepath.Join(lf.Path, "Lab Band", "Old Days (2010)", "CD1", "01 - Song 1.flac")); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := svc.RefreshArtist(ctx, id, domain.System, nil); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := svc.Rescan(ctx, domain.System); err != nil {
+				t.Fatal(err)
+			}
+			check(false, false)
+			if err := svc.IncludeAlbums(ctx, id, []int64{album}, domain.System); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := svc.RefreshArtist(ctx, id, domain.System, nil); err != nil {
+				t.Fatal(err)
+			}
+			check(true, true)
+		})
 	}
 }
 

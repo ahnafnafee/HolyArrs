@@ -39,6 +39,35 @@ export function folder(path: string | undefined): string {
 	return parts.length > 1 ? parts[parts.length - 2] : '';
 }
 
+/**
+ * Where an import puts its files: the one file's path, or for several files
+ * (an album's tracks, a season's episodes) the folder they share, so an album
+ * never reads as its first track. '' when no file has a target.
+ */
+export function placedPath(im: ImportRecord | undefined): string {
+	const paths = [...new Set((im?.Plan ?? []).map((p) => p.target_path).filter((p): p is string => !!p))];
+	if (paths.length < 2) return paths[0] ?? '';
+	return commonFolder(paths);
+}
+
+/** The folder an import put its files in (a single file's own folder); '' when none. */
+export function placedFolder(im: ImportRecord | undefined): string {
+	const paths = [...new Set((im?.Plan ?? []).map((p) => p.target_path).filter((p): p is string => !!p))];
+	return paths.length ? commonFolder(paths) : '';
+}
+
+/** The folder every path sits in (with its separator style), '' when they share only the root. */
+export function commonFolder(paths: string[]): string {
+	const sep = paths[0].includes('\\') && !paths[0].includes('/') ? '\\' : '/';
+	const split = paths.map((p) => p.split(/[\\/]/).slice(0, -1));
+	const out: string[] = [];
+	for (let i = 0; split.every((parts) => i < parts.length && parts[i] === split[0][i]); i++) out.push(split[0][i]);
+	// Sharing only a root ('/', 'C:', '\\server') says nothing useful, so it counts as no folder.
+	const named = out.filter(Boolean);
+	const root = /^[a-z]:$/i.test(named[0] ?? '') || (out[0] === '' && out[1] === '') ? 1 : 0;
+	return named.length > root ? out.join(sep) : '';
+}
+
 /** How and where an import put the files; null when nothing was placed. */
 export function placed(im: ImportRecord | undefined): ImportFacts | null {
 	const res = im?.Result ?? [];

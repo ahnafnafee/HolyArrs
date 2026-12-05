@@ -5,7 +5,7 @@
 	import AlertSymbol from './AlertSymbol.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import { alertsPanel, toasts } from '../core/toasts.svelte.ts';
-	import { alertFixes, type PinnedAlert } from './attention-alerts.ts';
+	import { alertFixes, alertItems, type PinnedAlert } from './attention-alerts.ts';
 	import { sections } from '../core/settings.ts';
 	import { settingsNow } from './settings-status.svelte.ts';
 	import { session } from '../core/session.svelte.ts';
@@ -20,7 +20,7 @@
 	let box = $state<HTMLElement>();
 	let wasOpen = false;
 
-	const fixes = $derived(alertFixes(session.can('settings') ? (settingsNow.answer?.items ?? []) : [], sections, before, after));
+	const fixes = $derived(alertFixes(alertItems(settingsNow.answer, session.can('settings')), sections, before, after));
 
 	onMount(() => {
 		const mq = matchMedia('(max-width: 767px)');
@@ -163,6 +163,10 @@
 		z-index: 91;
 		bottom: calc(12px + env(safe-area-inset-bottom, 0px));
 		width: min(380px, calc(100vw - 32px));
+		/* vh first: a browser that does not know dvh drops only the line below, so the
+		   cap still holds there. Without a cap the panel grows past the window and the
+		   last pinned rows are cut off at the bottom of the screen, out of reach. */
+		max-height: min(560px, calc(100vh - 32px));
 		max-height: min(560px, calc(100dvh - 32px));
 		display: flex;
 		flex-direction: column;

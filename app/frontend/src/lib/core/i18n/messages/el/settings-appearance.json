@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Για όλους",
 	"settings.appearance.everyoneDesc": "Ισχύει για κάθε άτομο σε αυτόν τον διακομιστή",
 	"settings.appearance.autoplay": "Αυτόματη αναπαραγωγή τρέιλερ",
-	"settings.appearance.autoplayHint": "Χωρίς ήχο, στην Εξερεύνηση. Ποτέ για Παιδιά, με Μείωση κίνησης ή σε αργές συνδέσεις.",
+	"settings.appearance.autoplayHint": "Ξεκινά χωρίς ήχο, στην Εξερεύνηση, στις σελίδες τίτλων και στις κάρτες της βιβλιοθήκης. Ποτέ για Παιδιά, σε κινητά, με Μείωση κίνησης ή σε αργές συνδέσεις.",
 	"settings.appearance.signinArt": "Εμφάνιση εικόνων της Βιβλιοθήκης στη σελίδα σύνδεσης",
 	"settings.appearance.signinArtHint": "Μπορεί να τις δει οποιοσδήποτε, χωρίς φίλτρο βαθμολογίας",
 	"settings.appearance.rowTitles": "Τίτλοι γραμμών της Εξερεύνησης",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Ανά διάθεση",
 	"settings.appearance.row.hero": "Πάνω μπάνερ",
 	"settings.appearance.motion": "Κίνηση",
-	"settings.appearance.motionNote": "Ακολουθεί τη ρύθμιση Μείωση κίνησης της συσκευής σας"
+	"settings.appearance.motionNote": "Ακολουθεί τη ρύθμιση Μείωση κίνησης της συσκευής σας",
+	"settings.appearance.motionReduce": "Μειωμένη"
 }

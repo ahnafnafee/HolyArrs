@@ -17,6 +17,8 @@ If it says **Not answering**, select **Check again**.
 
 Your Library, downloads and everything already saved keep working. Searches and new artwork come back when the server answers.
 
+If you saved a TMDB key in **Settings > Metadata**, movie and show searches and details keep working: while the server is not answering, HolyArrs asks TMDB with your key, and goes back to the server once it answers again. This also covers lookups from Seerr through the Radarr and Sonarr API. You do not need to switch to **Your own keys** for this. **Status** shows the metadata server as a warning while your key stands in, and the log says when HolyArrs switches over and back. Music, charts, streaming Top 10s, anime maps and TVmaze still wait for the server.
+
 ## IMDb, Rotten Tomatoes and Metacritic scores
 
 HolyArrs can show IMDb, Rotten Tomatoes and Metacritic scores for the movies and shows in your Library. They come from OMDb and need your own free OMDb key. Without a key nothing changes.

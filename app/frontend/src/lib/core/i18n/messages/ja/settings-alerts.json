@@ -34,6 +34,8 @@
 "settings.alerts.chatId": "チャット ID",
 "settings.alerts.chatIdHint": "ユーザー、グループ、チャンネルの ID、または @channel。先にボットにメッセージを送るか、ボットを追加してください。",
 "settings.alerts.chatIdExample": "-1001234567890 または @mychannel",
+"settings.alerts.threadId": "トピック ID",
+"settings.alerts.threadIdHint": "任意。トピックがあるグループ用：トピックのリンクの最後の数字。空なら一般に送ります。",
 "settings.alerts.serverAddress": "サーバーのアドレス",
 "settings.alerts.ntfyServerHint": "空欄なら ntfy.sh を使います。自宅のサーバーには「ローカルネットワークに接続」が必要です。",
 "settings.alerts.topic": "トピック",

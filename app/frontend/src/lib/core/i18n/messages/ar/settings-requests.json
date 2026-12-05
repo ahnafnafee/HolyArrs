@@ -48,6 +48,7 @@
 	"settings.requests.choices": "ما يمكن للناس طلبه",
 	"settings.requests.choicesDesc": "أزرار الجودة في نوافذ الطلب، بهذا الترتيب. أعد تسميتها أو أخفها هنا؛ يحصل الأطفال على أول زر ظاهر.",
 	"settings.requests.choiceShown": "إظهار للناس",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · النسخة الرئيسية للعنوان",
 	"settings.requests.choiceOwn": "{rules} · تُحفظ كنسخة مستقلة",
 	"settings.requests.choiceNotReady": "يظهر بعد إعداد جودة 4K أعلاه",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "لا شيء من عناوينك الـ {total} ذات الملفات موجود على خدماتك.",
 	"settings.requests.cleanupFailed": "تعذّر فحص {n}؛ حاول لاحقًا.",
 	"settings.requests.cleanupOn": "على {service} · {size}",
-	"settings.requests.cleanupRemove": "إزالة"
+	"settings.requests.cleanupRemove": "إزالة",
+	"settings.requests.plexAdd": "أضف العناوين المطلوبة إلى قوائم مشاهدة Plex",
+	"settings.requests.plexAddHint": "يفعّلها كل شخص لنفسه في حسابي. العنوان الذي أضافه بنفسه لا يُزال أبدًا."
 }

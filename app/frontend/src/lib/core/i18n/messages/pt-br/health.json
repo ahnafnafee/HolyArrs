@@ -104,6 +104,7 @@
 	"health.log.noMatch": "Nenhuma linha corresponde.",
 	"health.log.warning": "Aviso",
 	"health.metadata.down": "A busca e as novas imagens esperam até ele voltar a responder.",
+	"health.metadata.ownKey": "As buscas de filmes e séries usam sua própria chave do TMDB até ele responder de novo.",
 	"health.metadata.name": "Metadados do HolyArrs",
 	"health.one.alert": "alerta",
 	"health.one.downloader": "gerenciador de downloads",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Recomendado: peça o kit de chave ao dono",
 	"health.kind.sameDownloader": "Gerenciador de downloads adicionado duas vezes",
 	"health.kind.peopleCheck": "Verificação de pessoas",
-	"health.check.peopleCheck": "Verificação de pessoas"
+	"health.check.peopleCheck": "Verificação de pessoas",
+	"health.kind.pluginImportCheck": "Verificação de importação do plugin",
+	"health.check.pluginImportCheck": "Verificação de importação do plugin"
 }

@@ -42,21 +42,23 @@ test('the Downloads screen names Artist – Album and the tracks the download co
 });
 
 test('a finished album is placed track by track; a track whose file cannot be placed needs a decision', async () => {
-	// Three track files are on the disk with a cover; the fourth is
-	// reported by the Downloader but missing, so it cannot be placed.
+	// Three track files are on the disk with a cover, each at the size the
+	// Downloader lists (a smaller file reads as still being copied); the
+	// fourth is listed but missing, so it waits on a decision.
 	mkdirSync(join(dl, name), { recursive: true });
-	for (let i = 1; i <= 3; i++) writeFileSync(join(dl, name, `0${i} - Song 1.${i}.flac`), `track ${i}`);
-	writeFileSync(join(dl, name, 'cover.jpg'), 'cover');
+	for (let i = 1; i <= 3; i++) writeFileSync(join(dl, name, `0${i} - Song 1.${i}.flac`), `track ${i}`.padEnd(1000, '.'));
+	writeFileSync(join(dl, name, 'cover.jpg'), 'cover'.padEnd(1000, '.'));
 	const files = [1, 2, 3, 4].map((i) => `${name}/0${i} - Song 1.${i}.flac`).concat(`${name}/cover.jpg`).join('|');
 	await fetch(`${qbit}/set?hash=${hashOf(name)}&progress=1&state=stalledUP&save_path=${encodeURIComponent(dl)}&files=${encodeURIComponent(files)}`);
 	const r = row();
-	// The row says Review (what used to read Needs a decision).
-	await expect(r.locator('[data-col="status"]')).toContainText('Review', { timeout: 30_000 });
+	// A listed track file not on the disk may still be arriving: the row waits for
+	// its files (the importer tries again on its own) instead of reading Review (#1330).
+	await expect(r.locator('[data-col="status"]')).toContainText('Waiting for files', { timeout: 30_000 });
 	await open();
 	// The choices are in the same panel; the panel stays open for the last test.
 	const card = details().getByTestId('decision').filter({ hasText: 'Harbour Songs' });
 	// The row above names the album, so the card in its details names only the track.
-	await expect(card.getByTestId('decision-reason')).toContainText('The file for track 04 could not be placed');
+	await expect(card.getByTestId('decision-reason')).toContainText('The file is not present yet', { timeout: 30_000 });
 	await card.getByTestId('decision-why').click();
 	await expect(card.getByTestId('decision-why-box')).toContainText('The import could not finish on its own.');
 	// The main choice is a link to the album's Releases; Search again and the rest are under More.
@@ -71,7 +73,8 @@ test('stuck tracks on a phone', async ({ browser }) => {
 	const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
 	const phone = await ctx.newPage();
 	await signIn(phone, owner());
-	await phone.goto('/downloads?show=problems.decide');
+	// Waiting for its files, the album sits under Active, not Problems (#1330).
+	await phone.goto('/downloads');
 	await phone.getByTestId('dl-list').locator('li').filter({ hasText: 'Tin Lanterns – Harbour Songs (2019)' }).getByTestId('dl-line').click();
 	const sheet = phone.getByTestId('dl-panel');
 	await expect(sheet.getByTestId('decision').filter({ hasText: 'Harbour Songs' })).toBeVisible();

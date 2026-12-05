@@ -12,6 +12,15 @@
 	let { name, kinds }: { name: string; kinds: AskKind[] } = $props();
 
 	let limit = $state<AskLimit | null>(null);
+	// Where to watch: each of their media server links whose server has a web address set.
+	type MediaLinks = { servers: { id: number; name: string; kind: string; web_url?: string }[]; links: { provider: string; name: string }[] };
+	let watch = $state<{ server: string; account: string; url: string }[]>([]);
+	$effect(() => {
+		void api
+			.get<MediaLinks>('/auth/media-link')
+			.then((m) => (watch = m.links.flatMap((l) => m.servers.filter((s) => s.kind === l.provider && s.web_url).map((s) => ({ server: s.name, account: l.name, url: s.web_url as string })))))
+			.catch(() => {});
+	});
 
 	const canAsk = $derived(kinds.length > 0);
 	const limits = $derived(limitLines(limit, kinds));
@@ -45,10 +54,16 @@
 				</li>
 			{/if}
 		{/if}
+		{#each watch as w (w.server)}
+			<li data-testid="joined-watch"><span class="ic"><Icon name="play" size={18} /></span><span>{t('home.joined.watch', { server: w.server, account: w.account })}</span></li>
+		{/each}
 	</ul>
 	<div class="acts">
 		<Button variant="primary" onclick={() => views.set('welcome.seen', '1')}>{t('home.joined.gotIt')}</Button>
 		<Button variant="secondary" icon="compass" href={to('/explore')}>{t('home.joined.explore', { explore: t('frame.nav.explore') })}</Button>
+		{#each watch as w (w.server)}
+			<Button variant="secondary" href={w.url} target="_blank" rel="noopener noreferrer">{t('home.joined.open', { server: w.server })}</Button>
+		{/each}
 	</div>
 </section>
 

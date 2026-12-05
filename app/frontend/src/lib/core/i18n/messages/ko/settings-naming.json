@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "파일 이름 패턴",
 	"settings.naming.filePatternHint": "{Words}는 영화마다 채워지며, 비어 있으면 생략됩니다",
 	"settings.naming.folderPattern": "폴더 이름 패턴",
-	"settings.naming.folderPatternHint": "새 영화에만 적용되며, 기존 폴더는 이름을 유지합니다",
+	"settings.naming.folderPatternHint": "{quality} 같은 파일 단어는 가져올 때 채워집니다. ‘파일 이름 바꾸기’로 기존 폴더도 바뀝니다",
 	"settings.naming.example": "예시",
 	"settings.naming.words": "사용할 수 있는 단어",
 	"settings.naming.addToFile": "파일 이름 패턴에 {word} 추가",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "디스크에 저장할 수 없는 그 밖의 문자",
 	"settings.naming.illegalHint": "? * 등",
 	"settings.naming.titleLanguage": "이름 언어",
-	"settings.naming.titleLanguageHint": "새 폴더와 파일의 영화·시리즈 이름. 기존 이름은 이름을 바꿀 때만 바뀝니다",
+	"settings.naming.titleLanguageHint": "새 폴더와 파일의 영화·시리즈·에피소드 이름. 기존 이름은 이름을 바꿀 때만 바뀝니다",
 	"settings.naming.titleLanguageDefault": "영어(기본값)",
 	"settings.naming.showNames": "TV 시리즈 이름",
 	"settings.naming.showFolder": "TV 시리즈 폴더 패턴",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "새 프로그램 폴더를 첫 글자 폴더에 넣습니다(예: O/The Office (2005)).",
 	"settings.naming.unkeepMovies": "삭제한 영화는 더 찾지 않기",
 	"settings.naming.unkeepEpisodes": "삭제한 에피소드는 더 찾지 않기",
-	"settings.naming.unkeepHint": "다시 검사했을 때 파일이 디스크에서 사라졌으면 '최신 상태 유지'를 끕니다"
+	"settings.naming.unkeepHint": "다시 검사했을 때 파일이 디스크에서 사라졌으면 '최신 상태 유지'를 끕니다",
+	"settings.naming.idFiles": "미디어 서버용 ID 파일",
+	"settings.naming.idFilesHint": "각 시리즈와 영화의 ID를 해당 폴더에 기록해 Plex, Jellyfin, Emby가 ID로 찾도록 합니다. 오래된 .plexmatch는 # holyarrs: off 줄이 없으면 교체되며, HolyArrs가 작성하지 않은 NFO는 절대 교체되지 않습니다.",
+	"settings.naming.idFilesOff": "끔",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby, Kodi (NFO)",
+	"settings.naming.idFilesBoth": "둘 다"
 }

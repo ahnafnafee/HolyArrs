@@ -214,6 +214,11 @@ type localHolder struct{ l LocalMusic }
 func (s *Service) SetLocalMusic(l LocalMusic) { s.local.Store(&localHolder{l}) }
 
 func (s *Service) localMusic() LocalMusic {
+	// Your own keys: the server no longer refreshes the packages, so a kept
+	// one is stale; MusicBrainz is asked instead.
+	if s.PackagesOff != nil && s.PackagesOff() {
+		return nil
+	}
 	if h := s.local.Load(); h != nil {
 		return h.l
 	}

@@ -587,6 +587,7 @@ func (s *Searcher) wantedTitleRefs(ctx context.Context) ([]mediafiles.TitleRef, 
 	}
 	copies := map[int64]copySources{}
 	refs := titleRefs(titles)
+	s.withSeasonNames(ctx, refs)
 	for i := range refs {
 		refs[i].RuleTags = ruleTags[refs[i].ID]
 		kind := titles[i].Kind
@@ -622,6 +623,7 @@ func (s *Searcher) dropUnmatched(ctx context.Context, fs []found, drops *feedDro
 		return err
 	}
 	refs := titleRefs(titles)
+	s.withSeasonNames(ctx, refs)
 	hasShow := slices.ContainsFunc(refs, func(r mediafiles.TitleRef) bool { return r.Kind == "show" })
 	hasArtist := slices.ContainsFunc(refs, func(r mediafiles.TitleRef) bool { return r.Kind == "artist" })
 	for _, f := range fs {
@@ -694,8 +696,21 @@ func (s *Searcher) retryResting(ctx context.Context, srcs []domain.Source) {
 	}
 }
 
-// restingOffFeed is a paused Source the feed check does not read. The feed
-// check only loads paused Sources whose wait is over.
+// restingOffFeed is a Source the feed check does not read that still shows a
+// failure: a paused one (the feed check only loads those whose wait is over)
+// or an enabled one whose last test failed, as when the network was still
+// starting.
 func restingOffFeed(src domain.Source) bool {
-	return src.State == "paused" && !src.UseFor.Feed
+	return !src.UseFor.Feed && (src.State == "paused" || src.State == "enabled" && src.Extra[extraTestFailed] != "")
+}
+
+// carriesFailure says a Source still shows an old failure that one good call
+// clears: a failure count, a block note or a failed test.
+func carriesFailure(src domain.Source) bool {
+	for _, k := range []string{"failures", "block", extraTestFailed} {
+		if _, ok := src.Extra[k]; ok {
+			return true
+		}
+	}
+	return false
 }

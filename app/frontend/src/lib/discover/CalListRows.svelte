@@ -31,7 +31,7 @@
 		onfollow: (e: CalendarEntry, on: boolean) => void;
 	} = $props();
 
-	const dotWord = $derived({ have: t('discover.calListRows.inTheLibrary'), missing: t('discover.calListRows.missing'), getting: t('discover.calListRows.downloading'), problem: t('discover.calListRows.needsAttention'), upcoming: t('discover.calListRows.comingUp') });
+	const dotWord = $derived({ have: t('discover.calListRows.inTheLibrary'), missing: t('discover.calListRows.missing'), getting: t('discover.calListRows.downloading'), problem: t('discover.calListRows.needsAttention'), upcoming: t('discover.calListRows.comingUp'), notkept: t('discover.titleLibrary.notKeptUpToDate') });
 	const rows = $derived(days.map((d) => ({ day: d.day, groups: groupDates(d.items) })));
 	let sel = $state<CalGroup | null>(null);
 	let open = $state(false);

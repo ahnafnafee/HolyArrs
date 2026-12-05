@@ -35,5 +35,8 @@
 "settings.sourceDetail.result": "Výsledok",
 "settings.sourceDetail.time": "Čas",
 "settings.sourceDetail.answeredCell": "Zodpovedané",
-	"settings.sourceDetail.noTimes": "Zatiaľ žiadne odpovede"
+	"settings.sourceDetail.noTimes": "Zatiaľ žiadne odpovede",
+	"settings.sourceDetail.lastResult": "Posledný výsledok",
+	"settings.sourceDetail.lastPick": "Posledný výber {ago}",
+	"settings.sourceDetail.noPick": "Zatiaľ nič nevybrané"
 }

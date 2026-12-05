@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "باز کردن در {name}"
+	"mediaservers.openIn": "باز کردن در {name}",
+	"mediaservers.owned.title": "شمردن کتابخانه‌ها به‌عنوان موجود",
+	"mediaservers.owned.hint": "هر فیلم و سریالی در کتابخانه‌ای که اینجا روشن شود، در کاوش، صفحه‌های عنوان، جستجو و درخواست‌ها موجود حساب می‌شود و دوباره درخواست نمی‌شود. HolyArrs به فایل‌ها نیازی ندارد، پس این برای کتابخانه‌های debrid، ‎.strm و دوردست مناسب است.",
+	"mediaservers.owned.none": "این سرور هیچ کتابخانهٔ فیلم یا سریالی ندارد.",
+	"mediaservers.owned.notRead": "هنوز خوانده نشده",
+	"mediaservers.owned.saved": "ذخیره شد",
+	"mediaservers.owned.savedReading": "ذخیره شد. کتابخانه‌ها اکنون خوانده می‌شوند",
+	"mediaservers.owned.saveFailed": "ذخیرهٔ کتابخانه‌ها ممکن نشد"
 }

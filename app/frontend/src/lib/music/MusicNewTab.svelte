@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reducedMotion } from '#lib/core/motion.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import { dragScroll } from '#lib/ui/drag-scroll.ts';
@@ -124,7 +125,7 @@
 	}
 	function page(dir: 1 | -1, el: HTMLElement | undefined = shelf) {
 		if (!el) return;
-		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const still = reducedMotion();
 		el.scrollBy({ left: dir * el.clientWidth, behavior: still ? 'auto' : 'smooth' });
 	}
 	// Fresh tracks page a whole set of columns at a time, like the hero.

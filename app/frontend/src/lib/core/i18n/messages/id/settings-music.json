@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "Alamat MusicBrainz",
 	"settings.music.optional": "(opsional)",
 	"settings.music.mbHint": "Kosong berarti musicbrainz.org; mirror juga bisa",
-	"settings.music.cache": "Simpan jawaban selama (jam)"
+	"settings.music.cache": "Simpan jawaban selama (jam)",
+	"settings.music.existing": "Artis yang sudah ada di Pustaka",
+	"settings.music.existingDesc": "Beri mereka pengaturan di atas. Album dan Cetakan yang kamu pilih sendiri tetap seperti adanya.",
+	"settings.music.existingMonitor": "Inginkan juga album yang ditambahkannya",
+	"settings.music.existingApply": "Terapkan ke artis yang ada",
+	"settings.music.existingSave": "Simpan pengaturan dulu.",
+	"settings.music.appliedOne": "Diterapkan ke 1 artis",
+	"settings.music.applied": "Diterapkan ke {n} artis"
 }

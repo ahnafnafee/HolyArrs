@@ -94,6 +94,7 @@ func cleanBridge(w http.ResponseWriter, in *bridgeBody) bool {
 		return false
 	}
 	in.URL = u
+	in.Key = strings.TrimSpace(in.Key)
 	if in.Key == "" {
 		webserver.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "Paste the key.", "field": "key"})
 		return false
@@ -329,7 +330,7 @@ func (h *Handlers) addBridge(w http.ResponseWriter, r *http.Request) {
 	var replace []string
 	for i, s := range sides {
 		side := sideOf(s.Kind)
-		if k := in.Keys[side]; k != "" {
+		if k := strings.TrimSpace(in.Keys[side]); k != "" {
 			sides[i].Key = k
 			continue
 		}

@@ -14,5 +14,14 @@
 "settings.logs.clear": "Vymazať",
 "settings.logs.lines": "Riadky",
 "settings.logs.newer": "Novšie",
-"settings.logs.older": "Staršie"
+"settings.logs.older": "Staršie",
+	"settings.logs.writeTitle": "Čo sa zapisuje do logu",
+	"settings.logs.writeLevel": "Úroveň logu",
+	"settings.logs.writeHint": "Riadky pod touto úrovňou sa nezapisujú. Riadok štartu a zmeny úrovne sa zapisujú vždy. Podrobné pridáva riadok za každý priebeh úlohy a každý súbor, ktorý úloha umiestni, takže staršie riadky odpadnú skôr.",
+	"settings.logs.ownerOnly": "Zmeniť to môže iba vlastník.",
+	"settings.logs.lvError": "Chyba",
+	"settings.logs.lvWarn": "Varovanie",
+	"settings.logs.lvInfo": "Informácie",
+	"settings.logs.lvVerbose": "Podrobné",
+	"settings.logs.saved": "Úroveň logu uložená."
 }

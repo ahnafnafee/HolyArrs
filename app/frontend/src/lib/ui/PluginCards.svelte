@@ -14,10 +14,22 @@
 					<ul>
 						{#each c.rows as r, i (i)}
 							{@const href = cardLink(r.link)}
-							<li>
-								{#if href}<a {href} dir="auto">{r.text}</a>{:else}<span dir="auto">{r.text}</span>{/if}
-								{#if r.sub}<span class="sub" dir="auto">{r.sub}</span>{/if}
-							</li>
+							{#if r.value}
+								<!-- A figure row reads like a Home tile: the value large, the text beside it at caption size. -->
+								<li class="stat">
+									{#if href}
+										<a class="fig" {href}><span class="num" dir="auto">{r.value}</span> <span class="what" dir="auto">{r.text}</span></a>
+									{:else}
+										<span class="fig"><span class="num" dir="auto">{r.value}</span> <span class="what" dir="auto">{r.text}</span></span>
+									{/if}
+									{#if r.sub}<span class="sub" dir="auto">{r.sub}</span>{/if}
+								</li>
+							{:else}
+								<li>
+									{#if href}<a {href} dir="auto">{r.text}</a>{:else}<span dir="auto">{r.text}</span>{/if}
+									{#if r.sub}<span class="sub" dir="auto">{r.sub}</span>{/if}
+								</li>
+							{/if}
 						{/each}
 					</ul>
 				{/if}
@@ -36,5 +48,19 @@
 	li a { color: var(--text); text-decoration: underline; text-underline-offset: 2px; min-height: 24px; }
 	li a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.sub { color: var(--text-muted); font: var(--t-footnote); }
+	/* Figure rows use the Home tiles' number and caption exactly (HomeOverview .num, .num small, .sm): same face,
+	   size, weight and tracking, so a plugin's figures sit level with the app's own. The whole figure is the link,
+	   without an underline, like a tile. */
+	li.stat:first-child { margin-top: 8px; }
+	li.stat + li.stat { margin-top: 12px; }
+	.fig { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 5px; min-width: 0; color: var(--text); }
+	a.fig { text-decoration: none; min-height: 0; border-radius: 6px; }
+	a.fig:hover .what { color: var(--text); }
+	.num { font: 800 40px / 1 var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.what { min-width: 0; font: 500 13px / 1 var(--font-ui); color: var(--text-muted); overflow-wrap: anywhere; }
+	.stat .sub { margin-top: 5px; }
+	/* Shrink exactly when the Home tiles do (they follow the Home column, not the screen); the screen rule covers title pages. */
+	@media (max-width: 767px) { .num { font-size: 30px; } .what { font-size: 12px; } }
+	@container home (max-width: 900px) { .num { font-size: 30px; } .what { font-size: 12px; } }
 	@media (forced-colors: active) { .card { border: 1px solid CanvasText; } }
 </style>

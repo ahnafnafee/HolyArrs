@@ -1,8 +1,10 @@
 package sources
 
 import (
+	"context"
 	"log/slog"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
@@ -61,13 +63,33 @@ func matchFeedItem(it Item, refs []mediafiles.TitleRef, hasShow, hasArtist bool)
 	m := mediafiles.MatchRelease(releasename.Parse(it.Title, releasename.Hints{Size: it.Size}), refs)
 	if m.Title == nil && hasShow {
 		// Read again as a show name ("Part 2" before tags, "- 12").
-		m = mediafiles.MatchRelease(releasename.Parse(it.Title, releasename.Hints{Size: it.Size, Show: true}), refs)
+		// A season may be named by its name ("Show Rising 1-6") instead of "S02".
+		m = mediafiles.MatchRelease(mediafiles.ParseForLibrary(it.Title, releasename.Hints{Size: it.Size, Show: true}, refs), refs)
 	}
 	if m.Title == nil && hasArtist {
 		// Read again as an album name ("Artist - Album (Year) [FLAC]").
 		m = mediafiles.MatchRelease(releasename.Parse(it.Title, releasename.Hints{Size: it.Size, Music: true}), refs)
 	}
 	return m
+}
+
+// withSeasonNames gives the shows among refs the real names of their seasons,
+// so a feed Release that names a season by its name finds its show. A failed
+// read leaves the refs as they are, and the names are simply not read.
+func (s *Searcher) withSeasonNames(ctx context.Context, refs []mediafiles.TitleRef) {
+	parts, err := database.Select[mediafiles.Part](ctx, s.Store.Read(), "parts", "kind = 'season' AND name <> ''")
+	if err != nil {
+		return
+	}
+	byTitle := map[int64][]mediafiles.Part{}
+	for _, p := range parts {
+		byTitle[p.TitleID] = append(byTitle[p.TitleID], p)
+	}
+	for i := range refs {
+		if refs[i].Kind == "show" {
+			refs[i].SeasonNames = mediafiles.SeasonNamesOf(byTitle[refs[i].ID])
+		}
+	}
 }
 
 // titleRefs turns Titles into the small records a feed is matched with.

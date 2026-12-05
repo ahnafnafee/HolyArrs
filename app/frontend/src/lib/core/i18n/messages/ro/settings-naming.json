@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "Model pentru numele fișierului",
 	"settings.naming.filePatternHint": "{Words} se completează pentru fiecare film; cele goale dispar",
 	"settings.naming.folderPattern": "Model pentru numele dosarului",
-	"settings.naming.folderPatternHint": "Doar filme noi; dosarele existente își păstrează numele",
+	"settings.naming.folderPatternHint": "Cuvintele din fișier precum {quality} se completează la import. „Redenumește fișierele” actualizează dosarele existente",
 	"settings.naming.example": "Exemplu",
 	"settings.naming.words": "Cuvinte pe care le poți folosi",
 	"settings.naming.addToFile": "Adaugă {word} la modelul numelui de fișier",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Alte caractere pe care un disc nu le poate stoca",
 	"settings.naming.illegalHint": "Pentru ? * și similare",
 	"settings.naming.titleLanguage": "Limba numelui",
-	"settings.naming.titleLanguageHint": "Numele filmelor și serialelor în foldere și fișiere noi; cele existente se schimbă doar la redenumire",
+	"settings.naming.titleLanguageHint": "Numele filmelor, serialelor și episoadelor în foldere și fișiere noi; cele existente se schimbă doar la redenumire",
 	"settings.naming.titleLanguageDefault": "Engleză (implicit)",
 	"settings.naming.showNames": "Nume pentru seriale",
 	"settings.naming.showFolder": "Model pentru dosarul serialului",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Pune dosarul fiecărui serial nou într-un dosar cu prima lui literă, ca O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Nu mai căuta filmele șterse",
 	"settings.naming.unkeepEpisodes": "Nu mai căuta episoadele șterse",
-	"settings.naming.unkeepHint": "Oprește „Menține la zi” când o nouă scanare găsește că fișierul a dispărut de pe disc"
+	"settings.naming.unkeepHint": "Oprește „Menține la zi” când o nouă scanare găsește că fișierul a dispărut de pe disc",
+	"settings.naming.idFiles": "Fișiere de ID pentru servere media",
+	"settings.naming.idFilesHint": "Scrie ID-urile fiecărui serial și film în folderul acestuia, ca Plex, Jellyfin și Emby să-l recunoască după ID. Un .plexmatch vechi este înlocuit, cu excepția cazului în care conține linia # holyarrs: off; un NFO care nu a fost scris de HolyArrs nu este înlocuit niciodată.",
+	"settings.naming.idFilesOff": "Dezactivat",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby și Kodi (NFO)",
+	"settings.naming.idFilesBoth": "Ambele"
 }

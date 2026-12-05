@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Wissen",
 	"settings.logs.lines": "Regels",
 	"settings.logs.newer": "Nieuwer",
-	"settings.logs.older": "Ouder"
+	"settings.logs.older": "Ouder",
+	"settings.logs.writeTitle": "Wat er in het logboek wordt geschreven",
+	"settings.logs.writeLevel": "Logniveau",
+	"settings.logs.writeHint": "Regels onder dit niveau worden niet geschreven. De startregel en wijzigingen van het niveau worden altijd geschreven. Uitgebreid voegt een regel toe voor elke ronde van een taak en elk bestand dat een taak plaatst, dus oudere regels verdwijnen eerder.",
+	"settings.logs.ownerOnly": "Alleen de eigenaar kan dit wijzigen.",
+	"settings.logs.lvError": "Fout",
+	"settings.logs.lvWarn": "Waarschuwing",
+	"settings.logs.lvInfo": "Info",
+	"settings.logs.lvVerbose": "Uitgebreid",
+	"settings.logs.saved": "Logniveau opgeslagen."
 }

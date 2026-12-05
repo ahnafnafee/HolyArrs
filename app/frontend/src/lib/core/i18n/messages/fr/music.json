@@ -1,4 +1,5 @@
 {
+	"music.include": "Inclure",
 	"music.everyAlbum": "Tous les albums",
 	"music.everyAlbumTheAlbum": "Tous les albums que couvrent les types d'album.",
 	"music.albumsStillToCome": "Albums à venir",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Sa piste a déjà un fichier",
 	"music.unmatched.reason.music_duplicate": "Une copie plus grande de la même piste a été gardée",
 	"music.unmatched.reason.music_other_artist": "Tagué pour {name}, qui est dans un autre dossier de bibliothèque",
-	"music.unmatched.reason.music_not_listed": "Sa piste n'est plus sur l'album"
+	"music.unmatched.reason.music_not_listed": "Sa piste n'est plus sur l'album",
+	"music.unmatched.reason.music_no_release": "La sortie MusicBrainz de ses étiquettes n'est aucun album de cet artiste",
+	"music.unmatched.reason.music_recording_off": "Son identifiant d'enregistrement n'est sur aucune piste de l'édition suivie",
+	"music.unmatched.reason.music_other_pressing": "Cet enregistrement est sur l'édition {name}, pas sur celle suivie",
+	"music.unmatched.reason.music_other_edition": "Sa piste a déjà un fichier ; cette copie vient de l'édition {name}",
+	"music.linkAFolder": "Lier un dossier",
+	"music.linkAFolderFor": "Lier un dossier à {name}",
+	"music.pickTheFolder": "Choisis le dossier qui contient cet album.",
+	"music.noFoldersInside": "Le dossier de l'artiste ne contient aucun dossier.",
+	"music.linkFolderHint": "Chaque fichier de {folder} et sa piste. Rien n'est déplacé ni renommé.",
+	"music.noTrack": "Aucune piste",
+	"music.noAudioHere": "Aucun fichier audio dans ce dossier.",
+	"music.otherFolder": "Autre dossier",
+	"music.link1File": "Lier 1 fichier",
+	"music.linkNFiles": "Lier {n} fichiers",
+	"music.linkedCount": "liés",
+	"music.notMatchedCount": "non associés",
+	"music.linkDone": "Terminé"
 }

@@ -98,6 +98,8 @@ Pressings []Pressing `db:"pressings,json"`
 DroppedAt *time.Time `db:"dropped_at"`
 SecondaryTypes []string `db:"secondary_types,json"`
 Included bool `db:"included"`
+UserRemoved bool `db:"user_removed"`
+UserIncluded bool `db:"user_included"`
 Disambiguation *string `db:"disambiguation"`
 == Numbers
 Season *int `json:"season,omitempty"`
@@ -137,6 +139,7 @@ IsMain bool `db:"is_main"`
 Edition string `db:"edition"`
 AudioLanguages []string `db:"audio_languages,json"`
 FourK bool `db:"four_k"`
+AskLine string `db:"ask_line"`
 SharedFolder bool `db:"shared_folder"`
 == Slot
 Meta Meta ``
@@ -150,6 +153,7 @@ ChosenReleaseID *int64 `db:"chosen_release_id"`
 ActiveDownloadID *int64 `db:"active_download_id"`
 LastReason *string `db:"last_reason"`
 NextTryAt *time.Time `db:"next_try_at"`
+KeepUpToDate *bool `db:"keep_up_to_date"`
 == PickRules
 Meta Meta ``
 Name string `db:"name"`

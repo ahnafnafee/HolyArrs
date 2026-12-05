@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Láta þær vera",
 	"settings.titleDefaults.order": "Röð þátta",
 	"settings.titleDefaults.details": "Upplýsingar frá",
+	"settings.titleDefaults.tvdbKey": "TheTVDB þarf þinn eigin lykil. <a>Bættu við lykli</a> til að nota það.",
 	"settings.titleDefaults.where": "Hver <a>safnmappa</a> hefur sitt eigið gæðasett. <a2>Beiðnareglur</a2> og <a3>Ytri listar</a3> halda sínu eigin vali."
 }

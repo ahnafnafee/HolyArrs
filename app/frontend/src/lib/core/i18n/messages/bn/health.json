@@ -99,6 +99,7 @@
 	"health.log.noMatch": "কোনো লাইন মেলেনি।",
 	"health.log.warning": "সতর্কতা",
 	"health.metadata.down": "আবার সাড়া না দেওয়া পর্যন্ত সার্চ ও নতুন আর্টওয়ার্ক অপেক্ষা করে।",
+	"health.metadata.ownKey": "এটি আবার সাড়া না দেওয়া পর্যন্ত মুভি ও শো খোঁজা আপনার নিজের TMDB কী ব্যবহার করে।",
 	"health.metadata.name": "HolyArrs মেটাডেটা",
 	"health.one.alert": "অ্যালার্ট",
 	"health.one.downloader": "ডাউনলোডার",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "প্রস্তাবিত: ওনারের কাছে কী কিট চেয়ে নিন",
 	"health.kind.sameDownloader": "ডাউনলোডার দুবার যোগ করা",
 	"health.kind.peopleCheck": "মানুষ পরীক্ষা",
-	"health.check.peopleCheck": "মানুষ পরীক্ষা"
+	"health.check.peopleCheck": "মানুষ পরীক্ষা",
+	"health.kind.pluginImportCheck": "প্লাগইন ইমপোর্ট যাচাই",
+	"health.check.pluginImportCheck": "প্লাগইন ইমপোর্ট যাচাই"
 }

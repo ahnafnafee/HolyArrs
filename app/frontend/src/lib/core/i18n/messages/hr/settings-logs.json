@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Očisti",
 	"settings.logs.lines": "Retci",
 	"settings.logs.newer": "Novije",
-	"settings.logs.older": "Starije"
+	"settings.logs.older": "Starije",
+	"settings.logs.writeTitle": "Što se zapisuje u zapisnik",
+	"settings.logs.writeLevel": "Razina zapisnika",
+	"settings.logs.writeHint": "Retci ispod ove razine ne zapisuju se. Redak pokretanja i promjene razine zapisuju se uvijek. Detaljno dodaje redak za svaki prolaz zadatka i svaku datoteku koju zadatak smjesti, pa stariji retci nestaju brže.",
+	"settings.logs.ownerOnly": "Ovo može promijeniti samo vlasnik.",
+	"settings.logs.lvError": "Pogreška",
+	"settings.logs.lvWarn": "Upozorenje",
+	"settings.logs.lvInfo": "Informacije",
+	"settings.logs.lvVerbose": "Detaljno",
+	"settings.logs.saved": "Razina zapisnika spremljena."
 }

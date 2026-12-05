@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Plik zawiera już ten język.",
 	"subtitles.panel.coveredPicture": "Plik zawiera już ten język jako napisy obrazkowe. Aby napisy tekstowe pobierały się same, włącz „{setting}” w Ustawieniach.",
 	"subtitles.panel.chosen": "Napisy zapisane",
+	"subtitles.panel.making": "Napisy są tworzone. Zostaną zapisane, gdy będą gotowe, co może chwilę potrwać.",
 	"subtitles.panel.defaultLanguages": "Języki domyślne",
 	"subtitles.panel.emptyEpisode": "Pusta lista oznacza brak napisów do tego odcinka.",
 	"subtitles.panel.emptyMovie": "Pusta lista oznacza brak napisów do tego filmu.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Korekta synchronizacji: {name}",
 	"subtitles.panel.syncIntro": "Przesuń każdy wers, zmień liczbę klatek albo jedno i drugie. Stary plik trafia do folderu przechowywania.",
 	"subtitles.panel.timingFixed": "Czas skorygowany",
+	"subtitles.panel.syncUndone": "Czas przywrócony",
+	"subtitles.panel.undoFailed": "Nie udało się cofnąć korekty synchronizacji",
+	"subtitles.panel.undoSync": "Cofnij synchronizację",
+	"subtitles.panel.undoSyncFor": "Cofnij korektę synchronizacji dla {name}",
 	"subtitles.panel.title": "Napisy",
 	"subtitles.panel.titleOf": "Napisy: {label}",
 	"subtitles.panel.turnDown": "Odrzuć",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Częściowo przetłumaczone",
 	"subtitles.made.ai": "Przetłumaczone przez AI",
 	"subtitles.made.machine": "Tłumaczenie maszynowe",
+	"subtitles.made.transcribed": "Napisane na podstawie dźwięku",
 	"subtitles.wants.translateFrom": "Tłumacz z",
 	"subtitles.wants.noTranslate": "Nie tłumacz",
 	"subtitles.panel.picture": "Obraz",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Wyczyść wszystkie",
 	"subtitles.panel.cleanedCount": "Wyczyszczone napisy: {n}",
 	"subtitles.panel.cleanFailed": "Nie udało się wyczyścić napisów",
-	"subtitles.panel.nothingToClean": "Nie ma czego czyścić"
+	"subtitles.panel.nothingToClean": "Nie ma czego czyścić",
+	"subtitles.panel.cleanFoundAsk": "Te napisy zapisała inna aplikacja. Wyczyścić mimo to? Oryginał trafi do folderu przechowywania.",
+	"subtitles.panel.cleanAllFoundAsk": "Napisy zapisane przez inną aplikację: {n}. Wyczyścić je też? Ich oryginały trafią do folderu przechowywania."
 }

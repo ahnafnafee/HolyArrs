@@ -99,6 +99,7 @@
 	"health.log.noMatch": "Tidak ada baris yang cocok.",
 	"health.log.warning": "Peringatan",
 	"health.metadata.down": "Pencarian dan gambar baru menunggu sampai ia menjawab lagi.",
+	"health.metadata.ownKey": "Pencarian film dan acara memakai kunci TMDB Anda sendiri sampai server menjawab lagi.",
 	"health.metadata.name": "Metadata HolyArrs",
 	"health.one.alert": "peringatan",
 	"health.one.downloader": "pengunduh",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Disarankan: minta paket kunci kepada pemilik",
 	"health.kind.sameDownloader": "Pengunduh ditambahkan dua kali",
 	"health.kind.peopleCheck": "Pemeriksaan orang",
-	"health.check.peopleCheck": "Pemeriksaan orang"
+	"health.check.peopleCheck": "Pemeriksaan orang",
+	"health.kind.pluginImportCheck": "Pemeriksaan impor plugin",
+	"health.check.pluginImportCheck": "Pemeriksaan impor plugin"
 }

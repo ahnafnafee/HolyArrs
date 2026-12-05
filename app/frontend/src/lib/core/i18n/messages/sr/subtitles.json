@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Датотека већ садржи овај језик.",
 	"subtitles.panel.coveredPicture": "Датотека већ садржи овај језик као титлове у облику слике. Да би се текстуални титлови сами преузели, укључите „{setting}” у Подешавањима.",
 	"subtitles.panel.chosen": "Титл је сачуван",
+	"subtitles.panel.making": "Титл се прави. Биће сачуван када буде готов, што може потрајати.",
 	"subtitles.panel.defaultLanguages": "Подразумевани језици",
 	"subtitles.panel.emptyEpisode": "Празна листа значи без титлова за ову епизоду.",
 	"subtitles.panel.emptyMovie": "Празна листа значи без титлова за овај филм.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Исправка синхронизације за {name}",
 	"subtitles.panel.syncIntro": "Помери сваки ред, промени број слика у секунди, или оба. Стара датотека иде у фасциклу за задржавање.",
 	"subtitles.panel.timingFixed": "Време је исправљено",
+	"subtitles.panel.syncUndone": "Време је враћено",
+	"subtitles.panel.undoFailed": "Исправка синхронизације није могла да се поништи",
+	"subtitles.panel.undoSync": "Поништи синхронизацију",
+	"subtitles.panel.undoSyncFor": "Поништи исправку синхронизације за {name}",
 	"subtitles.panel.title": "Титлови",
 	"subtitles.panel.titleOf": "Титлови: {label}",
 	"subtitles.panel.turnDown": "Одбиј",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Делимично преведено",
 	"subtitles.made.ai": "Преведено помоћу AI-ја",
 	"subtitles.made.machine": "Машински преведено",
+	"subtitles.made.transcribed": "Написано према звуку",
 	"subtitles.wants.translateFrom": "Преведи са",
 	"subtitles.wants.noTranslate": "Не преводи",
 	"subtitles.panel.picture": "Слика",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Очисти све",
 	"subtitles.panel.cleanedCount": "Очишћени титлови: {n}",
 	"subtitles.panel.cleanFailed": "Титл није могао да се очисти",
-	"subtitles.panel.nothingToClean": "Нема шта да се очисти"
+	"subtitles.panel.nothingToClean": "Нема шта да се очисти",
+	"subtitles.panel.cleanFoundAsk": "Овај титл је сачувала друга апликација. Ипак га очистити? Оригинал иде у фасциклу за задржавање.",
+	"subtitles.panel.cleanAllFoundAsk": "Титлови које је сачувала друга апликација: {n}. Очистити и њих? Њихови оригинали иду у фасциклу за задржавање."
 }

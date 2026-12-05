@@ -58,6 +58,7 @@ func (b *builder) people(s *Snapshot) {
 			}
 		}
 		add("ask", has("REQUEST") || pp.Role != "member")
+		add("ask_four_k", has("REQUEST_4K") || has("REQUEST_4K_MOVIE") && has("REQUEST_4K_TV"))
 		add("auto_approve", has("AUTO_APPROVE"))
 		add("auto_approve_four_k", has("AUTO_APPROVE_4K") || has("AUTO_APPROVE_4K_MOVIE") && has("AUTO_APPROVE_4K_TV"))
 		add("approve", has("MANAGE_REQUESTS"))
@@ -68,8 +69,13 @@ func (b *builder) people(s *Snapshot) {
 		var dropped []string
 		for _, p := range u.Permissions {
 			switch p {
-			case "ADMIN", "REQUEST", "AUTO_APPROVE", "MANAGE_REQUESTS", "MANAGE_SETTINGS", "AUTO_APPROVE_4K":
+			case "ADMIN", "REQUEST", "AUTO_APPROVE", "MANAGE_REQUESTS", "MANAGE_SETTINGS", "AUTO_APPROVE_4K", "REQUEST_4K":
 				continue
+			case "REQUEST_4K_MOVIE", "REQUEST_4K_TV":
+				// Both halves together became the ask-for-4K permission above.
+				if has("REQUEST_4K_MOVIE") && has("REQUEST_4K_TV") {
+					continue
+				}
 			case "AUTO_APPROVE_4K_MOVIE", "AUTO_APPROVE_4K_TV":
 				// Both halves together became the 4K permission above.
 				if has("AUTO_APPROVE_4K_MOVIE") && has("AUTO_APPROVE_4K_TV") {
@@ -339,6 +345,9 @@ func (b *builder) alerts(s *Snapshot) {
 			ap = &AlertPlan{Kind: "telegram"}
 			if chat := strings.TrimSpace(setStr(n.Settings, "chatId")); alerts.CheckTelegramChat(chat) == nil {
 				ap.ChatID = chat
+				if id, ok := setNum(n.Settings, "topicId"); ok && id > 1 {
+					ap.ThreadID = strconv.FormatInt(id, 10)
+				}
 			}
 		case "ntfy":
 			// The topics are tokens in disguise, so the read drops them; the
@@ -427,9 +436,6 @@ func alertLeft(kind string, set map[string]any) []string {
 	}
 	switch kind {
 	case "telegram":
-		if other("topicId", 0) {
-			out = append(out, "the Telegram topic")
-		}
 		if boolean(anyKey(set, "sendSilently")) {
 			out = append(out, "sending silently")
 		}

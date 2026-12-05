@@ -20,7 +20,8 @@ const (
 
 // heldWhy says why a movie file that passed the fake checks still needs a
 // person's look before import: no video track, a play length far from the
-// Title's, or a first audio track in a language the Title doesn't use.
+// Title's, or a first audio track in a language the Title doesn't use while no
+// track carries the Title's language or a wanted one.
 // Like the old apps, such a file is not turned down; the download waits in
 // Review, where it can be imported anyway or turned down.
 // "" when nothing is off or when a fact is unknown.
@@ -43,7 +44,10 @@ func heldWhy(facts map[string]any, minutes int, original string, wanted []string
 	}
 	first, _ := facts["first_audio_language"].(string)
 	original = strings.ToLower(strings.TrimSpace(original))
-	if first != "" && original != "" && first != original && !slices.Contains(wanted, first) {
+	if first != "" && original != "" && first != original && !slices.Contains(wanted, first) &&
+		!slices.ContainsFunc(stringList(facts["audio_languages"]), func(l string) bool {
+			return l == original || slices.Contains(wanted, l)
+		}) {
 		return fmt.Sprintf("the first audio track is %s, not the title's %s", strings.ToUpper(first), strings.ToUpper(original))
 	}
 	return ""

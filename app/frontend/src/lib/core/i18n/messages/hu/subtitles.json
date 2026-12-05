@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "A fájl már tartalmazza ezt a nyelvet.",
 	"subtitles.panel.coveredPicture": "A fájl már tartalmazza ezt a nyelvet képes feliratként. Ha azt szeretné, hogy szöveges felirat magától letöltődjön, kapcsolja be a(z) „{setting}” beállítást a Beállításokban.",
 	"subtitles.panel.chosen": "Felirat mentve",
+	"subtitles.panel.making": "A felirat készül. Amint elkészül, mentésre kerül; ez eltarthat egy ideig.",
 	"subtitles.panel.defaultLanguages": "Az alapértelmezett nyelvek",
 	"subtitles.panel.emptyEpisode": "Az üres lista azt jelenti, hogy ehhez az epizódhoz nincs felirat.",
 	"subtitles.panel.emptyMovie": "Az üres lista azt jelenti, hogy ehhez a filmhez nincs felirat.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Szinkronjavítás: {name}",
 	"subtitles.panel.syncIntro": "Minden sor eltolása, a képkockasebesség módosítása, vagy mindkettő. A régi fájl a gyűjtőmappába kerül.",
 	"subtitles.panel.timingFixed": "Időzítés javítva",
+	"subtitles.panel.syncUndone": "Időzítés visszaállítva",
+	"subtitles.panel.undoFailed": "A szinkronjavítást nem sikerült visszavonni",
+	"subtitles.panel.undoSync": "Szinkron visszavonása",
+	"subtitles.panel.undoSyncFor": "A(z) {name} szinkronjavításának visszavonása",
 	"subtitles.panel.title": "Feliratok",
 	"subtitles.panel.titleOf": "{label} feliratai",
 	"subtitles.panel.turnDown": "Elvetés",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Részben lefordítva",
 	"subtitles.made.ai": "AI-fordítás",
 	"subtitles.made.machine": "Gépi fordítás",
+	"subtitles.made.transcribed": "A hangból írva",
 	"subtitles.wants.translateFrom": "Fordítás ebből",
 	"subtitles.wants.noTranslate": "Ne fordítsa",
 	"subtitles.panel.picture": "Kép",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Összes tisztítása",
 	"subtitles.panel.cleanedCount": "Megtisztított feliratok: {n}",
 	"subtitles.panel.cleanFailed": "A feliratot nem sikerült megtisztítani",
-	"subtitles.panel.nothingToClean": "Nincs mit tisztítani"
+	"subtitles.panel.nothingToClean": "Nincs mit tisztítani",
+	"subtitles.panel.cleanFoundAsk": "Ezt a feliratot egy másik alkalmazás mentette. Mégis tisztítsuk? Az eredeti a gyűjtőmappába kerül.",
+	"subtitles.panel.cleanAllFoundAsk": "Másik alkalmazás által mentett feliratok: {n}. Ezeket is tisztítsuk? Az eredetijük a gyűjtőmappába kerül."
 }

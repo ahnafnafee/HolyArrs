@@ -119,7 +119,7 @@ func TestEditSeasonChoiceFuture_ShouldRejectInvalidAndMovie(t *testing.T) {
 	sh := seedLibShow(t, s, "Star City")
 	svc, _, _ := runQueue(t, s, &metadata.Static{})
 
-	bad := "pilot"
+	bad := "unknown"
 	if _, err := svc.Edit(ctx, sh.Title, TitleChange{SeasonChoice: &bad}, false, domain.System); !errors.Is(err, ErrBadSeasonChoice) {
 		t.Fatalf("got %v, want ErrBadSeasonChoice", err)
 	}

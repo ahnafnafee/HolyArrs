@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "கோப்புப் பெயர் வடிவம்",
 	"settings.naming.filePatternHint": "{Words} ஒவ்வொரு திரைப்படத்துக்கும் நிரப்பப்படும்; காலியானவை விடுபடும்",
 	"settings.naming.folderPattern": "கோப்புறைப் பெயர் வடிவம்",
-	"settings.naming.folderPatternHint": "புதிய திரைப்படங்களுக்கு மட்டும்; இருக்கும் கோப்புறைகள் தங்கள் பெயர்களை வைத்திருக்கும்",
+	"settings.naming.folderPatternHint": "{quality} போன்ற கோப்புச் சொற்கள் இறக்கும்போது நிரப்பப்படும். “கோப்புகளுக்குப் பெயர் மாற்று” இருக்கும் கோப்புறைகளையும் புதுப்பிக்கும்",
 	"settings.naming.example": "எடுத்துக்காட்டு",
 	"settings.naming.words": "பயன்படுத்தக்கூடிய சொற்கள்",
 	"settings.naming.addToFile": "கோப்புப் பெயர் வடிவத்தில் {word} ஐச் சேர்",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "வட்டு ஏற்க முடியாத மற்ற எழுத்துகள்",
 	"settings.naming.illegalHint": "? * மற்றும் ஒத்தவற்றுக்கு",
 	"settings.naming.titleLanguage": "பெயர் மொழி",
-	"settings.naming.titleLanguageHint": "புதிய கோப்புறைகள் மற்றும் கோப்புகளில் திரைப்படம், தொடர் பெயர்கள்; பழையவை பெயர் மாற்றும்போது மட்டுமே மாறும்",
+	"settings.naming.titleLanguageHint": "புதிய கோப்புறைகள் மற்றும் கோப்புகளில் திரைப்படம், தொடர், அத்தியாயப் பெயர்கள்; பழையவை பெயர் மாற்றும்போது மட்டுமே மாறும்",
 	"settings.naming.titleLanguageDefault": "ஆங்கிலம் (இயல்பு)",
 	"settings.naming.showNames": "தொடர் பெயர்கள்",
 	"settings.naming.showFolder": "தொடர்க் கோப்புறை வடிவம்",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "ஒவ்வொரு புதிய நிகழ்ச்சியின் கோப்புறையும் அதன் முதல் எழுத்துக் கோப்புறையில் வைக்கப்படும், எ.கா. O/The Office (2005).",
 	"settings.naming.unkeepMovies": "நீக்கிய திரைப்படங்களை இனி தேடாதே",
 	"settings.naming.unkeepEpisodes": "நீக்கிய எபிசோடுகளை இனி தேடாதே",
-	"settings.naming.unkeepHint": "மறு ஸ்கேனில் கோப்பு வட்டில் இல்லை எனக் கண்டால் புதுப்பித்தபடி வை அணைக்கப்படும்"
+	"settings.naming.unkeepHint": "மறு ஸ்கேனில் கோப்பு வட்டில் இல்லை எனக் கண்டால் புதுப்பித்தபடி வை அணைக்கப்படும்",
+	"settings.naming.idFiles": "மீடியா சர்வர்களுக்கான ID கோப்புகள்",
+	"settings.naming.idFilesHint": "ஒவ்வொரு நிகழ்ச்சி மற்றும் திரைப்படத்தின் ID-களையும் அதன் கோப்புறையில் எழுதும்; இதனால் Plex, Jellyfin, Emby ஆகியவை ID மூலம் அதைப் பொருத்தும். பழைய .plexmatch-இல் # holyarrs: off வரி இல்லையெனில் அது மாற்றப்படும்; HolyArrs எழுதாத NFO ஒருபோதும் மாற்றப்படாது.",
+	"settings.naming.idFilesOff": "முடக்கு",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby மற்றும் Kodi (NFO)",
+	"settings.naming.idFilesBoth": "இரண்டும்"
 }

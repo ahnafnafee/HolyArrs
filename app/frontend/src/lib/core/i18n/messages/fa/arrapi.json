@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "قالب‌ها و نمایه‌هایی که برنامه‌هایی مانند Profilarr فرستاده‌اند. اینجا فقط برای خواندن.",
 	"arrapi.seerr.sentFormat": "قالب",
 	"arrapi.seerr.sentProfile": "نمایه",
-	"arrapi.seerr.sentUpdated": "به‌روزشده {ago}"
+	"arrapi.seerr.sentUpdated": "به‌روزشده {ago}",
+	"arrapi.aiApprove.title": "تأیید کارهای هوش مصنوعی",
+	"arrapi.aiApprove.intro": "یک برنامهٔ هوش مصنوعی که وصل کرده‌اید می‌خواهد این کار را به جای شما انجام دهد. بدون تأیید شما هیچ اتفاقی نمی‌افتد.",
+	"arrapi.aiApprove.loading": "در حال بارگذاری…",
+	"arrapi.aiApprove.none": "چیزی در انتظار نیست",
+	"arrapi.aiApprove.noneBody": "وقتی یک برنامهٔ هوش مصنوعی بخواهد کاری برای شما انجام دهد، اینجا نشان داده می‌شود.",
+	"arrapi.aiApprove.askMovie": "درخواست فیلم {name}",
+	"arrapi.aiApprove.askShow": "درخواست سریال {name}",
+	"arrapi.aiApprove.pluginTool": "استفاده از ابزار افزونه {tool}",
+	"arrapi.aiApprove.via": "از {client}",
+	"arrapi.aiApprove.anApp": "یک برنامهٔ هوش مصنوعی",
+	"arrapi.aiApprove.waits": "{min} دقیقهٔ دیگر منتظر می‌ماند",
+	"arrapi.aiApprove.approve": "تأیید",
+	"arrapi.aiApprove.deny": "رد",
+	"arrapi.aiApprove.approved": "تأیید شد. به برنامهٔ هوش مصنوعی بگویید ادامه دهد.",
+	"arrapi.aiApprove.denied": "رد شد. برنامهٔ هوش مصنوعی نمی‌تواند این کار را انجام دهد."
 }

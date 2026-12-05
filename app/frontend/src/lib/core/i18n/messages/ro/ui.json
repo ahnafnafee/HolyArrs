@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Parțial disponibil",
 	"ui.titleCards.downloading": "Se descarcă",
 	"ui.titleCards.requested": "Cerut",
+	"ui.titleCards.ownedOn": "Pe {server}",
 	"ui.titleCards.declined": "Respins",
 	"ui.titleCards.downloadingPercent": "Se descarcă {percent}%",
 	"ui.titleCards.approvedWaiting": "Aprobat, se așteaptă o copie",

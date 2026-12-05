@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Εκκαθάριση",
 	"settings.logs.lines": "Γραμμές",
 	"settings.logs.newer": "Νεότερα",
-	"settings.logs.older": "Παλαιότερα"
+	"settings.logs.older": "Παλαιότερα",
+	"settings.logs.writeTitle": "Τι γράφεται στο αρχείο καταγραφής",
+	"settings.logs.writeLevel": "Επίπεδο καταγραφής",
+	"settings.logs.writeHint": "Οι γραμμές κάτω από αυτό το επίπεδο δεν γράφονται. Η γραμμή εκκίνησης και οι αλλαγές επιπέδου γράφονται πάντα. Το Αναλυτικό προσθέτει μια γραμμή για κάθε πέρασμα εργασίας και κάθε αρχείο που τοποθετεί μια εργασία, οπότε οι παλαιότερες γραμμές φεύγουν νωρίτερα.",
+	"settings.logs.ownerOnly": "Μόνο ο κάτοχος μπορεί να το αλλάξει.",
+	"settings.logs.lvError": "Σφάλμα",
+	"settings.logs.lvWarn": "Προειδοποίηση",
+	"settings.logs.lvInfo": "Πληροφορίες",
+	"settings.logs.lvVerbose": "Αναλυτικό",
+	"settings.logs.saved": "Το επίπεδο καταγραφής αποθηκεύτηκε."
 }

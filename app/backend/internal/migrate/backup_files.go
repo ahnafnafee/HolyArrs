@@ -14,6 +14,9 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 
 	_ "modernc.org/sqlite" // the SQLite driver
 )
@@ -172,8 +175,11 @@ func (b *backup) copyFile(from, name string) error {
 	if !fi.Mode().IsRegular() {
 		return ErrUnsafeBackup
 	}
-	if fi.Size() > b.lim.MaxFile {
+	if fi.Size() > b.capOf(name) {
 		return ErrTooBig
+	}
+	if err := b.hasRoom(fi.Size()); err != nil {
+		return err
 	}
 	in, err := os.Open(from)
 	if err != nil {
@@ -186,11 +192,69 @@ func (b *backup) copyFile(from, name string) error {
 	if err != nil || !os.SameFile(fi, got) || !got.Mode().IsRegular() {
 		return ErrUnsafeBackup
 	}
-	if got.Size() > b.lim.MaxFile {
+	if got.Size() > b.capOf(name) {
 		return ErrTooBig
 	}
 	return b.write(name, in)
 }
+
+// capOf is the most bytes one file called name may have: databases get
+// MaxDB, everything else MaxFile.
+func (b *backup) capOf(name string) int64 {
+	switch strings.ToLower(filepath.Ext(name)) {
+	case ".db", ".sqlite", ".sqlite3":
+		return b.lim.MaxDB
+	}
+	return b.lim.MaxFile
+}
+
+// hasRoom fails with ErrNoSpace when the temp folder cannot hold size more
+// bytes; an unknown amount of free space (-1) lets the copy go on.
+func (b *backup) hasRoom(size int64) error {
+	if free := freeSpace(b.dir); free >= 0 && free < size+freeMargin {
+		return ErrNoSpace
+	}
+	return nil
+}
+
+// tempLeftAfter is how old a backup or upload copy in the temp folder must
+// be before SweepTemp removes it: past the longest upload (slowRead's two
+// hours) and read, so a read still running in another HolyArrs is spared.
+const tempLeftAfter = 6 * time.Hour
+
+// SweepTemp removes the backup and upload copies a stop left in dir
+// (holyarrs-move-*, holyarrs-upload-*). Each can hold a whole database, and
+// a container restart keeps its temp folder.
+func SweepTemp(dir string, now time.Time) {
+	for _, pat := range []string{"holyarrs-move-*", "holyarrs-upload-*"} {
+		found, _ := filepath.Glob(filepath.Join(dir, pat))
+		for _, p := range found {
+			fi, err := os.Lstat(p)
+			if err != nil || !fi.IsDir() || now.Sub(newest(p, fi.ModTime())) < tempLeftAfter {
+				continue
+			}
+			_ = os.RemoveAll(p)
+		}
+	}
+}
+
+// newest is the latest change time of the folder p or any file in it
+// (a file still being written keeps its folder young).
+func newest(p string, t time.Time) time.Time {
+	entries, _ := os.ReadDir(p)
+	for _, e := range entries {
+		if fi, err := e.Info(); err == nil && fi.ModTime().After(t) {
+			t = fi.ModTime()
+		}
+	}
+	return t
+}
+
+// freeSpace is swapped in tests.
+var freeSpace = importer.FreeSpace
+
+// freeMargin is left free on top of a copy, for the database's own files.
+const freeMargin = 64 << 20
 
 // write stores r under name in the private folder, capped at MaxFile.
 func (b *backup) write(name string, r io.Reader) error {
@@ -199,14 +263,14 @@ func (b *backup) write(name string, r io.Reader) error {
 	if err != nil {
 		return err
 	}
-	n, err := io.Copy(out, io.LimitReader(r, b.lim.MaxFile+1))
+	n, err := io.Copy(out, io.LimitReader(r, b.capOf(name)+1))
 	if cerr := out.Close(); err == nil {
 		err = cerr
 	}
 	if err != nil {
 		return fmt.Errorf("%w: the copy failed", ErrNotBackup)
 	}
-	if n > b.lim.MaxFile {
+	if n > b.capOf(name) {
 		return ErrTooBig
 	}
 	b.files[name] = to
@@ -245,8 +309,11 @@ func (b *backup) fromZip(p string, want map[string]bool) error {
 		if !want[base] || b.files[base] != "" {
 			continue
 		}
-		if zf.UncompressedSize64 > uint64(b.lim.MaxFile) {
+		if zf.UncompressedSize64 > uint64(b.capOf(base)) {
 			return ErrTooBig
+		}
+		if err := b.hasRoom(int64(zf.UncompressedSize64)); err != nil {
+			return err
 		}
 		if zf.CompressedSize64 > 0 && zf.UncompressedSize64/zf.CompressedSize64 > b.lim.MaxRatio {
 			return ErrUnsafeBackup

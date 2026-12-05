@@ -14,11 +14,13 @@ import (
 
 // ReleaseFacts is what the judge needs to know about one search result.
 type ReleaseFacts struct {
-	Name           string
-	Parse          releasename.Result
-	Size           int64
-	Protocol       string // torrent, usenet or a plugin's own download type
-	Seeders        *int
+	Name     string
+	Parse    releasename.Result
+	Size     int64
+	Protocol string // torrent, usenet or a plugin's own download type
+	Seeders  *int
+	// ClaimedSeeders is the count the site gave when Seeders was replaced by what trackers saw; nil otherwise.
+	ClaimedSeeders *int
 	PublishedAt    time.Time
 	InfoHash       string
 	Files          []string
@@ -43,6 +45,10 @@ type TitleRef struct {
 	TagsOnly bool
 	// RuleTags are the tags of the Pick rules its looking Slots use; a tagged Source sharing one also serves the title.
 	RuleTags []string
+	// SeasonNames are the names of the show's seasons that are real names
+	// ("Rising"), by season number; "Season 2" and "Specials" are left out.
+	// Releases may name a season this way instead of "S02".
+	SeasonNames map[int]string
 }
 
 // Match is the result of matching a parse to the library.
@@ -59,6 +65,12 @@ type Current struct {
 	Group      string
 	Fix        int
 	ImportedAt time.Time
+	// Download is the name of the download the file came from ("": not
+	// known); a Release of the same name is never better (sameRelease).
+	Download string
+	// Protocol is the protocol the file was downloaded on ("": not known,
+	// such as files from before it was stored or added by hand).
+	Protocol string
 	// parse is the file's name as read, kept so Judge can score it again
 	// once it knows the title (its original language and year).
 	parse *releasename.Result
@@ -182,6 +194,14 @@ func MatchTitle(p releasename.Result, lib []TitleRef) Match {
 	if w := releasename.AmpReading(name); w != "" {
 		sides = append(sides, w)
 	}
+	// "[Group] Title (2005)": an anime movie name puts its group first. The
+	// parse keeps that bracket in the title, as a title may be bracketed
+	// itself ("[REC]"), so the name without the group is a second name to try.
+	if g := releasename.CleanName(p.Group.Value); g != "" {
+		if rest, ok := strings.CutPrefix(name, g+" "); ok {
+			sides = append(sides, rest)
+		}
+	}
 	var cands []*TitleRef
 	for i := range lib {
 		t := &lib[i]
@@ -293,7 +313,7 @@ var leadTags = map[string]bool{"ita": true, "eng": true, "multi": true, "fre": t
 	"rus": true, "pol": true, "sub": true, "subita": true}
 
 // safetyTraits are checked by the safety step, so the never step leaves them out.
-var safetyTraits = map[string]bool{"sample": true, "executable": true, "password_protected": true, "disc_image": true}
+var safetyTraits = map[string]bool{"sample": true, "executable": true, "password_protected": true, "disc_image": true, "packed": true}
 
 // traitMatches says whether a named Trait matches. Points Traits need a sure
 // field (a "likely" web_dl from a bare "WEB" earns nothing).
@@ -570,11 +590,19 @@ func Judge(rel ReleaseFacts, set SlotSet, rules PickRulesBody) Verdict {
 		v.frenchVersion(p, rules)
 	}
 	if rel.Protocol == "torrent" && set.MinSeeders != nil && rel.Seeders != nil {
-		if *rel.Seeders < *set.MinSeeders {
-			v.add("hard", "seeders", "fail", seedersLine(*rel.Seeders, *set.MinSeeders, true), 0)
-		} else {
-			v.add("hard", "seeders", "pass", seedersLine(*rel.Seeders, *set.MinSeeders, false), 0)
+		// Trackers undercount old torrents that live on DHT/PEX, so a real 0 under a listing that claimed seeders never refuses: the claim stands for this rule, and the real 0 only ranks it low.
+		n := *rel.Seeders
+		if n == 0 && rel.ClaimedSeeders != nil && *rel.ClaimedSeeders >= 1 {
+			n = *rel.ClaimedSeeders
 		}
+		if n < *set.MinSeeders {
+			v.add("hard", "seeders", "fail", seedersLine(n, *set.MinSeeders, true), 0)
+		} else {
+			v.add("hard", "seeders", "pass", seedersLine(n, *set.MinSeeders, false), 0)
+		}
+	}
+	if rel.Protocol == "torrent" && rel.Seeders != nil && rel.ClaimedSeeders != nil && (seedersFar(*rel.ClaimedSeeders, *rel.Seeders) || (*rel.ClaimedSeeders == 0 && *rel.Seeders > 0) || (*rel.Seeders == 0 && *rel.ClaimedSeeders > 0)) {
+		v.add("hard", "seeders_claimed", "warn", fmt.Sprintf("the site said %d seeders; trackers see %d", *rel.ClaimedSeeders, *rel.Seeders), 0)
 	}
 	switch {
 	case set.Out && set.GateDetail != "":
@@ -701,4 +729,14 @@ func seedersLine(n, min int, failed bool) string {
 		return fmt.Sprintf("%d %s, needs at least %d", n, word, min)
 	}
 	return fmt.Sprintf("%d %s, at least %d", n, word, min)
+}
+
+// seedersFar says the site's count and the trackers' count differ by more than a quarter and by more than 5 seeders.
+func seedersFar(claimed, real int) bool {
+	d := claimed - real
+	if d < 0 {
+		d = -d
+	}
+	hi := max(claimed, real)
+	return d > 5 && d*4 > hi
 }

@@ -1,3 +1,4 @@
+import { reducedMotion } from '#lib/core/motion.ts';
 // Edit in place for settings lists: while an item is being changed, the
 // list leaves it out so the open form is the only copy on screen. The form
 // scrolls into view and takes focus; when it closes, focus goes back to the
@@ -15,7 +16,7 @@ export function withoutEditing<T>(items: readonly T[], editingId: unknown, idOf:
 export function editForm(node: HTMLElement, returnTo: unknown = null) {
 	let back = returnTo;
 	const show = () => {
-		const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const reduce = reducedMotion();
 		node.scrollIntoView?.({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
 		const first = node.querySelector<HTMLElement>('input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])');
 		first?.focus({ preventScroll: true });

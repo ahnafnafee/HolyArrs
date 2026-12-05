@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Per tutti",
 	"settings.appearance.everyoneDesc": "Vale per ogni persona su questo server",
 	"settings.appearance.autoplay": "Riproduci i trailer da soli",
-	"settings.appearance.autoplayHint": "Senza audio, in Esplora. Mai per i Bambini, con Riduci animazioni o con connessioni lente.",
+	"settings.appearance.autoplayHint": "Parte senza audio, in Esplora, nelle pagine dei titoli e nelle schede della libreria. Mai per i Bambini, sui telefoni, con Riduci animazioni o con connessioni lente.",
 	"settings.appearance.signinArt": "Mostra le copertine della Libreria nella pagina di accesso",
 	"settings.appearance.signinArtHint": "Le può vedere chiunque, senza filtro per età",
 	"settings.appearance.rowTitles": "Titoli delle righe di Esplora",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Per umore",
 	"settings.appearance.row.hero": "Banner in alto",
 	"settings.appearance.motion": "Animazioni",
-	"settings.appearance.motionNote": "Segue l'impostazione Riduci animazioni del tuo dispositivo"
+	"settings.appearance.motionNote": "Segue l'impostazione Riduci animazioni del tuo dispositivo",
+	"settings.appearance.motionReduce": "Ridotto"
 }

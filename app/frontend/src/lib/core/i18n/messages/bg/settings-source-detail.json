@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "Резултат",
 	"settings.sourceDetail.time": "Време",
 	"settings.sourceDetail.answeredCell": "Отговорено",
-	"settings.sourceDetail.noTimes": "Още няма отговори"
+	"settings.sourceDetail.noTimes": "Още няма отговори",
+	"settings.sourceDetail.lastResult": "Последен резултат",
+	"settings.sourceDetail.lastPick": "Последен избор {ago}",
+	"settings.sourceDetail.noPick": "Още нищо не е избрано"
 }

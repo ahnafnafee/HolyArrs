@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Borrar",
 	"settings.logs.lines": "Líneas",
 	"settings.logs.newer": "Más nuevas",
-	"settings.logs.older": "Más antiguas"
+	"settings.logs.older": "Más antiguas",
+	"settings.logs.writeTitle": "Qué se escribe en el registro",
+	"settings.logs.writeLevel": "Nivel del registro",
+	"settings.logs.writeHint": "Las líneas por debajo de este nivel no se escriben. La línea de inicio y los cambios de nivel se escriben siempre. Detallado añade una línea por cada pasada de tarea y cada archivo que coloca una tarea, así que las líneas antiguas salen antes.",
+	"settings.logs.ownerOnly": "Solo el propietario puede cambiar esto.",
+	"settings.logs.lvError": "Error",
+	"settings.logs.lvWarn": "Aviso",
+	"settings.logs.lvInfo": "Info",
+	"settings.logs.lvVerbose": "Detallado",
+	"settings.logs.saved": "Nivel del registro guardado."
 }

@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Nur die Pilotfolge (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Nur die erste Folge von Staffel 1. Neue Staffeln bleiben ausgeschaltet; weitere Folgen kannst du später einschalten.",
 	"shows.seasonChoice.all": "Alle Staffeln",
 	"shows.seasonChoice.allHelp": "Jede Folge jeder Staffel (Specials bleiben aus).",
 	"shows.seasonChoice.future": "Nur künftige Staffeln",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "Fehlt",
 	"shows.sheet.lookForIt": "Suchen",
 	"shows.sheet.file": "Datei",
+	"shows.sheet.saveToDevice": "Auf Gerät speichern",
+	"shows.page.saveToDevice": "Auf Gerät speichern",
 	"shows.sheet.quality": "Qualität",
 	"shows.sheet.size": "Größe",
 	"shows.sheet.added": "Hinzugefügt",

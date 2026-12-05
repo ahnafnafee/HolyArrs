@@ -156,5 +156,6 @@
 	"core.plain.deleted": "eliminat",
 	"core.plain.deletedName": "{name} (eliminat)",
 	"core.api.handsOffFiles": "El mode sense intervenció està activat, així que HolyArrs no toca els fitxers baixats. Desactiva'l a Configuració per importar, canviar el nom, moure o escanejar fitxers.",
-	"core.api.handsOffSubtitles": "El mode sense intervenció està activat, així que HolyArrs no obre mai els fitxers baixats. Desactiva'l a Configuració per fer servir subtítols."
+	"core.api.handsOffSubtitles": "El mode sense intervenció està activat, així que HolyArrs no obre mai els fitxers baixats. Desactiva'l a Configuració per fer servir subtítols.",
+	"core.plain.pluginImportCheck": "Un connector no ha pogut comprovar una baixada acabada, així que s'ha importat sense comprovar."
 }

@@ -171,3 +171,17 @@ describe('needsAttention (#786)', () => {
 		expect(needsAttention(fromServer(answer({ items: [item('error')] })))).toBe(true);
 	});
 });
+
+describe('info items do not need attention (#1192)', () => {
+	const note = { group: 'library', page: '/settings/tmdb', text: 'Details come from your own keys; some rows are off on this install', severity: 'info' as const };
+	const a = () => fromServer(answer({ items: [note], known: ['/settings/tmdb'] }));
+	it('a page with only a note is ok, not attention', () => {
+		expect(pageState(a(), '/settings/tmdb')).toEqual({ state: 'ok', count: 0 });
+		expect(groupState(a(), ['/settings/tmdb'])).toEqual({ state: 'ok', count: 0 });
+	});
+	it('a warning next to a note counts once', () => {
+		const w = { ...note, text: 'w', severity: 'warning' as const };
+		const b = fromServer(answer({ items: [note, w], known: ['/settings/tmdb'] }));
+		expect(pageState(b, '/settings/tmdb')).toEqual({ state: 'attention', count: 1 });
+	});
+});

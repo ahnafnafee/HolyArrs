@@ -10,9 +10,10 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
 )
 
-// qBittorrent signs in with an API key or with a user name and password;
-// saving with neither is refused, the secret is masked, and a masked value
-// sent back keeps it.
+// qBittorrent signs in with an API key or with a user name and password,
+// or with neither when it trusts HolyArrs' address; a user name without a
+// password is refused, the secret is masked, and a masked value sent back
+// keeps it.
 func TestQbitDownloaderKeyOrPassword(t *testing.T) {
 	t.Parallel()
 	srv, _ := dlServer(t)
@@ -38,7 +39,14 @@ func TestQbitDownloaderKeyOrPassword(t *testing.T) {
 	}))
 	defer qb.Close()
 	base := srv.URL + "/api/v1/downloaders"
-	do(t, "POST", base, `{"name":"None","kind":"qbittorrent","url":"`+qb.URL+`","allow_local_network":true}`, 400)
+	// No sign-in saves; this fake qBittorrent asks for one, so the test says so.
+	var none DownloaderView
+	_ = json.Unmarshal(do(t, "POST", base, `{"name":"None","kind":"qbittorrent","url":"`+qb.URL+`","allow_local_network":true}`, 201), &none)
+	var refused map[string]any
+	_ = json.Unmarshal(do(t, "POST", base+"/"+itoa(none.ID)+"/test", "", 200), &refused)
+	if refused["ok"] != false {
+		t.Fatalf("no sign-in against a client that asks for one: %v", refused)
+	}
 	do(t, "POST", base, `{"name":"NoPw","kind":"qbittorrent","url":"`+qb.URL+`","username":"admin","allow_local_network":true}`, 400)
 
 	var key, pw DownloaderView

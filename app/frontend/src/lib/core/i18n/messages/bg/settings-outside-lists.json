@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "Списъкът е премахнат",
 	"settings.outsideLists.removeFailed": "Списъкът не можа да се премахне",
 	"settings.outsideLists.pasteId": "Поставете Client ID на вашето приложение в Trakt.",
-	"settings.outsideLists.traktSaved": "Trakt е запазен",
 	"settings.outsideLists.traktKeySaved": "Ключът за Trakt е запазен",
 	"settings.outsideLists.signInToChange": "Влезте с паролата си, за да смените ключа.",
 	"settings.outsideLists.giveNumber": "Въведете номера в TMDB и името.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "Премахване на ключа",
 	"settings.outsideLists.mdblistKeySaved": "Ключът на MDBList е запазен",
 	"settings.outsideLists.mdblistKeyRemoved": "Ключът на MDBList е премахнат; списъците използват публичната си връзка",
-	"settings.outsideLists.replaceVip": "Смяна на VIP токена за достъп",
-	"settings.outsideLists.vip": "VIP токен за достъп (по избор)",
-	"settings.outsideLists.vipHint": "Добавя раздел Trakt към страниците на заглавията: оценка, зрители и коментари",
 	"settings.outsideLists.never": "Списък „Никога не добавяй“",
 	"settings.outsideLists.neverDesc": "Никога не се добавя от списъци или ръчно, докато не бъде премахнат",
 	"settings.outsideLists.movieOrShow": "Филм или сериал",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "Още няма нищо в този списък",
 	"settings.outsideLists.traktSignInTitle": "Вход в Trakt",
 	"settings.outsideLists.traktSignInInfo": "Влезте, за да се четат личните ви списъци и списъкът за гледане в Trakt и за да се добавя гледаното в Trakt към историята на гледане.",
+	"settings.outsideLists.traktSignInVip": "С Trakt VIP акаунт входът добавя и раздел Trakt към страниците на заглавията: оценка, зрители и коментари.",
 	"settings.outsideLists.traktSignedInAs": "Влезли сте като {name}.",
 	"settings.outsideLists.traktNotSignedIn": "Не сте влезли. Четат се само публичните списъци.",
 	"settings.outsideLists.traktSignIn": "Вход с Trakt",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Изход от Trakt",
 	"settings.outsideLists.traktSignedIn": "Влязохте в Trakt",
 	"settings.outsideLists.traktSignedOut": "Излязохте от Trakt",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (нужен за вход с Trakt)",
-	"settings.outsideLists.traktSecretFirst": "Първо запазете client secret на приложението си в Trakt; Trakt има нужда от него, за да ви държи влезли."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (само ако вашето Trakt приложение има такъв)"
 }

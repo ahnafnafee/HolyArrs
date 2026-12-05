@@ -96,7 +96,7 @@
 {/snippet}
 
 {#snippet pill(f: AdoptCandidate)}
-	<span class="pill {f.status === 'matched' ? 'ok' : needsLook(f) ? 'un' : 'off'}" title={serverWords(f.why) || undefined}>{pillText(f)}</span>
+	<span class="pill {f.status === 'matched' || f.status === 'version' ? 'ok' : needsLook(f) ? 'un' : 'off'}" title={serverWords(f.why) || undefined}>{pillText(f)}</span>
 {/snippet}
 
 {#snippet titleLine(f: AdoptCandidate, big = false)}

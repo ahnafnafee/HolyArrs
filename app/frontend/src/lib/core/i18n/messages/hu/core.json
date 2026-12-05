@@ -156,5 +156,6 @@
 	"core.plain.deleted": "törölve",
 	"core.plain.deletedName": "{name} (törölve)",
 	"core.api.handsOffFiles": "A beavatkozásmentes mód be van kapcsolva, így a HolyArrs nem nyúl a letöltött fájlokhoz. Kapcsold ki a Beállításokban a fájlok importálásához, átnevezéséhez, áthelyezéséhez vagy átvizsgálásához.",
-	"core.api.handsOffSubtitles": "A beavatkozásmentes mód be van kapcsolva, így a HolyArrs soha nem nyitja meg a letöltött fájlokat. Kapcsold ki a Beállításokban a feliratok használatához."
+	"core.api.handsOffSubtitles": "A beavatkozásmentes mód be van kapcsolva, így a HolyArrs soha nem nyitja meg a letöltött fájlokat. Kapcsold ki a Beállításokban a feliratok használatához.",
+	"core.plain.pluginImportCheck": "Egy bővítmény nem tudott ellenőrizni egy kész letöltést, ezért ellenőrzés nélkül lett importálva."
 }

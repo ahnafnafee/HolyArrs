@@ -7,6 +7,7 @@ import { indexerKey, indexerPort, movieReleaseHash, qbitPort } from '../fakes/in
 import { ensureInLibrary, noSidewaysScroll, openFromSearch, owner, signIn } from '../helpers/helpers.ts';
 import { askButton, card, fresh, savedKim } from './support.ts';
 import { api, type Call } from '../helpers/api.ts';
+import { tmp } from '../helpers/data-folder.ts';
 
 // Requests, after asking.spec.ts (files run in name order): kim is turned
 // down and hits the weekly limit, then, each with members of its own and
@@ -701,6 +702,57 @@ test('a member follows their approved request step by step', async ({ browser })
 	const said = own.getByRole('dialog', { name: 'Rook Lantern' }).getByTestId('ask-status');
 	await expect(said).toContainText('Looking for a release');
 	await expect(said).not.toContainText('Processing');
+});
+
+// an approved ask whose asked season is switched off is never looked for:
+// the member's card and the approver's window say it is not kept up to
+// date, never a Processing that spins for good; switched on again, it waits
+// for a release as usual.
+test('an approved ask whose season is switched off says it is not kept up to date', async ({ browser }) => {
+	test.setTimeout(90_000);
+	const show = 'Kittiwake Stair';
+	const call = await api(own);
+	// A show folder for the approval to add the show to, unless earlier projects made one.
+	const { library_folders } = (await (await call('GET', '/library-folders')).json()) as { library_folders: { kind: string }[] };
+	if (!library_folders.some((f) => f.kind === 'show')) {
+		mkdirSync(join(tmp, 'shows'), { recursive: true });
+		const r = await call('POST', '/library-folders', { path: join(tmp, 'shows'), kind: 'show', label: 'Shows' });
+		expect(r.ok(), await r.text()).toBe(true);
+	}
+	const ines = await member(browser, 'ines');
+	const made = await (await api(ines))('POST', '/asks', { id: 'tmdb:800462', kind: 'show', seasons: [1] });
+	expect(made.status(), await made.text()).toBeLessThan(300);
+	const id = ((await made.json()) as { ask: { id: number } }).ask.id;
+	expect((await call('POST', `/asks/${id}/approve`, {})).ok()).toBe(true);
+	// The add makes the seasons on its first refresh: switch season 1 off once it is there.
+	let titleId = 0;
+	await expect
+		.poll(async () => {
+			titleId = ((await (await call('GET', `/asks/${id}`)).json()) as { title_id?: number }).title_id ?? 0;
+			return titleId ? (await call('PUT', `/titles/${titleId}/seasons/1`, { keep_up_to_date: false })).status() : 0;
+		}, slow)
+		.toBe(200);
+
+	await ines.goto('/requests');
+	await ines.getByRole('button', { name: /^Approved/ }).click();
+	const mine = ines.getByTestId('ask').filter({ hasText: show });
+	await expect(mine.getByTestId('ask-step')).toHaveText('Not kept up to date', slow);
+	// The card does not also promise that HolyArrs keeps it up to date and looks.
+	await expect(mine.getByTestId('ask-approved-line')).toHaveCount(0);
+	await noSidewaysScroll(ines);
+
+	await own.goto(`/requests?ask=${id}`);
+	const said = own.getByRole('dialog', { name: show }).getByTestId('ask-status');
+	await expect(said).toContainText('Not kept up to date, so nothing downloads.');
+	await expect(said).not.toContainText('Processing');
+
+	// Back on: nobody needs to touch the ask, it waits for a release again.
+	expect((await call('PUT', `/titles/${titleId}/seasons/1`, { keep_up_to_date: true })).status()).toBe(200);
+	await expect(async () => {
+		await ines.reload();
+		await ines.getByRole('button', { name: /^Approved/ }).click();
+		await expect(mine.getByTestId('ask-step')).not.toHaveText('Not kept up to date', { timeout: 2_000 });
+	}).toPass(slow);
 });
 
 // the member's own card follows the download through to the Library:

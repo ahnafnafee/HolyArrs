@@ -33,6 +33,17 @@ After setup, Home shows:
 
 Home updates by itself. If a card says **Could not read**, press **Try again**.
 
+## Choose the page HolyArrs opens on
+
+Each person picks the page HolyArrs opens on. Open **My account**, find **Preferences** and set **Opens on** to **Home**, **Explore**, **New & Popular** or **Library**. It starts on **Home** and follows you to every device.
+
+With another page picked, opening HolyArrs or signing in goes to that page. If that page is turned off for you, HolyArrs opens on Home. A link to another page still opens that page, and **Home** in the menu still opens Home.
+
+HolyArrs still opens on Home while something waits for you there:
+
+- the welcome for someone who just joined, until they close it
+- the owner's setup steps, until setup is finished
+
 ## The menu
 
 | Group | Pages |

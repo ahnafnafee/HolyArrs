@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Pro všechny",
 	"settings.appearance.everyoneDesc": "Platí pro všechny lidi na tomto serveru",
 	"settings.appearance.autoplay": "Přehrávat upoutávky samy",
-	"settings.appearance.autoplayHint": "Ztlumené, v Prozkoumat. Nikdy pro Děti, při Omezení pohybu ani na pomalém připojení.",
+	"settings.appearance.autoplayHint": "Začíná ztlumeně, v Prozkoumat, na stránkách titulů a kartách knihovny. Nikdy pro Děti, na telefonech, při Omezení pohybu ani na pomalém připojení.",
 	"settings.appearance.signinArt": "Zobrazit obrázky z Knihovny na přihlašovací stránce",
 	"settings.appearance.signinArtHint": "Uvidí je kdokoli, bez filtru hodnocení",
 	"settings.appearance.rowTitles": "Názvy řad v Prozkoumat",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Podle nálady",
 	"settings.appearance.row.hero": "Horní banner",
 	"settings.appearance.motion": "Pohyb",
-	"settings.appearance.motionNote": "Řídí se nastavením Omezit pohyb ve vašem zařízení"
+	"settings.appearance.motionNote": "Řídí se nastavením Omezit pohyb ve vašem zařízení",
+	"settings.appearance.motionReduce": "Omezený"
 }

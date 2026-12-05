@@ -1,6 +1,6 @@
 ---
 title: Reverse proxy and URL base
-description: Serve HolyArrs under a path such as /holyarrs behind nginx-proxy-manager, Traefik or Caddy.
+description: Serve HolyArrs under a path such as /holyarrs behind nginx-proxy-manager, Traefik, Caddy or Apache.
 level: Setup
 sidebar: { order: 6 }
 ---
@@ -75,6 +75,19 @@ home.example {
 }
 ```
 
+**Apache.** Keep the path on both sides, and keep the `Host` header. Do not rewrite cookie paths.
+
+```apache
+<Location "/holyarrs">
+  ProxyPass http://holyarrs:6262/holyarrs flushpackets=on timeout=3600
+  ProxyPassReverse http://holyarrs:6262/holyarrs
+  ProxyPreserveHost On
+  RequestHeader set X-Forwarded-Proto expr=%{REQUEST_SCHEME}
+</Location>
+```
+
+Turn on `mod_proxy`, `mod_proxy_http` and `mod_headers`. Send `X-Forwarded-Proto` from the real scheme, not a fixed `https`, if the same site also answers on plain http.
+
 ### Host names and proxy addresses
 
 - If people reach HolyArrs by a host name, add it to `HOLYARRS_ALLOWED_HOSTS`.
@@ -87,6 +100,8 @@ home.example {
 | Every page says not found | The proxy strips the path | Remove the strip setting or the trailing slash. |
 | Live updates never arrive | The proxy buffers responses | Turn buffering off (`proxy_buffering off`, `flush_interval -1`). |
 | A saved path locked you out | The saved path is wrong | Start with `HOLYARRS_URL_BASE=/` to ignore it. |
+| Sign-in goes back to the sign-in page, or says your browser didn't keep the sign-in | The proxy drops or rewrites the cookie | Remove any cookie path or cookie domain rewrite (`ProxyPassReverseCookiePath`, `proxy_cookie_path`) and let `Set-Cookie` through. |
+| "Request from another site refused" on sign-in | The proxy changes the `Host` header | Keep it: `ProxyPreserveHost On` (Apache), `proxy_set_header Host $host` (nginx). |
 | Sign-in treats you as outside your network | The proxy is not trusted | Send `X-Real-IP` and `X-Forwarded-For`, and set `HOLYARRS_TRUSTED_PROXIES`. |
 
 More fixes: [Troubleshooting](../../help/troubleshooting/).

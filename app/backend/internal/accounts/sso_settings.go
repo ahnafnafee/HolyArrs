@@ -129,7 +129,7 @@ func (a *Auth) savedOIDCNow(ctx context.Context) savedOIDC {
 }
 
 func (a *Auth) oidcOptions(s savedOIDC, secret string) OIDCOptions {
-	return OIDCOptions{Issuer: s.Issuer, ClientID: s.ClientID, ClientSecret: secret, RedirectURL: s.RedirectURL,
+	return OIDCOptions{Issuer: s.Issuer, ClientID: s.ClientID, ClientSecret: strings.TrimSpace(secret), RedirectURL: s.RedirectURL,
 		AllowJoin: s.AllowJoin, GroupsClaim: s.GroupsClaim, GroupRoles: s.GroupRoles, AllowLocal: a.ssoOpt.SavedLimits.AllowLocal, AllowLoopbackHTTP: a.ssoOpt.SavedLimits.AllowLoopbackHTTP}
 }
 
@@ -322,7 +322,7 @@ func (a *Auth) putSSO(w http.ResponseWriter, r *http.Request) {
 	}
 	// A saved secret with no issuer yet counts too: it never goes to whatever issuer comes next.
 	changed := (cur.Issuer != "" || cur.SecretID != 0) && (next.Issuer != cur.Issuer || next.ClientID != cur.ClientID)
-	newSecret := body.ClientSecret
+	newSecret := strings.TrimSpace(body.ClientSecret)
 	if len(newSecret) > 4096 {
 		fail(w, http.StatusBadRequest, "the client secret is too long")
 		return
@@ -478,6 +478,10 @@ func (a *Auth) testSSO(w http.ResponseWriter, r *http.Request) {
 	tctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
 	defer cancel()
 	if err := o.ensureProvider(tctx); err != nil {
+		if o.refusedLocalAddress() {
+			fail(w, http.StatusBadGateway, "this issuer is on your local network; set HOLYARRS_OIDC_ALLOW_LOCAL_NETWORK=true to allow it")
+			return
+		}
 		fail(w, http.StatusBadGateway, "no OpenID Connect provider answered at this issuer")
 		return
 	}

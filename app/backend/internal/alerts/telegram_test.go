@@ -90,9 +90,50 @@ func TestTelegramSendsPlainText(t *testing.T) {
 	if _, ok := b["parse_mode"]; ok {
 		t.Fatalf("plain text must not set parse_mode: %v", b)
 	}
+	if _, ok := b["message_thread_id"]; ok {
+		t.Fatalf("no topic set, so none may be sent: %v", b)
+	}
 	var fresh domain.Alert
 	if err := database.Get(ctx, s.Read(), "alerts", a.ID, &fresh); err != nil || fresh.LastSentAt == nil || fresh.LastError != "" {
 		t.Fatalf("result %+v %v", fresh, err)
+	}
+}
+
+func TestTelegramPostsToTopic(t *testing.T) {
+	s, v := open(t)
+	ctx := context.Background()
+	got := fakeTelegram(t, func(int) (int, string) { return 200, `{"ok":true,"result":{}}` })
+	a, err := Add(ctx, s, v, Input{Name: "TG", Kind: "telegram", BotToken: tgToken, ChatID: "-1001234567890", ThreadID: " 7 ", AllowLocal: &yes}, domain.System)
+	if err != nil || a.ThreadID != "7" || ViewOf(a).ThreadID != "7" {
+		t.Fatalf("alert %+v %v", a, err)
+	}
+	snd := &Sender{Store: s, Vault: v, Backoff: []time.Duration{}}
+	if err := snd.SendOne(ctx, a, Message{Moment: MomentReady, Subject: "Dune is ready"}); err != nil {
+		t.Fatal(err)
+	}
+	if b := got()[0].body; b["message_thread_id"] != float64(7) {
+		t.Fatalf("body %v", b)
+	}
+}
+
+// Topic 1 is General: Telegram refuses it as a thread id, so it is not sent.
+func TestTelegramGeneralTopicNotSent(t *testing.T) {
+	s, v := open(t)
+	ctx := context.Background()
+	got := fakeTelegram(t, func(int) (int, string) { return 200, `{"ok":true,"result":{}}` })
+	snd := &Sender{Store: s, Vault: v, Backoff: []time.Duration{}}
+	for i, id := range []string{"0", "1", "007"} {
+		a, err := Add(ctx, s, v, Input{Name: "TG" + id, Kind: "telegram", BotToken: tgToken, ChatID: "-1001234567890", ThreadID: id, AllowLocal: &yes}, domain.System)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := snd.SendOne(ctx, a, Message{Moment: MomentReady, Subject: "Dune is ready"}); err != nil {
+			t.Fatal(err)
+		}
+		b := got()[i].body
+		if want, sent := id == "007", b["message_thread_id"] != nil; want != sent || want && b["message_thread_id"] != float64(7) {
+			t.Fatalf("%s: body %v", id, b)
+		}
 	}
 }
 
@@ -104,6 +145,7 @@ func TestTelegramRefusals(t *testing.T) {
 		{"refused token", `{"ok":false,"error_code":401,"description":"Unauthorized"}`, "Telegram refused the bot token", 401},
 		{"unknown token", `{"ok":false,"error_code":404,"description":"Not Found"}`, "Telegram refused the bot token", 404},
 		{"unknown chat", `{"ok":false,"error_code":400,"description":"Bad Request: chat not found"}`, "Telegram could not find that chat", 400},
+		{"unknown topic", `{"ok":false,"error_code":400,"description":"Bad Request: message thread not found"}`, "Telegram could not find that topic", 400},
 		{"blocked", `{"ok":false,"error_code":403,"description":"Forbidden: bot was blocked by the user"}`, "Telegram would not let the bot write to that chat", 403},
 	}
 	for _, c := range cases {
@@ -221,6 +263,8 @@ func TestTelegramSaveChecks(t *testing.T) {
 		{Input{Name: "TG", Kind: "telegram", BotToken: tgToken}, ErrTelegramChat},
 		{Input{Name: "TG", Kind: "telegram", BotToken: tgToken, ChatID: "my chat"}, ErrTelegramChat},
 		{Input{Name: "TG", Kind: "telegram", BotToken: tgToken, ChatID: "@ab"}, ErrTelegramChat},
+		{Input{Name: "TG", Kind: "telegram", BotToken: tgToken, ChatID: "42", ThreadID: "-7"}, ErrTelegramThread},
+		{Input{Name: "TG", Kind: "telegram", BotToken: tgToken, ChatID: "42", ThreadID: "general"}, ErrTelegramThread},
 	}
 	for _, c := range bad {
 		if _, err := Add(ctx, s, v, c.in, domain.System); !errors.Is(err, c.want) || !IsInputError(err) {

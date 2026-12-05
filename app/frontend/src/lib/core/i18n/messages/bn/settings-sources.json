@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "সর্বনিম্ন সিডার",
 	"settings.sources.tags": "ট্যাগ",
 	"settings.sources.tagsHint": "শুধু মিলে যাওয়া ট্যাগের টাইটেল এটি ব্যবহার করে",
+	"settings.sources.seedGoal": "সিডিং লক্ষ্য",
+	"settings.sources.seedGoalHint": "এই সোর্সের টরেন্ট কখন যথেষ্ট সিড করেছে। খালি থাকলে ডাউনলোডারের লক্ষ্য ব্যবহার হয়। Prowlarr ইনডেক্সার থেকে এগুলো পূরণ করে।",
+	"settings.sources.seedRatio": "রেশিও লক্ষ্য",
+	"settings.sources.seedHours": "সিড করার সময়ের লক্ষ্য (ঘণ্টা)",
+	"settings.sources.packHours": "সিজন প্যাক বা ডিসকোগ্রাফি (ঘণ্টা)",
 	"settings.sources.limits": "সীমা",
 	"settings.sources.cap": "প্রতি উইন্ডোতে সর্বোচ্চ সার্চ",
 	"settings.sources.capHint": "সীমা না চাইলে ০",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "MULTi মানে কী",
 	"settings.sources.multiLanguagesHint": "এখানে MULTi রিলিজে থাকা ভাষার কোড, যেমন fr, en। খালি রাখলে নামে লেখা ভাষাই থাকে।",
 	"settings.sources.noLanguage": "নামে ভাষা না থাকলে",
-	"settings.sources.noLanguageHint": "নামে কোনো ভাষা না থাকলে এখানে প্রতিটি রিলিজে থাকা অডিও ভাষার কোড, যেমন uk। খালি রাখলে এমন নামকে টাইটেলের মূল ভাষা ধরা হয়।"
+	"settings.sources.noLanguageHint": "নামে কোনো ভাষা না থাকলে এখানে প্রতিটি রিলিজে থাকা অডিও ভাষার কোড, যেমন uk। খালি রাখলে এমন নামকে টাইটেলের মূল ভাষা ধরা হয়।",
+	"settings.sources.picked": "বাছাই",
+	"settings.sources.pickedTitle": "গত 30 দিনে {n} বাছাই · শেষ বাছাই {pick} · শেষ ফলাফল {result}"
 }

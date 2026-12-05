@@ -12,6 +12,7 @@ import (
 	"io"
 	"math"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -251,13 +252,26 @@ func readHeaders(r io.ReaderAt, size int64) (headers, error) {
 	return headers{}, ErrUnsupported
 }
 
+// isPicture says the video track is a still picture format, such as a cover.
+func isPicture(t Track) bool {
+	switch strings.ToLower(strings.TrimSpace(t.Codec)) {
+	case "v_mjpeg", "v_png", "mjpeg", "jpeg", "png":
+		return true
+	}
+	return false
+}
+
 func buildInfo(h headers, size int64) Info {
 	info := Info{Container: h.container, Duration: h.duration, Tracks: h.tracks}
 	var videoCodecs []string
 	firstVideo := true
+	hasVideo := slices.ContainsFunc(h.tracks, func(t Track) bool { return t.Kind == "video" && !isPicture(t) })
 	for _, t := range h.tracks {
 		switch t.Kind {
 		case "video":
+			if hasVideo && isPicture(t) {
+				continue // a cover stored as a video track
+			}
 			videoCodecs = append(videoCodecs, t.Format)
 			if firstVideo {
 				firstVideo = false

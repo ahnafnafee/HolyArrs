@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chat ID",
 	"settings.alerts.chatIdHint": "ID ng user, group o channel, o @channel. Magmensahe muna sa bot o idagdag ito.",
 	"settings.alerts.chatIdExample": "-1001234567890 o @mychannel",
+	"settings.alerts.threadId": "Topic ID",
+	"settings.alerts.threadIdHint": "Opsyonal. Para sa group na may Topics: ang huling numero sa link ng topic. Kapag walang laman, sa General ipapadala.",
 	"settings.alerts.serverAddress": "Address ng server",
 	"settings.alerts.ntfyServerHint": "Ang walang laman ay gagamit ng ntfy.sh. Kailangan ng home server ang “Abutin ang local network”.",
 	"settings.alerts.topic": "Topic",

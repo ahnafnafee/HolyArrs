@@ -99,6 +99,7 @@
 	"health.log.noMatch": "ไม่มีบรรทัดที่ตรงกัน",
 	"health.log.warning": "คำเตือน",
 	"health.metadata.down": "การค้นหาและปกใหม่จะรอจนกว่าจะตอบสนองอีกครั้ง",
+	"health.metadata.ownKey": "การค้นหาภาพยนตร์และรายการจะใช้คีย์ TMDB ของคุณเองจนกว่าจะตอบกลับอีกครั้ง",
 	"health.metadata.name": "เมทาดาทา HolyArrs",
 	"health.one.alert": "การแจ้งเตือน",
 	"health.one.downloader": "ตัวดาวน์โหลด",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "แนะนำ: ขอชุดคีย์จากเจ้าของ",
 	"health.kind.sameDownloader": "ตัวดาวน์โหลดที่เพิ่มซ้ำ",
 	"health.kind.peopleCheck": "ตรวจสอบผู้ใช้",
-	"health.check.peopleCheck": "ตรวจสอบผู้ใช้"
+	"health.check.peopleCheck": "ตรวจสอบผู้ใช้",
+	"health.kind.pluginImportCheck": "การตรวจก่อนนำเข้าของปลั๊กอิน",
+	"health.check.pluginImportCheck": "การตรวจก่อนนำเข้าของปลั๊กอิน"
 }

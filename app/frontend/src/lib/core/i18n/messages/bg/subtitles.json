@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Файлът вече съдържа този език.",
 	"subtitles.panel.coveredPicture": "Файлът вече съдържа този език като субтитри с изображения. За да се изтегля текстов вариант автоматично, включете „{setting}“ в Настройки.",
 	"subtitles.panel.chosen": "Субтитърът е запазен",
+	"subtitles.panel.making": "Субтитърът се създава. Ще бъде запазен, когато е готов, което може да отнеме време.",
 	"subtitles.panel.defaultLanguages": "Езиците по подразбиране",
 	"subtitles.panel.emptyEpisode": "Празен списък означава без субтитри за този епизод.",
 	"subtitles.panel.emptyMovie": "Празен списък означава без субтитри за този филм.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Корекция на синхрона за {name}",
 	"subtitles.panel.syncIntro": "Изместете всеки ред, сменете честотата на кадрите или и двете. Старият файл отива в папката за задържане.",
 	"subtitles.panel.timingFixed": "Времето е поправено",
+	"subtitles.panel.syncUndone": "Времето е върнато",
+	"subtitles.panel.undoFailed": "Корекцията на синхрона не можа да бъде отменена",
+	"subtitles.panel.undoSync": "Отмени синхрона",
+	"subtitles.panel.undoSyncFor": "Отмени корекцията на синхрона за {name}",
 	"subtitles.panel.title": "Субтитри",
 	"subtitles.panel.titleOf": "Субтитри на {label}",
 	"subtitles.panel.turnDown": "Отхвърляне",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Частично преведено",
 	"subtitles.made.ai": "Преведено с AI",
 	"subtitles.made.machine": "Машинно преведено",
+	"subtitles.made.transcribed": "Написано по звука",
 	"subtitles.wants.translateFrom": "Превеждане от",
 	"subtitles.wants.noTranslate": "Без превод",
 	"subtitles.panel.picture": "Картинка",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Почисти всички",
 	"subtitles.panel.cleanedCount": "Почистени субтитри: {n}",
 	"subtitles.panel.cleanFailed": "Субтитърът не можа да бъде почистен",
-	"subtitles.panel.nothingToClean": "Няма какво да се почисти"
+	"subtitles.panel.nothingToClean": "Няма какво да се почисти",
+	"subtitles.panel.cleanFoundAsk": "Друго приложение е запазило този субтитър. Да се почисти ли все пак? Оригиналът отива в папката за задържане.",
+	"subtitles.panel.cleanAllFoundAsk": "Субтитри, запазени от друго приложение: {n}. Да се почистят ли и те? Оригиналите им отиват в папката за задържане."
 }

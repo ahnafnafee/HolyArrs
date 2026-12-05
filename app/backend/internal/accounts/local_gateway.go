@@ -12,8 +12,9 @@ import (
 )
 
 // When HolyArrs runs on a Docker bridge, a browser that opens the host's LAN
-// IP shows up as the container's default gateway. While the owner has the
-// local skip on, that one address counts as local. It is read from
+// IP shows up as the container's default gateway. With a published port so
+// does every other visitor, so it counts as local only when the owner lists
+// it (never through the Settings card, which refuses bridge entries). It is read from
 // the container's own routing table, never guessed from the address shape.
 
 // readGateways returns the default gateways of this machine; tests swap it.

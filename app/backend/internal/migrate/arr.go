@@ -256,18 +256,16 @@ func (r arrReader) fromAPI(ctx context.Context, src Source) (*arrRows, error) {
 			}
 			continue
 		}
-		for _, p := range s.api {
-			used = p
-			lastErr = c.getJSON(ctx, r.apiBase()+p, nil, &got)
-			if lastErr == nil || !errors.Is(lastErr, ErrBadAnswer) {
-				break
+		if s.name == "albums" {
+			got, lastErr = r.albums(ctx, c, out)
+		} else {
+			for _, p := range s.api {
+				used = p
+				lastErr = c.getJSON(ctx, r.apiBase()+p, nil, &got)
+				if lastErr == nil || !errors.Is(lastErr, ErrBadAnswer) {
+					break
+				}
 			}
-		}
-		// A large Lidarr answers its whole album list in one piece; read it artist by artist instead.
-		if s.name == "albums" && errors.Is(lastErr, ErrTooBig) {
-			var artists []map[string]any
-			out.eachTitle(func(m map[string]any) { artists = append(artists, map[string]any{"id": m["id"]}) })
-			got, lastErr = r.albumsByArtist(ctx, c, artists)
 		}
 		if lastErr != nil {
 			if s.needed || !s.soft && !errors.Is(lastErr, ErrBadAnswer) {
@@ -477,19 +475,58 @@ func first(m map[string]any, keys ...string) any {
 	return nil
 }
 
-// albumsByArtist reads Lidarr's albums one artist at a time.
+// albums reads Lidarr's whole album list entry by entry in one call. A large
+// Lidarr can take longer than Timeout to start that answer, or pass MaxList:
+// then it is read artist by artist, as Lidarr's own artist pages do.
+func (r arrReader) albums(ctx context.Context, c *apiClient, out *arrRows) (any, error) {
+	rows, err := c.getList(ctx, r.apiBase()+"/album", nil, keepAlbum)
+	if err == nil {
+		all := make([]any, 0, len(rows))
+		for _, m := range rows {
+			all = append(all, m)
+		}
+		return all, nil
+	}
+	if ctx.Err() != nil || !errors.Is(err, ErrTooBig) && !errors.Is(err, ErrUnreachable) {
+		return nil, err
+	}
+	var artists []map[string]any
+	out.eachTitle(func(m map[string]any) { artists = append(artists, map[string]any{"id": m["id"]}) })
+	return r.albumsByArtist(ctx, c, artists)
+}
+
+// albumsByArtist reads Lidarr's albums one artist at a time. Each album
+// lists every release, so one big discography can itself pass MaxAnswer:
+// an artist's list is read entry by entry, keeping only what the import uses.
 func (r arrReader) albumsByArtist(ctx context.Context, c *apiClient, artists []map[string]any) (any, error) {
 	all := []any{}
 	for _, a := range artists {
-		var got []any
 		q := url.Values{"artistId": {strconv.FormatInt(num(a["id"]), 10)}}
-		if err := c.getJSON(ctx, r.apiBase()+"/album", q, &got); err != nil {
+		got, err := c.getList(ctx, r.apiBase()+"/album", q, keepAlbum)
+		if err != nil {
 			return nil, err
 		}
-		all = append(all, got...)
+		for _, m := range got {
+			all = append(all, m)
+		}
 		if len(all) > c.lim.MaxRows {
 			return nil, ErrTooBig
 		}
 	}
 	return all, nil
+}
+
+// keepAlbum is the slim row of a Lidarr album (arr_build.go), its title kept
+// to name a skipped choice (#1354), and its releases
+// cut to the monitored ones' ids.
+func keepAlbum(m map[string]any) map[string]any {
+	k := pick(m, []string{"id", "artistid", "artistmetadataid", "foreignalbumid", "monitored", "title"})
+	var rels []any
+	for _, raw := range list(m["releases"]) {
+		if rel := lower(obj(raw)); boolean(rel["monitored"]) {
+			rels = append(rels, pick(rel, []string{"monitored", "foreignreleaseid"}))
+		}
+	}
+	k["releases"] = rels
+	return k
 }

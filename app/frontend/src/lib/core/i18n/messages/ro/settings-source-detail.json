@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "Rezultat",
 	"settings.sourceDetail.time": "Timp",
 	"settings.sourceDetail.answeredCell": "Cu răspuns",
-	"settings.sourceDetail.noTimes": "Niciun răspuns încă"
+	"settings.sourceDetail.noTimes": "Niciun răspuns încă",
+	"settings.sourceDetail.lastResult": "Ultimul rezultat",
+	"settings.sourceDetail.lastPick": "Ultima alegere {ago}",
+	"settings.sourceDetail.noPick": "Nimic ales încă"
 }

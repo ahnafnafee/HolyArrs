@@ -104,6 +104,7 @@
 	"health.log.noMatch": "일치하는 줄이 없습니다.",
 	"health.log.warning": "경고",
 	"health.metadata.down": "다시 응답할 때까지 검색과 새 아트워크가 대기합니다.",
+	"health.metadata.ownKey": "다시 응답할 때까지 영화와 프로그램 조회는 내 TMDB 키를 사용합니다.",
 	"health.metadata.name": "HolyArrs 메타데이터",
 	"health.one.alert": "알림",
 	"health.one.downloader": "다운로더",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "권장: 소유자에게 키 키트를 요청하세요",
 	"health.kind.sameDownloader": "두 번 추가된 다운로더",
 	"health.kind.peopleCheck": "사용자 확인",
-	"health.check.peopleCheck": "사용자 확인"
+	"health.check.peopleCheck": "사용자 확인",
+	"health.kind.pluginImportCheck": "플러그인 가져오기 확인",
+	"health.check.pluginImportCheck": "플러그인 가져오기 확인"
 }

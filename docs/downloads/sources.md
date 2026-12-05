@@ -73,6 +73,17 @@ Press **Unlink** on the card, then pick:
 - **Remove its Sources.** For Prowlarr, this also takes HolyArrs out of Prowlarr's app list.
 - **Unlink here only. Sources stay.** They become ordinary Sources you manage.
 
+## Real seeder counts
+
+Some sites list far more seeders than a torrent has. Before HolyArrs ranks the Releases of a search, it asks the torrent's trackers (a UDP scrape) how many seeders each one really has, and uses the highest count any tracker reports in place of the site's number. The Release's reasons then say "the site said 203 seeders; trackers see 9" when the two differ a lot. **Fewest seeders** and the ranking both use the tracker count.
+
+- A torrent no tracker knows, or a search where no tracker answers, keeps the site's number. A count the trackers do report is used for ranking even when it is 0. A real 0 never refuses a Release the site listed with seeders, because trackers undercount old torrents that live on through DHT and peer exchange: the site's number counts for **Fewest seeders**, the Release ranks below any with real seeders, and the reasons say "the site said 5 seeders; trackers see 0". A Release the site listed with 0 seeders, and the trackers confirm 0, is still turned down by **Fewest seeders**.
+- HolyArrs asks about the Releases that list seeders first. Only when none of them has a seeder according to the trackers does it ask about the Releases that list none, because an old torrent can live on without any tracker knowing. A Release that turns out to have seeders then competes with its real count and can pass **Fewest seeders**. A tracker that answers with nothing at all about a torrent leaves the site's number in place.
+- A Release with no info hash gets one before the check: from its magnet link, or by reading the `.torrent` link the site gave. This works for any site, for up to 12 Releases of each search, and skips private torrents. A link that fails or is slow keeps the site's number.
+- Among Releases of equal quality, the one with more seeders ranks higher, by exact count (190 beats 60). A Release with no known count ranks below any with a known count. The reason reads "on seeders (60 vs 190)".
+
+To keep the checks away from your home address, set `HOLYARRS_SCRAPE_RELAY` to the address of a relay, as in [Environment variables](../reference/env-vars.md#tracker-checks). Without it, HolyArrs asks the trackers itself.
+
 ## Health states
 
 | State | Meaning |
@@ -110,9 +121,10 @@ More in [Troubleshooting](../../help/troubleshooting/).
 | Use it for | **Newest list** reads new Releases now and then. **Automatic searches** lets HolyArrs ask it on its own. **Choose a release** lets you ask it from a title page. RSS only does the newest list | | A Source is slow or noisy |
 | Media | Which kinds of title it is asked about: movies, TV shows, music | | A site carries one kind only |
 | Priority | 1 to 50. Lower is asked first and wins ties between equal Releases | 25 | You trust one Source more |
-| Fewest seeders | Torrents with fewer seeders are skipped | 1 | You want healthier torrents |
-| Tags | Only titles with a matching tag use it. Empty means all titles | Empty | A Source is for some titles only |
+| Fewest seeders | Torrents with fewer seeders are skipped. Uses the count the trackers report, not the site's, when they answer | 1 | You want healthier torrents |
+| Tags | Only titles with a matching tag use it. Empty means all titles. A title without tags uses only Sources without tags. A title gets its tags from its Library folder, from Tags when it is added, or from the Tags row on its Library tab | Empty | A Source is for some titles only |
 | Send downloads to | Every Release chosen from this Source goes only to this Downloader, whatever the title's tags. If that Downloader is paused or down, the download waits and never goes to another one. If it is removed, the Source goes back to any Downloader and its settings say so | Any Downloader | Private trackers that must use their own torrent app |
+| Seeding goal | Torrents only. When a torrent from this Source has seeded enough: **Ratio goal**, **Seed time goal (hours)**, and **Season pack or discography (hours)** for whole seasons and discographies (empty uses the seed time). **Remove after seeding** uses it before the Downloader's goal, and qBittorrent gets it when HolyArrs sends the torrent, so it stops seeding there. Prowlarr fills it from the indexer's seed ratio and seed times | Empty: the Downloader's goal | Private trackers with their own ratio or seed time rules |
 | Limits | **Most searches per window**, **Window (hours)**, **Least time between calls (ms)**, **Give up after (seconds)**. 0 is no limit, except give up after: 1 to 300 | 0 | The site has a daily cap or slows you down |
 | Proxy | Sends every call through an HTTP or SOCKS5 proxy, such as `socks5://name@host:1080` or `http://host:3128` | Empty | The site needs another route |
 | Reach the local network | Lets it call this machine or your home network | Off | Jackett or Prowlarr runs at home |

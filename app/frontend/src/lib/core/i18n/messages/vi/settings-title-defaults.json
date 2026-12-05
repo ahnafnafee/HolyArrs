@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Để tắt",
 	"settings.titleDefaults.order": "Thứ tự tập",
 	"settings.titleDefaults.details": "Lấy thông tin từ",
+	"settings.titleDefaults.tvdbKey": "TheTVDB cần khóa của riêng bạn. <a>Thêm khóa</a> để dùng.",
 	"settings.titleDefaults.where": "Mỗi <a>Thư mục thư viện</a> có bộ chất lượng riêng. <a2>Quy tắc yêu cầu</a2> và <a3>Danh sách bên ngoài</a3> giữ lựa chọn riêng của chúng."
 }

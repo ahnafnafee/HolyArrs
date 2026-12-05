@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "Liste fjernet",
 	"settings.outsideLists.removeFailed": "Kunne ikke fjerne liste",
 	"settings.outsideLists.pasteId": "Indsæt klient-ID'et for din Trakt-app.",
-	"settings.outsideLists.traktSaved": "Trakt gemt",
 	"settings.outsideLists.traktKeySaved": "Trakt-nøgle gemt",
 	"settings.outsideLists.signInToChange": "Log ind med din adgangskode for at ændre nøglen.",
 	"settings.outsideLists.giveNumber": "Angiv TMDB-nummeret og navnet.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "Fjern nøglen",
 	"settings.outsideLists.mdblistKeySaved": "MDBList-nøgle gemt",
 	"settings.outsideLists.mdblistKeyRemoved": "MDBList-nøgle fjernet. Lister bruger deres offentlige link",
-	"settings.outsideLists.replaceVip": "Udskift VIP-adgangstokenet",
-	"settings.outsideLists.vip": "VIP-adgangstoken (valgfrit)",
-	"settings.outsideLists.vipHint": "Tilføjer en Trakt-fane til titelsider: score, seere og kommentarer",
 	"settings.outsideLists.never": "Aldrig-tilføj-liste",
 	"settings.outsideLists.neverDesc": "Tilføjes aldrig af lister eller i hånden, før den fjernes",
 	"settings.outsideLists.movieOrShow": "Film eller serie",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "Der er intet på listen endnu",
 	"settings.outsideLists.traktSignInTitle": "Trakt-login",
 	"settings.outsideLists.traktSignInInfo": "Log ind for at læse dine private Trakt-lister og din watchlist og for at føje det, du har set på Trakt, til visningshistorikken.",
+	"settings.outsideLists.traktSignInVip": "Med en Trakt VIP-konto tilføjer login også Trakt-fanen på titelsiderne: score, seere og kommentarer.",
 	"settings.outsideLists.traktSignedInAs": "Logget ind som {name}.",
 	"settings.outsideLists.traktNotSignedIn": "Ikke logget ind. Kun offentlige lister læses.",
 	"settings.outsideLists.traktSignIn": "Log ind med Trakt",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Log ud af Trakt",
 	"settings.outsideLists.traktSignedIn": "Logget ind på Trakt",
 	"settings.outsideLists.traktSignedOut": "Logget ud af Trakt",
-	"settings.outsideLists.traktClientSecretLabel": "Klienthemmelighed (kræves for at logge ind med Trakt)",
-	"settings.outsideLists.traktSecretFirst": "Gem først din Trakt-apps klienthemmelighed; Trakt skal bruge den for at holde dig logget ind."
+	"settings.outsideLists.traktClientSecretLabel": "Klienthemmelighed (kun hvis din Trakt-app har en)"
 }

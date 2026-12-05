@@ -31,7 +31,7 @@ Old apps usually live on your home network, so turn on the local network switch 
 
 ### From a backup
 
-The import sheet reads through the app only. A backup can be read through the API: send `path` instead of `url` and `key` (see **API** below), with the full path, on the HolyArrs server, of one of these:
+In the Add an app sheet, pick **From a backup** under **Read from**. Then either choose the backup file on your computer (**Choose file**: it is sent to HolyArrs, read, and deleted straight after), or type its full path on the HolyArrs server under **Path on the server**. To send a config folder from your computer, zip it first: a zip of the folder reads the same as the folder. Through the API, send `path` instead of `url` and `key`, or send the file itself (see **API** below). Either way, one of these:
 
 - a backup zip from Radarr, Sonarr, Lidarr, Prowlarr or Bazarr,
 - the config folder of Seerr, Overseerr, qBittorrent or SABnzbd,
@@ -102,7 +102,7 @@ The owner and admins, signed in with their password. The local network sign-in s
 | Route | What it does |
 | --- | --- |
 | `POST /api/v1/migrate/probe` | Says which app and version answers, or which backup this is. |
-| `POST /api/v1/migrate/read` | Reads the whole setup and keeps it. |
+| `POST /api/v1/migrate/read` | Reads the whole setup and keeps it. A backup file can be sent as the raw body (`Content-Type: application/octet-stream`) with `?kind=` and `?name=` (the file's own name); it is deleted after the read. |
 | `POST /api/v1/migrate/find` | Looks for old apps on this server's network: their Docker names, this machine, the Docker host and the /24 of this server's address, on each app's usual port. Owner only, at most once every 10 seconds. No key is sent. |
 | `POST /api/v1/migrate/linked` | The Sonarr and Radarr servers an Overseerr or Seerr is set up with, or the apps a Prowlarr syncs to (address only). Keys are never answered. With `add`, reads the named ones with the key the old app holds. Owner only. |
 | `GET /api/v1/migrate/snapshots` | Lists reads, newest first. |

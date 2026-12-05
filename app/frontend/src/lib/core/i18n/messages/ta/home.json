@@ -18,7 +18,7 @@
 	"home.gettingOld": "பழையதாகிறது",
 	"home.holyarrsUpdate": "HolyArrs புதுப்பிப்பு",
 	"home.holyarrsUpdates": "HolyArrs புதுப்பிப்புகள்",
-	"home.checkFailed": "சோதனை தோல்வி",
+	"home.checkFailed": "ஒரு பதிவிறக்கத்தைச் சரிபார்க்க முடியவில்லை",
 	"home.waiting": "காத்திருக்கிறது",
 	"home.configFolder": "config கோப்புறை",
 	"home.almostOutOfSpace": "இடம் கிட்டத்தட்ட தீர்ந்துவிட்டது",
@@ -290,5 +290,8 @@
 	"home.joined.track": "ஒவ்வொன்றையும் {requests} இல் பின்தொடருங்கள்.",
 	"home.joined.noLimit": "வாராந்திர வரம்பு இல்லை.",
 	"home.joined.gotIt": "புரிந்தது",
-	"home.joined.explore": "{explore} திற"
+	"home.joined.explore": "{explore} திற",
+	"home.joined.watch": "{server} இல் பாருங்கள்: {account} ஆக உள்நுழையவும்.",
+	"home.joined.open": "{server} ஐத் திற",
+	"home.pluginImportCheck": "செருகுநிரல் இறக்குமதி சரிபார்ப்பு"
 }

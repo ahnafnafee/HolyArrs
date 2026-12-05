@@ -63,12 +63,13 @@ func (t *TMDB) batchOff(now time.Time) bool {
 // Prefetch asks the metadata server for many reads in few requests and keeps
 // the answers as get would, so the reads that follow are answered here. It
 // returns how many reads it kept. Reads it could not get (refused, failed,
-// own key, an older server) are left alone: get asks for them one by one.
+// own key, an older server, the server down) are left alone: get asks for
+// them one by one.
 func (t *TMDB) Prefetch(ctx context.Context, reads []TMDBRead) int {
 	r := t.route(ctx)
 	base := r.base()
 	server, ok := strings.CutSuffix(base, TMDBPath)
-	if r.Off || !ok || r.Access == nil || noCache(ctx) || t.batchOff(time.Now()) {
+	if r.Off || !ok || r.Access == nil || noCache(ctx) || t.batchOff(time.Now()) || r.Fallback.down() {
 		return 0
 	}
 	var todo []TMDBRead

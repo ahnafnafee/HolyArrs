@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Pilot only (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Only the first episode of season 1. New seasons stay off; turn more episodes on later.",
 	"shows.seasonChoice.all": "All seasons",
 	"shows.seasonChoice.allHelp": "Every episode of every season (specials stay off).",
 	"shows.seasonChoice.future": "Future seasons only",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "Missing",
 	"shows.sheet.lookForIt": "Look for it",
 	"shows.sheet.file": "File",
+	"shows.sheet.saveToDevice": "Save to device",
+	"shows.page.saveToDevice": "Save to device",
 	"shows.sheet.quality": "Quality",
 	"shows.sheet.size": "Size",
 	"shows.sheet.added": "Added",

@@ -8,6 +8,8 @@ HolyArrs searches your Sources for each episode you want, sends the best release
 
 You add a show once. Every aired episode is then searched until its copy is good enough, and each new episode when it airs.
 
+When adding a show, choose **Pilot only (S01E01)** to try its first episode. Only S01E01 is kept up to date, new seasons stay off, and automatic searches refuse season packs and releases containing multiple episodes.
+
 ## Pages
 
 - [Search for shows](search.md): how episodes and season packs are found, and how to choose a release yourself.

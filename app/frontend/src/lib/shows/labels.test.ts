@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keepOffNote, newSeason, newestSeason, episodeCode, searchWord, seasonLooking, episodeLabel, episodeWhy, chosenWhy, label, seasonChoices, seasonLine, seasonName, seasonWords, showProgress } from './labels.ts';
+import { keepOffNote, slotKept, newSeason, newestSeason, episodeCode, searchWord, seasonLooking, episodeLabel, episodeWhy, chosenWhy, label, seasonChoices, seasonLine, seasonName, seasonWords, showProgress } from './labels.ts';
 import { counts, matches, ofKind } from '../mediafiles/library.ts';
 import { airedEpisodes, progressOf } from '../mediafiles/table.ts';
 import type { EpisodeView, SeasonSummary, ShowInfo, TitleView } from '../core/types.ts';
@@ -41,6 +41,7 @@ describe('show words', () => {
 		expect(episodeLabel({ season: 2, episode: 1, absolute: 27 }, 'absolute')).toBe('27 (S02E01)');
 		expect(episodeLabel({ season: 2, episode: 1 }, 'absolute')).toBe('S02E01');
 		expect(label(seasonChoices, 'latest')).toBe('The latest season');
+		expect(label(seasonChoices, 'pilot')).toBe('Pilot only (S01E01)');
 	});
 	it('sums up a season and a show', () => {
 		expect(seasonLine(season(1, { in_library: 2, missing: 1 }))).toBe('2 of 3 aired in the Library · 1 missing');
@@ -79,7 +80,7 @@ describe('shows in the Library filters', () => {
 		expect(matches(a, 'not_out_yet')).toBe(true);
 		expect(matches(b, 'missing')).toBe(false);
 		expect(matches(b, 'better')).toBe(true);
-		expect(counts([a, b])).toEqual({ all: 2, missing: 1, not_out_yet: 1, better: 1, have: 2 });
+		expect(counts([a, b])).toEqual({ all: 2, missing: 1, file_missing: 0, not_out_yet: 1, better: 1, have: 2 });
 	});
 	it('picks by kind', () => {
 		expect(ofKind(a, 'show')).toBe(true);
@@ -146,5 +147,23 @@ describe('chosenWhy', () => {
 		expect(chosenWhy({ state: 'chosen' })).toBe('');
 		expect(chosenWhy({ state: 'wanted', reason: 'x' })).toBe('');
 		expect(chosenWhy(undefined)).toBe('');
+	});
+});
+
+describe('slotKept', () => {
+	const versions = [
+		{ id: 1, label: 'Main', main: true, pick_rules_id: 1, pick_rules_name: 'Standard', library_folder_id: 1, folder_path: '/tv/A', keep_up_to_date: true },
+		{ id: 2, label: 'es', main: false, pick_rules_id: 1, pick_rules_name: 'Standard', library_folder_id: 1, folder_path: '/tv/A [es]', keep_up_to_date: false },
+	];
+	const slot = (version_id: number, keep?: boolean) => ({ id: version_id, version: version_id === 1 ? 'Main' : 'es', version_id, state: 'wanted', state_label: '', keep_up_to_date: keep });
+	const ep = (keep: boolean) => ({ id: 1, season: 1, episode: 2, keep_up_to_date: keep, ids: {}, slots: [] }) as EpisodeView;
+	it('follows the episode and the Version when the Slot made no choice', () => {
+		expect(slotKept(ep(true), slot(1), versions)).toBe(true);
+		expect(slotKept(ep(true), slot(2), versions)).toBe(false);
+		expect(slotKept(ep(false), slot(1), versions)).toBe(false);
+	});
+	it("takes the Slot's own choice first", () => {
+		expect(slotKept(ep(false), slot(2, true), versions)).toBe(true);
+		expect(slotKept(ep(true), slot(1, false), versions)).toBe(false);
 	});
 });

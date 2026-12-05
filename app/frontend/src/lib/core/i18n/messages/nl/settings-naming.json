@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "Patroon voor bestandsnamen",
 	"settings.naming.filePatternHint": "{Words} worden per film ingevuld; lege vallen weg",
 	"settings.naming.folderPattern": "Patroon voor mapnamen",
-	"settings.naming.folderPatternHint": "Alleen nieuwe films; bestaande mappen houden hun naam",
+	"settings.naming.folderPatternHint": "Bestandswoorden zoals {quality} worden bij import ingevuld. ‘Bestanden hernoemen’ werkt bestaande mappen bij",
 	"settings.naming.example": "Voorbeeld",
 	"settings.naming.words": "Woorden die je kunt gebruiken",
 	"settings.naming.addToFile": "{word} toevoegen aan het patroon voor bestandsnamen",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Andere tekens die een schijf niet kan bevatten",
 	"settings.naming.illegalHint": "Voor ? * en dergelijke",
 	"settings.naming.titleLanguage": "Taal van de naam",
-	"settings.naming.titleLanguageHint": "Film- en serienamen in nieuwe mappen en bestanden; bestaande veranderen alleen bij hernoemen",
+	"settings.naming.titleLanguageHint": "Film-, serie- en afleveringsnamen in nieuwe mappen en bestanden; bestaande veranderen alleen bij hernoemen",
 	"settings.naming.titleLanguageDefault": "Engels (standaard)",
 	"settings.naming.showNames": "Serienamen",
 	"settings.naming.showFolder": "Patroon voor seriemappen",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Zet de map van elke nieuwe serie in een map met zijn beginletter, zoals O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Verwijderde films niet meer zoeken",
 	"settings.naming.unkeepEpisodes": "Verwijderde afleveringen niet meer zoeken",
-	"settings.naming.unkeepHint": "Zet ‘Actueel houden’ uit als een nieuwe scan ziet dat het bestand van de schijf is verdwenen"
+	"settings.naming.unkeepHint": "Zet ‘Actueel houden’ uit als een nieuwe scan ziet dat het bestand van de schijf is verdwenen",
+	"settings.naming.idFiles": "ID-bestanden voor mediaservers",
+	"settings.naming.idFilesHint": "Schrijft de ID's van elke serie en film naar de map, zodat Plex, Jellyfin en Emby ze op ID herkennen. Een oude .plexmatch wordt vervangen, tenzij die de regel # holyarrs: off bevat; een NFO die HolyArrs niet heeft geschreven, wordt nooit vervangen.",
+	"settings.naming.idFilesOff": "Uit",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby en Kodi (NFO)",
+	"settings.naming.idFilesBoth": "Beide"
 }

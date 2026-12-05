@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "ID razgovora",
 	"settings.alerts.chatIdHint": "ID korisnika, grupe ili kanala, ili @kanal. Prvo pošalji poruku botu ili ga dodaj.",
 	"settings.alerts.chatIdExample": "-1001234567890 ili @mychannel",
+	"settings.alerts.threadId": "ID teme",
+	"settings.alerts.threadIdHint": "Neobavezno. Za grupu s temama: zadnji broj u poveznici teme. Prazno šalje u Općenito.",
 	"settings.alerts.serverAddress": "Adresa poslužitelja",
 	"settings.alerts.ntfyServerHint": "Prazno koristi ntfy.sh. Kućni poslužitelj traži „Dosegni lokalnu mrežu”.",
 	"settings.alerts.topic": "Tema",

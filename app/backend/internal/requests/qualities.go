@@ -22,7 +22,10 @@ import (
 // The two built-in lines take their Pick rules and folder from the Request
 // settings (the plain ones, and the four 4K ones), so they never move. A line
 // the owner added (its id starts with "own-") carries its name and its own
-// pick_rules_id and asks for the title's main copy. Who may pick which line
+// pick_rules_id, and may have its own Library folder (folder_id, 0: the
+// request folder) and be kept as its own copy (own_copy), as the 4K line
+// is: then it is a Version of its own beside the main copy, found again by
+// the line's id. Who may pick which line
 // is set per person (PersonQualities). The array order is the order people see, so
 // reordering is rewriting it. Asks keep the line id, so none of this moves
 // stored asks.
@@ -69,6 +72,7 @@ var (
 	ErrQualityName       = errors.New("a quality name can be at most 30 characters")
 	ErrQualityAllHidden  = errors.New("keep at least one quality shown for movies and one for shows")
 	ErrQualityOwnLine    = errors.New("give every quality you added a name")
+	ErrQualityOwnPlace   = errors.New("a quality kept as its own copy needs its own folder or quality, apart from the main copy and the other qualities kept apart")
 	ErrQualityTooMany    = errors.New("movies and shows can have at most 8 qualities each")
 	ErrQualityNotOffered = errors.New("that quality cannot be asked for")
 	ErrQualityTaken      = errors.New("someone already asked for this movie in that quality; decide their ask instead")
@@ -93,6 +97,11 @@ type QualityLine struct {
 	LibraryFolderID int64 `json:"library_folder_id"`
 	Extra           bool  `json:"extra"`
 	Ready           bool  `json:"ready"`
+	// Stored for a line the owner added: its own Library folder (0: the
+	// request folder) and whether it is kept as its own copy. Read back
+	// as they were set, so saving the page again keeps them.
+	FolderID int64 `json:"folder_id"`
+	OwnCopy  bool  `json:"own_copy"`
 }
 
 // QualityLists are the lines for movies and for shows.
@@ -122,13 +131,15 @@ type storedLine struct {
 	Label       string `json:"label,omitempty"`
 	Hidden      bool   `json:"hidden,omitempty"`
 	PickRulesID int64  `json:"pick_rules_id,omitempty"`
+	FolderID    int64  `json:"folder_id,omitempty"`
+	OwnCopy     bool   `json:"own_copy,omitempty"`
 }
 
-// stored is what is stored of l: the Pick rules only for a line the owner added.
+// stored is what is stored of l: the Pick rules and folder only for a line the owner added.
 func stored(l QualityLine) storedLine {
 	s := storedLine{ID: l.ID, Name: strings.TrimSpace(l.Name), Label: strings.TrimSpace(l.Label), Hidden: l.Hidden}
 	if ownLine(l.ID) {
-		s.PickRulesID = l.PickRulesID
+		s.PickRulesID, s.FolderID, s.OwnCopy = l.PickRulesID, max(l.FolderID, 0), l.OwnCopy
 	}
 	return s
 }
@@ -154,7 +165,7 @@ func parseQualities(v string) QualityLists {
 			seen[l.ID] = true
 			line := QualityLine{ID: l.ID, Name: strings.TrimSpace(l.Name), Label: strings.TrimSpace(l.Label), Hidden: l.Hidden}
 			if ownLine(l.ID) {
-				line.PickRulesID = l.PickRulesID
+				line.PickRulesID, line.FolderID, line.OwnCopy = l.PickRulesID, l.FolderID, l.OwnCopy
 			}
 			out = append(out, line)
 		}
@@ -250,7 +261,19 @@ func qualityLines(ctx context.Context, db querier, set Settings, kind string) ([
 			if err := db.QueryRowContext(ctx, askedRulesSQL, l.PickRulesID).Scan(&n); err != nil {
 				return nil, err
 			}
-			l.LibraryFolderID, l.Extra, l.Ready = plainFolder, false, n > 0
+			// Its own folder while that is still a folder of this kind,
+			// else the request folder.
+			own := plainFolder
+			if l.FolderID > 0 {
+				var k int
+				if err := db.QueryRowContext(ctx, lineFolderSQL, l.FolderID, kind).Scan(&k); err != nil {
+					return nil, err
+				}
+				if k > 0 {
+					own = l.FolderID
+				}
+			}
+			l.LibraryFolderID, l.Extra, l.Ready = own, l.OwnCopy, n > 0
 		}
 		out = append(out, l)
 	}
@@ -268,16 +291,17 @@ func resolveQualities(ctx context.Context, db querier, set Settings) (QualityLis
 }
 
 // offered are the lines of kind p may ask for: shown, ready and allowed by
-// p's own choice, in order. A Kid gets the first one only. With none left
+// p's own choice, in order; the 4K line only with the ask_four_k
+// permission. A Kid gets the first one only. With none left
 // and no choice of p's own, the first line stands in; with a choice, nothing.
 func offered(lines []QualityLine, p Person, kind string) []QualityLine {
 	out := []QualityLine{}
 	for _, l := range lines {
-		if !l.Hidden && l.Ready && p.mayPick(kind, l.ID) {
+		if !l.Hidden && l.Ready && p.mayPick(kind, l.ID) && (l.ID != QualityFourK || !p.NoFourK) {
 			out = append(out, l)
 		}
 	}
-	if len(out) == 0 && len(lines) > 0 && p.mayPick(kind, "") {
+	if len(out) == 0 && len(lines) > 0 && p.mayPick(kind, "") && (lines[0].ID != QualityFourK || !p.NoFourK) {
 		out = lines[:1]
 	}
 	if p.MaxRating != "" && len(out) > 1 {

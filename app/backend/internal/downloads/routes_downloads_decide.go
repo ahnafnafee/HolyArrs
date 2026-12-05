@@ -487,3 +487,17 @@ func (a *Web) importReviewFile(w http.ResponseWriter, r *http.Request, dv Decisi
 func (a *Web) clearNow(w http.ResponseWriter, r *http.Request) {
 	webserver.WriteJSON(w, http.StatusOK, map[string]int{"left": a.Manager().ClearNow(r.Context())})
 }
+
+// cancelRemoval drops a removal from the Downloader still waiting, such as
+// one the Downloader refused: the download stays there.
+func (a *Web) cancelRemoval(w http.ResponseWriter, r *http.Request) {
+	id, ok := idIn(w, r, "download")
+	if !ok {
+		return
+	}
+	if err := a.Manager().CancelRemoval(r.Context(), id); err != nil {
+		webserver.Fail(w, http.StatusConflict, err.Error())
+		return
+	}
+	webserver.WriteJSON(w, http.StatusOK, map[string]bool{"cancelled": true})
+}

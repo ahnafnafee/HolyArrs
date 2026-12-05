@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Vähim külvajaid",
 	"settings.sources.tags": "Sildid",
 	"settings.sources.tagsHint": "Seda kasutavad ainult sobiva sildiga pealkirjad",
+	"settings.sources.seedGoal": "Jagamise eesmärk",
+	"settings.sources.seedGoalHint": "Millal selle allika torrentid on piisavalt jaganud. Tühi kasutab allalaadija eesmärki. Prowlarr täidab need indekseerijast.",
+	"settings.sources.seedRatio": "Suhtarvu eesmärk",
+	"settings.sources.seedHours": "Seedimisaja eesmärk (tundi)",
+	"settings.sources.packHours": "Hooaja pakett või diskograafia (tundi)",
 	"settings.sources.limits": "Piirangud",
 	"settings.sources.cap": "Enim otsinguid akna kohta",
 	"settings.sources.capHint": "0 tähendab piirangut pole",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Mida MULTi tähendab",
 	"settings.sources.multiLanguagesHint": "Keelekoodid, mis MULTi väljalase siin sisaldab, nt fr, en. Tühi jätab nimes olevad keeled.",
 	"settings.sources.noLanguage": "Kui nimi keelt ei näita",
-	"settings.sources.noLanguageHint": "Helikeelte koodid, mis igal väljalaskel siin on, kui nimi keelt ei näita, nt uk. Tühi loeb sellise nime pealkirja algkeeleks."
+	"settings.sources.noLanguageHint": "Helikeelte koodid, mis igal väljalaskel siin on, kui nimi keelt ei näita, nt uk. Tühi loeb sellise nime pealkirja algkeeleks.",
+	"settings.sources.picked": "valitud",
+	"settings.sources.pickedTitle": "{n} valitud viimase 30 päevaga · viimane valik {pick} · viimane tulemus {result}"
 }

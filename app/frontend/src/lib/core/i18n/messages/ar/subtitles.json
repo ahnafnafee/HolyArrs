@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "الملف يحتوي على هذه اللغة بداخله بالفعل.",
 	"subtitles.panel.coveredPicture": "الملف يحتوي على هذه اللغة بداخله بالفعل، كترجمة مصورة. لجلب ترجمة نصية تلقائيًا، فعّل «{setting}» في الإعدادات.",
 	"subtitles.panel.chosen": "تم حفظ الترجمة",
+	"subtitles.panel.making": "جارٍ إنشاء الترجمة. ستُحفظ عند جاهزيتها، وقد يستغرق ذلك بعض الوقت.",
 	"subtitles.panel.defaultLanguages": "اللغات الافتراضية",
 	"subtitles.panel.emptyEpisode": "القائمة الفارغة تعني بلا ترجمات لهذه الحلقة.",
 	"subtitles.panel.emptyMovie": "القائمة الفارغة تعني بلا ترجمات لهذا الفيلم.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "إصلاح التزامن لـ {name}",
 	"subtitles.panel.syncIntro": "أزح كل الأسطر، أو غيّر معدل الإطارات، أو افعل الاثنين. يذهب الملف القديم إلى مجلد الاحتفاظ.",
 	"subtitles.panel.timingFixed": "تم إصلاح التوقيت",
+	"subtitles.panel.syncUndone": "أُعيد التوقيت",
+	"subtitles.panel.undoFailed": "تعذّر التراجع عن إصلاح التزامن",
+	"subtitles.panel.undoSync": "تراجع عن التزامن",
+	"subtitles.panel.undoSyncFor": "تراجع عن إصلاح التزامن لـ {name}",
 	"subtitles.panel.title": "الترجمات",
 	"subtitles.panel.titleOf": "ترجمات {label}",
 	"subtitles.panel.turnDown": "استبعاد",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "مترجم جزئيًا",
 	"subtitles.made.ai": "ترجمة بالذكاء الاصطناعي",
 	"subtitles.made.machine": "ترجمة آلية",
+	"subtitles.made.transcribed": "مكتوبة من الصوت",
 	"subtitles.wants.translateFrom": "الترجمة من",
 	"subtitles.wants.noTranslate": "بدون ترجمة",
 	"subtitles.panel.picture": "صورة",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "تنظيف الكل",
 	"subtitles.panel.cleanedCount": "الترجمات المنظفة: {n}",
 	"subtitles.panel.cleanFailed": "تعذّر تنظيف الترجمة",
-	"subtitles.panel.nothingToClean": "لا شيء للتنظيف"
+	"subtitles.panel.nothingToClean": "لا شيء للتنظيف",
+	"subtitles.panel.cleanFoundAsk": "حفظ تطبيق آخر هذه الترجمة. هل تريد تنظيفها على أي حال؟ ينتقل الأصل إلى مجلد الاحتفاظ.",
+	"subtitles.panel.cleanAllFoundAsk": "ترجمات حفظها تطبيق آخر: {n}. هل تريد تنظيفها أيضًا؟ تنتقل أصولها إلى مجلد الاحتفاظ."
 }

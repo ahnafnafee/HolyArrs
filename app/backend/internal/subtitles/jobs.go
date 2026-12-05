@@ -25,10 +25,17 @@ func (s *Service) Register(q *jobs.Queue) {
 	q.Handle(KindBetter, s.handleBetter)
 	q.Handle(KindLook, s.handleLook)
 	q.Handle(KindTranslate, s.handleTranslate)
+	q.Handle(KindMake, s.handleMake)
 	q.Handle(KindClean, s.handleClean)
 	if s.Enqueue == nil {
 		s.Enqueue = func(ctx context.Context, kind string, subj *domain.Subject, params map[string]any, key string) error {
 			_, _, err := q.Enqueue(ctx, kind, subj, params, key, domain.System)
+			return err
+		}
+	}
+	if s.EnqueueAt == nil {
+		s.EnqueueAt = func(ctx context.Context, kind string, subj *domain.Subject, params map[string]any, key string, at time.Time) error {
+			_, _, err := q.EnqueueAt(ctx, kind, subj, params, key, domain.System, at)
 			return err
 		}
 	}
@@ -82,8 +89,9 @@ func (s *Service) handleMissing(ctx context.Context, r *jobs.Run) error {
 	if err != nil {
 		return err
 	}
+	// Its searches are marked, so a make waits while they run (sweepRunning).
 	for _, id := range ids {
-		if err := s.Queue(ctx, id, nil); err != nil {
+		if err := s.Queue(ctx, id, map[string]any{"sweep": true}); err != nil {
 			return err
 		}
 	}
@@ -111,8 +119,13 @@ func (s *Service) dueFiles(ctx context.Context, batch int) ([]int64, error) {
 	db := s.Store.Read()
 	var out []int64
 	seen := map[int64]bool{}
-	rows, err := db.QueryContext(ctx, `SELECT DISTINCT file_id FROM subtitles WHERE place = 'wish' AND state IN ('wanted', 'none_good_enough')
-		AND (next_try_at IS NULL OR next_try_at <= ?) ORDER BY next_try_at IS NOT NULL, next_try_at LIMIT ?`, database.FormatTime(now()), batch)
+	// Only present main Files with a slot, the ones a search reads (see load):
+	// a search skips any other File without setting a retry time, so its wish
+	// would stay first in line and take a place in every batch.
+	rows, err := db.QueryContext(ctx, `SELECT DISTINCT s.file_id FROM subtitles s JOIN files f ON f.id = s.file_id
+		WHERE s.place = 'wish' AND s.state IN ('wanted', 'none_good_enough') AND (s.next_try_at IS NULL OR s.next_try_at <= ?)
+		AND f.role = 'main' AND f.state = 'present' AND json_array_length(f.slot_ids) > 0
+		ORDER BY s.next_try_at IS NOT NULL, s.next_try_at LIMIT ?`, database.FormatTime(now()), batch)
 	if err != nil {
 		return nil, err
 	}

@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "Saraksts noņemts",
 	"settings.outsideLists.removeFailed": "Neizdevās noņemt sarakstu",
 	"settings.outsideLists.pasteId": "Ielīmē sava Trakt lietotnes Client ID.",
-	"settings.outsideLists.traktSaved": "Trakt saglabāts",
 	"settings.outsideLists.traktKeySaved": "Trakt atslēga saglabāta",
 	"settings.outsideLists.signInToChange": "Lai mainītu atslēgu, piesakies ar savu paroli.",
 	"settings.outsideLists.giveNumber": "Norādi TMDB numuru un nosaukumu.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "Noņemt atslēgu",
 	"settings.outsideLists.mdblistKeySaved": "MDBList atslēga saglabāta",
 	"settings.outsideLists.mdblistKeyRemoved": "MDBList atslēga noņemta; saraksti izmanto savu publisko saiti",
-	"settings.outsideLists.replaceVip": "Aizstāt VIP piekļuves marķieri",
-	"settings.outsideLists.vip": "VIP piekļuves marķieris (neobligāti)",
-	"settings.outsideLists.vipHint": "Nosaukumu lapām pievieno Trakt cilni: vērtējums, skatītāji un komentāri",
 	"settings.outsideLists.never": "Nekad nepievienošanas saraksts",
 	"settings.outsideLists.neverDesc": "Saraksti vai ar roku nekad nepievieno, līdz noņem",
 	"settings.outsideLists.movieOrShow": "Filma vai seriāls",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "Šajā sarakstā vēl nekā nav",
 	"settings.outsideLists.traktSignInTitle": "Pieteikšanās Trakt",
 	"settings.outsideLists.traktSignInInfo": "Piesakies, lai tiktu lasīti tavi privātie Trakt saraksti un skatāmo saraksts un lai Trakt noskatītais tiktu pievienots skatīšanās vēsturei.",
+	"settings.outsideLists.traktSignInVip": "Ar Trakt VIP kontu pieteikšanās nosaukumu lapām pievieno arī Trakt cilni: vērtējumu, skatītājus un komentārus.",
 	"settings.outsideLists.traktSignedInAs": "Pieteicies kā {name}.",
 	"settings.outsideLists.traktNotSignedIn": "Nav pieteicies. Tiek lasīti tikai publiskie saraksti.",
 	"settings.outsideLists.traktSignIn": "Pieteikties ar Trakt",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Atteikties no Trakt",
 	"settings.outsideLists.traktSignedIn": "Pieteicies Trakt",
 	"settings.outsideLists.traktSignedOut": "Atteicies no Trakt",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (vajadzīgs, lai pieteiktos ar Trakt)",
-	"settings.outsideLists.traktSecretFirst": "Vispirms saglabājiet savas Trakt lietotnes client secret; Trakt tas vajadzīgs, lai jūs paliktu pieteicies."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (tikai ja jūsu Trakt lietotnei tāds ir)"
 }

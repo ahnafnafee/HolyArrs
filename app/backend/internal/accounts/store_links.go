@@ -440,3 +440,37 @@ func LinksOfPerson(ctx context.Context, q database.Lister, userID int64) ([]Medi
 	}
 	return out, rows.Err()
 }
+
+// countSSOLinks is how many sign-in links of this kind and issuer a person has.
+func countSSOLinks(ctx context.Context, q conn, userID int64, kind, issuer string) (int, error) {
+	var n int
+	err := q.QueryRowContext(ctx, "SELECT count(*) FROM sso_links WHERE user_id = ? AND kind = ? AND issuer = ?", userID, kind, issuer).Scan(&n)
+	return n, err
+}
+
+// countUserLinksOf is how many links of this provider a person has.
+func countUserLinksOf(ctx context.Context, q conn, userID int64, provider string) (int, error) {
+	var n int
+	err := q.QueryRowContext(ctx, "SELECT count(*) FROM user_links WHERE user_id = ? AND provider = ?", userID, provider).Scan(&n)
+	return n, err
+}
+
+// Media ids compared without capitals or dashes, so a link stored in another
+// form by an older version still counts as the same id.
+const normExternalID = "lower(replace(external_id, '-', ''))"
+
+// userOfNormalLink is the person linked under this provider id, compared
+// without capitals or dashes.
+func userOfNormalLink(ctx context.Context, q conn, provider, extID string) (int64, error) {
+	var owner int64
+	err := q.QueryRowContext(ctx, "SELECT user_id FROM user_links WHERE provider = ? AND "+normExternalID+" = ? LIMIT 1", provider, extID).Scan(&owner)
+	return owner, err
+}
+
+// countOtherNormalLinks is how many links of this provider a person has with
+// another id, compared without capitals or dashes.
+func countOtherNormalLinks(ctx context.Context, q conn, userID int64, provider, extID string) (int, error) {
+	var n int
+	err := q.QueryRowContext(ctx, "SELECT count(*) FROM user_links WHERE user_id = ? AND provider = ? AND "+normExternalID+" <> ?", userID, provider, extID).Scan(&n)
+	return n, err
+}

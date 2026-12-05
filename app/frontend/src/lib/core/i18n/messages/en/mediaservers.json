@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Open in {name}"
+	"mediaservers.openIn": "Open in {name}",
+	"mediaservers.owned.title": "Count libraries as owned",
+	"mediaservers.owned.hint": "Every movie and show in a library switched on here counts as owned on Explore, title pages, search and Requests, and is not requested again. HolyArrs does not need the files, so this suits debrid, .strm and remote libraries.",
+	"mediaservers.owned.none": "This server has no movie or TV libraries.",
+	"mediaservers.owned.notRead": "Not read yet",
+	"mediaservers.owned.saved": "Saved",
+	"mediaservers.owned.savedReading": "Saved. Reading the libraries now",
+	"mediaservers.owned.saveFailed": "Couldn't save the owned libraries"
 }

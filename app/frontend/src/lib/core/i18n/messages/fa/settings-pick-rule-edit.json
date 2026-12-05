@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "صبر کن شاید ریلیز بهتری پیدا شود",
 	"settings.pickRuleEdit.prefer": "ترجیح",
 	"settings.pickRuleEdit.winsTie": "در تساوی برنده است",
+	"settings.pickRuleEdit.protocolFirst": "اول پروتکل ترجیحی",
+	"settings.pickRuleEdit.protocolFirstHint": "بر مرحلهٔ بالاتر یا امتیاز بیشتر در پروتکل دیگر برنده می‌شود. پروتکل دیگر فقط وقتی به کار می‌رود که چیزی روی پروتکل ترجیحی قبول نشود.",
 	"settings.pickRuleEdit.waitTorrent": "انتظار برای تورنت‌ها (دقیقه)",
 	"settings.pickRuleEdit.waitUsenet": "انتظار برای Usenet (دقیقه)",
 	"settings.pickRuleEdit.skipWait": "وقتی کیفیت کافی شد انتظار را رد کن",

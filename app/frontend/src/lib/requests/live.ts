@@ -81,6 +81,8 @@ export function stepFacts(step: AskStep | undefined): LifeFacts {
 			return { phase: 'stuck' };
 		case 'not_out':
 			return { upcoming: '' };
+		case 'not_kept':
+			return { phase: 'not_kept' };
 		case 'waiting': {
 			const f: LifeFacts = { phase: 'waiting' };
 			if (step.text) f.reason = serverWords(step.text);

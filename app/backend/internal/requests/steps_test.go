@@ -70,7 +70,7 @@ func TestAskSteps(t *testing.T) {
 
 // a step is read for what the ask covers. ana asked season 1
 // and bo season 2 of one show: bo's season downloading is not ana's step,
-// and a Version nobody keeps up to date (so nobody searches) gives no step.
+// and a Version nobody keeps up to date (so nobody searches) says so.
 func TestAskStepsAreTheAsksOwn(t *testing.T) {
 	r := showRig(t)
 	ctx := context.Background()
@@ -111,10 +111,60 @@ func TestAskStepsAreTheAsksOwn(t *testing.T) {
 	if s := step(bo.Ask.ID); s == nil || s.Kind != "downloading" {
 		t.Fatalf("bo's season 2 %+v", s)
 	}
-	// Nobody searches a Version that is not kept up to date: no "nothing found yet" forever.
+	// Nobody searches a Version that is not kept up to date: no "nothing
+	// found yet" forever, and no bare Processing either.
 	exec("UPDATE versions SET keep_up_to_date = 0 WHERE title_id = ?", *got.TitleID)
-	if s := step(ana.Ask.ID); s != nil {
-		t.Fatalf("a Version nobody searches still gives a step %+v", s)
+	if s := step(ana.Ask.ID); s == nil || s.Kind != "not_kept" {
+		t.Fatalf("a Version nobody searches: step %+v, want not_kept", s)
+	}
+}
+
+// an asked season switched off after approval (or never kept, as an
+// imported ask) is never looked for: the step says it is not kept up to
+// date instead of nothing, which the card showed as Processing for good.
+// A season the ask does not cover being off changes nothing.
+func TestAskStepNotKept(t *testing.T) {
+	r := showRig(t)
+	ctx := context.Background()
+	exec := func(q string, args ...any) {
+		if err := r.st.Write(ctx, func(tx *sql.Tx) error { _, err := tx.Exec(q, args...); return err }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	res, err := r.svc.AskShow(ctx, r.ana, "tmdb:100", []int{1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := r.svc.Approve(ctx, res.Ask.ID, r.luis, ApproveOptions{})
+	if err != nil || got.TitleID == nil {
+		t.Fatalf("approve %+v %v", got, err)
+	}
+	exec("UPDATE jobs SET state = 'done'")
+	slots := "id IN (SELECT s.id FROM slots s JOIN items i ON i.id = s.item_id JOIN parts p ON p.id = i.part_id WHERE i.title_id = ? AND p.number = ?)"
+	parts := "title_id = ? AND number = ?"
+	step := func() *Step {
+		vs, _ := r.svc.Views(ctx, "a.id = ?", res.Ask.ID)
+		r.svc.AddSteps(ctx, vs, false)
+		return vs[0].Step
+	}
+	exec("UPDATE slots SET state = 'wanted' WHERE "+slots, *got.TitleID, 1)
+	if s := step(); s == nil || s.Kind != "waiting" {
+		t.Fatalf("kept and missing %+v", s)
+	}
+	exec("UPDATE parts SET keep_up_to_date = 0 WHERE "+parts, *got.TitleID, 1)
+	if s := step(); s == nil || s.Kind != "not_kept" {
+		t.Fatalf("asked season off: step %+v, want not_kept", s)
+	}
+	// In the Library after all: nothing left to get, no step.
+	exec("UPDATE slots SET state = 'in_library' WHERE "+slots, *got.TitleID, 1)
+	if s := step(); s != nil {
+		t.Fatalf("asked season in the Library %+v", s)
+	}
+	// Season 2 was not asked for: it being off and missing is not this ask's business.
+	exec("UPDATE slots SET state = 'wanted' WHERE "+slots, *got.TitleID, 2)
+	exec("UPDATE parts SET keep_up_to_date = 0 WHERE "+parts, *got.TitleID, 2)
+	if s := step(); s != nil {
+		t.Fatalf("a season not asked for gave a step %+v", s)
 	}
 }
 

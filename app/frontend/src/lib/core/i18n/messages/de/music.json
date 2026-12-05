@@ -1,4 +1,5 @@
 {
+	"music.include": "Einbeziehen",
 	"music.everyAlbum": "Jedes Album",
 	"music.everyAlbumTheAlbum": "Jedes Album, das die Album-Arten einschließen.",
 	"music.albumsStillToCome": "Kommende Alben",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Sein Titel hat schon eine Datei",
 	"music.unmatched.reason.music_duplicate": "Eine größere Kopie desselben Titels wurde behalten",
 	"music.unmatched.reason.music_other_artist": "Getaggt für {name}, der in einem anderen Bibliotheksordner ist",
-	"music.unmatched.reason.music_not_listed": "Sein Titel ist nicht mehr auf dem Album"
+	"music.unmatched.reason.music_not_listed": "Sein Titel ist nicht mehr auf dem Album",
+	"music.unmatched.reason.music_no_release": "Die MusicBrainz-Veröffentlichung aus seinen Tags ist keines der Alben des Künstlers",
+	"music.unmatched.reason.music_recording_off": "Seine Aufnahme-ID steht auf keinem Titel der gefolgten Pressung",
+	"music.unmatched.reason.music_other_pressing": "Diese Aufnahme ist auf der Pressung {name}, nicht auf der gefolgten",
+	"music.unmatched.reason.music_other_edition": "Sein Titel hat schon eine Datei; diese Kopie stammt von der Pressung {name}",
+	"music.linkAFolder": "Ordner verknüpfen",
+	"music.linkAFolderFor": "Ordner mit {name} verknüpfen",
+	"music.pickTheFolder": "Wähle den Ordner mit diesem Album.",
+	"music.noFoldersInside": "Im Ordner des Künstlers sind keine Ordner.",
+	"music.linkFolderHint": "Jede Datei aus {folder} und ihr Titel. Nichts wird verschoben oder umbenannt.",
+	"music.noTrack": "Kein Titel",
+	"music.noAudioHere": "Keine Musikdateien in diesem Ordner.",
+	"music.otherFolder": "Anderer Ordner",
+	"music.link1File": "1 Datei verknüpfen",
+	"music.linkNFiles": "{n} Dateien verknüpfen",
+	"music.linkedCount": "verknüpft",
+	"music.notMatchedCount": "nicht zugeordnet",
+	"music.linkDone": "Fertig"
 }

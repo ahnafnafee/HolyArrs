@@ -71,18 +71,20 @@ export function growFacts(f: FactsIn): Fact[] {
 	return out;
 }
 
-// Fills up to two tags from genres after moods; plain genres get no moods.
+// One mood, then up to two genres, so a genre always shows when there is one. No genres: up to two moods. Plain genres get no moods.
 export function fitTags(moods: readonly string[] | undefined, genres: readonly string[] | undefined, max = 3): string[] {
 	const g = genres ?? [];
 	const plain = g.some((x) => PLAIN.has(x));
 	const out: string[] = [];
 	for (const m of moods ?? []) {
+		if (out.length >= (g.length ? 1 : 2)) break;
 		if (MOODS.has(m) && (plain || (CLASH[m] ?? []).some((x) => g.includes(x)))) continue;
 		if (!out.includes(m)) out.push(m);
 	}
+	let added = 0;
 	for (const x of g) {
-		if (out.length >= 2) break;
-		if (!out.includes(x)) out.push(x);
+		if (added >= 2) break;
+		if (!out.includes(x)) { out.push(x); added++; }
 	}
 	return out.slice(0, max);
 }

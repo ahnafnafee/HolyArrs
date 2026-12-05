@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Cho mọi người",
 	"settings.appearance.everyoneDesc": "Áp dụng cho mọi người trên máy chủ này",
 	"settings.appearance.autoplay": "Tự phát trailer",
-	"settings.appearance.autoplayHint": "Tắt tiếng, trong Khám phá. Không bao giờ cho Trẻ em, khi bật Giảm chuyển động hoặc kết nối chậm.",
+	"settings.appearance.autoplayHint": "Bắt đầu tắt tiếng, trong Khám phá, trang tựa đề và thẻ thư viện. Không bao giờ cho Trẻ em, trên điện thoại, khi bật Giảm chuyển động hoặc kết nối chậm.",
 	"settings.appearance.signinArt": "Hiện ảnh Thư viện trên trang đăng nhập",
 	"settings.appearance.signinArtHint": "Ai cũng thấy được, không lọc theo độ tuổi",
 	"settings.appearance.rowTitles": "Tên các hàng Khám phá",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Theo tâm trạng",
 	"settings.appearance.row.hero": "Biểu ngữ trên cùng",
 	"settings.appearance.motion": "Chuyển động",
-	"settings.appearance.motionNote": "Theo cài đặt Giảm chuyển động của thiết bị"
+	"settings.appearance.motionNote": "Theo cài đặt Giảm chuyển động của thiết bị",
+	"settings.appearance.motionReduce": "Giảm"
 }

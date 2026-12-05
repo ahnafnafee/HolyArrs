@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Za sve",
 	"settings.appearance.everyoneDesc": "Vrijedi za svaku osobu na ovom poslužitelju",
 	"settings.appearance.autoplay": "Same pokreći najave",
-	"settings.appearance.autoplayHint": "Bez zvuka, na Istraži. Nikad za Djecu, uz Smanji pokret ili na sporim vezama.",
+	"settings.appearance.autoplayHint": "Počinje bez zvuka, na Istraži, stranicama naslova i karticama knjižnice. Nikad za Djecu, na mobitelima, uz Smanji pokret ili na sporim vezama.",
 	"settings.appearance.signinArt": "Prikaži slike biblioteke na stranici prijave",
 	"settings.appearance.signinArtHint": "Svatko ih može vidjeti, bez filtra ocjena",
 	"settings.appearance.rowTitles": "Naslovi redaka na Istraži",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Po raspoloženju",
 	"settings.appearance.row.hero": "Gornji natpis",
 	"settings.appearance.motion": "Pokret",
-	"settings.appearance.motionNote": "Prati postavku Smanji pokret na tvom uređaju"
+	"settings.appearance.motionNote": "Prati postavku Smanji pokret na tvom uređaju",
+	"settings.appearance.motionReduce": "Smanjeno"
 }

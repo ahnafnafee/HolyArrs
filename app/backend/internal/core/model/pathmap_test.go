@@ -31,3 +31,18 @@ func TestMapPath(t *testing.T) {
 		}
 	}
 }
+
+// A network share pair matches whichever way the share is written.
+func TestMapPathNetworkShare(t *testing.T) {
+	got := `\\192.168.1.50\downloads\series\Show.S01E01\a.mkv`
+	for _, theirs := range []string{`//192.168.1.50/downloads/`, `\\192.168.1.50\downloads\`, `\\192.168.1.50\Downloads`} {
+		out, ok := MapPath(got, []PathMap{{Theirs: theirs, Ours: "/downloads/"}})
+		if !ok || out != "/downloads/series/Show.S01E01/a.mkv" {
+			t.Errorf("%s: got %q, %v", theirs, out, ok)
+		}
+	}
+	// Another share never matches.
+	if out, _ := MapPath(`\\192.168.1.51\downloads\a.mkv`, []PathMap{{Theirs: `//192.168.1.50/downloads`, Ours: "/downloads"}}); out != `\\192.168.1.51\downloads\a.mkv` {
+		t.Errorf("other share mapped to %q", out)
+	}
+}

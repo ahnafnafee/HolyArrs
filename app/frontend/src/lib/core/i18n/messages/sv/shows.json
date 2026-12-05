@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Bara pilotavsnittet (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Bara det första avsnittet av säsong 1. Nya säsonger förblir avstängda; du kan slå på fler avsnitt senare.",
 	"shows.seasonChoice.all": "Alla säsonger",
 	"shows.seasonChoice.allHelp": "Varje avsnitt i varje säsong (extraavsnitt förblir avstängda).",
 	"shows.seasonChoice.future": "Bara framtida säsonger",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "Saknas",
 	"shows.sheet.lookForIt": "Sök efter det",
 	"shows.sheet.file": "Fil",
+	"shows.sheet.saveToDevice": "Spara på enheten",
+	"shows.page.saveToDevice": "Spara på enheten",
 	"shows.sheet.quality": "Kvalitet",
 	"shows.sheet.size": "Storlek",
 	"shows.sheet.added": "Tillagd",

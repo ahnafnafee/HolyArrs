@@ -17,7 +17,7 @@ export const titleKinds: [string, string][] = [
 
 /** The season choices for a show list: the ones a show is added with by hand, plus the first season only. */
 export const listSeasons: [string, string, string][] = [
-	...seasonChoices.filter(([v]) => v !== 'none'),
+	...seasonChoices.filter(([v]) => v !== 'none' && v !== 'pilot'),
 	words<[string, string, string]>('first', () => t('requests.lists.firstSeason'), () => t('requests.lists.firstSeasonHint')),
 	...seasonChoices.filter(([v]) => v === 'none')
 ];

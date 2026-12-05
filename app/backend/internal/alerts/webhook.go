@@ -71,6 +71,9 @@ func CheckWebhookURL(raw string, allowLocal bool) error {
 	if err != nil || u.Host == "" || u.User != nil || (u.Scheme != "https" && u.Scheme != "http") {
 		return ErrHook
 	}
+	if err := outbound.HostErr(u.Host, ErrHook); err != nil {
+		return err
+	}
 	if allowLocal {
 		return nil
 	}

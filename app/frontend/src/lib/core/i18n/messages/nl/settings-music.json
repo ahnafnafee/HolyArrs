@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "MusicBrainz-adres",
 	"settings.music.optional": "(optioneel)",
 	"settings.music.mbHint": "Leeg gebruikt musicbrainz.org; mirrors werken ook",
-	"settings.music.cache": "Antwoorden bewaren (uren)"
+	"settings.music.cache": "Antwoorden bewaren (uren)",
+	"settings.music.existing": "Artiesten die al in de Bibliotheek staan",
+	"settings.music.existingDesc": "Geef ze de instellingen hierboven. Albums en Uitgaven die je met de hand koos, blijven zoals ze zijn.",
+	"settings.music.existingMonitor": "Ook de albums willen die dit toevoegt",
+	"settings.music.existingApply": "Toepassen op bestaande artiesten",
+	"settings.music.existingSave": "Sla eerst de instellingen op.",
+	"settings.music.appliedOne": "Toegepast op 1 artiest",
+	"settings.music.applied": "Toegepast op {n} artiesten"
 }

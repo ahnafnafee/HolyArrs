@@ -350,3 +350,43 @@ func TestNameSearchesByTitle(t *testing.T) {
 		}
 	}
 }
+
+func TestOtherNameTextsKeepsWantedNamesInTheirScript(t *testing.T) {
+	cases := []struct {
+		name    string
+		aliases []string
+		wanted  []string
+		want    []string
+	}{
+		{"ru wanted kept (#1066)", []string{"Полярный", "Polyarnyy"}, []string{"Полярный"}, []string{"полярный", "polyarnyy"}},
+		{"punctuation and case", []string{"Брат-2: Возвращение!"}, []string{"Брат-2: Возвращение!"}, []string{"брат 2 возвращение"}},
+		{"ja wanted kept", []string{"進撃の巨人"}, []string{"進撃の巨人"}, []string{"進撃の巨人"}},
+		{"el accents folded", []string{"Το Νησί"}, []string{"Το Νησί"}, []string{"το νησι"}},
+		{"he wanted kept", []string{"פאודה"}, []string{"פאודה"}, []string{"פאודה"}},
+		{"unwanted Cyrillic alias still left out", []string{"Полярный", "Polyarnyy"}, nil, []string{"polyarnyy"}},
+		{"too short", []string{"Я"}, []string{"Я"}, nil},
+		{"empty and marks only", []string{"", "!!!"}, []string{"", "!!!"}, nil},
+	}
+	for _, c := range cases {
+		script := map[string]bool{}
+		for _, w := range c.wanted {
+			script[strings.ToLower(w)] = true
+		}
+		got := otherNameTextsScript("The Territory", c.aliases, maxNameSearches, script)
+		if strings.Join(got, "|") != strings.Join(c.want, "|") {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+func TestWithWantedMarksScript(t *testing.T) {
+	var q Query
+	withWanted(&q, []string{"Полярный"}, false)
+	if !q.other.script["полярный"] || q.other.wanted != 1 {
+		t.Fatalf("withWanted did not mark the name: %+v", q.other)
+	}
+	withWanted(&q, nil, false)
+	if !q.other.script["полярный"] {
+		t.Fatal("an empty wanted list must not clear the marks")
+	}
+}

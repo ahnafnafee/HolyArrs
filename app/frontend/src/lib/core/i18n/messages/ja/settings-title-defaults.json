@@ -23,5 +23,6 @@
 "settings.titleDefaults.newNone": "オフのままにする",
 "settings.titleDefaults.order": "エピソードの並び順",
 "settings.titleDefaults.details": "詳細の取得元",
+	"settings.titleDefaults.tvdbKey": "TheTVDB を使うには自分のキーが必要です。<a>キーを追加</a>してください。",
 "settings.titleDefaults.where": "各<a>ライブラリフォルダー</a>には、それぞれ独自の品質セットがあります。<a2>リクエストのルール</a2>と<a3>外部リスト</a3>は、それぞれの設定を保ちます。"
 }

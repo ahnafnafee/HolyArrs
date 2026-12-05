@@ -15,9 +15,9 @@ func CountNamed(ctx context.Context, q database.Querier, name string, exceptID i
 	return n, err
 }
 
-// DisableTx pauses a Source for good and replaces its extra settings, inside
-// the caller's transaction.
-func DisableTx(tx *sql.Tx, id int64, extra string) error {
-	_, err := tx.Exec("UPDATE sources SET state = 'disabled', pause_reason = NULL, paused_until = NULL, extra = ? WHERE id = ?", extra, id)
+// SetExtraTx replaces a Source's extra settings, inside the caller's
+// transaction.
+func SetExtraTx(tx *sql.Tx, id int64, extra string) error {
+	_, err := tx.Exec("UPDATE sources SET extra = ? WHERE id = ?", extra, id)
 	return err
 }

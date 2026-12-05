@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Formáty a profily, které poslaly aplikace jako Profilarr. Zde jen ke čtení.",
 	"arrapi.seerr.sentFormat": "Formát",
 	"arrapi.seerr.sentProfile": "Profil",
-	"arrapi.seerr.sentUpdated": "upraveno {ago}"
+	"arrapi.seerr.sentUpdated": "upraveno {ago}",
+	"arrapi.aiApprove.title": "Schválit akce AI",
+	"arrapi.aiApprove.intro": "Připojená aplikace AI to chce udělat vaším jménem. Bez vašeho schválení se nic nestane.",
+	"arrapi.aiApprove.loading": "Načítání…",
+	"arrapi.aiApprove.none": "Nic nečeká",
+	"arrapi.aiApprove.noneBody": "Když aplikace AI požádá, aby za vás něco udělala, zobrazí se to tady.",
+	"arrapi.aiApprove.askMovie": "Požádat o film {name}",
+	"arrapi.aiApprove.askShow": "Požádat o seriál {name}",
+	"arrapi.aiApprove.pluginTool": "Použít nástroj pluginu {tool}",
+	"arrapi.aiApprove.via": "Od {client}",
+	"arrapi.aiApprove.anApp": "aplikace AI",
+	"arrapi.aiApprove.waits": "Čeká ještě {min} min",
+	"arrapi.aiApprove.approve": "Schválit",
+	"arrapi.aiApprove.deny": "Zamítnout",
+	"arrapi.aiApprove.approved": "Schváleno. Řekněte aplikaci AI, ať pokračuje.",
+	"arrapi.aiApprove.denied": "Zamítnuto. Aplikace AI to nemůže udělat."
 }

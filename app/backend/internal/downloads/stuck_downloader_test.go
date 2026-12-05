@@ -45,6 +45,10 @@ func TestDownloaderStuckRule(t *testing.T) {
 			map[string]Job{"a": job(StateDownloading, .2), "b": job(StateDownloading, .3), "c": job(StateDownloading, 0)}, true},
 		{"a fresh grab that starts moving does", []domain.Download{row("a", "stalled", .2, &old), row("b", "stalled", .3, &old), row("c", "downloading", 0, &fresh)},
 			map[string]Job{"a": job(StateDownloading, .2), "b": job(StateDownloading, .3), "c": job(StateDownloading, .01)}, false},
+		{"two that never started are dead torrents, not the connection", []domain.Download{row("a", "stalled", 0, &old), row("b", "stalled", 0, &old)},
+			map[string]Job{"a": job(StateDownloading, 0), "b": job(StateDownloading, 0)}, false},
+		{"never-started ones don't count toward two quiet", []domain.Download{row("a", "stalled", .2, &old), row("b", "stalled", 0, &old)},
+			map[string]Job{"a": job(StateDownloading, .2), "b": job(StateDownloading, 0)}, false},
 		{"empty", nil, nil, false},
 	} {
 		if got := downloaderStuck(c.list, c.have, 6*time.Hour, now); got != c.want {

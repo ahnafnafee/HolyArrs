@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chat ID",
 	"settings.alerts.chatIdHint": "Felhasználó, csoport vagy csatorna azonosítója, vagy @csatorna. Előbb írjon a botnak, vagy adja hozzá.",
 	"settings.alerts.chatIdExample": "-1001234567890 vagy @mychannel",
+	"settings.alerts.threadId": "Téma azonosító",
+	"settings.alerts.threadIdHint": "Nem kötelező. Témákat használó csoporthoz: a téma linkjének utolsó száma. Üresen az Általános témába küld.",
 	"settings.alerts.serverAddress": "Szerver címe",
 	"settings.alerts.ntfyServerHint": "Üresen az ntfy.sh-t használja. Az otthoni szerverhez az „Elérés a helyi hálózaton” kell.",
 	"settings.alerts.topic": "Téma",

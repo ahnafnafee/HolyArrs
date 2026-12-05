@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Alleen de pilotaflevering (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Alleen de eerste aflevering van seizoen 1. Nieuwe seizoenen blijven uitgeschakeld; je kunt later meer afleveringen inschakelen.",
 	"shows.seasonChoice.all": "Alle seizoenen",
 	"shows.seasonChoice.allHelp": "Elke aflevering van elk seizoen (specials blijven uit).",
 	"shows.seasonChoice.future": "Alleen toekomstige seizoenen",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "Ontbrekend",
 	"shows.sheet.lookForIt": "Ernaar zoeken",
 	"shows.sheet.file": "Bestand",
+	"shows.sheet.saveToDevice": "Opslaan op apparaat",
+	"shows.page.saveToDevice": "Opslaan op apparaat",
 	"shows.sheet.quality": "Kwaliteit",
 	"shows.sheet.size": "Grootte",
 	"shows.sheet.added": "Toegevoegd",

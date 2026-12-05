@@ -344,7 +344,35 @@ func (h *ProxyHandle) handle(c net.Conn) {
 			out.Close()
 			return
 		}
-		h.pipe(c, br, out, nil)
+		// The tunnel's own content must name the host too: the server name
+		// of a TLS hello is the one asked for, a plain HTTP Host is listed.
+		b, err := br.Peek(1)
+		if err != nil {
+			out.Close()
+			return
+		}
+		if b[0] == 0x16 {
+			sni, err := peekSNI(br)
+			if err != nil || sni == "" || normalizeHost(sni) != normalizeHost(host) {
+				h.block(sni, port, "server name differs from the host asked for")
+				out.Close()
+				return
+			}
+			h.pipe(c, br, out, nil)
+			return
+		}
+		inner, err := http.ReadRequest(br)
+		if err != nil {
+			out.Close()
+			return
+		}
+		if !h.nameOK(inner.Host) {
+			h.block(inner.Host, port, "not on its list")
+			io.WriteString(c, "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+			out.Close()
+			return
+		}
+		h.forward(c, br, out, inner)
 		return
 	}
 	host, port := r.Host, 80
@@ -364,15 +392,75 @@ func (h *ProxyHandle) handle(c net.Conn) {
 		io.WriteString(c, "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
 		return
 	}
+	h.forward(c, br, out, r)
+}
+
+// forward sends one plain HTTP request on. One request per connection, so a
+// later request on it cannot ride to this host under another name; an
+// upgrade (a websocket, Tailscale's control protocol) keeps the connection
+// only once the far side answers 101.
+func (h *ProxyHandle) forward(c net.Conn, br *bufio.Reader, out net.Conn, r *http.Request) {
 	r.Header.Del("Proxy-Authorization")
 	r.Header.Del("Proxy-Connection")
-	// One request per connection, so a later request on it cannot ride to
-	// this host under another name; an upgrade (a websocket, Tailscale's
-	// control protocol) keeps the connection as it is.
 	if !realUpgrade(r.Header) {
+		// No protocol switch here (h2c and the like), and nothing the plugin
+		// sends after this request goes on; only the answer comes back.
+		r.Header.Del("Upgrade")
+		r.Header.Del("Connection")
+		r.Header.Del("HTTP2-Settings")
 		r.Close = true
+		defer out.Close()
+		_ = c.SetDeadline(time.Time{})
+		done := make(chan struct{})
+		go func() {
+			copyIdle(c, out, out)
+			closeWrite(c)
+			close(done)
+		}()
+		if err := r.Write(out); err != nil {
+			out.Close()
+		}
+		<-done
+		return
 	}
-	h.pipe(c, br, out, r)
+	defer out.Close()
+	_ = c.SetDeadline(time.Now().Add(proxyIdle))
+	_ = out.SetDeadline(time.Now().Add(proxyIdle))
+	if err := r.Write(out); err != nil {
+		return
+	}
+	ob := bufio.NewReader(out)
+	resp, err := http.ReadResponse(ob, r)
+	if err != nil {
+		return
+	}
+	if resp.StatusCode != http.StatusSwitchingProtocols {
+		resp.Close = true
+		_ = resp.Write(c)
+		resp.Body.Close()
+		return
+	}
+	if err := resp.Write(c); err != nil {
+		return
+	}
+	_ = out.SetDeadline(time.Time{})
+	h.pipe(c, br, out, ob)
+}
+
+// nameOK reports whether host (a port may follow) is a name on the list.
+func (h *ProxyHandle) nameOK(host string) bool {
+	if hh, _, ok := splitHostPortNum(host); ok {
+		host = hh
+	}
+	if isIPLiteral(host) {
+		return false
+	}
+	name := normalizeHost(host)
+	if name == "" {
+		return false
+	}
+	_, isOwner := h.owner[name]
+	return isOwner || matchHost(h.hosts, name)
 }
 
 // realUpgrade reports whether a request asks for a protocol switch we know
@@ -477,15 +565,10 @@ func (h *ProxyHandle) dial(host string, port int) (net.Conn, string) {
 }
 
 // pipe copies both ways until either side ends or stays idle too long.
-// first, when set, is a plain HTTP request to send on before the rest.
-func (h *ProxyHandle) pipe(c net.Conn, br *bufio.Reader, out net.Conn, first *http.Request) {
+// ob, when set, holds bytes already read from out.
+func (h *ProxyHandle) pipe(c net.Conn, br *bufio.Reader, out net.Conn, ob *bufio.Reader) {
 	defer out.Close()
 	_ = c.SetDeadline(time.Time{})
-	if first != nil {
-		if err := first.Write(out); err != nil {
-			return
-		}
-	}
 	done := make(chan struct{}, 2)
 	go func() {
 		copyIdle(out, io.MultiReader(io.LimitReader(br, int64(br.Buffered())), c), c)
@@ -493,7 +576,11 @@ func (h *ProxyHandle) pipe(c net.Conn, br *bufio.Reader, out net.Conn, first *ht
 		done <- struct{}{}
 	}()
 	go func() {
-		copyIdle(c, out, out)
+		var from io.Reader = out
+		if ob != nil {
+			from = io.MultiReader(io.LimitReader(ob, int64(ob.Buffered())), out)
+		}
+		copyIdle(c, from, out)
 		closeWrite(c)
 		done <- struct{}{}
 	}()

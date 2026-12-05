@@ -52,3 +52,23 @@ func QueueRows(ctx context.Context, q database.Lister) ([]QueueRow, error) {
 	}
 	return out, rows.Err()
 }
+
+// TitlesDownloading lists the titles with a Download still on its way.
+func TitlesDownloading(ctx context.Context, db database.Lister) (map[int64]bool, error) {
+	rows, err := db.QueryContext(ctx, `SELECT DISTINCT i.title_id FROM downloads d, json_each(d.slot_ids) j
+		JOIN slots s ON s.id = j.value JOIN items i ON i.id = s.item_id
+		WHERE d.state IN ('sent', 'queued', 'downloading', 'stalled', 'paused')`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]bool{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
+}

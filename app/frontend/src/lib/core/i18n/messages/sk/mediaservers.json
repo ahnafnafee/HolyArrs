@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Otvoriť v {name}"
+	"mediaservers.openIn": "Otvoriť v {name}",
+	"mediaservers.owned.title": "Počítať knižnice ako vlastnené",
+	"mediaservers.owned.hint": "Každý film a seriál v knižnici zapnutej tu sa počíta ako vlastnený v Objavovaní, na stránkach titulov, vo vyhľadávaní a v Žiadostiach a znova sa nežiada. HolyArrs súbory nepotrebuje, takže sa to hodí pre debrid, .strm a vzdialené knižnice.",
+	"mediaservers.owned.none": "Tento server nemá žiadne knižnice filmov ani seriálov.",
+	"mediaservers.owned.notRead": "Zatiaľ nenačítané",
+	"mediaservers.owned.saved": "Uložené",
+	"mediaservers.owned.savedReading": "Uložené. Knižnice sa práve načítavajú",
+	"mediaservers.owned.saveFailed": "Vlastnené knižnice sa nepodarilo uložiť"
 }

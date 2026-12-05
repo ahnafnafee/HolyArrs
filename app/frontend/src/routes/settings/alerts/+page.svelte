@@ -54,6 +54,7 @@
 		webhook_auth: 'sign' as 'sign' | 'bearer' | 'none',
 		bot_token: '',
 		chat_id: '',
+		thread_id: '',
 		server_url: '',
 		topic: '',
 		user_key: '',
@@ -115,7 +116,7 @@
 	function startAdd() {
 		isNew = true;
 		editing = { id: 0, name: '', kind: 'discord', enabled: true, moments: [...startMoments] };
-		form = { name: '', kind: 'discord', enabled: true, moments: [...startMoments], url: '', smtp_host: '', smtp_port: 587, smtp_security: 'starttls', smtp_from: '', smtp_user: '', smtp_pass: '', staff_to: '', secret: '', webhook_auth: 'sign', bot_token: '', chat_id: '', server_url: '', topic: '', user_key: '', app_token: '', clear_app_token: false, allow_local_network: false };
+		form = { name: '', kind: 'discord', enabled: true, moments: [...startMoments], url: '', smtp_host: '', smtp_port: 587, smtp_security: 'starttls', smtp_from: '', smtp_user: '', smtp_pass: '', staff_to: '', secret: '', webhook_auth: 'sign', bot_token: '', chat_id: '', thread_id: '', server_url: '', topic: '', user_key: '', app_token: '', clear_app_token: false, allow_local_network: false };
 		formError = '';
 	}
 
@@ -232,6 +233,9 @@
 				</Field>
 				<Field id="al-tg-chat" label={t('settings.alerts.chatId')} hint={t('settings.alerts.chatIdHint')}>
 					<input id="al-tg-chat" class="input mono" bind:value={form.chat_id} autocomplete="off" spellcheck="false" placeholder={t('settings.alerts.chatIdExample')} />
+				</Field>
+				<Field id="al-tg-thread" label={t('settings.alerts.threadId')} hint={t('settings.alerts.threadIdHint')}>
+					<input id="al-tg-thread" class="input mono" bind:value={form.thread_id} inputmode="numeric" autocomplete="off" spellcheck="false" />
 				</Field>
 			{:else if form.kind === 'ntfy'}
 				<Field id="al-ntfy-server" label={t('settings.alerts.serverAddress')} hint={t('settings.alerts.ntfyServerHint')}>

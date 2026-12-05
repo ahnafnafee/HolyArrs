@@ -24,6 +24,8 @@ type queued struct {
 	kind   string
 	id     int64
 	params map[string]any
+	key    string
+	at     time.Time // zero unless queued for later
 }
 
 // svc builds a Service on the fixture with the lab's fake site added.
@@ -34,8 +36,12 @@ func svc(t *testing.T, f *fix, site *fakesite.Site) (*Service, *[]queued) {
 	t.Cleanup(srv.Close)
 	s := &Service{Store: f.st}
 	var q []queued
-	s.Enqueue = func(_ context.Context, kind string, subj *domain.Subject, params map[string]any, _ string) error {
-		q = append(q, queued{kind, subj.ID, params})
+	s.Enqueue = func(_ context.Context, kind string, subj *domain.Subject, params map[string]any, key string) error {
+		q = append(q, queued{kind: kind, id: subj.ID, params: params, key: key})
+		return nil
+	}
+	s.EnqueueAt = func(_ context.Context, kind string, subj *domain.Subject, params map[string]any, key string, at time.Time) error {
+		q = append(q, queued{kind: kind, id: subj.ID, params: params, key: key, at: at})
 		return nil
 	}
 	if _, err := AddSite(context.Background(), f.st, nil, SiteInput{Kind: "fake", URL: srv.URL, AllowLocalNetwork: true,
@@ -306,7 +312,35 @@ func TestService_SyncAndTurnDown(t *testing.T) {
 	if nr.Sync["offset_ms"] != int64(2000) || len(eventsOf(t, f.st, EventSynced)) != 1 {
 		t.Fatalf("%+v", nr.Sync)
 	}
-	if _, err := s.Sync(ctx, rows[0].ID, subtext.Fix{OffsetMS: 1}, domain.System); err != ErrNotBeside {
+	// Breaks: the shift at 0 stays as offset_ms, and each break is recorded.
+	// The one cue now starts at 3 s, past the break at 2 s, so it takes that
+	// break's shift and not the one at 0.
+	old := nr
+	nr, err = s.Sync(ctx, old.ID, subtext.Fix{OffsetMS: 500, Breaks: []subtext.Break{{FromMS: 2000, OffsetMS: 1000}}}, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, _ = os.ReadFile(f.abs(rel)); !strings.Contains(string(b), "00:00:04,000 --> 00:00:05,500") {
+		t.Fatalf("breaks not applied: %q", b)
+	}
+	br, _ := nr.Sync["breaks"].([]subtext.BreakResult)
+	if nr.Sync["offset_ms"] != int64(500) || len(br) != 2 || br[1].FromMS != 2000 || br[1].OffsetMS != 1000 {
+		t.Fatalf("%#v", nr.Sync)
+	}
+	evs := eventsOf(t, f.st, EventSynced)
+	var last domain.Event
+	for _, e := range evs {
+		if e.ID > last.ID {
+			last = e
+		}
+	}
+	if len(evs) != 2 || !strings.HasSuffix(last.Summary, " at 1 break") || last.Data["breaks"] == nil || last.Data["offset_ms"] == nil {
+		t.Fatalf("%+v", last)
+	}
+	if _, err := s.Sync(ctx, nr.ID, subtext.Fix{Breaks: []subtext.Break{{FromMS: 5000, OffsetMS: 100}, {FromMS: 5000, OffsetMS: 200}}}, domain.System); !errors.Is(err, subtext.ErrBadFix) {
+		t.Fatalf("breaks out of order: %v", err)
+	}
+	if _, err := s.Sync(ctx, old.ID, subtext.Fix{OffsetMS: 1}, domain.System); err != ErrNotBeside {
 		t.Fatalf("old row: %v", err)
 	}
 	if _, err := s.Sync(ctx, nr.ID, subtext.Fix{}, domain.System); err == nil {

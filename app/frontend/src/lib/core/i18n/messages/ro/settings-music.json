@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "Adresa MusicBrainz",
 	"settings.music.optional": "(opțional)",
 	"settings.music.mbHint": "Dacă e gol, se folosește musicbrainz.org; funcționează și oglinzi",
-	"settings.music.cache": "Păstrează răspunsurile (ore)"
+	"settings.music.cache": "Păstrează răspunsurile (ore)",
+	"settings.music.existing": "Artiști care sunt deja în Bibliotecă",
+	"settings.music.existingDesc": "Dă-le setările de mai sus. Albumele și Presajele alese de mână rămân cum sunt.",
+	"settings.music.existingMonitor": "Vrei și albumele pe care le adaugă",
+	"settings.music.existingApply": "Aplică artiștilor existenți",
+	"settings.music.existingSave": "Salvează mai întâi setările.",
+	"settings.music.appliedOne": "Aplicat la 1 artist",
+	"settings.music.applied": "Aplicat la {n} artiști"
 }

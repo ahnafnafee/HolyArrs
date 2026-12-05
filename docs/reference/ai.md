@@ -59,15 +59,15 @@ It acts as the person who connected it, with their permissions, request limit an
 
 | Tool | Does | Shown when |
 |---|---|---|
-| `search_titles` | Finds movies and shows from plain words | Movies, TV shows or Music is on |
+| `search_titles` | Finds movies and shows from plain words, in the Library and outside it. When titles outside the Library can't be looked up (the metadata server is down, say), it answers with an error saying so, or with `metadata_unavailable` set when other titles were still found | Movies, TV shows or Music is on |
 | `library_lookup` | Checks if a title is in the Library | Movies, TV shows or Music is on |
 | `calendar` | What comes out in 1 to 60 days (default 14) | Movies, TV shows or Music is on |
 | `downloads` | What is downloading and how far | Always |
 | `my_asks` | Your requests and how many more you may make | Requests is on |
-| `health` | Whether HolyArrs and its apps work | The person may manage the Library |
+| `health` | Whether HolyArrs and its apps work, and whether the metadata server answers (`metadata_server`) | The person may manage the Library |
 | `ask_for_title` | Requests a movie or show, after you agree | Requests is on and the person may request |
 
-Only `ask_for_title` changes anything. It counts as your own request. An app can't approve requests, change settings, people or keys, see others' requests, or delete or move files.
+Only `ask_for_title` changes anything, plus plugin tools that change things, and those wait for your OK the same way. It counts as your own request. An app can't approve requests, change settings, people or keys, see others' requests, or delete or move files.
 
 ### What each AI key may do
 
@@ -99,7 +99,8 @@ When an app tries something its key doesn't allow, it gets a message naming the 
 | "Sign in with your password to manage AI keys." | Sign out and back in with your password, or ask the owner. |
 | A tool is missing | Check the person's permissions and which parts are on. |
 | "too many calls from this key" | Wait the seconds shown. |
-| "that confirm_token is unknown, used or expired" | Ask the app again. |
+| "the person has not approved this yet" | Open the link the app gave you (`/ai/approve`) while signed in, and press Approve. |
+| "that confirm_token is unknown, used, denied or expired" | Ask the app again. |
 | The app never uses HolyArrs | The model may be too small for tools. Try a bigger one. |
 
 ## For experts
@@ -166,7 +167,8 @@ Send `Authorization: Bearer <key>` or `X-Api-Key: <key>`.
 - Registration is open: `client_name` and 1 to 10 `redirect_uris`, each `https`, `http` on loopback, or the app's own scheme. Apps are public, with no client secret.
 - Authorization code with PKCE `S256` (required). The only scope is `mcp`. The person clicks **Allow** on `/ai`.
 - The code works once, for 5 minutes. The `access_token` is the app's AI key: no expiry, no refresh token, valid until revoked.
-- `ask_for_title` takes 2 calls: the first returns a summary and a confirm token the app must show you; the second sends the token. It works once, for that title, for 5 minutes. Lists are cut to 25 items.
+- `ask_for_title` takes 2 calls: the first returns a summary, a confirm token and a link to `/ai/approve`. You approve it there, signed in to HolyArrs in your browser; the app can't approve for you. Then the second call sends the token. It works once, for that title and that key, for 10 minutes. Lists are cut to 25 items.
+- Plugin tools (`plugin.*`, only on keys with the plugin tools box) that need more than reading take the same 2 calls: the `/ai/approve` page shows the tool and every argument, and the token works once for exactly those. Plugin tools that only read run straight away.
 
 </details>
 

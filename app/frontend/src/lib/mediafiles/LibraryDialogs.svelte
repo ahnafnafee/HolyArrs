@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Button from '#lib/ui/Button.svelte';
+	import RenamePreview from './RenamePreview.svelte';
 	import { codecLabel, type CopySearchPreview } from './copies.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 
@@ -14,17 +15,21 @@
 		deleteWord: string;
 		busy: boolean;
 		missingCount: number;
+		better?: boolean;
 		searchingAll: boolean;
 		confirmDelete: () => void;
 		findCopies: () => void;
 		searchAllMissing: () => void;
 		saveCurrent: () => void;
+		renameDialog: HTMLDialogElement | null;
+		renameIds: number[];
+		renamed: () => void;
 		audioDialog: HTMLDialogElement | null;
 		audioCodes: string;
 		audioCount: number;
 		setAudio: () => void;
 	};
-	let { deleteDialog = $bindable(), copyDialog = $bindable(), missingDialog = $bindable(), saveDialog = $bindable(), copyPreview = $bindable(), saveName = $bindable(), deleteIds, deleteWord, busy, missingCount, searchingAll, confirmDelete, findCopies, searchAllMissing, saveCurrent, audioDialog = $bindable(), audioCodes = $bindable(), audioCount, setAudio }: Props = $props();
+	let { deleteDialog = $bindable(), copyDialog = $bindable(), missingDialog = $bindable(), saveDialog = $bindable(), copyPreview = $bindable(), saveName = $bindable(), deleteIds, deleteWord, busy, missingCount, better = false, searchingAll, confirmDelete, findCopies, searchAllMissing, saveCurrent, renameDialog = $bindable(), renameIds = $bindable(), renamed, audioDialog = $bindable(), audioCodes = $bindable(), audioCount, setAudio }: Props = $props();
 </script>
 
 <dialog bind:this={deleteDialog} aria-labelledby="bulk-delete-title" class="modal" data-testid="bulk-delete">
@@ -48,8 +53,14 @@
 	</div>
 </dialog>
 
+<dialog bind:this={renameDialog} aria-labelledby="bulk-rename-title" class="modal rename-modal" data-testid="bulk-rename">
+	<h2 id="bulk-rename-title" class="h2">{t('library.rename.title')}</h2>
+	<!-- Stays mounted when the dialog closes, so a rename already sent still reports and reloads; a new selection is a new array and starts afresh. -->
+	{#if renameIds.length}{#key renameIds}<RenamePreview titleIds={renameIds} onDone={renamed} onCancel={() => renameDialog?.close()} />{/key}{/if}
+</dialog>
+
 <dialog bind:this={missingDialog} aria-labelledby="search-missing-title" class="modal" data-testid="search-missing">
-	<h2 id="search-missing-title" class="h2">{t(missingCount === 1 ? 'mediafiles.dialogs.missingOne' : 'mediafiles.dialogs.missingMany', { n: missingCount })}</h2>
+	<h2 id="search-missing-title" class="h2">{t(better ? (missingCount === 1 ? 'mediafiles.dialogs.betterOne' : 'mediafiles.dialogs.betterMany') : missingCount === 1 ? 'mediafiles.dialogs.missingOne' : 'mediafiles.dialogs.missingMany', { n: missingCount })}</h2>
 	<p class="small muted">{t('mediafiles.dialogs.missingNote')}</p>
 	<div class="modal-actions">
 		<Button onclick={() => missingDialog?.close()} disabled={searchingAll}>{t('mediafiles.dialogs.cancel')}</Button>
@@ -84,6 +95,8 @@
 
 <style>
 	.modal { width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: var(--s-6); border: 0; border-radius: var(--r-modal); background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-modal); }
+	/* File paths are long: the rename preview gets a wider box. */
+	.rename-modal { width: min(720px, calc(100vw - 32px)); }
 	.modal::backdrop { background: var(--scrim); }
 	.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: var(--s-6); }
 	.modal .input { width: 100%; margin-top: 6px; }

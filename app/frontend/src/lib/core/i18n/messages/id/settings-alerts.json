@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chat ID",
 	"settings.alerts.chatIdHint": "ID pengguna, grup, atau channel, atau @channel. Kirim pesan ke bot atau tambahkan dulu.",
 	"settings.alerts.chatIdExample": "-1001234567890 atau @channelku",
+	"settings.alerts.threadId": "ID topik",
+	"settings.alerts.threadIdHint": "Opsional. Untuk grup dengan Topik: angka terakhir di tautan topik. Kosong mengirim ke Umum.",
 	"settings.alerts.serverAddress": "Alamat server",
 	"settings.alerts.ntfyServerHint": "Kosong memakai ntfy.sh. Server rumahan butuh \"Jangkau jaringan lokal\".",
 	"settings.alerts.topic": "Topik",

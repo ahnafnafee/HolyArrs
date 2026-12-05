@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Mindestens Seeders",
 	"settings.sources.tags": "Tags",
 	"settings.sources.tagsHint": "Nur Titel mit einem passenden Tag nutzen sie",
+	"settings.sources.seedGoal": "Seed-Ziel",
+	"settings.sources.seedGoalHint": "Wann Torrents aus dieser Quelle genug geseedet haben. Leer nutzt das Ziel des Downloaders. Prowlarr füllt die Werte vom Indexer aus.",
+	"settings.sources.seedRatio": "Ratio-Ziel",
+	"settings.sources.seedHours": "Ziel für Seed-Zeit (Stunden)",
+	"settings.sources.packHours": "Staffelpaket oder Diskografie (Stunden)",
 	"settings.sources.limits": "Limits",
 	"settings.sources.cap": "Höchstens Suchen pro Zeitfenster",
 	"settings.sources.capHint": "0 für kein Limit",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Was MULTi bedeutet",
 	"settings.sources.multiLanguagesHint": "Sprachcodes, die ein MULTi-Release hier enthält, z. B. fr, en. Leer behält die Sprachen aus dem Namen.",
 	"settings.sources.noLanguage": "Wenn der Name keine Sprache nennt",
-	"settings.sources.noLanguageHint": "Codes der Audiosprachen, die jedes Release hier hat, wenn der Name keine nennt, z. B. uk. Leer liest so einen Namen als Originalsprache des Titels."
+	"settings.sources.noLanguageHint": "Codes der Audiosprachen, die jedes Release hier hat, wenn der Name keine nennt, z. B. uk. Leer liest so einen Namen als Originalsprache des Titels.",
+	"settings.sources.picked": "gewählt",
+	"settings.sources.pickedTitle": "{n} gewählt in den letzten 30 Tagen · zuletzt gewählt {pick} · letztes Ergebnis {result}"
 }

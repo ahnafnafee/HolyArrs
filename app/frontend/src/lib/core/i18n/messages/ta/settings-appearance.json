@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "அனைவருக்கும்",
 	"settings.appearance.everyoneDesc": "இந்தச் சேவையகத்தில் உள்ள ஒவ்வொருவருக்கும் பொருந்தும்",
 	"settings.appearance.autoplay": "டிரெய்லர்களைத் தானாக இயக்கு",
-	"settings.appearance.autoplayHint": "ஒலியின்றி, ஆராய் பக்கத்தில். குழந்தைகள் பயன்முறை, அசைவைக் குறை, மெதுவான இணைப்புகளில் ஒருபோதும் இல்லை.",
+	"settings.appearance.autoplayHint": "ஆராய், தலைப்புப் பக்கங்கள், நூலக அட்டைகளில் ஒலியின்றித் தொடங்கும். குழந்தைகள் பயன்முறை, தொலைபேசிகள், அசைவைக் குறை, மெதுவான இணைப்புகளில் ஒருபோதும் இல்லை.",
 	"settings.appearance.signinArt": "உள்நுழைவுப் பக்கத்தில் நூலகப் படங்களைக் காட்டு",
 	"settings.appearance.signinArtHint": "மதிப்பீட்டு வடிகட்டி இன்றி யாரும் பார்க்கலாம்",
 	"settings.appearance.rowTitles": "ஆராய் வரிசைத் தலைப்புகள்",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "மனநிலைப்படி",
 	"settings.appearance.row.hero": "மேல் பேனர்",
 	"settings.appearance.motion": "அசைவு",
-	"settings.appearance.motionNote": "உங்கள் சாதனத்தின் அசைவைக் குறை அமைப்பைப் பின்பற்றும்"
+	"settings.appearance.motionNote": "உங்கள் சாதனத்தின் அசைவைக் குறை அமைப்பைப் பின்பற்றும்",
+	"settings.appearance.motionReduce": "குறைவு"
 }

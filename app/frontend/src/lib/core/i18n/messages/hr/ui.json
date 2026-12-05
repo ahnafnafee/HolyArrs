@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Djelomično dostupno",
 	"ui.titleCards.downloading": "Preuzima se",
 	"ui.titleCards.requested": "Zatraženo",
+	"ui.titleCards.ownedOn": "Na {server}",
 	"ui.titleCards.declined": "Odbijeno",
 	"ui.titleCards.downloadingPercent": "Preuzima se {percent}%",
 	"ui.titleCards.approvedWaiting": "Odobreno, čeka kopiju",

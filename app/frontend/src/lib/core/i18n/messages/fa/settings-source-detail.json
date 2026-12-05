@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "نتیجه",
 	"settings.sourceDetail.time": "مدت",
 	"settings.sourceDetail.answeredCell": "پاسخ داده شد",
-	"settings.sourceDetail.noTimes": "هنوز پاسخی نیامده"
+	"settings.sourceDetail.noTimes": "هنوز پاسخی نیامده",
+	"settings.sourceDetail.lastResult": "آخرین نتیجه",
+	"settings.sourceDetail.lastPick": "آخرین انتخاب {ago}",
+	"settings.sourceDetail.noPick": "هنوز چیزی انتخاب نشده"
 }

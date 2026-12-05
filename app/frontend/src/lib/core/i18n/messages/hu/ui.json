@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Részben elérhető",
 	"ui.titleCards.downloading": "Letöltés folyamatban",
 	"ui.titleCards.requested": "Kérve",
+	"ui.titleCards.ownedOn": "Itt: {server}",
 	"ui.titleCards.declined": "Elutasítva",
 	"ui.titleCards.downloadingPercent": "Letöltés: {percent}%",
 	"ui.titleCards.approvedWaiting": "Jóváhagyva, másolatra vár",

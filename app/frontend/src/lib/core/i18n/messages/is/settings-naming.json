@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "Skráarnafnamynstur",
 	"settings.naming.filePatternHint": "{Words} fylla inn fyrir hverja kvikmynd; tóm falla út",
 	"settings.naming.folderPattern": "Möppunafnamynstur",
-	"settings.naming.folderPatternHint": "Aðeins nýjar kvikmyndir; núverandi möppur halda nöfnum sínum",
+	"settings.naming.folderPatternHint": "Skráarorð eins og {quality} fyllast inn við innflutning. „Endurnefna skrár“ uppfærir núverandi möppur",
 	"settings.naming.example": "Dæmi",
 	"settings.naming.words": "Orð sem þú getur notað",
 	"settings.naming.addToFile": "Bæta {word} við skráarnafnamynstrið",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Aðrir stafir sem diskur getur ekki geymt",
 	"settings.naming.illegalHint": "Fyrir ? * og þess háttar",
 	"settings.naming.titleLanguage": "Tungumál nafns",
-	"settings.naming.titleLanguageHint": "Nöfn kvikmynda og þátta í nýjum möppum og skrám; eldri breytast aðeins við endurnefningu",
+	"settings.naming.titleLanguageHint": "Nöfn kvikmynda, þátta og þáttahluta í nýjum möppum og skrám; eldri breytast aðeins við endurnefningu",
 	"settings.naming.titleLanguageDefault": "Enska (sjálfgefið)",
 	"settings.naming.showNames": "Nöfn þátta",
 	"settings.naming.showFolder": "Mynstur þáttamöppu",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Setur möppu hverrar nýrrar þáttaraðar í möppu fyrsta stafs hennar, t.d. O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Hætta að leita að eyddum kvikmyndum",
 	"settings.naming.unkeepEpisodes": "Hætta að leita að eyddum þáttum",
-	"settings.naming.unkeepHint": "Slekkur á „Halda uppfærðu“ þegar ný skönnun sér að skráin er horfin af disknum"
+	"settings.naming.unkeepHint": "Slekkur á „Halda uppfærðu“ þegar ný skönnun sér að skráin er horfin af disknum",
+	"settings.naming.idFiles": "Auðkennisskrár fyrir margmiðlunarþjóna",
+	"settings.naming.idFilesHint": "Skrifar auðkenni hverrar þáttaraðar og kvikmyndar í möppuna hennar, svo Plex, Jellyfin og Emby þekki hana á auðkenni. Gömul .plexmatch skrá er leyst af hólmi nema hún innihaldi línuna # holyarrs: off; NFO sem HolyArrs skrifaði ekki er aldrei skipt út.",
+	"settings.naming.idFilesOff": "Slökkt",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby og Kodi (NFO)",
+	"settings.naming.idFilesBoth": "Bæði"
 }

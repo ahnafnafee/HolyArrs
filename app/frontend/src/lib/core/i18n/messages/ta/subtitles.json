@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "இந்தக் கோப்பில் இந்த மொழி ஏற்கனவே உள்ளது.",
 	"subtitles.panel.coveredPicture": "இந்தக் கோப்பில் இந்த மொழி ஏற்கனவே பட வசனமாக உள்ளது. உரை வசனம் தானாகப் பெற, அமைப்புகளில் “{setting}” என்பதை இயக்கவும்.",
 	"subtitles.panel.chosen": "வசனம் சேமிக்கப்பட்டது",
+	"subtitles.panel.making": "வசனம் உருவாக்கப்படுகிறது. தயாரானதும் சேமிக்கப்படும்; இதற்குச் சிறிது நேரம் ஆகலாம்.",
 	"subtitles.panel.defaultLanguages": "இயல்பு மொழிகள்",
 	"subtitles.panel.emptyEpisode": "காலிப் பட்டியல் என்றால் இந்த எபிசோடுக்கு வசனங்கள் இல்லை.",
 	"subtitles.panel.emptyMovie": "காலிப் பட்டியல் என்றால் இந்தத் திரைப்படத்துக்கு வசனங்கள் இல்லை.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "{name} க்கான ஒத்திசைவுத் திருத்தம்",
 	"subtitles.panel.syncIntro": "ஒவ்வொரு வரியையும் நகர்த்துங்கள், பிரேம் வீதத்தை மாற்றுங்கள், அல்லது இரண்டும். பழைய கோப்பு நிறுத்தி வைக்கும் கோப்புறைக்குச் செல்லும்.",
 	"subtitles.panel.timingFixed": "நேரம் சரிசெய்யப்பட்டது",
+	"subtitles.panel.syncUndone": "நேரம் திருப்பப்பட்டது",
+	"subtitles.panel.undoFailed": "ஒத்திசைவுத் திருத்தத்தைச் செயல்தவிர்க்க முடியவில்லை",
+	"subtitles.panel.undoSync": "ஒத்திசைவைச் செயல்தவிர்",
+	"subtitles.panel.undoSyncFor": "{name} க்கான ஒத்திசைவுத் திருத்தத்தைச் செயல்தவிர்",
 	"subtitles.panel.title": "வசனங்கள்",
 	"subtitles.panel.titleOf": "{label} இன் வசனங்கள்",
 	"subtitles.panel.turnDown": "நிராகரி",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "பகுதியாக மொழிபெயர்க்கப்பட்டது",
 	"subtitles.made.ai": "AI மொழிபெயர்ப்பு",
 	"subtitles.made.machine": "இயந்திர மொழிபெயர்ப்பு",
+	"subtitles.made.transcribed": "ஒலியிலிருந்து எழுதப்பட்டது",
 	"subtitles.wants.translateFrom": "இதிலிருந்து மொழிபெயர்",
 	"subtitles.wants.noTranslate": "மொழிபெயர்க்க வேண்டாம்",
 	"subtitles.panel.picture": "படம்",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "அனைத்தையும் சுத்தம் செய்",
 	"subtitles.panel.cleanedCount": "சுத்தம் செய்யப்பட்ட வசனங்கள்: {n}",
 	"subtitles.panel.cleanFailed": "வசனத்தைச் சுத்தம் செய்ய முடியவில்லை",
-	"subtitles.panel.nothingToClean": "சுத்தம் செய்ய எதுவும் இல்லை"
+	"subtitles.panel.nothingToClean": "சுத்தம் செய்ய எதுவும் இல்லை",
+	"subtitles.panel.cleanFoundAsk": "இந்த வசனத்தை வேறொரு செயலி சேமித்தது. இருந்தாலும் சுத்தம் செய்யவா? அசல் நிறுத்தி வைக்கும் கோப்புறைக்குச் செல்லும்.",
+	"subtitles.panel.cleanAllFoundAsk": "வேறொரு செயலி சேமித்த வசனங்கள்: {n}. இவற்றையும் சுத்தம் செய்யவா? இவற்றின் அசல்கள் நிறுத்தி வைக்கும் கோப்புறைக்குச் செல்லும்."
 }

@@ -35,6 +35,11 @@
 "settings.sources.seeders": "シーダーの最小数",
 "settings.sources.tags": "タグ",
 "settings.sources.tagsHint": "一致するタグを持つ作品だけが使います",
+"settings.sources.seedGoal": "シード目標",
+"settings.sources.seedGoalHint": "このソースのトレントが十分にシードしたと見なす条件。空欄ならダウンローダーの目標を使います。Prowlarr がインデクサーから入力します。",
+"settings.sources.seedRatio": "比率の目標",
+"settings.sources.seedHours": "シード時間の目標（時間）",
+"settings.sources.packHours": "シーズンパックまたはディスコグラフィ（時間）",
 "settings.sources.limits": "制限",
 "settings.sources.cap": "1 期間あたりの最大検索数",
 "settings.sources.capHint": "0 で無制限",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "MULTi の意味",
 	"settings.sources.multiLanguagesHint": "ここで MULTi のリリースに含まれる言語コード（例: fr, en）。空欄なら名前にある言語のままです。",
 	"settings.sources.noLanguage": "名前に言語がないとき",
-	"settings.sources.noLanguageHint": "名前に言語がないとき、ここのすべてのリリースに含まれる音声言語のコード（例: uk）。空欄ならその名前をタイトルの元の言語とみなします。"
+	"settings.sources.noLanguageHint": "名前に言語がないとき、ここのすべてのリリースに含まれる音声言語のコード（例: uk）。空欄ならその名前をタイトルの元の言語とみなします。",
+	"settings.sources.picked": "選定",
+	"settings.sources.pickedTitle": "過去30日の選定 {n} · 最後の選定 {pick} · 最後の結果 {result}"
 }

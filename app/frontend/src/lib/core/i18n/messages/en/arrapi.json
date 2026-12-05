@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Formats and profiles that apps such as Profilarr sent. Shown here to read only.",
 	"arrapi.seerr.sentFormat": "Format",
 	"arrapi.seerr.sentProfile": "Profile",
-	"arrapi.seerr.sentUpdated": "updated {ago}"
+	"arrapi.seerr.sentUpdated": "updated {ago}",
+	"arrapi.aiApprove.title": "Approve AI actions",
+	"arrapi.aiApprove.intro": "An AI app you connected wants to do this as you. Nothing happens unless you approve it.",
+	"arrapi.aiApprove.loading": "Loading…",
+	"arrapi.aiApprove.none": "Nothing is waiting",
+	"arrapi.aiApprove.noneBody": "When an AI app asks to do something for you, it shows up here.",
+	"arrapi.aiApprove.askMovie": "Ask for the movie {name}",
+	"arrapi.aiApprove.askShow": "Ask for the show {name}",
+	"arrapi.aiApprove.pluginTool": "Use the plugin tool {tool}",
+	"arrapi.aiApprove.via": "From {client}",
+	"arrapi.aiApprove.anApp": "an AI app",
+	"arrapi.aiApprove.waits": "Waits {min} more min",
+	"arrapi.aiApprove.approve": "Approve",
+	"arrapi.aiApprove.deny": "Deny",
+	"arrapi.aiApprove.approved": "Approved. Tell the AI app to go ahead.",
+	"arrapi.aiApprove.denied": "Denied. The AI app can't do this."
 }

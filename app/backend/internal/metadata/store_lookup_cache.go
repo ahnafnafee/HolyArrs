@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -22,6 +23,49 @@ func (c LookupCache) Get(ctx context.Context, key string, now time.Time) ([]byte
 		return nil, false, nil
 	}
 	return body, err == nil, err
+}
+
+// GetMany returns the unexpired bodies cached under keys, in bounded chunks
+// so a large Library list reads them in a few queries instead of one per title.
+func (c LookupCache) GetMany(ctx context.Context, keys []string, now time.Time) (map[string][]byte, error) {
+	out := make(map[string][]byte, len(keys))
+	if len(keys) == 0 {
+		return out, nil
+	}
+	ts := database.FormatTime(now)
+	const chunk = 400
+	for i := 0; i < len(keys); i += chunk {
+		part := keys[i:min(i+chunk, len(keys))]
+		args := make([]any, 0, len(part)+1)
+		args = append(args, ts)
+		var ph strings.Builder
+		for j, k := range part {
+			if j > 0 {
+				ph.WriteByte(',')
+			}
+			ph.WriteByte('?')
+			args = append(args, k)
+		}
+		rows, err := c.Store.Read().QueryContext(ctx, "SELECT key, body FROM lookup_cache WHERE expires_at > ? AND key IN ("+ph.String()+")", args...)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var k string
+			var body []byte
+			if err := rows.Scan(&k, &body); err != nil {
+				_ = rows.Close()
+				return nil, err
+			}
+			out[k] = body
+		}
+		if err := rows.Err(); err != nil {
+			_ = rows.Close()
+			return nil, err
+		}
+		_ = rows.Close()
+	}
+	return out, nil
 }
 
 // Put stores body under key until expires, and drops a few expired rows so

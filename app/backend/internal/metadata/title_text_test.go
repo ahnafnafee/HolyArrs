@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 )
 
 func TestTextLanguage(t *testing.T) {
@@ -149,6 +151,68 @@ func TestDetailsKeepTitleTexts(t *testing.T) {
 	}
 	if _, ok := p.KeptText(ctx, "movie", "6", "es"); ok {
 		t.Fatal("a title never looked up has kept text")
+	}
+}
+
+// Adding, importing or refreshing a movie or show already asks TMDB for
+// translations, so those texts are kept right away without waiting for a
+// title page visit.
+func TestMovieAndShowKeepTitleTexts(t *testing.T) {
+	var hits atomic.Int32
+	var asked atomic.Value
+	s, _ := openTest(t, database.Options{})
+	disk := LookupCache{Store: s}
+	p := newTMDB(textTMDB(t, &hits, &asked), fakeCred)
+	p.Disk = disk
+	ctx := context.Background()
+
+	m, err := p.Movie(ctx, "tmdb:5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Name != "Five" || m.Overview != "English story" {
+		t.Fatalf("movie record not English: %+v", m)
+	}
+	if got, ok := p.KeptText(ctx, "movie", "5", "es"); !ok || got != (TitleText{Name: "Cinco", Overview: "Historia"}) {
+		t.Fatalf("movie kept text: %+v %v", got, ok)
+	}
+	sh, err := p.Show(ctx, "tmdb:8")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sh.Name != "Eight" {
+		t.Fatalf("show record not English: %+v", sh)
+	}
+	if got, ok := p.KeptText(ctx, "show", "8", "de"); !ok || got != (TitleText{Name: "Acht", Overview: "Geschichte"}) {
+		t.Fatalf("show kept text: %+v %v", got, ok)
+	}
+
+	// A fresh client reads both back in one batched disk lookup, skipping misses.
+	q := newTMDB(textTMDB(t, &hits, &asked), fakeCred)
+	q.Disk = disk
+	batch := q.KeptTexts(ctx, [][2]string{{"movie", "5"}, {"movie", "5"}, {"show", "8"}, {"movie", "999"}}, "es")
+	if len(batch) != 1 || batch[[2]string{"movie", "5"}] != (TitleText{Name: "Cinco", Overview: "Historia"}) {
+		t.Fatalf("batch es: %+v", batch)
+	}
+	batchDE := q.KeptTexts(ctx, [][2]string{{"movie", "5"}, {"show", "8"}}, "de")
+	if len(batchDE) != 1 || batchDE[[2]string{"show", "8"}] != (TitleText{Name: "Acht", Overview: "Geschichte"}) {
+		t.Fatalf("batch de: %+v", batchDE)
+	}
+	if en := q.KeptTexts(ctx, [][2]string{{"movie", "5"}}, "en"); en != nil {
+		t.Fatalf("English batch: %+v", en)
+	}
+
+	// A Movie answer without a translations object must not mark texts as kept.
+	bare := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"id":9,"title":"Nine"}`))
+	}))
+	t.Cleanup(bare.Close)
+	r := newTMDB(bare, fakeCred)
+	if _, err := r.Movie(ctx, "tmdb:9"); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := r.KeptText(ctx, "movie", "9", "es"); ok {
+		t.Fatal("movie without translations marked texts as kept")
 	}
 }
 

@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "அணைத்தே வை",
 	"settings.titleDefaults.order": "எபிசோட் வரிசை",
 	"settings.titleDefaults.details": "விவரங்களின் மூலம்",
+	"settings.titleDefaults.tvdbKey": "TheTVDB-க்கு உங்கள் சொந்த விசை தேவை. பயன்படுத்த <a>ஒரு விசையைச் சேர்க்கவும்</a>.",
 	"settings.titleDefaults.where": "ஒவ்வொரு <a>நூலகக் கோப்புறைக்கும்</a> தனித் தரத் தொகுப்பு உண்டு. <a2>கோரிக்கை விதிகள்</a2> மற்றும் <a3>வெளிப்பட்டியல்கள்</a3> தங்கள் சொந்தத் தேர்வுகளையே வைத்திருக்கும்."
 }

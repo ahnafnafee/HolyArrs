@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chatt-ID",
 	"settings.alerts.chatIdHint": "Ett användar-, grupp- eller kanal-ID, eller @kanal. Skriv till boten eller lägg till den först.",
 	"settings.alerts.chatIdExample": "-1001234567890 eller @minkanal",
+	"settings.alerts.threadId": "Ämnes-ID",
+	"settings.alerts.threadIdHint": "Valfritt. För en grupp med ämnen: sista talet i ämnets länk. Tomt skickar till Allmänt.",
 	"settings.alerts.serverAddress": "Serveradress",
 	"settings.alerts.ntfyServerHint": "Tomt använder ntfy.sh. En hemmaserver kräver ”Nå det lokala nätverket”.",
 	"settings.alerts.topic": "Ämne",

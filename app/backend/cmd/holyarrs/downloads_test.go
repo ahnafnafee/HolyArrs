@@ -51,7 +51,7 @@ func TestDownloadsView(t *testing.T) {
 		exec41(t, x.s, "UPDATE downloads SET state = ?", c.dl)
 		exec41(t, x.s, "UPDATE slots SET state = ?", c.slot)
 		_ = json.Unmarshal(do(t, "GET", x.srv.URL+"/api/v1/downloads/view?limit=10", "", 200), &out)
-		if r := out.Downloads[0]; r.Phase != c.phase || r.Label != c.label || r.CanAct != (c.dl == "stalled" || c.dl == "queued" || (c.dl == "finished" || c.dl == "seeding") && c.phase != "importing") {
+		if r := out.Downloads[0]; r.Phase != c.phase || r.Label != c.label || r.CanAct != (c.dl == "stalled" || c.dl == "queued" || c.dl == "failed" || (c.dl == "finished" || c.dl == "seeding") && c.phase != "importing") {
 			t.Errorf("%s/%s: %s %q %v", c.dl, c.slot, r.Phase, r.Label, r.CanAct)
 		}
 	}

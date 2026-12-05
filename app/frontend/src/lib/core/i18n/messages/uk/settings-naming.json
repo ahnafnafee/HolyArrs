@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "Шаблон назви файлу",
 	"settings.naming.filePatternHint": "{Words} підставляються для кожного фільму; порожні випадають",
 	"settings.naming.folderPattern": "Шаблон назви теки",
-	"settings.naming.folderPatternHint": "Лише для нових фільмів; наявні теки зберігають назви",
+	"settings.naming.folderPatternHint": "Слова з файлу, як-от {quality}, підставляються під час імпорту. «Перейменувати файли» оновлює й наявні теки",
 	"settings.naming.example": "Приклад",
 	"settings.naming.words": "Слова, які можна використовувати",
 	"settings.naming.addToFile": "Додати {word} до шаблону назви файлу",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Інші символи, які диск не може зберегти",
 	"settings.naming.illegalHint": "Для ? * та подібних",
 	"settings.naming.titleLanguage": "Мова назви",
-	"settings.naming.titleLanguageHint": "Назви фільмів і серіалів у нових теках і файлах; наявні змінюються лише під час перейменування",
+	"settings.naming.titleLanguageHint": "Назви фільмів, серіалів і серій у нових теках і файлах; наявні змінюються лише під час перейменування",
 	"settings.naming.titleLanguageDefault": "Англійська (типово)",
 	"settings.naming.showNames": "Назви серіалів",
 	"settings.naming.showFolder": "Шаблон теки серіалу",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Тека кожного нового серіалу йде в теку його першої літери, наприклад O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Не шукати видалені фільми",
 	"settings.naming.unkeepEpisodes": "Не шукати видалені серії",
-	"settings.naming.unkeepHint": "Вимикає «Стежити за оновленнями», коли повторна перевірка бачить, що файлу на диску вже немає"
+	"settings.naming.unkeepHint": "Вимикає «Стежити за оновленнями», коли повторна перевірка бачить, що файлу на диску вже немає",
+	"settings.naming.idFiles": "Файли ID для медіасерверів",
+	"settings.naming.idFilesHint": "Записує ID кожного серіалу й фільму в його теку, щоб Plex, Jellyfin і Emby знаходили його за ID. Старий .plexmatch замінюється, якщо в ньому немає рядка # holyarrs: off; NFO, якого HolyArrs не створював, не замінюється ніколи.",
+	"settings.naming.idFilesOff": "Вимк.",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby і Kodi (NFO)",
+	"settings.naming.idFilesBoth": "Обидва"
 }

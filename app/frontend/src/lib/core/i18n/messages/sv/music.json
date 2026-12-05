@@ -1,4 +1,5 @@
 {
+	"music.include": "Inkludera",
 	"music.everyAlbum": "Alla album",
 	"music.everyAlbumTheAlbum": "Alla album som albumtyperna omfattar.",
 	"music.albumsStillToCome": "Album som ännu inte kommit",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Spåret har redan en fil",
 	"music.unmatched.reason.music_duplicate": "En större kopia av samma spår behölls",
 	"music.unmatched.reason.music_other_artist": "Taggad för {name}, som finns i en annan biblioteksmapp",
-	"music.unmatched.reason.music_not_listed": "Spåret finns inte längre på albumet"
+	"music.unmatched.reason.music_not_listed": "Spåret finns inte längre på albumet",
+	"music.unmatched.reason.music_no_release": "MusicBrainz-utgåvan i taggarna är inget av artistens album",
+	"music.unmatched.reason.music_recording_off": "Inspelnings-id:t finns på inget spår i utgåvan som följs",
+	"music.unmatched.reason.music_other_pressing": "Den här inspelningen finns på utgåvan {name}, inte den som följs",
+	"music.unmatched.reason.music_other_edition": "Spåret har redan en fil; den här kopian är från utgåvan {name}",
+	"music.linkAFolder": "Länka en mapp",
+	"music.linkAFolderFor": "Länka en mapp till {name}",
+	"music.pickTheFolder": "Välj mappen som har det här albumet.",
+	"music.noFoldersInside": "Artistens mapp har inga mappar i sig.",
+	"music.linkFolderHint": "Varje fil i {folder} och spåret den får. Inget flyttas eller byter namn.",
+	"music.noTrack": "Inget spår",
+	"music.noAudioHere": "Inga musikfiler i den här mappen.",
+	"music.otherFolder": "Annan mapp",
+	"music.link1File": "Länka 1 fil",
+	"music.linkNFiles": "Länka {n} filer",
+	"music.linkedCount": "länkade",
+	"music.notMatchedCount": "ej matchade",
+	"music.linkDone": "Klar"
 }

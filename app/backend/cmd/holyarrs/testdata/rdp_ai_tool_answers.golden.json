@@ -19,6 +19,9 @@
     }
   },
   "health": {
+    "metadata_server": {
+      "up": "bool"
+    },
     "safe_mode": "bool",
     "states": [
       {
@@ -87,7 +90,25 @@
     }
   },
   "search_titles": {
+    "metadata_unavailable": "bool",
     "more": [],
+    "more_movies": [
+      {
+        "cinema_date": "string",
+        "digital_date": "string",
+        "ids": {
+          "imdb": "string",
+          "tmdb": "string"
+        },
+        "name": "string",
+        "never_add": "bool",
+        "original_language": "string",
+        "overview": "string",
+        "physical_date": "string",
+        "year": "number"
+      }
+    ],
+    "note": "string",
     "query": {
       "genres": [],
       "name": "string",

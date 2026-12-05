@@ -112,12 +112,12 @@
       "annotations": {
         "readOnlyHint": false
       },
-      "description": "Ask for a movie or show by its TMDB id. The first call returns a summary and a confirm_token; call again with the token after the person agrees.",
+      "description": "Ask for a movie or show by its TMDB id. The first call returns a summary and a confirm_token; call again with the token after the person approves it at the approve_at link.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "confirm_token": {
-            "description": "Leave out on the first call. Send the confirm_token from the first answer after the person agreed.",
+            "description": "Leave out on the first call. Send the confirm_token from the first answer after the person approved it at the approve_at link.",
             "type": "string"
           },
           "kind": {

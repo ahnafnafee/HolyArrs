@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "Διεύθυνση MusicBrainz",
 	"settings.music.optional": "(προαιρετικό)",
 	"settings.music.mbHint": "Αν μείνει κενό, χρησιμοποιείται το musicbrainz.org· λειτουργούν και καθρέφτες",
-	"settings.music.cache": "Διατήρηση απαντήσεων για (ώρες)"
+	"settings.music.cache": "Διατήρηση απαντήσεων για (ώρες)",
+	"settings.music.existing": "Καλλιτέχνες που είναι ήδη στη Βιβλιοθήκη",
+	"settings.music.existingDesc": "Δώστε τους τις παραπάνω ρυθμίσεις. Τα άλμπουμ και οι εκδόσεις δίσκου που διαλέξατε με το χέρι μένουν ως έχουν.",
+	"settings.music.existingMonitor": "Επιθυμία και για τα άλμπουμ που προσθέτει",
+	"settings.music.existingApply": "Εφαρμογή στους υπάρχοντες καλλιτέχνες",
+	"settings.music.existingSave": "Αποθηκεύστε πρώτα τις ρυθμίσεις.",
+	"settings.music.appliedOne": "Εφαρμόστηκε σε 1 καλλιτέχνη",
+	"settings.music.applied": "Εφαρμόστηκε σε {n} καλλιτέχνες"
 }

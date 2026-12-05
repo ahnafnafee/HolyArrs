@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Megnyitás itt: {name}"
+	"mediaservers.openIn": "Megnyitás itt: {name}",
+	"mediaservers.owned.title": "Könyvtárak megléte",
+	"mediaservers.owned.hint": "Az itt bekapcsolt könyvtárak minden filmje és sorozata meglévőnek számít a Felfedezésben, a címoldalakon, a keresésben és a Kérésekben, és nem kérik újra. A HolyArrsnak nincs szüksége a fájlokra, így ez debrid, .strm és távoli könyvtárakhoz is jó.",
+	"mediaservers.owned.none": "Ezen a szerveren nincs film- vagy sorozatkönyvtár.",
+	"mediaservers.owned.notRead": "Még nincs beolvasva",
+	"mediaservers.owned.saved": "Mentve",
+	"mediaservers.owned.savedReading": "Mentve. A könyvtárak beolvasása folyamatban",
+	"mediaservers.owned.saveFailed": "A meglévő könyvtárakat nem sikerült menteni"
 }

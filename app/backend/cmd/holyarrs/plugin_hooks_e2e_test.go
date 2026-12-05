@@ -178,6 +178,13 @@ func TestPluginHooksEndToEnd(t *testing.T) {
 	if l := pt.List(ownerWho); len(l) != 1 || l[0]["name"] != "plugin.stub.lyrics" {
 		t.Fatalf("tool list %v", l)
 	}
+	if l := pt.List(ownerWho); l[0]["annotations"].(map[string]any)["readOnlyHint"] != true || pt.Changes("plugin.stub.lyrics") || !pt.Changes("plugin.stub.nope") {
+		t.Errorf("a reading tool is marked as changing: %v", l[0])
+	}
+	in := withConfirmToken(map[string]any{"type": "object", "additionalProperties": false, "properties": map[string]any{"q": map[string]any{"type": "string"}}})
+	if props := in["properties"].(map[string]any); props["q"] == nil || props["confirm_token"] == nil || in["additionalProperties"] != false {
+		t.Errorf("changing tool schema %v", in)
+	}
 	if l := pt.List(webserver.Caller{Role: "member"}); len(l) != 0 {
 		t.Errorf("a member without every library.read right saw the tool: %v", l)
 	}
@@ -220,10 +227,11 @@ func TestPluginHooksEndToEnd(t *testing.T) {
 	if b := owner.call("GET", "/api/v1/titles/4/plugin-sections", "", 200); !strings.Contains(string(b), "Watched twice") {
 		t.Errorf("sections %s", b)
 	}
-	if code, _ := p.do("PUT", "/api/v1/plugin-hooks/home-widget", hooks.Card{Title: "Now watching", Rows: []hooks.CardRow{}}); code != 204 {
+	// A figure row (value) reaches Home as sent.
+	if code, _ := p.do("PUT", "/api/v1/plugin-hooks/home-widget", hooks.Card{Title: "Now watching", Rows: []hooks.CardRow{{Value: "12", Text: "playing now"}}}); code != 204 {
 		t.Fatal("widget refused")
 	}
-	if b := owner.call("GET", "/api/v1/plugin-widgets", "", 200); !strings.Contains(string(b), "Now watching") {
+	if b := owner.call("GET", "/api/v1/plugin-widgets", "", 200); !strings.Contains(string(b), "Now watching") || !strings.Contains(string(b), `"value":"12"`) {
 		t.Errorf("widgets %s", b)
 	}
 

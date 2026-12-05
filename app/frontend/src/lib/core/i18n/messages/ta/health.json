@@ -99,6 +99,7 @@
 	"health.log.noMatch": "பொருந்தும் வரிகள் இல்லை.",
 	"health.log.warning": "எச்சரிக்கை",
 	"health.metadata.down": "மீண்டும் பதிலளிக்கும் வரை தேடலும் புதிய படங்களும் காத்திருக்கும்.",
+	"health.metadata.ownKey": "அது மீண்டும் பதிலளிக்கும் வரை, திரைப்படம் மற்றும் தொடர் தேடல்கள் உங்கள் சொந்த TMDB சாவியைப் பயன்படுத்தும்.",
 	"health.metadata.name": "HolyArrs மெட்டாடேட்டா",
 	"health.one.alert": "அறிவிப்பு",
 	"health.one.downloader": "பதிவிறக்கி",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "பரிந்துரை: விசைத் தொகுப்பை உரிமையாளரிடம் கேளுங்கள்",
 	"health.kind.sameDownloader": "இருமுறை சேர்க்கப்பட்ட பதிவிறக்கி",
 	"health.kind.peopleCheck": "நபர் சரிபார்ப்பு",
-	"health.check.peopleCheck": "நபர் சரிபார்ப்பு"
+	"health.check.peopleCheck": "நபர் சரிபார்ப்பு",
+	"health.kind.pluginImportCheck": "செருகுநிரல் இறக்குமதி சரிபார்ப்பு",
+	"health.check.pluginImportCheck": "செருகுநிரல் இறக்குமதி சரிபார்ப்பு"
 }

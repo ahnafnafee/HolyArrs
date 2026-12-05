@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "Vzor názvu souboru",
 	"settings.naming.filePatternHint": "{Words} se doplní u každého filmu; prázdná vypadnou",
 	"settings.naming.folderPattern": "Vzor názvu složky",
-	"settings.naming.folderPatternHint": "Jen nové filmy; stávající složky si názvy ponechají",
+	"settings.naming.folderPatternHint": "Slova ze souboru jako {quality} se doplní při importu. „Přejmenovat soubory“ upraví i stávající složky",
 	"settings.naming.example": "Příklad",
 	"settings.naming.words": "Slova, která můžete použít",
 	"settings.naming.addToFile": "Přidat {word} do vzoru názvu souboru",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Další znaky, které disk neuloží",
 	"settings.naming.illegalHint": "Pro ? * a podobné",
 	"settings.naming.titleLanguage": "Jazyk názvu",
-	"settings.naming.titleLanguageHint": "Názvy filmů a seriálů v nových složkách a souborech; stávající se mění jen při přejmenování",
+	"settings.naming.titleLanguageHint": "Názvy filmů, seriálů a epizod v nových složkách a souborech; stávající se mění jen při přejmenování",
 	"settings.naming.titleLanguageDefault": "Angličtina (výchozí)",
 	"settings.naming.showNames": "Názvy seriálů",
 	"settings.naming.showFolder": "Vzor složky seriálu",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Složka každého nového seriálu půjde do složky s jeho prvním písmenem, třeba O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Nehledat smazané filmy",
 	"settings.naming.unkeepEpisodes": "Nehledat smazané díly",
-	"settings.naming.unkeepHint": "Vypne „Udržovat aktuální“, když nová kontrola zjistí, že soubor na disku chybí"
+	"settings.naming.unkeepHint": "Vypne „Udržovat aktuální“, když nová kontrola zjistí, že soubor na disku chybí",
+	"settings.naming.idFiles": "Soubory s ID pro mediální servery",
+	"settings.naming.idFilesHint": "Zapíše ID každého seriálu a filmu do jeho složky, aby si ho Plex, Jellyfin a Emby spárovaly podle ID. Starý .plexmatch se nahradí, pokud neobsahuje řádek # holyarrs: off; NFO, které HolyArrs nezapsal, se nikdy nenahradí.",
+	"settings.naming.idFilesOff": "Vypnuto",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby a Kodi (NFO)",
+	"settings.naming.idFilesBoth": "Obojí"
 }

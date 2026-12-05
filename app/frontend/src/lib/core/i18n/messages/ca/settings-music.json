@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "Adreça de MusicBrainz",
 	"settings.music.optional": "(opcional)",
 	"settings.music.mbHint": "Si és buit, fa servir musicbrainz.org; els miralls funcionen",
-	"settings.music.cache": "Desa les respostes durant (hores)"
+	"settings.music.cache": "Desa les respostes durant (hores)",
+	"settings.music.existing": "Artistes que ja són a la Biblioteca",
+	"settings.music.existingDesc": "Dona'ls la configuració de dalt. Els àlbums i les Edicions que has triat a mà es queden com estan.",
+	"settings.music.existingMonitor": "Vol també els àlbums que això afegeix",
+	"settings.music.existingApply": "Aplica als artistes existents",
+	"settings.music.existingSave": "Desa primer la configuració.",
+	"settings.music.appliedOne": "Aplicat a 1 artista",
+	"settings.music.applied": "Aplicat a {n} artistes"
 }

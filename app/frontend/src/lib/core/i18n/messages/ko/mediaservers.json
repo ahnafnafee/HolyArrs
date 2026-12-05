@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "{name}에서 열기"
+	"mediaservers.openIn": "{name}에서 열기",
+	"mediaservers.owned.title": "라이브러리를 보유로 계산",
+	"mediaservers.owned.hint": "여기서 켠 라이브러리의 모든 영화와 프로그램은 탐색, 작품 페이지, 검색, 요청에서 보유한 것으로 표시되며 다시 요청되지 않습니다. HolyArrs는 파일이 필요 없으므로 debrid, .strm, 원격 라이브러리에 알맞습니다.",
+	"mediaservers.owned.none": "이 서버에는 영화나 TV 라이브러리가 없습니다.",
+	"mediaservers.owned.notRead": "아직 읽지 않음",
+	"mediaservers.owned.saved": "저장됨",
+	"mediaservers.owned.savedReading": "저장됨. 지금 라이브러리를 읽는 중",
+	"mediaservers.owned.saveFailed": "보유 라이브러리를 저장하지 못했습니다"
 }

@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Vymazat",
 	"settings.logs.lines": "Řádky",
 	"settings.logs.newer": "Novější",
-	"settings.logs.older": "Starší"
+	"settings.logs.older": "Starší",
+	"settings.logs.writeTitle": "Co se zapisuje do logu",
+	"settings.logs.writeLevel": "Úroveň logu",
+	"settings.logs.writeHint": "Řádky pod touto úrovní se nezapisují. Řádek startu a změny úrovně se zapisují vždy. Podrobné přidává řádek za každý průchod úlohy a každý soubor, který úloha umístí, takže starší řádky odpadnou dřív.",
+	"settings.logs.ownerOnly": "Měnit to může jen vlastník.",
+	"settings.logs.lvError": "Chyba",
+	"settings.logs.lvWarn": "Varování",
+	"settings.logs.lvInfo": "Informace",
+	"settings.logs.lvVerbose": "Podrobné",
+	"settings.logs.saved": "Úroveň logu uložena."
 }

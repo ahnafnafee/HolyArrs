@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -13,6 +14,7 @@ import (
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 )
 
 // Sleeping disks: a subtitle look or search does not read the video again
@@ -133,6 +135,41 @@ func TestVideoCache_LookReadsAgainWhenBuiltInSettingsChange(t *testing.T) {
 	}
 	if got := builtInRows(t, f); len(got) == 0 {
 		t.Fatal("turning built-in on did not read the video")
+	}
+}
+
+// A linked video, while links are followed, has its built-in tracks read
+// and keeps its target's size and modified time as its stamp.
+func TestVideoCache_LinkedVideoKeepsItsStamp(t *testing.T) {
+	f := newFix(t)
+	b, err := os.ReadFile("container/testdata/lab-built-in.mkv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(t.TempDir(), "movie.mkv")
+	if err := os.WriteFile(target, b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p := f.abs(movieRel)
+	_ = os.Remove(p)
+	if err := os.Symlink(target, p); err != nil {
+		t.Skip("no symlinks here:", err)
+	}
+	old := importer.FollowLinks
+	defer func() { importer.FollowLinks = old }()
+	importer.FollowLinks = true
+	s := &Service{Store: f.st}
+	ctx := context.Background()
+	wishAll(t, f, Want{Language: "en"})
+	if _, err := s.Look(ctx, f.movieFile, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	if len(builtInRows(t, f)) == 0 {
+		t.Error("the linked video's built-in tracks were not read")
+	}
+	st, _ := os.Stat(target)
+	if was, _, ok := storedStamp(ctx, f.st.Read(), f.movieFile); !ok || was.Size != st.Size() || was.Modified != st.ModTime().UnixNano() {
+		t.Errorf("stamp %+v (ok %v), want the target's size and time", was, ok)
 	}
 }
 

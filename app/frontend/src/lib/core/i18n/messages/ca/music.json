@@ -1,4 +1,5 @@
 {
+	"music.include": "Inclou",
 	"music.everyAlbum": "Tots els àlbums",
 	"music.everyAlbumTheAlbum": "Tots els àlbums que inclouen els tipus d'àlbum.",
 	"music.albumsStillToCome": "Àlbums que encara han de sortir",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "La seva pista ja té un fitxer",
 	"music.unmatched.reason.music_duplicate": "S'ha conservat una còpia més gran de la mateixa pista",
 	"music.unmatched.reason.music_other_artist": "Etiquetat per a {name}, que és en una altra carpeta de la biblioteca",
-	"music.unmatched.reason.music_not_listed": "La seva pista ja no és a l'àlbum"
+	"music.unmatched.reason.music_not_listed": "La seva pista ja no és a l'àlbum",
+	"music.unmatched.reason.music_no_release": "La publicació de MusicBrainz de les seves etiquetes no és cap àlbum d'aquest artista",
+	"music.unmatched.reason.music_recording_off": "El seu identificador d'enregistrament no és a cap pista de l'edició seguida",
+	"music.unmatched.reason.music_other_pressing": "Aquest enregistrament és a l'edició {name}, no a la seguida",
+	"music.unmatched.reason.music_other_edition": "La seva pista ja té un fitxer; aquesta còpia és de l'edició {name}",
+	"music.linkAFolder": "Enllaça una carpeta",
+	"music.linkAFolderFor": "Enllaça una carpeta a {name}",
+	"music.pickTheFolder": "Tria la carpeta que conté aquest àlbum.",
+	"music.noFoldersInside": "La carpeta de l'artista no té carpetes.",
+	"music.linkFolderHint": "Cada fitxer de {folder} i la seva pista. No es mou ni es reanomena res.",
+	"music.noTrack": "Sense pista",
+	"music.noAudioHere": "No hi ha fitxers de música en aquesta carpeta.",
+	"music.otherFolder": "Una altra carpeta",
+	"music.link1File": "Enllaça 1 fitxer",
+	"music.linkNFiles": "Enllaça {n} fitxers",
+	"music.linkedCount": "enllaçats",
+	"music.notMatchedCount": "sense coincidència",
+	"music.linkDone": "Fet"
 }

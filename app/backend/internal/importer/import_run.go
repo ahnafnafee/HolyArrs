@@ -17,13 +17,14 @@ import (
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/logs"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 )
 
 // Import places one download into the library, or only plans it when dryRun is set.
 func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, by domain.Actor) (*mediafiles.Import, error) {
 	unlock := im.Store.LockFiles()
-	defer unlock()
+	defer func() { unlock() }()
 	db := im.Store.Read()
 	var d domain.Download
 	if err := database.Get(ctx, db, "downloads", downloadID, &d); err != nil {
@@ -56,6 +57,32 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 	}
 	if titleState == "removed" || sl.State == mediafiles.SlotRemoved {
 		return nil, errors.New("the title or item was removed; import stopped")
+	}
+	if !dryRun && im.Check != nil {
+		checkKind := map[string]string{"artist": "album", "show": "show"}[kind]
+		if checkKind == "" {
+			checkKind = "movie"
+		}
+		// A check can take minutes: other imports must not wait behind it.
+		unlock()
+		unlock = func() {} // a panic in the check must not unlock twice
+		imp, handled, err := im.checkBeforeImport(ctx, d, dr, sl, checkKind, by)
+		unlock = im.Store.LockFiles()
+		if handled || err != nil {
+			return imp, err
+		}
+		if err := ctx.Err(); err != nil {
+			return nil, err // stopping: the Slots stay for the next start
+		}
+		// The files were free while the plugin looked: the download and its Slot
+		// may have changed. Stop and let the next attempt start from what is there.
+		var d2 domain.Download
+		var s2 mediafiles.Slot
+		if database.Get(ctx, db, "downloads", d.ID, &d2) != nil || mediafiles.LoadSlot(ctx, db, sl.ID, &s2) != nil ||
+			(d2.State != "finished" && d2.State != "seeding") || s2.State != sl.State ||
+			(s2.ActiveDownloadID == nil) != (sl.ActiveDownloadID == nil) {
+			return nil, errors.New("the download changed while a plugin checked it; importing it again")
+		}
 	}
 	if kind == "artist" {
 		if !canImportAlbums {
@@ -102,11 +129,11 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 	if !rootOK {
 		cands, bad = nil, []mediafiles.PlanStep{unpackStep(d.SavePath, "the Downloader reported a folder with \"..\" in it")}
 	}
-	folder := movieFolder(ver, lf, ti.Name, year)
 	ns, err := mediafiles.ReadNaming(ctx, db)
 	if err != nil {
 		return nil, err
 	}
+	folder := movieFolder(ns, ver, lf, ti.Name, year)
 	rules, err := ReadFileRules(ctx, db)
 	if err != nil {
 		return nil, err
@@ -121,7 +148,12 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 	unpacked, cleanup, unpackWhy := unpackRars(ctx, d.ID, root, cands, rules, dryRun)
 	defer cleanup()
 	cands = append(cands, unpacked...)
-	t := Target{LibraryPath: lf.Path, FolderName: folder, TitleID: ti.ID, TitleName: ti.Name, Aliases: OtherNames(ti), Year: year, SlotIDs: d.SlotIDs, IDs: ti.SourceIDs, Naming: &ns, Edition: ver.Edition}
+	relName := ""
+	if d.ReleaseID != nil {
+		_ = db.QueryRowContext(ctx, "SELECT name FROM releases WHERE id = ?", *d.ReleaseID).Scan(&relName)
+	}
+	t := Target{LibraryPath: lf.Path, FolderName: folder, TitleID: ti.ID, TitleName: ti.Name, Aliases: OtherNames(ti), Year: year, SlotIDs: d.SlotIDs, IDs: ti.SourceIDs, Naming: &ns, Edition: ver.Edition,
+		ReleaseName: relName, Protocol: dr.Protocol, oneVideo: videoFiles(cands) == 1}
 	plan := append(Plan(cands, t), bad...)
 	if unpackWhy != "" {
 		plan = append(plan, unpackStep(root, unpackWhy))
@@ -152,7 +184,7 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 		im.lowSpace(ctx, lowSpace, sl.ID, ti.ID, d.ID, by)
 	}
 	if up.lie != "" && !hasMain(plan) && !gone {
-		slotTo, err := im.reject(ctx, imp, sl, d, up.lie, by, up.old != nil, ver.KeepUpToDate && it.KeepUpToDate)
+		slotTo, err := im.reject(ctx, imp, sl, d, up.lie, by, up.old != nil, mediafiles.SlotKept(sl, it.KeepUpToDate, ver.KeepUpToDate))
 		if err != nil {
 			return imp, err
 		}
@@ -164,6 +196,11 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 		}
 		im.publish("slot", map[string]any{"id": sl.ID, "state": slotTo, "reason": up.lie})
 		im.publish("import", imp)
+		// The download is named here, not read back from the Slot: reject
+		// cleared the Slot's active download in the same write.
+		if im.OnDownloadRejected != nil {
+			im.OnDownloadRejected(ctx, d.ID)
+		}
 		if im.OnRejected != nil {
 			im.OnRejected(ctx, sl.ID)
 		}
@@ -183,6 +220,7 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 		}
 	}
 	for _, st := range plan {
+		logs.Verbosef("import: placing %s as %s (%s)", st.SourceFile, st.TargetPath, st.Method)
 		r := mediafiles.PlaceResult{SourceFile: st.SourceFile, Outcome: "pending", PlacedBy: "none"}
 		if st.Method == "hardlink" {
 			r.Outcome = "placing"
@@ -400,13 +438,13 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 			if err != nil {
 				return err
 			}
-			p := releasename.Parse(filepath.Base(step.SourceFile), releasename.Hints{})
+			name, p := t.movieName(step.SourceFile, releasename.Parse(filepath.Base(step.SourceFile), releasename.Hints{}))
+			p = withInspectedResolution(p, up.facts[step.SourceFile])
 			size := sizes[i]
-			name := strings.TrimSuffix(filepath.Base(step.SourceFile), filepath.Ext(step.SourceFile))
 			newName = name
 			f := &mediafiles.File{SlotIDs: step.TargetSlotIDs, VersionID: ver.ID, RelativePath: filepath.ToSlash(rel), Size: size, AddedAt: now,
 				Quality:   mediafiles.Quality{Resolution: p.Resolution.Value, Source: p.Source.Value, Codec: p.Codec.Value, HDR: p.HDR.Value},
-				Languages: InspectedLanguages(up.facts[step.SourceFile]), MediaInfo: map[string]any{"step": mediafiles.StepFor(p)}, ReleaseName: &name, Origin: "imported", PlacedBy: r.PlacedBy,
+				Languages: InspectedLanguages(up.facts[step.SourceFile]), MediaInfo: map[string]any{"step": mediafiles.StepFor(p), "torrent_name": t.ReleaseName, "protocol": t.Protocol}, ReleaseName: &name, Origin: "imported", PlacedBy: r.PlacedBy,
 				FellBack: r.FellBack, Role: "main", State: "present"}
 			if f.Languages == nil {
 				f.Languages = []string{}
@@ -455,7 +493,7 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 		if err := mediafiles.MoveSlotTx(tx, sl.ID, slotTo, reason, by); err != nil {
 			return err
 		}
-		if slotTo == mediafiles.SlotInLibrary && !ge && ver.KeepUpToDate && it.KeepUpToDate {
+		if slotTo == mediafiles.SlotInLibrary && !ge && mediafiles.SlotKept(sl, it.KeepUpToDate, ver.KeepUpToDate) {
 			slotTo = mediafiles.SlotBetterWanted
 			return mediafiles.MoveSlotTx(tx, sl.ID, slotTo, reason+"; below good enough, so a better copy is sought", by)
 		}
@@ -488,6 +526,9 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 		im.upgradeFacts(ctx, e.Data, up.old.ID, fileID)
 		if im.Store.AddEvent(ctx, e) == nil {
 			im.publish("event", e)
+		}
+		if !dryRun && im.OnReplaced != nil {
+			im.OnReplaced(ctx, lf.Path, oldRel)
 		}
 	}
 	im.publish("import", imp)

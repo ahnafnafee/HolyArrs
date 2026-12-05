@@ -14,6 +14,16 @@ const markFor = (state: string, percent?: number) => {
 describe('stubTitle', () => {
 	it('gives the same marks the full title would', () => {
 		expect(markFor('available')?.state).toBe('available');
+	});
+	// Every word GET /titles/owned sends (routes_owned.go); a new one there needs a row here (#1396).
+	it.each([
+		['owned', { state: 'available', label: 'In your library' }],
+		['partial', { state: 'partial', label: 'Partly available' }],
+		['downloading', { state: 'downloading', label: 'Downloading 0%' }],
+		['requested', { state: 'requested', label: 'Requested' }],
+		['wanted', { state: 'requested', label: 'Waiting for a copy' }]
+	])('reads the server word %s', (word, want) => {
+		expect(markFor(word)).toEqual(want);
 		expect(markFor('partial')?.state).toBe('partial');
 		expect(markFor('downloading', 42)).toEqual({ state: 'downloading', label: 'Downloading 42%' });
 		expect(markFor('requested')?.state).toBe('requested');

@@ -40,3 +40,11 @@ describe('music on the calendar', () => {
 		expect(shows({ kind: 'episode' }, 'music')).toBe(false);
 	});
 });
+
+describe('a followed show that is not in the Library yet', () => {
+	const e = { kind: 'episode', title_id: 0, tmdb: '777', season: 1, episode: 2 } as never;
+	it('opens its title page and has its own key', () => {
+		expect(entryHref(e)).toBe('/title/show/777');
+		expect(entryKey(e)).toBe('t777s1e2');
+	});
+});

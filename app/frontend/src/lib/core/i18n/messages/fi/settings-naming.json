@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "Tiedostonimen malli",
 	"settings.naming.filePatternHint": "{Words} täytetään elokuvakohtaisesti; tyhjät jäävät pois",
 	"settings.naming.folderPattern": "Kansionimen malli",
-	"settings.naming.folderPatternHint": "Vain uusille elokuville; olemassa olevat kansiot säilyttävät nimensä",
+	"settings.naming.folderPatternHint": "Tiedoston sanat kuten {quality} täytetään tuonnissa. ”Nimeä tiedostot uudelleen” päivittää olemassa olevat kansiot",
 	"settings.naming.example": "Esimerkki",
 	"settings.naming.words": "Käytettävissä olevat sanat",
 	"settings.naming.addToFile": "Lisää {word} tiedostonimen malliin",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Muut merkit, joita levy ei voi sisältää",
 	"settings.naming.illegalHint": "Merkeille ? * ja vastaaville",
 	"settings.naming.titleLanguage": "Nimen kieli",
-	"settings.naming.titleLanguageHint": "Elokuvien ja sarjojen nimet uusissa kansioissa ja tiedostoissa; vanhat muuttuvat vain uudelleennimettäessä",
+	"settings.naming.titleLanguageHint": "Elokuvien, sarjojen ja jaksojen nimet uusissa kansioissa ja tiedostoissa; vanhat muuttuvat vain uudelleennimettäessä",
 	"settings.naming.titleLanguageDefault": "Englanti (oletus)",
 	"settings.naming.showNames": "Sarjojen nimet",
 	"settings.naming.showFolder": "Sarjakansion malli",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Jokaisen uuden sarjan kansio menee sen alkukirjaimen kansioon, kuten O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Lopeta poistettujen elokuvien etsiminen",
 	"settings.naming.unkeepEpisodes": "Lopeta poistettujen jaksojen etsiminen",
-	"settings.naming.unkeepHint": "Kytkee pois asetuksen ”Pidä ajan tasalla”, kun uusi tarkistus huomaa tiedoston kadonneen levyltä"
+	"settings.naming.unkeepHint": "Kytkee pois asetuksen ”Pidä ajan tasalla”, kun uusi tarkistus huomaa tiedoston kadonneen levyltä",
+	"settings.naming.idFiles": "ID-tiedostot mediapalvelimille",
+	"settings.naming.idFilesHint": "Kirjoittaa jokaisen sarjan ja elokuvan tunnisteet sen kansioon, jotta Plex, Jellyfin ja Emby tunnistavat sen ID:n perusteella. Vanha .plexmatch korvataan, ellei siinä ole riviä # holyarrs: off; NFO:ta, jota HolyArrs ei kirjoittanut, ei koskaan korvata.",
+	"settings.naming.idFilesOff": "Pois",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby ja Kodi (NFO)",
+	"settings.naming.idFilesBoth": "Molemmat"
 }

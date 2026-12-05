@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "המתנה למקרה שיופיע ריליז טוב יותר",
 	"settings.pickRuleEdit.prefer": "העדפה",
 	"settings.pickRuleEdit.winsTie": "מנצח בתיקו",
+	"settings.pickRuleEdit.protocolFirst": "הפרוטוקול המועדף קודם",
+	"settings.pickRuleEdit.protocolFirstHint": "מנצח שלב גבוה יותר או יותר נקודות בפרוטוקול האחר. האחר משמש רק כששום דבר במועדף לא עובר.",
 	"settings.pickRuleEdit.waitTorrent": "המתנה לטורנטים (דקות)",
 	"settings.pickRuleEdit.waitUsenet": "המתנה ל־Usenet (דקות)",
 	"settings.pickRuleEdit.skipWait": "דילוג על ההמתנה כשמספיק טוב",

@@ -27,14 +27,15 @@ const HandsOffFilesText = "Hands-off mode is on, so HolyArrs leaves the download
 // folder. While hands-off mode is on they are not queued, and ones already
 // queued wait until it is turned off.
 var HandsOffKinds = map[string]bool{
-	"check_library_folders": true, "scan_title": true, "rescan_title": true, "move_title": true, "rename_files": true,
+	"check_library_folders": true, "scan_title": true, "rescan_title": true, "write_id_files": true, "move_title": true, "rename_files": true,
 	"clean_holding": true, "scan_library_folder": true, "adopt_library": true, "rescan_library": true, "migrate_move": true,
+	"cleanup_rules": true,
 }
 
 // HandsOffRoutes are the routes that read or change files in a Library
 // folder; while hands-off mode is on they answer HandsOffFilesText.
 var HandsOffRoutes = map[string]bool{
-	"POST /api/v1/holding/clean": true, "POST /api/v1/holding/restore": true,
+	"POST /api/v1/holding/clean": true, "POST /api/v1/holding/restore": true, "POST /api/v1/holding/delete": true,
 	"POST /api/v1/library-folders/{id}/adopt": true, "POST /api/v1/library-folders/{id}/scan": true,
 	"POST /api/v1/library-folders/{id}/tidy": true, "POST /api/v1/library-folders/{id}/tidy/undo": true,
 	"POST /api/v1/manual-import": true, "POST /api/v1/manual-import/scan": true, "POST /api/v1/manual-import/folders": true, "POST /api/v1/rename": true,
@@ -42,7 +43,8 @@ var HandsOffRoutes = map[string]bool{
 	"POST /api/v1/titles/{id}/leftovers/match": true, "POST /api/v1/titles/{id}/leftovers/unmatch": true,
 	"PUT /api/v1/titles/{id}/leftovers/{fid}": true, "POST /api/v1/titles/{id}/move": true,
 	"POST /api/v1/titles/{id}/rename": true, "POST /api/v1/titles/{id}/rescan": true,
-	"POST /api/v1/titles/{id}/versions/{vid}/adopt": true,
+	"POST /api/v1/titles/{id}/versions/{vid}/adopt":  true,
+	"POST /api/v1/titles/{id}/versions/{vid}/relink": true,
 }
 
 // HandsOffSubtitlesReason is why Subtitles is off while hands-off mode is on.

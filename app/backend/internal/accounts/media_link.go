@@ -28,6 +28,9 @@ type LinkServer struct {
 	Name string
 	Kind string
 	URL  string
+	// WebURL is the address people open to watch; empty when unset.
+	// Unlike URL it is meant to be shown.
+	WebURL string
 }
 
 // ServerAccount is one account on a media server.
@@ -49,6 +52,14 @@ type MediaLinks struct {
 	Linked   func()
 	// Forget deletes the saved media servers of one kind (unlink during first-run setup).
 	Forget func(ctx context.Context, kind string) error
+	// Libraries, Make and Unmake let an invite make the new person's account
+	// on a Jellyfin or Emby server: Libraries lists the libraries a
+	// new account can be given, Make makes one (nil libraries: every one)
+	// and returns its id there, Unmake deletes one again. Make answers
+	// ErrMediaNameTaken when the server has that name already.
+	Libraries func(ctx context.Context, serverID int64) ([]AccountLibrary, error)
+	Make      func(ctx context.Context, serverID int64, name, password string, libraries []string) (string, error)
+	Unmake    func(ctx context.Context, serverID int64, id string) error
 }
 
 // SetMediaLinks wires the media servers in; call it before serving.
@@ -59,6 +70,7 @@ func (a *Auth) mediaLinkRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/v1/auth/media-link/{server}", a.myMediaLink)
 	m.HandleFunc("DELETE /api/v1/auth/media-link/{kind}", a.myMediaUnlink)
 	m.HandleFunc("GET /api/v1/users/media-accounts", a.serverAccounts)
+	m.HandleFunc("GET /api/v1/users/invite-media", a.inviteMediaServers)
 	m.HandleFunc("PUT /api/v1/users/{id}/media-link", a.userMediaLink)
 	m.HandleFunc("DELETE /api/v1/users/{id}/media-link/{kind}", a.userMediaUnlink)
 }
@@ -99,6 +111,25 @@ type mediaServerView struct {
 	Kind string `json:"kind"`
 }
 
+// mayListServer says whether a person is shown a server of this kind. The
+// owner and admins see every one. Anyone else who came in through a media
+// server (a Plex, Jellyfin or Emby link) sees only the kinds they are linked
+// to, so a Jellyfin person is not told the owner also runs Emby, and a Plex
+// person sees neither; the owner can still link them in Settings > Users.
+// A person with a HolyArrs password only and no link sees every one, since
+// linking it themselves is their only way to their watched marks.
+func mayListServer(role string, links []LinkView, plex bool, kind string) bool {
+	if role == webserver.RoleOwner || role == webserver.RoleAdmin || (len(links) == 0 && !plex) {
+		return true
+	}
+	for _, l := range links {
+		if l.Provider == kind {
+			return true
+		}
+	}
+	return false
+}
+
 // myMediaLinks lists the servers I may link to and my Jellyfin and Emby links.
 func (a *Auth) myMediaLinks(w http.ResponseWriter, r *http.Request) {
 	who, ok := webserver.From(r.Context())
@@ -111,14 +142,28 @@ func (a *Auth) myMediaLinks(w http.ResponseWriter, r *http.Request) {
 		serverError(w, "media link", err)
 		return
 	}
-	servers := []mediaServerView{}
-	for _, m := range ms {
-		servers = append(servers, mediaServerView{m.ID, m.Name, m.Kind})
+	// web_url is the address people open to watch, so the home page can offer it.
+	type serverView struct {
+		mediaServerView
+		WebURL string `json:"web_url,omitempty"`
 	}
 	links, err := mediaLinksOf(r.Context(), a.s.Read(), who.UserID)
 	if err != nil {
 		serverError(w, "media link", err)
 		return
+	}
+	_, perr := plexExternalID(r.Context(), a.s.Read(), who.UserID)
+	if perr != nil && !errors.Is(perr, sql.ErrNoRows) {
+		serverError(w, "media link", perr)
+		return
+	}
+	plex := perr == nil
+	servers := []serverView{}
+	for _, m := range ms {
+		if !mayListServer(who.Role, links, plex, m.Kind) {
+			continue
+		}
+		servers = append(servers, serverView{mediaServerView{m.ID, m.Name, m.Kind}, m.WebURL})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"servers": servers, "links": links})
 }

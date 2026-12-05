@@ -156,5 +156,6 @@
 	"core.plain.deleted": "slettet",
 	"core.plain.deletedName": "{name} (slettet)",
 	"core.api.handsOffFiles": "Hands-off-modus er på, så HolyArrs rører ikke de nedlastede filene. Slå den av i Innstillinger for å importere, gi nytt navn, flytte eller skanne filer.",
-	"core.api.handsOffSubtitles": "Hands-off-modus er på, så HolyArrs åpner aldri de nedlastede filene. Slå den av i Innstillinger for å bruke undertekster."
+	"core.api.handsOffSubtitles": "Hands-off-modus er på, så HolyArrs åpner aldri de nedlastede filene. Slå den av i Innstillinger for å bruke undertekster.",
+	"core.plain.pluginImportCheck": "En plugin kunne ikke sjekke en ferdig nedlasting, så den ble importert uten sjekk."
 }

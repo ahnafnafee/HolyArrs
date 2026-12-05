@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
@@ -308,7 +309,7 @@ func TestRemoveDoneReadOnlyDownloader(t *testing.T) {
 // The Downloader refuses: the person is told at once, History says it, and
 // the remove is asked again on a later sync.
 func TestRemoveDoneClientRefusalSaidAndRetried(t *testing.T) {
-	_, m, id, se := seededDownload(t, "qbittorrent", `{}`, Job{Detail: "uploading"})
+	w, m, id, se := seededDownload(t, "qbittorrent", `{}`, Job{Detail: "uploading"})
 	eng := &diskEngine{seedEngine: se, fail: errors.New("qBittorrent said no")}
 	m.Engine = func(domain.Downloader) (Engine, error) { return eng, nil }
 	note, err := m.RemoveSaid(context.Background(), id, RemoveChoice{}, luis, "luis")
@@ -320,6 +321,11 @@ func TestRemoveDoneClientRefusalSaidAndRetried(t *testing.T) {
 		t.Fatalf("not waiting to retry: %v", err)
 	}
 	eng.fail = nil
+	m.retryRemovals(context.Background())
+	if len(se.removed) != 0 {
+		t.Fatalf("asked again before the wait was over: %v", se.removed)
+	}
+	w.advance(2 * time.Minute)
 	m.retryRemovals(context.Background())
 	if len(se.removed) != 1 {
 		t.Fatalf("retry removed %v", se.removed)

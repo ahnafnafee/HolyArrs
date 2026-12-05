@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "ID чата",
 	"settings.alerts.chatIdHint": "ID пользователя, группы или канала, либо @channel. Сначала напишите боту или добавьте его.",
 	"settings.alerts.chatIdExample": "-1001234567890 или @mychannel",
+	"settings.alerts.threadId": "ID темы",
+	"settings.alerts.threadIdHint": "Необязательно. Для группы с темами: последнее число в ссылке на тему. Пусто — отправка в Общий.",
 	"settings.alerts.serverAddress": "Адрес сервера",
 	"settings.alerts.ntfyServerHint": "Если пусто, используется ntfy.sh. Для домашнего сервера нужно «Доступ к локальной сети».",
 	"settings.alerts.topic": "Тема",

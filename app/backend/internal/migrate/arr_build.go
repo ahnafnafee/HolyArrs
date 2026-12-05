@@ -211,7 +211,7 @@ func (r arrReader) build(in *arrRows) *Snapshot {
 			if !ok || !isMBID(mbid) {
 				continue
 			}
-			a := MusicAlbum{MBID: strings.ToLower(mbid), Monitored: boolean(m["monitored"])}
+			a := MusicAlbum{MBID: strings.ToLower(mbid), Monitored: boolean(m["monitored"]), Name: clip(strings.TrimSpace(str(m["title"])), 200)}
 			rawReleases := list(m["releases"])
 			if len(rawReleases) == 0 {
 				for _, rel := range releases[num(m["id"])] {

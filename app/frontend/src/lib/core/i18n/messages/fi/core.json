@@ -156,5 +156,6 @@
 	"core.plain.deleted": "poistettu",
 	"core.plain.deletedName": "{name} (poistettu)",
 	"core.api.handsOffFiles": "Koskematon tila on päällä, joten HolyArrs ei koske ladattuihin tiedostoihin. Laita se pois asetuksista, jos haluat tuoda, nimetä uudelleen, siirtää tai tarkistaa tiedostoja.",
-	"core.api.handsOffSubtitles": "Koskematon tila on päällä, joten HolyArrs ei koskaan avaa ladattuja tiedostoja. Laita se pois asetuksista, jos haluat käyttää tekstityksiä."
+	"core.api.handsOffSubtitles": "Koskematon tila on päällä, joten HolyArrs ei koskaan avaa ladattuja tiedostoja. Laita se pois asetuksista, jos haluat käyttää tekstityksiä.",
+	"core.plain.pluginImportCheck": "Laajennus ei voinut tarkistaa valmista latausta, joten se tuotiin tarkistamatta."
 }

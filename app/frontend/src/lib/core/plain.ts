@@ -78,7 +78,8 @@ const sentences = (): Record<HealthCheck['kind'], [error: string, warning: strin
 	save_folder: [t('core.plain.saveFolder'), t('core.plain.saveFolder')],
 	no_downloader: [t('core.plain.noDownloader'), t('core.plain.noDownloader')],
 	same_downloader: [t('core.plain.sameDownloader'), t('core.plain.sameDownloader')],
-	people_check: [t('core.plain.peopleCheck'), t('core.plain.peopleCheck')]
+	people_check: [t('core.plain.peopleCheck'), t('core.plain.peopleCheck')],
+	plugin_import_check: [t('core.plain.pluginImportCheck'), t('core.plain.pluginImportCheck')]
 });
 
 // Signs of raw system text that people should not see as the main message.

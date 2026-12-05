@@ -48,6 +48,7 @@
 	"settings.requests.choices": "Mida inimesed saavad taotleda",
 	"settings.requests.choicesDesc": "Kvaliteedinupud taotlusakendes, selles järjekorras. Nimeta need siin ümber või peida; lapsed saavad esimese nähtava.",
 	"settings.requests.choiceShown": "Näita inimestele",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · pealkirja põhikoopia",
 	"settings.requests.choiceOwn": "{rules} · hoitakse eraldi koopiana",
 	"settings.requests.choiceNotReady": "Pakutakse, kui ülal on 4K kvaliteet seadistatud",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Ükski sinu {total} failidega pealkirjast pole sinu teenustes.",
 	"settings.requests.cleanupFailed": "{n} ei õnnestunud kontrollida; proovi hiljem uuesti.",
 	"settings.requests.cleanupOn": "Teenuses {service} · {size}",
-	"settings.requests.cleanupRemove": "Eemalda"
+	"settings.requests.cleanupRemove": "Eemalda",
+	"settings.requests.plexAdd": "Lisa taotletud pealkirjad Plexi vaatamisnimekirjadesse",
+	"settings.requests.plexAddHint": "Igaüks lülitab selle enda jaoks sisse lehel Minu konto. Käsitsi lisatud pealkirja ei eemaldata kunagi."
 }

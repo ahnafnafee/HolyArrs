@@ -3,6 +3,8 @@ package migrate
 import (
 	"net/url"
 	"strings"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 )
 
 // secretWords mark a setting name as a secret. A name holding one of them
@@ -308,5 +310,5 @@ func serverRoot(raw string) (string, bool) {
 		return "", false
 	}
 	cut := u.User != nil || u.RawQuery != "" || u.Fragment != "" || strings.Trim(u.Path, "/") != ""
-	return strings.ToLower(u.Scheme + "://" + u.Host), cut
+	return outbound.LowerASCII(u.Scheme + "://" + u.Host), cut
 }

@@ -18,7 +18,7 @@
 	"home.gettingOld": "已经比较旧了",
 	"home.holyarrsUpdate": "HolyArrs 更新",
 	"home.holyarrsUpdates": "HolyArrs 更新",
-	"home.checkFailed": "检查失败",
+	"home.checkFailed": "无法检查一个下载",
 	"home.waiting": "等待中",
 	"home.configFolder": "config 文件夹",
 	"home.almostOutOfSpace": "空间几乎用完",
@@ -290,5 +290,8 @@
 	"home.joined.track": "在{requests}中查看每一项。",
 	"home.joined.noLimit": "没有每周上限。",
 	"home.joined.gotIt": "知道了",
-	"home.joined.explore": "打开{explore}"
+	"home.joined.explore": "打开{explore}",
+	"home.joined.watch": "在 {server} 上观看：以 {account} 登录。",
+	"home.joined.open": "打开 {server}",
+	"home.pluginImportCheck": "插件导入检查"
 }

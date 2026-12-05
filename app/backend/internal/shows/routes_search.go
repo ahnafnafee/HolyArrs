@@ -3,6 +3,7 @@ package shows
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strconv"
@@ -67,6 +68,12 @@ func (h *SearchHandlers) Search(w http.ResponseWriter, r *http.Request, t mediaf
 		vs = slices.DeleteFunc(vs, func(v mediafiles.Version) bool { return mediafiles.OtherShowFolder(main, v) })
 	}
 	by := actor(r)
+	words := map[string]any{}
+	wordsKey, msg := in.AddWords(words)
+	if msg != "" {
+		webserver.Fail(w, http.StatusBadRequest, msg)
+		return
+	}
 	ids := []int64{}
 	episode := func(slotID int64) error {
 		params := map[string]any{"by_hand": true}
@@ -76,6 +83,8 @@ func (h *SearchHandlers) Search(w http.ResponseWriter, r *http.Request, t mediaf
 			key = "show_slot:" + strconv.FormatInt(slotID, 10)
 		}
 		key = sources.AddReleaseQuery(params, key, in.Query)
+		maps.Copy(params, words)
+		key += wordsKey
 		id, _, err := h.Queue.Enqueue(ctx, jobs.KindSearchSlot, &domain.Subject{Type: "slot", ID: slotID}, params, key, by)
 		if err == nil {
 			ids = append(ids, id)
@@ -92,6 +101,8 @@ func (h *SearchHandlers) Search(w http.ResponseWriter, r *http.Request, t mediaf
 			params["choose"] = false
 			key = fmt.Sprintf("show_season:%d:%d", partID, versionID)
 		}
+		maps.Copy(params, words)
+		key += wordsKey
 		id, _, err := h.Queue.Enqueue(ctx, jobs.KindSearchSeason, &domain.Subject{Type: "part", ID: partID}, params, key, by)
 		if err == nil {
 			ids = append(ids, id)

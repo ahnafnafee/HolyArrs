@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "对所有人生效",
 	"settings.appearance.everyoneDesc": "适用于此服务器上的每个人",
 	"settings.appearance.autoplay": "自动播放预告片",
-	"settings.appearance.autoplayHint": "在“探索”中静音播放。儿童模式、减弱动态效果或网速较慢时不会播放。",
+	"settings.appearance.autoplayHint": "在“探索”、作品页面和媒体库卡片中静音开始播放。儿童模式、手机、减弱动态效果或网速较慢时不会播放。",
 	"settings.appearance.signinArt": "在登录页显示媒体库图片",
 	"settings.appearance.signinArtHint": "任何人都能看到，不做分级过滤",
 	"settings.appearance.rowTitles": "探索行标题",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "按心情",
 	"settings.appearance.row.hero": "顶部横幅",
 	"settings.appearance.motion": "动态效果",
-	"settings.appearance.motionNote": "跟随你设备上的“减弱动态效果”设置"
+	"settings.appearance.motionNote": "跟随你设备上的“减弱动态效果”设置",
+	"settings.appearance.motionReduce": "减弱"
 }

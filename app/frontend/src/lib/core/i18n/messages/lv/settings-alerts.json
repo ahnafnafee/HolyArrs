@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Tērzēšanas ID",
 	"settings.alerts.chatIdHint": "Lietotāja, grupas vai kanāla ID, vai @kanāls. Vispirms uzraksti botam vai pievieno to.",
 	"settings.alerts.chatIdExample": "-1001234567890 vai @mychannel",
+	"settings.alerts.threadId": "Tēmas ID",
+	"settings.alerts.threadIdHint": "Neobligāti. Grupai ar tēmām: pēdējais skaitlis tēmas saitē. Tukšs sūta uz Vispārīgi.",
 	"settings.alerts.serverAddress": "Servera adrese",
 	"settings.alerts.ntfyServerHint": "Ja tukšs, izmanto ntfy.sh. Mājas serverim vajadzīgs „Piekļūt vietējam tīklam”.",
 	"settings.alerts.topic": "Tēma",

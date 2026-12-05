@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Openen in {name}"
+	"mediaservers.openIn": "Openen in {name}",
+	"mediaservers.owned.title": "Bibliotheken als in bezit tellen",
+	"mediaservers.owned.hint": "Elke film en serie in een bibliotheek die je hier aanzet, telt als in bezit in Ontdekken, op titelpagina's, in Zoeken en bij Verzoeken, en wordt niet opnieuw aangevraagd. HolyArrs heeft de bestanden niet nodig, dus dit past bij debrid-, .strm- en externe bibliotheken.",
+	"mediaservers.owned.none": "Deze server heeft geen film- of seriebibliotheken.",
+	"mediaservers.owned.notRead": "Nog niet gelezen",
+	"mediaservers.owned.saved": "Opgeslagen",
+	"mediaservers.owned.savedReading": "Opgeslagen. De bibliotheken worden nu gelezen",
+	"mediaservers.owned.saveFailed": "Kon de bibliotheken in bezit niet opslaan"
 }

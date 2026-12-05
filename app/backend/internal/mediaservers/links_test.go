@@ -149,6 +149,7 @@ func TestWatchLinksSameServerTwice(t *testing.T) {
 		t.Fatalf("same server twice: %+v %v", got, err)
 	}
 }
+
 // A title the kept list lacks reads the list again once the retry wait is
 // over, so a title that just arrived gets its button soon.
 func TestWatchLinksRereadsForNewTitle(t *testing.T) {

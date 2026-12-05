@@ -15,6 +15,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/alerts"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediaservers"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
@@ -34,12 +35,15 @@ var (
 )
 
 // InLibraryError says the movie (or the asked-for seasons of a show) is
-// already in the Library.
+// already in the Library, or on a media server whose library counts as
+// owned (Server).
 type InLibraryError struct {
 	TitleID int64
 	Ready   bool // a file is there (for a show: every aired episode asked for)
 	Show    bool
 	Music   bool // an artist (every track of the albums asked for)
+	// Server names the media server that already has it (TitleID may be 0).
+	Server string
 }
 
 // Error says in plain words what is already in the Library.
@@ -47,6 +51,12 @@ func (e *InLibraryError) Error() string {
 	what := "this movie is"
 	if e.Show {
 		what = "this show (the seasons you asked for) is"
+	}
+	if e.Server != "" {
+		if e.Show {
+			what = "this show is"
+		}
+		return what + " already on " + e.Server + ", ready to watch"
 	}
 	if e.Music {
 		what = "this artist (the albums you asked for) is"
@@ -158,6 +168,10 @@ type Service struct {
 
 	cleanup streamingCleanup
 
+	// WatchAdd puts what a person asks for on their Plex watchlist, and
+	// takes it off when the ask is turned down or taken back (nil: never).
+	WatchAdd func(ctx context.Context, add bool, askID int64, users []int64)
+
 	fill     askFill
 	sendMu   sync.Mutex
 	sendTail <-chan struct{}
@@ -179,6 +193,10 @@ type Person struct {
 	// AutoApproveFourK lets their 4K asks be approved straight away too
 	// (with AutoApprove); without it a 4K ask waits for staff.
 	AutoApproveFourK bool
+	// NoFourK: they may not ask for 4K (no ask_four_k permission). The 4K
+	// line is not offered to them and a 4K ask is refused. Kept as a "no"
+	// so a Person with nothing set (the owner, tests) may still ask.
+	NoFourK bool
 	// Owner marks the owner, whose asks also follow the owner switch in
 	// the Request settings.
 	Owner   bool
@@ -482,6 +500,9 @@ func openAskConflict(err error) bool {
 func (s *Service) ask(ctx context.Context, p Person, tmdbID string, q QualityLine, retried bool) (Result, error) {
 	db := s.Store.Read()
 	fourK := q.ID == QualityFourK
+	if fourK && p.NoFourK {
+		return Result{}, ErrQualityNotOffered
+	}
 	tmdbID = strings.TrimSpace(tmdbID)
 	if p.MaxRating != "" {
 		// Checked first, so a Kid neither joins an open ask nor learns that
@@ -515,9 +536,10 @@ func (s *Service) ask(ctx context.Context, p Person, tmdbID string, q QualityLin
 	if tid, err := library.TitleByTMDB(ctx, db, tmdbID); err != nil {
 		return Result{}, err
 	} else if tid != 0 {
-		// A 4K ask is fine for a movie in the Library without a 4K
-		// Version, a plain ask for one whose only copy is the 4K one.
-		vid, err := copyOf(ctx, db, tid, fourK)
+		// An ask is fine for a movie in the Library without the ask's own
+		// copy: a 4K ask without a 4K Version, a line kept as its own copy
+		// without that copy, a plain ask without a plain copy.
+		vid, err := askCopy(ctx, db, tid, "movie", q.ID, q.Extra)
 		if err != nil {
 			return Result{}, err
 		}
@@ -525,6 +547,14 @@ func (s *Service) ask(ctx context.Context, p Person, tmdbID string, q QualityLin
 			var n int
 			_ = db.QueryRowContext(ctx, askSQL2, tid, vid).Scan(&n)
 			return Result{}, &InLibraryError{TitleID: tid, Ready: n > 0}
+		}
+	}
+	if !q.Extra {
+		// A library counted as owned has it, though HolyArrs has no file.
+		if on, err := mediaservers.OwnedOn(ctx, db, "movie", map[string]string{"tmdb": tmdbID}); err != nil {
+			return Result{}, err
+		} else if len(on) > 0 {
+			return Result{}, &InLibraryError{Ready: true, Server: on[0]}
 		}
 	}
 	if never, err := library.OnNeverAdd(ctx, db, tmdbID); err != nil {

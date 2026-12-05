@@ -137,7 +137,7 @@ func sourceError(w http.ResponseWriter, err error) {
 		webserver.Fail(w, http.StatusNotFound, "no such Source")
 	case errors.Is(err, ErrName), errors.Is(err, ErrFormat), errors.Is(err, ErrSite), errors.Is(err, ErrProtocol), errors.Is(err, ErrURL),
 		errors.Is(err, ErrPriority), errors.Is(err, ErrLimits), errors.Is(err, ErrLanguages), errors.Is(err, ErrKinds), errors.Is(err, ErrUse),
-		errors.Is(err, ErrProxy), errors.Is(err, ErrSeeders), errors.Is(err, ErrSiteUser), errors.Is(err, ErrSiteLogin):
+		errors.Is(err, ErrProxy), errors.Is(err, ErrSeeders), errors.Is(err, ErrSeedGoal), errors.Is(err, ErrSiteUser), errors.Is(err, ErrSiteLogin):
 		webserver.Fail(w, http.StatusBadRequest, err.Error())
 	default:
 		webserver.Internal(w, "sources", err)

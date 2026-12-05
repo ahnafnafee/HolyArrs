@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "کمترین تعداد seeder",
 	"settings.sources.tags": "برچسب‌ها",
 	"settings.sources.tagsHint": "فقط عنوان‌هایی با برچسب مطابق از آن استفاده می‌کنند",
+	"settings.sources.seedGoal": "هدف اشتراک‌گذاری",
+	"settings.sources.seedGoalHint": "زمانی که تورنت‌های این منبع به اندازه کافی به اشتراک گذاشته شده‌اند. خالی از هدف دانلودر استفاده می‌کند. Prowlarr این‌ها را از ایندکسر پر می‌کند.",
+	"settings.sources.seedRatio": "هدف نسبت",
+	"settings.sources.seedHours": "هدف زمان سید (ساعت)",
+	"settings.sources.packHours": "بسته فصل یا دیسکوگرافی (ساعت)",
 	"settings.sources.limits": "سقف‌ها",
 	"settings.sources.cap": "بیشترین جستجو در هر بازه",
 	"settings.sources.capHint": "0 یعنی بدون سقف",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "معنی MULTi",
 	"settings.sources.multiLanguagesHint": "کدهای زبانی که یک انتشار MULTi اینجا دارد، مثل fr, en. خالی، زبان‌های نام را نگه می‌دارد.",
 	"settings.sources.noLanguage": "وقتی نام زبانی نشان نمی‌دهد",
-	"settings.sources.noLanguageHint": "کدهای زبان صدا که هر انتشار اینجا دارد وقتی نامش زبانی نشان نمی‌دهد، مثل uk. خالی، چنین نامی را زبان اصلی عنوان می‌خواند."
+	"settings.sources.noLanguageHint": "کدهای زبان صدا که هر انتشار اینجا دارد وقتی نامش زبانی نشان نمی‌دهد، مثل uk. خالی، چنین نامی را زبان اصلی عنوان می‌خواند.",
+	"settings.sources.picked": "انتخاب‌شده",
+	"settings.sources.pickedTitle": "{n} انتخاب‌شده در ۳۰ روز گذشته · آخرین انتخاب {pick} · آخرین نتیجه {result}"
 }

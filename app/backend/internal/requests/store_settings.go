@@ -16,5 +16,9 @@ const (
 	readTargetsSQL = "SELECT email, discord_id, new_episodes = 1 FROM user_ask_settings WHERE user_id = ?"
 	saveTargetsSQL = `INSERT INTO user_ask_settings (user_id, email, discord_id) VALUES (?, ?, ?)
 			ON CONFLICT (user_id) DO UPDATE SET email = excluded.email, discord_id = excluded.discord_id`
-	saveTargetsSQL2 = "UPDATE user_ask_settings SET new_episodes = ? WHERE user_id = ?"
+	saveTargetsSQL2     = "UPDATE user_ask_settings SET new_episodes = ? WHERE user_id = ?"
+	personFoldersSQL    = "SELECT movie_folder_id, show_folder_id, music_folder_id FROM user_ask_settings WHERE user_id = ?"
+	setPersonFoldersSQL = `INSERT INTO user_ask_settings (user_id, movie_folder_id, show_folder_id, music_folder_id) VALUES (?, ?, ?, ?)
+			ON CONFLICT (user_id) DO UPDATE SET movie_folder_id = excluded.movie_folder_id, show_folder_id = excluded.show_folder_id,
+			music_folder_id = excluded.music_folder_id`
 )

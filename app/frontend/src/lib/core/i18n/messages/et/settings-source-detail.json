@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "Tulemus",
 	"settings.sourceDetail.time": "Aeg",
 	"settings.sourceDetail.answeredCell": "Vastatud",
-	"settings.sourceDetail.noTimes": "Vastuseid veel pole"
+	"settings.sourceDetail.noTimes": "Vastuseid veel pole",
+	"settings.sourceDetail.lastResult": "Viimane tulemus",
+	"settings.sourceDetail.lastPick": "Viimane valik {ago}",
+	"settings.sourceDetail.noPick": "Veel pole midagi valitud"
 }

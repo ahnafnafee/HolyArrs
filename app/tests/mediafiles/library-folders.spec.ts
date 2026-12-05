@@ -33,7 +33,7 @@ async function addFolderInSettings(page: Page, call: Call, path: string, kind: '
 	await page.getByRole('button', { name: 'Add a folder' }).first().click();
 	await page.getByLabel('Holds').selectOption(kind);
 	await page.getByLabel('Folder path').fill(path);
-	await page.getByLabel(/^Name/).fill(label);
+	await page.locator('#lf-label').fill(label);
 	await page.getByRole('button', { name: 'Add', exact: true }).click();
 	await expect(page.getByRole('listitem').filter({ has: page.locator('.name', { hasText: label }) }).getByTestId('folder-kind')).toHaveText(kind === 'show' ? 'For shows' : 'For music');
 	const f = (await folders(call)).find((x) => x.path === path);

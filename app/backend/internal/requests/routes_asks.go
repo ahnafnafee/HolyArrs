@@ -66,7 +66,11 @@ func (h *AskHandlers) askError(w http.ResponseWriter, err error) {
 	var le *LimitError
 	switch {
 	case errors.As(err, &in):
-		webserver.WriteJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "title_id": in.TitleID, "ready": in.Ready})
+		body := map[string]any{"error": err.Error(), "title_id": in.TitleID, "ready": in.Ready}
+		if in.Server != "" {
+			body["server"] = in.Server // owned there; HolyArrs may have no file
+		}
+		webserver.WriteJSON(w, http.StatusConflict, body)
 	case errors.As(err, &le):
 		secs := int(time.Until(le.RetryAt).Seconds()) + 1
 		w.Header().Set("Retry-After", strconv.Itoa(max(secs, 1)))
@@ -75,7 +79,7 @@ func (h *AskHandlers) askError(w http.ResponseWriter, err error) {
 		webserver.Fail(w, http.StatusServiceUnavailable, err.Error())
 	case errors.Is(err, ErrNotOpen), errors.Is(err, ErrAskedAgain), errors.Is(err, ErrQualityTaken):
 		webserver.Fail(w, http.StatusConflict, err.Error())
-	case errors.Is(err, ErrQualityNotOffered), errors.Is(err, ErrQualityName), errors.Is(err, ErrQualityAllHidden), errors.Is(err, ErrQualityOwnLine), errors.Is(err, ErrQualityTooMany), errors.Is(err, ErrQualityNoneForPerson):
+	case errors.Is(err, ErrQualityNotOffered), errors.Is(err, ErrQualityName), errors.Is(err, ErrQualityAllHidden), errors.Is(err, ErrQualityOwnLine), errors.Is(err, ErrQualityOwnPlace), errors.Is(err, ErrQualityTooMany), errors.Is(err, ErrQualityNoneForPerson):
 		webserver.Fail(w, http.StatusBadRequest, err.Error())
 	case errors.Is(err, ErrNotYours), errors.Is(err, ErrAboveLimit):
 		webserver.Fail(w, http.StatusForbidden, err.Error())
@@ -126,12 +130,12 @@ func (h *AskHandlers) askViews(r *http.Request, where string, args ...any) ([]Vi
 	return vs, nil
 }
 
-// listAsks lists everyone's asks for people who approve, else only the
-// person's own. ?mine=1 and ?state=<state> narrow the list; ?limit= and
+// listAsks lists everyone's asks for people who approve and for plugins,
+// else only the person's own. ?mine=1 and ?state=<state> narrow the list; ?limit= and
 // ?offset= page it.
 func (h *AskHandlers) listAsks(w http.ResponseWriter, r *http.Request) {
 	where, args := []string{"1=1"}, []any{}
-	if !mayApprove(r) || r.URL.Query().Get("mine") == "1" {
+	if who, _ := webserver.From(r.Context()); !mayApprove(r) && !who.IsPlugin() || r.URL.Query().Get("mine") == "1" {
 		where = append(where, askMineSQL)
 		args = append(args, h.Person(r).UserID)
 	}
@@ -531,6 +535,8 @@ type AskLimitView struct {
 	NoLimit bool           `json:"no_limit"` // they may approve, so no limit applies
 	// Qualities are the lines they may pick (a kind at null: every line).
 	Qualities PersonQualities `json:"qualities"`
+	// Folders are the Library folders their approved asks land in (0: the Request settings' folder).
+	Folders PersonFolders `json:"folders"`
 }
 
 func (h *AskHandlers) listAskLimits(w http.ResponseWriter, r *http.Request) {
@@ -573,6 +579,10 @@ func (h *AskHandlers) listAskLimits(w http.ResponseWriter, r *http.Request) {
 			webserver.Internal(w, "api", err)
 			return
 		}
+		if x.v.Folders, err = ReadPersonFolders(ctx, h.Store.Read(), x.v.UserID); err != nil {
+			webserver.Internal(w, "api", err)
+			return
+		}
 		out = append(out, x.v)
 	}
 	// Lines are every line of what people can ask for, for the person editor.
@@ -600,8 +610,10 @@ func (h *AskHandlers) putAskLimit(w http.ResponseWriter, r *http.Request) {
 		PerWeek *int `json:"per_week"` // older form: the same limit for every kind
 		// Qualities, when sent, are the lines they may pick.
 		Qualities *PersonQualities `json:"qualities"`
+		// Folders, when sent, are the Library folders their approved asks land in (0: the Request settings' folder).
+		Folders *PersonFolders `json:"folders"`
 	}
-	if !webserver.Decode(w, r, &body, `send {"movies_per_week": <0 to 1000, 0 is no limit, null for the default>, "shows_per_week": ..., "music_per_week": ..., "qualities": {"movie": [line ids] or null for every line, "show": ...}}`) {
+	if !webserver.Decode(w, r, &body, `send {"movies_per_week": <0 to 1000, 0 is no limit, null for the default>, "shows_per_week": ..., "music_per_week": ..., "qualities": {"movie": [line ids] or null for every line, "show": ...}, "folders": {"movie": <Library folder id or 0>, "show": ...}}`) {
 		return
 	}
 	l := body.PersonLimit
@@ -610,6 +622,15 @@ func (h *AskHandlers) putAskLimit(w http.ResponseWriter, r *http.Request) {
 	}
 	if body.Qualities != nil {
 		if err := SetPersonQualities(r.Context(), h.Store, id, *body.Qualities); errors.Is(err, database.ErrNotFound) {
+			webserver.Fail(w, http.StatusNotFound, "no such user")
+			return
+		} else if err != nil {
+			h.askError(w, err)
+			return
+		}
+	}
+	if body.Folders != nil {
+		if err := SetPersonFolders(r.Context(), h.Store, id, *body.Folders); errors.Is(err, database.ErrNotFound) {
 			webserver.Fail(w, http.StatusNotFound, "no such user")
 			return
 		} else if err != nil {

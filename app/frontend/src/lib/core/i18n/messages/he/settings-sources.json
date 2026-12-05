@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "מספר סידרים מינימלי",
 	"settings.sources.tags": "תגיות",
 	"settings.sources.tagsHint": "רק כותרים עם תגית תואמת משתמשים בו",
+	"settings.sources.seedGoal": "יעד שיתוף",
+	"settings.sources.seedGoalHint": "מתי טורנטים מהמקור הזה שיתפו מספיק. ריק משתמש ביעד של מנהל ההורדות. Prowlarr ממלא אותם מהאינדקסר.",
+	"settings.sources.seedRatio": "יעד יחס",
+	"settings.sources.seedHours": "יעד זמן שיתוף (שעות)",
+	"settings.sources.packHours": "חבילת עונה או דיסקוגרפיה (שעות)",
 	"settings.sources.limits": "מגבלות",
 	"settings.sources.cap": "מרב החיפושים בחלון",
 	"settings.sources.capHint": "0 ללא מגבלה",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "מה MULTi אומר",
 	"settings.sources.multiLanguagesHint": "קודי השפות שיש כאן בהוצאת MULTi, כמו fr, en. ריק משאיר את השפות שבשם.",
 	"settings.sources.noLanguage": "כשהשם לא מציין שפה",
-	"settings.sources.noLanguageHint": "קודי שפות השמע שיש בכל הוצאה כאן כשהשם לא מציין שפה, למשל uk. ריק קורא שם כזה כשפת המקור של הכותר."
+	"settings.sources.noLanguageHint": "קודי שפות השמע שיש בכל הוצאה כאן כשהשם לא מציין שפה, למשל uk. ריק קורא שם כזה כשפת המקור של הכותר.",
+	"settings.sources.picked": "נבחרו",
+	"settings.sources.pickedTitle": "{n} נבחרו ב-30 הימים האחרונים · בחירה אחרונה {pick} · תוצאה אחרונה {result}"
 }

@@ -150,7 +150,7 @@
 			<li class="um-item" data-testid="unmatched-file">
 				<span class="um-text">
 					<b title={l.relative_path} dir="auto">{fileName(l.relative_path)}</b>
-					<small>{bytes(l.size)} · {t(unmatchedReason(l.reason), { name: l.music?.owner ?? '' })}</small>
+					<small>{bytes(l.size)} · {t(unmatchedReason(l.reason), { name: l.music?.owner ?? l.music?.pressing ?? '' })}</small>
 					{#if l.music?.album_name}<small dir="auto">{t('music.unmatched.closest', { album: l.music.album_name })}</small>{/if}
 				</span>
 				<span class="um-acts">
@@ -181,7 +181,7 @@
 			<div class="um-file" data-testid="unmatched-match-file">
 				<b dir="auto" title={picked.relative_path}>{fileName(picked.relative_path)}</b>
 				<small>{bytes(picked.size)}</small>
-				<small>{t(unmatchedReason(picked.reason), { name: picked.music?.owner ?? '' })}</small>
+				<small>{t(unmatchedReason(picked.reason), { name: picked.music?.owner ?? picked.music?.pressing ?? '' })}</small>
 				<small class="um-path" dir="auto">{picked.relative_path}</small>
 			</div>
 			<div class="um-pick">

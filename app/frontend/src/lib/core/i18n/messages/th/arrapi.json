@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "รูปแบบและโปรไฟล์ที่แอปอย่าง Profilarr ส่งมา แสดงไว้ให้อ่านอย่างเดียว",
 	"arrapi.seerr.sentFormat": "รูปแบบ",
 	"arrapi.seerr.sentProfile": "โปรไฟล์",
-	"arrapi.seerr.sentUpdated": "อัปเดต {ago}"
+	"arrapi.seerr.sentUpdated": "อัปเดต {ago}",
+	"arrapi.aiApprove.title": "อนุมัติการทำงานของ AI",
+	"arrapi.aiApprove.intro": "แอป AI ที่คุณเชื่อมต่อต้องการทำสิ่งนี้ในนามของคุณ จะไม่มีอะไรเกิดขึ้นจนกว่าคุณจะอนุมัติ",
+	"arrapi.aiApprove.loading": "กำลังโหลด…",
+	"arrapi.aiApprove.none": "ไม่มีรายการรออยู่",
+	"arrapi.aiApprove.noneBody": "เมื่อแอป AI ขอทำบางอย่างแทนคุณ จะแสดงที่นี่",
+	"arrapi.aiApprove.askMovie": "ขอภาพยนตร์ {name}",
+	"arrapi.aiApprove.askShow": "ขอซีรีส์ {name}",
+	"arrapi.aiApprove.pluginTool": "ใช้เครื่องมือปลั๊กอิน {tool}",
+	"arrapi.aiApprove.via": "จาก {client}",
+	"arrapi.aiApprove.anApp": "แอป AI",
+	"arrapi.aiApprove.waits": "รออีก {min} นาที",
+	"arrapi.aiApprove.approve": "อนุมัติ",
+	"arrapi.aiApprove.deny": "ปฏิเสธ",
+	"arrapi.aiApprove.approved": "อนุมัติแล้ว บอกแอป AI ให้ดำเนินการต่อ",
+	"arrapi.aiApprove.denied": "ปฏิเสธแล้ว แอป AI ทำสิ่งนี้ไม่ได้"
 }

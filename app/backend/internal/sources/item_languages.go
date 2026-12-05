@@ -24,9 +24,10 @@ func addLanguages(have []string, v string) []string {
 }
 
 // parseItem reads a result's name; languages the Source sends replace the
-// ones read from the name, as Sonarr and Radarr do.
-func parseItem(it Item, h releasename.Hints) releasename.Result {
-	p := releasename.Parse(it.Title, h)
+// ones read from the name, as Sonarr and Radarr do. lib is the shows the name
+// may be of: a season named in it ("Show Rising 1-6") is read as that season.
+func parseItem(it Item, h releasename.Hints, lib ...mediafiles.TitleRef) releasename.Result {
+	p := mediafiles.ParseForLibrary(it.Title, h, lib)
 	if len(it.Languages) > 0 {
 		p.Languages = slices.Clone(it.Languages)
 	}

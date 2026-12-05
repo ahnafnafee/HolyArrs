@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "Шаблон имени файла",
 	"settings.naming.filePatternHint": "{Words} подставляются для каждого фильма; пустые пропускаются",
 	"settings.naming.folderPattern": "Шаблон имени папки",
-	"settings.naming.folderPatternHint": "Только для новых фильмов; у существующих папок имена остаются",
+	"settings.naming.folderPatternHint": "Слова из файла, например {quality}, подставляются при импорте. «Переименовать файлы» обновляет и существующие папки",
 	"settings.naming.example": "Пример",
 	"settings.naming.words": "Доступные слова",
 	"settings.naming.addToFile": "Добавить {word} в шаблон имени файла",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Остальные символы, которые диск не принимает",
 	"settings.naming.illegalHint": "Для ? * и подобных",
 	"settings.naming.titleLanguage": "Язык названия",
-	"settings.naming.titleLanguageHint": "Названия фильмов и сериалов в новых папках и файлах; существующие меняются только при переименовании",
+	"settings.naming.titleLanguageHint": "Названия фильмов, сериалов и серий в новых папках и файлах; существующие меняются только при переименовании",
 	"settings.naming.titleLanguageDefault": "Английский (по умолчанию)",
 	"settings.naming.showNames": "Имена сериалов",
 	"settings.naming.showFolder": "Шаблон папки сериала",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Папка каждого нового сериала кладётся в папку его первой буквы, например O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Не искать удалённые фильмы",
 	"settings.naming.unkeepEpisodes": "Не искать удалённые серии",
-	"settings.naming.unkeepHint": "Выключает «Держать актуальным», когда повторная проверка видит, что файла больше нет на диске"
+	"settings.naming.unkeepHint": "Выключает «Держать актуальным», когда повторная проверка видит, что файла больше нет на диске",
+	"settings.naming.idFiles": "Файлы ID для медиасерверов",
+	"settings.naming.idFilesHint": "Записывает ID каждого сериала и фильма в его папку, чтобы Plex, Jellyfin и Emby находили его по ID. Старый .plexmatch заменяется, если в нём нет строки # holyarrs: off; NFO, который HolyArrs не создавал, не заменяется никогда.",
+	"settings.naming.idFilesOff": "Выкл.",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby и Kodi (NFO)",
+	"settings.naming.idFilesBoth": "Оба"
 }

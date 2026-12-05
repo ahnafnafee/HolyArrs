@@ -17,7 +17,7 @@
 	import type { Plugin, PluginOverview } from './types.ts';
 	import { tint } from './tint.ts';
 
-	let { p, badge = '', noLockTag = false, noLockReason, actions, extra, onclose, wideExtra = false, can: canGiven }: { p: Plugin; badge?: string; noLockTag?: boolean; noLockReason?: PluginOverview['file_lock_reason']; actions: Snippet; extra?: Snippet; onclose: () => void; /** The extra part runs the whole width (Language Packs' list). */ wideExtra?: boolean; /** What it can reach, when not a plugin's own access (Language Packs). */ can?: string[] } = $props();
+	let { p, badge = '', noLockTag = false, noCaps = false, noLockReason, actions, extra, onclose, wideExtra = false, can: canGiven }: { p: Plugin; badge?: string; noLockTag?: boolean; /** This system can't apply the memory, process and CPU caps. */ noCaps?: boolean; noLockReason?: PluginOverview['file_lock_reason']; actions: Snippet; extra?: Snippet; onclose: () => void; /** The extra part runs the whole width (Language Packs' list). */ wideExtra?: boolean; /** What it can reach, when not a plugin's own access (Language Packs). */ can?: string[] } = $props();
 
 	// Where the plugin file lock is explained.
 	const NO_LOCK_DOCS = 'https://docs.holyarrs.com/run/platforms/#plugin-file-lock';
@@ -95,7 +95,7 @@
 			<div class="devs small" data-testid="plugin-devs">{@render devLinks()}</div>
 			<div class="xs muted meta">
 				<span class="ccat">{categoryLabel(categoryOf(p))}</span>
-				{#if showsSigned(p)}<span class="signed" data-testid="plugin-signed"><Icon name="shield" size={13} />{t('plugins.signed')}</span>{/if}
+				{#if showsSigned(p)}<span class="signed" title={t('plugins.signedHint')} data-testid="plugin-signed"><Icon name="shield" size={13} />{t('plugins.signed')}</span>{/if}
 				{#if pluginState(p) === 'off' && p.disabled_reason}<span class="schip" data-testid="plugin-hint"><Icon name="pause" size={12} /><span>{offReason(p.disabled_reason)}</span></span>{:else if badge}<Badge label={badge} />{/if}
 			</div>
 		</div>
@@ -106,7 +106,7 @@
 		{#if noLockTag}<details class="xs nolock" data-testid="plugin-nolock"><summary><Icon name="info" size={13} />{t('plugins.noLockTag')}</summary><p class="small">{noLockNotice(noLockReason)} {t('plugins.noLockRisk')}</p><a class="small" href={NO_LOCK_DOCS} target="_blank" rel="noopener noreferrer" data-testid="plugin-nolock-docs">{t('plugins.noLockLearn')}<Icon name="arrowUpRight" size={13} /></a></details>{/if}
 	</div>
 	<section class="cell a-about"><h3>{t('plugins.secAbout')}</h3><ClampText lines={4}>{#each aboutParas as para, i (i)}<p class="small body" dir="auto">{para}</p>{/each}</ClampText></section>
-	<section class="cell a-reach" data-testid="plugin-reach"><h3>{t('plugins.secAccess')}</h3><ul class="can small fit-grid" style:--fit-col="230px">{#each can as c (c)}<li class:wide={c.length > 80}><Icon name="check" size={15} /><span dir="auto">{c}</span></li>{/each}</ul><ScopeDetails {p} />{#if p.installed}<PluginPagesLinks id={p.id} /><PluginActivity id={p.id} />{/if}</section>
+	<section class="cell a-reach" data-testid="plugin-reach"><h3>{t('plugins.secAccess')}</h3><ul class="can small fit-grid" style:--fit-col="230px">{#each can as c (c)}<li class:wide={c.length > 80}><Icon name="check" size={15} /><span dir="auto">{c}</span></li>{/each}</ul><ScopeDetails {p} {noCaps} />{#if p.installed}<PluginPagesLinks id={p.id} /><PluginActivity id={p.id} />{/if}</section>
 	<section class="cell a-facts"><h3>{t('plugins.secDetails')}</h3><dl class="facts xs chipfacts" data-testid="plugin-chips">{@render factRows()}</dl></section>
 	{#if extra}<div class="a-extra">{@render extra()}</div>{/if}
 </div>

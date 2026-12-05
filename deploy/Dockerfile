@@ -47,8 +47,10 @@ RUN set -eu; \
     GOARM="${TARGETVARIANT#v}" CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath $noinline -ldflags="$ldflags" -o /out/holyarrs ./app/backend/cmd/holyarrs
 # The folders the bare image needs: /config for the owner (1000:1000) and a
-# /tmp anyone may write (Move's working copies, temporary files).
-RUN mkdir -p /out/config /out/tmp && chown 1000:1000 /out/config && chmod 1777 /out/tmp
+# /tmp anyone may write (Move's working copies, temporary files). /tmp sits
+# inside /out/rootfs so the copy below keeps its mode: copying the folder
+# itself leaves it 755 with some BuildKit versions.
+RUN mkdir -p /out/config /out/rootfs/tmp && chown 1000:1000 /out/config && chmod 1777 /out/rootfs/tmp
 
 # The default runtime contains the static app, CA certificates and licenses.
 # Deployments can opt into a base containing an audio sync executable.
@@ -60,7 +62,7 @@ LABEL org.opencontainers.image.title="HolyArrs" \
       org.opencontainers.image.version="$VERSION"
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /out/holyarrs /holyarrs
-COPY --from=build --chmod=1777 /out/tmp /tmp
+COPY --from=build /out/rootfs/ /
 COPY --from=build --chown=1000:1000 /out/config /config
 COPY LICENSE /LICENSE
 # No GOMEMLIMIT here: the program aims at 384 MiB by itself, and on a small

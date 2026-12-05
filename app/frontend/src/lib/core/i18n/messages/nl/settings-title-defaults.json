@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Uit laten",
 	"settings.titleDefaults.order": "Afleveringsvolgorde",
 	"settings.titleDefaults.details": "Details van",
+	"settings.titleDefaults.tvdbKey": "TheTVDB heeft een eigen sleutel nodig. <a>Voeg er een toe</a> om het te gebruiken.",
 	"settings.titleDefaults.where": "Elke <a>Bibliotheekmap</a> heeft een eigen kwaliteitsset. <a2>Aanvraagregels</a2> en <a3>Externe lijsten</a3> houden hun eigen keuzes."
 }

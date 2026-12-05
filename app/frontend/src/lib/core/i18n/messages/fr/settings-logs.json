@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Effacer",
 	"settings.logs.lines": "Lignes",
 	"settings.logs.newer": "Plus récents",
-	"settings.logs.older": "Plus anciens"
+	"settings.logs.older": "Plus anciens",
+	"settings.logs.writeTitle": "Ce qui est écrit dans le journal",
+	"settings.logs.writeLevel": "Niveau du journal",
+	"settings.logs.writeHint": "Les lignes sous ce niveau ne sont pas écrites. La ligne de démarrage et les changements de niveau sont toujours écrits. Détaillé ajoute une ligne pour chaque passage de tâche et chaque fichier qu'une tâche place, donc les anciennes lignes partent plus tôt.",
+	"settings.logs.ownerOnly": "Seul le propriétaire peut modifier ceci.",
+	"settings.logs.lvError": "Erreur",
+	"settings.logs.lvWarn": "Avertissement",
+	"settings.logs.lvInfo": "Info",
+	"settings.logs.lvVerbose": "Détaillé",
+	"settings.logs.saved": "Niveau du journal enregistré."
 }

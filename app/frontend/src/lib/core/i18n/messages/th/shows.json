@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "เฉพาะตอนแรก (S01E01)",
+	"shows.seasonChoice.pilotHelp": "เฉพาะตอนแรกของซีซัน 1 ซีซันใหม่จะยังปิดอยู่ คุณสามารถเปิดตอนอื่นเพิ่มเติมได้ภายหลัง",
 	"shows.seasonChoice.all": "ทุกซีซัน",
 	"shows.seasonChoice.allHelp": "ทุกตอนของทุกซีซัน (ตอนพิเศษไม่รวม)",
 	"shows.seasonChoice.future": "เฉพาะซีซันในอนาคต",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "ขาด",
 	"shows.sheet.lookForIt": "หาเลย",
 	"shows.sheet.file": "ไฟล์",
+	"shows.sheet.saveToDevice": "บันทึกลงอุปกรณ์",
+	"shows.page.saveToDevice": "บันทึกลงอุปกรณ์",
 	"shows.sheet.quality": "คุณภาพ",
 	"shows.sheet.size": "ขนาด",
 	"shows.sheet.added": "เพิ่มเมื่อ",

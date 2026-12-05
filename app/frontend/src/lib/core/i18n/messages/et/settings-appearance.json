@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Kõigile",
 	"settings.appearance.everyoneDesc": "Kehtib iga selle serveri inimese jaoks",
 	"settings.appearance.autoplay": "Esita treilereid iseenesest",
-	"settings.appearance.autoplayHint": "Hääletult, jaotises Avasta. Mitte kunagi lastele, liikumise vähendamise puhul ega aeglase ühenduse korral.",
+	"settings.appearance.autoplayHint": "Algab hääletult, jaotises Avasta, pealkirjade lehtedel ja kogu kaartidel. Mitte kunagi lastele, telefonides, liikumise vähendamise puhul ega aeglase ühenduse korral.",
 	"settings.appearance.signinArt": "Näita sisselogimislehel meediakogu pilte",
 	"settings.appearance.signinArtHint": "Igaüks näeb neid, ilma vanusepiirangu filtrita",
 	"settings.appearance.rowTitles": "Avasta ridade pealkirjad",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Meeleolu järgi",
 	"settings.appearance.row.hero": "Ülemine bänner",
 	"settings.appearance.motion": "Liikumine",
-	"settings.appearance.motionNote": "Järgib sinu seadme liikumise vähendamise seadet"
+	"settings.appearance.motionNote": "Järgib sinu seadme liikumise vähendamise seadet",
+	"settings.appearance.motionReduce": "Vähendatud"
 }

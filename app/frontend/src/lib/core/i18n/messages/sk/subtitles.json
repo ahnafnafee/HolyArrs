@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Súbor už obsahuje tento jazyk.",
 	"subtitles.panel.coveredPicture": "Súbor už obsahuje tento jazyk ako obrázkové titulky. Aby sa textové stiahli samy, zapnite v Nastaveniach „{setting}“.",
 	"subtitles.panel.chosen": "Titulky uložené",
+	"subtitles.panel.making": "Titulky sa vytvárajú. Uložia sa, keď budú hotové, čo môže chvíľu trvať.",
 	"subtitles.panel.defaultLanguages": "Predvolené jazyky",
 	"subtitles.panel.emptyEpisode": "Prázdny zoznam znamená bez titulkov pre túto epizódu.",
 	"subtitles.panel.emptyMovie": "Prázdny zoznam znamená bez titulkov pre tento film.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Oprava synchronizácie pre {name}",
 	"subtitles.panel.syncIntro": "Posuňte každý riadok, zmeňte snímkovú frekvenciu, alebo oboje. Starý súbor ide do priečinka na uchovanie.",
 	"subtitles.panel.timingFixed": "Časovanie opravené",
+	"subtitles.panel.syncUndone": "Časovanie vrátené",
+	"subtitles.panel.undoFailed": "Opravu synchronizácie sa nepodarilo vrátiť",
+	"subtitles.panel.undoSync": "Vrátiť synchronizáciu",
+	"subtitles.panel.undoSyncFor": "Vrátiť opravu synchronizácie pre {name}",
 	"subtitles.panel.title": "Titulky",
 	"subtitles.panel.titleOf": "Titulky: {label}",
 	"subtitles.panel.turnDown": "Zamietnuť",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Čiastočne preložené",
 	"subtitles.made.ai": "Preložené AI",
 	"subtitles.made.machine": "Preložené strojovo",
+	"subtitles.made.transcribed": "Prepísané zo zvuku",
 	"subtitles.wants.translateFrom": "Preložiť z",
 	"subtitles.wants.noTranslate": "Neprekladať",
 	"subtitles.panel.picture": "Obrázok",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Vyčistiť všetko",
 	"subtitles.panel.cleanedCount": "Vyčistené titulky: {n}",
 	"subtitles.panel.cleanFailed": "Titulky sa nepodarilo vyčistiť",
-	"subtitles.panel.nothingToClean": "Nie je čo čistiť"
+	"subtitles.panel.nothingToClean": "Nie je čo čistiť",
+	"subtitles.panel.cleanFoundAsk": "Tieto titulky uložila iná aplikácia. Vyčistiť ich aj tak? Originál pôjde do priečinka na uchovanie.",
+	"subtitles.panel.cleanAllFoundAsk": "Titulky uložené inou aplikáciou: {n}. Vyčistiť aj tie? Ich originály pôjdu do priečinka na uchovanie."
 }

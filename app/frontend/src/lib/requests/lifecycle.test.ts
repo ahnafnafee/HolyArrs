@@ -125,3 +125,11 @@ describe('upcoming', () => {
 		expect(upcoming({ kind: 'show', future_only: true }, { dates: { first_air: '2027-02-02' } }, none, now)).toBe('');
 	});
 });
+
+describe('lifecycle of an ask already on a media server', () => {
+	it('a waiting ask whose title a media server holds reads as there, not waiting', () => {
+		const a = { state: 'asked', owned_on: ['Debrid Plex'] } as Parameters<typeof lifecycle>[0];
+		expect(lifecycle(a)).toMatchObject({ stage: 'ready', tone: 'ok', label: 'Already on Debrid Plex' });
+		expect(lifecycle(ask('asked'))).toMatchObject({ stage: 'asked' });
+	});
+});

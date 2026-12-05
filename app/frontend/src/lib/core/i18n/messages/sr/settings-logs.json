@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Обриши",
 	"settings.logs.lines": "Линије",
 	"settings.logs.newer": "Новије",
-	"settings.logs.older": "Старије"
+	"settings.logs.older": "Старије",
+	"settings.logs.writeTitle": "Шта се уписује у дневник",
+	"settings.logs.writeLevel": "Ниво дневника",
+	"settings.logs.writeHint": "Редови испод овог нивоа се не уписују. Ред покретања и промене нивоа уписују се увек. Детаљно додаје ред за сваки пролаз задатка и сваку датотеку коју задатак смести, па старији редови нестају брже.",
+	"settings.logs.ownerOnly": "Ово може да промени само власник.",
+	"settings.logs.lvError": "Грешка",
+	"settings.logs.lvWarn": "Упозорење",
+	"settings.logs.lvInfo": "Информације",
+	"settings.logs.lvVerbose": "Детаљно",
+	"settings.logs.saved": "Ниво дневника је сачуван."
 }

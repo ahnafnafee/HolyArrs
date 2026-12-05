@@ -6,6 +6,8 @@
 // list). fit.json goes to src/lib/core/i18n/packs/, so the app knows which packs
 // fit it. A line a language lacks falls back to English; a line whose {slots}
 // or <markers> differ from English fails the build (as check-lang.mjs).
+// Each pack also lists its keys, so a build whose key list moved on still takes every line the pack has (fit is
+// only for packs without keys).
 //   node scripts/pack-lang.mjs [--out <dir>] [--app <version>]
 import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -46,7 +48,7 @@ for (const l of readdirSync(root).filter((d) => d !== 'en').sort()) {
 		return null;
 	});
 	if (missing) console.warn(`pack-lang: ${l} has ${missing} lines missing; they show in English`);
-	writeFileSync(join(out, `${l}.json`), JSON.stringify({ lang: l, app, fit, values }));
+	writeFileSync(join(out, `${l}.json`), JSON.stringify({ lang: l, app, fit, keys, values }));
 	n++;
 }
 if (wrong.length) {

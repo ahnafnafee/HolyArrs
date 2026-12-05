@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "더 좋은 릴리스가 나올 때를 대비해 기다립니다",
 	"settings.pickRuleEdit.prefer": "선호",
 	"settings.pickRuleEdit.winsTie": "동점일 때 우선",
+	"settings.pickRuleEdit.protocolFirst": "선호 프로토콜 우선",
+	"settings.pickRuleEdit.protocolFirstHint": "다른 프로토콜의 더 높은 단계나 더 많은 점수보다 우선합니다. 선호 프로토콜에 통과한 것이 없을 때만 다른 쪽을 씁니다.",
 	"settings.pickRuleEdit.waitTorrent": "토렌트 대기 시간 (분)",
 	"settings.pickRuleEdit.waitUsenet": "Usenet 대기 시간 (분)",
 	"settings.pickRuleEdit.skipWait": "충분한 품질이면 대기 건너뛰기",

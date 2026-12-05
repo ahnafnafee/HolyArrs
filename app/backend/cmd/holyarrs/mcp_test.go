@@ -27,6 +27,14 @@ type aiFix struct {
 	ownKey, memKey, allKey string
 }
 
+// approve is the person pressing Approve in their signed-in browser.
+func (f *aiFix) approve(c *http.Client, csrf, tok string) {
+	f.t.Helper()
+	if st, body := f.call(c, csrf, "", "POST", "/api/v1/ai/approvals/"+tok, `{"allow":true}`); st != http.StatusOK {
+		f.t.Fatalf("approve: %d %s", st, body)
+	}
+}
+
 func (f *aiFix) call(c *http.Client, csrf, key, method, path, body string, hdr ...string) (int, string) {
 	f.t.Helper()
 	req, _ := http.NewRequest(method, f.srv.URL+path, strings.NewReader(body))
@@ -265,8 +273,9 @@ func TestMCPToolsFollowPartsAndPerms(t *testing.T) {
 	}
 }
 
-// An action takes a confirm token: single use, five minutes, only for
-// the key and person it was given to; the action lands in History.
+// An action takes a confirm token the person approves in their browser:
+// single use, ten minutes, only for the key and person it was given to;
+// the action lands in History.
 func TestMCPConfirmAndHistory(t *testing.T) {
 	t.Parallel()
 	f := newAIFix(t)
@@ -288,6 +297,26 @@ func TestMCPConfirmAndHistory(t *testing.T) {
 	if _, msg := f.tool(f.memKey, "ask_for_title", `{"tmdb_id":"1","confirm_token":"`+tok+`"}`); !strings.Contains(msg, "something else") {
 		t.Fatalf("other title: %q", msg)
 	}
+	// The AI app sending its own token back is not the person agreeing.
+	if _, msg := f.tool(f.memKey, "ask_for_title", `{"tmdb_id":"693134","confirm_token":"`+tok+`"}`); !strings.Contains(msg, "not approved") {
+		t.Fatalf("self-approval: %q", msg)
+	}
+	if n := aiEvents(t, f.s); len(n) != 0 {
+		t.Fatalf("self-approval acted: %v", n)
+	}
+	// Only the person's own browser approves: not another person, not a key.
+	if st, body := f.call(f.own, f.csrf, "", "POST", "/api/v1/ai/approvals/"+tok, `{"allow":true}`); st != http.StatusNotFound {
+		t.Fatalf("owner approved a member's action: %d %s", st, body)
+	}
+	for _, key := range []string{f.memKey, f.allKey} {
+		if st, _ := f.call(f.mem, "", key, "POST", "/api/v1/ai/approvals/"+tok, `{"allow":true}`); st < 400 {
+			t.Fatalf("a key approved: %d", st)
+		}
+	}
+	if st, body := f.call(f.mem, f.memCSRF, "", "GET", "/api/v1/ai/approvals", ""); st != http.StatusOK || !strings.Contains(body, tok) || !strings.Contains(body, "Dune") {
+		t.Fatalf("own list: %d %s", st, body)
+	}
+	f.approve(f.mem, f.memCSRF, tok)
 	done, msg := f.tool(f.memKey, "ask_for_title", `{"tmdb_id":"693134","confirm_token":"`+tok+`"}`)
 	if msg != "" || done["done"] != true {
 		t.Fatalf("second step: %v %q", done, msg)
@@ -304,10 +333,11 @@ func TestMCPConfirmAndHistory(t *testing.T) {
 		t.Fatalf("logged args: %v", es[0].Data["args"])
 	}
 
-	// Expired after five minutes.
+	// Expired after ten minutes, approved or not.
 	first, _ = f.tool(f.memKey, "ask_for_title", `{"tmdb_id":"693134","kind":"movie"}`)
 	tok, _ = first["confirm_token"].(string)
-	f.api.AIHandlers().SetClock(func() time.Time { return time.Now().Add(6 * time.Minute) })
+	f.approve(f.mem, f.memCSRF, tok)
+	f.api.AIHandlers().SetClock(func() time.Time { return time.Now().Add(11 * time.Minute) })
 	if _, msg := f.tool(f.memKey, "ask_for_title", `{"tmdb_id":"693134","kind":"movie","confirm_token":"`+tok+`"}`); !strings.Contains(msg, "expired") {
 		t.Fatalf("expired: %q", msg)
 	}

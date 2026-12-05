@@ -179,5 +179,11 @@ export function discography<T extends Pick<AlbumSummary, 'type' | 'secondary_typ
 	return DISCOGRAPHY.map(([row, label]) => ({ row, label, albums: albums.filter((a) => discographyRow(a) === row).sort(newest) })).filter((g) => g.albums.length);
 }
 
+// betterCopies counts the tracks the artist search would look for a better copy of:
+// below Good enough in an album that is included and kept up to date (the search skips the rest).
+export function betterCopies(albums: Pick<AlbumSummary, 'included' | 'keep_up_to_date' | 'better_wanted'>[]): number {
+	return albums.reduce((n, a) => n + (a.included && a.keep_up_to_date ? a.better_wanted : 0), 0);
+}
+
 /** The address of a Library album's cover, served from the artwork cache. */
 export const albumCover = (id: number) => to(`/api/v1/albums/${id}/cover`);

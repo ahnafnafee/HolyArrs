@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "Resultado",
 	"settings.sourceDetail.time": "Tempo",
 	"settings.sourceDetail.answeredCell": "Respondeu",
-	"settings.sourceDetail.noTimes": "Nenhuma resposta ainda"
+	"settings.sourceDetail.noTimes": "Nenhuma resposta ainda",
+	"settings.sourceDetail.lastResult": "Último resultado",
+	"settings.sourceDetail.lastPick": "Última escolha {ago}",
+	"settings.sourceDetail.noPick": "Nada escolhido ainda"
 }

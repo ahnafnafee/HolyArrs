@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "MusicBrainz का पता",
 	"settings.music.optional": "(वैकल्पिक)",
 	"settings.music.mbHint": "खाली रहने पर musicbrainz.org इस्तेमाल होता है; मिरर भी चलते हैं",
-	"settings.music.cache": "जवाब कैश रखें (घंटे)"
+	"settings.music.cache": "जवाब कैश रखें (घंटे)",
+	"settings.music.existing": "लाइब्रेरी में पहले से मौजूद कलाकार",
+	"settings.music.existingDesc": "उन्हें ऊपर की सेटिंग दें। आपके हाथ से चुने एल्बम और प्रेसिंग जैसे हैं वैसे ही रहेंगे।",
+	"settings.music.existingMonitor": "इससे जुड़ने वाले एल्बम भी चाहें",
+	"settings.music.existingApply": "मौजूदा कलाकारों पर लागू करें",
+	"settings.music.existingSave": "पहले सेटिंग सहेजें।",
+	"settings.music.appliedOne": "1 कलाकार पर लागू किया",
+	"settings.music.applied": "{n} कलाकारों पर लागू किया"
 }

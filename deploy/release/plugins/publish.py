@@ -124,7 +124,11 @@ def check_lengths(meta, ver=None):
     for h in acc.get("hosts") or []:
         text(f"access host {h[:30]!r}", h, LIMITS["host"])
     for f in acc.get("folders") or []:
-        text(f"access folder {f[:30]!r}", f, LIMITS["folder"])
+        # A folder is a name, or {name, mode, why, required}.
+        name = f.get("name", "") if isinstance(f, dict) else str(f)
+        text(f"access folder {name[:30]!r}", name, LIMITS["folder"])
+        if isinstance(f, dict):
+            text(f"access folder {name[:30]!r} why", f.get("why"), LIMITS["help"])
     sets = meta.get("settings") or []
     count("settings", sets, LIMITS["settings"])
     for s in sets:

@@ -5,6 +5,7 @@ import { swarmLine } from './panel-words.ts';
 import { shortAge } from './columns.ts';
 import { limitsWords } from './manage.ts';
 import type { ImportRecord } from './types.ts';
+import { placedFolder } from './imports.ts';
 import type { UsenetView } from './usenet.ts';
 import { ago, dateTime, duration, percent } from '../core/format.ts';
 import type { DownloadRow } from '../core/types.ts';
@@ -107,7 +108,7 @@ export function usenetGroups(r: DownloadRow, d: Detail | undefined, im: ImportRe
 	const got = r.size ? (done ? bytes(r.size) : say('downloads.pf.of', { a: bytes((r.size * percent(r.progress)) / 100), b: bytes(r.size) })) : '';
 	const transfer = [failedFact(r, im), f(done ? say('downloads.pf.size') : say('downloads.pf.downloaded'), got), f(say('downloads.pf.down'), r.speed ? `${bytes(r.speed)}/s` : ''), f(say('downloads.pf.timeLeft'), !done && r.eta ? duration(r.eta) : '')];
 	const dates = [f(say('downloads.pf.posted'), r.posted_at ? say('downloads.pf.ago', { age: shortAge(r.posted_at) }) : ''), f(say('downloads.pf.added'), dateTime(r.started_at)), f(say('downloads.pf.done'), dateTime(r.finished_at))];
-	const folder = im?.Plan?.find((p) => p.target_path)?.target_path || r.path;
+	const folder = placedFolder(im) || r.path;
 	const where = [f(say('downloads.pf.release'), r.name, 'dl-info-release', true), f(say('downloads.col.proto'), d?.downloader || r.downloader), f(say('downloads.col.category'), r.category), f(say('downloads.pf.folder'), folder, undefined, true), f(say('downloads.col.requested'), shownPerson(d?.requested_by || r.requested_by), 'dl-info-asker')];
 	const keep = (xs: (Fact | null)[]) => xs.filter((x): x is Fact => !!x);
 	return [

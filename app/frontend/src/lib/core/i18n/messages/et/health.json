@@ -99,6 +99,7 @@
 	"health.log.noMatch": "Ükski rida ei sobi.",
 	"health.log.warning": "Hoiatus",
 	"health.metadata.down": "Otsing ja uued kaanepildid ootavad, kuni see taas vastab.",
+	"health.metadata.ownKey": "Filmide ja sarjade päringud kasutavad sinu enda TMDB võtit, kuni see uuesti vastab.",
 	"health.metadata.name": "HolyArrsi metaandmed",
 	"health.one.alert": "teavitus",
 	"health.one.downloader": "allalaadija",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Soovitatav: küsi omanikult võtmekomplekti",
 	"health.kind.sameDownloader": "Allalaadija lisatud kaks korda",
 	"health.kind.peopleCheck": "Inimeste kontroll",
-	"health.check.peopleCheck": "Inimeste kontroll"
+	"health.check.peopleCheck": "Inimeste kontroll",
+	"health.kind.pluginImportCheck": "Plugina impordikontroll",
+	"health.check.pluginImportCheck": "Plugina impordikontroll"
 }

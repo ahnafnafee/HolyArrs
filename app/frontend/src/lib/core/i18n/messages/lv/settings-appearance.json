@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Visiem",
 	"settings.appearance.everyoneDesc": "Attiecas uz katru šī servera lietotāju",
 	"settings.appearance.autoplay": "Atskaņot treilerus automātiski",
-	"settings.appearance.autoplayHint": "Bez skaņas, sadaļā Izpētīt. Nekad bērniem, ar Samazināt kustību vai lēnā savienojumā.",
+	"settings.appearance.autoplayHint": "Sākas bez skaņas, sadaļā Izpētīt, nosaukumu lapās un bibliotēkas kartītēs. Nekad bērniem, tālruņos, ar Samazināt kustību vai lēnā savienojumā.",
 	"settings.appearance.signinArt": "Rādīt Bibliotēkas attēlus pieteikšanās lapā",
 	"settings.appearance.signinArtHint": "Tos var redzēt ikviens, bez vecuma filtra",
 	"settings.appearance.rowTitles": "Izpētīt rindu nosaukumi",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Pēc noskaņas",
 	"settings.appearance.row.hero": "Augšējais baneris",
 	"settings.appearance.motion": "Kustība",
-	"settings.appearance.motionNote": "Seko ierīces iestatījumam Samazināt kustību"
+	"settings.appearance.motionNote": "Seko ierīces iestatījumam Samazināt kustību",
+	"settings.appearance.motionReduce": "Samazināta"
 }

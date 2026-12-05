@@ -1,0 +1,42 @@
+version = "1.3.13"
+theme = "Downloads that stop getting stuck, and better music matching."
+images = [
+  {registry = "Docker Hub", name = "holyarrs/holyarrs"},
+]
+highlights = [
+  {line = "Season packs on qBittorrent get a few episodes at a time again.", issues = [843], shot = "season-pack-qbit"},
+  {line = "Removing a Downloader closes its failed downloads.", issues = [1133], shot = "removed-downloader"},
+  {line = "Albums follow the Pressing your files' tags name.", issues = [736], shot = "pressing-from-tags"},
+]
+docs_url = ""
+known_issues = []
+security = []
+credits = [
+  {github = "SSD2019", link = "https://github.com/HolyArrs/HolyArrs/issues/843", issues = [843]},
+  {github = "AlbertFlindt", link = "https://github.com/HolyArrs/HolyArrs/issues/1133", issues = [1133]},
+  {github = "hemanth1986", link = "https://github.com/HolyArrs/HolyArrs/issues/985", issues = [985]},
+  {github = "Jaylouisw", link = "https://github.com/HolyArrs/HolyArrs/issues/985", issues = [985]},
+  {github = "Burner3212", link = "https://github.com/HolyArrs/HolyArrs/issues/1031", issues = [1031]},
+  {github = "NotCavnfox", link = "https://github.com/HolyArrs/HolyArrs/issues/1031", issues = [1031]},
+  {github = "futureaeons", link = "https://github.com/HolyArrs/HolyArrs/issues/1062", issues = [1062]},
+  {github = "reztierk", link = "https://github.com/HolyArrs/HolyArrs/issues/1043", issues = [1043]},
+  {github = "trentburke", link = "https://github.com/HolyArrs/HolyArrs/issues/1118", issues = [1118]},
+  {name = "wertra154229", link = "https://community.holyarrs.com/t/98", issues = [736, 739]},
+]
+
+[groups]
+Music = [
+  "Unmatched music files say why, naming their Pressing. (#739)",
+  "Fixed: RuTracker music names with a [16/44] tag are read right. (#1062)",
+  "Fixed: Scans and imports skip macOS ._ files. (#1118)",
+]
+Downloads = [
+  "Fixed: Download progress shows the downloader's own number, no flipping. (#985)",
+  "Fixed: A refused show or album import removes its download. (#1031)",
+]
+Movies = [
+  "Fixed: Movie folders named like \"Matrix, The (1999)\" match on import. (#1043)",
+]
+
+[stats]
+people_credited = 10

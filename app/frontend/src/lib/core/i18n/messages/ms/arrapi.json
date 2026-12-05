@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Format dan profil yang dihantar oleh apl seperti Profilarr. Di sini untuk dibaca sahaja.",
 	"arrapi.seerr.sentFormat": "Format",
 	"arrapi.seerr.sentProfile": "Profil",
-	"arrapi.seerr.sentUpdated": "dikemas kini {ago}"
+	"arrapi.seerr.sentUpdated": "dikemas kini {ago}",
+	"arrapi.aiApprove.title": "Luluskan tindakan AI",
+	"arrapi.aiApprove.intro": "Aplikasi AI yang anda sambungkan mahu melakukan ini sebagai anda. Tiada apa berlaku tanpa kelulusan anda.",
+	"arrapi.aiApprove.loading": "Memuatkan…",
+	"arrapi.aiApprove.none": "Tiada yang menunggu",
+	"arrapi.aiApprove.noneBody": "Apabila aplikasi AI meminta untuk melakukan sesuatu bagi anda, ia muncul di sini.",
+	"arrapi.aiApprove.askMovie": "Minta filem {name}",
+	"arrapi.aiApprove.askShow": "Minta rancangan {name}",
+	"arrapi.aiApprove.pluginTool": "Guna alat pemalam {tool}",
+	"arrapi.aiApprove.via": "Daripada {client}",
+	"arrapi.aiApprove.anApp": "aplikasi AI",
+	"arrapi.aiApprove.waits": "Menunggu {min} min lagi",
+	"arrapi.aiApprove.approve": "Luluskan",
+	"arrapi.aiApprove.deny": "Tolak",
+	"arrapi.aiApprove.approved": "Diluluskan. Beritahu aplikasi AI untuk teruskan.",
+	"arrapi.aiApprove.denied": "Ditolak. Aplikasi AI tidak boleh melakukannya."
 }

@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Mindenkinek",
 	"settings.appearance.everyoneDesc": "A szerver minden felhasználójára érvényes",
 	"settings.appearance.autoplay": "Előzetesek magától indítása",
-	"settings.appearance.autoplayHint": "Némítva, a Felfedezésben. Sosem a Gyerekeknek, Kevesebb mozgás mellett vagy lassú kapcsolaton.",
+	"settings.appearance.autoplayHint": "Némítva indul, a Felfedezésben, a címoldalakon és a könyvtár kártyáin. Sosem a Gyerekeknek, telefonon, Kevesebb mozgás mellett vagy lassú kapcsolaton.",
 	"settings.appearance.signinArt": "Médiatár-képek a bejelentkezési oldalon",
 	"settings.appearance.signinArtHint": "Bárki láthatja őket, korhatár-szűrő nélkül",
 	"settings.appearance.rowTitles": "Felfedezés-sorok címei",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Hangulat szerint",
 	"settings.appearance.row.hero": "Felső sáv",
 	"settings.appearance.motion": "Mozgás",
-	"settings.appearance.motionNote": "Követi az eszköz Kevesebb mozgás beállítását"
+	"settings.appearance.motionNote": "Követi az eszköz Kevesebb mozgás beállítását",
+	"settings.appearance.motionReduce": "Csökkentett"
 }

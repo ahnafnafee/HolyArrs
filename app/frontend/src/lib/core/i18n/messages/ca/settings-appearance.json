@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Per a tothom",
 	"settings.appearance.everyoneDesc": "S'aplica a totes les persones d'aquest servidor",
 	"settings.appearance.autoplay": "Reprodueix els tràilers automàticament",
-	"settings.appearance.autoplayHint": "Sense so, a Explora. Mai per a Nens, amb Redueix el moviment ni amb connexions lentes.",
+	"settings.appearance.autoplayHint": "Comença sense so, a Explora, a les pàgines de títols i a les targetes de la biblioteca. Mai per a Nens, en mòbils, amb Redueix el moviment ni amb connexions lentes.",
 	"settings.appearance.signinArt": "Mostra les il·lustracions de la Biblioteca a la pàgina d'inici de sessió",
 	"settings.appearance.signinArtHint": "Tothom les pot veure, sense filtre de classificació",
 	"settings.appearance.rowTitles": "Títols de les files d'Explora",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Per estat d'ànim",
 	"settings.appearance.row.hero": "Bàner superior",
 	"settings.appearance.motion": "Moviment",
-	"settings.appearance.motionNote": "Segueix l'opció Redueix el moviment del teu dispositiu"
+	"settings.appearance.motionNote": "Segueix l'opció Redueix el moviment del teu dispositiu",
+	"settings.appearance.motionReduce": "Reduït"
 }

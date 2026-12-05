@@ -41,10 +41,12 @@ const traktRedirect = "urn:ietf:wg:oauth:2.0:oob"
 
 // Errors of the Trakt sign-in.
 var (
-	ErrTraktNoApp     = errors.New("add your Trakt app's client id first")
-	ErrTraktNoSecret  = errors.New("Add your Trakt app's client secret in Settings first; Trakt needs it to keep you signed in.")
-	ErrTraktNoSignIn  = errors.New("start the Trakt sign-in first")
-	ErrTraktSignedOut = errors.New("Trakt ended the sign-in; sign in with Trakt again under Settings > Outside lists")
+	ErrTraktNoApp    = errors.New("add your Trakt app's client id first")
+	ErrTraktNoSignIn = errors.New("start the Trakt sign-in first")
+	// ErrTraktWantsSecret: an older Trakt app has a client secret and Trakt
+	// will not finish the sign-in without it.
+	ErrTraktWantsSecret = errors.New("Trakt wants this app's client secret; save it under Settings > Outside lists and sign in again")
+	ErrTraktSignedOut   = errors.New("Trakt ended the sign-in; sign in with Trakt again under Settings > Outside lists")
 )
 
 // The answers of a sign-in check.
@@ -64,6 +66,30 @@ type TraktAuth struct {
 
 	mu      sync.Mutex
 	pending *traktDevice
+	// noVIP is the sign-in token Trakt refused for a VIP-only read (the
+	// Trakt tab). Lists and watch history keep working; the tab stays
+	// hidden until the token changes.
+	noVIP string
+}
+
+// NotVIP remembers that Trakt refused token for a VIP-only read.
+func (a *TraktAuth) NotVIP(token string) {
+	if a == nil || token == "" {
+		return
+	}
+	a.mu.Lock()
+	a.noVIP = token
+	a.mu.Unlock()
+}
+
+// IsNotVIP says whether Trakt refused token for a VIP-only read.
+func (a *TraktAuth) IsNotVIP(token string) bool {
+	if a == nil || token == "" {
+		return false
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.noVIP == token
 }
 
 // traktDevice is a device sign-in waiting for the person to approve it.
@@ -179,12 +205,9 @@ func (a *TraktAuth) Person(ctx context.Context) int64 {
 
 // StartSignIn asks Trakt for a device code. person is who signs in here.
 func (a *TraktAuth) StartSignIn(ctx context.Context, person int64, by database.Actor) (TraktDeviceCode, error) {
-	id, secret := a.app(ctx)
+	id := a.setting(ctx, TraktKeyName)
 	if id == "" {
 		return TraktDeviceCode{}, ErrTraktNoApp
-	}
-	if secret == "" {
-		return TraktDeviceCode{}, ErrTraktNoSecret
 	}
 	var out struct {
 		DeviceCode string `json:"device_code"`
@@ -265,6 +288,9 @@ func (a *TraktAuth) CheckSignIn(ctx context.Context) (string, error) {
 		return end(TraktExpired)
 	case http.StatusUnauthorized, http.StatusForbidden:
 		end("")
+		if secret == "" {
+			return "", ErrTraktWantsSecret
+		}
 		return "", errors.New("Trakt refused the client id or client secret; check them in Settings")
 	default:
 		return "", fmt.Errorf("Trakt answered %d", status)

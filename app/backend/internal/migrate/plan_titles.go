@@ -3,6 +3,7 @@ package migrate
 import (
 	"fmt"
 	"path"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -17,14 +18,14 @@ func (b *builder) place(t Title) (lib, folder, why string) {
 	if op == "" {
 		return "", "", "its folder is not a full path"
 	}
-	best := -1
+	best, kind := -1, libraryKind(b.app)
 	for i, f := range b.folders {
-		if under(op, f.OldPath) && op != f.OldPath && (best < 0 || len(f.OldPath) > len(b.folders[best].OldPath)) {
+		if f.Kind == kind && under(op, f.OldPath) && op != f.OldPath && (best < 0 || len(f.OldPath) > len(b.folders[best].OldPath)) {
 			best = i
 		}
 	}
 	if best < 0 {
-		return "", "", "its folder " + op + " is in none of the library folders read"
+		return b.outside(op)
 	}
 	f := b.folders[best]
 	rest := strings.TrimPrefix(strings.TrimPrefix(op, f.OldPath), "/")
@@ -37,10 +38,140 @@ func (b *builder) place(t Title) (lib, folder, why string) {
 	return f.Path, rest, ""
 }
 
+// maxOutsideFolders caps the Library folders one plan adds for titles
+// outside every old root folder, so an odd read cannot add thousands.
+const maxOutsideFolders = 50
+
+// outside places a title whose folder is in none of the old app's root
+// folders. The old apps keep each title's full path and use root folders
+// only as the default for new titles, so a title can live anywhere. Its
+// parent folder (through the path rules) becomes its Library folder: one
+// already here of the same kind, or else one more folder this import
+// brings, as if the old app had listed it as a root folder.
+func (b *builder) outside(op string) (lib, folder, why string) {
+	none := "its folder " + op + " is in none of the library folders read"
+	kind, oldParent, name := libraryKind(b.app), path.Dir(op), path.Base(op)
+	parent, ok := MapPath(b.rules, oldParent)
+	if kind == "" || !ok || driveRoot(oldParent) || driveRoot(parent) || name == "" || strings.HasPrefix(name, ".") {
+		return "", "", none
+	}
+	// Library folders here: the same one of the same kind is used as it
+	// is (the folder line below then says "already a Library folder").
+	for _, l := range b.here {
+		here := path.Clean(filepath.ToSlash(l.Path))
+		switch {
+		case samePath(here, parent) && l.Kind == kind:
+			parent = here
+		case samePath(here, parent):
+			return "", "", none + "; " + parent + " is a " + l.Kind + " Library folder here, not a " + kind + " one"
+		case under(parent, here) || under(here, parent):
+			return "", "", none + ", and its parent " + parent + " overlaps the Library folder " + here + " here; add a path rule to that folder and plan again"
+		}
+	}
+	// Folders this import brings, from any app: one of another kind, or
+	// one inside or around the parent, would overlap it.
+	for _, f := range b.folders {
+		if f.OldPath == oldParent && f.Kind == kind {
+			return f.Path, name, ""
+		}
+		if under(f.OldPath, oldParent) || under(oldParent, f.OldPath) {
+			return "", "", none + ", and its parent " + oldParent + " overlaps the " + f.Kind + " library folder " + f.OldPath + "; add a path rule and plan again"
+		}
+	}
+	for _, q := range b.parents {
+		if q != oldParent && under(oldParent, q) {
+			return "", "", none + ", and its parent " + oldParent + " is inside " + q + ", which holds other titles; add a path rule and plan again"
+		}
+	}
+	for _, r := range b.roots {
+		if r.OldPath == oldParent && r.Kind == kind {
+			// That app lists it as a root folder: its own line brings it.
+			return parent, name, ""
+		}
+		if (under(r.OldPath, oldParent) || under(oldParent, r.OldPath)) && (r.OldPath != oldParent || r.Kind != kind) {
+			return "", "", none + ", and its parent " + oldParent + " overlaps the " + r.Kind + " library folder " + r.OldPath + "; add a path rule and plan again"
+		}
+	}
+	if b.outsideAdded >= maxOutsideFolders {
+		return "", "", none + "; add a path rule and plan again"
+	}
+	b.outsideAdded++
+	b.addFolder(oldParent, parent, kind, b.from("titles", -1), "holds titles outside "+string(b.app)+"'s root folders")
+	return parent, name, ""
+}
+
+// outsideParents gathers the parent folders of an app's titles that are in
+// none of its root folders, before any is placed, so where they nest the
+// outer folder wins whatever order the titles come in.
+func (b *builder) outsideParents(s *Snapshot) {
+	b.parents = b.parents[:0]
+	kind := libraryKind(s.Kind)
+	for _, t := range s.Titles {
+		op := oldPath(t.Path)
+		if op == "" || slices.ContainsFunc(b.folders, func(f FolderPlan) bool { return f.Kind == kind && under(op, f.OldPath) && op != f.OldPath }) {
+			continue
+		}
+		if q := path.Dir(op); !driveRoot(q) && !slices.Contains(b.parents, q) {
+			b.parents = append(b.parents, q)
+		}
+	}
+}
+
+// driveRoot says p is a file system root ("/", "C:" or "C:/"), never a
+// Library folder for titles found outside the root folders.
+func driveRoot(p string) bool {
+	p = strings.TrimSuffix(p, "/")
+	return p == "" || len(p) == 2 && p[1] == ':'
+}
+
+// samePath compares two slash paths, ignoring case for Windows drive paths.
+func samePath(a, b string) bool {
+	if len(a) >= 2 && a[1] == ':' {
+		return strings.EqualFold(a, b)
+	}
+	return a == b
+}
+
 // releaseGates are Radarr's release stages (words or the backup's numbers)
 // as Release gate choices.
 var releaseGates = map[string]string{"tba": "announced", "0": "announced", "announced": "announced", "1": "announced",
 	"incinemas": "in_cinemas", "2": "in_cinemas", "released": "released", "3": "released"}
+
+// showOrders are Sonarr's series types (words or the backup's numbers) as
+// episode orders, as the old-app API adds them (arrapi episodeOrder).
+var showOrders = map[string]string{"standard": library.OrderAired, "0": library.OrderAired, "daily": library.OrderDaily, "1": library.OrderDaily,
+	"anime": library.OrderAbsolute, "2": library.OrderAbsolute}
+
+// newSeasonChoices are Sonarr's choices for seasons it has not seen yet
+// (words or the backup's numbers).
+var newSeasonChoices = map[string]string{"all": "all", "0": "all", "none": "none", "1": "none"}
+
+// showSettings sets a Sonarr show's episode order and new seasons choice
+// from its series type and new items choice; an unknown value is not moved
+// and the show takes this server's default. It returns the plan detail's note.
+func (b *builder) showSettings(tp *TitlePlan, extra map[string]any, from, name string) string {
+	for _, f := range []struct {
+		key  string
+		in   map[string]string
+		into *string
+	}{{"show_type", showOrders, &tp.EpisodeOrder}, {"new_seasons", newSeasonChoices, &tp.NewSeasons}} {
+		if v := str(anyKey(extra, f.key)); v != "" {
+			if c, ok := f.in[strings.ToLower(v)]; ok {
+				*f.into = c
+			} else {
+				b.not(GroupTitles, from+"."+f.key, clip(name, 140)+": "+f.key+" "+clip(v, 40), "unknown value "+clip(v, 40)+"; the show takes this server's default")
+			}
+		}
+	}
+	note := ""
+	if tp.EpisodeOrder == library.OrderAbsolute || tp.EpisodeOrder == library.OrderDaily {
+		note += "; episode order: " + tp.EpisodeOrder
+	}
+	if tp.NewSeasons == "none" {
+		note += "; new seasons: none"
+	}
+	return note
+}
 
 // gateWords say a Release gate choice in the plan's details.
 var gateWords = map[string]string{"announced": "announced", "in_cinemas": "in cinemas", "released": "released", "": "this server's default"}

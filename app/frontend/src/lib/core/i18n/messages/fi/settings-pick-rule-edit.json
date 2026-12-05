@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "Odota siltä varalta, että parempi julkaisu ilmestyy",
 	"settings.pickRuleEdit.prefer": "Suosi",
 	"settings.pickRuleEdit.winsTie": "Voittaa tasatilanteessa",
+	"settings.pickRuleEdit.protocolFirst": "Suosittu protokolla ensin",
+	"settings.pickRuleEdit.protocolFirstHint": "Voittaa toisen protokollan korkeamman portaan tai suuremmat pisteet. Toista käytetään vain, kun suositulla mikään ei läpäise.",
 	"settings.pickRuleEdit.waitTorrent": "Odota torrentteja (minuuttia)",
 	"settings.pickRuleEdit.waitUsenet": "Odota Usenetiä (minuuttia)",
 	"settings.pickRuleEdit.skipWait": "Ohita odotus, kun riittävän hyvä",

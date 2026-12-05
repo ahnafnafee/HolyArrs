@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Najmniej seederów",
 	"settings.sources.tags": "Tagi",
 	"settings.sources.tagsHint": "Używają go tylko tytuły z pasującym tagiem",
+	"settings.sources.seedGoal": "Cel seedowania",
+	"settings.sources.seedGoalHint": "Kiedy torrenty z tego źródła wystarczająco seedowały. Puste używa celu programu pobierającego. Prowlarr wypełnia je z indeksera.",
+	"settings.sources.seedRatio": "Cel ratio",
+	"settings.sources.seedHours": "Cel czasu seedowania (godziny)",
+	"settings.sources.packHours": "Paczka sezonu lub dyskografia (godziny)",
 	"settings.sources.limits": "Limity",
 	"settings.sources.cap": "Najwięcej wyszukiwań w oknie",
 	"settings.sources.capHint": "0 oznacza brak limitu",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Co oznacza MULTi",
 	"settings.sources.multiLanguagesHint": "Kody języków, które ma tu wydanie MULTi, np. fr, en. Puste zostawia języki z nazwy.",
 	"settings.sources.noLanguage": "Gdy nazwa nie podaje języka",
-	"settings.sources.noLanguageHint": "Kody języków audio, które ma każde wydanie tutaj, gdy nazwa żadnego nie podaje, np. uk. Puste czyta taką nazwę jako język oryginalny tytułu."
+	"settings.sources.noLanguageHint": "Kody języków audio, które ma każde wydanie tutaj, gdy nazwa żadnego nie podaje, np. uk. Puste czyta taką nazwę jako język oryginalny tytułu.",
+	"settings.sources.picked": "wybrane",
+	"settings.sources.pickedTitle": "{n} wybranych w ostatnich 30 dniach · ostatni wybór {pick} · ostatni wynik {result}"
 }

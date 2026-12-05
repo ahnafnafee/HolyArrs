@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Có một phần",
 	"ui.titleCards.downloading": "Đang tải xuống",
 	"ui.titleCards.requested": "Đã yêu cầu",
+	"ui.titleCards.ownedOn": "Trên {server}",
 	"ui.titleCards.declined": "Đã từ chối",
 	"ui.titleCards.downloadingPercent": "Đang tải xuống {percent}%",
 	"ui.titleCards.approvedWaiting": "Đã duyệt, đang chờ một bản sao",

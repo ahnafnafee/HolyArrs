@@ -1,0 +1,61 @@
+version = "1.3.15"
+theme = "Bulk movie rename, Reduce motion, and Library fixes."
+images = [
+  {registry = "Docker Hub", name = "holyarrs/holyarrs"},
+]
+highlights = [
+  {line = "Rename the movies you tick from one dialog.", issues = [1132], shot = "bulk-movie-rename"},
+  {line = "A Reduce motion switch turns animations down.", issues = [727], shot = "reduce-motion"},
+  {line = "Language packs from older versions still translate.", issues = [1125], shot = "language-packs"},
+]
+docs_url = ""
+known_issues = []
+security = []
+credits = [
+  {github = "Mo7y", link = "https://github.com/HolyArrs/HolyArrs/issues/1132", issues = [1132]},
+  {github = "zeppu", link = "https://github.com/HolyArrs/HolyArrs/issues/1106", issues = [1106]},
+  {github = "AdmiralJunkie", link = "https://github.com/HolyArrs/HolyArrs/issues/934", issues = [934]},
+  {github = "IonBazan", link = "https://github.com/HolyArrs/HolyArrs/issues/705", issues = [705]},
+  {github = "Yakouaho", link = "https://github.com/HolyArrs/HolyArrs/issues/1125", issues = [1125]},
+  {github = "sajadabedi", link = "https://github.com/HolyArrs/HolyArrs/issues/727", issues = [727]},
+  {github = "MeikelLP", link = "https://github.com/HolyArrs/HolyArrs/issues/1047", issues = [1047]},
+  {github = "mandopatriot", link = "https://github.com/HolyArrs/HolyArrs/issues/818", issues = [818]},
+  {github = "JulianAtkins", link = "https://github.com/HolyArrs/HolyArrs/issues/710", issues = [710]},
+  {name = "whosyourvladi", link = "https://community.holyarrs.com/t/117", issues = [751, 776]},
+  {name = "HitBlast2", link = "https://community.holyarrs.com/t/108", issues = [791]},
+  {github = "Extra-Citron-7630", link = "https://github.com/HolyArrs/HolyArrs/issues/1047#issuecomment-7250231681", issues = [1047]},
+  {github = "atocqueville", link = "https://github.com/HolyArrs/HolyArrs/issues/1125#issuecomment-7275583773", issues = [1125]},
+]
+
+[groups]
+Library = [
+  "Fixed: Moving a title moves its whole folder, rescan-found files too. (#1079)",
+  "Fixed: Rescanning one title marks its deleted files missing. (#705)",
+  "Allow a title on the Never-add list again from its page. (#791)",
+]
+Shows = [
+  "Fixed: Choosing an episode order rescans the show's folder. (#1082)",
+  "Followed shows not yet in the Library show on the Calendar. (#1106)",
+  "Check releases works on shows too. (#934)",
+]
+Movies = [
+  "Fixed: Movie folder patterns refuse words only a file can fill. (#1077)",
+  "Docs: Keep a 3D copy of a movie as a second Version. (#751)",
+]
+Setup = [
+  "Fixed: Hands-off mode no longer asks for a Library folder. (#710)",
+  "Settings: the trailer autoplay hint names every place trailers play. (#778)",
+]
+Install = [
+  "Plugins stop with a warning; the log says when limits are off. (#1072)",
+  "The Unraid template starts with one shared /data folder. (#776)",
+]
+Accounts = [
+  "Fixed: Single sign-on says why the provider could not be reached. (#1047)",
+]
+Speed = [
+  "Fixed: Pages change without the fade in Firefox. (#818)",
+]
+
+[stats]
+people_credited = 13

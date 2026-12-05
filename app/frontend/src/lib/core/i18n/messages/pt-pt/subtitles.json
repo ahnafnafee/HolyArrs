@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "O ficheiro já tem este idioma incorporado.",
 	"subtitles.panel.coveredPicture": "O ficheiro já tem este idioma incorporado, como legenda de imagem. Para obter automaticamente uma legenda em texto, ative “{setting}” nas Definições.",
 	"subtitles.panel.chosen": "Legenda guardada",
+	"subtitles.panel.making": "A legenda está a ser criada. Será guardada quando estiver pronta, o que pode demorar algum tempo.",
 	"subtitles.panel.defaultLanguages": "Os idiomas predefinidos",
 	"subtitles.panel.emptyEpisode": "Uma lista vazia significa sem legendas para este episódio.",
 	"subtitles.panel.emptyMovie": "Uma lista vazia significa sem legendas para este filme.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Correção de sincronia de {name}",
 	"subtitles.panel.syncIntro": "Desloque todas as linhas, mude a taxa de quadros, ou os dois. O ficheiro antigo vai para a pasta de retenção.",
 	"subtitles.panel.timingFixed": "Tempo corrigido",
+	"subtitles.panel.syncUndone": "Tempo reposto",
+	"subtitles.panel.undoFailed": "Não foi possível anular a correção de sincronia",
+	"subtitles.panel.undoSync": "Anular sincronia",
+	"subtitles.panel.undoSyncFor": "Anular a correção de sincronia de {name}",
 	"subtitles.panel.title": "Legendas",
 	"subtitles.panel.titleOf": "Legendas de {label}",
 	"subtitles.panel.turnDown": "Descartar",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Parcialmente traduzida",
 	"subtitles.made.ai": "Traduzida por IA",
 	"subtitles.made.machine": "Traduzida por máquina",
+	"subtitles.made.transcribed": "Escrita a partir do áudio",
 	"subtitles.wants.translateFrom": "Traduzir de",
 	"subtitles.wants.noTranslate": "Não traduzir",
 	"subtitles.panel.picture": "Imagem",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Limpar tudo",
 	"subtitles.panel.cleanedCount": "Legendas limpas: {n}",
 	"subtitles.panel.cleanFailed": "Não foi possível limpar a legenda",
-	"subtitles.panel.nothingToClean": "Nada para limpar"
+	"subtitles.panel.nothingToClean": "Nada para limpar",
+	"subtitles.panel.cleanFoundAsk": "Outra aplicação guardou esta legenda. Limpar mesmo assim? O original vai para a pasta de retenção.",
+	"subtitles.panel.cleanAllFoundAsk": "Legendas guardadas por outra aplicação: {n}. Limpar também? Os originais vão para a pasta de retenção."
 }

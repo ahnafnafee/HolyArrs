@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Delvist tilgængelig",
 	"ui.titleCards.downloading": "Downloades",
 	"ui.titleCards.requested": "Anmodet",
+	"ui.titleCards.ownedOn": "På {server}",
 	"ui.titleCards.declined": "Afvist",
 	"ui.titleCards.downloadingPercent": "Downloades {percent} %",
 	"ui.titleCards.approvedWaiting": "Godkendt, venter på en kopi",

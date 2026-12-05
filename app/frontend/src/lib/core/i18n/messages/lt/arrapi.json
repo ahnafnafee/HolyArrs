@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Formatai ir profiliai, kuriuos atsiuntė programos, pvz., Profilarr. Čia tik skaitymui.",
 	"arrapi.seerr.sentFormat": "Formatas",
 	"arrapi.seerr.sentProfile": "Profilis",
-	"arrapi.seerr.sentUpdated": "atnaujinta {ago}"
+	"arrapi.seerr.sentUpdated": "atnaujinta {ago}",
+	"arrapi.aiApprove.title": "Patvirtinti DI veiksmus",
+	"arrapi.aiApprove.intro": "Prijungta DI programa nori tai padaryti jūsų vardu. Be jūsų patvirtinimo niekas nevyksta.",
+	"arrapi.aiApprove.loading": "Įkeliama…",
+	"arrapi.aiApprove.none": "Niekas nelaukia",
+	"arrapi.aiApprove.noneBody": "Kai DI programa paprašys ką nors padaryti už jus, tai bus rodoma čia.",
+	"arrapi.aiApprove.askMovie": "Prašyti filmo {name}",
+	"arrapi.aiApprove.askShow": "Prašyti serialo {name}",
+	"arrapi.aiApprove.pluginTool": "Naudoti papildinio įrankį {tool}",
+	"arrapi.aiApprove.via": "Nuo {client}",
+	"arrapi.aiApprove.anApp": "DI programa",
+	"arrapi.aiApprove.waits": "Lauks dar {min} min.",
+	"arrapi.aiApprove.approve": "Patvirtinti",
+	"arrapi.aiApprove.deny": "Atmesti",
+	"arrapi.aiApprove.approved": "Patvirtinta. Pasakykite DI programai tęsti.",
+	"arrapi.aiApprove.denied": "Atmesta. DI programa negali to padaryti."
 }

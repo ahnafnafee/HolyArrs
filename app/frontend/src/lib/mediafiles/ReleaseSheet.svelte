@@ -1,7 +1,6 @@
 <script lang="ts">
 	// Sheet that lists the releases found for a title and lets the user pick or reject one.
 	import { untrack } from 'svelte';
-	import ReleaseSearchForm from './ReleaseSearchForm.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { keyReasons, verdict, verdictTone, sortReleases, releaseSorts, resolutionsOf, resolutionWord, nameMatches, sourcesOf, languagesOf, type ReleaseSort } from './releases.ts';
@@ -10,15 +9,17 @@
 	import { api, message, ApiError } from '#lib/core/api.ts';
 	import { bytes, agoLong } from '#lib/core/format.ts';
 	import type { Choice, LastSearch, ReleasePage, ReleaseView } from '#lib/core/types.ts';
-	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { fileCount, type ReleaseFiles } from './release-files.ts';
+	import { t, tn } from '#lib/core/i18n/i18n.svelte.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import { chosenToast } from './chosen-toast.ts';
 	import { releasePage } from './release-link.ts';
-	import type { ReleaseCheck } from './releases.ts';
+	import type { ReleaseSource, ReleaseCheck } from './releases.ts';
 	import type { Snippet } from 'svelte';
 
 	// check: releases of a movie not in the Library yet; it loads, searches and picks in place of the title's own list, and head holds its choices.
-	let { open = $bindable(false), titleId, name, scope = null, show = false, onchosen, check, head }: { open?: boolean; titleId: number; name: string; scope?: { label: string; query: string; body: Record<string, unknown> } | null; show?: boolean; onchosen?: () => void; check?: ReleaseCheck; head?: Snippet } = $props();
+	// words: offer searching for other words (movies and shows; an album is searched by artist and album).
+	let { open = $bindable(false), titleId, name, scope = null, show = false, words: wordsOn = true, onchosen, check, head }: { open?: boolean; titleId: number; name: string; scope?: { label: string; query: string; body: Record<string, unknown> } | null; show?: boolean; words?: boolean; onchosen?: () => void; check?: ReleaseCheck; head?: Snippet } = $props();
 	// A show is searched by season or episode: the whole-show sheet lists what was found and says where to search.
 	const partOnly = $derived(show && !scope);
 
@@ -34,17 +35,37 @@
 	let jobs = $state<number[]>([]);
 	let starting = $state(false);
 	let request = 0;
-	const episode = $derived(typeof scope?.body.slot_id === 'number' && show);
-	const searchHint = $derived(episode ? name + ' ' + scope?.label : name);
 	// Sort is remembered on this device; resolution and name filters reset with the sheet.
 	const sortKey = 'holyarrs.releaseSort';
 	let sortBy = $state<ReleaseSort>(remembered());
 	let res = $state(0);
 	let q = $state('');
-	let src = $state('');
+	let src = $state(0);
+	// Every Source with a release, also those past the rows loaded so far.
+	let sources = $state<ReleaseSource[]>([]);
 	let lang = $state('');
 	let whyId = $state(0);
 	let limit = $state(100);
+	// A torrent's file list is read from its .torrent only when its row asks, once per sheet.
+	let filesId = $state(0);
+	let fileLists = $state<Record<number, ReleaseFiles | 'loading' | 'failed'>>({});
+	async function toggleFiles(r: ReleaseView) {
+		filesId = filesId === r.id ? 0 : r.id;
+		const had = fileLists[r.id];
+		// A list, or a reason that will not change, is kept; a failed read is tried again.
+		if (!filesId || (had && had !== 'failed' && !(typeof had === 'object' && had.reason === 'unreadable'))) return;
+		fileLists[r.id] = 'loading';
+		try {
+			fileLists[r.id] = await api.get<ReleaseFiles>(`/release-files/${r.id}`);
+		} catch {
+			fileLists[r.id] = 'failed';
+		}
+	}
+	// Words typed to search for instead of the name: kept while the sheet is open, never saved.
+	let wordsOpen = $state(false);
+	let words = $state('');
+	const typed = $derived(words.trim().replace(/\s+/g, ' '));
+	const wordsOk = $derived([...typed].filter((c) => /[\p{L}\p{N}]/u.test(c)).length >= 3 && [...typed].length <= 120);
 	function remembered(): ReleaseSort {
 		try {
 			const v = localStorage.getItem(sortKey) as ReleaseSort | null;
@@ -65,13 +86,18 @@
 	// Good view hides failed and turned down ones; the resolution chip and name text narrow it further.
 	const sorted = $derived(
 		sortReleases(
-			releases.filter((r) => (filter === 'all' || (r.passed && r.state !== 'turned_down')) && (!res || r.read?.resolution === res) && (!src || r.source_name === src) && (!lang || !!r.read?.languages?.includes(lang)) && (!q.trim() || nameMatches(r.name, q))),
+			releases.filter((r) => (filter === 'all' || (r.passed && r.state !== 'turned_down')) && (!res || r.read?.resolution === res) && (!src || r.source_id === src) && (!lang || !!r.read?.languages?.includes(lang)) && (!q.trim() || nameMatches(r.name, q))),
 			sortBy
 		)
 	);
 	const resolutions = $derived(resolutionsOf(releases));
-	const sources = $derived(sourcesOf(releases));
 	const languages = $derived(languagesOf(releases));
+	// A filter for a resolution, Source or language the list no longer has would hide every row with no chip left to clear it: drop it.
+	$effect(() => {
+		if (res && !resolutions.includes(res)) res = 0;
+		if (src && !sources.some((s) => s.id === src)) src = 0;
+		if (lang && !languages.includes(lang)) lang = '';
+	});
 	const hidden = $derived(releases.length - releases.filter((r) => r.passed && r.state !== 'turned_down').length);
 
 	$effect(() => {
@@ -95,32 +121,36 @@
 	// Poll while a search runs so results show as they arrive.
 	$effect(() => {
 		if (!open || !running.length) return;
-		const t = setInterval(load, 3000);
+		const t = setInterval(() => load(true), 3000);
 		return () => clearInterval(t);
 	});
 
 	// Pick rules are often changed in another tab: look again on coming back so the verdicts are not stale.
 	$effect(() => {
 		if (!open) return;
-		const back = () => document.visibilityState === 'visible' && void load();
+		const back = () => document.visibilityState === 'visible' && void load(true);
 		document.addEventListener('visibilitychange', back);
 		return () => document.removeEventListener('visibilitychange', back);
 	});
 
 	// Counts searches started, so a list asked for before one started does not drop its jobs.
 	let searches = 0;
-	async function load() {
+	// quiet: a poll or a look-again refreshes in place; only a load that changes the list shows the loading rows.
+	async function load(quiet = false) {
 		const id = ++request;
-		loading = true;
+		if (!quiet) loading = true;
 		const seen = searches;
+		const from = src;
 		try {
 			// Demo data only shows in dev builds.
 			const params = new URLSearchParams(scope?.query);
 			params.set('limit', String(limit));
+			if (from) params.set('source_id', String(from));
 			if (jobs.length) params.set('jobs', jobs.join(','));
 			const p = check ? await check.load() : import.meta.env.DEV && new URLSearchParams(location.search).get('releases') === 'demo' ? demoPage(name) : await api.get<ReleasePage>(`/titles/${titleId}/releases?${params}`);
-			if (request !== id) return;
+			if (request !== id || from !== src) return;
 			releases = p.releases;
+			sources = p.sources ?? sourcesOf(p.releases);
 			total = p.total;
 			last = p.last_search ?? null;
 			rulesChanged = !!p.rules_changed;
@@ -139,13 +169,15 @@
 		starting = true;
 		try {
 			searches++;
-			const ids = check ? await check.search() : (await api.post<{ job_ids: number[] }>(`/titles/${titleId}/search`, { ...(scope?.body ?? {}), choose: false, query })).job_ids;
+			const w = wordsOn && wordsOpen && wordsOk && typed !== name ? { words: typed } : {};
+			const ids = check ? await check.search() : (await api.post<{ job_ids: number[] }>(`/titles/${titleId}/search`, { ...(scope?.body ?? {}), choose: false, ...w, query })).job_ids;
 			if (!open || searchTitle !== titleId || searchScope !== scope) return;
 			jobs = check ? [] : ids;
 			running = ids;
 			releases = [];
 			total = 0;
 			filter = 'all';
+			src = 0;
 			confirmId = 0;
 			await load();
 		} catch (e) {
@@ -213,7 +245,7 @@
 		const n = t.replace(/[^A-Za-z0-9]+/g, '.');
 		const day = 864e5;
 		const mk = (id: number, name: string, gb: number, seeders: number, src: string, days: number, o: Partial<ReleaseView>, why: { effect: string; text: string }[] = []): ReleaseView =>
-			({ id: -id, name, size: gb * 1024 ** 3, seeders, protocol: 'torrent', state: 'judged', found_by: 'search', source_id: 1, source_name: src, published_at: new Date(Date.now() - days * day).toISOString(), outcome: 'passed_over', passed: true, rank: id, points: 100 - id * 7, good_enough: true, needs_force: false, reasons: why, ...o }) as ReleaseView;
+			({ id: -id, name, size: gb * 1024 ** 3, seeders, protocol: 'torrent', state: 'judged', found_by: 'search', source_id: src === 'Usenet One' ? 2 : 1, source_name: src, published_at: new Date(Date.now() - days * day).toISOString(), outcome: 'passed_over', passed: true, rank: id, points: 100 - id * 7, good_enough: true, needs_force: false, reasons: why, ...o }) as ReleaseView;
 		const releases = [
 			mk(1, `${n}.1979.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC.Atmos-FGT`, 68.4, 41, 'Torrent Hub', 210, { outcome: 'chosen' }, [{ effect: 'rank', text: 'Best match for your quality: 4K Remux with Dolby Vision' }]),
 			mk(2, `${n}.1979.2160p.BluRay.x265.10bit.HDR.DTS-HD.MA-SWTYBLZ`, 22.1, 118, 'Torrent Hub', 340, {}, [{ effect: 'rank', text: 'Smaller 4K copy, ranked second' }]),
@@ -245,16 +277,26 @@
 <Sheet bind:open title={check ? t('discover.titleOwned.checkReleases') : t('mediafiles.releaseSheet.choose')} description={scope ? `${name} · ${scope.label}` : name} size="lg" steady>
 	<div class="rs" data-testid="release-sheet">
 		{@render head?.()}
-		{#if !check && (!show || episode)}
-			{#key searchHint}<ReleaseSearchForm hint={searchHint} busy={starting || running.length > 0} onsearch={search} />{/key}
-		{/if}
 		<div class="rs-bar">
 			<div class="rs-seg" role="tablist">
 				<button type="button" role="tab" class:on={filter === 'good'} aria-selected={filter === 'good'} onclick={() => (filter = 'good')}>{t('mediafiles.releaseSheet.good')}</button>
 				<button type="button" role="tab" class:on={filter === 'all'} aria-selected={filter === 'all'} onclick={() => (filter = 'all')}>{t('mediafiles.releaseSheet.all')} {total || ''}</button>
 			</div>
-			{#if show && !partOnly && !episode}<button type="button" class="rs-search" disabled={starting || running.length > 0} onclick={() => search()}><Icon name="search" size={15} />{running.length ? t('mediafiles.releaseSheet.searchingDots') : t('mediafiles.releaseSheet.searchAgain')}</button>{/if}
+			{#if !partOnly}
+				<div class="rs-acts">
+					{#if wordsOn && !check && !wordsOpen}<button type="button" class="rs-link rs-words-open" onclick={() => ((words = words || name), (wordsOpen = true))} data-testid="release-words-open">{t('mediafiles.releaseSheet.otherWords')}</button>{/if}
+					<button type="button" class="rs-search" disabled={starting || running.length > 0 || (wordsOpen && !wordsOk)} onclick={() => search()}><Icon name="search" size={15} />{running.length ? t('mediafiles.releaseSheet.searchingDots') : t('mediafiles.releaseSheet.searchAgain')}</button>
+				</div>
+			{/if}
 		</div>
+		{#if wordsOn && wordsOpen && !partOnly && !check}
+			<form class="rs-words" onsubmit={(e) => (e.preventDefault(), wordsOk && !running.length && search())}>
+				<Icon name="search" size={15} />
+				<!-- svelte-ignore a11y_autofocus -->
+				<input class="rs-wq" type="text" enterkeyhint="search" bind:value={words} maxlength="120" autofocus aria-label={t('mediafiles.releaseSheet.wordsLabel')} placeholder={t('mediafiles.releaseSheet.wordsLabel')} data-testid="release-words" />
+				<button type="button" class="rs-x" aria-label={t('mediafiles.releaseSheet.wordsClose')} title={t('mediafiles.releaseSheet.wordsClose')} onclick={() => ((wordsOpen = false), (words = ''))}><Icon name="x" size={14} /></button>
+			</form>
+		{/if}
 		{#if releases.length}
 			<div class="rs-tools">
 				<label class="rs-sort"><span>{t('mediafiles.releaseSheet.sortLabel')}</span>
@@ -271,8 +313,8 @@
 				{#if sources.length > 1}
 					<label class="rs-sort"><span class="sr-only">{t('mediafiles.releaseSheet.sourceLabel')}</span>
 						<select bind:value={src} data-testid="release-source">
-							<option value="">{t('mediafiles.releaseSheet.anySource')}</option>
-							{#each sources as n (n)}<option value={n}>{n}</option>{/each}
+							<option value={0}>{t('mediafiles.releaseSheet.anySource')}</option>
+							{#each sources as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
 						</select>
 					</label>
 				{/if}
@@ -331,6 +373,7 @@
 							<p class="rs-facts">
 								<span>{bytes(r.size)}</span>
 								{#if r.seeders != null}<span class:low={r.seeders < 5}>{t('mediafiles.release.seeders', { n: r.seeders })}</span>{/if}
+								{#if r.protocol === 'torrent' && r.id > 0}<button type="button" class="rs-filesbtn" aria-expanded={filesId === r.id} aria-controls={filesId === r.id ? `rs-files-${r.id}` : undefined} onclick={() => toggleFiles(r)} data-testid="release-files">{fileCount(r) ? tn('mediafiles.unit.file', fileCount(r)) : t('mediafiles.releaseSheet.files')}<Icon name={filesId === r.id ? 'chevronUp' : 'chevronDown'} size={12} /></button>{:else if fileCount(r)}<span>{tn('mediafiles.unit.file', fileCount(r))}</span>{/if}
 								<span>{r.source_name}</span>
 								<span>{r.protocol === 'usenet' ? 'Usenet' : 'Torrent'}</span>
 								{#if r.passed || r.points}<span data-testid="release-points">{t('mediafiles.release.points', { n: r.points })}</span>{/if}
@@ -340,6 +383,18 @@
 								<ul class="rs-all" data-testid="release-reasons">{#each r.reasons as w, i (i)}<li class="rs-why {w.effect}">{serverWords(w.text)}</li>{/each}</ul>
 							{:else}
 								{#each why as w, i (i)}<p class="rs-why {w.effect}">{serverWords(w.text)}</p>{/each}
+							{/if}
+							{#if filesId === r.id}
+								{@const fl = fileLists[r.id]}
+								<div class="rs-files" id="rs-files-{r.id}" data-testid="release-file-list" aria-live="polite">
+									{#if fl === 'loading' || fl === undefined}<p class="muted">{t('mediafiles.releaseSheet.filesLoading')}</p>
+									{:else if fl === 'failed'}<p class="muted">{t('mediafiles.releaseSheet.filesNone.unreadable')}</p>
+									{:else if fl.reason}<p class="muted">{t(`mediafiles.releaseSheet.filesNone.${fl.reason}`)}</p>
+									{:else}
+										<ul>{#each fl.files as f, i (i)}<li><span class="rs-fpath">{f.path}</span><span class="rs-fsize">{bytes(f.size)}</span></li>{/each}</ul>
+										{#if fl.total > fl.files.length}<p class="muted">{t('mediafiles.releaseSheet.filesMore', { shown: fl.files.length, total: fl.total })}</p>{/if}
+									{/if}
+								</div>
 							{/if}
 							{#if confirmId === r.id}<p class="rs-warn" role="alert">{t('mediafiles.releaseSheet.anywayWarn')}</p>{/if}
 							{#if r.reasons.length > why.length && confirmId !== r.id}<button type="button" class="rs-link rs-whybtn" aria-expanded={whyId === r.id} onclick={() => (whyId = whyId === r.id ? 0 : r.id)}>{whyId === r.id ? t('mediafiles.releaseSheet.whyHide') : t('mediafiles.releaseSheet.whyAll', { n: r.reasons.length })}</button>{/if}
@@ -407,9 +462,25 @@
 	.rs-warn { color: var(--wait-text); font: 600 12.5px/1.35 var(--font-ui); }
 	.rs-whybtn { justify-self: start; font: 600 12.5px/1.35 var(--font-ui); }
 	.rs-more { justify-self: center; }
+	.rs-acts { display: inline-flex; align-items: center; gap: 12px; }
+	.rs-words-open { font: 600 13px/1 var(--font-ui); }
+	.rs-words { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 4px 0 14px; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-muted); }
+	.rs-words:focus-within { box-shadow: var(--focus-ring); }
+	.rs-wq { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--text); font: 600 14px/1 var(--font-ui); outline: none; }
 	@media (pointer: coarse) { .rs-x { width: 44px; height: 44px; } .rs-choose, .rs-sort select, .rs-q { height: 44px; } .rs-chips button { height: 40px; } }
 	.rs-facts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--text-muted); font: 500 12.5px/1.2 var(--font-ui); }
 	.rs-facts .low { color: var(--wait-text); }
+	.rs-filesbtn { display: inline-flex; align-items: center; gap: 3px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+	.rs-filesbtn:hover { color: var(--text); text-decoration: underline; }
+	.rs-filesbtn:focus-visible { outline: 2px solid var(--focus, var(--text)); outline-offset: 2px; border-radius: 4px; }
+	/* A bigger touch target without making the facts line taller. */
+	@media (pointer: coarse) { .rs-filesbtn { position: relative; } .rs-filesbtn::after { content: ''; position: absolute; inset: -14px -10px; } }
+	.rs-files { display: grid; gap: 4px; font: 500 12.5px/1.35 var(--font-ui); }
+	.rs-files p { margin: 0; }
+	.rs-files ul { display: grid; gap: 2px; max-height: 240px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+	.rs-files li { display: flex; gap: 12px; justify-content: space-between; min-width: 0; }
+	.rs-fpath { min-width: 0; overflow-wrap: anywhere; }
+	.rs-fsize { flex: none; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 	.rs-why { color: var(--text-muted); font: 500 12.5px/1.35 var(--font-ui); }
 	.rs-why.fail { color: var(--fail-text); }
 	.rs-why.hold, .rs-why.warn { color: var(--wait-text); }

@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "File ini sudah memiliki bahasa ini di dalamnya.",
 	"subtitles.panel.coveredPicture": "File ini sudah memiliki bahasa ini di dalamnya, sebagai subtitle gambar. Agar subtitle teks diambil otomatis, aktifkan “{setting}” di Pengaturan.",
 	"subtitles.panel.chosen": "Subtitel disimpan",
+	"subtitles.panel.making": "Subtitel sedang dibuat. Akan disimpan saat siap, dan ini bisa memakan waktu.",
 	"subtitles.panel.defaultLanguages": "Bahasa bawaan",
 	"subtitles.panel.emptyEpisode": "Daftar kosong berarti tanpa subtitel untuk episode ini.",
 	"subtitles.panel.emptyMovie": "Daftar kosong berarti tanpa subtitel untuk film ini.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Perbaikan sinkron untuk {name}",
 	"subtitles.panel.syncIntro": "Geser setiap baris, ubah frame rate, atau keduanya. File lama masuk ke folder penampungan.",
 	"subtitles.panel.timingFixed": "Waktu diperbaiki",
+	"subtitles.panel.syncUndone": "Waktu dikembalikan",
+	"subtitles.panel.undoFailed": "Perbaikan sinkron tidak dapat diurungkan",
+	"subtitles.panel.undoSync": "Urungkan sinkron",
+	"subtitles.panel.undoSyncFor": "Urungkan perbaikan sinkron untuk {name}",
 	"subtitles.panel.title": "Subtitel",
 	"subtitles.panel.titleOf": "Subtitel {label}",
 	"subtitles.panel.turnDown": "Tolak",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Sebagian diterjemahkan",
 	"subtitles.made.ai": "Diterjemahkan AI",
 	"subtitles.made.machine": "Diterjemahkan mesin",
+	"subtitles.made.transcribed": "Ditulis dari audio",
 	"subtitles.wants.translateFrom": "Terjemahkan dari",
 	"subtitles.wants.noTranslate": "Jangan terjemahkan",
 	"subtitles.panel.picture": "Gambar",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Bersihkan semua",
 	"subtitles.panel.cleanedCount": "Subtitel dibersihkan: {n}",
 	"subtitles.panel.cleanFailed": "Subtitel tidak dapat dibersihkan",
-	"subtitles.panel.nothingToClean": "Tidak ada yang perlu dibersihkan"
+	"subtitles.panel.nothingToClean": "Tidak ada yang perlu dibersihkan",
+	"subtitles.panel.cleanFoundAsk": "Aplikasi lain menyimpan subtitle ini. Tetap bersihkan? File aslinya dipindah ke folder penampungan.",
+	"subtitles.panel.cleanAllFoundAsk": "Subtitle yang disimpan aplikasi lain: {n}. Bersihkan juga? File aslinya dipindah ke folder penampungan."
 }

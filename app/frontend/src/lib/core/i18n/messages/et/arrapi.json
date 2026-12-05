@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Vormingud ja profiilid, mille saatsid rakendused nagu Profilarr. Siin ainult lugemiseks.",
 	"arrapi.seerr.sentFormat": "Vorming",
 	"arrapi.seerr.sentProfile": "Profiil",
-	"arrapi.seerr.sentUpdated": "uuendatud {ago}"
+	"arrapi.seerr.sentUpdated": "uuendatud {ago}",
+	"arrapi.aiApprove.title": "Kinnita tehisaru toimingud",
+	"arrapi.aiApprove.intro": "Ühendatud tehisaru rakendus tahab seda sinu nimel teha. Ilma sinu kinnituseta ei juhtu midagi.",
+	"arrapi.aiApprove.loading": "Laadimine…",
+	"arrapi.aiApprove.none": "Midagi ei oota",
+	"arrapi.aiApprove.noneBody": "Kui tehisaru rakendus palub sinu eest midagi teha, näed seda siin.",
+	"arrapi.aiApprove.askMovie": "Küsi filmi {name}",
+	"arrapi.aiApprove.askShow": "Küsi sarja {name}",
+	"arrapi.aiApprove.pluginTool": "Kasuta pistikprogrammi tööriista {tool}",
+	"arrapi.aiApprove.via": "Rakenduselt {client}",
+	"arrapi.aiApprove.anApp": "tehisaru rakendus",
+	"arrapi.aiApprove.waits": "Ootab veel {min} min",
+	"arrapi.aiApprove.approve": "Kinnita",
+	"arrapi.aiApprove.deny": "Keeldu",
+	"arrapi.aiApprove.approved": "Kinnitatud. Ütle tehisaru rakendusele, et see jätkaks.",
+	"arrapi.aiApprove.denied": "Keelatud. Tehisaru rakendus ei saa seda teha."
 }

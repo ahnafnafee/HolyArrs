@@ -18,7 +18,7 @@
 	"home.gettingOld": "wird alt",
 	"home.holyarrsUpdate": "HolyArrs-Update",
 	"home.holyarrsUpdates": "HolyArrs-Updates",
-	"home.checkFailed": "Prüfung fehlgeschlagen",
+	"home.checkFailed": "konnte einen Download nicht prüfen",
 	"home.waiting": "wartet",
 	"home.configFolder": "Config-Ordner",
 	"home.almostOutOfSpace": "fast kein Platz mehr",
@@ -290,5 +290,8 @@
 	"home.joined.track": "Verfolge jede unter {requests}.",
 	"home.joined.noLimit": "Kein Wochenlimit.",
 	"home.joined.gotIt": "Verstanden",
-	"home.joined.explore": "{explore} öffnen"
+	"home.joined.explore": "{explore} öffnen",
+	"home.joined.watch": "Auf {server} schauen: melde dich als {account} an.",
+	"home.joined.open": "{server} öffnen",
+	"home.pluginImportCheck": "Import-Prüfung durch Plugin"
 }

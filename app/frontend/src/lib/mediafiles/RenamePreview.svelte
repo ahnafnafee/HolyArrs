@@ -10,9 +10,9 @@
 	import { api, message } from '../core/api.ts';
 	import { live } from '../core/live.svelte.ts';
 	import { toasts } from '../core/toasts.svelte.ts';
-	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { LOCALES, lang, t } from '#lib/core/i18n/i18n.svelte.ts';
 
-	let { titleId, albumId, season, onDone, page = false, changeCount = $bindable(0) }: { titleId?: number; albumId?: number; season?: number; onDone?: () => void; page?: boolean; changeCount?: number } = $props();
+	let { titleId, albumId, season, titleIds, onDone, onCancel, page = false, changeCount = $bindable(0) }: { titleId?: number; titleIds?: number[]; onCancel?: () => void; albumId?: number; season?: number; onDone?: () => void; page?: boolean; changeCount?: number } = $props();
 
 	let art = $state<Map<number, string>>(new Map());
 	let steps = $state<RenameStep[]>([]);
@@ -21,6 +21,9 @@
 	let error = $state('');
 	let job = $state<JobView | null>(null);
 	let applying = $state(false);
+	// The app's language name when names still use English (Name language
+	// off); only owners can read the setting, so others never see the note.
+	let nameLang = $state('');
 
 	const parts = $derived(splitSteps(steps));
 	// No title id means the preview covers every title, so rows show the title name.
@@ -36,7 +39,7 @@
 	// Fetches the plan; the season filter reads the S01E02 part of the old name.
 	async function load() {
 		try {
-			const p = await api.get<{ steps: RenameStep[]; plan_hash: string }>(titleId === undefined ? '/rename' : `/titles/${titleId}/rename`);
+			const p = titleId === undefined && titleIds?.length ? await api.post<{ steps: RenameStep[]; plan_hash: string }>('/rename/preview', { title_ids: titleIds }) : await api.get<{ steps: RenameStep[]; plan_hash: string }>(titleId === undefined ? '/rename' : `/titles/${titleId}/rename`);
 			steps = albumSteps(p.steps, albumId).filter((s) => season === undefined || Number(/S(\d{1,3})E\d+/i.exec(s.from)?.[1] ?? -1) === season);
 			planHash = p.plan_hash;
 		} catch (e) {
@@ -46,6 +49,24 @@
 		}
 	}
 	onMount(load);
+	// Read once the app language is known (it loads after the first paint).
+	let nameLanguage: string | null | undefined;
+	$effect(() => {
+		const code = lang.value;
+		if (code === 'en') {
+			nameLang = '';
+			return;
+		}
+		const show = (set: string | null) => (nameLang = set === '' ? (LOCALES.find((l) => l.code === code)?.name ?? '') : '');
+		if (nameLanguage !== undefined) {
+			show(nameLanguage);
+			return;
+		}
+		api.get<{ naming?: { title_language?: string } }>('/settings/naming')
+			.then((n) => (nameLanguage = n.naming?.title_language ?? null))
+			.catch(() => (nameLanguage = null)) // not an owner, or no answer: no note
+			.then(() => show(nameLanguage ?? null));
+	});
 
 	// The plan hash lets the server refuse if files changed since the preview.
 	async function apply() {
@@ -54,7 +75,7 @@
 		job = null;
 		try {
 			// A single title sends only the files shown; a library rename sends the whole plan.
-			const body = many ? { plan_hash: planHash } : { plan_hash: planHash, file_ids: parts.change.map((s) => s.file_id) };
+			const body = many ? { plan_hash: planHash, ...(titleIds?.length ? { title_ids: titleIds } : {}) } : { plan_hash: planHash, file_ids: parts.change.map((s) => s.file_id) };
 			const r = await api.post<{ job_id: number }>(many ? '/rename' : `/titles/${titleId}/rename`, body);
 			const end = await followJob(
 				(id) => api.get<JobView>(`/jobs/${id}`),
@@ -91,6 +112,7 @@
 		<div class="tp-sheet tp-pad"><Skeleton lines={4} /></div>
 	{:else}
 		{#if parts.change.length}<p class="tp-note">{t('shows.page.renameNote')}</p>{/if}
+		{#if nameLang && steps.some((s) => !s.album_id)}<p class="tp-note" data-testid="rename-name-language"><a href="/settings/naming">{t('mediafiles.rename.nameLanguage', { lang: nameLang })}</a></p>{/if}
 		{#if error}<p class="tp-msg bad" role="alert">{error}</p>{/if}
 		{#if job && !['done', 'failed', 'cancelled'].includes(job.State)}
 			<div class="tp-sheet tp-pad" aria-live="polite">
@@ -154,6 +176,7 @@
 	{#if !loaded}
 		<Skeleton lines={4} />
 	{:else}
+		{#if nameLang && steps.some((s) => !s.album_id)}<p class="tp-note" data-testid="rename-name-language"><a href="/settings/naming">{t('mediafiles.rename.nameLanguage', { lang: nameLang })}</a></p>{/if}
 		{#if parts.change.length === 0}
 			<p class="notice" data-testid="rename-none">
 				{t('mediafiles.rename.everyMatches')}
@@ -199,11 +222,14 @@
 			</div>
 		{/if}
 		{#if error}<p class="form-error" role="alert">{error}</p>{/if}
-		{#if parts.change.length}
+		{#if parts.change.length || onCancel}
 			<div class="row go">
-				<Button variant="primary" onclick={apply} busy={applying}>
-					{t(parts.change.length === 1 ? 'mediafiles.rename.buttonOne' : 'mediafiles.rename.buttonMany', { n: parts.change.length })}
-				</Button>
+				{#if onCancel}<Button onclick={onCancel} disabled={applying}>{t('mediafiles.dialogs.cancel')}</Button>{/if}
+				{#if parts.change.length}
+					<Button variant="primary" onclick={apply} busy={applying}>
+						{t(parts.change.length === 1 ? 'mediafiles.rename.buttonOne' : 'mediafiles.rename.buttonMany', { n: parts.change.length })}
+					</Button>
+				{/if}
 			</div>
 		{/if}
 	{/if}

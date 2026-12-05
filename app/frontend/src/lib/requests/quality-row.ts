@@ -43,6 +43,8 @@ export interface MemberRowFacts {
 	inLibrary?: boolean;
 	/** The title has its 4K copy. Movies only. */
 	has4k?: boolean;
+	/** In the Library: the lines its copies answer ("main" for the plain copy). When given, it says which lines are in the Library. */
+	copies?: string[];
 	/** Lines this person already asked for. */
 	mine?: string[];
 	/** Lines someone else has an open ask for (asking joins it). */
@@ -60,22 +62,21 @@ export function memberRow(choices: QualityChoice[], f: MemberRowFacts = {}): { p
 	// The lines on the main copy share one request: asked for one, asked for all of them.
 	const mineMain = choices.some((c) => !c.extra && f.mine?.includes(c.id));
 	const pills = choices.map((c): QualityPill => {
-		const have = c.extra ? !!f.has4k : !!f.inLibrary;
+		const have = f.copies ? f.copies.includes(c.extra ? c.id : 'main') : c.extra ? !!f.has4k : !!f.inLibrary;
 		const mine = !have && (c.extra ? !!f.mine?.includes(c.id) : mineMain);
 		return { key: c.id, label: qualityName(c.id, c.name), quality: c.id, rulesId: 0, extra: c.extra, disabled: have || mine, note: have ? t('mediafiles.state.inLibrary') : mine ? t('discover.titlePage.requestedCaption') : '' };
 	});
 	const free = (id?: string) => !!id && pills.some((p) => p.key === id && !p.disabled);
 	const selected = (free(f.prefer) ? f.prefer : f.open?.find(free)) ?? pills.find((p) => !p.disabled)?.key ?? '';
-	return { pills, selected, shown: pills.length > 1 };
+	return { pills, selected, shown: manyQualities(choices) };
 }
 
 /**
- * With "pick more than one" on: the lines that can be asked for on top of the picked one, as their own asks. Only lines kept as
- * their own copy (4K) can be added, never a second line on the main copy, and only ones that are free.
+ * The person may pick from more than one line, so the request sheet shows its Quality row. A one-tap ask (the + on an Explore card)
+ * opens the sheet then, as the title page does; with one line or none it asks straight away.
  */
-export function alsoPills(pills: QualityPill[], selected: string, pickMany: boolean): QualityPill[] {
-	if (!pickMany || !selected) return [];
-	return pills.filter((p) => p.extra && !p.disabled && p.key !== selected);
+export function manyQualities(choices: QualityChoice[]): boolean {
+	return choices.length > 1;
 }
 
 /**
@@ -97,6 +98,30 @@ export function ownerRow(
 	const main = mains[0]?.id ?? STANDARD;
 	const other = rules.filter((r) => !used.has(r.id) && !names.has(r.name.toLowerCase())).map((r): QualityPill => ({ key: `rules-${r.id}`, label: r.name, quality: main, rulesId: r.id, extra: false, disabled: false, note: '' }));
 	return { pills: [...mains.map(pill), ...other, ...all.filter((l) => l.extra).map(pill)], asked };
+}
+
+/**
+ * A tap on a tile when people may pick more than one: the picked lines after it, the first one first. A picked tile is let go unless
+ * it is the last one. Lines kept as their own copy (4K, a dub) add to the pick; a line on the main copy takes the place of any other
+ * main-copy line, since they share one copy and one request. Tiles that are off do nothing.
+ */
+export function tapPill(pills: QualityPill[], picked: string[], key: string): string[] {
+	const p = pills.find((x) => x.key === key);
+	if (!p || p.disabled) return picked;
+	if (picked.includes(key)) return picked.length > 1 ? picked.filter((k) => k !== key) : picked;
+	const extra = new Set(pills.filter((x) => x.extra).map((x) => x.key));
+	const kept = p.extra ? picked : picked.filter((k) => extra.has(k));
+	return p.extra ? [...kept, key] : [key, ...kept];
+}
+
+/** One of the lines can still be asked for on a title in the Library: its copy ("main" for the lines on the main copy) is not there yet. */
+export function copyMissing(lines: Pick<QualityChoice, 'id' | 'extra'>[], copies: string[]): boolean {
+	return lines.some((l) => !copies.includes(l.extra ? l.id : 'main'));
+}
+
+/** Every picked line is on the main copy, so what the main copy already holds (its seasons) counts for the pick. */
+export function pickedOnMain(choices: Pick<QualityChoice, 'id' | 'extra'>[], picked: string[]): boolean {
+	return picked.every((q) => !choices.find((c) => c.id === q)?.extra);
 }
 
 /** The tile an arrow, Home or End key moves to among the ones that can be picked (wrapping); null for any other key. */

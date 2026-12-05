@@ -149,3 +149,14 @@ func SetRefusal(r Refusal) {
 	refusal.r = r
 	refusal.mu.Unlock()
 }
+
+// oneTitleFailure is a 503 that belongs to one lookup (its source key or its
+// answer failed), not to the server as a whole. The caller still gets the
+// error; it must not pause every other background lookup.
+func oneTitleFailure(status int, body []byte) bool {
+	if status != http.StatusServiceUnavailable {
+		return false
+	}
+	code, _ := refusalBody(body)
+	return code == "provider_credentials" || code == "lookup_failed"
+}

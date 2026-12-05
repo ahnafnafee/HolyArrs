@@ -24,6 +24,7 @@ func TestMCPActionLimitThroughRPC(t *testing.T) {
 		if tok == "" {
 			t.Fatalf("no token: %s", msg)
 		}
+		f.approve(f.mem, f.memCSRF, tok)
 		f.tool(f.memKey, "ask_for_title", fmt.Sprintf(`{"tmdb_id":"%d","confirm_token":%q}`, 100+i, tok))
 	}
 	// A first call (no token) is still allowed.

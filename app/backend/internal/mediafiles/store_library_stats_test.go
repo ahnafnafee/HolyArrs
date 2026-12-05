@@ -3,6 +3,8 @@ package mediafiles
 import (
 	"context"
 	"database/sql"
+	"path/filepath"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -230,5 +232,78 @@ func TestLibraryStatsBigLibrary(t *testing.T) {
 	}
 	if mu := kindOf(t, st, "music"); mu.Titles != 500 || mu.Files != 3000 || bucket(t, mu, "container", "flac").Titles != 500 {
 		t.Fatalf("music %+v", mu)
+	}
+	// Worst case for a list: a bucket with no files reads every show file.
+	for _, b := range []string{"hevc", "h264"} {
+		start := time.Now()
+		page, err := libraryStatFiles(context.Background(), s, "show", statFacts[slices.IndexFunc(statFacts, func(f statFact) bool { return f.key == "video_codec" })], b, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("list %s: %d files in %v", b, len(page.Files), time.Since(start))
+		if took := time.Since(start); took > time.Second {
+			t.Fatalf("list %s took %v", b, took)
+		}
+	}
+}
+
+func TestLibraryStatFilesMatchBuckets(t *testing.T) {
+	s, _ := openTest(t, database.Options{})
+	ctx := context.Background()
+	infos := make([]map[string]any, 54)
+	for i := range infos[:51] {
+		infos[i] = map[string]any{"inspection_status": "error"}
+	}
+	infos[51] = map[string]any{}
+	infos[52] = map[string]any{"inspection_status": "unsupported"}
+	infos[53] = map[string]any{"inspection_status": "complete", "container": "matroska"}
+	statsFile(t, s, "movie", "Movie", Quality{}, infos...)
+	statsFile(t, s, "artist", "Artist", Quality{Source: "flac"}, map[string]any{})
+
+	st, err := LibraryStatsOf(ctx, s, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fact := statFacts[3] // container
+	first, err := libraryStatFiles(ctx, s, "movie", fact, "unknown", 0)
+	if err != nil || len(first.Files) != 50 || first.Next == 0 {
+		t.Fatalf("first page has %d files, next %d, error %v", len(first.Files), first.Next, err)
+	}
+	last, err := libraryStatFiles(ctx, s, "movie", fact, "unknown", first.Next)
+	want := bucket(t, kindOf(t, st, "movies"), fact.key, "unknown").Files
+	if err != nil || len(last.Files)+len(first.Files) != want || last.Next != 0 {
+		t.Fatalf("last page has %d files, next %d, error %v", len(last.Files), last.Next, err)
+	}
+	if len(last.Files) != 1 || last.Files[0].ID <= first.Next {
+		t.Fatalf("last page should contain only the remaining file: %+v", last)
+	}
+	unchecked, err := libraryStatFiles(ctx, s, "movie", fact, "unchecked", 0)
+	if err != nil || len(unchecked.Files) != 1 || unchecked.Files[0].TitleID == 0 || filepath.Base(unchecked.Files[0].Path) != "Movie51" || !filepath.IsAbs(unchecked.Files[0].Path) {
+		t.Fatalf("unchecked movie files: %+v, %v", unchecked, err)
+	}
+	music, err := libraryStatFiles(ctx, s, "artist", fact, "unchecked", 0)
+	if err != nil || len(music.Files) != 0 {
+		t.Fatalf("music with an extension-based container: %+v, %v", music, err)
+	}
+	// Every bucket lists as many files as it counts.
+	for _, k := range statKinds {
+		for _, f := range statFacts {
+			for _, b := range kindOf(t, st, k.name).Facts[f.key] {
+				n, after := 0, int64(0)
+				for {
+					page, err := libraryStatFiles(ctx, s, k.title, f, b.Value, after)
+					if err != nil {
+						t.Fatal(err)
+					}
+					n += len(page.Files)
+					if after = page.Next; after == 0 {
+						break
+					}
+				}
+				if n != b.Files {
+					t.Errorf("%s %s %s lists %d files, counts %d", k.name, f.key, b.Value, n, b.Files)
+				}
+			}
+		}
 	}
 }

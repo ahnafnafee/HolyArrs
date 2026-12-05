@@ -5,13 +5,13 @@ import { cardTmdb, type ExploreCard } from '../ui/title-cards.ts';
 
 export type AskAllState = 'todo' | 'requested' | 'skipped';
 /** Why a movie was skipped: already in the Library, already asked for by this person, the weekly limit, or the server's own plain reason (age rating, ...). */
-export type AskAllWhy = 'library' | 'mine' | 'limit' | 'server';
+export type AskAllWhy = 'library' | 'owned' | 'mine' | 'limit' | 'server';
 
 export interface AskAllLine {
 	card: ExploreCard;
 	state: AskAllState;
 	why?: AskAllWhy;
-	/** The server's plain reason, for why 'limit' and 'server'. */
+	/** The server's plain reason, for why 'limit' and 'server'; the media server's name for why 'owned'. */
 	reason?: string;
 	ask?: Ask;
 	/** The Library title, when the movie was added instead of requested. */
@@ -29,6 +29,7 @@ export function planAskAll(cards: ExploreCard[], adding = false): AskAllLine[] {
 		if (card.kind !== 'movie' || !tmdb || seen.has(tmdb)) continue;
 		seen.add(tmdb);
 		if (card.titleId !== undefined || card.status === 'in_library') lines.push({ card, state: 'skipped', why: 'library' });
+		else if (card.ownedOn && !adding) lines.push({ card, state: 'skipped', why: 'owned', reason: card.ownedOn });
 		else if (card.mine && !card.declined && !adding) lines.push({ card, state: 'skipped', why: 'mine' });
 		else lines.push({ card, state: 'todo' });
 	}
@@ -60,7 +61,8 @@ export async function runAskAll(lines: AskAllLine[], post: AskAllPost, onLine: (
 			const r = await post({ id: `tmdb:${cardTmdb(line.card)}`, follow: true });
 			out[i] = r.already ? { ...line, state: 'skipped', why: 'mine', ask: r.ask } : { ...line, state: 'requested', ask: r.ask, title: r.title };
 		} catch (err) {
-			if (err instanceof ApiError && err.status === 409 && typeof err.body.title_id === 'number') out[i] = { ...line, state: 'skipped', why: 'library', card: { ...line.card, titleId: err.body.title_id } };
+			if (err instanceof ApiError && err.status === 409 && typeof err.body.server === 'string' && err.body.server) out[i] = { ...line, state: 'skipped', why: 'owned', reason: err.body.server };
+			else if (err instanceof ApiError && err.status === 409 && typeof err.body.title_id === 'number') out[i] = { ...line, state: 'skipped', why: 'library', card: { ...line.card, titleId: err.body.title_id } };
 			else {
 				const reason = message(err);
 				const limit = err instanceof ApiError && err.status === 429;
@@ -83,6 +85,7 @@ export function lineWords(l: AskAllLine, adding: boolean, noRoom: boolean): stri
 	if (l.state === 'requested') return adding ? 'requests.addAll.added' : 'requests.askAll.requested';
 	if (l.state === 'todo') return adding ? 'requests.addAll.willAdd' : noRoom && !joins(l) ? 'requests.askAll.limit' : 'requests.askAll.willRequest';
 	if (l.why === 'library') return 'requests.askAll.inLibrary';
+	if (l.why === 'owned') return 'requests.askAll.onServer';
 	if (l.why === 'mine') return 'requests.askAll.mine';
 	if (l.why === 'limit') return 'requests.askAll.limit';
 	return null;

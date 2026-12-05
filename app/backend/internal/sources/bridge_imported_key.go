@@ -22,7 +22,7 @@ func (h *Handlers) importedKey(r *http.Request, in *bridgeBody) bool {
 	// Only the owner, signed in in the browser: a key is never handed to a
 	// lesser role or an API key.
 	c, ok := webserver.From(r.Context())
-	if in.Key != "" || in.Kind != BridgeKindProwlarr || h.Vault == nil || !ok || !ownerInBrowser(c) {
+	if strings.TrimSpace(in.Key) != "" || in.Kind != BridgeKindProwlarr || h.Vault == nil || !ok || !ownerInBrowser(c) {
 		return true
 	}
 	want, err := url.Parse(in.URL)

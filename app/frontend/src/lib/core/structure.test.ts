@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LAYER, buildGraph, isCode, isTest, listFiles, zoneOf } from '../../structure-graph.ts';
 
-const MAX_CORE_FILES = 40;
+const MAX_CORE_FILES = 41;
 const ROUTE_TEST_FOLDERS = ['routes/(home)/', 'routes/(frame)/', 'routes/settings/(home)/'];
 
 

@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Færrest seeders",
 	"settings.sources.tags": "Tags",
 	"settings.sources.tagsHint": "Kun titler med et matchende tag bruger den",
+	"settings.sources.seedGoal": "Seedingmål",
+	"settings.sources.seedGoalHint": "Hvornår torrents fra denne kilde har seedet nok. Tom bruger downloaderens mål. Prowlarr udfylder dem fra indexeren.",
+	"settings.sources.seedRatio": "Ratiomål",
+	"settings.sources.seedHours": "Mål for seedtid (timer)",
+	"settings.sources.packHours": "Sæsonpakke eller diskografi (timer)",
 	"settings.sources.limits": "Grænser",
 	"settings.sources.cap": "Flest søgninger pr. vindue",
 	"settings.sources.capHint": "0 for ingen grænse",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Hvad MULTi betyder",
 	"settings.sources.multiLanguagesHint": "Sprogkoder en MULTi-udgivelse her har, fx fr, en. Tom beholder sprogene i navnet.",
 	"settings.sources.noLanguage": "Når navnet ikke angiver sprog",
-	"settings.sources.noLanguageHint": "Koder for lydsprog, som hver udgivelse her har, når navnet ikke angiver noget, fx uk. Tom læser sådan et navn som titlens originalsprog."
+	"settings.sources.noLanguageHint": "Koder for lydsprog, som hver udgivelse her har, når navnet ikke angiver noget, fx uk. Tom læser sådan et navn som titlens originalsprog.",
+	"settings.sources.picked": "valgt",
+	"settings.sources.pickedTitle": "{n} valgt de sidste 30 dage · sidste valg {pick} · sidste resultat {result}"
 }

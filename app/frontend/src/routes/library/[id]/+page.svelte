@@ -8,6 +8,7 @@
 	import { createTitleChoose } from '#lib/mediafiles/index.ts';
 	import { createTitleRemove } from '#lib/mediafiles/index.ts';
 	import { createTitleSearch } from '#lib/mediafiles/index.ts';
+	import { LeavingBadge } from '#lib/mediafiles/index.ts';
 	import '#lib/ui/title-page.css';
 	import { extrasIdOf } from '#lib/ui/library-art.ts';
 	import PageLoader from '#lib/ui/PageLoader.svelte';
@@ -323,7 +324,7 @@
 			description={title.overview || rich?.overview}
 			vtName={artName(title.id)}
 		>
-			{#snippet byline()}<AskedByLine {askers} />{/snippet}
+			{#snippet byline()}<AskedByLine {askers} /><LeavingBadge titleId={title!.id} />{/snippet}
 			{#snippet actions()}
 				{#if manage}
 					<ActionButton icon="library" label={tr('shows.page.goLibrary')} caption={tr('shows.page.inLibraryCaption')} primary onclick={toLibrary} data-testid="hero-library" />

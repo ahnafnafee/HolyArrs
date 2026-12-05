@@ -26,7 +26,12 @@ func syncAlbumsTx(ctx context.Context, tx *sql.Tx, t mediafiles.Title, a metadat
 		return out, err
 	}
 	byMBID := map[string]*mediafiles.Part{}
+	editions := map[string][]*mediafiles.Part{} // extra edition rows by album id
 	for i := range parts {
+		if parts[i].Edition() != "" {
+			editions[parts[i].SourceIDs["musicbrainz"]] = append(editions[parts[i].SourceIDs["musicbrainz"]], &parts[i])
+			continue
+		}
 		byMBID[parts[i].SourceIDs["musicbrainz"]] = &parts[i]
 	}
 	var albums []metadata.Album
@@ -64,12 +69,24 @@ func syncAlbumsTx(ctx context.Context, tx *sql.Tx, t mediafiles.Title, a metadat
 			sec = []string{}
 		}
 		kinds := AlbumKindsOK(t, typ, sec)
+		// Extra editions keep their own name and date (their edition's);
+		// they follow the album's kind and come back when it does.
+		for _, e := range editions[al.MBID] {
+			if e.DroppedAt == nil && EqStr(e.ReleaseType, str(typ)) && slices.Equal(e.SecondaryTypes, sec) {
+				continue
+			}
+			e.DroppedAt, e.ReleaseType, e.SecondaryTypes = nil, str(typ), sec
+			if err := database.Update(tx, "parts", e, by); err != nil {
+				return out, err
+			}
+			out.AlbumsChanged++
+		}
 		if p := byMBID[al.MBID]; p != nil {
 			ok, err := statusOK(tx, t, p.ID)
 			if err != nil {
 				return out, err
 			}
-			included := (kinds || p.KeepUpToDate) && ok
+			included := !p.UserRemoved && (p.UserIncluded || (kinds || p.KeepUpToDate) && ok)
 			dateMoved := !EqTime(p.ReleaseDate, date)
 			changed := p.Name != al.Name || !EqStr(p.ReleaseType, str(typ)) || !slices.Equal(p.SecondaryTypes, sec) || dateMoved ||
 				!EqStr(p.ReleaseDatePrecision, prec) ||
@@ -121,29 +138,49 @@ func syncAlbumsTx(ctx context.Context, tx *sql.Tx, t mediafiles.Title, a metadat
 		}
 		out.AlbumsAdded++
 	}
+	gone := []*mediafiles.Part{}
 	for mbid, p := range byMBID {
-		if seen[mbid] || a.Partial {
-			continue
+		if !seen[mbid] && !a.Partial {
+			gone = append(gone, p)
 		}
-		held, err := partHeld(tx, p.ID)
+	}
+	for mbid, es := range editions {
+		if !seen[mbid] && !a.Partial {
+			gone = append(gone, es...)
+		}
+	}
+	for _, p := range gone {
+		res, err := removeAlbumTx(tx, p, now, by)
 		if err != nil {
 			return out, err
 		}
-		if !held {
-			if _, err := tx.Exec("DELETE FROM parts WHERE id = ?", p.ID); err != nil {
-				return out, err
-			}
-			out.AlbumsRemoved++
-			continue
+		out.add(res)
+	}
+	return out, nil
+}
+
+// removeAlbumTx deletes an album row the source no longer lists when
+// nothing holds it, else flags it dropped.
+func removeAlbumTx(tx *sql.Tx, p *mediafiles.Part, now time.Time, by domain.Actor) (ArtistSync, error) {
+	var out ArtistSync
+	held, err := partHeld(tx, p.ID)
+	if err != nil {
+		return out, err
+	}
+	if !held {
+		if _, err := tx.Exec("DELETE FROM parts WHERE id = ?", p.ID); err != nil {
+			return out, err
 		}
-		if p.DroppedAt == nil {
-			d := now
-			p.DroppedAt = &d
-			if err := database.Update(tx, "parts", p, by); err != nil {
-				return out, err
-			}
-			out.AlbumsDropped++
+		out.AlbumsRemoved++
+		return out, nil
+	}
+	if p.DroppedAt == nil {
+		d := now
+		p.DroppedAt = &d
+		if err := database.Update(tx, "parts", p, by); err != nil {
+			return out, err
 		}
+		out.AlbumsDropped++
 	}
 	return out, nil
 }
@@ -263,7 +300,7 @@ func syncPressingsTx(ctx context.Context, tx *sql.Tx, t mediafiles.Title, partID
 	for _, k := range kept {
 		countable = countable || slices.Contains(t.MusicStatuses, k.Status)
 	}
-	if len(kept) > 0 && !countable {
+	if len(kept) > 0 && !countable && !p.UserIncluded {
 		if p.Included {
 			p.Included, p.KeepUpToDate = false, false
 			if err := database.Update(tx, "parts", &p, by); err != nil {
@@ -276,13 +313,50 @@ func syncPressingsTx(ctx context.Context, tx *sql.Tx, t mediafiles.Title, partID
 		return out, err
 	}
 	chosen := -1
+	if ed := p.Edition(); ed != "" {
+		// An extra edition row always keeps its own edition; when the
+		// source drops that edition, the row goes like a dropped album.
+		chosen = slices.IndexFunc(kept, func(k domain.AlbumPressing) bool { return k.MBID == ed })
+		if chosen < 0 {
+			res, err := dropTracksTx(tx, partID, nil, now, by)
+			out.add(res)
+			if err != nil {
+				return out, err
+			}
+			res, err = removeAlbumTx(tx, &p, now, by)
+			out.add(res)
+			return out, err
+		}
+		if !kept[chosen].Chosen || kept[chosen].ChosenBy != "person" {
+			if _, err := tx.Exec("UPDATE pressings SET chosen = 0 WHERE part_id = ?", partID); err != nil {
+				return out, err
+			}
+			if _, err := tx.Exec("UPDATE pressings SET chosen = 1, chosen_by = 'person' WHERE id = ?", kept[chosen].ID); err != nil {
+				return out, err
+			}
+		}
+	}
 	for i, k := range kept {
-		if k.Chosen {
+		if chosen < 0 && k.Chosen {
 			chosen = i
 		}
 	}
 	if chosen < 0 {
-		chosen = ChoosePressing(kept, t.MusicStatuses, rule)
+		// The rule never picks an edition kept as its own album row.
+		pinned, err := keptEditionsTx(tx, p)
+		if err != nil {
+			return out, err
+		}
+		pool := kept
+		if len(pinned) > 0 {
+			pool = slices.DeleteFunc(slices.Clone(kept), func(k domain.AlbumPressing) bool { return pinned[k.MBID] })
+		}
+		if len(pool) == 0 {
+			pool = kept
+		}
+		if c := ChoosePressing(pool, t.MusicStatuses, rule); c >= 0 {
+			chosen = slices.IndexFunc(kept, func(k domain.AlbumPressing) bool { return k.ID == pool[c].ID })
+		}
 		if chosen >= 0 {
 			if _, err := tx.Exec("UPDATE pressings SET chosen = 0 WHERE part_id = ?", partID); err != nil {
 				return out, err
@@ -300,6 +374,26 @@ func syncPressingsTx(ctx context.Context, tx *sql.Tx, t mediafiles.Title, partID
 	res, err := syncTracksTx(ctx, tx, t.ID, p, tracks, now, by)
 	out.add(res)
 	return out, err
+}
+
+// keptEditionsTx lists the editions (MusicBrainz release ids) of album p
+// that are kept as their own album rows.
+func keptEditionsTx(tx *sql.Tx, p mediafiles.Part) (map[string]bool, error) {
+	rows, err := tx.Query(`SELECT json_extract(source_ids, '$.edition') FROM parts WHERE title_id = ? AND kind = 'album'
+		AND json_extract(source_ids, '$.musicbrainz') = ? AND json_extract(source_ids, '$.edition') IS NOT NULL`, p.TitleID, p.SourceIDs["musicbrainz"])
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]bool{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
 }
 
 // syncTracksTx makes an album's track rows the tracks given (the chosen

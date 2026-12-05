@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Формати и профили које су послале апликације попут Profilarr-а. Овде само за читање.",
 	"arrapi.seerr.sentFormat": "Формат",
 	"arrapi.seerr.sentProfile": "Профил",
-	"arrapi.seerr.sentUpdated": "ажурирано {ago}"
+	"arrapi.seerr.sentUpdated": "ажурирано {ago}",
+	"arrapi.aiApprove.title": "Одобри радње вештачке интелигенције",
+	"arrapi.aiApprove.intro": "Повезана апликација вештачке интелигенције жели ово да уради у ваше име. Ништа се не дешава без вашег одобрења.",
+	"arrapi.aiApprove.loading": "Учитавање…",
+	"arrapi.aiApprove.none": "Ништа не чека",
+	"arrapi.aiApprove.noneBody": "Када апликација вештачке интелигенције затражи да нешто уради за вас, појавиће се овде.",
+	"arrapi.aiApprove.askMovie": "Затражи филм {name}",
+	"arrapi.aiApprove.askShow": "Затражи серију {name}",
+	"arrapi.aiApprove.pluginTool": "Користи алат додатка {tool}",
+	"arrapi.aiApprove.via": "Од {client}",
+	"arrapi.aiApprove.anApp": "апликација вештачке интелигенције",
+	"arrapi.aiApprove.waits": "Чека још {min} мин",
+	"arrapi.aiApprove.approve": "Одобри",
+	"arrapi.aiApprove.deny": "Одбиј",
+	"arrapi.aiApprove.approved": "Одобрено. Реците апликацији да настави.",
+	"arrapi.aiApprove.denied": "Одбијено. Апликација то не може да уради."
 }

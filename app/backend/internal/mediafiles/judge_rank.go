@@ -47,6 +47,26 @@ func rank(rels []ReleaseFacts, vs []Verdict, rules PickRulesBody, packsFirst boo
 		}
 		keys = append([]key{{"season pack", pack, pack, true}}, keys...)
 	}
+	if pref := rules.Protocol.Prefer; rules.Protocol.First && pref != "either" {
+		// Protocol first: the other protocol is used only when nothing on
+		// the preferred one passes. A wanted language and normal audio
+		// still come before it.
+		on := func(i int) int {
+			if rels[i].Protocol == pref {
+				return 1
+			}
+			return 0
+		}
+		keys = append([]key{{"preferred protocol", on, on, true}}, keys...)
+	}
+	// Normal audio beats Audio Description; only a wanted language ranks higher.
+	normal := func(i int) int {
+		if rels[i].Parse.Has("audio_description") {
+			return 0
+		}
+		return 1
+	}
+	keys = append([]key{{"normal audio", normal, normal, true}}, keys...)
 	if rules.Language.WaitDays > 0 {
 		// With a language wait, a wanted language wins over the original.
 		lang := func(i int) int {
@@ -59,15 +79,21 @@ func rank(rels []ReleaseFacts, vs []Verdict, rules PickRulesBody, packsFirst boo
 	}
 	middle := func(i int) int { return -int(vs[i].sizeOff >> 20) }
 	cmp := func(a, b int) (int, string) {
+		pa, pb := rels[a].Parse, rels[b].Parse
 		for _, k := range keys {
 			if x, y := k.a(a), k.a(b); x != y {
+				if k.name == "normal audio" {
+					return y - x, "on audio description (normal audio preferred)"
+				}
+				if k.name == "preferred protocol" {
+					return y - x, "on preferred protocol"
+				}
 				if x > y {
 					return -1, fmt.Sprintf("on %s (%d vs %d)", k.name, y, x)
 				}
 				return 1, fmt.Sprintf("on %s (%d vs %d)", k.name, x, y)
 			}
 		}
-		pa, pb := rels[a].Parse, rels[b].Parse
 		// Compared across groups (as Sonarr does): a same-group-only key made the
 		// order depend on the other releases in the list.
 		if rules.ProperPolicy.Mode != "ignore" && pa.Fix != pb.Fix {
@@ -110,11 +136,13 @@ func rank(rels []ReleaseFacts, vs []Verdict, rules PickRulesBody, packsFirst boo
 			}
 			return 1, "on Source priority"
 		}
-		if x, y := seederBand(rels[a].Seeders), seederBand(rels[b].Seeders); x != y {
+		// The exact count, not its band: 190 seeders beat 60 before size or
+		// age decide. A missing count ranks below any known one.
+		if x, y := seederCount(rels[a].Seeders), seederCount(rels[b].Seeders); x != y {
 			if x > y {
-				return -1, "on seeders"
+				return -1, fmt.Sprintf("on seeders (%d vs %d)", max(y, 0), x)
 			}
-			return 1, "on seeders"
+			return 1, fmt.Sprintf("on seeders (%d vs %d)", max(x, 0), y)
 		}
 		if x, y := middle(a), middle(b); x != y {
 			if x > y {
@@ -277,4 +305,12 @@ func StepOf(name string, rules PickRulesBody) (string, int) {
 		return "", -1
 	}
 	return step, stepIndex(rules, step)
+}
+
+// seederCount is a Release's seeder count for ranking, -1 when unknown.
+func seederCount(s *int) int {
+	if s == nil {
+		return -1
+	}
+	return *s
 }

@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "List removed",
 	"settings.outsideLists.removeFailed": "Couldn't remove list",
 	"settings.outsideLists.pasteId": "Paste the Client ID of your Trakt app.",
-	"settings.outsideLists.traktSaved": "Trakt saved",
 	"settings.outsideLists.traktKeySaved": "Trakt key saved",
 	"settings.outsideLists.signInToChange": "Sign in with your password to change the key.",
 	"settings.outsideLists.giveNumber": "Give the TMDB number and the name.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "Remove the key",
 	"settings.outsideLists.mdblistKeySaved": "MDBList key saved",
 	"settings.outsideLists.mdblistKeyRemoved": "MDBList key removed; lists use their public link",
-	"settings.outsideLists.replaceVip": "Replace the VIP access token",
-	"settings.outsideLists.vip": "VIP access token (optional)",
-	"settings.outsideLists.vipHint": "Adds a Trakt tab to title pages: score, watchers and comments",
 	"settings.outsideLists.never": "Never-add list",
 	"settings.outsideLists.neverDesc": "Never added by lists or by hand until removed",
 	"settings.outsideLists.movieOrShow": "Movie or show",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "Nothing on this list yet",
 	"settings.outsideLists.traktSignInTitle": "Trakt sign-in",
 	"settings.outsideLists.traktSignInInfo": "Sign in to read your private Trakt lists and watchlist, and to add what you watched on Trakt to watch history.",
+	"settings.outsideLists.traktSignInVip": "With a Trakt VIP account, signing in also adds the Trakt tab to title pages: score, watchers and comments.",
 	"settings.outsideLists.traktSignedInAs": "Signed in as {name}.",
 	"settings.outsideLists.traktNotSignedIn": "Not signed in. Only public lists are read.",
 	"settings.outsideLists.traktSignIn": "Sign in with Trakt",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Sign out of Trakt",
 	"settings.outsideLists.traktSignedIn": "Signed in to Trakt",
 	"settings.outsideLists.traktSignedOut": "Signed out of Trakt",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (needed to sign in with Trakt)",
-	"settings.outsideLists.traktSecretFirst": "Save your Trakt app's client secret first; Trakt needs it to keep you signed in."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (only if your Trakt app has one)"
 }

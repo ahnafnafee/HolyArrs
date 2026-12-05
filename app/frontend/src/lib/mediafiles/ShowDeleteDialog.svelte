@@ -63,6 +63,13 @@
 		error = '';
 		try {
 			const p = await api.post<RemovePlan>(`/titles/${titleId}/delete`, body(true));
+			plan = p;
+			if (files && p.kept.length) {
+				error = p.kept.map((f) => `${f.path}: ${f.why}`).join('\n');
+				toasts.push(t('mediafiles.delete.stay'), 'warn', { body: error });
+				ondone(p);
+				return;
+			}
 			isOpen = false;
 			const kept = p.held.length ? (p.holding_days ? t('mediafiles.delete.keptDays', { n: p.holding_days }) : t('mediafiles.delete.keptFolder')) : t('mediafiles.delete.stay');
 			toasts.push(t('mediafiles.delete.deleted', { name: what }), 'ok', { body: kept });
@@ -83,7 +90,7 @@
 
 <Sheet bind:open={isOpen} title={t('mediafiles.delete.title', { name: what })} size="md">
 	<div class="sd" data-testid="show-delete">
-		<div class="sd-rows">
+		{#if !plan?.applied}<div class="sd-rows">
 			<!-- Hands-off mode never deletes files, so the choice is not offered. -->
 			{#if session.s.handsOff}<p class="sd-note" data-testid="hands-off-kept">{t('mediafiles.delete.handsOffKept')}</p>{:else}<button type="button" class="sd-row" role="switch" aria-checked={files} onclick={() => flip('files')}>
 				<span><b>{t(whole ? 'mediafiles.showDelete.alsoIts' : 'mediafiles.showDelete.alsoTheir')}</b><small>{t('mediafiles.delete.alsoFilesHint')}</small></span>
@@ -95,7 +102,7 @@
 					<span class="sd-switch" class:on={never} aria-hidden="true"></span>
 				</button>
 			{/if}
-		</div>
+		</div>{/if}
 		<section class="sd-plan" aria-live="polite" data-testid="delete-plan">
 			<p class="sd-h">{t('mediafiles.delete.willHappen')}</p>
 			{#if !plan}
@@ -116,8 +123,8 @@
 		</section>
 		{#if error}<p class="form-error" role="alert">{error}</p>{/if}
 		<div class="sd-actions">
-			<Button variant="plain" onclick={() => (isOpen = false)}>{t('mediafiles.delete.cancel')}</Button>
-			<Button variant="destructive" onclick={go} disabled={busy || !plan} busy={busy}>
+			<Button variant="plain" onclick={() => (isOpen = false)}>{t(plan?.applied ? 'ui.sheet.close' : 'mediafiles.delete.cancel')}</Button>
+			<Button variant="destructive" onclick={go} disabled={busy || !plan || plan.applied} busy={busy}>
 				{whole ? t('mediafiles.delete.kind', { kind: kindWord }) : t('mediafiles.delete.kind', { kind: scope.label || t(kind === 'artist' ? 'mediafiles.showDelete.theseTracks' : 'mediafiles.showDelete.theseEpisodes') })}
 			</Button>
 		</div>

@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Kapalı bırak",
 	"settings.titleDefaults.order": "Bölüm sıralaması",
 	"settings.titleDefaults.details": "Ayrıntıların kaynağı",
+	"settings.titleDefaults.tvdbKey": "TheTVDB için kendi anahtarınız gerekir. Kullanmak için <a>bir anahtar ekleyin</a>.",
 	"settings.titleDefaults.where": "Her <a>Kütüphane klasörünün</a> kendi kalite seti vardır. <a2>İstek kuralları</a2> ve <a3>Dış listeler</a3> kendi seçimlerini korur."
 }

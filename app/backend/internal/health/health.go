@@ -101,6 +101,9 @@ type Engine struct {
 	Publish func(topic string, data any)
 	// Trailers reports the trailer lookups (nil skips the check).
 	Trailers func(ctx context.Context) Trailers
+	// PluginTrouble is each plugin whose last import check failed, and why
+	// (nil: no check).
+	PluginTrouble func() map[string]string
 	// UnreadUserLists is, per Jellyfin or Emby kind, why its user list cannot
 	// be read for the removed-people check ("" while it reads; nil: no check).
 	UnreadUserLists func(ctx context.Context) map[string]string
@@ -202,7 +205,7 @@ func (e *Engine) update(ctx context.Context) ([]Result, error) {
 // Check runs every check once and returns the results, without storing.
 func (e *Engine) Check(ctx context.Context) ([]Result, error) {
 	var out []Result
-	for _, f := range []func(context.Context) ([]Result, error){e.configFolder, e.folders, e.sources, e.downloaders, e.downloaderKinds, e.sameDownloaders, e.saveFolders, e.waiting, e.clearing, e.backups, e.trailers, e.peopleChecks, e.update} {
+	for _, f := range []func(context.Context) ([]Result, error){e.configFolder, e.folders, e.sources, e.downloaders, e.downloaderKinds, e.sameDownloaders, e.saveFolders, e.waiting, e.clearing, e.backups, e.trailers, e.peopleChecks, e.pluginChecks, e.update} {
 		rs, err := f(ctx)
 		if err != nil {
 			return nil, err
@@ -319,6 +322,8 @@ func label(kind string) string {
 		return "trailer lookups"
 	case "people_check":
 		return "people check on"
+	case "plugin_import_check":
+		return "import check by plugin"
 	case "config_folder":
 		return "config folder"
 	case "config_disk":

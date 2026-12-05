@@ -94,3 +94,19 @@ func TestPluginToolsTable(t *testing.T) {
 		t.Error("a stopped plugin's tools still listed")
 	}
 }
+
+// Only a tool whose scopes are all reading runs without the person's OK;
+// no scopes, any other scope, or an unknown tool counts as changing.
+func TestToolChanges(t *testing.T) {
+	r := NewRegistry(newTestBroker(map[string][]string{"p": {"assistant.tools", "library.read", "library.change"}}))
+	r.setTools("p", []Tool{
+		{Name: "look", Scopes: []string{"library.read"}},
+		{Name: "edit", Scopes: []string{"library.read", "library.change"}},
+		{Name: "bare"},
+	})
+	for name, want := range map[string]bool{"plugin.p.look": false, "plugin.p.edit": true, "plugin.p.bare": true, "plugin.p.none": true, "plugin.q.look": true, "nope": true} {
+		if got := r.ToolChanges(name); got != want {
+			t.Errorf("%s: changes=%v, want %v", name, got, want)
+		}
+	}
+}

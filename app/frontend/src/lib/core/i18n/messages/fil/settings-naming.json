@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "Pattern ng pangalan ng file",
 	"settings.naming.filePatternHint": "Pinupunan ng {Words} kada pelikula; nawawala ang mga walang laman",
 	"settings.naming.folderPattern": "Pattern ng pangalan ng folder",
-	"settings.naming.folderPatternHint": "Para lang sa mga bagong pelikula; pinananatili ng mga umiiral na folder ang pangalan nila",
+	"settings.naming.folderPatternHint": "Pinupunan sa pag-import ang mga salita ng file gaya ng {quality}. Ina-update ng “Palitan ang pangalan ng mga file” ang mga umiiral na folder",
 	"settings.naming.example": "Halimbawa",
 	"settings.naming.words": "Mga salitang magagamit mo",
 	"settings.naming.addToFile": "Idagdag ang {word} sa pattern ng pangalan ng file",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Iba pang karakter na hindi kayang hawakan ng disk",
 	"settings.naming.illegalHint": "Para sa ? * at mga katulad nito",
 	"settings.naming.titleLanguage": "Wika ng pangalan",
-	"settings.naming.titleLanguageHint": "Pangalan ng pelikula at palabas sa mga bagong folder at file; ang dati ay nagbabago lang kapag pinalitan ang pangalan",
+	"settings.naming.titleLanguageHint": "Pangalan ng pelikula, palabas at episode sa mga bagong folder at file; ang dati ay nagbabago lang kapag pinalitan ang pangalan",
 	"settings.naming.titleLanguageDefault": "Ingles (default)",
 	"settings.naming.showNames": "Mga pangalan ng show",
 	"settings.naming.showFolder": "Pattern ng folder ng show",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Ilagay ang folder ng bawat bagong palabas sa folder ng unang titik nito, gaya ng O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Huwag nang hanapin ang mga binurang pelikula",
 	"settings.naming.unkeepEpisodes": "Huwag nang hanapin ang mga binurang episode",
-	"settings.naming.unkeepHint": "Pinapatay ang Panatilihing napapanahon kapag nakita ng muling pag-scan na wala na ang file sa disk"
+	"settings.naming.unkeepHint": "Pinapatay ang Panatilihing napapanahon kapag nakita ng muling pag-scan na wala na ang file sa disk",
+	"settings.naming.idFiles": "Mga ID file para sa media server",
+	"settings.naming.idFilesHint": "Isinusulat ang mga ID ng bawat palabas at pelikula sa folder nito, para mahanap ito ng Plex, Jellyfin at Emby gamit ang ID. Pinapalitan ang lumang .plexmatch maliban kung may linyang # holyarrs: off ito; hindi kailanman pinapalitan ang NFO na hindi isinulat ng HolyArrs.",
+	"settings.naming.idFilesOff": "Naka-off",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby at Kodi (NFO)",
+	"settings.naming.idFilesBoth": "Pareho"
 }

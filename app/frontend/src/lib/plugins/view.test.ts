@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { abilities, categories, categoryLabel, developers, findPlugins, inTab, notices, platformLabel, safeLink, shownName, sortPlugins, reaches, pluginName, pluginState, shownVersion, noLockNotice, showsNoLockCard, showsNoLockTag, stateLabel } from './view.ts';
 import { eventLabel, needLabel, newAbilities } from './view.ts';
 import { isNew, freshUpdate, trendingIds, shortDate, pluginIcon, devPicture, takesOwnerHosts, showsSigned } from './view.ts';
+import { approveSnapshot, folderChoices } from './view.ts';
 import type { Plugin } from './types.ts';
 
 const base: Plugin = { id: 'tailscale', version: '1.2.0', installed: false, running: false, enabled: false, access: null };
@@ -203,11 +204,12 @@ describe('an update that asks for more events', () => {
 });
 
 describe('servers of the owner own', () => {
-	it('lets Tailscale and bot-check plugins reach them, no other', () => {
+	it('lets every plugin reach them (#1272)', () => {
 		expect(takesOwnerHosts(base)).toBe(true);
 		expect(takesOwnerHosts({ ...base, id: 'flaresolverr', access: { hosts: [], folders: [], actions: ['sources.botcheck'] } })).toBe(true);
-		expect(takesOwnerHosts({ ...base, id: 'covers', access: { hosts: ['covers.example'], folders: [], actions: ['library.read'] } })).toBe(false);
-		expect(takesOwnerHosts({ ...base, id: 'covers' })).toBe(false);
+		expect(takesOwnerHosts({ ...base, id: 'whisper-subtitles', access: { hosts: [], folders: [{ name: 'movies', mode: 'read' }], actions: ['sources.subtitles', 'files.subtitles.change'] } })).toBe(true);
+		expect(takesOwnerHosts({ ...base, id: 'covers', access: { hosts: ['covers.example'], folders: [], actions: ['library.read'] } })).toBe(true);
+		expect(takesOwnerHosts({ ...base, id: 'covers' })).toBe(true);
 	});
 });
 
@@ -215,5 +217,42 @@ describe('signed chip (#921)', () => {
 	it('shows Signed only for plugins from the signed list, never for a developer-folder plugin', () => {
 		expect(showsSigned(base)).toBe(true);
 		expect(showsSigned({ ...base, dev: true })).toBe(false);
+	});
+});
+
+describe('folders a plugin can be pointed at', () => {
+	it('offers the Library folders by label and path, once each', () => {
+		const got = folderChoices([{ label: 'Movies', path: '/data/movies' }, { label: '', path: '/data/shows' }, { label: 'Movies again', path: '/data/movies' }], '');
+		expect(got).toEqual([{ path: '/data/movies', label: 'Movies (/data/movies)' }, { path: '/data/shows', label: '/data/shows' }]);
+	});
+	it('keeps a path granted from outside the Library so a shared parent stays on offer', () => {
+		const got = folderChoices([{ label: 'Movies', path: '/data/movies' }], '/data/shared');
+		expect(got.map((c) => c.path)).toEqual(['/data/movies', '/data/shared']);
+		expect(got[1].label).toBe('/data/shared');
+	});
+	it('offers nothing but a typed path when there are no Library folders', () => {
+		expect(folderChoices([], '')).toEqual([]);
+		expect(folderChoices([], '/data/media')).toEqual([{ path: '/data/media', label: '/data/media' }]);
+	});
+});
+
+describe('approveSnapshot', () => {
+	const snap = (over: Partial<{ f: string[]; h: string; hold: boolean; l: string[] }> = {}) => approveSnapshot(over.f ?? ['/data/movies', ''], over.h ?? 'whisper:9000', over.hold ?? false, over.l ?? ['', '2', '', '']);
+	it('is the same when nothing that would be saved changed', () => {
+		expect(snap()).toBe(snap());
+		// Spaces and how hosts are split are not changes.
+		expect(snap({ f: [' /data/movies ', ''], h: ' whisper:9000 ,', l: ['', ' 2', '', ''] })).toBe(snap());
+	});
+	it('differs when a folder, a host, the hold switch or a limit changed', () => {
+		expect(snap({ f: ['/data/tv', ''] })).not.toBe(snap());
+		expect(snap({ f: ['/data/movies', '/data/cache'] })).not.toBe(snap());
+		expect(snap({ h: 'whisper:9000, other:1' })).not.toBe(snap());
+		expect(snap({ hold: true })).not.toBe(snap());
+		expect(snap({ l: ['512', '2', '', ''] })).not.toBe(snap());
+	});
+	it('reads a limit typed in a number box, which comes back as a number or null', () => {
+		const typed = approveSnapshot(['/data/movies', ''], 'whisper:9000', false, [null, 2, undefined, '']);
+		expect(typed).toBe(snap());
+		expect(approveSnapshot(['/data/movies', ''], 'whisper:9000', false, [512, 2, null, null])).not.toBe(snap());
 	});
 });

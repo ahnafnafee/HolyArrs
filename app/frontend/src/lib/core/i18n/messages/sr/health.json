@@ -99,6 +99,7 @@
 	"health.log.noMatch": "Ниједан ред не одговара.",
 	"health.log.warning": "Упозорење",
 	"health.metadata.down": "Претрага и нове слике чекају док поново не одговори.",
+	"health.metadata.ownKey": "Претрага филмова и серија користи ваш сопствени TMDB кључ док поново не одговори.",
 	"health.metadata.name": "HolyArrs метаподаци",
 	"health.one.alert": "обавештење",
 	"health.one.downloader": "преузимач",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Препоручено: затражи комплет кључа од власника",
 	"health.kind.sameDownloader": "Преузимач додат двапут",
 	"health.kind.peopleCheck": "Провера особа",
-	"health.check.peopleCheck": "Провера особа"
+	"health.check.peopleCheck": "Провера особа",
+	"health.kind.pluginImportCheck": "Провера увоза додатком",
+	"health.check.pluginImportCheck": "Провера увоза додатком"
 }

@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chat ID",
 	"settings.alerts.chatIdHint": "ID на потребител, група или канал, или @channel. Първо пишете на бота или го добавете.",
 	"settings.alerts.chatIdExample": "-1001234567890 или @mychannel",
+	"settings.alerts.threadId": "ID на темата",
+	"settings.alerts.threadIdHint": "По избор. За група с теми: последното число във връзката на темата. Празно праща в Общи.",
 	"settings.alerts.serverAddress": "Адрес на сървъра",
 	"settings.alerts.ntfyServerHint": "Празно ползва ntfy.sh. Домашен сървър изисква „Достъп до локалната мрежа“.",
 	"settings.alerts.topic": "Тема",

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reducedMotion } from '#lib/core/motion.ts';
 	import { bareNames, personText, shownPerson } from '#lib/core/plain.ts';
 	import PersonText from '#lib/ui/PersonText.svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
@@ -39,7 +40,7 @@
 	let { ctx, single, choose: startChoosing = false }: { ctx: BoardCtx; /** The ask this window shows. */ single: Ask; /** Open straight into What to get. */ choose?: boolean } = $props();
 
 	// Reduced motion: Svelte transitions run in no time.
-	const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const reduced = () => reducedMotion();
 	const ms = (d: number) => (reduced() ? 0 : d);
 	const waiting = (a: Ask) => ctx.approver && a.state === 'asked' && !ctx.isPending(a.id);
 	const picked = $derived(ctx.viewed.find((a) => a.id === single.id) ?? single);
@@ -135,6 +136,7 @@
 			const why = life.reason ? ` ${life.reason.charAt(0).toUpperCase()}${life.reason.slice(1)}${/[.!?]$/.test(life.reason) ? '' : '.'}` : '';
 			return (picked.title_id ? t('requests.window.couldNotDownload') : t('requests.cards.couldNotAdd')) + why;
 		}
+		if (life.status === 'not kept') return t('requests.window.notKept');
 		// Nothing in flight and nothing found yet: say why and when it last looked.
 		if (life.status === 'looking for a release') {
 			// Never looked for: when the search for missing comes round to it.

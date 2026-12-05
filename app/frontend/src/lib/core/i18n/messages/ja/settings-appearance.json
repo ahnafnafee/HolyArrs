@@ -39,7 +39,7 @@
 "settings.appearance.everyone": "全員向け",
 "settings.appearance.everyoneDesc": "このサーバーのすべてのユーザーに適用されます",
 "settings.appearance.autoplay": "予告編を自動で再生",
-"settings.appearance.autoplayHint": "探索で音声なしで再生します。キッズ、視覚効果を減らす設定、低速な接続では再生しません。",
+"settings.appearance.autoplayHint": "探索、タイトルページ、ライブラリのカードで、最初は音声なしで再生します。キッズ、スマートフォン、視覚効果を減らす設定、低速な接続では再生しません。",
 "settings.appearance.signinArt": "サインインページにライブラリの画像を表示",
 "settings.appearance.signinArtHint": "誰でも見られます。年齢制限の絞り込みはありません",
 "settings.appearance.rowTitles": "探索の行タイトル",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "気分別",
 	"settings.appearance.row.hero": "上部バナー",
 "settings.appearance.motion": "動き",
-"settings.appearance.motionNote": "お使いのデバイスの「視覚効果を減らす」設定に従います"
+"settings.appearance.motionNote": "お使いのデバイスの「視覚効果を減らす」設定に従います",
+	"settings.appearance.motionReduce": "抑える"
 }

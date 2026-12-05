@@ -401,8 +401,9 @@ func TestRenameRefusesAChangedPlan(t *testing.T) {
 	}
 }
 
-// The rename fills an audio codec or HDR kind the release name left out from
-// the inspection, and keeps the release name's finer label when it gave one.
+// The rename fills an audio codec, channel count or HDR kind the release name
+// left out from the inspection, and keeps the release name's finer label when
+// it gave one.
 func TestFileFactsAudioAndHDR(t *testing.T) {
 	year := 2026
 	name := "5aa954693497bdcbdeee88d78882c34d"
@@ -417,5 +418,11 @@ func TestFileFactsAudioAndHDR(t *testing.T) {
 		MediaInfo: map[string]any{"audio_codec": "dts", "hdr": "DV+HDR10"}}
 	if fa = fileFacts(mediafiles.Title{Name: "Quiet Engines", Year: &year}, f); fa.Audio != "DTS-HD" || fa.HDR != "DolbyVisionHDR10+" {
 		t.Fatalf("release name: audio %q hdr %q", fa.Audio, fa.HDR)
+	}
+	mono := "Old.Film.1950.1080p.BluRay.FLAC.x264-GROUP"
+	f = mediafiles.File{ReleaseName: &mono, RelativePath: "Old Film (1950)/Old Film (1950) [FLAC][x264].mkv",
+		MediaInfo: map[string]any{"audio_codec": "flac", "audio_channels": "1.0"}}
+	if fa = fileFacts(mediafiles.Title{Name: "Old Film", Year: &year}, f); fa.Audio != "FLAC" || fa.Channels != "1.0" {
+		t.Fatalf("mono: audio %q channels %q", fa.Audio, fa.Channels)
 	}
 }

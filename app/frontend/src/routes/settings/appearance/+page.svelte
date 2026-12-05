@@ -5,7 +5,7 @@
 	import SegmentedControl from '#lib/ui/SegmentedControl.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import { DEFAULT_RATINGS, MAX_RATINGS, RATING_SOURCES, ratingPicks, resetRatingPicks, setRatingPick } from '#lib/ui/rating-picks.svelte.ts';
-	import { theme, setTheme, type ThemeChoice, backdrop, setBackdrop, type Backdrop, ABOUT_ITEMS, aboutIsDefault, aboutPicks, resetAboutPicks, setAboutPick, Table, LanguagePicker, LanguageRetry } from '#lib/accounts/index.ts';
+	import { theme, setTheme, type ThemeChoice, motionPref, setMotionPref, type MotionChoice, backdrop, setBackdrop, type Backdrop, ABOUT_ITEMS, aboutIsDefault, aboutPicks, resetAboutPicks, setAboutPick, Table, LanguagePicker, LanguageRetry } from '#lib/accounts/index.ts';
 	import { onMount } from 'svelte';
 	import { api } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
@@ -23,6 +23,11 @@
 	const backdrops = $derived<{ value: Backdrop; label: string }[]>([
 		{ value: 'plain', label: t('settings.appearance.plain') },
 		{ value: 'posters', label: t('settings.appearance.posterWall') }
+	]);
+	let motionChoice = $state<MotionChoice>(motionPref.value);
+	const motions = $derived<{ value: MotionChoice; label: string }[]>([
+		{ value: 'system', label: t('settings.appearance.automatic') },
+		{ value: 'reduce', label: t('settings.appearance.motionReduce') }
 	]);
 	let lookChoice = $state<Look>(look.value);
 	const looks = $derived<{ value: Look; label: string }[]>([
@@ -211,7 +216,10 @@
 {/if}
 
 <SettingsCard id="motion-card" title={t('settings.appearance.motion')}>
-	<p class="motion-line">{t('settings.appearance.motionNote')}</p>
+	<div id="motion" tabindex="-1">
+		<SegmentedControl label={t('settings.appearance.motion')} options={motions} bind:value={motionChoice} onchange={(v) => setMotionPref(v)} />
+		{#if motionChoice === 'system'}<p class="motion-line">{t('settings.appearance.motionNote')}</p>{/if}
+	</div>
 </SettingsCard>
 
 <style>

@@ -104,6 +104,7 @@
 	"health.log.noMatch": "No lines match.",
 	"health.log.warning": "Warning",
 	"health.metadata.down": "Search and new artwork wait until it answers again.",
+	"health.metadata.ownKey": "Movie and show lookups use your own TMDB key until it answers again.",
 	"health.metadata.name": "HolyArrs metadata",
 	"health.one.alert": "alert",
 	"health.one.downloader": "downloader",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Recommended: ask the owner for the key kit",
 	"health.kind.sameDownloader": "Downloader added twice",
 	"health.kind.peopleCheck": "People check",
-	"health.check.peopleCheck": "People check"
+	"health.kind.pluginImportCheck": "Plugin import check",
+	"health.check.peopleCheck": "People check",
+	"health.check.pluginImportCheck": "Plugin import check"
 }

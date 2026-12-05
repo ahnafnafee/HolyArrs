@@ -75,57 +75,98 @@ type plexItem struct {
 // plexItems walks every movie and show on the server matched to a Library
 // title by the ids in its Guid tags (and old agents' guid).
 func (l *Linker) plexItems(ctx context.Context, m domain.MediaServer, keys map[string]int64, each func(kind string, it plexItem, title int64)) error {
+	return l.plexItemsOf(ctx, m, keys, 0, each)
+}
+
+// plexItemsOf is plexItems; newest > 0 reads only the newest that many
+// movies or shows of each library (by when Plex added them).
+func (l *Linker) plexItemsOf(ctx context.Context, m domain.MediaServer, keys map[string]int64, newest int, each func(kind string, it plexItem, title int64)) error {
 	secs, err := l.plexSections(ctx, m)
 	if err != nil {
 		return err
 	}
 	for _, s := range secs {
-		kind, typ := "movie", "1"
-		switch s.Type {
-		case "movie":
-		case "show":
-			kind, typ = "show", "2"
-		default:
-			continue
-		}
-		for start := 0; ; start += watchPage {
-			b, err := l.do(ctx, m, http.MethodGet, "/library/sections/"+url.PathEscape(s.Key)+"/all?type="+typ+"&includeGuids=1"+plexRange(start), nil)
-			if err != nil {
-				return err
-			}
-			type entry struct {
-				RatingKey string `xml:"ratingKey,attr"`
-				GUID      string `xml:"guid,attr"`
-				Guids     []struct {
-					ID string `xml:"id,attr"`
-				} `xml:"Guid"`
-			}
-			var mc struct {
-				Videos      []entry `xml:"Video"`
-				Directories []entry `xml:"Directory"`
-			}
-			if err := xml.Unmarshal(b, &mc); err != nil {
-				return errors.New("the server's answer was not a Plex library list")
-			}
-			list := append(mc.Videos, mc.Directories...)
-			for _, d := range list {
-				gs := []string{d.GUID}
-				for _, g := range d.Guids {
-					gs = append(gs, g.ID)
-				}
-				for _, g := range gs {
-					if id := keys[kind+"|"+plexGUID(g)]; id != 0 {
-						each(kind, plexItem{section: s.Key, ratingKey: d.RatingKey, typ: typ}, id)
-						break
-					}
+		err := l.plexList(ctx, m, s, newest, func(kind, typ, ratingKey string, ids []string) {
+			for _, id := range ids {
+				if title := keys[kind+"|"+id]; title != 0 {
+					each(kind, plexItem{section: s.Key, ratingKey: ratingKey, typ: typ}, title)
+					return
 				}
 			}
-			if len(list) < watchPage {
-				break
-			}
+		})
+		if err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+// plexWalk reads every movie or show in one Plex movie or TV library, a
+// page at a time, with the ids (tmdb:1, tvdb:2, imdb:tt3) in its Guid tags
+// and old agents' guid. Other libraries are skipped.
+func (l *Linker) plexWalk(ctx context.Context, m domain.MediaServer, s plexSection, each func(kind, typ, ratingKey string, ids []string)) error {
+	return l.plexList(ctx, m, s, 0, each)
+}
+
+// plexList is plexWalk; newest > 0 reads only one page of that many, the
+// ones Plex added last.
+func (l *Linker) plexList(ctx context.Context, m domain.MediaServer, s plexSection, newest int, each func(kind, typ, ratingKey string, ids []string)) error {
+	kind, typ := "movie", "1"
+	switch s.Type {
+	case "movie":
+	case "show":
+		kind, typ = "show", "2"
+	default:
+		return nil
+	}
+	for start := 0; ; start += watchPage {
+		page := plexRange(start)
+		if newest > 0 {
+			page = "&sort=addedAt:desc&X-Plex-Container-Start=0&X-Plex-Container-Size=" + strconv.Itoa(newest)
+		}
+		b, err := l.do(ctx, m, http.MethodGet, "/library/sections/"+url.PathEscape(s.Key)+"/all?type="+typ+"&includeGuids=1"+page, nil)
+		if err != nil {
+			return err
+		}
+		type entry struct {
+			RatingKey string `xml:"ratingKey,attr"`
+			GUID      string `xml:"guid,attr"`
+			Guids     []struct {
+				ID string `xml:"id,attr"`
+			} `xml:"Guid"`
+		}
+		var mc struct {
+			Videos      []entry `xml:"Video"`
+			Directories []entry `xml:"Directory"`
+		}
+		if err := xml.Unmarshal(b, &mc); err != nil {
+			return errors.New("the server's answer was not a Plex library list")
+		}
+		list := append(mc.Videos, mc.Directories...)
+		for _, d := range list {
+			var ids []string
+			for _, g := range append([]string{d.GUID}, guidIDs(d.Guids)...) {
+				if id := plexGUID(g); id != "" {
+					ids = append(ids, id)
+				}
+			}
+			each(kind, typ, d.RatingKey, ids)
+		}
+		if newest > 0 || len(list) < watchPage {
+			return nil
+		}
+	}
+}
+
+// guidIDs are the id attributes of Plex Guid tags.
+func guidIDs(gs []struct {
+	ID string `xml:"id,attr"`
+}) []string {
+	out := make([]string, 0, len(gs))
+	for _, g := range gs {
+		out = append(out, g.ID)
+	}
+	return out
 }
 
 // plexLabels reads the labels one Plex item has now.
@@ -176,6 +217,12 @@ func (l *Linker) putPlexLabels(ctx context.Context, m domain.MediaServer, it ple
 // one when all is set. A title Plex does not have yet is tried again on the
 // next pass. It answers how many titles got a label.
 func (l *Linker) LabelPlex(ctx context.Context, all bool) (int, error) {
+	return l.labelPlex(ctx, all, 0)
+}
+
+// labelPlex is LabelPlex; newest > 0 looks only at the newest that many
+// items of each Plex library, a cheap look right after a scan.
+func (l *Linker) labelPlex(ctx context.Context, all bool, newest int) (int, error) {
 	l.labelling.Lock()
 	defer l.labelling.Unlock()
 	set := ReadLabelSettings(ctx, l.Store.Read())
@@ -200,7 +247,7 @@ func (l *Linker) LabelPlex(ctx context.Context, all bool) (int, error) {
 		if m.Kind != "plex" || m.TokenSecretID == nil {
 			continue
 		}
-		got, err := l.labelServer(ctx, m, set, asked)
+		got, err := l.labelServer(ctx, m, set, asked, newest)
 		n += got
 		if err != nil {
 			if ctx.Err() != nil {
@@ -214,7 +261,7 @@ func (l *Linker) LabelPlex(ctx context.Context, all bool) (int, error) {
 }
 
 // labelServer labels the asked-for titles on one Plex server.
-func (l *Linker) labelServer(ctx context.Context, m domain.MediaServer, set LabelSettings, asked []AskedTitle) (int, error) {
+func (l *Linker) labelServer(ctx context.Context, m domain.MediaServer, set LabelSettings, asked []AskedTitle, newest int) (int, error) {
 	done, err := labelsDone(ctx, l.Store.Read(), m.ID)
 	if err != nil {
 		return 0, err
@@ -235,7 +282,7 @@ func (l *Linker) labelServer(ctx context.Context, m domain.MediaServer, set Labe
 		return 0, err
 	}
 	items := map[int64][]plexItem{} // every copy, e.g. Movies and Movies 4K
-	if err := l.plexItems(ctx, m, keys, func(_ string, it plexItem, title int64) {
+	if err := l.plexItemsOf(ctx, m, keys, newest, func(_ string, it plexItem, title int64) {
 		if _, ok := want[title]; ok {
 			items[title] = append(items[title], it)
 		}
@@ -304,6 +351,61 @@ func (l *Linker) LabelPlexSoon() {
 				log.Printf("media servers: labels: %v", err)
 			}
 		})
+	}()
+}
+
+// After a scan, labels are tried after labelFirst and then every
+// labelEvery until labelTries tries are done (about 14 minutes, when the
+// 15-minute pass takes over). The first and last tries read the whole of
+// each Plex library: the first catches a title Plex already had (a show
+// that got a new season), the last one a title that fell off the newest
+// page in a big batch. The tries between read only the newest labelNewest
+// items of each library, one call each, so a label lands within a minute
+// of Plex adding the title: before Tautulli's recently-added notice, which
+// waits 5 minutes by default.
+var (
+	labelFirst  = 15 * time.Second
+	labelEvery  = time.Minute
+	labelTries  = 15
+	labelNewest = 50
+)
+
+// LabelAfterScan labels the newly asked-for titles once Plex has found them,
+// in the background. A try with nothing left to label costs no Plex call.
+// A newer scan starts the tries over; Stop ends them.
+func (l *Linker) LabelAfterScan() {
+	if l.Paused {
+		return
+	}
+	l.mu.Lock()
+	if l.stopScanLabel != nil {
+		l.stopScanLabel()
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), labelFirst+time.Duration(labelTries)*labelEvery)
+	l.stopScanLabel = cancel
+	l.wg.Add(1)
+	l.mu.Unlock()
+	go func() {
+		defer l.wg.Done()
+		defer cancel()
+		wait := labelFirst
+		for try := 1; try <= labelTries; try++ {
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(wait):
+			}
+			wait = labelEvery
+			newest := labelNewest
+			if try == 1 || try == labelTries {
+				newest = 0 // the whole library
+			}
+			jobs.Guard("media_servers", func() {
+				if _, err := l.labelPlex(ctx, false, newest); err != nil && ctx.Err() == nil {
+					log.Printf("media servers: labels: %v", err)
+				}
+			})
+		}
 	}()
 }
 

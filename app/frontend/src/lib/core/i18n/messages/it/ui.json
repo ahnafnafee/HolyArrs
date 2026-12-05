@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Disponibile in parte",
 	"ui.titleCards.downloading": "In download",
 	"ui.titleCards.requested": "Richiesto",
+	"ui.titleCards.ownedOn": "Su {server}",
 	"ui.titleCards.declined": "Rifiutato",
 	"ui.titleCards.downloadingPercent": "Download al {percent}%",
 	"ui.titleCards.approvedWaiting": "Approvato, in attesa di una copia",

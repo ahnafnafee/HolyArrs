@@ -67,6 +67,8 @@ var systemActor = func() string { b, _ := json.Marshal(domain.System); return st
 type EnvSetup struct {
 	ownerName    string
 	passwordPath string // read only when an owner has to be made
+	password     string // from HOLYARRS__AUTH__INITIALPASSWORD instead of a file
+	passwordVar  string // that variable as written, for errors
 	key          string
 	scopes       []string
 }
@@ -110,26 +112,49 @@ func readEnvSetup() (EnvSetup, error) {
 	var e EnvSetup
 	e.ownerName = strings.TrimSpace(os.Getenv(EnvOwnerName))
 	pwPath := os.Getenv(EnvOwnerPassword)
-	if (e.ownerName == "") != (pwPath == "") {
+	// The old apps' names (startup.ArrValue): the value itself, not a file.
+	env := os.Environ()
+	pwVar, pw, _ := startup.ArrValue(env, startup.ArrInitialPassword)
+	if pw != "" {
+		if pwPath != "" {
+			return EnvSetup{}, fmt.Errorf("%s and %s are both set; keep one", pwVar, EnvOwnerPassword)
+		}
+		// As in Sonarr, the owner is named admin when only the password is set.
+		if e.ownerName == "" {
+			e.ownerName = "admin"
+		}
+		e.password, e.passwordVar = startup.FileValue([]byte(pw)), pwVar
+	}
+	if (e.ownerName == "") != (pwPath == "" && pw == "") {
 		return EnvSetup{}, fmt.Errorf("set both %s and %s, or neither", EnvOwnerName, EnvOwnerPassword)
 	}
 	// The password file is read only when there is no owner yet, so it may
 	// be removed once the first start made the owner.
 	e.passwordPath = pwPath
 	keyPath, scopes := os.Getenv(EnvAPIKey), os.Getenv(EnvAPIKeyScopes)
-	if keyPath == "" {
+	keyVar, keyVal, _ := startup.ArrValue(env, startup.ArrAPIKey)
+	keyVal = strings.TrimSpace(keyVal)
+	if keyVal != "" && keyPath != "" {
+		return EnvSetup{}, fmt.Errorf("%s and %s are both set; keep one", keyVar, EnvAPIKey)
+	}
+	if keyPath == "" && keyVal == "" {
 		if strings.TrimSpace(scopes) != "" {
 			return EnvSetup{}, fmt.Errorf("%s is set without %s", EnvAPIKeyScopes, EnvAPIKey)
 		}
 		return e, nil
 	}
-	k, err := readValueFile(EnvAPIKey, keyPath)
-	if err != nil {
-		return EnvSetup{}, err
+	k, from := keyVal, keyVar
+	if keyPath != "" {
+		var err error
+		if k, err = readValueFile(EnvAPIKey, keyPath); err != nil {
+			return EnvSetup{}, err
+		}
+		from = EnvAPIKey
 	}
 	if msg := envKeyProblem(k); msg != "" {
-		return EnvSetup{}, fmt.Errorf("%s: %s", EnvAPIKey, msg)
+		return EnvSetup{}, fmt.Errorf("%s: %s", from, msg)
 	}
+	var err error
 	e.key = k
 	if e.scopes, err = parseEnvScopes(scopes); err != nil {
 		return EnvSetup{}, err
@@ -294,14 +319,17 @@ func (a *Auth) ApplyEnvSetup(ctx context.Context, e EnvSetup) error {
 		if msg := nameProblem(e.ownerName); msg != "" {
 			return refused(fmt.Errorf("%s: %s", EnvOwnerName, msg))
 		}
-		pw, err := readValueFile(EnvOwnerPassword, e.passwordPath)
-		if err != nil {
-			return refused(err, e.passwordPath)
+		pw, pwName := e.password, e.passwordVar
+		if pw == "" {
+			pwName = EnvOwnerPassword
+			if pw, err = readValueFile(EnvOwnerPassword, e.passwordPath); err != nil {
+				return refused(err, e.passwordPath)
+			}
 		}
 		// A byte order mark some Windows editors add, as reset-owner drops it.
 		pw = strings.TrimPrefix(pw, string(rune(0xfeff)))
 		if msg := passwordProblem(pw, MinPasswordLength(ctx, a.s.Read())); msg != "" {
-			return refused(fmt.Errorf("%s: %s", EnvOwnerPassword, msg))
+			return refused(fmt.Errorf("%s: %s", pwName, msg))
 		}
 		if hash, err = hashPassword(pw, a.hash); err != nil {
 			return err

@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Số seeder tối thiểu",
 	"settings.sources.tags": "Thẻ",
 	"settings.sources.tagsHint": "Chỉ các tựa có thẻ trùng mới dùng",
+	"settings.sources.seedGoal": "Mục tiêu seed",
+	"settings.sources.seedGoalHint": "Khi nào torrent từ nguồn này đã seed đủ. Để trống sẽ dùng mục tiêu của trình tải. Prowlarr điền các giá trị này từ indexer.",
+	"settings.sources.seedRatio": "Mục tiêu tỷ lệ",
+	"settings.sources.seedHours": "Mục tiêu thời gian seed (giờ)",
+	"settings.sources.packHours": "Gói mùa hoặc trọn bộ album (giờ)",
 	"settings.sources.limits": "Giới hạn",
 	"settings.sources.cap": "Số lần tìm tối đa mỗi khung thời gian",
 	"settings.sources.capHint": "0 là không giới hạn",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "MULTi nghĩa là gì",
 	"settings.sources.multiLanguagesHint": "Mã ngôn ngữ mà bản phát hành MULTi ở đây có, ví dụ fr, en. Để trống thì giữ ngôn ngữ trong tên.",
 	"settings.sources.noLanguage": "Khi tên không ghi ngôn ngữ",
-	"settings.sources.noLanguageHint": "Mã ngôn ngữ âm thanh mà mọi bản phát hành ở đây có khi tên không ghi ngôn ngữ, như uk. Để trống thì coi tên đó là ngôn ngữ gốc của tựa."
+	"settings.sources.noLanguageHint": "Mã ngôn ngữ âm thanh mà mọi bản phát hành ở đây có khi tên không ghi ngôn ngữ, như uk. Để trống thì coi tên đó là ngôn ngữ gốc của tựa.",
+	"settings.sources.picked": "đã chọn",
+	"settings.sources.pickedTitle": "{n} đã chọn trong 30 ngày qua · lần chọn cuối {pick} · kết quả cuối {result}"
 }

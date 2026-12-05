@@ -100,6 +100,11 @@
 			<span class="xs muted">{src.summary.last_failure ? t('settings.sourceDetail.lastFailure', { ago: ago(src.summary.last_failure) }) : t('settings.sourceDetail.noFailures')}</span>
 		</div>
 		<div class="card tile">
+			<span class="label">{t('settings.sourceDetail.lastResult')}</span>
+			<span class="big" data-testid="last-result">{src.summary.last_result ? ago(src.summary.last_result) : t('settings.sourceDetail.never')}</span>
+			<span class="xs muted">{src.summary.last_grab ? t('settings.sourceDetail.lastPick', { ago: ago(src.summary.last_grab) }) : t('settings.sourceDetail.noPick')}</span>
+		</div>
+		<div class="card tile">
 			<span class="label">{t('settings.sourceDetail.today')}</span>
 			<span class="big">{src.summary.avg_ms_24h ? ms(src.summary.avg_ms_24h) : t('settings.sourceDetail.noTimes')}</span>
 			{#if src.summary.avg_ms_24h}<span class="xs muted">{t('settings.sourceDetail.average')}</span>{/if}

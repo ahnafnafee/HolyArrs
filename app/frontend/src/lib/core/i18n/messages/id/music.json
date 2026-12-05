@@ -1,4 +1,5 @@
 {
+	"music.include": "Sertakan",
 	"music.everyAlbum": "Semua album",
 	"music.everyAlbumTheAlbum": "Semua album yang dicakup jenis album.",
 	"music.albumsStillToCome": "Album yang akan datang",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Treknya sudah punya file",
 	"music.unmatched.reason.music_duplicate": "Salinan yang lebih besar dari trek yang sama disimpan",
 	"music.unmatched.reason.music_other_artist": "Ditag untuk {name}, yang ada di folder pustaka lain",
-	"music.unmatched.reason.music_not_listed": "Treknya sudah tidak ada di album"
+	"music.unmatched.reason.music_not_listed": "Treknya sudah tidak ada di album",
+	"music.unmatched.reason.music_no_release": "Rilis MusicBrainz di tag-nya bukan album artis ini",
+	"music.unmatched.reason.music_recording_off": "ID rekamannya tidak ada di trek mana pun dari pressing yang diikuti",
+	"music.unmatched.reason.music_other_pressing": "Rekaman ini ada di pressing {name}, bukan yang diikuti",
+	"music.unmatched.reason.music_other_edition": "Treknya sudah punya file; salinan ini dari pressing {name}",
+	"music.linkAFolder": "Tautkan folder",
+	"music.linkAFolderFor": "Tautkan folder ke {name}",
+	"music.pickTheFolder": "Pilih folder yang berisi album ini.",
+	"music.noFoldersInside": "Folder artis tidak berisi folder.",
+	"music.linkFolderHint": "Setiap file di {folder} dan lagunya. Tidak ada yang dipindah atau diganti nama.",
+	"music.noTrack": "Tanpa lagu",
+	"music.noAudioHere": "Tidak ada file musik di folder ini.",
+	"music.otherFolder": "Folder lain",
+	"music.link1File": "Tautkan 1 file",
+	"music.linkNFiles": "Tautkan {n} file",
+	"music.linkedCount": "tertaut",
+	"music.notMatchedCount": "tidak cocok",
+	"music.linkDone": "Selesai"
 }

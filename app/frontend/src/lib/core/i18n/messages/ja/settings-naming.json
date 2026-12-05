@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "ファイル名のパターン",
 	"settings.naming.filePatternHint": "{Words} は映画ごとに入ります。空のものは省かれます",
 	"settings.naming.folderPattern": "フォルダー名のパターン",
-	"settings.naming.folderPatternHint": "新しい映画のみ。既存のフォルダーは名前を保ちます",
+	"settings.naming.folderPatternHint": "{quality} などのファイルの語は取り込み時に入ります。「ファイル名を変更」で既存のフォルダーも更新されます",
 	"settings.naming.example": "例",
 	"settings.naming.words": "使える語",
 	"settings.naming.addToFile": "{word} をファイル名のパターンに追加",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "ディスクで使えないその他の文字",
 	"settings.naming.illegalHint": "? * などの文字用",
 	"settings.naming.titleLanguage": "名前の言語",
-	"settings.naming.titleLanguageHint": "新しいフォルダーとファイルの映画・番組名。既存のものは名前を変更したときだけ変わります",
+	"settings.naming.titleLanguageHint": "新しいフォルダーとファイルの映画・番組・エピソード名。既存のものは名前を変更したときだけ変わります",
 	"settings.naming.titleLanguageDefault": "英語（既定）",
 	"settings.naming.showNames": "番組の名前",
 	"settings.naming.showFolder": "番組フォルダーのパターン",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "新しい番組のフォルダーを頭文字のフォルダーに入れます（例: O/The Office (2005)）。",
 	"settings.naming.unkeepMovies": "削除した映画は探さない",
 	"settings.naming.unkeepEpisodes": "削除したエピソードは探さない",
-	"settings.naming.unkeepHint": "再スキャンでファイルがディスクから消えていると「最新に保つ」をオフにします"
+	"settings.naming.unkeepHint": "再スキャンでファイルがディスクから消えていると「最新に保つ」をオフにします",
+	"settings.naming.idFiles": "メディアサーバー用の ID ファイル",
+	"settings.naming.idFilesHint": "各番組と映画の ID をそのフォルダに書き込み、Plex、Jellyfin、Emby が ID で照合できるようにします。古い .plexmatch は、# holyarrs: off の行がない限り置き換えられます。HolyArrs が書いていない NFO は置き換えられません。",
+	"settings.naming.idFilesOff": "オフ",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin、Emby、Kodi (NFO)",
+	"settings.naming.idFilesBoth": "両方"
 }

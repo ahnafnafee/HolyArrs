@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "모든 사용자",
 	"settings.appearance.everyoneDesc": "이 서버의 모든 사용자에게 적용됩니다",
 	"settings.appearance.autoplay": "예고편 자동 재생",
-	"settings.appearance.autoplayHint": "둘러보기에서 음소거로 재생합니다. 어린이, 동작 줄이기, 느린 연결에서는 재생하지 않습니다.",
+	"settings.appearance.autoplayHint": "둘러보기, 타이틀 페이지, 라이브러리 카드에서 음소거로 시작합니다. 어린이, 휴대폰, 동작 줄이기, 느린 연결에서는 재생하지 않습니다.",
 	"settings.appearance.signinArt": "로그인 페이지에 라이브러리 아트 표시",
 	"settings.appearance.signinArtHint": "누구나 볼 수 있으며 등급 필터가 없습니다",
 	"settings.appearance.rowTitles": "둘러보기 행 제목",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "분위기별",
 	"settings.appearance.row.hero": "상단 배너",
 	"settings.appearance.motion": "모션",
-	"settings.appearance.motionNote": "기기의 동작 줄이기 설정을 따릅니다"
+	"settings.appearance.motionNote": "기기의 동작 줄이기 설정을 따릅니다",
+	"settings.appearance.motionReduce": "줄임"
 }

@@ -131,6 +131,51 @@ func (h *OrganiseHandlers) rescanTitle(w http.ResponseWriter, r *http.Request) {
 	webserver.WriteJSON(w, http.StatusAccepted, map[string]any{"job_id": id})
 }
 
+// relinkFolder points a Version at the folder its title was renamed to on
+// disk, and scans the title again.
+func (h *OrganiseHandlers) relinkFolder(w http.ResponseWriter, r *http.Request) {
+	t, ok := h.TitleID(w, r)
+	if !ok {
+		return
+	}
+	vid, err := strconv.ParseInt(r.PathValue("vid"), 10, 64)
+	if err != nil || vid <= 0 {
+		webserver.Fail(w, http.StatusNotFound, "not found")
+		return
+	}
+	var body struct {
+		Folder string `json:"folder"`
+	}
+	if !webserver.Decode(w, r, &body, `send {"folder": "<the folder's name inside the Library folder>"}`) {
+		return
+	}
+	res, err := h.Lib.RelinkFolder(r.Context(), t.ID, vid, body.Folder, h.actor(r))
+	if err != nil {
+		h.Fail(w, err)
+		return
+	}
+	webserver.WriteJSON(w, http.StatusOK, res)
+}
+
+// relinkCandidates answers the folders a renamed Version may now be in.
+func (h *OrganiseHandlers) relinkCandidates(w http.ResponseWriter, r *http.Request) {
+	t, ok := h.TitleID(w, r)
+	if !ok {
+		return
+	}
+	vid, err := strconv.ParseInt(r.PathValue("vid"), 10, 64)
+	if err != nil || vid <= 0 {
+		webserver.Fail(w, http.StatusNotFound, "not found")
+		return
+	}
+	out, missing, err := h.Lib.RelinkCandidates(r.Context(), t.ID, vid)
+	if err != nil {
+		h.Fail(w, err)
+		return
+	}
+	webserver.WriteJSON(w, http.StatusOK, map[string]any{"folders": out, "missing": missing})
+}
+
 func (h *OrganiseHandlers) actor(r *http.Request) domain.Actor {
 	return webserver.ActorOr(r, database.Actor{Kind: "user", ID: 1})
 }

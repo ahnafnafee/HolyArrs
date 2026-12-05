@@ -74,6 +74,8 @@ A tool such as NixOS, Ansible or Kubernetes can make the owner and an API key at
 
    The log says `first-run setup made the owner`. Send the key in the `X-Api-Key` header.
 
+   Coming from Sonarr or Radarr? The names in their shape work too: `HOLYARRS__AUTH__INITIALUSERNAME`, `HOLYARRS__AUTH__INITIALPASSWORD` and `HOLYARRS__AUTH__APIKEY`. See [Environment variables](../reference/env-vars.md).
+
 3. Sign in as the owner to answer the setup steps, or leave them for later.
 
 How each start treats them:

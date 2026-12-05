@@ -16,6 +16,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/alerts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/migrate/secretsfile"
@@ -676,6 +677,7 @@ func (r *run) alert(it Item) (string, string) {
 	}
 	row := domain.Alert{Name: it.Name, Kind: a.Kind, Enabled: false, Moments: append([]string{}, alerts.Moments...), SMTPHost: a.SMTPHost,
 		SMTPPort: 587, SMTPSecurity: "starttls", SMTPFrom: a.SMTPFrom, SMTPUser: a.SMTPUser, StaffTo: a.StaffTo, WebhookAuth: "sign", ChatID: a.ChatID,
+		ThreadID:  a.ThreadID,
 		ServerURL: a.ServerURL, AllowLocal: a.AllowLocal}
 	if a.Moments != nil {
 		row.Moments = append([]string{}, a.Moments...)
@@ -736,10 +738,11 @@ func (r *run) downloaderKey(d *DownloaderPlan) (secretsfile.MoveCredential, stri
 	if kind == QBittorrent {
 		return c, c.Password
 	}
-	return c, c.APIKey
+	return c, strings.TrimSpace(c.APIKey)
 }
 
-// originOf is scheme://host:port in lower case, with the default port filled.
+// originOf is scheme://host:port in lower case (A-Z only, see outbound.Origin),
+// with the default port filled.
 func originOf(raw string) string {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Hostname() == "" {
@@ -749,7 +752,7 @@ func originOf(raw string) string {
 	if port == "" {
 		port = map[string]string{"http": "80", "https": "443"}[strings.ToLower(u.Scheme)]
 	}
-	return strings.ToLower(u.Scheme + "://" + u.Hostname() + ":" + port)
+	return outbound.LowerASCII(u.Scheme + "://" + u.Hostname() + ":" + port)
 }
 
 // personName is an old-app person's name made fit to store here; a name with

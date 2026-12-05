@@ -63,9 +63,13 @@ func cutFolder(p, folder string) (string, bool) {
 	return "", false
 }
 
-// windowsPath says whether p reads as a Windows path: a drive letter ("D:")
-// or a backslash.
+// windowsPath says whether p reads as a Windows path: a drive letter ("D:"),
+// a backslash, or a network share written with slashes ("//server/share"),
+// which matches the "\\server\share" a Downloader on Windows reports.
 func windowsPath(p string) bool {
+	if strings.HasPrefix(p, "//") {
+		return true
+	}
 	if len(p) >= 2 && p[1] == ':' && (p[0] >= 'a' && p[0] <= 'z' || p[0] >= 'A' && p[0] <= 'Z') {
 		return true
 	}

@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Rensa",
 	"settings.logs.lines": "Rader",
 	"settings.logs.newer": "Nyare",
-	"settings.logs.older": "Äldre"
+	"settings.logs.older": "Äldre",
+	"settings.logs.writeTitle": "Vad som skrivs till loggen",
+	"settings.logs.writeLevel": "Loggnivå",
+	"settings.logs.writeHint": "Rader under den här nivån skrivs inte. Startraden och nivåändringar skrivs alltid. Utförlig lägger till en rad för varje jobbvarv och varje fil ett jobb placerar, så äldre rader försvinner fortare.",
+	"settings.logs.ownerOnly": "Bara ägaren kan ändra detta.",
+	"settings.logs.lvError": "Fel",
+	"settings.logs.lvWarn": "Varning",
+	"settings.logs.lvInfo": "Info",
+	"settings.logs.lvVerbose": "Utförlig",
+	"settings.logs.saved": "Loggnivån sparades."
 }

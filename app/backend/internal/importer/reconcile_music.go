@@ -13,15 +13,21 @@ import (
 // Why a found music file fills no track; kept on the file so the artist page
 // can list it. Every key starts with "music_", so a later scan tries it again.
 const (
-	FoundNoAlbum     = "music_no_album"     // no album of the artist fits its tags or folder
-	FoundTwoAlbum    = "music_two_album"    // more than one album fits and nothing tells them apart
-	FoundAlbumOff    = "music_album_off"    // the album is left out by the artist's album kinds
-	FoundNoTrack     = "music_no_track"     // the album has no track its number, title or file name points at
-	FoundUnsure      = "music_unsure"       // a track fits, but its number, title or length disagree
-	FoundHasFile     = "music_has_file"     // the track already has a file
-	FoundDuplicate   = "music_duplicate"    // a bigger copy of the same track was linked
-	FoundOtherArtist = "music_other_artist" // its tags name another artist of the Library, in another Library folder
+	FoundNoAlbum     = "music_no_album"      // no album of the artist fits its tags or folder
+	FoundTwoAlbum    = "music_two_album"     // more than one album fits and nothing tells them apart
+	FoundAlbumOff    = "music_album_off"     // the album is left out by the artist's album kinds
+	FoundNoTrack     = "music_no_track"      // the album has no track its number, title or file name points at
+	FoundUnsure      = "music_unsure"        // a track fits, but its number, title or length disagree
+	FoundHasFile     = "music_has_file"      // the track already has a file
+	FoundDuplicate   = "music_duplicate"     // a bigger copy of the same track was linked
+	FoundOtherArtist = "music_other_artist"  // its tags name another artist of the Library, in another Library folder
+	FoundNoRelease   = "music_no_release"    // its tags name a MusicBrainz release that is none of the artist's albums
+	FoundNoRecording = "music_recording_off" // the album fits, but the file's recording id is on no track of the followed pressing
 )
+
+// NoAlbum says reason is that no album of the artist fits the file, with or
+// without MusicBrainz ids in its tags.
+func NoAlbum(reason string) bool { return reason == FoundNoAlbum || reason == FoundNoRelease }
 
 // FoundMusicFile is an audio file found in an artist's folder that fills no
 // track yet. FolderPartID is the album its album folder was matched to by
@@ -76,6 +82,9 @@ func MatchFoundMusic(ctx context.Context, db *sql.DB, t mediafiles.Title, versio
 		}
 		if al == nil {
 			f.Reason = FoundNoAlbum
+			if f.Tags.ReleaseGroupID != "" || f.Tags.ReleaseID != "" {
+				f.Reason = FoundNoRelease
+			}
 			if why == MusicTwoAlbum {
 				f.Reason = FoundTwoAlbum
 			}
@@ -89,6 +98,9 @@ func MatchFoundMusic(ctx context.Context, db *sql.DB, t mediafiles.Title, versio
 		tr, sure := al.track(&ByHandFile{Path: f.Path, Size: f.Size}, f.Tags)
 		if tr == nil {
 			f.Reason = FoundNoTrack
+			if f.Tags.RecordingID != "" {
+				f.Reason = FoundNoRecording
+			}
 			continue
 		}
 		f.ItemID = tr.item.ID

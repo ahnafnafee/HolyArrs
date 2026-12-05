@@ -49,6 +49,9 @@ type services struct {
 	// PluginStreamFile replaces the check of a plugin's granted folders in
 	// tests that have no installed plugin; nil in the real program.
 	PluginStreamFile func(ctx context.Context, plugin string, fileID int64) (string, error)
+	// PluginFolderOf replaces Plugins.FolderOf in tests that have no
+	// installed plugin; nil in the real program.
+	PluginFolderOf func(plugin, file string) (name, rel string, ok bool)
 	// Languages keeps the language packs; nil answers that they are not set up.
 	Languages *plugins.Languages
 	// DLSync is the background download reader (downloads.sync = on); nil
@@ -75,6 +78,9 @@ type services struct {
 	// MetadataUp reports whether the metadata server answers (cached
 	// about a minute); nil counts as up.
 	MetadataUp func(context.Context) bool
+	// MetadataOwnTMDB says TMDB lookups still work with the owner's own TMDB
+	// key while the metadata server is down; nil is false.
+	MetadataOwnTMDB func(context.Context) bool
 	// MetadataModes is where details come from (Settings > Metadata);
 	// MetadataTest checks an own key and MetadataEnvKey says a TMDB key
 	// comes from the Docker settings. nil Modes: the metadata server.
@@ -143,6 +149,8 @@ type services struct {
 	// Media tells media servers about changed folders; New makes one when
 	// Secrets is set.
 	Media *mediaservers.Linker
+	// Cleanup runs the clean-up rules (mediaservers).
+	Cleanup *mediaservers.Cleanup
 	// Subtitles runs subtitle work; New makes one when nil.
 	Subtitles *subtitles.Service
 	// States holds the state of every supervised stage (may be nil).
@@ -227,7 +235,7 @@ func (s *services) fill() {
 		if s.Live != nil {
 			pub = s.Live // a nil hub must stay a nil Publisher
 		}
-		s.Search = &sources.Searcher{Store: s.Store, Live: pub, Secrets: s.Secrets, Queue: q,
+		s.Search = &sources.Searcher{Store: s.Store, Live: pub, Secrets: s.Secrets, Queue: q, LinkHash: downloads.LinkHash,
 			OnChosen: func(ctx context.Context, slotID, releaseID int64) {
 				if q == nil {
 					return

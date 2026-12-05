@@ -104,6 +104,7 @@
 	"health.log.noMatch": "Подходящих строк нет.",
 	"health.log.warning": "Предупреждение",
 	"health.metadata.down": "Поиск и новые обложки ждут, пока он снова не ответит.",
+	"health.metadata.ownKey": "Поиск фильмов и сериалов использует ваш собственный ключ TMDB, пока он снова не ответит.",
 	"health.metadata.name": "Метаданные HolyArrs",
 	"health.one.alert": "оповещение",
 	"health.one.downloader": "загрузчик",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Рекомендуется: попросите у владельца набор ключа",
 	"health.kind.sameDownloader": "Загрузчик добавлен дважды",
 	"health.kind.peopleCheck": "Проверка людей",
-	"health.check.peopleCheck": "Проверка людей"
+	"health.check.peopleCheck": "Проверка людей",
+	"health.kind.pluginImportCheck": "Проверка импорта плагином",
+	"health.check.pluginImportCheck": "Проверка импорта плагином"
 }

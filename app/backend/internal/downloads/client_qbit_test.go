@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 const hash = "29be7bfa8759643f2d5dac9f94d516c3378696ed"
@@ -125,7 +126,7 @@ func (f *fakeQbit) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		add := map[string]string{"urls": r.PostForm.Get("urls"), "category": r.PostForm.Get("category"), "savepath": r.PostForm.Get("savepath"),
-			"stopped": r.PostForm.Get("stopped"), "paused": r.PostForm.Get("paused")}
+			"stopped": r.PostForm.Get("stopped"), "paused": r.PostForm.Get("paused"), "stopCondition": r.PostForm.Get("stopCondition")}
 		if r.ParseMultipartForm(1<<20) == nil {
 			add["category"], add["savepath"] = r.FormValue("category"), r.FormValue("savepath")
 			add["stopped"], add["paused"] = r.FormValue("stopped"), r.FormValue("paused")
@@ -413,4 +414,126 @@ func startFake(t *testing.T) (*fakeQbit, string) {
 	s := httptest.NewServer(f)
 	t.Cleanup(s.Close)
 	return f, s.URL
+}
+
+// A client that errors on an add it took anyway (a timeout, or a stand-in whose
+// provider is busy) is looked up by hash, now and on a later recovery.
+func TestQbitAddLooksAgainAfterAnError(t *testing.T) {
+	fastQbitConfirm(t)
+	f := newFake()
+	keep, adds := true, 0
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v2/torrents/add" {
+			adds++
+			if keep {
+				f.set(hash, map[string]any{"name": "Dune", "category": "holyarrs", "state": "downloading"})
+			}
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		f.ServeHTTP(w, r)
+	}))
+	t.Cleanup(s.Close)
+	q, ctx := NewQbittorrent(s.URL, nil), context.Background()
+	req := AddRequest{URL: "magnet:?xt=urn:btih:" + hash, Category: "holyarrs", InfoHash: hash}
+	if id, err := q.Add(ctx, req); err != nil || id != hash {
+		t.Fatalf("taken despite the error: %q %v", id, err)
+	}
+	f.drop(hash)
+	keep = false
+	if _, err := q.Add(ctx, req); !errors.Is(err, ErrUncertain) {
+		t.Fatalf("missing after an error should be unknown, got %v", err)
+	}
+	req.ReconcileOnly = true
+	// qBittorrent keeps no history, so a missing torrent may have finished and been
+	// removed: it stays unknown instead of being sent again.
+	if _, err := q.Add(ctx, req); !errors.Is(err, ErrUncertain) || errors.Is(err, ErrNotArrived) {
+		t.Fatalf("recovery of a missing torrent: %v", err)
+	}
+	f.set(hash, map[string]any{"name": "Dune", "category": "holyarrs", "state": "downloading"})
+	if id, err := q.Add(ctx, req); err != nil || id != hash || adds != 2 {
+		t.Fatalf("recovery %q %v, adds %d", id, err, adds)
+	}
+}
+
+// A clear refusal (400, 415) fails at once; a busy or broken answer (408, 429, 500)
+// is looked up by hash. Both the link and the file upload paths are covered.
+func TestQbitAddRefusalFailsAtOnce(t *testing.T) {
+	fastQbitConfirm(t)
+	for _, tc := range []struct {
+		code      int
+		uncertain bool
+	}{{400, false}, {415, false}, {408, true}, {429, true}, {500, true}, {502, true}} {
+		for _, file := range []bool{false, true} {
+			f, gets := newFake(), 0
+			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/api/v2/torrents/add":
+					w.WriteHeader(tc.code)
+					return
+				case "/api/v2/torrents/info":
+					gets++
+				}
+				f.ServeHTTP(w, r)
+			}))
+			req := AddRequest{URL: "magnet:?xt=urn:btih:" + hash, Category: "holyarrs", InfoHash: hash}
+			if file {
+				req.URL, req.File = "", []byte("d4:infod4:name4:Dunee")
+			}
+			_, err := NewQbittorrent(s.URL, nil).Add(context.Background(), req)
+			s.Close()
+			if err == nil || errors.Is(err, ErrUncertain) != tc.uncertain || (gets > 0) != tc.uncertain {
+				t.Fatalf("code %d file %v: uncertain %v, lookups %d, err %v", tc.code, file, errors.Is(err, ErrUncertain), gets, err)
+			}
+		}
+	}
+}
+
+func fastQbitConfirm(t *testing.T) {
+	old := qbitConfirm
+	qbitConfirm.tries, qbitConfirm.every = 3, time.Millisecond
+	t.Cleanup(func() { qbitConfirm = old })
+}
+
+// A torrent file reaches the list a moment after the add (seen on qBittorrent
+// 4.6 and 5.2), so the lookup after an error waits for it; a torrent in another
+// category is not claimed.
+func TestQbitAddErrorFindsALateTorrent(t *testing.T) {
+	fastQbitConfirm(t)
+	for _, cat := range []string{"holyarrs", "other"} {
+		f, lookups := newFake(), 0
+		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/api/v2/torrents/add":
+				w.WriteHeader(http.StatusBadGateway)
+				return
+			case "/api/v2/torrents/info":
+				if lookups++; lookups == 2 {
+					f.set(hash, map[string]any{"name": "Dune", "category": cat, "state": "stoppedDL"})
+				}
+			}
+			f.ServeHTTP(w, r)
+		}))
+		id, err := NewQbittorrent(s.URL, nil).Add(context.Background(), AddRequest{File: []byte("d4:infod4:name4:Dunee"), Category: "holyarrs", InfoHash: hash})
+		s.Close()
+		if cat == "holyarrs" && (err != nil || id != hash) {
+			t.Fatalf("late torrent: %q %v", id, err)
+		}
+		if cat == "other" && !errors.Is(err, ErrUncertain) {
+			t.Fatalf("another category must stay unknown, got %q %v", id, err)
+		}
+	}
+}
+
+// A connect that fails never reached qBittorrent: a plain error, so another
+// Downloader can take the Release at once.
+func TestQbitAddUnreachableIsAPlainError(t *testing.T) {
+	fastQbitConfirm(t)
+	s := httptest.NewServer(http.NotFoundHandler())
+	base := s.URL
+	s.Close()
+	_, err := NewQbittorrent(base, nil).Add(context.Background(), AddRequest{URL: "magnet:?xt=urn:btih:" + hash, InfoHash: hash})
+	if err == nil || errors.Is(err, ErrUncertain) {
+		t.Fatalf("unreachable qBittorrent: %v", err)
+	}
 }

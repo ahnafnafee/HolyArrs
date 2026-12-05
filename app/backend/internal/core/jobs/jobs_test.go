@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -330,5 +332,39 @@ func TestSaveResultKeptOnCancel(t *testing.T) {
 	}
 	if j := waitState(t, s, id, "cancelled"); j.Result["part"] != float64(1) {
 		t.Fatalf("after cancel: %v", j.Result)
+	}
+}
+
+// A Job that runs past slowPass is named in the log, like a slow loop pass;
+// a quick one is not.
+func TestSlowJobNamedInLog(t *testing.T) {
+	old, oldLog := slowPass, slowJobLog
+	slowPass = 30 * time.Millisecond
+	var mu sync.Mutex
+	var lines []string
+	slowJobLog = func(f string, a ...any) {
+		mu.Lock()
+		defer mu.Unlock()
+		lines = append(lines, fmt.Sprintf(f, a...))
+	}
+	t.Cleanup(func() { slowPass, slowJobLog = old, oldLog })
+	s := newStore(t, t.TempDir())
+	defer s.Close()
+	q := New(s, fastOpts())
+	ctx := context.Background()
+	q.Handle("quick_check", func(context.Context, *Run) error { return nil })
+	q.Handle("slow_check", func(context.Context, *Run) error { time.Sleep(60 * time.Millisecond); return nil })
+	quick, _, _ := q.Enqueue(ctx, "quick_check", nil, nil, "", me)
+	slow, _, _ := q.Enqueue(ctx, "slow_check", nil, nil, "", me)
+	if err := q.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
+	defer q.Stop()
+	waitState(t, s, quick, "done")
+	waitState(t, s, slow, "done")
+	mu.Lock()
+	defer mu.Unlock()
+	if len(lines) != 1 || !strings.Contains(lines[0], fmt.Sprintf("job slow_check #%d took", slow)) {
+		t.Fatalf("log %q", lines)
 	}
 }

@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Nejméně seederů",
 	"settings.sources.tags": "Štítky",
 	"settings.sources.tagsHint": "Použijí ho jen tituly s odpovídajícím štítkem",
+	"settings.sources.seedGoal": "Cíl sdílení",
+	"settings.sources.seedGoalHint": "Kdy torrenty z tohoto zdroje sdílely dost. Prázdné použije cíl stahovacího klienta. Prowlarr je vyplní z indexeru.",
+	"settings.sources.seedRatio": "Cílový poměr",
+	"settings.sources.seedHours": "Cílová doba seedování (hodiny)",
+	"settings.sources.packHours": "Balík sezóny nebo diskografie (hodiny)",
 	"settings.sources.limits": "Limity",
 	"settings.sources.cap": "Nejvíce hledání za okno",
 	"settings.sources.capHint": "0 pro bez limitu",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Co znamená MULTi",
 	"settings.sources.multiLanguagesHint": "Kódy jazyků, které tu má vydání MULTi, např. fr, en. Prázdné ponechá jazyky z názvu.",
 	"settings.sources.noLanguage": "Když název neuvádí jazyk",
-	"settings.sources.noLanguageHint": "Kódy jazyků zvuku, které má každé vydání tady, když název žádný neuvádí, např. uk. Prázdné čte takový název jako původní jazyk titulu."
+	"settings.sources.noLanguageHint": "Kódy jazyků zvuku, které má každé vydání tady, když název žádný neuvádí, např. uk. Prázdné čte takový název jako původní jazyk titulu.",
+	"settings.sources.picked": "vybráno",
+	"settings.sources.pickedTitle": "{n} vybráno za posledních 30 dní · poslední výběr {pick} · poslední výsledek {result}"
 }

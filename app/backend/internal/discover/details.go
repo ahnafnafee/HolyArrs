@@ -14,6 +14,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/parts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediaservers"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/requests"
 	engine "github.com/HolyArrs/holyarrs/app/backend/internal/suggest"
@@ -94,6 +95,9 @@ func (h *Handlers) LibraryJoin(ctx context.Context, it metadata.DiscoverItem, me
 		return v, false, err
 	}
 	v.InLibrary = v.TitleID != 0
+	if v.OwnedOn, err = mediaservers.OwnedOn(ctx, db, it.Kind, map[string]string{"tmdb": it.TMDBID}); err != nil {
+		return v, false, err
+	}
 	if v.Fresh, err = h.CardFresh(ctx, it, v.TitleID); err != nil {
 		return v, false, err
 	}
@@ -414,9 +418,10 @@ func (h *Handlers) metadataDetails(w http.ResponseWriter, r *http.Request) {
 		Similar    []ItemView              `json:"similar"`
 		InLibrary  bool                    `json:"in_library"`
 		TitleID    int64                   `json:"title_id,omitempty"`
+		OwnedOn    []string                `json:"owned_on,omitempty"`
 		Ask        *requests.AskBrief      `json:"ask"`
 		NeverAdd   bool                    `json:"never_add"`
-	}{Details: det, Hidden: hidden, Hides: hides, Quality: quality, Streaming: streaming, Collection: coll, Similar: similar, InLibrary: head.InLibrary, TitleID: head.TitleID, Ask: head.Ask, NeverAdd: never})
+	}{Details: det, Hidden: hidden, Hides: hides, Quality: quality, Streaming: streaming, Collection: coll, Similar: similar, InLibrary: head.InLibrary, TitleID: head.TitleID, OwnedOn: head.OwnedOn, Ask: head.Ask, NeverAdd: never})
 }
 
 // rowCardArt gives a title page row its card pictures and logos from the
@@ -672,6 +677,7 @@ func (h *Handlers) reviewHandlers() *metadata.ReviewHandlers {
 		Provider:      h.Metadata,
 		Secrets:       h.Secrets,
 		TraktBase:     h.TraktBase,
+		Trakt:         h.Trakt,
 		TraktOn:       func() bool { return true },
 		PartOn:        func(kind string) bool { return len(h.KindsOn(kind)) > 0 },
 		KidLimited:    h.KidLimited,

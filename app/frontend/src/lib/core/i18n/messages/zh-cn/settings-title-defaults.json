@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "不追踪",
 	"settings.titleDefaults.order": "集数顺序",
 	"settings.titleDefaults.details": "详情来源",
+	"settings.titleDefaults.tvdbKey": "TheTVDB 需要你自己的密钥。<a>添加密钥</a>后即可使用。",
 	"settings.titleDefaults.where": "每个<a>媒体库文件夹</a>都有自己的画质方案。<a2>请求规则</a2>和<a3>外部列表</a3>保留各自的选择。"
 }

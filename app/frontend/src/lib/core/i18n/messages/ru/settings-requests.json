@@ -48,6 +48,7 @@
 	"settings.requests.choices": "Что можно запросить",
 	"settings.requests.choicesDesc": "Кнопки качества в окнах запроса, в этом порядке. Здесь их можно переименовать или скрыть; дети получают первую видимую.",
 	"settings.requests.choiceShown": "Показывать людям",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · основная копия тайтла",
 	"settings.requests.choiceOwn": "{rules} · хранится как отдельная копия",
 	"settings.requests.choiceNotReady": "Станет доступно, когда выше будет задано качество 4K",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Ни одно из ваших {total} названий с файлами не найдено в ваших сервисах.",
 	"settings.requests.cleanupFailed": "Не удалось проверить: {n}; попробуйте позже.",
 	"settings.requests.cleanupOn": "В {service} · {size}",
-	"settings.requests.cleanupRemove": "Удалить"
+	"settings.requests.cleanupRemove": "Удалить",
+	"settings.requests.plexAdd": "Добавлять запрошенные тайтлы в списки «Смотреть позже» в Plex",
+	"settings.requests.plexAddHint": "Каждый включает это для себя в разделе «Моя учётная запись». Тайтл, добавленный вручную, никогда не убирается."
 }

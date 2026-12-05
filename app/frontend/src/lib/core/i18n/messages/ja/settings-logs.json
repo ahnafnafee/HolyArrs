@@ -14,5 +14,14 @@
 "settings.logs.clear": "クリア",
 "settings.logs.lines": "行数",
 "settings.logs.newer": "新しい",
-"settings.logs.older": "古い"
+"settings.logs.older": "古い",
+	"settings.logs.writeTitle": "ログに書き込む内容",
+	"settings.logs.writeLevel": "ログレベル",
+	"settings.logs.writeHint": "このレベルより下の行は書き込まれません。起動の行とレベルの変更は常に書き込まれます。詳細はジョブの実行ごと、ジョブが配置したファイルごとに1行を追加するため、古い行が早く消えます。",
+	"settings.logs.ownerOnly": "これを変更できるのはオーナーだけです。",
+	"settings.logs.lvError": "エラー",
+	"settings.logs.lvWarn": "警告",
+	"settings.logs.lvInfo": "情報",
+	"settings.logs.lvVerbose": "詳細",
+	"settings.logs.saved": "ログレベルを保存しました。"
 }

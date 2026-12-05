@@ -39,7 +39,10 @@
     "last_failure": null,
     "calls_24h": 0,
     "failures_24h": 0,
-    "avg_ms_24h": 0
+    "avg_ms_24h": 0,
+    "last_result": null,
+    "last_grab": null,
+    "grabs_30d": 0
   },
   "tags": [],
   "multi_languages": [],

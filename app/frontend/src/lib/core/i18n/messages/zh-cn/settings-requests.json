@@ -48,6 +48,7 @@
 	"settings.requests.choices": "可以请求的内容",
 	"settings.requests.choicesDesc": "请求窗口中的画质按钮，按此顺序显示。可在这里改名或隐藏；儿童账户只获得第一个显示的按钮。",
 	"settings.requests.choiceShown": "向大家显示",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · 作品的主副本",
 	"settings.requests.choiceOwn": "{rules} · 作为单独副本保留",
 	"settings.requests.choiceNotReady": "在上方设置 4K 画质后才会提供",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "你有文件的 {total} 个作品都不在你的服务上。",
 	"settings.requests.cleanupFailed": "有 {n} 个无法检查，请稍后再试。",
 	"settings.requests.cleanupOn": "在 {service} · {size}",
-	"settings.requests.cleanupRemove": "移除"
+	"settings.requests.cleanupRemove": "移除",
+	"settings.requests.plexAdd": "把请求的作品加入 Plex 想看清单",
+	"settings.requests.plexAddHint": "每个人在“我的账户”中为自己开启。自己手动加入的作品永远不会被移除。"
 }

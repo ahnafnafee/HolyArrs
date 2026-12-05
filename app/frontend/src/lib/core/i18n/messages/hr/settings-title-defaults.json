@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Ostavi ih isključenima",
 	"settings.titleDefaults.order": "Redoslijed epizoda",
 	"settings.titleDefaults.details": "Podaci iz",
+	"settings.titleDefaults.tvdbKey": "TheTVDB treba vaš vlastiti ključ. <a>Dodajte ključ</a> da biste ga koristili.",
 	"settings.titleDefaults.where": "Svaka <a>mapa biblioteke</a> ima vlastiti skup kvalitete. <a2>Pravila zahtjeva</a2> i <a3>Vanjski popisi</a3> zadržavaju svoje odabire."
 }

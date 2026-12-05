@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "Η λίστα αφαιρέθηκε",
 	"settings.outsideLists.removeFailed": "Δεν ήταν δυνατή η αφαίρεση της λίστας",
 	"settings.outsideLists.pasteId": "Επικολλήστε το Client ID της εφαρμογής σας στο Trakt.",
-	"settings.outsideLists.traktSaved": "Το Trakt αποθηκεύτηκε",
 	"settings.outsideLists.traktKeySaved": "Το κλειδί Trakt αποθηκεύτηκε",
 	"settings.outsideLists.signInToChange": "Συνδεθείτε με τον κωδικό σας για να αλλάξετε το κλειδί.",
 	"settings.outsideLists.giveNumber": "Δώστε τον αριθμό TMDB και το όνομα.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "Αφαίρεση του κλειδιού",
 	"settings.outsideLists.mdblistKeySaved": "Το κλειδί MDBList αποθηκεύτηκε",
 	"settings.outsideLists.mdblistKeyRemoved": "Το κλειδί MDBList αφαιρέθηκε· οι λίστες χρησιμοποιούν τον δημόσιο σύνδεσμό τους",
-	"settings.outsideLists.replaceVip": "Αντικατάσταση του διακριτικού πρόσβασης VIP",
-	"settings.outsideLists.vip": "Διακριτικό πρόσβασης VIP (προαιρετικό)",
-	"settings.outsideLists.vipHint": "Προσθέτει μια καρτέλα Trakt στις σελίδες τίτλων: βαθμολογία, θεατές και σχόλια",
 	"settings.outsideLists.never": "Λίστα μη προσθήκης",
 	"settings.outsideLists.neverDesc": "Δεν προστίθενται ποτέ από λίστες ή με το χέρι μέχρι να αφαιρεθούν",
 	"settings.outsideLists.movieOrShow": "Ταινία ή σειρά",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "Δεν υπάρχει τίποτα ακόμα σε αυτή τη λίστα",
 	"settings.outsideLists.traktSignInTitle": "Σύνδεση στο Trakt",
 	"settings.outsideLists.traktSignInInfo": "Συνδεθείτε για να διαβάζονται οι ιδιωτικές σας λίστες και η λίστα παρακολούθησης στο Trakt και για να προστίθεται στο ιστορικό προβολών ό,τι είδατε στο Trakt.",
+	"settings.outsideLists.traktSignInVip": "Με λογαριασμό Trakt VIP, η σύνδεση προσθέτει και την καρτέλα Trakt στις σελίδες τίτλων: βαθμολογία, θεατές και σχόλια.",
 	"settings.outsideLists.traktSignedInAs": "Έχετε συνδεθεί ως {name}.",
 	"settings.outsideLists.traktNotSignedIn": "Δεν έχετε συνδεθεί. Διαβάζονται μόνο δημόσιες λίστες.",
 	"settings.outsideLists.traktSignIn": "Σύνδεση με Trakt",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Αποσύνδεση από το Trakt",
 	"settings.outsideLists.traktSignedIn": "Συνδεθήκατε στο Trakt",
 	"settings.outsideLists.traktSignedOut": "Αποσυνδεθήκατε από το Trakt",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (χρειάζεται για σύνδεση με Trakt)",
-	"settings.outsideLists.traktSecretFirst": "Αποθηκεύστε πρώτα το client secret της εφαρμογής σας στο Trakt· το Trakt το χρειάζεται για να μένετε συνδεδεμένοι."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (μόνο αν η εφαρμογή Trakt σας έχει)"
 }

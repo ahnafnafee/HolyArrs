@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "Pola nama file",
 	"settings.naming.filePatternHint": "{Words} terisi per film; yang kosong dihilangkan",
 	"settings.naming.folderPattern": "Pola nama folder",
-	"settings.naming.folderPatternHint": "Hanya film baru; folder yang ada tetap bernama sama",
+	"settings.naming.folderPatternHint": "Kata dari file seperti {quality} terisi saat impor. “Ganti nama file” memperbarui folder yang ada",
 	"settings.naming.example": "Contoh",
 	"settings.naming.words": "Kata yang bisa dipakai",
 	"settings.naming.addToFile": "Tambahkan {word} ke pola nama file",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Karakter lain yang tidak bisa dimuat disk",
 	"settings.naming.illegalHint": "Untuk ? * dan sejenisnya",
 	"settings.naming.titleLanguage": "Bahasa nama",
-	"settings.naming.titleLanguageHint": "Nama film dan serial di folder dan file baru; yang sudah ada hanya berubah saat diganti nama",
+	"settings.naming.titleLanguageHint": "Nama film, serial, dan episode di folder dan file baru; yang sudah ada hanya berubah saat diganti nama",
 	"settings.naming.titleLanguageDefault": "Inggris (bawaan)",
 	"settings.naming.showNames": "Nama serial",
 	"settings.naming.showFolder": "Pola folder serial",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Taruh folder tiap acara baru di folder huruf pertamanya, seperti O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Berhenti mencari film yang dihapus",
 	"settings.naming.unkeepEpisodes": "Berhenti mencari episode yang dihapus",
-	"settings.naming.unkeepHint": "Mematikan Selalu terbaru saat pemindaian ulang mendapati file sudah tidak ada di disk"
+	"settings.naming.unkeepHint": "Mematikan Selalu terbaru saat pemindaian ulang mendapati file sudah tidak ada di disk",
+	"settings.naming.idFiles": "File ID untuk server media",
+	"settings.naming.idFilesHint": "Menulis ID setiap serial dan film ke dalam foldernya, sehingga Plex, Jellyfin, dan Emby mencocokkannya lewat ID. .plexmatch lama akan diganti kecuali berisi baris # holyarrs: off; NFO yang tidak ditulis HolyArrs tidak pernah diganti.",
+	"settings.naming.idFilesOff": "Mati",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby, dan Kodi (NFO)",
+	"settings.naming.idFilesBoth": "Keduanya"
 }

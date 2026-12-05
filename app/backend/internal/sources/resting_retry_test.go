@@ -2,8 +2,10 @@ package sources
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -12,6 +14,9 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
+
+// Tests run as if HolyArrs had been up a long time; the grace test sets its own start.
+func init() { startedAt = time.Time{} }
 
 // capsServer answers caps while up is true, and fails otherwise.
 func capsServer(t *testing.T, up *atomic.Bool, calls *atomic.Int32) string {
@@ -79,5 +84,94 @@ func TestFeedCheck_RestingSourceStillDown(t *testing.T) {
 	runKind(t, f, &Searcher{Store: f.s}, jobs.KindFeedCheck, nil, nil)
 	if calls.Load() != n {
 		t.Fatalf("a Source still waiting was called")
+	}
+}
+
+// An enabled Source whose test failed while the network was still starting
+// shows red until a call works. The feed check calls it again by itself,
+// whether or not the Source is read for the feed.
+func TestFeedCheck_ClearsFailedTestOnItsOwn(t *testing.T) {
+	for _, feed := range []bool{false, true} {
+		var up atomic.Bool
+		var calls atomic.Int32
+		up.Store(true)
+		f := seed(t, capsServer(t, &up, &calls))
+		exec(t, f, `UPDATE sources SET extra = json_set(extra, '$.test_failed', 'down', '$.cause', 'timeout')`)
+		if !feed {
+			exec(t, f, `UPDATE sources SET use_for = json_set(use_for, '$.feed', json('false'))`)
+		}
+		needed, _, err := (&Searcher{Store: f.s}).ProbeFeed(context.Background(), time.Now())
+		if err != nil || !needed {
+			t.Fatalf("feed %v: probe needed %v, error %v", feed, needed, err)
+		}
+		runKind(t, f, &Searcher{Store: f.s}, jobs.KindFeedCheck, nil, nil)
+
+		var src domain.Source
+		if err := database.Get(context.Background(), f.s.Read(), "sources", f.srcID, &src); err != nil {
+			t.Fatal(err)
+		}
+		if src.Extra["test_failed"] != "" {
+			t.Fatalf("feed %v: failed test still shown: %v", feed, src.Extra)
+		}
+		if h := HealthOf(src); h.State != StateWorking {
+			t.Fatalf("feed %v: health %+v", feed, h)
+		}
+	}
+}
+
+// Failures soon after start (a VPN still coming up) keep the shortest wait,
+// however many there were; later ones climb the back-off as before.
+func TestPause_StartupGraceKeepsShortWait(t *testing.T) {
+	keep := startedAt
+	t.Cleanup(func() { startedAt = keep })
+	for _, c := range []struct {
+		name    string
+		started time.Duration
+		most    time.Duration
+		least   time.Duration
+	}{
+		{"just started", 0, 2 * time.Minute, 0},
+		{"running an hour", time.Hour, 0, 30 * time.Minute},
+	} {
+		startedAt = time.Now().Add(-c.started)
+		var up atomic.Bool
+		var calls atomic.Int32
+		f := seed(t, capsServer(t, &up, &calls))
+		exec(t, f, `UPDATE sources SET extra = json_set(extra, '$.failures', '5')`)
+		var src domain.Source
+		if err := database.Get(context.Background(), f.s.Read(), "sources", f.srcID, &src); err != nil {
+			t.Fatal(err)
+		}
+		(&Searcher{Store: f.s}).pause(context.Background(), src, errors.New("dial tcp: connection refused"))
+		if err := database.Get(context.Background(), f.s.Read(), "sources", f.srcID, &src); err != nil {
+			t.Fatal(err)
+		}
+		if src.PausedUntil == nil {
+			t.Fatalf("%s: not paused", c.name)
+		}
+		wait := time.Until(*src.PausedUntil)
+		if c.most > 0 && wait > c.most || wait < c.least {
+			t.Fatalf("%s: wait %v", c.name, wait)
+		}
+		if c.started == 0 && src.Extra["failures"] != "1" {
+			t.Fatalf("%s: failures counted up during the grace: %q", c.name, src.Extra["failures"])
+		}
+	}
+}
+
+// A Source that answers again tells open pages, so the red dot goes at once.
+func TestRecovered_PublishesSource(t *testing.T) {
+	var up atomic.Bool
+	var calls atomic.Int32
+	f := seed(t, capsServer(t, &up, &calls))
+	exec(t, f, `UPDATE sources SET state = 'paused', pause_reason = 'down', extra = json_set(extra, '$.failures', '1')`)
+	p := &pubs{}
+	var src domain.Source
+	if err := database.Get(context.Background(), f.s.Read(), "sources", f.srcID, &src); err != nil {
+		t.Fatal(err)
+	}
+	(&Searcher{Store: f.s, Live: p}).recovered(context.Background(), src)
+	if !slices.Contains(p.topics, "source") {
+		t.Fatalf("topics %v", p.topics)
 	}
 }

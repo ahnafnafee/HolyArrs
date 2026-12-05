@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "चैट ID",
 	"settings.alerts.chatIdHint": "यूज़र, ग्रुप या चैनल की ID, या @channel। पहले बॉट को मैसेज करें या उसे जोड़ें।",
 	"settings.alerts.chatIdExample": "-1001234567890 या @mychannel",
+	"settings.alerts.threadId": "टॉपिक आईडी",
+	"settings.alerts.threadIdHint": "वैकल्पिक। टॉपिक वाले ग्रुप के लिए: टॉपिक के लिंक की आखिरी संख्या। खाली छोड़ने पर General में जाता है।",
 	"settings.alerts.serverAddress": "सर्वर का पता",
 	"settings.alerts.ntfyServerHint": "खाली रहने पर ntfy.sh इस्तेमाल होता है। होम सर्वर के लिए “लोकल नेटवर्क तक पहुंचें” चाहिए।",
 	"settings.alerts.topic": "टॉपिक",

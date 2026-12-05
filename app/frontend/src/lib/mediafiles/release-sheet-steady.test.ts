@@ -15,4 +15,9 @@ describe('release sheet keeps its size', () => {
 		const desk = sheet.match(/@media \(min-width: 768px\) \{[^}]*\.steady[^}]*height: min\(86dvh, 820px\)/);
 		expect(desk).not.toBeNull();
 	});
+	it('polls while a search runs without swapping in the loading rows', () => {
+		expect(releases).toMatch(/setInterval\(\(\) => load\(true\), 3000\)/);
+		expect(releases).toMatch(/visibilityState === 'visible' && void load\(true\)/);
+		expect(releases).toMatch(/if \(!quiet\) loading = true;/);
+	});
 });

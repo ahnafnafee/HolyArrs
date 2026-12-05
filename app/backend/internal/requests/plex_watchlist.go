@@ -400,7 +400,7 @@ func personOf(id int64, name, role, perms, maxRating string) *Person {
 	if !has("ask") {
 		return nil
 	}
-	p := &Person{UserID: id, Name: name, AutoApprove: has("auto_approve"), AutoApproveFourK: has("auto_approve_four_k"), NoLimit: has("approve"), Owner: role == "owner"}
+	p := &Person{UserID: id, Name: name, AutoApprove: has("auto_approve"), AutoApproveFourK: has("auto_approve_four_k"), NoFourK: !has("ask_four_k"), NoLimit: has("approve"), Owner: role == "owner"}
 	if role == "member" {
 		p.MaxRating = maxRating
 	}
@@ -504,8 +504,12 @@ func (w *Watchlists) checked(ctx context.Context, userID int64, problem string) 
 
 // fetch reads the newest watchlist entries with the person's token.
 func (w *Watchlists) fetch(ctx context.Context, tok string) ([]watchEntry, error) {
+	return w.fetchN(ctx, tok, watchlistRead)
+}
+
+func (w *Watchlists) fetchN(ctx context.Context, tok string, n int) ([]watchEntry, error) {
 	q := url.Values{"includeGuids": {"1"}, "sort": {"watchlistedAt:desc"},
-		"X-Plex-Container-Start": {"0"}, "X-Plex-Container-Size": {strconv.Itoa(watchlistRead)}}
+		"X-Plex-Container-Start": {"0"}, "X-Plex-Container-Size": {strconv.Itoa(n)}}
 	var got plexContainer
 	if err := w.get(ctx, tok, "/library/sections/watchlist/all?"+q.Encode(), &got); err != nil {
 		return nil, err
@@ -611,22 +615,27 @@ func (w *Watchlists) send(ctx context.Context, method, addr, tok string, body []
 // other types or without a key are left out.
 type plexContainer struct {
 	MediaContainer struct {
-		Metadata []struct {
-			RatingKey flexText `json:"ratingKey"`
-			GUID      flexText `json:"guid"`
-			Type      string   `json:"type"`
-			Title     string   `json:"title"`
-			Year      flexText `json:"year"`
-			Guid      []struct {
-				ID string `json:"id"`
-			} `json:"Guid"`
-		} `json:"Metadata"`
+		Metadata []plexMeta `json:"Metadata"`
 	} `json:"MediaContainer"`
 }
 
-func (c plexContainer) entries() []watchEntry {
+// plexMeta is one movie or show in a Plex answer.
+type plexMeta struct {
+	RatingKey flexText `json:"ratingKey"`
+	GUID      flexText `json:"guid"`
+	Type      string   `json:"type"`
+	Title     string   `json:"title"`
+	Year      flexText `json:"year"`
+	Guid      []struct {
+		ID string `json:"id"`
+	} `json:"Guid"`
+}
+
+func (c plexContainer) entries() []watchEntry { return metaEntries(c.MediaContainer.Metadata) }
+
+func metaEntries(ms []plexMeta) []watchEntry {
 	var out []watchEntry
-	for _, m := range c.MediaContainer.Metadata {
+	for _, m := range ms {
 		kind := map[string]string{"movie": "movie", "show": "show"}[strings.ToLower(m.Type)]
 		key := strings.TrimSpace(string(m.RatingKey))
 		if key == "" {
@@ -677,6 +686,8 @@ func truncateWords(s string, n int) string {
 type WatchlistSwitches struct {
 	Movies bool `json:"movies"`
 	Shows  bool `json:"shows"`
+	// Add: what the person asks for is added to their Plex watchlist.
+	Add bool `json:"add"`
 }
 
 // WatchlistItem is one watchlist entry as My account shows it.
@@ -706,7 +717,7 @@ func ReadWatchlist(ctx context.Context, db *sql.DB, userID int64) (WatchlistStat
 	s := WatchlistState{Items: []WatchlistItem{}}
 	var at sql.NullString
 	err := db.QueryRowContext(ctx, readWatchlistSQL, userID).
-		Scan(&s.Movies, &s.Shows, &s.Chosen, &at, &s.Error)
+		Scan(&s.Movies, &s.Shows, &s.Add, &s.Chosen, &at, &s.Error)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return s, err
 	}
@@ -735,7 +746,7 @@ func ReadWatchlist(ctx context.Context, db *sql.DB, userID int64) (WatchlistStat
 func SaveWatchlistSwitches(ctx context.Context, st *database.Store, userID int64, sw WatchlistSwitches) error {
 	return st.Write(ctx, func(tx *sql.Tx) error {
 		_, err := tx.Exec(saveWatchlistSwitchesSQL,
-			userID, sw.Movies, sw.Shows)
+			userID, sw.Movies, sw.Shows, sw.Add)
 		return err
 	})
 }

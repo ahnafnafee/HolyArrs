@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Notīrīt",
 	"settings.logs.lines": "Rindas",
 	"settings.logs.newer": "Jaunāki",
-	"settings.logs.older": "Vecāki"
+	"settings.logs.older": "Vecāki",
+	"settings.logs.writeTitle": "Kas tiek rakstīts žurnālā",
+	"settings.logs.writeLevel": "Žurnāla līmenis",
+	"settings.logs.writeHint": "Rindas zem šī līmeņa netiek rakstītas. Starta rinda un līmeņa izmaiņas tiek rakstītas vienmēr. Detalizēts pievieno rindu par katru uzdevuma gājienu un katru failu, ko uzdevums novieto, tāpēc vecākas rindas pazūd ātrāk.",
+	"settings.logs.ownerOnly": "To var mainīt tikai īpašnieks.",
+	"settings.logs.lvError": "Kļūda",
+	"settings.logs.lvWarn": "Brīdinājums",
+	"settings.logs.lvInfo": "Informācija",
+	"settings.logs.lvVerbose": "Detalizēts",
+	"settings.logs.saved": "Žurnāla līmenis saglabāts."
 }

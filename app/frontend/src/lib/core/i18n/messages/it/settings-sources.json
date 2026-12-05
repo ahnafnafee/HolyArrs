@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Seeder minimi",
 	"settings.sources.tags": "Tag",
 	"settings.sources.tagsHint": "La usano solo i titoli con un tag corrispondente",
+	"settings.sources.seedGoal": "Obiettivo di seeding",
+	"settings.sources.seedGoalHint": "Quando i torrent di questa fonte hanno condiviso abbastanza. Vuoto usa l'obiettivo del downloader. Prowlarr li compila dall'indexer.",
+	"settings.sources.seedRatio": "Obiettivo di ratio",
+	"settings.sources.seedHours": "Obiettivo di tempo di seeding (ore)",
+	"settings.sources.packHours": "Pacchetto stagione o discografia (ore)",
 	"settings.sources.limits": "Limiti",
 	"settings.sources.cap": "Ricerche massime per finestra",
 	"settings.sources.capHint": "0 per nessun limite",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Cosa significa MULTi",
 	"settings.sources.multiLanguagesHint": "Codici delle lingue di una release MULTi qui, come fr, en. Vuoto mantiene le lingue del nome.",
 	"settings.sources.noLanguage": "Quando il nome non indica la lingua",
-	"settings.sources.noLanguageHint": "Codici delle lingue audio che ogni release qui contiene quando il nome non ne indica, come uk. Vuoto legge il nome come lingua originale del titolo."
+	"settings.sources.noLanguageHint": "Codici delle lingue audio che ogni release qui contiene quando il nome non ne indica, come uk. Vuoto legge il nome come lingua originale del titolo.",
+	"settings.sources.picked": "scelte",
+	"settings.sources.pickedTitle": "{n} scelte negli ultimi 30 giorni · ultima scelta {pick} · ultimo risultato {result}"
 }

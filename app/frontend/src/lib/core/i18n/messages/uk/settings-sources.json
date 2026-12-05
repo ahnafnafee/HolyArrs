@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Найменше сідерів",
 	"settings.sources.tags": "Теги",
 	"settings.sources.tagsHint": "Його використовують лише тайтли з відповідним тегом",
+	"settings.sources.seedGoal": "Мета роздачі",
+	"settings.sources.seedGoalHint": "Коли торенти з цього джерела роздали достатньо. Порожнє — використовується мета завантажувача. Prowlarr заповнює їх з індексатора.",
+	"settings.sources.seedRatio": "Ціль за рейтингом",
+	"settings.sources.seedHours": "Ціль за часом роздачі (години)",
+	"settings.sources.packHours": "Пак сезону або дискографія (години)",
 	"settings.sources.limits": "Ліміти",
 	"settings.sources.cap": "Найбільше пошуків за вікно",
 	"settings.sources.capHint": "0 — без ліміту",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Що означає MULTi",
 	"settings.sources.multiLanguagesHint": "Коди мов у релізі MULTi тут, наприклад fr, en. Порожнє залишає мови з назви.",
 	"settings.sources.noLanguage": "Коли назва не вказує мову",
-	"settings.sources.noLanguageHint": "Коди мов аудіо, які має кожен реліз тут, коли назва їх не вказує, напр. uk. Порожнє вважає таку назву мовою оригіналу."
+	"settings.sources.noLanguageHint": "Коди мов аудіо, які має кожен реліз тут, коли назва їх не вказує, напр. uk. Порожнє вважає таку назву мовою оригіналу.",
+	"settings.sources.picked": "вибрано",
+	"settings.sources.pickedTitle": "{n} вибрано за останні 30 днів · останній вибір {pick} · останній результат {result}"
 }

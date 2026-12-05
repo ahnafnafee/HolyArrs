@@ -104,6 +104,7 @@
 	"health.log.noMatch": "لا توجد أسطر مطابقة.",
 	"health.log.warning": "تحذير",
 	"health.metadata.down": "البحث والصور الجديدة ينتظران حتى يرد من جديد.",
+	"health.metadata.ownKey": "تستخدم عمليات البحث عن الأفلام والمسلسلات مفتاح TMDB الخاص بك حتى يستجيب مرة أخرى.",
 	"health.metadata.name": "بيانات HolyArrs الوصفية",
 	"health.one.alert": "تنبيه",
 	"health.one.downloader": "برنامج تنزيل",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "موصى به: اطلب حزمة المفتاح من المالك",
 	"health.kind.sameDownloader": "برنامج تنزيل مضاف مرتين",
 	"health.kind.peopleCheck": "فحص الأشخاص",
-	"health.check.peopleCheck": "فحص الأشخاص"
+	"health.check.peopleCheck": "فحص الأشخاص",
+	"health.kind.pluginImportCheck": "فحص الاستيراد بالإضافة",
+	"health.check.pluginImportCheck": "فحص الاستيراد بالإضافة"
 }

@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Не отслеживать",
 	"settings.titleDefaults.order": "Порядок серий",
 	"settings.titleDefaults.details": "Сведения берутся из",
+	"settings.titleDefaults.tvdbKey": "Для TheTVDB нужен собственный ключ. <a>Добавьте ключ</a>, чтобы им пользоваться.",
 	"settings.titleDefaults.where": "У каждой <a>папки Медиатеки</a> свой набор качества. <a2>Правила запросов</a2> и <a3>Внешние списки</a3> хранят свои настройки."
 }

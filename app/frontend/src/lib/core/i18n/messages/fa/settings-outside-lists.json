@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "فهرست حذف شد",
 	"settings.outsideLists.removeFailed": "فهرست حذف نشد",
 	"settings.outsideLists.pasteId": "Client ID برنامه Trakt خودت را بچسبان.",
-	"settings.outsideLists.traktSaved": "Trakt ذخیره شد",
 	"settings.outsideLists.traktKeySaved": "کلید Trakt ذخیره شد",
 	"settings.outsideLists.signInToChange": "برای تغییر کلید با رمز عبورت وارد شو.",
 	"settings.outsideLists.giveNumber": "شماره TMDB و نام را بنویس.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "حذف کلید",
 	"settings.outsideLists.mdblistKeySaved": "کلید MDBList ذخیره شد",
 	"settings.outsideLists.mdblistKeyRemoved": "کلید MDBList حذف شد؛ فهرست‌ها از پیوند عمومی‌شان استفاده می‌کنند",
-	"settings.outsideLists.replaceVip": "عوض کردن توکن دسترسی VIP",
-	"settings.outsideLists.vip": "توکن دسترسی VIP (اختیاری)",
-	"settings.outsideLists.vipHint": "یک زبانه Trakt به صفحه عنوان‌ها اضافه می‌کند: امتیاز، بینندگان و نظرها",
 	"settings.outsideLists.never": "فهرست «هرگز اضافه نشود»",
 	"settings.outsideLists.neverDesc": "تا وقتی برداشته نشود، نه با فهرست و نه دستی اضافه نمی‌شود",
 	"settings.outsideLists.movieOrShow": "فیلم یا سریال",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "هنوز چیزی در این فهرست نیست",
 	"settings.outsideLists.traktSignInTitle": "ورود به Trakt",
 	"settings.outsideLists.traktSignInInfo": "وارد شو تا فهرست‌های خصوصی و فهرست تماشای Trakt تو خوانده شوند و آنچه در Trakt دیدی به تاریخچه تماشا اضافه شود.",
+	"settings.outsideLists.traktSignInVip": "با یک حساب Trakt VIP، ورود زبانه Trakt را هم به صفحه‌های عنوان اضافه می‌کند: امتیاز، بینندگان و نظرها.",
 	"settings.outsideLists.traktSignedInAs": "وارد شده با نام {name}.",
 	"settings.outsideLists.traktNotSignedIn": "وارد نشده‌ای. فقط فهرست‌های عمومی خوانده می‌شوند.",
 	"settings.outsideLists.traktSignIn": "ورود با Trakt",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "خروج از Trakt",
 	"settings.outsideLists.traktSignedIn": "به Trakt وارد شدی",
 	"settings.outsideLists.traktSignedOut": "از Trakt خارج شدی",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (برای ورود با Trakt لازم است)",
-	"settings.outsideLists.traktSecretFirst": "اول client secret برنامه Trakt خود را ذخیره کنید؛ Trakt برای وارد نگه داشتن شما به آن نیاز دارد."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (فقط اگر برنامه Trakt شما آن را دارد)"
 }

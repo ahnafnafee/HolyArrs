@@ -11,6 +11,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
 )
 
@@ -56,7 +57,10 @@ func moveAddress(raw string) (string, error) {
 		u.User != nil || u.Opaque != "" || u.RawQuery != "" || u.ForceQuery || strings.Contains(raw, "#") {
 		return "", errors.New("the old app address must be http or https, with no user, password, query or fragment")
 	}
-	u.Host = strings.ToLower(u.Host)
+	if err := outbound.HostErr(u.Host, errors.New("the old app address must be http or https")); err != nil {
+		return "", err
+	}
+	u.Host = outbound.LowerASCII(u.Host)
 	return strings.TrimRight(u.String(), "/"), nil
 }
 

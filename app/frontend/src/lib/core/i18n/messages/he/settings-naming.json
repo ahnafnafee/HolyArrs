@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "תבנית שם קובץ",
 	"settings.naming.filePatternHint": "{Words} מתמלאות לכל סרט; ריקות נושרות",
 	"settings.naming.folderPattern": "תבנית שם תיקייה",
-	"settings.naming.folderPatternHint": "סרטים חדשים בלבד; תיקיות קיימות שומרות על שמותיהן",
+	"settings.naming.folderPatternHint": "מילות קובץ כמו {quality} מתמלאות בייבוא. „שינוי שמות קבצים” מעדכן גם תיקיות קיימות",
 	"settings.naming.example": "דוגמה",
 	"settings.naming.words": "מילים שאפשר להשתמש בהן",
 	"settings.naming.addToFile": "הוספת {word} לתבנית שם הקובץ",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "תווים אחרים שדיסק לא יכול להחזיק",
 	"settings.naming.illegalHint": "עבור ? * ודומיהם",
 	"settings.naming.titleLanguage": "שפת השם",
-	"settings.naming.titleLanguageHint": "שמות סרטים וסדרות בתיקיות וקבצים חדשים; קיימים משתנים רק בשינוי שם",
+	"settings.naming.titleLanguageHint": "שמות סרטים, סדרות ופרקים בתיקיות וקבצים חדשים; קיימים משתנים רק בשינוי שם",
 	"settings.naming.titleLanguageDefault": "אנגלית (ברירת מחדל)",
 	"settings.naming.showNames": "שמות סדרות",
 	"settings.naming.showFolder": "תבנית תיקיית סדרה",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "שים את תיקיית כל סדרה חדשה בתיקייה של האות הראשונה שלה, כמו O/The Office (2005).",
 	"settings.naming.unkeepMovies": "להפסיק לחפש סרטים שנמחקו",
 	"settings.naming.unkeepEpisodes": "להפסיק לחפש פרקים שנמחקו",
-	"settings.naming.unkeepHint": "מכבה את „שמור מעודכן” כשסריקה חוזרת מגלה שהקובץ נעלם מהדיסק"
+	"settings.naming.unkeepHint": "מכבה את „שמור מעודכן” כשסריקה חוזרת מגלה שהקובץ נעלם מהדיסק",
+	"settings.naming.idFiles": "קובצי מזהים לשרתי מדיה",
+	"settings.naming.idFilesHint": "כותב את המזהים של כל סדרה וסרט בתיקייה שלהם, כדי ש-Plex, ‏Jellyfin ו-Emby יתאימו אותם לפי מזהה. קובץ .plexmatch ישן מוחלף אלא אם יש בו את השורה # holyarrs: off‏; קובץ NFO ש-HolyArrs לא כתב לעולם לא מוחלף.",
+	"settings.naming.idFilesOff": "כבוי",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin,‏ Emby ו-Kodi (NFO)",
+	"settings.naming.idFilesBoth": "שניהם"
 }

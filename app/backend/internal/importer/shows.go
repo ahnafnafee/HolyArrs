@@ -34,6 +34,7 @@ type ShowTarget struct {
 	Order       string
 	Episodes    []Episode
 	ReleaseName string
+	Protocol    string // the Downloader's protocol, stored on the File
 	Naming      *mediafiles.NamingSettings
 	// ByOrder names files by the show's chosen episode order.
 	ByOrder bool
@@ -54,9 +55,13 @@ func (t ShowTarget) episodePath(p releasename.Result, source string, eps []Episo
 		eps = NamedEpisodes(eps)
 	}
 	f := EpisodeFactsFor(t.Show.Name, t.Show.Year, t.IDs, t.Order, p, release, ext, eps)
+	f.Torrent = t.ReleaseName
 	if ns.RenameOnImport && f.FrenchVersion == "" && (mediafiles.UsesWord(ns.EpisodePattern, "french_version") ||
 		mediafiles.UsesWord(ns.DailyPattern, "french_version") || mediafiles.UsesWord(ns.AnimePattern, "french_version")) {
 		f.AddFrenchVersion(FrenchVersionOf(source))
+	}
+	if ns.RenameOnImport && f.NeedsMedia(ns.EpisodePattern, ns.DailyPattern, ns.AnimePattern) {
+		f.AddMedia(InspectFacts(source)) // as Rename files does later, so both agree
 	}
 	season := ExistingSeasonFolder(filepath.Join(t.LibraryPath, filepath.FromSlash(t.FolderName)), f.Season, mediafiles.SeasonFolder(ns, f.Season))
 	if !ns.RenameOnImport {
@@ -159,7 +164,8 @@ func labels(eps []Episode) string {
 // grabbed gives the episodes this download was grabbed for when the file
 // carries the same episode numbers as the grabbed release: search matched
 // that release to them, so the file holds them too, whatever numbers its
-// name uses. It gives nothing when the counts differ.
+// name uses. A release may hold more episodes than were picked (a double
+// release picked for one); it gives nothing when more were picked than it holds.
 func (t ShowTarget) grabbed(p releasename.Result) []Episode {
 	if t.ReleaseName == "" || p.Show == nil {
 		return nil
@@ -175,7 +181,7 @@ func (t ShowTarget) grabbed(p releasename.Result) []Episode {
 			want = append(want, e)
 		}
 	}
-	if len(want) == 0 || len(want) != max(len(p.Show.Episodes), len(p.Show.Absolute), 1) {
+	if len(want) == 0 || len(want) > max(len(p.Show.Episodes), len(p.Show.Absolute), 1) {
 		return nil
 	}
 	return want
@@ -348,7 +354,7 @@ func PlanEpisodes(cands []Candidate, t ShowTarget) []mediafiles.PlanStep {
 		}
 		if clash {
 			steps[i].Method, steps[i].TargetPath = "skip", ""
-			steps[i].Why = append(steps[i].Why, "a bigger file in the same download holds the same episode")
+			steps[i].Why = append(steps[i].Why, biggerEpisodeWhy)
 			continue
 		}
 		for _, id := range steps[i].TargetSlotIDs {

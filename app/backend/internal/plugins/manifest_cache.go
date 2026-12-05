@@ -7,9 +7,13 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 func (e *Engine) saveManifest(id string, raw []byte) {
+	if !idRe.MatchString(id) {
+		return
+	}
 	dir := filepath.Join(e.Dir, manifestDir)
 	if err := os.MkdirAll(dir, 0o700); err == nil {
 		_ = writeFileSynced(filepath.Join(dir, id+".json"), raw)
@@ -19,6 +23,9 @@ func (e *Engine) saveManifest(id string, raw []byte) {
 // listedManifest is the manifest of a listed version, fetched once and
 // cached; it counts only when its bytes match the signed list's hash and id.
 func (e *Engine) listedManifest(ctx context.Context, en Entry) *Manifest {
+	if !idRe.MatchString(en.ID) || !semverRe.MatchString(en.Version) || !safeName(e.platform()) {
+		return nil
+	}
 	path := filepath.Join(e.Dir, listManifestDir, en.ID+"-"+en.Version+"-"+e.platform()+".json")
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -43,7 +50,23 @@ func (e *Engine) listedManifest(ctx context.Context, en Entry) *Manifest {
 	return m
 }
 
+// safeName says s is one plain name part: letters, digits, dot, dash, underscore.
+func safeName(s string) bool {
+	if s == "" || strings.Contains(s, "..") {
+		return false
+	}
+	for _, r := range s {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '.' || r == '-' || r == '_') {
+			return false
+		}
+	}
+	return true
+}
+
 func (e *Engine) readManifest(id string) *Manifest {
+	if !idRe.MatchString(id) {
+		return nil
+	}
 	raw, err := os.ReadFile(filepath.Join(e.Dir, manifestDir, id+".json"))
 	if err != nil {
 		return nil

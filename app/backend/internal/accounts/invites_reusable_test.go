@@ -2,6 +2,7 @@ package accounts
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 )
@@ -85,7 +86,7 @@ func TestInviteListSaysNoEnd(t *testing.T) {
 }
 
 // Taking back a link people joined through ends it and keeps their names;
-// taking back one nobody used removes it.
+// taking back one nobody used removes it. An ended link can then be removed.
 // route: DELETE /api/v1/users/invites/{id}
 func TestTakingBackAStandingInvite(t *testing.T) {
 	f := gated(t, Options{})
@@ -102,9 +103,6 @@ func TestTakingBackAStandingInvite(t *testing.T) {
 	}
 	if got := tryJoin(t, f, tok, "ben"); got != 404 {
 		t.Fatalf("an ended link still worked: %d", got)
-	}
-	if resp, _ := own.do(t, f, "DELETE", "/api/v1/users/invites/"+v.ID, ""); resp.StatusCode != http.StatusNotFound {
-		t.Fatalf("an ended link was taken back twice: %d", resp.StatusCode)
 	}
 
 	unused := invite(t, f, own, `{"max_uses":5}`)
@@ -128,6 +126,19 @@ func TestTakingBackAStandingInvite(t *testing.T) {
 	}
 	if got := tryJoin(t, f, unused, "cat"); got != 404 {
 		t.Fatalf("a removed link still worked: %d", got)
+	}
+	// An ended link can then be removed from the list; the people who joined stay.
+	if resp, _ := own.do(t, f, "DELETE", "/api/v1/users/invites/"+v.ID, ""); resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("remove an ended link: %d", resp.StatusCode)
+	}
+	if resp, _ := own.do(t, f, "DELETE", "/api/v1/users/invites/"+v.ID, ""); resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("a removed link was removed twice: %d", resp.StatusCode)
+	}
+	if _, out := own.do(t, f, "GET", "/api/v1/users/invites", ""); strings.Contains(out, v.ID) {
+		t.Fatalf("a removed link is still listed: %s", out)
+	}
+	if _, out := own.do(t, f, "GET", "/api/v1/users", ""); !strings.Contains(out, `"ana"`) {
+		t.Fatalf("removing the link removed who joined: %s", out)
 	}
 }
 

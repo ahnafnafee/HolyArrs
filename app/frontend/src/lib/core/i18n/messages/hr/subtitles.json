@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Datoteka već sadrži ovaj jezik.",
 	"subtitles.panel.coveredPicture": "Datoteka već sadrži ovaj jezik kao slikovne titlove. Da bi se tekstni titlovi preuzeli sami, uključite „{setting}” u Postavkama.",
 	"subtitles.panel.chosen": "Titl je spremljen",
+	"subtitles.panel.making": "Titl se izrađuje. Spremit će se kad bude gotov, što može potrajati.",
 	"subtitles.panel.defaultLanguages": "Zadani jezici",
 	"subtitles.panel.emptyEpisode": "Prazan popis znači bez titlova za ovu epizodu.",
 	"subtitles.panel.emptyMovie": "Prazan popis znači bez titlova za ovaj film.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Ispravak sinkronizacije za {name}",
 	"subtitles.panel.syncIntro": "Pomakni svaki redak, promijeni brzinu sličica ili oboje. Stara datoteka ide u mapu za zadržavanje.",
 	"subtitles.panel.timingFixed": "Vrijeme je ispravljeno",
+	"subtitles.panel.syncUndone": "Vrijeme je vraćeno",
+	"subtitles.panel.undoFailed": "Ispravak sinkronizacije nije moguće poništiti",
+	"subtitles.panel.undoSync": "Poništi sinkronizaciju",
+	"subtitles.panel.undoSyncFor": "Poništi ispravak sinkronizacije za {name}",
 	"subtitles.panel.title": "Titlovi",
 	"subtitles.panel.titleOf": "Titlovi: {label}",
 	"subtitles.panel.turnDown": "Odbaci",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Djelomično prevedeno",
 	"subtitles.made.ai": "Prevedeno AI-jem",
 	"subtitles.made.machine": "Strojno prevedeno",
+	"subtitles.made.transcribed": "Napisano prema zvuku",
 	"subtitles.wants.translateFrom": "Prevedi s",
 	"subtitles.wants.noTranslate": "Ne prevodi",
 	"subtitles.panel.picture": "Slika",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Očisti sve",
 	"subtitles.panel.cleanedCount": "Očišćeni titlovi: {n}",
 	"subtitles.panel.cleanFailed": "Titl nije moguće očistiti",
-	"subtitles.panel.nothingToClean": "Nema se što očistiti"
+	"subtitles.panel.nothingToClean": "Nema se što očistiti",
+	"subtitles.panel.cleanFoundAsk": "Ovaj titl spremila je druga aplikacija. Ipak ga očistiti? Izvornik ide u mapu za zadržavanje.",
+	"subtitles.panel.cleanAllFoundAsk": "Titlovi koje je spremila druga aplikacija: {n}. Očistiti i njih? Njihovi izvornici idu u mapu za zadržavanje."
 }

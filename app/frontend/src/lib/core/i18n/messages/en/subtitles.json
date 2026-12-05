@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "The file already has this language inside it.",
 	"subtitles.panel.coveredPicture": "The file already has this language inside it, as a picture subtitle. To have a text one fetched on its own, turn on “{setting}” in Settings.",
 	"subtitles.panel.chosen": "Subtitle saved",
+	"subtitles.panel.making": "Making the subtitle. It's saved when it's ready, which can take a while.",
 	"subtitles.panel.defaultLanguages": "The default languages",
 	"subtitles.panel.emptyEpisode": "An empty list means no subtitles for this episode.",
 	"subtitles.panel.emptyMovie": "An empty list means no subtitles for this movie.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Sync fix for {name}",
 	"subtitles.panel.syncIntro": "Shift every line, change the frame rate, or both. The old file goes to the holding folder.",
 	"subtitles.panel.timingFixed": "Timing fixed",
+	"subtitles.panel.syncUndone": "Timing put back",
+	"subtitles.panel.undoFailed": "Could not undo the Sync fix",
+	"subtitles.panel.undoSync": "Undo sync",
+	"subtitles.panel.undoSyncFor": "Undo the Sync fix for {name}",
 	"subtitles.panel.title": "Subtitles",
 	"subtitles.panel.titleOf": "Subtitles of {label}",
 	"subtitles.panel.turnDown": "Turn down",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Partly translated",
 	"subtitles.made.ai": "AI-translated",
 	"subtitles.made.machine": "Machine-translated",
+	"subtitles.made.transcribed": "Written from the audio",
 	"subtitles.wants.translateFrom": "Translate from",
 	"subtitles.wants.noTranslate": "Don't translate",
 	"subtitles.panel.picture": "Picture",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Clean all",
 	"subtitles.panel.cleanedCount": "Subtitles cleaned: {n}",
 	"subtitles.panel.cleanFailed": "Could not clean the subtitle",
-	"subtitles.panel.nothingToClean": "Nothing to clean"
+	"subtitles.panel.nothingToClean": "Nothing to clean",
+	"subtitles.panel.cleanFoundAsk": "Another app saved this subtitle. Clean it anyway? The original goes to the holding folder.",
+	"subtitles.panel.cleanAllFoundAsk": "Subtitles saved by another app: {n}. Clean them too? Their originals go to the holding folder."
 }

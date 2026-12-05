@@ -156,5 +156,6 @@
 	"core.plain.deleted": "usunięty",
 	"core.plain.deletedName": "{name} (usunięty)",
 	"core.api.handsOffFiles": "Tryb bez ingerencji jest włączony, więc HolyArrs nie rusza pobranych plików. Wyłącz go w Ustawieniach, aby importować, zmieniać nazwy, przenosić lub skanować pliki.",
-	"core.api.handsOffSubtitles": "Tryb bez ingerencji jest włączony, więc HolyArrs nigdy nie otwiera pobranych plików. Wyłącz go w Ustawieniach, aby używać napisów."
+	"core.api.handsOffSubtitles": "Tryb bez ingerencji jest włączony, więc HolyArrs nigdy nie otwiera pobranych plików. Wyłącz go w Ustawieniach, aby używać napisów.",
+	"core.plain.pluginImportCheck": "Wtyczka nie mogła sprawdzić ukończonego pobrania, więc zaimportowano je bez sprawdzenia."
 }

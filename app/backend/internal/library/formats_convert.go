@@ -38,7 +38,7 @@ func ConvertFormat(app string, in []FormatSpec, opt ConvertOptions) (specs []med
 	var out []mediafiles.OwnSpec
 	bad := map[string]bool{}
 	if len(in) > mediafiles.SpecMaxTests {
-		return nil, []string{"more than 100 tests"}
+		return nil, []string{"more than " + strconv.Itoa(mediafiles.SpecMaxTests) + " tests"}
 	}
 	for _, s := range in {
 		o := mediafiles.OwnSpec{Name: s.Name, Negate: s.Negate, Required: s.Required}

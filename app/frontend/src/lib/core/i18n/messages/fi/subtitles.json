@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Tiedostossa on jo tämä kieli.",
 	"subtitles.panel.coveredPicture": "Tiedostossa on jo tämä kieli kuvatekstityksenä. Jos haluat tekstitekstityksen haettavan itsestään, ota ”{setting}” käyttöön asetuksissa.",
 	"subtitles.panel.chosen": "Tekstitys tallennettu",
+	"subtitles.panel.making": "Tekstitystä tehdään. Se tallennetaan, kun se on valmis, ja siihen voi mennä hetki.",
 	"subtitles.panel.defaultLanguages": "Oletuskielet",
 	"subtitles.panel.emptyEpisode": "Tyhjä lista tarkoittaa ei tekstityksiä tälle jaksolle.",
 	"subtitles.panel.emptyMovie": "Tyhjä lista tarkoittaa ei tekstityksiä tälle elokuvalle.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Synkronoinnin korjaus: {name}",
 	"subtitles.panel.syncIntro": "Siirrä jokaista riviä, muuta kuvataajuutta tai tee molemmat. Vanha tiedosto menee säilytyskansioon.",
 	"subtitles.panel.timingFixed": "Ajoitus korjattu",
+	"subtitles.panel.syncUndone": "Ajoitus palautettu",
+	"subtitles.panel.undoFailed": "Synkronoinnin korjausta ei voitu perua",
+	"subtitles.panel.undoSync": "Peru synkronointi",
+	"subtitles.panel.undoSyncFor": "Peru synkronoinnin korjaus: {name}",
 	"subtitles.panel.title": "Tekstitykset",
 	"subtitles.panel.titleOf": "Tekstitykset: {label}",
 	"subtitles.panel.turnDown": "Hylkää",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Osittain käännetty",
 	"subtitles.made.ai": "AI-käännetty",
 	"subtitles.made.machine": "Konekäännetty",
+	"subtitles.made.transcribed": "Kirjoitettu äänestä",
 	"subtitles.wants.translateFrom": "Käännä kielestä",
 	"subtitles.wants.noTranslate": "Älä käännä",
 	"subtitles.panel.picture": "Kuva",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Siivoa kaikki",
 	"subtitles.panel.cleanedCount": "Tekstityksiä siivottu: {n}",
 	"subtitles.panel.cleanFailed": "Tekstitystä ei voitu siivota",
-	"subtitles.panel.nothingToClean": "Ei siivottavaa"
+	"subtitles.panel.nothingToClean": "Ei siivottavaa",
+	"subtitles.panel.cleanFoundAsk": "Toinen sovellus tallensi tämän tekstityksen. Siivotaanko silti? Alkuperäinen siirtyy säilytyskansioon.",
+	"subtitles.panel.cleanAllFoundAsk": "Toisen sovelluksen tallentamia tekstityksiä: {n}. Siivotaanko nekin? Niiden alkuperäiset siirtyvät säilytyskansioon."
 }

@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chat ID",
 	"settings.alerts.chatIdHint": "பயனர், குழு அல்லது சேனல் ID, அல்லது @channel. முதலில் போட்டுக்குச் செய்தி அனுப்புங்கள் அல்லது அதைச் சேருங்கள்.",
 	"settings.alerts.chatIdExample": "-1001234567890 அல்லது @mychannel",
+	"settings.alerts.threadId": "தலைப்பு ஐடி",
+	"settings.alerts.threadIdHint": "விருப்பம். தலைப்புகள் உள்ள குழுவுக்கு: தலைப்பின் இணைப்பில் உள்ள கடைசி எண். காலியாக விட்டால் General-க்கு அனுப்பும்.",
 	"settings.alerts.serverAddress": "சேவையக முகவரி",
 	"settings.alerts.ntfyServerHint": "காலியாக இருந்தால் ntfy.sh பயன்படும். வீட்டுச் சேவையகத்துக்கு ‘உள்ளூர் வலையை அடை’ தேவை.",
 	"settings.alerts.topic": "தலைப்பு",

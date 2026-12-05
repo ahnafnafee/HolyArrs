@@ -35,7 +35,14 @@ const notWords = new Set(['dash', 'each', 'range', 'smart', 'remove', 'normal', 
 	"this plugin has too many calls open; try again when one ends", "this plugin does not give remote access",
 	"send {\"subject\": \"...\", \"text\": \"...\"}: up to 100 and 1000 characters, no markup", "the message could not be sent", "this plugin sent too many messages this hour",
 	// migrate errNotChecked: a dry run's own marker, never shown (the page says how many shows are still being checked).
-	'still being checked']);
+	'still being checked',
+	// startup/arrnames.go: environment variable names, kept as typed.
+	'HOLYARRS_OWNER_NAME', 'HOLYARRS_PORT', 'HOLYARRS_URL_BASE',
+	// Answers only a program reads (an API key or an AI agent's request), never a person in the app.
+	'turn on two-factor sign-in in the browser, not with an API key', 'approve AI actions from your browser, signed in to HolyArrs',
+	'send {"allow": true} or {"allow": false}',
+	// Audio tag names the importer reads from a file: names, never shown.
+	'ALBUM', 'ALBUMARTIST', 'ARTIST', 'DISCNUMBER', 'MUSICBRAINZ_TRACKID', 'TITLE', 'TRACKNUMBER', 'this AI action is not waiting any more; it was used, denied or timed out']);
 // Lines the scan cannot put together: a control's Event starts with the person's name (setup ControlEvent)
 // and takes its verb from a map; a removal's reason may name who removed it.
 const handLines = { 'Because you have {name}': 'suggest', 
@@ -60,8 +67,8 @@ const handLines = { 'Because you have {name}': 'suggest',
 	"No Source this search can use has this folder's tags, so Sources without tags were asked too.": 'sources', 'No Downloader has confirmed this Release yet. You can choose another one.': 'sources', 'Deleted by hand': 'downloads', 'Marked bad': 'downloads',
 	'{name} paused the stage {stage}': 'accounts', '{name} resumed the stage {stage}': 'accounts',
 	'{name} restarted the stage {stage}': 'accounts', 'Download removed': 'downloads', 'Download removed by {name}': 'downloads',
-	// metadata ErrTraktNoSecret: sent through traktFail as err.Error(), so the scan cannot see it.
-	"Add your Trakt app's client secret in Settings first; Trakt needs it to keep you signed in.": 'metadata',
+	// metadata ErrTraktWantsSecret: sent through traktFail as err.Error(), so the scan cannot see it.
+	"Trakt wants this app's client secret; save it under Settings > Outside lists and sign in again": 'metadata',
 	// outbound.FakeIPMessage: a name that resolved to 198.18.x.x (Clash or Surge fake-IP mode).
 	'Your router or VPN is sending HolyArrs to a fake address (198.18.x.x). This usually comes from Clash or Surge. Add {host} to its direct list.': 'metadata',
 	// A finished download removed by hand: the files it kept, and why a remove is refused (downloads remove_done.go).
@@ -101,12 +108,13 @@ const handLines = { 'Because you have {name}': 'suggest',
 	"the first audio track is {a}, not the title's {b}": 'importer',
 	// importer refusedMedia: the file name and its refusal, put together at run time.
 	'HolyArrs refused {name}: the Downloader reported a file outside the download folder': 'importer',
-	// place_why.go: why a file was not placed (targetTakenWhy, noWriteWhy, noReadWhy, notThereWhy) and the lead for the system's own words.
+	// place_why.go: why a file was not placed (targetTakenWhy, noWriteWhy, noReadWhy, notThereWhy, deadLinkWhy) and the lead for the system's own words.
 	'a file with the same name that HolyArrs did not place is already in the folder; move it out of the folder, then import again': 'importer',
 	'HolyArrs may not write to the folder this file goes to in the Library; give the user HolyArrs runs as (PUID and PGID) write access to it, then import again': 'importer',
 	'the file could not be placed: {why}': 'importer',
 	'HolyArrs may not read the downloaded file; give the user HolyArrs runs as (PUID and PGID) read access to the file and the folder it is in, then import again': 'importer',
 	'the file could not be placed': 'importer',
+	'the downloaded file is a link to a file that is not there; check that the drive it points to is mounted in HolyArrs, then import again': 'importer',
 	// place_why.go: what follows that lead when the file was gone or could not be read to check (notInFolderWhy, unreadCheckWhy).
 	'the file is not in the download folder any more': 'importer', 'could not read the file to check it': 'importer',
 	// files_pending.go: a listed file that has not reached the local download folder yet.

@@ -18,6 +18,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/logs"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
@@ -209,6 +210,9 @@ func openVault(ctx context.Context, s *database.Store, key []byte) (*secrets.Vau
 		return nil, err
 	}
 	outbound.UseForDefaultTransport()
+	// The saved "Log level" decides what is written from here on.
+	(&health.UIHandlers{Store: s}).ApplyLogLevel(ctx)
+	logs.Verbosef("startup: log level %s", logs.CurrentLevel())
 	if err := health.LoadProxy(ctx, s, vault); err != nil {
 		log.Printf("proxy: the saved proxy is not used: %v", err)
 	}

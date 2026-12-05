@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Profilarr などのアプリが送ったフォーマットとプロファイル。ここでは表示のみです。",
 	"arrapi.seerr.sentFormat": "フォーマット",
 	"arrapi.seerr.sentProfile": "プロファイル",
-	"arrapi.seerr.sentUpdated": "更新 {ago}"
+	"arrapi.seerr.sentUpdated": "更新 {ago}",
+	"arrapi.aiApprove.title": "AI の操作を承認",
+	"arrapi.aiApprove.intro": "接続した AI アプリがあなたとしてこれを行おうとしています。承認しない限り何も起きません。",
+	"arrapi.aiApprove.loading": "読み込み中…",
+	"arrapi.aiApprove.none": "待っているものはありません",
+	"arrapi.aiApprove.noneBody": "AI アプリがあなたの代わりに何かをしようとすると、ここに表示されます。",
+	"arrapi.aiApprove.askMovie": "映画「{name}」をリクエスト",
+	"arrapi.aiApprove.askShow": "番組「{name}」をリクエスト",
+	"arrapi.aiApprove.pluginTool": "プラグインのツール {tool} を使う",
+	"arrapi.aiApprove.via": "{client} から",
+	"arrapi.aiApprove.anApp": "AI アプリ",
+	"arrapi.aiApprove.waits": "あと {min} 分待機",
+	"arrapi.aiApprove.approve": "承認",
+	"arrapi.aiApprove.deny": "拒否",
+	"arrapi.aiApprove.approved": "承認しました。AI アプリに続けるよう伝えてください。",
+	"arrapi.aiApprove.denied": "拒否しました。AI アプリはこれを行えません。"
 }

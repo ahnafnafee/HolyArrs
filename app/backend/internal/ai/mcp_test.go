@@ -118,6 +118,7 @@ func TestMCPFailedActionLogged(t *testing.T) {
 		if isErr || tok == "" {
 			t.Fatalf("first step: %v", first)
 		}
+		g.approve(t, tok)
 		return g.tool("ask_for_title", args(tok))
 	}
 	if _, msg, isErr := confirmed(); isErr {

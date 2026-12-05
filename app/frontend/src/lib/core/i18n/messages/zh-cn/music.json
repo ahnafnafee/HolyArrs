@@ -1,4 +1,5 @@
 {
+	"music.include": "包含",
 	"music.everyAlbum": "每张专辑",
 	"music.everyAlbumTheAlbum": "专辑类型包含的每一张专辑。",
 	"music.albumsStillToCome": "尚未发行的专辑",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "其曲目已有文件",
 	"music.unmatched.reason.music_duplicate": "保留了同一曲目的更大副本",
 	"music.unmatched.reason.music_other_artist": "标记为 {name}，但其在另一个媒体库文件夹中",
-	"music.unmatched.reason.music_not_listed": "其曲目已不在专辑中"
+	"music.unmatched.reason.music_not_listed": "其曲目已不在专辑中",
+	"music.unmatched.reason.music_no_release": "其标签中的 MusicBrainz 发行版不是该艺人的任何专辑",
+	"music.unmatched.reason.music_recording_off": "其录音 ID 不在所跟随版本的任何曲目上",
+	"music.unmatched.reason.music_other_pressing": "该录音在 {name} 版本上，而不是所跟随的版本",
+	"music.unmatched.reason.music_other_edition": "其曲目已有文件；此副本来自 {name} 版本",
+	"music.linkAFolder": "关联文件夹",
+	"music.linkAFolderFor": "将文件夹关联到 {name}",
+	"music.pickTheFolder": "选择存放这张专辑的文件夹。",
+	"music.noFoldersInside": "艺人文件夹里没有文件夹。",
+	"music.linkFolderHint": "{folder} 中的每个文件及其对应曲目。不会移动或重命名任何内容。",
+	"music.noTrack": "无曲目",
+	"music.noAudioHere": "此文件夹中没有音乐文件。",
+	"music.otherFolder": "其他文件夹",
+	"music.link1File": "关联 1 个文件",
+	"music.linkNFiles": "关联 {n} 个文件",
+	"music.linkedCount": "已关联",
+	"music.notMatchedCount": "未匹配",
+	"music.linkDone": "完成"
 }

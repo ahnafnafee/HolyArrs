@@ -9,6 +9,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/backups"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/migrate"
 )
 
 // maxBody is the largest API request body accepted.
@@ -17,7 +18,9 @@ const maxBody = 1 << 20
 // limitBodies refuses API request bodies over maxBody with 413.
 func limitBodies(h http.Handler) http.Handler {
 	// These handlers set their own, larger limits.
-	ownLimit := func(path string) bool { return path == backups.RestorePath || path == accounts.AvatarUploadPath }
+	ownLimit := func(path string) bool {
+		return path == backups.RestorePath || path == accounts.AvatarUploadPath || path == migrate.ReadPath
+	}
 	return webserver.LimitBodies(maxBody, ownLimit, h)
 }
 

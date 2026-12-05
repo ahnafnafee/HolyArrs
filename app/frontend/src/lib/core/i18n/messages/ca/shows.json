@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Només el pilot (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Només el primer episodi de la temporada 1. Les temporades noves queden desactivades; podeu activar més episodis més endavant.",
 	"shows.seasonChoice.all": "Totes les temporades",
 	"shows.seasonChoice.allHelp": "Tots els episodis de totes les temporades (els especials es queden desactivats).",
 	"shows.seasonChoice.future": "Només temporades futures",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "Falta",
 	"shows.sheet.lookForIt": "Cerca'l",
 	"shows.sheet.file": "Fitxer",
+	"shows.sheet.saveToDevice": "Desa al dispositiu",
+	"shows.page.saveToDevice": "Desa al dispositiu",
 	"shows.sheet.quality": "Qualitat",
 	"shows.sheet.size": "Mida",
 	"shows.sheet.added": "Afegit",

@@ -48,6 +48,7 @@
 	"settings.requests.choices": "Hvað fólk getur beðið um",
 	"settings.requests.choicesDesc": "Gæðahnapparnir á beiðnablöðunum, í þessari röð. Endurnefndu þá eða feldu hér; börn fá þann fyrsta sem sést.",
 	"settings.requests.choiceShown": "Sýna fólki",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · aðaleintak titilsins",
 	"settings.requests.choiceOwn": "{rules} · geymt sem sérstakt eintak",
 	"settings.requests.choiceNotReady": "Boðið þegar 4K-gæði hafa verið stillt hér að ofan",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Enginn af {total} titlum þínum með skrám er á veitunum þínum.",
 	"settings.requests.cleanupFailed": "Ekki tókst að athuga {n}; reyndu aftur síðar.",
 	"settings.requests.cleanupOn": "Á {service} · {size}",
-	"settings.requests.cleanupRemove": "Fjarlægja"
+	"settings.requests.cleanupRemove": "Fjarlægja",
+	"settings.requests.plexAdd": "Bæta titlum sem beðið er um á Plex-áhorfslista",
+	"settings.requests.plexAddHint": "Hver og einn kveikir á þessu fyrir sig í Minn aðgangur. Titill sem viðkomandi bætti sjálfur við er aldrei tekinn af."
 }

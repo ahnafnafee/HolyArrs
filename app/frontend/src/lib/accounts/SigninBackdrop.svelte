@@ -1,4 +1,5 @@
 ﻿<script lang="ts">
+	import { reducedMotion } from '#lib/core/motion.ts';
 	// The sign-in page's backdrop: one full-bleed picture at a time, a slow Ken Burns move and a soft mosaic dissolve every 20 s. The first picture never comes up from black. Frame 0 is a coarse mosaic of it (24 blocks across), painted by app.html from a thumbnail kept on this device or put in the page by the server. It then resolves in a radial wave from the sign-in panel outward: square blocks (36, 12 and 6 px, the Search sweep's pixel language) sharpen ring by ring over about 1.8 s on an ease-out, each 36 px cell a little early or late so the ring is ragged. One WebGL canvas draws it in a single pass per frame; where the wave is done the canvas is clear and the real picture shows. Each picture is chosen for this screen (size × DPR) so it is never blurry.
 	import { onMount } from 'svelte';
 	import { api } from '#lib/core/api.ts';
@@ -383,7 +384,7 @@
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let gone = false;
 		const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-		still = motion.matches;
+		still = reducedMotion();
 
 		// The next slide sharp enough for the screen as it is now; its picture is loaded and decoded before it is shown. The first one is the exception when its thumbnail is kept: its mosaic shows straight away and refines as the picture arrives.
 		let busy = false;
@@ -472,7 +473,7 @@
 			if (!document.hidden && shots.length > 1) schedule();
 		}
 		function onMotion() {
-			still = motion.matches;
+			still = reducedMotion();
 		}
 		let resizeT: ReturnType<typeof setTimeout> | undefined;
 		function onResize() {

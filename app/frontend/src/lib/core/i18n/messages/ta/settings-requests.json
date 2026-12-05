@@ -48,6 +48,7 @@
 	"settings.requests.choices": "மக்கள் கோரக்கூடியவை",
 	"settings.requests.choicesDesc": "கோரிக்கைத் தாள்களில் உள்ள தரப் பொத்தான்கள், இந்த வரிசையில். இங்கே அவற்றின் பெயரை மாற்றலாம் அல்லது மறைக்கலாம்; சிறுவர்களுக்கு முதலில் தெரியும் பொத்தான் கிடைக்கும்.",
 	"settings.requests.choiceShown": "மக்களுக்குக் காட்டு",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · தலைப்பின் முதன்மைப் பிரதி",
 	"settings.requests.choiceOwn": "{rules} · தனிப் பிரதியாக வைக்கப்படும்",
 	"settings.requests.choiceNotReady": "மேலே 4K தரம் அமைக்கப்பட்டதும் வழங்கப்படும்",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "கோப்புகள் கொண்ட உங்கள் {total} தலைப்புகளில் எதுவும் உங்கள் சேவைகளில் இல்லை.",
 	"settings.requests.cleanupFailed": "{n} சரிபார்க்க முடியவில்லை; பிறகு முயலவும்.",
 	"settings.requests.cleanupOn": "{service} இல் · {size}",
-	"settings.requests.cleanupRemove": "நீக்கு"
+	"settings.requests.cleanupRemove": "நீக்கு",
+	"settings.requests.plexAdd": "கோரப்பட்ட தலைப்புகளை Plex பார்வைப்பட்டியல்களில் சேர்",
+	"settings.requests.plexAddHint": "ஒவ்வொருவரும் எனது கணக்கில் தங்களுக்கென இதை இயக்குவார்கள். தாங்களே சேர்த்த தலைப்பு ஒருபோதும் நீக்கப்படாது."
 }

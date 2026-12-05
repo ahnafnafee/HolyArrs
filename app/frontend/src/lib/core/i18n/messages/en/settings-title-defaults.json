@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Leave them off",
 	"settings.titleDefaults.order": "Episode order",
 	"settings.titleDefaults.details": "Details from",
+	"settings.titleDefaults.tvdbKey": "TheTVDB needs a key of your own. <a>Add one</a> to use it.",
 	"settings.titleDefaults.where": "Each <a>Library folder</a> has a quality set of its own. <a2>Request rules</a2> and <a3>Outside lists</a3> keep their own choices."
 }

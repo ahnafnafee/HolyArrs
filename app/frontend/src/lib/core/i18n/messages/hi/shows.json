@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "केवल पहला एपिसोड (S01E01)",
+	"shows.seasonChoice.pilotHelp": "केवल सीज़न 1 का पहला एपिसोड। नए सीज़न बंद रहेंगे; आप बाद में और एपिसोड चालू कर सकते हैं।",
 	"shows.seasonChoice.all": "सभी सीज़न",
 	"shows.seasonChoice.allHelp": "हर सीज़न का हर एपिसोड (स्पेशल बंद रहते हैं)।",
 	"shows.seasonChoice.future": "सिर्फ़ आने वाले सीज़न",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "बाकी",
 	"shows.sheet.lookForIt": "इसे खोजें",
 	"shows.sheet.file": "फ़ाइल",
+	"shows.sheet.saveToDevice": "डिवाइस पर सहेजें",
+	"shows.page.saveToDevice": "डिवाइस पर सहेजें",
 	"shows.sheet.quality": "क्वालिटी",
 	"shows.sheet.size": "साइज़",
 	"shows.sheet.added": "जोड़ा गया",

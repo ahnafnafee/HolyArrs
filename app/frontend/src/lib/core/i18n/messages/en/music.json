@@ -1,4 +1,5 @@
 {
+	"music.include": "Include",
 	"music.everyAlbum": "Every album",
 	"music.everyAlbumTheAlbum": "Every album the album kinds include.",
 	"music.albumsStillToCome": "Albums still to come",
@@ -441,5 +442,22 @@
 	"music.unmatched.reason.music_has_file": "Its track already has a file",
 	"music.unmatched.reason.music_duplicate": "A bigger copy of the same track was kept",
 	"music.unmatched.reason.music_other_artist": "Tagged for {name}, who is in another library folder",
-	"music.unmatched.reason.music_not_listed": "Its track is no longer on the album"
+	"music.unmatched.reason.music_not_listed": "Its track is no longer on the album",
+	"music.unmatched.reason.music_no_release": "The MusicBrainz release in its tags is none of this artist's albums",
+	"music.unmatched.reason.music_recording_off": "Its recording id is on no track of the followed pressing",
+	"music.unmatched.reason.music_other_pressing": "This recording is on the {name} pressing, not the followed one",
+	"music.unmatched.reason.music_other_edition": "Its track already has a file; this copy is from the {name} pressing",
+	"music.linkAFolder": "Link a folder",
+	"music.linkAFolderFor": "Link a folder to {name}",
+	"music.pickTheFolder": "Pick the folder that holds this album.",
+	"music.noFoldersInside": "The artist's folder has no folders inside.",
+	"music.linkFolderHint": "Each file of {folder} and the track it takes. Nothing is moved or renamed.",
+	"music.noTrack": "No track",
+	"music.noAudioHere": "No music files in this folder.",
+	"music.otherFolder": "Other folder",
+	"music.link1File": "Link 1 file",
+	"music.linkNFiles": "Link {n} files",
+	"music.linkedCount": "linked",
+	"music.notMatchedCount": "not matched",
+	"music.linkDone": "Done"
 }

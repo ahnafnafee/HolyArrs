@@ -1,4 +1,5 @@
 {
+	"music.include": "Įtraukti",
 	"music.everyAlbum": "Visi albumai",
 	"music.everyAlbumTheAlbum": "Visi albumai, kuriuos apima albumų rūšys.",
 	"music.albumsStillToCome": "Būsimi albumai",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Jo takelis jau turi failą",
 	"music.unmatched.reason.music_duplicate": "Paliktas didesnis to paties takelio egzempliorius",
 	"music.unmatched.reason.music_other_artist": "Pažymėta atlikėjui {name}, kuris yra kitame bibliotekos aplanke",
-	"music.unmatched.reason.music_not_listed": "Jo takelio albume nebėra"
+	"music.unmatched.reason.music_not_listed": "Jo takelio albume nebėra",
+	"music.unmatched.reason.music_no_release": "Žymėse nurodytas MusicBrainz leidimas nėra nė vienas šio atlikėjo albumas",
+	"music.unmatched.reason.music_recording_off": "Jo įrašo ID nėra jokiame sekamo leidimo kūrinyje",
+	"music.unmatched.reason.music_other_pressing": "Šis įrašas yra leidime {name}, ne sekamame",
+	"music.unmatched.reason.music_other_edition": "Jo kūrinys jau turi failą; ši kopija iš leidimo {name}",
+	"music.linkAFolder": "Susieti aplanką",
+	"music.linkAFolderFor": "Susieti aplanką su {name}",
+	"music.pickTheFolder": "Pasirink aplanką su šiuo albumu.",
+	"music.noFoldersInside": "Atlikėjo aplanke nėra aplankų.",
+	"music.linkFolderHint": "Kiekvienas {folder} failas ir jo takelis. Niekas neperkeliama ir nepervadinama.",
+	"music.noTrack": "Nėra takelio",
+	"music.noAudioHere": "Šiame aplanke nėra muzikos failų.",
+	"music.otherFolder": "Kitas aplankas",
+	"music.link1File": "Susieti 1 failą",
+	"music.linkNFiles": "Susieti failus: {n}",
+	"music.linkedCount": "susieta",
+	"music.notMatchedCount": "nesutapo",
+	"music.linkDone": "Atlikta"
 }

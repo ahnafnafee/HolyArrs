@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "Sąrašas pašalintas",
 	"settings.outsideLists.removeFailed": "Nepavyko pašalinti sąrašo",
 	"settings.outsideLists.pasteId": "Įklijuokite savo Trakt programos Client ID.",
-	"settings.outsideLists.traktSaved": "Trakt išsaugotas",
 	"settings.outsideLists.traktKeySaved": "Trakt raktas išsaugotas",
 	"settings.outsideLists.signInToChange": "Norėdami keisti raktą, prisijunkite su slaptažodžiu.",
 	"settings.outsideLists.giveNumber": "Nurodykite TMDB numerį ir pavadinimą.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "Pašalinti raktą",
 	"settings.outsideLists.mdblistKeySaved": "MDBList raktas išsaugotas",
 	"settings.outsideLists.mdblistKeyRemoved": "MDBList raktas pašalintas; sąrašai naudoja savo viešą nuorodą",
-	"settings.outsideLists.replaceVip": "Pakeisti VIP prieigos žetoną",
-	"settings.outsideLists.vip": "VIP prieigos žetonas (neprivaloma)",
-	"settings.outsideLists.vipHint": "Prideda Trakt skirtuką kūrinių puslapiuose: įvertinimas, žiūrovai ir komentarai",
 	"settings.outsideLists.never": "Nepridėtinų sąrašas",
 	"settings.outsideLists.neverDesc": "Sąrašai ir jūs ranka niekada nepridės, kol nepašalinsite",
 	"settings.outsideLists.movieOrShow": "Filmas ar serialas",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "Šiame sąraše dar nieko nėra",
 	"settings.outsideLists.traktSignInTitle": "Prisijungimas prie Trakt",
 	"settings.outsideLists.traktSignInInfo": "Prisijunkite, kad būtų skaitomi jūsų privatūs Trakt sąrašai ir žiūrėjimo sąrašas, o tai, ką žiūrėjote Trakt, būtų pridėta į žiūrėjimo istoriją.",
+	"settings.outsideLists.traktSignInVip": "Su Trakt VIP paskyra prisijungus prie kūrinių puslapių pridedamas ir Trakt skirtukas: įvertinimas, žiūrovai ir komentarai.",
 	"settings.outsideLists.traktSignedInAs": "Prisijungta kaip {name}.",
 	"settings.outsideLists.traktNotSignedIn": "Neprisijungta. Skaitomi tik vieši sąrašai.",
 	"settings.outsideLists.traktSignIn": "Prisijungti su Trakt",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Atsijungti nuo Trakt",
 	"settings.outsideLists.traktSignedIn": "Prisijungta prie Trakt",
 	"settings.outsideLists.traktSignedOut": "Atsijungta nuo Trakt",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (reikalingas prisijungti per Trakt)",
-	"settings.outsideLists.traktSecretFirst": "Pirmiausia išsaugokite savo Trakt programos client secret; Trakt jo reikia, kad liktumėte prisijungę."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (tik jei jūsų Trakt programėlė jį turi)"
 }

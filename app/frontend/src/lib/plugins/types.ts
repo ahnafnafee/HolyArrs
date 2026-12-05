@@ -77,6 +77,8 @@ export interface Plugin {
 	grants?: Record<string, FolderGrant>;
 	/** Hosts the owner added (a self-hosted Headscale), "name" or "name:port". */
 	owner_hosts?: string[];
+	/** An import-check plugin: hold downloads in Review when it cannot answer, instead of importing them unchecked. */
+	import_check_hold?: boolean;
 	/** How often it tried to reach a blocked address since it started. */
 	blocked_count?: number;
 	/** A plugin from the developer folder (unsigned); dev_error says why its files can't be read. */
@@ -128,6 +130,8 @@ export interface PluginOverview {
 	no_file_lock_asked?: boolean;
 	/** The system can't keep plugins to the websites they list (network lock); the same choice as the file lock. */
 	no_net_lock?: boolean;
+	/** This system can't apply the memory, process and CPU caps. */
+	no_caps?: boolean;
 	net_lock_reason?: FileLockReason;
 	allow_no_net_lock?: boolean;
 	no_net_lock_asked?: boolean;

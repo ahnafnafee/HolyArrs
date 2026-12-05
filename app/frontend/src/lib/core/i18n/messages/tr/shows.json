@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Yalnızca pilot bölüm (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Yalnızca 1. sezonun ilk bölümü. Yeni sezonlar kapalı kalır; daha sonra başka bölümleri açabilirsiniz.",
 	"shows.seasonChoice.all": "Tüm sezonlar",
 	"shows.seasonChoice.allHelp": "Her sezonun her bölümü (özel bölümler kapalı kalır).",
 	"shows.seasonChoice.future": "Yalnızca gelecek sezonlar",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "Eksik",
 	"shows.sheet.lookForIt": "Ara",
 	"shows.sheet.file": "Dosya",
+	"shows.sheet.saveToDevice": "Cihaza kaydet",
+	"shows.page.saveToDevice": "Cihaza kaydet",
 	"shows.sheet.quality": "Kalite",
 	"shows.sheet.size": "Boyut",
 	"shows.sheet.added": "Eklendi",

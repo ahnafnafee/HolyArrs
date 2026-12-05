@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
@@ -418,9 +420,33 @@ func TestReconcileUnmatchedEdges(t *testing.T) {
 	// Undo the link by hand: it stays unmatched after a scan.
 	var fid int64
 	_ = w.s.Read().QueryRow("SELECT id FROM files WHERE relative_path = ?", "Main Band/Short/01 - Alpha.flac").Scan(&fid)
+	// Open pages hear about it once (#1323); an unmatch that changes nothing stays quiet.
+	hub := webserver.NewLiveHub(webserver.LiveOptions{})
+	defer hub.Close()
+	heard := make(chan string, 8)
+	hub.Tap(func(topic string, data json.RawMessage) { heard <- topic + " " + string(data) })
+	w.svc.Live = hub
 	if n, err := w.svc.UnmatchLeftovers(ctx, w.ids["Main Band"], []int64{fid}, domain.System); err != nil || n != 1 {
 		t.Fatalf("unmatch: %d %v", n, err)
 	}
+	if n, err := w.svc.UnmatchLeftovers(ctx, w.ids["Main Band"], []int64{fid}, domain.System); err != nil || n != 0 {
+		t.Fatalf("unmatch again: %d %v", n, err)
+	}
+	wantLive := fmt.Sprintf(`title {"id":%d}`, w.ids["Main Band"])
+	select {
+	case got := <-heard:
+		if got != wantLive {
+			t.Fatalf("live: got %q, want %q", got, wantLive)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("unmatch told no open page")
+	}
+	select {
+	case got := <-heard:
+		t.Fatalf("an unmatch of nothing still told pages: %q", got)
+	case <-time.After(200 * time.Millisecond):
+	}
+	w.svc.Live = nil
 	// Leave one alone.
 	var vaID int64
 	_ = w.s.Read().QueryRow("SELECT id FROM files WHERE relative_path = ?", "Main Band/VA/01.flac").Scan(&vaID)
@@ -436,5 +462,67 @@ func TestReconcileUnmatchedEdges(t *testing.T) {
 	total, artists, err := w.svc.UnmatchedMusic(ctx)
 	if err != nil || total != 2 || len(artists) != 2 {
 		t.Errorf("library count %d %+v %v", total, artists, err)
+	}
+}
+
+// A file whose tags name a release or recording the artist's data lacks says so.
+func TestReconcileUnmatchedIdReasons(t *testing.T) {
+	w := newUWorld(t)
+	root := func(p ...string) string { return filepath.Join(append([]string{w.lf.Path}, p...)...) }
+	flacFile(t, root("Main Band", "Odd", "01.flac"), 1000, 100, "ALBUM=Odd", "TRACKNUMBER=1", "TITLE=Odd", "MUSICBRAINZ_ALBUMID=d0000000-0000-4000-8000-000000000009")
+	flacFile(t, root("Main Band", "Grown", "05 - Bonus Three.flac"), 90000, 100, "ALBUM=Grown", "TRACKNUMBER=5", "TITLE=Bonus Three", "MUSICBRAINZ_TRACKID=e0000000-0000-4000-8000-000000000009")
+	if _, err := w.svc.Rescan(context.Background(), domain.System); err != nil {
+		t.Fatal(err)
+	}
+	got := reasons(t, w.s)
+	if got["Main Band/Odd/01.flac"] != importer.FoundNoRelease || got["Main Band/Grown/05 - Bonus Three.flac"] != importer.FoundNoRecording {
+		t.Fatalf("reasons %v", got)
+	}
+}
+
+// When the file belongs to another Pressing of its album, the list names it.
+func TestUnmatchedNamesOtherPressing(t *testing.T) {
+	w := newUWorld(t)
+	ctx := context.Background()
+	root := func(p ...string) string { return filepath.Join(append([]string{w.lf.Path}, p...)...) }
+	rec := "e0000000-0000-4000-8000-000000000009"
+	err := w.s.Write(ctx, func(tx *sql.Tx) error {
+		// Grown's Pressing is a hand pick, so its file's tags do not move it.
+		if _, err := tx.ExecContext(ctx, `UPDATE pressings SET chosen_by = 'person' WHERE part_id = ? AND chosen = 1`, w.parts["Grown"]); err != nil {
+			return err
+		}
+		for _, p := range []*domain.AlbumPressing{
+			{PartID: w.parts["Grown"], MBID: "c3000000-0000-4000-8000-000000000003", Name: "Grown (Live)", Status: "official", TrackCount: 1,
+				Tracks: []domain.PressingTrack{{Disc: 1, Number: 1, Position: 1, Name: "Encore", RecordingID: rec}}, ChosenBy: "auto"},
+			{PartID: w.parts["Short"], MBID: "c1000000-0000-4000-8000-000000000001", Name: "Short", Status: "official", TrackCount: 2, Chosen: true, ChosenBy: "auto"},
+			{PartID: w.parts["Short"], MBID: "c1000000-0000-4000-8000-000000000002", Name: "Short (Remaster)", Status: "official", TrackCount: 2, ChosenBy: "auto"},
+		} {
+			if _, err := database.Insert(tx, "pressings", p, domain.System); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	flacFile(t, root("Main Band", "Grown", "09 - Encore.flac"), 90000, 100, "ALBUM=Grown", "TRACKNUMBER=9", "TITLE=Encore", "MUSICBRAINZ_TRACKID="+rec)
+	flacFile(t, root("Main Band", "Short", "b.flac"), 181000, 100, "ALBUM=Short", "TRACKNUMBER=2", "TITLE=Beta")
+	flacFile(t, root("Main Band", "Short Remaster", "02.flac"), 181000, 10, "ALBUM=Short", "TRACKNUMBER=2", "TITLE=Beta", "MUSICBRAINZ_ALBUMID=c1000000-0000-4000-8000-000000000002")
+	if _, err := w.svc.Rescan(ctx, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	ls, _, err := w.svc.LeftoverList(ctx, w.ids["Main Band"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, l := range ls {
+		if l.Music != nil {
+			got[l.RelativePath] = l.Reason + " " + l.Music.Pressing
+		}
+	}
+	if got["Main Band/Grown/09 - Encore.flac"] != musicOtherPressing+" Grown (Live)" || got["Main Band/Short Remaster/02.flac"] != musicOtherEdition+" Short (Remaster)" {
+		t.Fatalf("got %v", got)
 	}
 }

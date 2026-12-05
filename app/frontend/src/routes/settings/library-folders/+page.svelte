@@ -17,6 +17,7 @@
 	import { api, ApiError } from '#lib/core/api.ts';
 	import { recheckSettingsStatus } from '#lib/alerts/index.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
+	import { CleanupRules } from '#lib/mediafiles/index.ts';
 	import { folderMissing, qualityFor, qualityBody, qualityValue, qualityChoices, defaultChoice, savedDefaults } from '#lib/mediafiles/index.ts';
 	import type { TitleDefaults } from '#lib/mediafiles/index.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
@@ -29,7 +30,8 @@
 	const kindIcon = (k: string) => (k === 'show' ? 'tv' : k === 'music' ? 'music' : 'film') as 'tv' | 'music' | 'film';
 	// The last two parts of a path: enough to tell folders apart; the full path is in the tooltip.
 	const shortPath = (p: string) => { const parts = p.split(/[\\/]/).filter(Boolean); return parts.length > 2 ? '…/' + parts.slice(-2).join('/') : p; };
-	const freeNum = (n: number) => bytes(n).split(' ');
+	// The size sits inside the translated line, so each language keeps its own word order ("16 TB free", "свободно 16 ТБ").
+	const freeParts = (n: number) => t('settings.libraryFolders.free', { unit: '' }).split('');
 	const byKind = $derived(['movie', 'show', 'music'].map((k) => ({ k, items: folders.filter((f) => (f.kind || 'movie') === k) })).filter((g) => g.items.length));
 
 	let folders = $state<LibraryFolder[]>([]);
@@ -495,9 +497,9 @@
 					<div class="top"><span class="name">{f.label || f.path}</span><span class="kind" data-testid="folder-kind">{f.kind === 'show' ? t('settings.libraryFolders.forShows') : f.kind === 'music' ? t('settings.libraryFolders.forMusic') : t('settings.libraryFolders.forMovies')}</span></div>
 				{/if}
 				<div class="where"><bdi dir="ltr">{shortPath(f.path)}</bdi></div>
-				{#if f.health_reason && rowTone(f) !== 'ok'}<div class="why {rowTone(f)}">{f.health_reason}</div>{/if}
+				{#if f.health_reason && rowTone(f) !== 'ok' && f.health !== 'no_hardlink'}<div class="why {rowTone(f)}">{f.health_reason}</div>{/if}
 			</div>
-			<div class="free"><b>{freeNum(f.free_space)[0]}</b><small>{t('settings.libraryFolders.free', { unit: freeNum(f.free_space)[1] ?? '' })}</small></div>
+			<div class="free">{#each [freeParts(f.free_space)] as fp}{#if fp[0].trim()}<small>{fp[0].trim()}</small>{/if}<b>{bytes(f.free_space)}</b>{#if fp[1]?.trim()}<small>{fp[1].trim()}</small>{/if}{/each}</div>
 			{#if rules.length}
 				{@const q = qualityValue(f, rules, titleDefaults)}
 				<!-- A settings row: the name, then the value; the menu opens only on a tap. -->
@@ -585,6 +587,14 @@
 	</div>
 {/if}
 
+{#if session.can('users') && folders.length}
+	<div class="sc-form extra">
+		<SettingsCard id="cleanup" title={t('mediafiles.cleanup.title')} description={t('mediafiles.cleanup.desc')}>
+			<CleanupRules {folders} />
+		</SettingsCard>
+	</div>
+{/if}
+
 {#if extraLoaded}
 	<form class="sc-form extra" onsubmit={saveExtra} aria-label={t('settings.libraryFolders.extra')}>
 		<SettingsCard id="import-folders" title={t('settings.libraryFolders.extra')} description={t('settings.libraryFolders.extraDesc')}>
@@ -666,12 +676,12 @@
 	.free { display: flex; align-items: baseline; gap: 4px; justify-content: flex-end; white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.free b { font: 600 15px/1 var(--font-ui); }
 	.free small { color: var(--text-muted); font: 400 12px/1 var(--font-ui); }
-	.st { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font: 500 12px/1 var(--font-ui); white-space: nowrap; }
+	.st { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font: 500 12px/1.3 var(--font-ui); max-width: 220px; }
 	.st i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 18%, transparent); }
 	.st.wait i { background: var(--wait); box-shadow: 0 0 0 3px color-mix(in srgb, var(--wait) 22%, transparent); }
 	.st.fail i { background: var(--fail); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fail) 22%, transparent); }
 	.st .why-link { flex: none; color: var(--accent, var(--text)); text-decoration: underline; text-underline-offset: 2px; }
-	.acts { display: flex; align-items: center; gap: 2px; }
+	.acts { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 2px; max-width: 280px; }
 	.ed { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 	.ed .input { max-width: 240px; min-height: 36px; }
 	/* New-title tags: a full-width line under the row, label left of the field. */
@@ -718,7 +728,7 @@
 	.fl-group h3 .cnt { padding: 3px 8px; border-radius: var(--r-pill); background: var(--surface-2); font-size: 11px; font-variant-numeric: tabular-nums; }
 	.kind { display: none; }
 
-	@container settings (max-width: 640px) {
+	@container settings (max-width: 820px) {
 		.folder { grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: 'ic grow grow' 'ic st st' 'ic q q' 'ic free acts' 'ic nt nt' 'ic na na' 'ic lo lo' 'ic flt flt'; row-gap: 6px; }
 		.folder .nt { grid-area: nt; grid-template-columns: minmax(0, 1fr); }
 		.folder .nt.na { grid-area: na; }
@@ -739,9 +749,14 @@
 	}
 
 	/* The folder mark: a plain line icon, no tile. */
-	.fl .folder { grid-template-columns: 24px minmax(0, 1fr) auto auto auto auto; }
+	/* Wide rows: the state sits under the name, so a long state in any language never squeezes the name or pushes the buttons off. */
+	@container settings (min-width: 821px) {
+		.fl .folder { grid-template-columns: 24px minmax(0, 1fr) auto auto auto; grid-template-areas: 'ic grow free q acts' 'ic st free q acts'; }
+		.fl .folder > .ic { grid-area: ic; } .fl .folder > .grow { grid-area: grow; align-self: end; } .fl .folder > .st { grid-area: st; justify-self: start; align-self: start; max-width: none; }
+		.fl .folder > .free { grid-area: free; } .fl .folder > .qpick { grid-area: q; } .fl .folder > .acts { grid-area: acts; }
+	}
 	.ic, .k-show .ic, .k-music .ic { width: 24px; height: 24px; background: none; box-shadow: none; border-radius: 0; color: color-mix(in srgb, var(--text) 55%, transparent); }
-	@container settings (max-width: 640px) { .fl .folder { grid-template-columns: 24px minmax(0, 1fr) auto; } }
+	@container settings (max-width: 820px) { .fl .folder { grid-template-columns: 24px minmax(0, 1fr) auto; } }
 	/* Phones: the buttons take their own line at the row's end (change path, then remove, last), so a long Rename label cannot squeeze the name. */
 	/* The state takes its own line too, so a long state never squeezes the name. */
 	@container settings (max-width: 440px) {

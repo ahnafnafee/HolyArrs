@@ -170,7 +170,13 @@ func movieCandidatesLoose(root string, ents []os.DirEntry, shared map[string]boo
 					return
 				}
 				if subs, ok := groupOfRead(dir, e.Name(), depth, read); ok {
-					if looseMovies(subs) >= 2 {
+					if letterGroup(e.Name()) {
+						// A movie kept as a file in a letter folder is offered on
+						// its own, as in a collection folder.
+						for _, f := range letterMovies(e.Name(), subs) {
+							out = append(out, path.Join(p, f))
+						}
+					} else if looseMovies(subs) >= 2 {
 						loose = append(loose, p)
 					}
 					walk(p, subs, depth+1, coll)
@@ -210,6 +216,10 @@ func groupOf(dir, name string, depth int) ([]os.DirEntry, bool) {
 	return groupOfRead(dir, name, depth, os.ReadDir)
 }
 
+// groupOfRead is groupOf reading folders with read. A letter folder ("A",
+// "0-9", "#", as the naming writes them) groups as soon as it holds one
+// movie folder, even one with no year in its name, or one movie file of
+// another title (#1351).
 func groupOfRead(dir, name string, depth int, read func(string) ([]os.DirEntry, error)) ([]os.DirEntry, bool) {
 	if depth >= maxGroupDepth || hasYearOrTag(name) && !collectionName(name) {
 		return nil, false
@@ -222,6 +232,9 @@ func groupOfRead(dir, name string, depth int, read func(string) ([]os.DirEntry, 
 	// Videos directly in it make it a movie folder, unless they are two
 	// or more different movies: a genre folder of loose files.
 	if looseMovies(ents) >= 2 {
+		return ents, true
+	}
+	if letterGroup(name) && (holdsMovieFolder(ents) || len(letterMovies(name, ents)) > 0) {
 		return ents, true
 	}
 	for _, e := range ents {
@@ -252,6 +265,38 @@ func groupOfRead(dir, name string, depth int, read func(string) ([]os.DirEntry, 
 		}
 	}
 	return ents, withVideo >= 2
+}
+
+// letterMovies lists the videos directly in a letter folder that are movies
+// of their own: a year in the name and a title other than the folder's, so
+// "M/M (1931).mkv" stays the movie M and a trailer or sample is left out.
+func letterMovies(name string, ents []os.DirEntry) []string {
+	var out []string
+	for _, e := range ents {
+		n := e.Name()
+		if !e.Type().IsRegular() || importer.IsAppleDouble(n) || !videoExt[strings.ToLower(filepath.Ext(n))] || sampleVideo(n) {
+			continue
+		}
+		title, year := FolderName(candidateLookup(n))
+		if year == 0 {
+			title, year = collectionReleaseFacts(strings.TrimSuffix(n, filepath.Ext(n)))
+		}
+		if year != 0 && title != "" && !strings.EqualFold(title, name) {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// holdsMovieFolder says a folder holds a folder that is not a disc or
+// extras folder.
+func holdsMovieFolder(ents []os.DirEntry) bool {
+	for _, e := range ents {
+		if e.IsDir() && ScanWants(e, "") && !partFolder(e.Name()) {
+			return true
+		}
+	}
+	return false
 }
 
 // A year range on a collection describes its contents, not one movie.

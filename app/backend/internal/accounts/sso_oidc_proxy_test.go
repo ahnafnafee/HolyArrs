@@ -72,6 +72,13 @@ func TestOIDCNameFromUserInfoWhenIDTokenHasNone(t *testing.T) {
 	if err != nil || claims.display != "oidc-user" || claims.subject != "subject-1" {
 		t.Fatalf("userinfo for another subject must not name this one: %#v %v", claims, err)
 	}
+	// With no name anywhere, the email names the person before "oidc-user".
+	f.mu.Lock()
+	f.email = "alice@example.com"
+	f.mu.Unlock()
+	if claims, err = b4Exchange(t, f, r, "c2b"); err != nil || claims.display != "alice@example.com" {
+		t.Fatalf("email name: %#v %v", claims, err)
+	}
 	// A name in the ID token wins; userinfo is not asked.
 	named := "From Token"
 	f.mu.Lock()

@@ -1,4 +1,5 @@
 {
+	"music.include": "Dahil et",
 	"music.everyAlbum": "Her albüm",
 	"music.everyAlbumTheAlbum": "Albüm türlerinin kapsadığı her albüm.",
 	"music.albumsStillToCome": "Henüz çıkmamış albümler",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Parçasının zaten bir dosyası var",
 	"music.unmatched.reason.music_duplicate": "Aynı parçanın daha büyük bir kopyası tutuldu",
 	"music.unmatched.reason.music_other_artist": "{name} için etiketli, o da başka bir kütüphane klasöründe",
-	"music.unmatched.reason.music_not_listed": "Parçası artık albümde değil"
+	"music.unmatched.reason.music_not_listed": "Parçası artık albümde değil",
+	"music.unmatched.reason.music_no_release": "Etiketlerindeki MusicBrainz sürümü bu sanatçının hiçbir albümü değil",
+	"music.unmatched.reason.music_recording_off": "Kayıt kimliği izlenen baskının hiçbir parçasında yok",
+	"music.unmatched.reason.music_other_pressing": "Bu kayıt izlenen baskıda değil, {name} baskısında",
+	"music.unmatched.reason.music_other_edition": "Parçasının zaten bir dosyası var; bu kopya {name} baskısından",
+	"music.linkAFolder": "Klasör bağla",
+	"music.linkAFolderFor": "{name} için klasör bağla",
+	"music.pickTheFolder": "Bu albümü içeren klasörü seç.",
+	"music.noFoldersInside": "Sanatçının klasöründe klasör yok.",
+	"music.linkFolderHint": "{folder} içindeki her dosya ve alacağı parça. Hiçbir şey taşınmaz veya yeniden adlandırılmaz.",
+	"music.noTrack": "Parça yok",
+	"music.noAudioHere": "Bu klasörde müzik dosyası yok.",
+	"music.otherFolder": "Başka klasör",
+	"music.link1File": "1 dosya bağla",
+	"music.linkNFiles": "{n} dosya bağla",
+	"music.linkedCount": "bağlandı",
+	"music.notMatchedCount": "eşleşmedi",
+	"music.linkDone": "Bitti"
 }

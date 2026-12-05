@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "Lista eltávolítva",
 	"settings.outsideLists.removeFailed": "A listát nem sikerült eltávolítani",
 	"settings.outsideLists.pasteId": "Illessze be a Trakt-alkalmazása Client ID-ját.",
-	"settings.outsideLists.traktSaved": "Trakt mentve",
 	"settings.outsideLists.traktKeySaved": "Trakt-kulcs mentve",
 	"settings.outsideLists.signInToChange": "A kulcs módosításához jelentkezzen be a jelszavával.",
 	"settings.outsideLists.giveNumber": "Adja meg a TMDB-számot és a nevet.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "Kulcs eltávolítása",
 	"settings.outsideLists.mdblistKeySaved": "MDBList-kulcs mentve",
 	"settings.outsideLists.mdblistKeyRemoved": "MDBList-kulcs eltávolítva; a listák a nyilvános hivatkozásukat használják",
-	"settings.outsideLists.replaceVip": "VIP hozzáférési token cseréje",
-	"settings.outsideLists.vip": "VIP hozzáférési token (nem kötelező)",
-	"settings.outsideLists.vipHint": "Trakt fület ad a címoldalakhoz: pontszám, nézők és hozzászólások",
 	"settings.outsideLists.never": "Soha nem hozzáadandók listája",
 	"settings.outsideLists.neverDesc": "Listák és kézi hozzáadás sem veszi fel, amíg el nem távolítja",
 	"settings.outsideLists.movieOrShow": "Film vagy sorozat",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "Ezen a listán még nincs semmi",
 	"settings.outsideLists.traktSignInTitle": "Trakt-bejelentkezés",
 	"settings.outsideLists.traktSignInInfo": "Jelentkezzen be, hogy a privát Trakt-listái és a figyelőlistája is olvashatók legyenek, és a Trakton megnézettek bekerüljenek a megtekintési előzményekbe.",
+	"settings.outsideLists.traktSignInVip": "Trakt VIP-fiókkal a bejelentkezés a Trakt fület is hozzáadja a címek oldalaihoz: pontszám, nézők és hozzászólások.",
 	"settings.outsideLists.traktSignedInAs": "Bejelentkezve: {name}.",
 	"settings.outsideLists.traktNotSignedIn": "Nincs bejelentkezve. Csak a nyilvános listák olvashatók.",
 	"settings.outsideLists.traktSignIn": "Bejelentkezés Trakttal",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Kijelentkezés a Traktból",
 	"settings.outsideLists.traktSignedIn": "Bejelentkezve a Traktba",
 	"settings.outsideLists.traktSignedOut": "Kijelentkezve a Traktból",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (a Trakt-bejelentkezéshez kell)",
-	"settings.outsideLists.traktSecretFirst": "Előbb mentse el a Trakt-alkalmazása client secretjét; a Traktnak ez kell ahhoz, hogy bejelentkezve maradjon."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (csak ha a Trakt-alkalmazásodnak van)"
 }

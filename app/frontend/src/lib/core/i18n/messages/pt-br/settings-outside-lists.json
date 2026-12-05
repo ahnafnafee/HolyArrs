@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "Lista removida",
 	"settings.outsideLists.removeFailed": "Não foi possível remover a lista",
 	"settings.outsideLists.pasteId": "Cole o Client ID do seu app do Trakt.",
-	"settings.outsideLists.traktSaved": "Trakt salvo",
 	"settings.outsideLists.traktKeySaved": "Chave do Trakt salva",
 	"settings.outsideLists.signInToChange": "Entre com a sua senha para mudar a chave.",
 	"settings.outsideLists.giveNumber": "Informe o número do TMDB e o nome.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "Remover a chave",
 	"settings.outsideLists.mdblistKeySaved": "Chave do MDBList salva",
 	"settings.outsideLists.mdblistKeyRemoved": "Chave do MDBList removida; as listas usam o link público delas",
-	"settings.outsideLists.replaceVip": "Substituir o token de acesso VIP",
-	"settings.outsideLists.vip": "Token de acesso VIP (opcional)",
-	"settings.outsideLists.vipHint": "Adiciona uma aba do Trakt às páginas de títulos: nota, quem assiste e comentários",
 	"settings.outsideLists.never": "Lista de nunca adicionar",
 	"settings.outsideLists.neverDesc": "Nunca adicionado por listas nem à mão até ser removido",
 	"settings.outsideLists.movieOrShow": "Filme ou série",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "Nada nesta lista ainda",
 	"settings.outsideLists.traktSignInTitle": "Login no Trakt",
 	"settings.outsideLists.traktSignInInfo": "Entre para ler suas listas privadas e sua watchlist do Trakt e para adicionar ao histórico de exibição o que você assistiu no Trakt.",
+	"settings.outsideLists.traktSignInVip": "Com uma conta Trakt VIP, entrar também adiciona a aba Trakt às páginas dos títulos: nota, espectadores e comentários.",
 	"settings.outsideLists.traktSignedInAs": "Conectado como {name}.",
 	"settings.outsideLists.traktNotSignedIn": "Não conectado. Só listas públicas são lidas.",
 	"settings.outsideLists.traktSignIn": "Entrar com o Trakt",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Sair do Trakt",
 	"settings.outsideLists.traktSignedIn": "Conectado ao Trakt",
 	"settings.outsideLists.traktSignedOut": "Desconectado do Trakt",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (necessário para entrar com o Trakt)",
-	"settings.outsideLists.traktSecretFirst": "Salve primeiro o client secret do seu app do Trakt; o Trakt precisa dele para manter você conectado."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (só se o seu app do Trakt tiver um)"
 }

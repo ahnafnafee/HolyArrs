@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Låt dem vara avstängda",
 	"settings.titleDefaults.order": "Avsnittsordning",
 	"settings.titleDefaults.details": "Information från",
+	"settings.titleDefaults.tvdbKey": "TheTVDB behöver en egen nyckel. <a>Lägg till en</a> för att använda den.",
 	"settings.titleDefaults.where": "Varje <a>Biblioteksmapp</a> har en egen kvalitetsuppsättning. <a2>Förfrågningsregler</a2> och <a3>Externa listor</a3> behåller sina egna val."
 }

@@ -258,7 +258,17 @@ func (s *Searcher) fittingVersion(ctx context.Context, rel domain.Release, slotI
 		_, idx := mediafiles.StepOf(rel.Name, c.pr.Body)
 		return idx >= 0 && c.pr.Body.Steps[idx].Allowed
 	}
-	if fits(slotID) {
+	// A Version that already has a good enough copy is the last choice: the same Release fitting another Version that still wants one goes there (a 2160p Remux for a movie with 1080p, 4K and Remux Versions).
+	ownFits := fits(slotID)
+	if ownFits && own.sl.State != mediafiles.SlotInLibrary {
+		return slotID
+	}
+	for _, sl := range slots {
+		if sl.ID != slotID && sl.State != mediafiles.SlotInLibrary && slices.Contains(rel.MatchedSlotIDs, sl.ID) && fits(sl.ID) {
+			return sl.ID
+		}
+	}
+	if ownFits {
 		return slotID
 	}
 	for _, sl := range slots {
@@ -723,3 +733,6 @@ func searchedSlot(ctx context.Context, db *sql.DB, rel domain.Release) int64 {
 	}
 	return job.Subject.ID
 }
+
+// MagnetHash is the lower-case hex info hash a magnet link names, or "".
+func MagnetHash(link string) string { return listingHash("", link) }

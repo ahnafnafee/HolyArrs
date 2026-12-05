@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Для всех",
 	"settings.appearance.everyoneDesc": "Действует для всех пользователей этого сервера",
 	"settings.appearance.autoplay": "Запускать трейлеры сами",
-	"settings.appearance.autoplayHint": "Без звука, в разделе «Обзор». Никогда для детей, при включённом сокращении анимации и на медленных соединениях.",
+	"settings.appearance.autoplayHint": "Начинается без звука, в разделе «Обзор», на страницах тайтлов и в карточках библиотеки. Никогда для детей, на телефонах, при включённом сокращении анимации и на медленных соединениях.",
 	"settings.appearance.signinArt": "Показывать картинки Медиатеки на странице входа",
 	"settings.appearance.signinArtHint": "Их увидит любой, без фильтра по возрастному рейтингу",
 	"settings.appearance.rowTitles": "Названия рядов в «Обзоре»",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "По настроению",
 	"settings.appearance.row.hero": "Верхний баннер",
 	"settings.appearance.motion": "Анимация",
-	"settings.appearance.motionNote": "Следует настройке «Уменьшить движение» на вашем устройстве"
+	"settings.appearance.motionNote": "Следует настройке «Уменьшить движение» на вашем устройстве",
+	"settings.appearance.motionReduce": "Уменьшено"
 }

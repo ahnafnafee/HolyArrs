@@ -13,6 +13,8 @@
 	import { api } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
 	import { dateTime } from '#lib/core/format.ts';
+	import { toasts } from '#lib/core/toasts.svelte.ts';
+	import { session } from '#lib/core/session.svelte.ts';
 
 	let filter = $state<LogFilter>(emptyFilter());
 	let result = $state<LogPage | null>(null);
@@ -55,7 +57,38 @@
 		void load();
 	}
 
-	onMount(load);
+	// What gets written to the log (not what the viewer shows): error, warn, info or verbose.
+	let writeLevel = $state('info');
+	let levelBusy = $state(false);
+	const isOwner = $derived(session.s.role === 'owner');
+
+	async function loadLevel() {
+		try {
+			writeLevel = (await api.get<{ log_level?: string }>('/settings/ui')).log_level ?? 'info';
+		} catch {
+			/* the select keeps Info; the lines below still load */
+		}
+	}
+
+	async function saveLevel(el: HTMLSelectElement) {
+		const was = writeLevel;
+		levelBusy = true;
+		try {
+			writeLevel = (await api.put<{ log_level: string }>('/settings/ui', { log_level: el.value })).log_level;
+			toasts.push(t('settings.logs.saved'), 'ok');
+		} catch (e) {
+			el.value = was;
+			toasts.push(t('settings.thisApp.couldntSave'), 'fail', { body: message(e) });
+		} finally {
+			levelBusy = false;
+		}
+	}
+
+	onMount(() => {
+		filter.q = new URLSearchParams(location.search).get('q') ?? '';
+		void loadLevel();
+		void load();
+	});
 </script>
 
 <svelte:head><title>{t('settings.logs.title')} · HolyArrs</title></svelte:head>
@@ -65,6 +98,20 @@
 		<AdminLinkButton href={to(`/api/v1/logs/download`)} download>{t('settings.logs.download')}</AdminLinkButton>
 	{/snippet}
 </PageHeader>
+
+<SettingsCard title={t('settings.logs.writeTitle')}>
+	<div class="field">
+		<label for="lg-write">{t('settings.logs.writeLevel')}</label>
+		<select id="lg-write" class="input" value={writeLevel} disabled={levelBusy || !isOwner} onchange={(e) => saveLevel(e.currentTarget)}>
+			<option value="error">{t('settings.logs.lvError')}</option>
+			<option value="warn">{t('settings.logs.lvWarn')}</option>
+			<option value="info">{t('settings.logs.lvInfo')}</option>
+			<option value="verbose">{t('settings.logs.lvVerbose')}</option>
+		</select>
+		<p class="small muted">{t('settings.logs.writeHint')}</p>
+		{#if !isOwner}<p class="small muted">{t('settings.logs.ownerOnly')}</p>{/if}
+	</div>
+</SettingsCard>
 
 <form class="card filters" aria-label={t('settings.logs.filter')} onsubmit={apply}>
 	<div class="row-fields">

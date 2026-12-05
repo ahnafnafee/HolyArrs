@@ -49,6 +49,7 @@ func TestChangeOfKinds(t *testing.T) {
 		{"subtitle_saved", nil, subtitleWritten},
 		{"subtitle_upgraded", nil, subtitleWritten},
 		{"subtitle_synced", nil, subtitleWritten},
+		{"subtitle_sync_undone", nil, subtitleWritten},
 		{"subtitle_translated", nil, subtitleWritten},
 		{"subtitle_cleaned", nil, subtitleWritten},
 		// Searches that wrote nothing, and site pauses, tell nobody.

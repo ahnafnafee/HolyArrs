@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "للجميع",
 	"settings.appearance.everyoneDesc": "ينطبق على كل شخص في هذا الخادم",
 	"settings.appearance.autoplay": "شغّل الإعلانات التشويقية تلقائيًا",
-	"settings.appearance.autoplayHint": "بدون صوت، في الاستكشاف. لا تعمل للأطفال أو مع تقليل الحركة أو الاتصال البطيء.",
+	"settings.appearance.autoplayHint": "يبدأ بدون صوت، في الاستكشاف وصفحات العناوين وبطاقات المكتبة. لا يعمل للأطفال أو على الهواتف أو مع تقليل الحركة أو الاتصال البطيء.",
 	"settings.appearance.signinArt": "اعرض صور المكتبة في صفحة تسجيل الدخول",
 	"settings.appearance.signinArtHint": "يستطيع أي شخص رؤيتها، دون مرشّح للتصنيف العمري",
 	"settings.appearance.rowTitles": "عناوين صفوف الاستكشاف",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "حسب المزاج",
 	"settings.appearance.row.hero": "الشريط العلوي",
 	"settings.appearance.motion": "الحركة",
-	"settings.appearance.motionNote": "يتبع إعداد تقليل الحركة في جهازك"
+	"settings.appearance.motionNote": "يتبع إعداد تقليل الحركة في جهازك",
+	"settings.appearance.motionReduce": "مخفّضة"
 }

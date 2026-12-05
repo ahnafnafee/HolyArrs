@@ -34,6 +34,11 @@
   "ClearFinished": false,
   "Tags": [],
   "CategoryAfterImport": "",
+  "AfterImportPerType": false,
+  "CategoryAfterImportMovies": "",
+  "CategoryAfterImportShows": "",
+  "CategoryAfterImportMusic": "",
+  "CategoryAfterReplace": "",
   "OwnOnly": false,
   "CategoriesImported": null
 }

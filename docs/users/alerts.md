@@ -38,7 +38,7 @@ Messages about a request go to the people who asked, at their account address. E
 
 | Kind | Fields |
 | --- | --- |
-| Telegram | **Bot token** from @BotFather, **Chat ID** (user, group or channel ID, or `@channel`). Message the bot or add it to the group first |
+| Telegram | **Bot token** from @BotFather, **Chat ID** (user, group or channel ID, or `@channel`), optional **Topic ID** (in a group with Topics: the last number in the topic's link; empty posts to General). Message the bot or add it to the group first |
 | ntfy | **Server address** (empty means ntfy.sh), **Topic**, optional **Access token**. Anyone who knows the topic can read it |
 | Gotify | **Server address**, **App token** |
 | Pushover | **User key** (group keys work), **App token** |

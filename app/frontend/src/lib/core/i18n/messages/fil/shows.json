@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Unang episode lang (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Unang episode lang ng season 1. Nananatiling naka-off ang mga bagong season; puwede mong i-on ang iba pang episode sa ibang pagkakataon.",
 	"shows.seasonChoice.all": "Lahat ng season",
 	"shows.seasonChoice.allHelp": "Bawat episode ng bawat season (nananatiling off ang mga special).",
 	"shows.seasonChoice.future": "Mga susunod na season lang",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "Nawawala",
 	"shows.sheet.lookForIt": "Hanapin",
 	"shows.sheet.file": "File",
+	"shows.sheet.saveToDevice": "I-save sa device",
+	"shows.page.saveToDevice": "I-save sa device",
 	"shows.sheet.quality": "Kalidad",
 	"shows.sheet.size": "Laki",
 	"shows.sheet.added": "Naidagdag",

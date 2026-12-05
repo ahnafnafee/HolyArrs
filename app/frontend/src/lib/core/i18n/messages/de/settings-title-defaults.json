@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Aus lassen",
 	"settings.titleDefaults.order": "Folgenreihenfolge",
 	"settings.titleDefaults.details": "Details von",
+	"settings.titleDefaults.tvdbKey": "TheTVDB braucht einen eigenen Schlüssel. <a>Füge einen hinzu</a>, um es zu nutzen.",
 	"settings.titleDefaults.where": "Jeder <a>Bibliotheksordner</a> hat eine eigene Qualität. <a2>Anfrageregeln</a2> und <a3>Externe Listen</a3> behalten ihre eigenen Einstellungen."
 }

@@ -14,5 +14,14 @@
 	"settings.logs.clear": "মুছুন",
 	"settings.logs.lines": "লাইন",
 	"settings.logs.newer": "নতুন",
-	"settings.logs.older": "পুরোনো"
+	"settings.logs.older": "পুরোনো",
+	"settings.logs.writeTitle": "লগে কী লেখা হয়",
+	"settings.logs.writeLevel": "লগ লেভেল",
+	"settings.logs.writeHint": "এই লেভেলের নিচের লাইন লেখা হয় না। শুরুর লাইন আর লেভেল বদল সবসময় লেখা হয়। ভারবোস প্রতিটি কাজের ধাপ আর কাজ বসানো প্রতিটি ফাইলের জন্য একটি লাইন যোগ করে, তাই পুরোনো লাইন তাড়াতাড়ি সরে যায়।",
+	"settings.logs.ownerOnly": "শুধু মালিক এটি বদলাতে পারেন।",
+	"settings.logs.lvError": "ত্রুটি",
+	"settings.logs.lvWarn": "সতর্কতা",
+	"settings.logs.lvInfo": "তথ্য",
+	"settings.logs.lvVerbose": "ভারবোস",
+	"settings.logs.saved": "লগ লেভেল সংরক্ষিত হয়েছে।"
 }

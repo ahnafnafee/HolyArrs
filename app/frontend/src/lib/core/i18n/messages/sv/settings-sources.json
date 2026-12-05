@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Minsta antal seeders",
 	"settings.sources.tags": "Taggar",
 	"settings.sources.tagsHint": "Bara titlar med en matchande tagg använder den",
+	"settings.sources.seedGoal": "Seedmål",
+	"settings.sources.seedGoalHint": "När torrenter från den här källan har seedat nog. Tomt använder nedladdarens mål. Prowlarr fyller i dem från indexeraren.",
+	"settings.sources.seedRatio": "Ration-mål",
+	"settings.sources.seedHours": "Mål för seedningstid (timmar)",
+	"settings.sources.packHours": "Säsongspaket eller diskografi (timmar)",
 	"settings.sources.limits": "Gränser",
 	"settings.sources.cap": "Flest sökningar per fönster",
 	"settings.sources.capHint": "0 för ingen gräns",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Vad MULTi betyder",
 	"settings.sources.multiLanguagesHint": "Språkkoder som en MULTi-release här har, t.ex. fr, en. Tomt behåller språken i namnet.",
 	"settings.sources.noLanguage": "När namnet inte anger språk",
-	"settings.sources.noLanguageHint": "Koder för ljudspråk som varje release här har när namnet inte anger något, t.ex. uk. Tomt läser ett sådant namn som titelns originalspråk."
+	"settings.sources.noLanguageHint": "Koder för ljudspråk som varje release här har när namnet inte anger något, t.ex. uk. Tomt läser ett sådant namn som titelns originalspråk.",
+	"settings.sources.picked": "valda",
+	"settings.sources.pickedTitle": "{n} valda de senaste 30 dagarna · senast vald {pick} · senaste resultat {result}"
 }

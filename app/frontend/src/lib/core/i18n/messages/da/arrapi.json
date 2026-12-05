@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Formater og profiler, som apps som Profilarr har sendt. Vises her kun til læsning.",
 	"arrapi.seerr.sentFormat": "Format",
 	"arrapi.seerr.sentProfile": "Profil",
-	"arrapi.seerr.sentUpdated": "opdateret {ago}"
+	"arrapi.seerr.sentUpdated": "opdateret {ago}",
+	"arrapi.aiApprove.title": "Godkend AI-handlinger",
+	"arrapi.aiApprove.intro": "En AI-app, du har forbundet, vil gøre dette som dig. Intet sker, medmindre du godkender det.",
+	"arrapi.aiApprove.loading": "Indlæser…",
+	"arrapi.aiApprove.none": "Intet venter",
+	"arrapi.aiApprove.noneBody": "Når en AI-app beder om at gøre noget for dig, vises det her.",
+	"arrapi.aiApprove.askMovie": "Anmod om filmen {name}",
+	"arrapi.aiApprove.askShow": "Anmod om serien {name}",
+	"arrapi.aiApprove.pluginTool": "Brug plugin-værktøjet {tool}",
+	"arrapi.aiApprove.via": "Fra {client}",
+	"arrapi.aiApprove.anApp": "en AI-app",
+	"arrapi.aiApprove.waits": "Venter {min} min mere",
+	"arrapi.aiApprove.approve": "Godkend",
+	"arrapi.aiApprove.deny": "Afvis",
+	"arrapi.aiApprove.approved": "Godkendt. Bed AI-appen om at fortsætte.",
+	"arrapi.aiApprove.denied": "Afvist. AI-appen kan ikke gøre dette."
 }

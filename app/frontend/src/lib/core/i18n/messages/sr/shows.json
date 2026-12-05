@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "Само пилот епизода (S01E01)",
+	"shows.seasonChoice.pilotHelp": "Само прва епизода 1. сезоне. Нове сезоне остају искључене; касније можете укључити још епизода.",
 	"shows.seasonChoice.all": "Све сезоне",
 	"shows.seasonChoice.allHelp": "Свака епизода сваке сезоне (специјали остају искључени).",
 	"shows.seasonChoice.future": "Само будуће сезоне",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "Недостаје",
 	"shows.sheet.lookForIt": "Потражи је",
 	"shows.sheet.file": "Датотека",
+	"shows.sheet.saveToDevice": "Сачувај на уређај",
+	"shows.page.saveToDevice": "Сачувај на уређај",
 	"shows.sheet.quality": "Квалитет",
 	"shows.sheet.size": "Величина",
 	"shows.sheet.added": "Додато",

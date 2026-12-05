@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Formater og profiler som apper som Profilarr har sendt. Vises her bare for lesing.",
 	"arrapi.seerr.sentFormat": "Format",
 	"arrapi.seerr.sentProfile": "Profil",
-	"arrapi.seerr.sentUpdated": "oppdatert {ago}"
+	"arrapi.seerr.sentUpdated": "oppdatert {ago}",
+	"arrapi.aiApprove.title": "Godkjenn KI-handlinger",
+	"arrapi.aiApprove.intro": "En KI-app du har koblet til vil gjøre dette som deg. Ingenting skjer uten at du godkjenner det.",
+	"arrapi.aiApprove.loading": "Laster inn…",
+	"arrapi.aiApprove.none": "Ingenting venter",
+	"arrapi.aiApprove.noneBody": "Når en KI-app ber om å gjøre noe for deg, vises det her.",
+	"arrapi.aiApprove.askMovie": "Be om filmen {name}",
+	"arrapi.aiApprove.askShow": "Be om serien {name}",
+	"arrapi.aiApprove.pluginTool": "Bruk programtilleggsverktøyet {tool}",
+	"arrapi.aiApprove.via": "Fra {client}",
+	"arrapi.aiApprove.anApp": "en KI-app",
+	"arrapi.aiApprove.waits": "Venter {min} min til",
+	"arrapi.aiApprove.approve": "Godkjenn",
+	"arrapi.aiApprove.deny": "Avslå",
+	"arrapi.aiApprove.approved": "Godkjent. Be KI-appen fortsette.",
+	"arrapi.aiApprove.denied": "Avslått. KI-appen kan ikke gjøre dette."
 }

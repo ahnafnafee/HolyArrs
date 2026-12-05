@@ -287,3 +287,41 @@ func TestSetupOwnerOutsideSignInAgainStaysSetup(t *testing.T) {
 		t.Fatal("after the wizard, a stale Jellyfin sign-in still passed")
 	}
 }
+
+// An API key of a no-password owner never turns on two-factor sign-in: the
+// key holder would keep the secret and backup codes and lock the owner out.
+// A fresh browser sign-in still can.
+// route: POST /api/v1/auth/two-factor/setup
+// route: POST /api/v1/auth/two-factor/enable
+func TestKeyNeverEnrollsTwoFactor(t *testing.T) {
+	f := gated(t, Options{})
+	_, signIn, _ := jellyfinOwner(t, f)
+	fresh := signIn("boss")
+	_, out := fresh.do(t, f, http.MethodPost, "/api/v1/auth/keys", `{"label":"script","scopes":["all"]}`)
+	var k struct {
+		Key string `json:"key"`
+	}
+	jsonOf(t, out, &k)
+	if k.Key == "" {
+		t.Fatalf("no key: %s", out)
+	}
+	key := map[string]string{APIKeyHeader: k.Key}
+	if resp, out := call(t, &http.Client{}, "POST", f.srv.URL+"/api/v1/auth/two-factor/setup", "", key); resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("API key started two-factor setup: %d %s", resp.StatusCode, out)
+	}
+	// A setup the owner started in the browser cannot be finished by the key.
+	resp, out := fresh.do(t, f, "POST", "/api/v1/auth/two-factor/setup", "")
+	var s struct {
+		Secret string `json:"secret"`
+	}
+	jsonOf(t, out, &s)
+	if resp.StatusCode != http.StatusOK || s.Secret == "" {
+		t.Fatalf("browser setup: %d %s", resp.StatusCode, out)
+	}
+	if resp, out := call(t, &http.Client{}, "POST", f.srv.URL+"/api/v1/auth/two-factor/enable", `{"code":"`+codeNow(t, f, s.Secret, 0)+`"}`, key); resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("API key turned on two-factor: %d %s", resp.StatusCode, out)
+	}
+	if resp, out := fresh.do(t, f, "POST", "/api/v1/auth/two-factor/enable", `{"code":"`+codeNow(t, f, s.Secret, 0)+`"}`); resp.StatusCode != http.StatusOK {
+		t.Fatalf("browser could not turn on two-factor: %d %s", resp.StatusCode, out)
+	}
+}

@@ -41,6 +41,16 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # HolyArrs runs as 1000:1000 and writes temporary files to /tmp
+      # (Import uploads, Move). Some BuildKit versions dropped its mode (#1404).
+      - name: Check folder modes
+        run: |
+          id=$(docker create holyarrs-scan:local)
+          docker export "$id" | tar -tvf - | grep -E ' (tmp|config)/$' | tee modes.txt || true
+          docker rm "$id" >/dev/null
+          grep -qE '^drwxrwxrwt +0/0 .* tmp/$' modes.txt || { echo "::error::/tmp in the image is not 1777 root"; exit 1; }
+          grep -qE '^drwxr-xr-x +1000/1000 .* config/$' modes.txt || { echo "::error::/config in the image is not 1000:1000"; exit 1; }
+
       - name: Scan (report)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:

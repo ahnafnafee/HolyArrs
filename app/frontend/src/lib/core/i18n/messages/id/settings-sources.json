@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Seeder paling sedikit",
 	"settings.sources.tags": "Tag",
 	"settings.sources.tagsHint": "Hanya judul dengan tag yang cocok yang memakainya",
+	"settings.sources.seedGoal": "Target seeding",
+	"settings.sources.seedGoalHint": "Kapan torrent dari Source ini sudah cukup di-seed. Kosong memakai target Downloader. Prowlarr mengisinya dari indexer.",
+	"settings.sources.seedRatio": "Target rasio",
+	"settings.sources.seedHours": "Target waktu seeding (jam)",
+	"settings.sources.packHours": "Paket musim atau diskografi (jam)",
 	"settings.sources.limits": "Batas",
 	"settings.sources.cap": "Pencarian terbanyak per jendela",
 	"settings.sources.capHint": "0 untuk tanpa batas",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Arti MULTi",
 	"settings.sources.multiLanguagesHint": "Kode bahasa yang dibawa rilis MULTi di sini, misalnya fr, en. Kosong mempertahankan bahasa dari nama.",
 	"settings.sources.noLanguage": "Saat nama tidak menyebut bahasa",
-	"settings.sources.noLanguageHint": "Kode bahasa audio yang dimiliki setiap rilis di sini saat namanya tidak menyebut bahasa, seperti uk. Kosong membaca nama itu sebagai bahasa asli judul."
+	"settings.sources.noLanguageHint": "Kode bahasa audio yang dimiliki setiap rilis di sini saat namanya tidak menyebut bahasa, seperti uk. Kosong membaca nama itu sebagai bahasa asli judul.",
+	"settings.sources.picked": "dipilih",
+	"settings.sources.pickedTitle": "{n} dipilih dalam 30 hari terakhir · pilihan terakhir {pick} · hasil terakhir {result}"
 }

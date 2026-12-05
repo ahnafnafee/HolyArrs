@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Отвори в {name}"
+	"mediaservers.openIn": "Отвори в {name}",
+	"mediaservers.owned.title": "Библиотеки като налични",
+	"mediaservers.owned.hint": "Всеки филм и сериал в библиотека, включена тук, се брои за наличен в Разгледай, на страниците на заглавия, в търсенето и в Заявки и не се заявява отново. HolyArrs няма нужда от файловете, така че това е удобно за debrid, .strm и отдалечени библиотеки.",
+	"mediaservers.owned.none": "Този сървър няма библиотеки с филми или сериали.",
+	"mediaservers.owned.notRead": "Още не е прочетено",
+	"mediaservers.owned.saved": "Запазено",
+	"mediaservers.owned.savedReading": "Запазено. Библиотеките се четат сега",
+	"mediaservers.owned.saveFailed": "Наличните библиотеки не можаха да се запазят"
 }

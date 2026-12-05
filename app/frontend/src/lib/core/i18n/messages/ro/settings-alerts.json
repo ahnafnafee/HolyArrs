@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "ID chat",
 	"settings.alerts.chatIdHint": "ID de utilizator, grup sau canal, ori @canal. Scrie mai întâi botului sau adaugă-l.",
 	"settings.alerts.chatIdExample": "-1001234567890 sau @canalulmeu",
+	"settings.alerts.threadId": "ID subiect",
+	"settings.alerts.threadIdHint": "Opțional. Pentru un grup cu subiecte: ultimul număr din linkul subiectului. Gol trimite în General.",
 	"settings.alerts.serverAddress": "Adresa serverului",
 	"settings.alerts.ntfyServerHint": "Dacă e gol, se folosește ntfy.sh. Un server de acasă are nevoie de „Acces la rețeaua locală”.",
 	"settings.alerts.topic": "Subiect",

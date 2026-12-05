@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "ไฟล์นี้มีภาษานี้อยู่ข้างในแล้ว",
 	"subtitles.panel.coveredPicture": "ไฟล์นี้มีภาษานี้อยู่ข้างในแล้วในรูปแบบซับไตเติลภาพ หากต้องการให้ดึงซับไตเติลแบบข้อความเอง ให้เปิด “{setting}” ในการตั้งค่า",
 	"subtitles.panel.chosen": "บันทึกคำบรรยายแล้ว",
+	"subtitles.panel.making": "กำลังสร้างคำบรรยาย จะบันทึกเมื่อพร้อม ซึ่งอาจใช้เวลาสักพัก",
 	"subtitles.panel.defaultLanguages": "ภาษาเริ่มต้น",
 	"subtitles.panel.emptyEpisode": "รายการว่างหมายถึงไม่มีคำบรรยายสำหรับตอนนี้",
 	"subtitles.panel.emptyMovie": "รายการว่างหมายถึงไม่มีคำบรรยายสำหรับภาพยนตร์เรื่องนี้",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "แก้การซิงก์ของ {name}",
 	"subtitles.panel.syncIntro": "เลื่อนทุกบรรทัด เปลี่ยนเฟรมเรต หรือทั้งสองอย่าง ไฟล์เก่าจะไปอยู่ในโฟลเดอร์พักไว้",
 	"subtitles.panel.timingFixed": "แก้เวลาแล้ว",
+	"subtitles.panel.syncUndone": "คืนเวลาแล้ว",
+	"subtitles.panel.undoFailed": "เลิกทำการแก้การซิงก์ไม่ได้",
+	"subtitles.panel.undoSync": "เลิกทำการซิงก์",
+	"subtitles.panel.undoSyncFor": "เลิกทำการแก้การซิงก์ของ {name}",
 	"subtitles.panel.title": "คำบรรยาย",
 	"subtitles.panel.titleOf": "คำบรรยายของ {label}",
 	"subtitles.panel.turnDown": "ปฏิเสธ",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "แปลบางส่วน",
 	"subtitles.made.ai": "แปลโดย AI",
 	"subtitles.made.machine": "แปลโดยเครื่อง",
+	"subtitles.made.transcribed": "เขียนจากเสียง",
 	"subtitles.wants.translateFrom": "แปลจาก",
 	"subtitles.wants.noTranslate": "ไม่ต้องแปล",
 	"subtitles.panel.picture": "ภาพ",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "ล้างทั้งหมด",
 	"subtitles.panel.cleanedCount": "คำบรรยายที่ล้างแล้ว: {n}",
 	"subtitles.panel.cleanFailed": "ล้างคำบรรยายไม่ได้",
-	"subtitles.panel.nothingToClean": "ไม่มีอะไรต้องล้าง"
+	"subtitles.panel.nothingToClean": "ไม่มีอะไรต้องล้าง",
+	"subtitles.panel.cleanFoundAsk": "แอปอื่นบันทึกคำบรรยายนี้ไว้ ล้างต่อเลยไหม ไฟล์ต้นฉบับจะไปอยู่ในโฟลเดอร์พักไว้",
+	"subtitles.panel.cleanAllFoundAsk": "คำบรรยายที่แอปอื่นบันทึกไว้: {n} ล้างด้วยไหม ไฟล์ต้นฉบับจะไปอยู่ในโฟลเดอร์พักไว้"
 }

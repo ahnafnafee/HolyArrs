@@ -29,4 +29,14 @@ func TestHealthHandler(t *testing.T) {
 	if !strings.Contains(b, `"up":false`) || !strings.Contains(b, `"message"`) || !strings.Contains(b, "Metadata server is down") {
 		t.Fatalf("down: %s", b)
 	}
+	if strings.Contains(b, "tmdb_own_key") {
+		t.Fatalf("down without a key: %s", b)
+	}
+	own := func(context.Context) bool { return true }
+	if b := get(&Handlers{Up: func(context.Context) bool { return false }, OwnTMDB: own}); !strings.Contains(b, `"tmdb_own_key":true`) {
+		t.Fatalf("down with a key: %s", b)
+	}
+	if b := get(&Handlers{OwnTMDB: own}); strings.Contains(b, "tmdb_own_key") {
+		t.Fatalf("up with a key: %s", b)
+	}
 }

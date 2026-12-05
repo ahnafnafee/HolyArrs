@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "আরও ভালো রিলিজ আসতে পারে ভেবে অপেক্ষা করুন",
 	"settings.pickRuleEdit.prefer": "পছন্দ করুন",
 	"settings.pickRuleEdit.winsTie": "টাই হলে জেতে",
+	"settings.pickRuleEdit.protocolFirst": "পছন্দের প্রোটোকল আগে",
+	"settings.pickRuleEdit.protocolFirstHint": "অন্য প্রোটোকলের উঁচু ধাপ বা বেশি পয়েন্টকেও হারায়। পছন্দেরটিতে কিছু পাস না করলে তবেই অন্যটি নেওয়া হয়।",
 	"settings.pickRuleEdit.waitTorrent": "টরেন্টের জন্য অপেক্ষা (মিনিট)",
 	"settings.pickRuleEdit.waitUsenet": "ইউজনেটের জন্য অপেক্ষা (মিনিট)",
 	"settings.pickRuleEdit.skipWait": "যথেষ্ট ভালো হলে অপেক্ষা বাদ দিন",

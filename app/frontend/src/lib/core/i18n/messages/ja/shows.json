@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "第1話のみ（S01E01）",
+	"shows.seasonChoice.pilotHelp": "シーズン1の第1話のみ。新しいシーズンは無効のままです。ほかのエピソードは後から有効にできます。",
 "shows.seasonChoice.all": "すべてのシーズン",
 "shows.seasonChoice.allHelp": "全シーズンのすべてのエピソード(スペシャルは除く)。",
 "shows.seasonChoice.future": "今後のシーズンのみ",
@@ -115,6 +117,8 @@
 "shows.sheet.missing": "不足",
 "shows.sheet.lookForIt": "探す",
 "shows.sheet.file": "ファイル",
+"shows.sheet.saveToDevice": "デバイスに保存",
+"shows.page.saveToDevice": "デバイスに保存",
 "shows.sheet.quality": "品質",
 "shows.sheet.size": "サイズ",
 "shows.sheet.added": "追加日",

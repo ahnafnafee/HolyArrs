@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Наименьшее число сидеров",
 	"settings.sources.tags": "Теги",
 	"settings.sources.tagsHint": "Используется только для тайтлов с подходящим тегом",
+	"settings.sources.seedGoal": "Цель раздачи",
+	"settings.sources.seedGoalHint": "Когда торренты из этого источника раздали достаточно. Пусто — используется цель загрузчика. Prowlarr заполняет их из индексатора.",
+	"settings.sources.seedRatio": "Цель по рейтингу",
+	"settings.sources.seedHours": "Цель по времени раздачи (часы)",
+	"settings.sources.packHours": "Пак сезона или дискография (часы)",
 	"settings.sources.limits": "Ограничения",
 	"settings.sources.cap": "Наибольшее число поисков за окно",
 	"settings.sources.capHint": "0 означает без ограничения",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Что значит MULTi",
 	"settings.sources.multiLanguagesHint": "Коды языков в релизе MULTi здесь, например fr, en. Пусто — остаются языки из названия.",
 	"settings.sources.noLanguage": "Когда название не указывает язык",
-	"settings.sources.noLanguageHint": "Коды языков аудио, которые есть в каждом релизе здесь, если название их не указывает, например uk. Пусто считает такое название языком оригинала."
+	"settings.sources.noLanguageHint": "Коды языков аудио, которые есть в каждом релизе здесь, если название их не указывает, например uk. Пусто считает такое название языком оригинала.",
+	"settings.sources.picked": "выбрано",
+	"settings.sources.pickedTitle": "{n} выбрано за последние 30 дней · последний выбор {pick} · последний результат {result}"
 }

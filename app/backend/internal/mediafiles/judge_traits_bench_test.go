@@ -112,3 +112,20 @@ func BenchmarkJudgeTraits(b *testing.B) {
 	}
 	SetOwnTraits(nil)
 }
+
+// BenchmarkBigGroupList judges one Release against one trait shaped like
+// TRaSH's largest formats (Anime LQ Groups, 137 group tests), and against
+// one at the SpecMaxTests bound, when no group fits (every test runs).
+func BenchmarkBigGroupList(b *testing.B) {
+	p := releasename.Parse("Show.S01E01.1080p.WEB-DL.x264-GOOD", releasename.Hints{})
+	for _, n := range []int{137, SpecMaxTests} {
+		SetOwnTraits([]OwnTrait{{Meta: database.Meta{ID: 1}, Name: "LQ", Source: "import", Specs: bigGroupList(n)}})
+		b.Run(fmt.Sprintf("tests=%d", n), func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				_, _ = ownMatches(1, p)
+			}
+		})
+	}
+	SetOwnTraits(nil)
+}

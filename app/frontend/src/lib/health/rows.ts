@@ -43,6 +43,8 @@ export interface StatusInput {
 	alerts?: AlertView[] | null;
 	// Null or missing while the answer is not in.
 	metadataUp?: boolean | null;
+	// The server is down, and movie and show lookups go on with the owner's own TMDB key.
+	metadataOwnKey?: boolean;
 	metadataAt?: string;
 	now?: number;
 }
@@ -84,7 +86,8 @@ const checkFix: Record<string, string> = {
 	save_folder: '/settings/downloaders',
 	no_downloader: '/settings/downloaders',
 	same_downloader: '/settings/downloaders',
-	people_check: '/settings/media-servers'
+	people_check: '/settings/media-servers',
+	plugin_import_check: '/settings/plugins'
 };
 const checkName: Record<string, string> = {
 	get library_folder() { return t('health.check.folder'); },
@@ -97,7 +100,8 @@ const checkName: Record<string, string> = {
 	get clear_waiting() { return t('health.check.clearWaiting'); },
 	get save_folder() { return t('health.check.saveFolder'); },
 	get same_downloader() { return t('health.check.sameDownloader'); },
-	get people_check() { return t('health.check.peopleCheck'); }
+	get people_check() { return t('health.check.peopleCheck'); },
+	get plugin_import_check() { return t('health.check.pluginImportCheck'); }
 };
 
 // The server's own steps need a shell, so say what a container screen can do.
@@ -241,7 +245,9 @@ export function buildRows(i: StatusInput): StatusRow[] {
 	if (i.metadataUp != null) {
 		const m = i.metadataUp
 			? { tone: 'ok' as const, word: t('health.word.working'), reason: '' }
-			: { tone: 'fail' as const, word: t('health.word.broken'), reason: t('health.metadata.down') };
+			: i.metadataOwnKey
+				? { tone: 'wait' as const, word: t('health.state.warning'), reason: t('health.metadata.ownKey') }
+				: { tone: 'fail' as const, word: t('health.word.broken'), reason: t('health.metadata.down') };
 		rows.push({ group: 'metadata', key: 'metadata', name: t('health.metadata.name'), at: i.metadataAt, ...m });
 	}
 	for (const s of i.schedules ?? []) {

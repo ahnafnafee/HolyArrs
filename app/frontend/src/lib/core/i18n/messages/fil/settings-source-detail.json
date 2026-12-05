@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "Resulta",
 	"settings.sourceDetail.time": "Oras",
 	"settings.sourceDetail.answeredCell": "Sinagot",
-	"settings.sourceDetail.noTimes": "Wala pang sagot"
+	"settings.sourceDetail.noTimes": "Wala pang sagot",
+	"settings.sourceDetail.lastResult": "Huling resulta",
+	"settings.sourceDetail.lastPick": "Huling pinili {ago}",
+	"settings.sourceDetail.noPick": "Wala pang napili"
 }

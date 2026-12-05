@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Fail ini sudah mempunyai bahasa ini di dalamnya.",
 	"subtitles.panel.coveredPicture": "Fail ini sudah mempunyai bahasa ini di dalamnya, sebagai sari kata gambar. Untuk mendapatkan sari kata teks secara automatik, hidupkan “{setting}” dalam Tetapan.",
 	"subtitles.panel.chosen": "Sari kata disimpan",
+	"subtitles.panel.making": "Sari kata sedang dibuat. Ia akan disimpan apabila siap, dan ini mungkin mengambil sedikit masa.",
 	"subtitles.panel.defaultLanguages": "Bahasa lalai",
 	"subtitles.panel.emptyEpisode": "Senarai kosong bermaksud tiada sari kata untuk episod ini.",
 	"subtitles.panel.emptyMovie": "Senarai kosong bermaksud tiada sari kata untuk filem ini.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Baiki penyegerakan untuk {name}",
 	"subtitles.panel.syncIntro": "Anjakkan setiap baris, ubah kadar bingkai, atau kedua-duanya. Fail lama dipindahkan ke folder penahan.",
 	"subtitles.panel.timingFixed": "Masa dibaiki",
+	"subtitles.panel.syncUndone": "Masa dikembalikan",
+	"subtitles.panel.undoFailed": "Pembetulan penyegerakan tidak dapat dibuat asal",
+	"subtitles.panel.undoSync": "Buat asal penyegerakan",
+	"subtitles.panel.undoSyncFor": "Buat asal pembetulan penyegerakan untuk {name}",
 	"subtitles.panel.title": "Sari kata",
 	"subtitles.panel.titleOf": "Sari kata {label}",
 	"subtitles.panel.turnDown": "Tolak",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Diterjemah sebahagian",
 	"subtitles.made.ai": "Diterjemah AI",
 	"subtitles.made.machine": "Diterjemah mesin",
+	"subtitles.made.transcribed": "Ditulis daripada audio",
 	"subtitles.wants.translateFrom": "Terjemah daripada",
 	"subtitles.wants.noTranslate": "Jangan terjemah",
 	"subtitles.panel.picture": "Gambar",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Bersihkan semua",
 	"subtitles.panel.cleanedCount": "Sari kata dibersihkan: {n}",
 	"subtitles.panel.cleanFailed": "Sari kata tidak dapat dibersihkan",
-	"subtitles.panel.nothingToClean": "Tiada apa untuk dibersihkan"
+	"subtitles.panel.nothingToClean": "Tiada apa untuk dibersihkan",
+	"subtitles.panel.cleanFoundAsk": "Aplikasi lain menyimpan sari kata ini. Bersihkan juga? Fail asal dipindah ke folder penahan.",
+	"subtitles.panel.cleanAllFoundAsk": "Sari kata yang disimpan oleh aplikasi lain: {n}. Bersihkan juga? Fail asalnya dipindah ke folder penahan."
 }

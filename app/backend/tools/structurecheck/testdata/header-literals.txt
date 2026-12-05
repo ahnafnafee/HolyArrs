@@ -10,6 +10,7 @@ Cache-Control
 Cf-Mitigated
 Clear-Site-Data
 Click
+Connection
 Content-Disposition
 Content-Encoding
 Content-Length
@@ -19,6 +20,7 @@ Cookie
 Cross-Origin-Resource-Policy
 ETag
 Forwarded
+HTTP2-Settings
 If-None-Match
 Last-Event-ID
 Location
@@ -39,6 +41,7 @@ Sec-Fetch-Site
 Server
 Server-Timing
 Title
+Upgrade
 User-Agent
 Vary
 WWW-Authenticate

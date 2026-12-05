@@ -23,7 +23,7 @@ func TestLidarrAPIAndBackup(t *testing.T) {
 		"/api/v1/rootfolder":      []any{map[string]any{"id": 1, "name": "Music", "path": "/music", "defaultQualityProfileId": 1, "defaultMonitorOption": "all"}},
 		"/api/v1/qualityprofile":  []any{map[string]any{"id": 1, "name": "Lossless", "cutoff": 6, "items": []any{map[string]any{"quality": map[string]any{"id": 6, "name": "FLAC"}, "allowed": true}}}},
 		"/api/v1/metadataprofile": []any{map[string]any{"id": 2, "name": "Standard", "primaryAlbumTypes": []any{map[string]any{"name": "Album", "allowed": true, "apiKey": "S3CR3T_PROFILE"}}, "secondaryAlbumTypes": []any{map[string]any{"name": "Live", "allowed": true}}, "releaseStatuses": []any{map[string]any{"name": "Official", "allowed": true}}}},
-		"/api/v1/album": []any{map[string]any{"id": 8, "artistId": 3, "foreignAlbumId": "11111111-1111-1111-1111-111111111111", "monitored": false,
+		"/api/v1/album": []any{map[string]any{"id": 8, "artistId": 3, "foreignAlbumId": "11111111-1111-1111-1111-111111111111", "title": "Discovery", "monitored": false,
 			"releases": []any{map[string]any{"foreignReleaseId": "22222222-2222-2222-2222-222222222222", "monitored": true}}}},
 		"/api/v1/indexer": []any{map[string]any{"id": 1, "name": "Headphones", "implementation": "Headphones", "enableRss": true, "fields": []any{map[string]any{"name": "username", "value": "me"}, map[string]any{"name": "password", "value": "********", "privacy": "password"}}}},
 	})
@@ -32,7 +32,7 @@ func TestLidarrAPIAndBackup(t *testing.T) {
 	if dp.Kind != "artist" || dp.IDs["musicbrainz"] != "056e4f3e-d505-4dad-8ec1-d04f521cbb56" || dp.Profile != "Lossless" || dp.Extra["new_albums"] != "all" || dp.Extra["metadata_profile_id"] != int64(2) {
 		t.Fatalf("artist %+v", dp)
 	}
-	if len(dp.MusicAlbums) != 1 || dp.MusicAlbums[0].Monitored || dp.MusicAlbums[0].WatchedEdition != "22222222-2222-2222-2222-222222222222" {
+	if len(dp.MusicAlbums) != 1 || dp.MusicAlbums[0].Monitored || dp.MusicAlbums[0].WatchedEdition != "22222222-2222-2222-2222-222222222222" || dp.MusicAlbums[0].Name != "Discovery" {
 		t.Fatalf("artist albums %+v", dp.MusicAlbums)
 	}
 	if p, _ := musicPolicy(s, dp); p == nil || !slices.Equal(p.AlbumTypes, []string{"album"}) || !slices.Equal(p.SecondaryTypes, []string{"live"}) || !slices.Equal(p.ReleaseStatuses, []string{"official"}) {

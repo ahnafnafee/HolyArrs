@@ -20,6 +20,8 @@ type HoldingHandlers struct {
 	// the ids of deleted titles that came back.
 	// how is "", "swap" or "both" for a place that is taken.
 	RestoreHeld func(ctx context.Context, ids []int64, how string, by database.Actor) (any, []int64, error)
+	// DeleteHeld removes files from the holding folders for good, now.
+	DeleteHeld func(ctx context.Context, ids []int64, by database.Actor) (any, error)
 	// QueueRescan queues a Library rescan and returns its job id.
 	QueueRescan func(ctx context.Context, by database.Actor) (int64, error)
 	Actor       func(r *http.Request) database.Actor
@@ -29,6 +31,7 @@ type HoldingHandlers struct {
 func (h *HoldingHandlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/v1/holding", h.listHolding)
 	m.HandleFunc("POST /api/v1/holding/restore", h.restoreHolding)
+	m.HandleFunc("POST /api/v1/holding/delete", h.deleteHolding)
 }
 
 func (h *HoldingHandlers) listHolding(w http.ResponseWriter, r *http.Request) {
@@ -76,4 +79,25 @@ func (h *HoldingHandlers) restoreHolding(w http.ResponseWriter, r *http.Request)
 		}
 	}
 	webserver.WriteJSON(w, http.StatusOK, out)
+}
+
+// deleteHolding removes held files for good before their days are up.
+// Owner only: it cannot be undone.
+func (h *HoldingHandlers) deleteHolding(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		IDs []int64 `json:"ids"`
+	}
+	if !webserver.Decode(w, r, &body, `send {"ids": [<file id>, ...]}`) {
+		return
+	}
+	if len(body.IDs) == 0 || len(body.IDs) > 5000 {
+		webserver.Fail(w, http.StatusBadRequest, "send 1 to 5000 ids")
+		return
+	}
+	res, err := h.DeleteHeld(r.Context(), body.IDs, h.Actor(r))
+	if err != nil {
+		webserver.Internal(w, "api", err)
+		return
+	}
+	webserver.WriteJSON(w, http.StatusOK, map[string]any{"results": res})
 }

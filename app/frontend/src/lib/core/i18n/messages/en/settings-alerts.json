@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chat ID",
 	"settings.alerts.chatIdHint": "A user, group or channel ID, or @channel. Message the bot or add it first.",
 	"settings.alerts.chatIdExample": "-1001234567890 or @mychannel",
+	"settings.alerts.threadId": "Topic ID",
+	"settings.alerts.threadIdHint": "Optional. For a group with Topics: the last number in the topic's link. Empty posts to General.",
 	"settings.alerts.serverAddress": "Server address",
 	"settings.alerts.ntfyServerHint": "Empty uses ntfy.sh. A home server needs “Reach the local network”.",
 	"settings.alerts.topic": "Topic",

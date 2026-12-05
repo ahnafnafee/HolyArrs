@@ -35,5 +35,8 @@
 "settings.sourceDetail.result": "結果",
 "settings.sourceDetail.time": "時間",
 "settings.sourceDetail.answeredCell": "応答あり",
-	"settings.sourceDetail.noTimes": "まだ応答はありません"
+	"settings.sourceDetail.noTimes": "まだ応答はありません",
+	"settings.sourceDetail.lastResult": "最後の結果",
+	"settings.sourceDetail.lastPick": "最後の選定 {ago}",
+	"settings.sourceDetail.noPick": "まだ選定なし"
 }

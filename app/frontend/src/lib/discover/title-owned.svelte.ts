@@ -22,12 +22,16 @@ export function createOwnedTitle() {
 		let owned = $state<TitleView | null>(null);
 		let ownedEvents = $state<EventRecord[]>([]);
 		let ownedFor = 0;
-		async function loadOwned(id: number) {
+		// Bumped when files were matched, undone, rescanned or renamed: changes the season counts may not show (a replaced file, a new name).
+		let episodesRev = $state(0);
+		async function loadOwned(id: number, filesChanged = false) {
 			ownedFor = id;
 			try {
 				// Both asks go out together, in one round trip.
 				const events = api.get<{ events?: typeof ownedEvents }>(`/events?title=${id}&limit=30`).catch(() => ({ events: [] }));
 				owned = await api.get<TitleView>(`/titles/${id}`);
+				// Same tick as the new record, so the Library tab reloads each season once.
+				if (filesChanged) episodesRev++;
 				ownedEvents = (await events).events ?? [];
 				ownedFailed = false;
 			} catch {
@@ -270,6 +274,9 @@ export function createOwnedTitle() {
 		},
 		get moreMenu() {
 			return moreMenu;
+		},
+		get episodesRev() {
+			return episodesRev;
 		},
 		loadOwned,
 		setTab,

@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "結果",
 	"settings.sourceDetail.time": "耗時",
 	"settings.sourceDetail.answeredCell": "有回應",
-	"settings.sourceDetail.noTimes": "尚無回應"
+	"settings.sourceDetail.noTimes": "尚無回應",
+	"settings.sourceDetail.lastResult": "最近結果",
+	"settings.sourceDetail.lastPick": "最近選中 {ago}",
+	"settings.sourceDetail.noPick": "尚未選中任何內容"
 }

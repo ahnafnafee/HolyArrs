@@ -65,9 +65,12 @@ func (s *Service) RefreshArtist(ctx context.Context, titleID int64, by domain.Ac
 	if errors.Is(err, metadata.ErrArtistNotFound) {
 		out.Dropped = true
 		first := t.DroppedAt == nil
+		// "Not found": no details were fetched, so the fetch time is left
+		// as it was (same as RefreshTitle, #1013). An artist never fetched
+		// stays "never fetched" and is asked again on the next run.
 		err := s.Store.Write(ctx, func(tx *sql.Tx) error {
-			_, err := tx.Exec("UPDATE titles SET dropped_at = COALESCE(dropped_at, ?), refreshed_at = ?, updated_at = ?, updated_by = ? WHERE id = ?",
-				database.FormatTime(now), database.FormatTime(now), database.FormatTime(now), ActorText(by), titleID)
+			_, err := tx.Exec("UPDATE titles SET dropped_at = COALESCE(dropped_at, ?), updated_at = ?, updated_by = ? WHERE id = ?",
+				database.FormatTime(now), database.FormatTime(now), ActorText(by), titleID)
 			return err
 		})
 		if err == nil && first {
@@ -316,6 +319,7 @@ func (s *Service) SetAlbum(ctx context.Context, partID int64, keep *bool, pressi
 	var p mediafiles.Part
 	var t mediafiles.Title
 	var changed []string
+	var chosenTracks []domain.PressingTrack
 	err := s.Store.Write(ctx, func(tx *sql.Tx) error {
 		if err := database.Get(ctx, tx, "parts", partID, &p); err != nil {
 			return err
@@ -348,18 +352,18 @@ func (s *Service) SetAlbum(ctx context.Context, partID int64, keep *bool, pressi
 			} else if err != nil {
 				return err
 			}
+			if ed := p.Edition(); ed != "" && pr.MBID != ed {
+				return ErrEditionPinned
+			} else if ed == "" {
+				if kept, err := keptEditionsTx(tx, p); err != nil {
+					return err
+				} else if kept[pr.MBID] {
+					return ErrEditionKept
+				}
+			}
+			chosenTracks = pr.Tracks
 			if !pr.Chosen || pr.ChosenBy != "person" {
-				if _, err := tx.Exec("UPDATE pressings SET chosen = 0 WHERE part_id = ?", p.ID); err != nil {
-					return err
-				}
-				if _, err := tx.Exec("UPDATE pressings SET chosen = 1, chosen_by = 'person', updated_at = ?, updated_by = ? WHERE id = ?",
-					database.FormatTime(now), ActorText(by), pr.ID); err != nil {
-					return err
-				}
-				if _, err := syncTracksTx(ctx, tx, t.ID, p, pr.Tracks, now, by); err != nil {
-					return err
-				}
-				if _, _, err := trackGatesTx(ctx, tx, t.ID, now, by); err != nil {
+				if err := s.choosePressingTx(ctx, tx, p, pr, "person", by); err != nil {
 					return err
 				}
 				changed = append(changed, "Pressing "+pressingLabel(pr))
@@ -367,7 +371,31 @@ func (s *Service) SetAlbum(ctx context.Context, partID int64, keep *bool, pressi
 		}
 		return nil
 	})
-	if err != nil || len(changed) == 0 {
+	if err != nil {
+		return p, err
+	}
+	if pressingID != 0 && len(chosenTracks) > 0 {
+		dropped, err := database.Select[mediafiles.Item](ctx, s.Store.Read(), "items", "part_id = ? AND kind = 'track' AND dropped_at IS NOT NULL", p.ID)
+		if err != nil {
+			return p, err
+		}
+		if len(dropped) > 0 {
+			ids := make([]int64, 0, len(dropped))
+			for _, it := range dropped {
+				ids = append(ids, it.ID)
+			}
+			if _, err := s.RemoveEpisodes(ctx, t.ID, RemoveScope{TrackIDs: ids}, RemoveChoice{DeleteFiles: true}, true, by); err != nil {
+				return p, err
+			}
+			if err := s.Store.Write(ctx, func(tx *sql.Tx) error {
+				_, err := syncTracksTx(ctx, tx, t.ID, p, chosenTracks, s.now(), by)
+				return err
+			}); err != nil {
+				return p, err
+			}
+		}
+	}
+	if len(changed) == 0 {
 		return p, err
 	}
 	data := map[string]any{"part_id": p.ID, "keep_up_to_date": p.KeepUpToDate}
@@ -380,6 +408,24 @@ func (s *Service) SetAlbum(ctx context.Context, partID int64, keep *bool, pressi
 		s.rematchArtist(ctx, t.ID, by)
 	}
 	return p, nil
+}
+
+// choosePressingTx makes pr the album's chosen Pressing (chosenBy: person
+// or auto) and moves the tracks to it.
+func (s *Service) choosePressingTx(ctx context.Context, tx *sql.Tx, p mediafiles.Part, pr domain.AlbumPressing, chosenBy string, by domain.Actor) error {
+	now := s.now()
+	if _, err := tx.Exec("UPDATE pressings SET chosen = 0 WHERE part_id = ?", p.ID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec("UPDATE pressings SET chosen = 1, chosen_by = ?, updated_at = ?, updated_by = ? WHERE id = ?",
+		chosenBy, database.FormatTime(now), ActorText(by), pr.ID); err != nil {
+		return err
+	}
+	if _, err := syncTracksTx(ctx, tx, p.TitleID, p, pr.Tracks, now, by); err != nil {
+		return err
+	}
+	_, _, err := trackGatesTx(ctx, tx, p.TitleID, now, by)
+	return err
 }
 
 // pressingLabel names a Pressing for people: "First Light (2020, XW, Digital Media, 2 tracks)".
@@ -412,52 +458,6 @@ type ArtistChoices struct {
 	ReleaseStatuses []string `json:"release_statuses"`
 }
 
-// SetArtistChoices changes an artist's new-album choice and album kinds,
-// then queues a details refresh so albums now included get their Pressings
-// and tracks (and albums no longer included lose theirs).
-func (s *Service) SetArtistChoices(ctx context.Context, titleID int64, c ArtistChoices, by domain.Actor) (mediafiles.Title, int64, error) {
-	var t mediafiles.Title
-	err := s.Store.Write(ctx, func(tx *sql.Tx) error {
-		if err := database.Get(ctx, tx, "titles", titleID, &t); err != nil {
-			return err
-		}
-		if t.Kind != "artist" {
-			return ErrNotArtist
-		}
-		var ok bool
-		if c.NewAlbums != nil {
-			if t.NewPartsPolicy, ok = newAlbumsPolicy(*c.NewAlbums); !ok {
-				return ErrBadNewAlbums
-			}
-		}
-		if c.AlbumTypes != nil {
-			if t.MusicTypes, ok = cleanList(c.AlbumTypes, MainAlbumKinds); !ok {
-				return ErrBadAlbumKinds
-			}
-		}
-		if c.SecondaryTypes != nil {
-			if t.MusicSecondary, ok = cleanList(c.SecondaryTypes, ExtraAlbumKinds); !ok {
-				return ErrBadExtraKinds
-			}
-		}
-		if c.ReleaseStatuses != nil {
-			if t.MusicStatuses, ok = cleanList(c.ReleaseStatuses, PressingStatuses); !ok {
-				return ErrBadStatuses
-			}
-		}
-		return database.Update(tx, "titles", &t, by)
-	})
-	if err != nil {
-		return t, 0, err
-	}
-	s.Emit(ctx, &domain.Event{Actor: by, Kind: domain.EventArtistChanged, TitleID: &t.ID, Summary: t.Name + ": album choices changed",
-		Data: map[string]any{"new_albums": NewAlbumsOf(t.NewPartsPolicy), "album_types": t.MusicTypes, "secondary_types": t.MusicSecondary,
-			"release_statuses": t.MusicStatuses}, GroupKey: GroupKey(t.ID)})
-	jobID, _, err := s.Queue.Enqueue(ctx, KindRefreshTitle, &domain.Subject{Type: "title", ID: t.ID}, map[string]any{"new": true},
-		fmt.Sprintf("refresh_title:%d", t.ID), by)
-	return t, jobID, err
-}
-
 // AlbumSummary is one album of an artist with its track counts.
 type AlbumSummary struct {
 	ID             int64      `json:"id"`
@@ -473,6 +473,7 @@ type AlbumSummary struct {
 	Pressings      int        `json:"pressings"`
 	Pressing       string     `json:"pressing,omitempty"` // the chosen Pressing, named
 	PressingID     int64      `json:"pressing_id,omitempty"`
+	Edition        bool       `json:"edition,omitempty"` // an extra edition kept as its own album
 	Tracks         int        `json:"tracks"`
 	InLibrary      int        `json:"in_library"`    // tracks with a file in the main Version
 	Missing        int        `json:"missing"`       // out, kept up to date, no file yet
@@ -566,7 +567,7 @@ func albumSummary(ctx context.Context, db database.Lister, p mediafiles.Part) (A
 // summarise builds one album's summary from its pressings and track states.
 func summarise(p mediafiles.Part, ps []domain.AlbumPressing, ts []trackState) AlbumSummary {
 	a := AlbumSummary{ID: p.ID, MBID: p.SourceIDs["musicbrainz"], Name: p.Name, SecondaryTypes: p.SecondaryTypes, ReleaseDate: p.ReleaseDate,
-		Included: p.Included, KeepUpToDate: p.KeepUpToDate, Dropped: p.DroppedAt != nil}
+		Included: p.Included, KeepUpToDate: p.KeepUpToDate, Dropped: p.DroppedAt != nil, Edition: p.Edition() != ""}
 	if p.ReleaseType != nil {
 		a.Type = *p.ReleaseType
 	}
@@ -743,10 +744,10 @@ func (s *Service) IncludeAlbumsThen(ctx context.Context, titleID int64, partIDs 
 			if p.TitleID != t.ID || p.Kind != "album" {
 				return ErrNotAlbum
 			}
-			if !p.Included || !p.KeepUpToDate {
+			if !p.Included || !p.KeepUpToDate || !p.UserIncluded {
 				// Kept up to date in the same write, so a refresh queued
 				// below can't drop the asked album before it is kept.
-				p.Included, p.KeepUpToDate = true, true
+				p.Included, p.KeepUpToDate, p.UserRemoved, p.UserIncluded = true, true, false, true
 				if err := database.Update(tx, "parts", &p, by); err != nil {
 					return err
 				}

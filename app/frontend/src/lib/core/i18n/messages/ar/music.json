@@ -1,4 +1,5 @@
 {
+	"music.include": "تضمين",
 	"music.everyAlbum": "كل ألبوم",
 	"music.everyAlbumTheAlbum": "كل ألبوم تشمله أنواع الألبوم.",
 	"music.albumsStillToCome": "ألبومات لم تصدر بعد",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "لمقطعه ملف بالفعل",
 	"music.unmatched.reason.music_duplicate": "تم الاحتفاظ بنسخة أكبر من المقطع نفسه",
 	"music.unmatched.reason.music_other_artist": "موسوم لـ {name}، وهو في مجلد مكتبة آخر",
-	"music.unmatched.reason.music_not_listed": "مقطعه لم يعد في الألبوم"
+	"music.unmatched.reason.music_not_listed": "مقطعه لم يعد في الألبوم",
+	"music.unmatched.reason.music_no_release": "لا يطابق إصدار MusicBrainz في وسومه أي ألبوم لهذا الفنان",
+	"music.unmatched.reason.music_recording_off": "معرّف تسجيله غير موجود في أي مقطع من الإصدار المتبع",
+	"music.unmatched.reason.music_other_pressing": "هذا التسجيل موجود في إصدار {name}، لا في الإصدار المتبع",
+	"music.unmatched.reason.music_other_edition": "لمقطعه ملف بالفعل؛ هذه النسخة من إصدار {name}",
+	"music.linkAFolder": "ربط مجلد",
+	"music.linkAFolderFor": "ربط مجلد بـ {name}",
+	"music.pickTheFolder": "اختر المجلد الذي يضم هذا الألبوم.",
+	"music.noFoldersInside": "لا يحتوي مجلد الفنان على مجلدات.",
+	"music.linkFolderHint": "كل ملف في {folder} والمقطع الذي يأخذه. لا يُنقل أو يُعاد تسمية أي شيء.",
+	"music.noTrack": "لا مقطع",
+	"music.noAudioHere": "لا توجد ملفات موسيقى في هذا المجلد.",
+	"music.otherFolder": "مجلد آخر",
+	"music.link1File": "ربط ملف واحد",
+	"music.linkNFiles": "ربط {n} ملفات",
+	"music.linkedCount": "مربوطة",
+	"music.notMatchedCount": "غير مطابقة",
+	"music.linkDone": "تم"
 }

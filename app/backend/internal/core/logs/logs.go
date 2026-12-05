@@ -327,6 +327,9 @@ func (l *Log) Mask(w io.Writer) io.Writer { return maskWriter{l, w} }
 
 func (m maskWriter) Write(p []byte) (int, error) {
 	s, nl := strings.CutSuffix(string(p), "\n")
+	if !allowed(s) {
+		return len(p), nil
+	}
 	out := m.l.redact(Clean(s))
 	if nl {
 		out += "\n"
@@ -552,7 +555,7 @@ func leaves(v string) []string {
 func isCtl(r rune) bool { return r < 0x20 || r == 0x7f }
 
 func (l *Log) writeLine(s string) {
-	if l.f == nil {
+	if l.f == nil || !allowed(s) {
 		return
 	}
 	s = HideOwnerCode(l.Redact(Clean(s)))

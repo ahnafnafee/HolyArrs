@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -20,16 +21,18 @@ import (
 
 // Errors from checking a Telegram Alert.
 var (
-	ErrTelegramToken = errors.New("paste the bot token from @BotFather in Telegram (it looks like 123456789:AAH…)")
-	ErrTelegramChat  = errors.New("the chat ID is a number (negative for a group or channel) or a channel name like @mychannel")
+	ErrTelegramToken  = errors.New("paste the bot token from @BotFather in Telegram (it looks like 123456789:AAH…)")
+	ErrTelegramChat   = errors.New("the chat ID is a number (negative for a group or channel) or a channel name like @mychannel")
+	ErrTelegramThread = errors.New("the topic ID is a number; leave it empty for the General topic")
 )
 
 // telegramMax is the most letters Telegram takes in one message.
 const telegramMax = 4096
 
 var (
-	telegramTokenRe = regexp.MustCompile(`^[0-9]{3,20}:[A-Za-z0-9_-]{20,100}$`)
-	telegramChatRe  = regexp.MustCompile(`^(-?[0-9]{1,20}|@[A-Za-z0-9_]{4,32})$`)
+	telegramTokenRe  = regexp.MustCompile(`^[0-9]{3,20}:[A-Za-z0-9_-]{20,100}$`)
+	telegramChatRe   = regexp.MustCompile(`^(-?[0-9]{1,20}|@[A-Za-z0-9_]{4,32})$`)
+	telegramThreadRe = regexp.MustCompile(`^[0-9]{0,18}$`)
 )
 
 // CheckTelegramToken accepts a bot token as @BotFather gives it: the bot's
@@ -46,6 +49,15 @@ func CheckTelegramToken(t string) error {
 func CheckTelegramChat(c string) error {
 	if !telegramChatRe.MatchString(strings.TrimSpace(c)) {
 		return ErrTelegramChat
+	}
+	return nil
+}
+
+// CheckTelegramThread accepts a topic number, or nothing for the General
+// topic.
+func CheckTelegramThread(t string) error {
+	if !telegramThreadRe.MatchString(strings.TrimSpace(t)) {
+		return ErrTelegramThread
 	}
 	return nil
 }
@@ -84,7 +96,13 @@ func (s *Sender) telegram(ctx context.Context, a domain.Alert, m Message) error 
 		return ErrTelegramChat
 	}
 	text := cutRunes(strings.TrimSpace(m.Subject+"\n"+m.Text), telegramMax)
-	body, _ := json.Marshal(map[string]any{"chat_id": strings.TrimSpace(a.ChatID), "text": text, "disable_web_page_preview": true})
+	msg := map[string]any{"chat_id": strings.TrimSpace(a.ChatID), "text": text, "disable_web_page_preview": true}
+	// Telegram refuses a topic in a chat without Topics, and refuses the
+	// General topic's own number (1), so only a real topic is sent.
+	if n, err := strconv.ParseInt(strings.TrimSpace(a.ThreadID), 10, 64); err == nil && n > 1 {
+		msg["message_thread_id"] = n
+	}
+	body, _ := json.Marshal(msg)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, telegramBase()+"/bot"+token+"/sendMessage", bytes.NewReader(body))
 	if err != nil {
 		return fail("the Telegram address does not look right", nil)
@@ -138,6 +156,9 @@ func (s *Sender) telegram(ctx context.Context, a domain.Alert, m Message) error 
 	case code == http.StatusBadRequest:
 		if strings.Contains(strings.ToLower(ans.Description), "chat not found") {
 			return fail("Telegram could not find that chat", detail)
+		}
+		if strings.Contains(strings.ToLower(ans.Description), "thread not found") {
+			return fail("Telegram could not find that topic", detail)
 		}
 		return fail("Telegram refused the message", detail)
 	}

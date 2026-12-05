@@ -604,3 +604,62 @@ func TestShowImportReleaseNumbers(t *testing.T) {
 		}
 	}
 }
+
+// A show download every episode of which was refused names itself, so it can
+// leave its Downloader; one that placed an episode keeps it.
+func TestRefusedShowDownloadNamesItself(t *testing.T) {
+	w := showSetup(t, []int{1}, "Copper.Valley.S01E01.720p.WEB.H264-HOLYARRS.mkv")
+	var gone []int64
+	im := &Importer{Store: w.s, OnDownloadRejected: func(_ context.Context, id int64) { gone = append(gone, id) }}
+	imp, err := im.Import(context.Background(), w.dlID, false, domain.System)
+	if err != nil || imp.State != "rejected" {
+		t.Fatalf("%v %+v", err, imp)
+	}
+	if len(gone) != 1 || gone[0] != w.dlID {
+		t.Fatalf("OnDownloadRejected %v, want [%d]", gone, w.dlID)
+	}
+	w = showSetup(t, []int{1, 2}, ep(1), "Copper.Valley.S01E02.720p.WEB.H264-HOLYARRS.mkv")
+	gone = nil
+	im = &Importer{Store: w.s, OnDownloadRejected: func(_ context.Context, id int64) { gone = append(gone, id) }}
+	if imp, err := im.Import(context.Background(), w.dlID, false, domain.System); err != nil || imp.State != "partly_done" || len(gone) != 0 {
+		t.Fatalf("%v %+v %v", err, imp, gone)
+	}
+}
+
+// A pack still downloading its other episodes keeps its download even when
+// the episode that arrived was refused.
+func TestRefusedEpisodeOfAPackStillArrivingKeepsTheDownload(t *testing.T) {
+	low := "Copper.Valley.S01E01.720p.WEB.H264-HOLYARRS.mkv"
+	w := showSetup(t, []int{1, 2}, low, ep(2), ep(3), ep(4))
+	packWindowDownload(t, w, 0.4)
+	editPack(t, w, func(seen []domain.SeenFile, pack []domain.PackFile) {
+		seen[0].Name, pack[0].Name = packName+"/"+low, packName+"/"+low
+	})
+	var gone []int64
+	im := &Importer{Store: w.s, OnDownloadRejected: func(_ context.Context, id int64) { gone = append(gone, id) }}
+	imp, err := im.Import(context.Background(), w.dlID, false, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sl := w.slot(t, 1); sl.State != mediafiles.SlotRejected {
+		t.Fatalf("E01 %+v (import %s)", sl, imp.State)
+	}
+	if len(gone) != 0 {
+		t.Fatalf("a pack still arriving was named for removal: %v", gone)
+	}
+}
+
+// A refused download that seemed not to hold one of the asked episodes is
+// kept: that file may be there under an odd name, for an import by hand.
+func TestRefusedShowDownloadMissingAnEpisodeIsKept(t *testing.T) {
+	w := showSetup(t, []int{1, 3}, "Copper.Valley.S01E01.720p.WEB.H264-HOLYARRS.mkv", ep(2))
+	var gone []int64
+	im := &Importer{Store: w.s, OnDownloadRejected: func(_ context.Context, id int64) { gone = append(gone, id) }}
+	imp, err := im.Import(context.Background(), w.dlID, false, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if imp.State != "rejected" || len(gone) != 0 {
+		t.Fatalf("import %s, named for removal %v", imp.State, gone)
+	}
+}

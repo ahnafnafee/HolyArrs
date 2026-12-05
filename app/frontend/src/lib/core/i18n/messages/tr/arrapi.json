@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Profilarr gibi uygulamaların gönderdiği biçimler ve profiller. Burada yalnızca okunur.",
 	"arrapi.seerr.sentFormat": "Biçim",
 	"arrapi.seerr.sentProfile": "Profil",
-	"arrapi.seerr.sentUpdated": "güncellendi {ago}"
+	"arrapi.seerr.sentUpdated": "güncellendi {ago}",
+	"arrapi.aiApprove.title": "Yapay zekâ işlemlerini onayla",
+	"arrapi.aiApprove.intro": "Bağladığın bir yapay zekâ uygulaması bunu senin adına yapmak istiyor. Onaylamadıkça hiçbir şey olmaz.",
+	"arrapi.aiApprove.loading": "Yükleniyor…",
+	"arrapi.aiApprove.none": "Bekleyen bir şey yok",
+	"arrapi.aiApprove.noneBody": "Bir yapay zekâ uygulaması senin için bir şey yapmak istediğinde burada görünür.",
+	"arrapi.aiApprove.askMovie": "{name} filmini iste",
+	"arrapi.aiApprove.askShow": "{name} dizisini iste",
+	"arrapi.aiApprove.pluginTool": "{tool} eklenti aracını kullan",
+	"arrapi.aiApprove.via": "Gönderen: {client}",
+	"arrapi.aiApprove.anApp": "bir yapay zekâ uygulaması",
+	"arrapi.aiApprove.waits": "{min} dk daha bekler",
+	"arrapi.aiApprove.approve": "Onayla",
+	"arrapi.aiApprove.deny": "Reddet",
+	"arrapi.aiApprove.approved": "Onaylandı. Yapay zekâ uygulamasına devam etmesini söyle.",
+	"arrapi.aiApprove.denied": "Reddedildi. Yapay zekâ uygulaması bunu yapamaz."
 }

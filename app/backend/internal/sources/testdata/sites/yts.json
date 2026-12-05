@@ -12,6 +12,7 @@
         "torrents": [
           {
             "hash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "url": "https://yts.pw/torrent/download/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
             "quality": "1080p",
             "type": "bluray",
             "video_codec": "x264",

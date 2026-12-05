@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "Eredmény",
 	"settings.sourceDetail.time": "Idő",
 	"settings.sourceDetail.answeredCell": "Megválaszolva",
-	"settings.sourceDetail.noTimes": "Még nincs válasz"
+	"settings.sourceDetail.noTimes": "Még nincs válasz",
+	"settings.sourceDetail.lastResult": "Utolsó találat",
+	"settings.sourceDetail.lastPick": "Utolsó választás {ago}",
+	"settings.sourceDetail.noPick": "Még semmi sincs kiválasztva"
 }

@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Filen har allerede dette språket innebygd.",
 	"subtitles.panel.coveredPicture": "Filen har allerede dette språket innebygd som bildeundertekst. Slå på «{setting}» i Innstillinger for å få en tekstversjon hentet automatisk.",
 	"subtitles.panel.chosen": "Undertekst lagret",
+	"subtitles.panel.making": "Underteksten lages. Den lagres når den er klar, og det kan ta litt tid.",
 	"subtitles.panel.defaultLanguages": "Standardspråkene",
 	"subtitles.panel.emptyEpisode": "En tom liste betyr ingen undertekster for denne episoden.",
 	"subtitles.panel.emptyMovie": "En tom liste betyr ingen undertekster for denne filmen.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Synkfiks for {name}",
 	"subtitles.panel.syncIntro": "Forskyv hver linje, endre bildefrekvensen, eller begge deler. Den gamle filen havner i oppbevaringsmappen.",
 	"subtitles.panel.timingFixed": "Timing rettet",
+	"subtitles.panel.syncUndone": "Timing satt tilbake",
+	"subtitles.panel.undoFailed": "Synkfiksen kunne ikke angres",
+	"subtitles.panel.undoSync": "Angre synk",
+	"subtitles.panel.undoSyncFor": "Angre synkfiksen for {name}",
 	"subtitles.panel.title": "Undertekster",
 	"subtitles.panel.titleOf": "Undertekster for {label}",
 	"subtitles.panel.turnDown": "Avvis",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Delvis oversatt",
 	"subtitles.made.ai": "AI-oversatt",
 	"subtitles.made.machine": "Maskinoversatt",
+	"subtitles.made.transcribed": "Skrevet ut fra lyden",
 	"subtitles.wants.translateFrom": "Oversett fra",
 	"subtitles.wants.noTranslate": "Ikke oversett",
 	"subtitles.panel.picture": "Bilde",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Rydd alle",
 	"subtitles.panel.cleanedCount": "Undertekster ryddet: {n}",
 	"subtitles.panel.cleanFailed": "Underteksten kunne ikke ryddes",
-	"subtitles.panel.nothingToClean": "Ingenting å rydde"
+	"subtitles.panel.nothingToClean": "Ingenting å rydde",
+	"subtitles.panel.cleanFoundAsk": "En annen app lagret denne underteksten. Rydde den likevel? Originalen flyttes til oppbevaringsmappen.",
+	"subtitles.panel.cleanAllFoundAsk": "Undertekster lagret av en annen app: {n}. Rydde dem også? Originalene flyttes til oppbevaringsmappen."
 }

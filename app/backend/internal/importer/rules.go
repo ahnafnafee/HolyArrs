@@ -24,15 +24,23 @@ type FileRules struct {
 	// apps' "unmonitor deleted" switch does, so nothing looks for it again.
 	UnkeepDeletedMovies   bool `json:"unkeep_deleted_movies"`
 	UnkeepDeletedEpisodes bool `json:"unkeep_deleted_episodes"`
+	// IDFiles says which ID files each show and movie folder gets, so a
+	// media server matches it by id: off, plex (.plexmatch), nfo
+	// (tvshow.nfo, movie.nfo) or both.
+	IDFiles string `json:"id_files"`
 }
 
 var (
 	ErrMinFree     = errors.New("min_free_mb must be between 100 and 1048576")
 	ErrHoldingDays = errors.New("holding_days must be between 0 (keep) and 3650")
+	ErrIDFiles     = errors.New("id_files must be off, plex, nfo or both")
 )
 
+// idFileModes are the values of FileRules.IDFiles.
+var idFileModes = map[string]bool{"off": true, "plex": true, "nfo": true, "both": true}
+
 // DefaultFileRules returns the rules used before the user changes them.
-func DefaultFileRules() FileRules { return FileRules{HoldingDays: 7, MinFreeMB: 100} }
+func DefaultFileRules() FileRules { return FileRules{HoldingDays: 7, MinFreeMB: 100, IDFiles: "off"} }
 
 // Validate reports whether the rules are in range.
 func (r FileRules) Validate() error {
@@ -42,13 +50,16 @@ func (r FileRules) Validate() error {
 	if r.HoldingDays < 0 || r.HoldingDays > 3650 {
 		return ErrHoldingDays
 	}
+	if r.IDFiles != "" && !idFileModes[r.IDFiles] {
+		return ErrIDFiles
+	}
 	return nil
 }
 
 // ReadFileRules loads the saved rules, or the defaults.
 func ReadFileRules(ctx context.Context, db database.Lister) (FileRules, error) {
 	r := DefaultFileRules()
-	rows, err := db.QueryContext(ctx, "SELECT key, value FROM settings WHERE grp = 'where_files_go' AND key IN ('holding_days', 'min_free_mb', 'skip_free_space_check', 'unkeep_deleted_movies', 'unkeep_deleted_episodes')")
+	rows, err := db.QueryContext(ctx, "SELECT key, value FROM settings WHERE grp = 'where_files_go' AND key IN ('holding_days', 'min_free_mb', 'skip_free_space_check', 'unkeep_deleted_movies', 'unkeep_deleted_episodes', 'id_files')")
 	if err != nil {
 		return r, err
 	}
@@ -74,6 +85,10 @@ func ReadFileRules(ctx context.Context, db database.Lister) (FileRules, error) {
 			r.UnkeepDeletedMovies = v == "true"
 		case "unkeep_deleted_episodes":
 			r.UnkeepDeletedEpisodes = v == "true"
+		case "id_files":
+			if idFileModes[v] {
+				r.IDFiles = v
+			}
 		}
 	}
 	return r, rows.Err()
@@ -85,11 +100,14 @@ func SaveFileRules(ctx context.Context, s *database.Store, r FileRules, by domai
 	if err := r.Validate(); err != nil {
 		return err
 	}
+	if r.IDFiles == "" {
+		r.IDFiles = "off"
+	}
 	return s.Write(ctx, func(tx *sql.Tx) error {
 		now := database.FormatTime(time.Now())
 		for k, v := range map[string]string{"holding_days": strconv.Itoa(r.HoldingDays), "min_free_mb": strconv.Itoa(r.MinFreeMB),
 			"skip_free_space_check": strconv.FormatBool(r.SkipFreeSpaceCheck), "unkeep_deleted_movies": strconv.FormatBool(r.UnkeepDeletedMovies),
-			"unkeep_deleted_episodes": strconv.FormatBool(r.UnkeepDeletedEpisodes)} {
+			"unkeep_deleted_episodes": strconv.FormatBool(r.UnkeepDeletedEpisodes), "id_files": r.IDFiles} {
 			if _, err := tx.Exec(`INSERT INTO settings (grp, key, value, created_at, created_by, updated_at, updated_by) VALUES ('where_files_go', ?, ?, ?, ?, ?, ?)
 				ON CONFLICT (grp, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
 				k, v, now, actorText(by), now, actorText(by)); err != nil {

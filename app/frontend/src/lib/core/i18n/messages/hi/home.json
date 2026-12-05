@@ -18,7 +18,7 @@
 	"home.gettingOld": "पुराने हो रहे हैं",
 	"home.holyarrsUpdate": "HolyArrs अपडेट",
 	"home.holyarrsUpdates": "HolyArrs अपडेट",
-	"home.checkFailed": "जांच फ़ेल हुई",
+	"home.checkFailed": "एक डाउनलोड की जाँच नहीं कर सका",
 	"home.waiting": "इंतज़ार में",
 	"home.configFolder": "कॉन्फ़िग फ़ोल्डर",
 	"home.almostOutOfSpace": "जगह लगभग खत्म",
@@ -290,5 +290,8 @@
 	"home.joined.track": "हर एक को {requests} में देखें।",
 	"home.joined.noLimit": "कोई साप्ताहिक सीमा नहीं।",
 	"home.joined.gotIt": "समझ गया",
-	"home.joined.explore": "{explore} खोलें"
+	"home.joined.explore": "{explore} खोलें",
+	"home.joined.watch": "{server} पर देखें: {account} के रूप में साइन इन करें।",
+	"home.joined.open": "{server} खोलें",
+	"home.pluginImportCheck": "प्लगइन इंपोर्ट जाँच"
 }

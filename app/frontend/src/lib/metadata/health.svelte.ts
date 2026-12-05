@@ -14,7 +14,8 @@ const DEV_FLAG = 'holyarrs.dev.metadataDown';
 
 // Shared, cached answer of the last health check.
 // fakeIP names the host a router or VPN sent to 198.18.x.x, "" when none.
-export const metadataHealth = $state<{ up: boolean; checked: number; fakeIP: string }>({ up: true, checked: 0, fakeIP: '' });
+// ownKey: the server is down, and movie and show lookups go on with the owner's own TMDB key.
+export const metadataHealth = $state<{ up: boolean; checked: number; fakeIP: string; ownKey: boolean }>({ up: true, checked: 0, fakeIP: '', ownKey: false });
 
 // Debounced outage state that the toast follows.
 export const metadataOutage = $state<{ s: OutageState; back: number }>({ s: outageStart(), back: 0 });
@@ -23,10 +24,11 @@ let pending: Promise<boolean> | null = null;
 
 export function checkMetadata(force = false): Promise<boolean> {
 	if (!force && metadataHealth.checked && Date.now() - metadataHealth.checked < TTL) return Promise.resolve(metadataHealth.up);
-	pending ??= (devDown() ? Promise.reject(new Error('dev flag')) : api.get<{ up: boolean; fakeIP?: string }>('/metadata/health'))
+	pending ??= (devDown() ? Promise.reject(new Error('dev flag')) : api.get<{ up: boolean; fakeIP?: string; tmdb_own_key?: boolean }>('/metadata/health'))
 		.then((r) => {
 			metadataHealth.up = r.up !== false;
 			metadataHealth.fakeIP = metadataHealth.up ? '' : fakeIpHost(r);
+			metadataHealth.ownKey = !metadataHealth.up && r.tmdb_own_key === true;
 			record(metadataHealth.up);
 			return metadataHealth.up;
 		})
@@ -34,6 +36,7 @@ export function checkMetadata(force = false): Promise<boolean> {
 			// A cancelled request (page change, tab sleep) says nothing about the server.
 			if (e instanceof DOMException && e.name === 'AbortError') return metadataHealth.up;
 			metadataHealth.fakeIP = '';
+			metadataHealth.ownKey = false;
 			record(false);
 			if (metadataOutage.s.down) metadataHealth.up = false;
 			return metadataHealth.up;

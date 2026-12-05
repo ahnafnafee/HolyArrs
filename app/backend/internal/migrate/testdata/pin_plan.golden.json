@@ -181,6 +181,8 @@
             },
             "release_gate": "s",
             "gate_delay_days": 7,
+            "episode_order": "s",
+            "new_seasons": "s",
             "qualities": {
               "s": "s"
             },
@@ -365,6 +367,7 @@
             "smtp_user": "s",
             "staff_to": "s",
             "chat_id": "s",
+            "thread_id": "s",
             "server_url": "s",
             "allow_local": true,
             "moments": [

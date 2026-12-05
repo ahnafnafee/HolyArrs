@@ -223,6 +223,9 @@ func (s *Service) decideAsk(ctx context.Context, id int64, by Person, opt Approv
 	case "show":
 		tid, kept, err = s.addShowForAsk(ctx, a, set, opt, by)
 	case "artist":
+		if mine, ok := s.personPlace(ctx, a, set); ok {
+			set = mine
+		}
 		tid, err = s.addArtistForAsk(ctx, a, set, opt, by)
 	default:
 		tid, kept, err = s.addForAsk(ctx, a, set, opt, by)
@@ -351,14 +354,19 @@ func (s *Service) addForAsk(ctx context.Context, a domain.Ask, set Settings, opt
 	if err != nil {
 		return 0, false, err
 	}
-	if set, err = s.animePlace(ctx, a, set, opt, tid != 0); err != nil {
+	if mine, ok := s.personPlace(ctx, a, set); ok {
+		set = mine
+	} else if set, err = s.animePlace(ctx, a, set, opt, tid != 0); err != nil {
 		return 0, false, err
 	}
 	if err := askedRules(ctx, db, a, &opt, set.FourKLibraryFolderID, set.FourKPickRulesID, set.LibraryFolderID); err != nil {
 		return 0, false, err
 	}
+	if err := linePlace(ctx, db, a, set, &opt); err != nil {
+		return 0, false, err
+	}
 	if tid != 0 {
-		kept, err := s.addCopy(ctx, tid, a.FourK, opt, set.LibraryFolderID, set.PickRulesID, by)
+		kept, err := s.addCopy(ctx, tid, a, opt, set.LibraryFolderID, set.PickRulesID, by)
 		return tid, kept, err
 	}
 	m, err := s.Metadata.Movie(ctx, "tmdb:"+a.TMDBID)
@@ -366,6 +374,9 @@ func (s *Service) addForAsk(ctx context.Context, a domain.Ask, set Settings, opt
 		return 0, false, err
 	}
 	o := library.AddOptions{LibraryFolderID: opt.LibraryFolderID, PickRulesID: opt.PickRulesID, SearchOnAdd: set.SearchOnApprove, WhyAdded: "ask", MainFourK: a.FourK}
+	if line := ownTarget(a); line != "" {
+		o.MainLine, o.MainLabel = line, a.QualityName
+	}
 	if o.LibraryFolderID == 0 {
 		o.LibraryFolderID = set.LibraryFolderID
 	}
@@ -376,7 +387,7 @@ func (s *Service) addForAsk(ctx context.Context, a domain.Ask, set Settings, opt
 	var dup *library.AlreadyAddedError
 	if errors.As(err, &dup) {
 		// Added by someone else meanwhile: make sure this ask's copy is there.
-		kept, err := s.addCopy(ctx, dup.TitleID, a.FourK, opt, set.LibraryFolderID, set.PickRulesID, by)
+		kept, err := s.addCopy(ctx, dup.TitleID, a, opt, set.LibraryFolderID, set.PickRulesID, by)
 		return dup.TitleID, kept, err
 	}
 	return tid, false, err
@@ -525,14 +536,19 @@ func FourKReady(ctx context.Context, db querier, kind string) (bool, error) {
 const plainCopyLabel = "Main HD"
 
 // addCopy gives a title in the Library the ask's own copy when it has none:
-// the 4K Version on opt's 4K Pick rules and folder, or a plain copy on the
+// the 4K Version on opt's 4K Pick rules and folder, the own copy of a line
+// kept as its own copy on its Pick rules and folder, or a plain copy on the
 // approver's (else the ask settings', else the folder's default) Pick
 // rules. The main copy is left as it is. When the copy is there already and
 // the approver picked a quality it is not on, it says true: their pick was
 // not used.
-func (s *Service) addCopy(ctx context.Context, tid int64, fourK bool, opt ApproveOptions, plainFolder, plainRules int64, by Person) (bool, error) {
+func (s *Service) addCopy(ctx context.Context, tid int64, a domain.Ask, opt ApproveOptions, plainFolder, plainRules int64, by Person) (bool, error) {
 	db := s.Store.Read()
-	if vid, err := copyOf(ctx, db, tid, fourK); err != nil {
+	fourK := a.FourK
+	line := ownTarget(a)
+	at := a
+	at.TitleID = &tid
+	if vid, err := copyOfAsk(ctx, db, at); err != nil {
 		return false, err
 	} else if vid != 0 {
 		if !opt.chosen {
@@ -547,6 +563,19 @@ func (s *Service) addCopy(ctx context.Context, tid int64, fourK bool, opt Approv
 	in := library.VersionInput{Label: mediafiles.FourKName, PickRulesID: opt.PickRulesID, LibraryFolderID: opt.LibraryFolderID, FourK: fourK}
 	if !fourK {
 		in.Label = plainCopyLabel
+		switch {
+		case line != "":
+			in.Label, in.AskLine = a.QualityName, line
+		case a.QualityName != "":
+			// A plain copy beside a line's own copy (the original beside a
+			// dub) goes by the name people asked for it by; beside a 4K main
+			// copy it stays Main HD.
+			if fk, err := copyOf(ctx, db, tid, true); err != nil {
+				return false, err
+			} else if fk == 0 {
+				in.Label = a.QualityName
+			}
+		}
 		if in.LibraryFolderID == 0 {
 			in.LibraryFolderID = plainFolder
 		}
@@ -571,6 +600,15 @@ func (s *Service) addCopy(ctx context.Context, tid int64, fourK bool, opt Approv
 		}
 	}
 	v, err := library.AddVersion(ctx, s.Store, tid, in, nil, s.Library.Clock(), by.actor())
+	if errors.Is(err, library.ErrVersionLabel) && !fourK && in.Label != plainCopyLabel {
+		// The line's name is taken by another copy (or is no label a
+		// Version can have): the copy gets a plainer one.
+		in.Label = plainCopyLabel
+		if line != "" {
+			in.Label = ownCopyLabel
+		}
+		v, err = library.AddVersion(ctx, s.Store, tid, in, nil, s.Library.Clock(), by.actor())
+	}
 	if errors.Is(err, library.ErrFourKTaken) {
 		return false, nil // added at the same moment by another approval
 	}
@@ -582,6 +620,35 @@ func (s *Service) addCopy(ctx context.Context, tid int64, fourK bool, opt Approv
 		s.Library.VersionEvent(ctx, t, "Added the "+v.Label+" Version", v, by.actor())
 	}
 	return false, nil
+}
+
+// ownCopyLabel labels a line's own copy whose name cannot be used.
+const ownCopyLabel = "Requested copy"
+
+// ownTarget is the line ask a is the own copy of: an owner-added line kept
+// as its own copy, else "" (4K and plain asks are told by their own marks).
+func ownTarget(a domain.Ask) string {
+	if a.FourK {
+		return ""
+	}
+	return lineTarget(a.Quality, a.QualityExtra)
+}
+
+// linePlace puts the Library folder of the ask's line on opt when the line
+// is one the owner added with a folder of its own and the approver picked
+// none. A line the owner has since removed keeps the request folder.
+func linePlace(ctx context.Context, db querier, a domain.Ask, set Settings, opt *ApproveOptions) error {
+	if a.FourK || !ownLine(a.Quality) || opt.LibraryFolderID != 0 {
+		return nil
+	}
+	lines, err := qualityLines(ctx, db, set, a.Kind)
+	if err != nil {
+		return err
+	}
+	if l, ok := lineByID(lines, a.Quality); ok && l.FolderID > 0 {
+		opt.LibraryFolderID = l.LibraryFolderID
+	}
+	return nil
 }
 
 // TurnDown says no to an ask, with a note for the people who asked.

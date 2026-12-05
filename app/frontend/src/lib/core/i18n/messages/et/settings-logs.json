@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Tühjenda",
 	"settings.logs.lines": "Read",
 	"settings.logs.newer": "Uuemad",
-	"settings.logs.older": "Vanemad"
+	"settings.logs.older": "Vanemad",
+	"settings.logs.writeTitle": "Mida logisse kirjutatakse",
+	"settings.logs.writeLevel": "Logi tase",
+	"settings.logs.writeHint": "Sellest tasemest madalamaid ridu ei kirjutata. Käivitusrida ja taseme muutused kirjutatakse alati. Üksikasjalik lisab rea iga töö läbimise ja iga faili kohta, mille töö paigutab, nii et vanemad read kaovad kiiremini.",
+	"settings.logs.ownerOnly": "Seda saab muuta ainult omanik.",
+	"settings.logs.lvError": "Viga",
+	"settings.logs.lvWarn": "Hoiatus",
+	"settings.logs.lvInfo": "Teave",
+	"settings.logs.lvVerbose": "Üksikasjalik",
+	"settings.logs.saved": "Logi tase salvestati."
 }

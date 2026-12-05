@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Filen har redan det här språket inbyggt.",
 	"subtitles.panel.coveredPicture": "Filen har redan det här språket inbyggt som bildundertext. Slå på ”{setting}” i Inställningar för att få en textversion hämtad automatiskt.",
 	"subtitles.panel.chosen": "Undertexten sparades",
+	"subtitles.panel.making": "Undertexten skapas. Den sparas när den är klar, och det kan ta en stund.",
 	"subtitles.panel.defaultLanguages": "Standardspråken",
 	"subtitles.panel.emptyEpisode": "En tom lista betyder inga undertexter för det här avsnittet.",
 	"subtitles.panel.emptyMovie": "En tom lista betyder inga undertexter för den här filmen.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Synkjustering för {name}",
 	"subtitles.panel.syncIntro": "Förskjut varje rad, ändra bildfrekvensen, eller båda. Den gamla filen hamnar i väntemappen.",
 	"subtitles.panel.timingFixed": "Tajmingen rättades",
+	"subtitles.panel.syncUndone": "Tajmingen återställd",
+	"subtitles.panel.undoFailed": "Synkjusteringen kunde inte ångras",
+	"subtitles.panel.undoSync": "Ångra synk",
+	"subtitles.panel.undoSyncFor": "Ångra synkjusteringen för {name}",
 	"subtitles.panel.title": "Undertexter",
 	"subtitles.panel.titleOf": "Undertexter för {label}",
 	"subtitles.panel.turnDown": "Neka",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Delvis översatt",
 	"subtitles.made.ai": "AI-översatt",
 	"subtitles.made.machine": "Maskinöversatt",
+	"subtitles.made.transcribed": "Skriven utifrån ljudet",
 	"subtitles.wants.translateFrom": "Översätt från",
 	"subtitles.wants.noTranslate": "Översätt inte",
 	"subtitles.panel.picture": "Bild",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Rensa alla",
 	"subtitles.panel.cleanedCount": "Undertexter rensade: {n}",
 	"subtitles.panel.cleanFailed": "Undertexten kunde inte rensas",
-	"subtitles.panel.nothingToClean": "Inget att rensa"
+	"subtitles.panel.nothingToClean": "Inget att rensa",
+	"subtitles.panel.cleanFoundAsk": "En annan app sparade den här undertexten. Rensa ändå? Originalet flyttas till väntemappen.",
+	"subtitles.panel.cleanAllFoundAsk": "Undertexter sparade av en annan app: {n}. Rensa dem också? Originalen flyttas till väntemappen."
 }

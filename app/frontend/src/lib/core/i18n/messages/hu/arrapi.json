@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Formátumok és profilok, amelyeket például a Profilarr küldött. Itt csak olvashatók.",
 	"arrapi.seerr.sentFormat": "Formátum",
 	"arrapi.seerr.sentProfile": "Profil",
-	"arrapi.seerr.sentUpdated": "frissítve {ago}"
+	"arrapi.seerr.sentUpdated": "frissítve {ago}",
+	"arrapi.aiApprove.title": "MI-műveletek jóváhagyása",
+	"arrapi.aiApprove.intro": "Egy összekapcsolt MI-alkalmazás ezt a nevedben szeretné megtenni. Jóváhagyásod nélkül semmi sem történik.",
+	"arrapi.aiApprove.loading": "Betöltés…",
+	"arrapi.aiApprove.none": "Semmi sem vár",
+	"arrapi.aiApprove.noneBody": "Ha egy MI-alkalmazás valamit kér a nevedben, itt jelenik meg.",
+	"arrapi.aiApprove.askMovie": "A(z) {name} film kérése",
+	"arrapi.aiApprove.askShow": "A(z) {name} sorozat kérése",
+	"arrapi.aiApprove.pluginTool": "A(z) {tool} bővítményeszköz használata",
+	"arrapi.aiApprove.via": "Feladó: {client}",
+	"arrapi.aiApprove.anApp": "egy MI-alkalmazás",
+	"arrapi.aiApprove.waits": "Még {min} percig vár",
+	"arrapi.aiApprove.approve": "Jóváhagyás",
+	"arrapi.aiApprove.deny": "Elutasítás",
+	"arrapi.aiApprove.approved": "Jóváhagyva. Szólj az MI-alkalmazásnak, hogy folytassa.",
+	"arrapi.aiApprove.denied": "Elutasítva. Az MI-alkalmazás ezt nem teheti meg."
 }

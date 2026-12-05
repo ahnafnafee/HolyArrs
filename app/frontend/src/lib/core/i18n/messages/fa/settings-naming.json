@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "الگوی نام فایل",
 	"settings.naming.filePatternHint": "{Words} برای هر فیلم پر می‌شوند؛ خالی‌ها حذف می‌شوند",
 	"settings.naming.folderPattern": "الگوی نام پوشه",
-	"settings.naming.folderPatternHint": "فقط فیلم‌های جدید؛ پوشه‌های موجود نامشان را نگه می‌دارند",
+	"settings.naming.folderPatternHint": "واژه‌های فایل مانند {quality} هنگام وارد کردن پر می‌شوند. «تغییر نام فایل‌ها» پوشه‌های موجود را هم به‌روز می‌کند",
 	"settings.naming.example": "نمونه",
 	"settings.naming.words": "کلماتی که می‌توانی استفاده کنی",
 	"settings.naming.addToFile": "افزودن {word} به الگوی نام فایل",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "نویسه‌های دیگری که دیسک نمی‌تواند نگه دارد",
 	"settings.naming.illegalHint": "برای ? * و مشابه",
 	"settings.naming.titleLanguage": "زبان نام",
-	"settings.naming.titleLanguageHint": "نام فیلم‌ها و سریال‌ها در پوشه‌ها و فایل‌های جدید؛ موارد موجود فقط با تغییر نام عوض می‌شوند",
+	"settings.naming.titleLanguageHint": "نام فیلم‌ها، سریال‌ها و قسمت‌ها در پوشه‌ها و فایل‌های جدید؛ موارد موجود فقط با تغییر نام عوض می‌شوند",
 	"settings.naming.titleLanguageDefault": "انگلیسی (پیش‌فرض)",
 	"settings.naming.showNames": "نام سریال‌ها",
 	"settings.naming.showFolder": "الگوی پوشه سریال",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "پوشهٔ هر سریال جدید در پوشه‌ای به نام حرف اولش قرار می‌گیرد، مانند O/The Office (2005).",
 	"settings.naming.unkeepMovies": "دیگر دنبال فیلم‌های حذف‌شده نگرد",
 	"settings.naming.unkeepEpisodes": "دیگر دنبال قسمت‌های حذف‌شده نگرد",
-	"settings.naming.unkeepHint": "وقتی بررسی دوباره ببیند فایل از دیسک رفته، «به‌روز نگه داشتن» را خاموش می‌کند"
+	"settings.naming.unkeepHint": "وقتی بررسی دوباره ببیند فایل از دیسک رفته، «به‌روز نگه داشتن» را خاموش می‌کند",
+	"settings.naming.idFiles": "فایل‌های شناسه برای سرورهای رسانه",
+	"settings.naming.idFilesHint": "شناسه‌های هر سریال و فیلم را در پوشه‌اش می‌نویسد تا Plex و Jellyfin و Emby آن را با شناسه تطبیق دهند. فایل قدیمی .plexmatch جایگزین می‌شود مگر اینکه خط # holyarrs: off را داشته باشد؛ فایل NFO که HolyArrs ننوشته باشد هرگز جایگزین نمی‌شود.",
+	"settings.naming.idFilesOff": "خاموش",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin و Emby و Kodi (NFO)",
+	"settings.naming.idFilesBoth": "هر دو"
 }

@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "ID del chat",
 	"settings.alerts.chatIdHint": "El ID de un usuario, grupo o canal, o @canal. Primero escribe al bot o añádelo.",
 	"settings.alerts.chatIdExample": "-1001234567890 o @micanal",
+	"settings.alerts.threadId": "ID del tema",
+	"settings.alerts.threadIdHint": "Opcional. Para un grupo con temas: el último número del enlace del tema. Vacío envía a General.",
 	"settings.alerts.serverAddress": "Dirección del servidor",
 	"settings.alerts.ntfyServerHint": "Vacío usa ntfy.sh. Un servidor doméstico necesita “Acceder a la red local”.",
 	"settings.alerts.topic": "Tema",

@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "תוצאה",
 	"settings.sourceDetail.time": "זמן",
 	"settings.sourceDetail.answeredCell": "נענתה",
-	"settings.sourceDetail.noTimes": "אין תשובות עדיין"
+	"settings.sourceDetail.noTimes": "אין תשובות עדיין",
+	"settings.sourceDetail.lastResult": "תוצאה אחרונה",
+	"settings.sourceDetail.lastPick": "בחירה אחרונה {ago}",
+	"settings.sourceDetail.noPick": "עדיין לא נבחר דבר"
 }

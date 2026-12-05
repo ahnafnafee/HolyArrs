@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "Tunggu sekiranya Keluaran yang lebih baik muncul",
 	"settings.pickRuleEdit.prefer": "Utamakan",
 	"settings.pickRuleEdit.winsTie": "Menang apabila seri",
+	"settings.pickRuleEdit.protocolFirst": "Protokol pilihan dahulu",
+	"settings.pickRuleEdit.protocolFirstHint": "Menewaskan langkah yang lebih tinggi atau mata lebih banyak pada protokol lain. Protokol lain digunakan hanya apabila tiada yang lulus pada protokol pilihan.",
 	"settings.pickRuleEdit.waitTorrent": "Tunggu torrent (minit)",
 	"settings.pickRuleEdit.waitUsenet": "Tunggu Usenet (minit)",
 	"settings.pickRuleEdit.skipWait": "Langkau menunggu apabila sudah cukup baik",

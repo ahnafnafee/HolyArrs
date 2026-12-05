@@ -308,6 +308,23 @@ func (h *Handlers) browseItems(ctx context.Context, src ExploreSource, c engine.
 	return KeepItems(merged, h.KidItems(ctx, max, ItemRefs(merged), 0)), nil
 }
 
+// browseWarmItems is category c's titles from the Browse warm-up, which
+// already fetched them for the tile picker, so opening a category needs no
+// outside call. False when that section is not built or c failed in it.
+func (h *Handlers) browseWarmItems(sw string, kid bool, max string, c engine.Category) ([]engine.Item, bool) {
+	v, ok := browseShares.Load(h.browseShareKey(sw, kid, max))
+	if !ok {
+		return nil, false
+	}
+	res, _, _ := v.(*browseShared).get(c.Section)
+	for _, cr := range res {
+		if cr.Cat.ID == c.ID && len(cr.Items) > 0 {
+			return cr.Items, true
+		}
+	}
+	return nil, false
+}
+
 // browseDropNever leaves Never-add titles out of items.
 func (h *Handlers) browseDropNever(ctx context.Context, items []engine.Item) ([]engine.Item, error) {
 	refs, err := h.DropNeverAdd(ctx, ItemRefs(items))
@@ -450,11 +467,23 @@ func (h *Handlers) searchBrowseCategory(w http.ResponseWriter, r *http.Request) 
 	if h.KidLimited(w, r) {
 		return
 	}
-	items, err := h.browseItems(r.Context(), h.LiveExplore(r.Context()), c, sw, kid, h.KidMax(r))
+	items, ok := h.browseWarmItems(sw, kid, h.KidMax(r), c)
+	var err error
+	if !ok {
+		// Not warmed yet: fetch apart from this request, so one cut short (a slow
+		// metadata server) still lands the lists in the cache and the retry is quick.
+		bg := context.WithoutCancel(r.Context())
+		items, err = h.browseItems(bg, h.LiveExplore(bg), c, sw, kid, h.KidMax(r))
+	}
 	if err == nil {
 		items, err = h.browseDropNever(r.Context(), items)
 	}
 	if err != nil {
+		if DetailsBusy(err) || errors.Is(err, context.Canceled) {
+			w.Header().Set("Retry-After", "5")
+			webserver.Fail(w, http.StatusServiceUnavailable, "The metadata server is slow right now. This comes back on its own.")
+			return
+		}
 		webserver.Internal(w, "api", err)
 		return
 	}

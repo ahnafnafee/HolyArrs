@@ -42,9 +42,8 @@ var (
 	videoTraits = traitSet("hevc", "ddp_audio", "web_dl", "upscaled", "dubbed_only", "hardcoded_subs", "3d", "cam", "telesync", "remux", "av1", "dv", "hdr10", "hdr10plus", "atmos",
 		"h264", "dts_audio", "truehd_audio", "dv_no_fallback", "sdr_4k")
 	musicTraits       = traitSet("cd_source", "web_source", "vinyl_source", "log_cue", "hires", "mp3", "aac", "opus", "vorbis", "flac", "alac", "single_image", "lossy_transcode", "deluxe")
-	checkSafetyTraits = traitSet("sample", "executable", "password_protected", "disc_image")
-	pickLangs         = traitSet("en", "fr", "de", "it", "es", "ru", "ja", "ko",
-		"pl", "nl", "pt", "sv", "da", "no", "fi", "cs", "hu", "el", "he", "tr", "ar", "hi", "zh", "th", "vi", "uk")
+	checkSafetyTraits = traitSet("sample", "executable", "password_protected", "disc_image", "packed")
+	pickLangs         = langSet() // every language the reader names
 )
 
 // PickLanguages lists every language Pick rules can want, sorted: wanting
@@ -56,6 +55,14 @@ func PickLanguages() []string {
 	}
 	slices.Sort(out)
 	return out
+}
+
+func langSet() map[string]bool {
+	m := make(map[string]bool, len(langNames))
+	for c := range langNames {
+		m[c] = true
+	}
+	return m
 }
 
 func traitSet(values ...string) map[string]bool {
@@ -196,8 +203,8 @@ func CheckPickRules(name string, kinds []string, b PickRulesBody) error {
 	if b.Language.WaitDays < 0 || b.Language.WaitDays > pickMaxDubWait {
 		return fieldErr("body.language.wait_days", "The language wait must be from 0 to 90 days.")
 	}
-	if len(b.Language.Wanted) > 32 {
-		return fieldErr("body.language.wanted", "List at most 32 languages.")
+	if len(b.Language.Wanted) > len(pickLangs) {
+		return fieldErr("body.language.wanted", "List at most %d languages.", len(pickLangs))
 	}
 	seenLang := map[string]bool{}
 	for _, lang := range b.Language.Wanted {
@@ -224,3 +231,6 @@ func CheckPickRules(name string, kinds []string, b PickRulesBody) error {
 	}
 	return nil
 }
+
+// CanWantLanguage says Pick rules accept the language code.
+func CanWantLanguage(code string) bool { return pickLangs[code] }

@@ -158,15 +158,16 @@ func TestQbitAddFetchesLinksItself(t *testing.T) {
 		}
 	}))
 	t.Cleanup(src.Close)
+	own := map[string]bool{strings.TrimPrefix(src.URL, "http://"): true}
 	f := &manageFake{answers: map[string]string{"torrents/info": `[]`, "torrents/add": "Ok."}}
 	q := NewQbittorrent(f.start(t), nil)
 	ctx := context.Background()
-	out, err := q.AddTorrents(ctx, AddBatch{Links: []string{src.URL + "/a.torrent?key=secret"}, AllowLocal: true})
+	out, err := q.AddTorrents(ctx, AddBatch{Links: []string{src.URL + "/a.torrent?key=secret"}, AllowLocal: true, LocalHosts: own})
 	if err != nil || out.Added != 1 || !strings.Contains(f.last("torrents/add"), "file=a.torrent:d") || strings.Contains(f.last("torrents/add"), "urls=") {
 		t.Fatalf("fetched %+v %v %q", out, err, f.last("torrents/add"))
 	}
 	for _, bad := range []string{"/big.torrent", "/away", "/text"} {
-		out, err = q.AddTorrents(ctx, AddBatch{Links: []string{src.URL + bad}, AllowLocal: true})
+		out, err = q.AddTorrents(ctx, AddBatch{Links: []string{src.URL + bad}, AllowLocal: true, LocalHosts: own})
 		if err != nil || out.Failed != 1 || len(out.Bad) != 1 || strings.Contains(out.Bad[0], "key=") {
 			t.Fatalf("%s: %+v %v", bad, out, err)
 		}
@@ -279,7 +280,7 @@ func (f *manageFake) start(t *testing.T) string {
 				fd, _ := fh.Open()
 				b, _ := io.ReadAll(fd)
 				fd.Close()
-				parts = append(parts, "file="+fh.Filename+":"+string(b[:1]))
+				parts = append(parts, "file="+fh.Filename+":"+string(b))
 			}
 			form = strings.Join(sorted(parts), "&")
 		} else {
@@ -329,4 +330,20 @@ func sorted(s []string) []string {
 		}
 	}
 	return s
+}
+
+func TestQbitAddTorrentsCleansUploadedFiles(t *testing.T) {
+	const withLocal = "d8:announce24:http://10.0.0.5/announce4:infod6:lengthi1e4:name1:a12:piece lengthi16384e6:pieces20:aaaaaaaaaaaaaaaaaaaae5:nodesll8:10.0.0.7i6881eee8:url-listl20:http://192.168.1.9/xee"
+	for _, allow := range []bool{false, true} {
+		f := &manageFake{answers: map[string]string{"torrents/info": `[]`, "torrents/add": "Ok."}}
+		q := NewQbittorrent(f.start(t), nil)
+		out, err := q.AddTorrents(context.Background(), AddBatch{Files: []TorrentUpload{{Name: "a.torrent", Data: []byte(withLocal)}}, AllowLocal: allow})
+		if err != nil || out.Added != 1 {
+			t.Fatalf("allow=%v: %+v %v", allow, out, err)
+		}
+		got := f.last("torrents/add")
+		if has := strings.Contains(got, "10.0.0.5") || strings.Contains(got, "192.168.1.9") || strings.Contains(got, "10.0.0.7"); has == !allow {
+			t.Fatalf("allow=%v: local address in upload = %v", allow, has)
+		}
+	}
 }

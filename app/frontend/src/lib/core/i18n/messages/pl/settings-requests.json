@@ -48,6 +48,7 @@
 	"settings.requests.choices": "O co mogą prosić użytkownicy",
 	"settings.requests.choicesDesc": "Przyciski jakości w oknach próśb, w tej kolejności. Tu zmień ich nazwy lub je ukryj; dzieci dostają pierwszy widoczny.",
 	"settings.requests.choiceShown": "Pokaż użytkownikom",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · główna kopia tytułu",
 	"settings.requests.choiceOwn": "{rules} · trzymana jako osobna kopia",
 	"settings.requests.choiceNotReady": "Dostępne, gdy powyżej zostanie ustawiona jakość 4K",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Żaden z twoich {total} tytułów z plikami nie jest w twoich serwisach.",
 	"settings.requests.cleanupFailed": "Nie udało się sprawdzić: {n}; spróbuj później.",
 	"settings.requests.cleanupOn": "W {service} · {size}",
-	"settings.requests.cleanupRemove": "Usuń"
+	"settings.requests.cleanupRemove": "Usuń",
+	"settings.requests.plexAdd": "Dodawaj tytuły z próśb do list obserwowanych w Plex",
+	"settings.requests.plexAddHint": "Każdy włącza to dla siebie w Moje konto. Tytuł dodany ręcznie nigdy nie jest usuwany."
 }

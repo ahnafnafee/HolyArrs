@@ -138,6 +138,7 @@ type MusicAlbum struct {
 	MBID           string `json:"mbid"`
 	Monitored      bool   `json:"monitored"`
 	WatchedEdition string `json:"watched_edition,omitempty"`
+	Name           string `json:"name,omitempty"`
 }
 
 // Season is one season of a show and whether it is watched.

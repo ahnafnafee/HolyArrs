@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "等一等，看有没有更好的资源出现",
 	"settings.pickRuleEdit.prefer": "优先",
 	"settings.pickRuleEdit.winsTie": "并列时胜出",
+	"settings.pickRuleEdit.protocolFirst": "首选协议优先",
+	"settings.pickRuleEdit.protocolFirstHint": "胜过另一协议中更高的档位或更多的分数。只有首选协议上没有通过的资源时才用另一协议。",
 	"settings.pickRuleEdit.waitTorrent": "种子的等待时间（分钟）",
 	"settings.pickRuleEdit.waitUsenet": "Usenet 的等待时间（分钟）",
 	"settings.pickRuleEdit.skipWait": "达标后跳过等待",

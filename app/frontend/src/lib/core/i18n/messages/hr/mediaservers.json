@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Otvori u {name}"
+	"mediaservers.openIn": "Otvori u {name}",
+	"mediaservers.owned.title": "Računaj knjižnice kao svoje",
+	"mediaservers.owned.hint": "Svaki film i serija u knjižnici uključenoj ovdje računa se kao vaš u Istraživanju, na stranicama naslova, u pretrazi i u Zahtjevima, i ne traži se ponovno. HolyArrs ne treba datoteke, pa ovo odgovara debrid, .strm i udaljenim knjižnicama.",
+	"mediaservers.owned.none": "Ovaj poslužitelj nema knjižnice filmova ili serija.",
+	"mediaservers.owned.notRead": "Još nije pročitano",
+	"mediaservers.owned.saved": "Spremljeno",
+	"mediaservers.owned.savedReading": "Spremljeno. Knjižnice se sada čitaju",
+	"mediaservers.owned.saveFailed": "Nije moguće spremiti knjižnice"
 }

@@ -11,6 +11,7 @@
 	import { detailsSources, episodeOrders, seasonChoices } from '#lib/shows/index.ts';
 	import type { GateDefaults, TitleDefaults } from '#lib/mediafiles/index.ts';
 	import type { ShowSettings } from '#lib/shows/index.ts';
+	import type { MetadataAnswer } from '#lib/metadata/index.ts';
 	import { onMount } from 'svelte';
 	import { api } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
@@ -44,6 +45,9 @@
 	const movieRules = $derived(rulesFor(rules, 'movie'));
 	const showRules = $derived(rulesFor(rules, 'show'));
 
+	// TheTVDB answers only with the owner's own key; null means the page could not tell, so nothing is held back.
+	let tvdbReady = $state<boolean | null>(null);
+
 	async function load() {
 		loading = true;
 		loadError = '';
@@ -59,6 +63,10 @@
 			folders = f.library_folders;
 			rules = r.pick_rules;
 			form = { defaults, gate, shows };
+			void api.get<MetadataAnswer>('/settings/metadata').then(
+				(m) => (tvdbReady = m.sources.find((x) => x.id === 'tvdb')?.state === 'on'),
+				() => (tvdbReady = null)
+			);
 			saved = JSON.stringify(form);
 		} catch (e) {
 			loadError = message(e);
@@ -180,8 +188,9 @@
 				</Field>
 				<Field id="td-source" label={t('settings.titleDefaults.details')}>
 					<select id="td-source" class="input" bind:value={form!.shows.details_source}>
-						{#each detailsSources as [v, l] (v)}<option value={v}>{l}</option>{/each}
+						{#each detailsSources as [v, l] (v)}<option value={v} disabled={v === 'tvdb' && tvdbReady === false && form?.shows.details_source !== 'tvdb'}>{l}</option>{/each}
 					</select>
+					{#if tvdbReady === false && form?.shows.details_source === 'tvdb'}<p class="hint"><Words key="settings.titleDefaults.tvdbKey" links={{ a: to('/settings/tmdb') }} /></p>{/if}
 				</Field>
 			{/snippet}
 		</SettingsCard>

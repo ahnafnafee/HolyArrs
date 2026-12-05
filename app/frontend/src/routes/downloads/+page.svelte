@@ -2,7 +2,7 @@
 	import { ask } from '#lib/ui/ask.svelte.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { libraryBrief } from '#lib/mediafiles/index.ts';
-	import { decisionName, manyWords, removeBody, removeFilesWords, removeDeletesFiles, doneLine, doneInLibrary, finishedOwn, removeStart, rowName, rowPath, type DownloaderSettings, type DownloaderView, type RemoveChoice, applyPatch, fromAnswer, isDl, mergeClient, wentStale, type Sync, dlPush, decisions, refreshDecisions, DlSections, ConfirmMatch, byDownload, AddTorrents, SteerSheet, BULK_DONE, byClient, type BulkAction } from '#lib/downloads/index.ts';
+	import { decisionName, manyWords, removeBody, removeFilesWords, removeDeletesFiles, doneLine, doneInLibrary, finishedOwn, removeStart, rowName, rowPath, type DownloaderSettings, type DownloaderView, type RemoveChoice, applyPatch, fromAnswer, isDl, mergeClient, wentStale, type Sync, dlPush, decisions, refreshDecisions, DlSections, ConfirmMatch, byDownload, AddTorrents, SteerSheet, BULK_DONE, byClient, type BulkAction, showsReview } from '#lib/downloads/index.ts';
 	import { canClearProblem } from '#lib/downloads/status-tabs.ts';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -121,7 +121,7 @@
 		heldTimer = setTimeout(() => (held = null), 60_000);
 	}
 	const baseRows = $derived([
-		...rows.map((r) => (decisionsByDownload.has(r.id) && !r.active && r.phase !== 'needs_a_decision' ? { ...r, phase: 'needs_a_decision', label: t('downloads.status.review') } : r)),
+		...rows.map((r) => (showsReview(r, decisionsByDownload.has(r.id)) ? { ...r, phase: 'needs_a_decision', label: t('downloads.status.review') } : r)),
 		...decisions.items.filter((d) => !(d.download_id && rowIds.has(d.download_id))).map(decisionRow)
 	]);
 	const allRows = $derived(held && openId === held.id && !baseRows.some((r) => r.id === held!.id) ? [...baseRows, held] : baseRows);
@@ -146,22 +146,22 @@
 		if (loaded && openId && !allRows.some((r) => r.id === openId)) openId = 0;
 	});
 
-	// &open=<download id> or &slot=<slot id> (Home's Needs attention) opens that row's details once.
-	let opened = false;
+	// &open=<download id> or &slot=<slot id> (Home's Needs attention, the alerts list) opens that row's details once per navigation (page.url is a new object each time, so the same pin followed again reopens its row): a second link followed while already on Downloads opens its own row.
+	let handled: typeof page.url | null = null;
 	$effect(() => {
-		if (opened || !loaded) return;
-		// A watcher has no decisions to wait for: the link opens only a row already in the list.
-		if (watch) opened = true;
+		const link = page.url;
+		if (handled === link || !loaded) return;
 		const q = page.url.searchParams;
 		const dl = Number(q.get('open'));
 		const slot = Number(q.get('slot'));
 		if (!dl && !slot) {
-			opened = true;
+			handled = link;
 			return;
 		}
 		const d = slot ? decisions.items.find((x) => x.slot_id === slot) : undefined;
-		if (slot && !d && decisions.items.length === 0 && !watch) return; // The decisions are still loading.
-		opened = true;
+		// The decisions are still loading. A watcher has none to wait for: the link opens only a row already in the list.
+		if (slot && !d && decisions.items.length === 0 && !watch) return;
+		handled = link;
 		const id = dl || (d?.download_id && rowIds.has(d.download_id) ? d.download_id : -slot);
 		if (allRows.some((r) => r.id === id)) openId = id;
 	});
@@ -644,7 +644,7 @@
 	{:else}
 	<EmptyState icon="download" title={t('downloads.page.noDownloads')} text={t('downloads.page.liveText')} action={{ label: t('downloads.page.addMedia'), href: to('/search'), icon: 'search' }} />
 	{/if}
-	{#if !watch}<div class="aside-link"><Button href={to('/settings/downloaders')}>{t('downloads.page.downloaders')}</Button>{#if torrentClients.length}<Button onclick={() => (addOpen = true)} data-testid="dl-add-empty">{t('downloads.page.addTorrent')}</Button>{/if}</div>{/if}
+	{#if !watch}<div class="aside-link"><Button href={to('/settings/downloaders')}>{t('downloads.page.downloaders')}</Button>{#if torrentClients.length}<Button onclick={() => (addOpen = true)} data-testid="dl-add-empty">{t('downloads.page.addTorrent')}</Button>{/if}<Button href={to('/library/held')}>{t('downloads.all.held')}</Button></div>{/if}
 	</div>
 {:else}
 	{#if error}<div class="pad"><LoadError hasData message={t('downloads.page.couldNotLoad')} onretry={load} /></div>{/if}

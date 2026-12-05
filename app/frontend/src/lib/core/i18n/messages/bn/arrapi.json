@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Profilarr-এর মতো অ্যাপ যে ফরম্যাট ও প্রোফাইল পাঠিয়েছে। এখানে শুধু দেখার জন্য।",
 	"arrapi.seerr.sentFormat": "ফরম্যাট",
 	"arrapi.seerr.sentProfile": "প্রোফাইল",
-	"arrapi.seerr.sentUpdated": "হালনাগাদ {ago}"
+	"arrapi.seerr.sentUpdated": "হালনাগাদ {ago}",
+	"arrapi.aiApprove.title": "এআই কাজ অনুমোদন",
+	"arrapi.aiApprove.intro": "আপনার সংযুক্ত একটি এআই অ্যাপ আপনার হয়ে এটি করতে চায়। আপনি অনুমোদন না করলে কিছুই হবে না।",
+	"arrapi.aiApprove.loading": "লোড হচ্ছে…",
+	"arrapi.aiApprove.none": "কিছুই অপেক্ষায় নেই",
+	"arrapi.aiApprove.noneBody": "কোনো এআই অ্যাপ আপনার জন্য কিছু করতে চাইলে তা এখানে দেখা যাবে।",
+	"arrapi.aiApprove.askMovie": "{name} সিনেমাটি চাওয়া",
+	"arrapi.aiApprove.askShow": "{name} শোটি চাওয়া",
+	"arrapi.aiApprove.pluginTool": "প্লাগইন টুল {tool} ব্যবহার করা",
+	"arrapi.aiApprove.via": "{client} থেকে",
+	"arrapi.aiApprove.anApp": "একটি এআই অ্যাপ",
+	"arrapi.aiApprove.waits": "আরও {min} মিনিট অপেক্ষা করবে",
+	"arrapi.aiApprove.approve": "অনুমোদন",
+	"arrapi.aiApprove.deny": "প্রত্যাখ্যান",
+	"arrapi.aiApprove.approved": "অনুমোদিত। এআই অ্যাপকে এগোতে বলুন।",
+	"arrapi.aiApprove.denied": "প্রত্যাখ্যাত। এআই অ্যাপ এটি করতে পারবে না।"
 }

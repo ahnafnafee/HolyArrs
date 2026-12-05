@@ -18,7 +18,7 @@
 	"home.gettingOld": "παλιώνουν",
 	"home.holyarrsUpdate": "Ενημέρωση HolyArrs",
 	"home.holyarrsUpdates": "Ενημερώσεις HolyArrs",
-	"home.checkFailed": "ο έλεγχος απέτυχε",
+	"home.checkFailed": "δεν μπόρεσε να ελέγξει μια λήψη",
 	"home.waiting": "σε αναμονή",
 	"home.configFolder": "Φάκελος ρυθμίσεων",
 	"home.almostOutOfSpace": "σχεδόν χωρίς χώρο",
@@ -290,5 +290,8 @@
 	"home.joined.track": "Παρακολούθησε το καθένα στο {requests}.",
 	"home.joined.noLimit": "Χωρίς εβδομαδιαίο όριο.",
 	"home.joined.gotIt": "Εντάξει",
-	"home.joined.explore": "Άνοιγμα {explore}"
+	"home.joined.explore": "Άνοιγμα {explore}",
+	"home.joined.watch": "Δες στο {server}: συνδέσου ως {account}.",
+	"home.joined.open": "Άνοιγμα {server}",
+	"home.pluginImportCheck": "Έλεγχος εισαγωγής από πρόσθετο"
 }

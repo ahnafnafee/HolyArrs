@@ -26,7 +26,7 @@ You should see each movie with its release, progress, speed, time left and Downl
 | Review | HolyArrs could not finish and needs you to choose. |
 | Problems | Failed and Review rows together. |
 
-A download with no progress for 6 h counts as stalled. After 24 h without progress HolyArrs searches again. A stall alone never turns the release down and never deletes its files, since the Downloader or its VPN may just be offline: the same release can be picked again and resume.
+A download with no progress for 6 h counts as stalled. After 24 h without progress HolyArrs searches again. A stall alone never turns the release down and never deletes its files, since the Downloader or its VPN may just be offline: the same release can be picked again and resume. The stall clock pauses while the Downloader is unreachable or checking the torrent, for 10 minutes after it comes back or HolyArrs starts, and across a gap in polling (the computer slept, or HolyArrs was down).
 
 :::tip
 A first download can sit in Queued or Downloading for a while. That is the Downloader at work, and HolyArrs keeps watching.
@@ -86,7 +86,7 @@ Fix: remove it with **Add its Release to Turned down** on.
 
 | Setting | What it does | Default | Change it when |
 | --- | --- | --- | --- |
-| Stalled after (hours) | When a row counts as stalled, 1 to 168. Queued or paused time does not count. | 6 | Slow, rare releases get flagged too early. |
+| Stalled after (hours) | When a row counts as stalled, 0.1 to 168. Queued or paused time does not count, and neither does time the Downloader was away or checking the torrent. | 6 | Slow, rare releases get flagged too early. |
 | Try the next Release after (hours) | When a stalled download gives way to the next release, counted from the last progress. At least the stalled time, at most 720. | 24 | You prefer to wait longer for rare releases. |
 | Remove failed downloads from the Downloader | Removes failed downloads and their files. | On | You want to inspect failed downloads. |
 | Fail downloads that hold programs or fakes | Fails a torrent as soon as its file list shows a program or a fake. | On | Rarely. |

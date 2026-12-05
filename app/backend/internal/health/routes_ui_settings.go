@@ -6,9 +6,11 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/logs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
@@ -61,6 +63,18 @@ type UISettings struct {
 	// CountInstall: "Count this install" in the metadata server's
 	// per-country install total. Default on.
 	CountInstall bool `json:"count_install"`
+	// LogLevel is how much HolyArrs writes to its log: error, warn, info
+	// (default) or verbose (adds a line for each file a job handles).
+	LogLevel string `json:"log_level"`
+}
+
+// settingLogLevel is the "Log level" setting's key.
+const settingLogLevel = "log_level"
+
+// ApplyLogLevel puts the saved log level in force (at start and after each
+// change).
+func (h *UIHandlers) ApplyLogLevel(ctx context.Context) {
+	logs.SetLevel(UISettingsOf(ctx, h.Store).LogLevel)
 }
 
 // settingArtworkCache is the picture cache size in GB; artworkCacheSizes the choices.
@@ -85,7 +99,9 @@ func UISettingsOf(ctx context.Context, st *database.Store) UISettings {
 		gb = int(library.DefaultArtworkCap >> 30)
 	}
 	k := database.ReadHistoryKeep(ctx, st.Read())
-	return UISettings{AutoplayTrailers: v != "off", SigninLibraryArt: l == "on", ArtworkCacheGB: gb,
+	ll, _ := database.Setting(ctx, st.Read(), "this_app", settingLogLevel)
+	lvl, _ := logs.ParseLevel(ll)
+	return UISettings{LogLevel: lvl, AutoplayTrailers: v != "off", SigninLibraryArt: l == "on", ArtworkCacheGB: gb,
 		HistoryRoutineDays: k.RoutineDays, HistoryOtherDays: k.OtherDays, CountInstall: CountInstall(ctx, st.Read())}
 }
 
@@ -106,12 +122,13 @@ func (h *UIHandlers) put(w http.ResponseWriter, r *http.Request) {
 	// older pages may still send it, and like any field not listed here it
 	// is ignored.
 	var in struct {
-		AutoplayTrailers *bool `json:"autoplay_trailers"`
-		SigninLibraryArt *bool `json:"signin_library_art"`
-		ArtworkCacheGB   *int  `json:"artwork_cache_gb"`
-		RoutineDays      *int  `json:"history_routine_days"`
-		OtherDays        *int  `json:"history_other_days"`
-		CountInstall     *bool `json:"count_install"`
+		AutoplayTrailers *bool   `json:"autoplay_trailers"`
+		SigninLibraryArt *bool   `json:"signin_library_art"`
+		ArtworkCacheGB   *int    `json:"artwork_cache_gb"`
+		RoutineDays      *int    `json:"history_routine_days"`
+		OtherDays        *int    `json:"history_other_days"`
+		CountInstall     *bool   `json:"count_install"`
+		LogLevel         *string `json:"log_level"`
 	}
 	if !webserver.Decode(w, r, &in, `send {"autoplay_trailers": true, "signin_library_art": true, "artwork_cache_gb": 5, "count_install": true}`) {
 		return
@@ -137,6 +154,26 @@ func (h *UIHandlers) put(w http.ResponseWriter, r *http.Request) {
 			webserver.Internal(w, "api", err)
 			return
 		}
+	}
+	if in.LogLevel != nil {
+		// What the app writes to its log is an admin's call, like History.
+		if who, signed := webserver.From(r.Context()); !signed || who.Role != webserver.RoleOwner {
+			webserver.Fail(w, http.StatusForbidden, "only the owner may change the log level")
+			return
+		}
+		lvl, ok := logs.ParseLevel(*in.LogLevel)
+		if !ok || strings.TrimSpace(*in.LogLevel) == "" {
+			webserver.Fail(w, http.StatusBadRequest, "log_level is error, warn, info or verbose")
+			return
+		}
+		if err := h.Store.Write(r.Context(), func(tx *sql.Tx) error {
+			return database.PutSetting(tx, "this_app", settingLogLevel, lvl, h.Actor(r), time.Now())
+		}); err != nil {
+			webserver.Internal(w, "api", err)
+			return
+		}
+		h.ApplyLogLevel(r.Context())
+		logs.Alwaysf("settings: log level set to %s", logs.CurrentLevel())
 	}
 	if in.ArtworkCacheGB != nil {
 		if !artworkCacheSizes[*in.ArtworkCacheGB] {

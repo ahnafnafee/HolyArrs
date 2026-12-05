@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Άνοιγμα στο {name}"
+	"mediaservers.openIn": "Άνοιγμα στο {name}",
+	"mediaservers.owned.title": "Οι βιβλιοθήκες μετρούν ως δικές σας",
+	"mediaservers.owned.hint": "Κάθε ταινία και σειρά σε βιβλιοθήκη που ενεργοποιείται εδώ μετράει ως δική σας στην Εξερεύνηση, στις σελίδες τίτλων, στην αναζήτηση και στα Αιτήματα, και δεν ζητείται ξανά. Το HolyArrs δεν χρειάζεται τα αρχεία, οπότε ταιριάζει σε βιβλιοθήκες debrid, .strm και απομακρυσμένες.",
+	"mediaservers.owned.none": "Αυτός ο διακομιστής δεν έχει βιβλιοθήκες ταινιών ή σειρών.",
+	"mediaservers.owned.notRead": "Δεν έχει διαβαστεί ακόμα",
+	"mediaservers.owned.saved": "Αποθηκεύτηκε",
+	"mediaservers.owned.savedReading": "Αποθηκεύτηκε. Οι βιβλιοθήκες διαβάζονται τώρα",
+	"mediaservers.owned.saveFailed": "Δεν ήταν δυνατή η αποθήκευση των βιβλιοθηκών"
 }

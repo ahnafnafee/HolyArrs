@@ -104,6 +104,7 @@
 	"health.log.noMatch": "कोई लाइन मेल नहीं खाती।",
 	"health.log.warning": "चेतावनी",
 	"health.metadata.down": "जवाब आने तक खोज और नया आर्टवर्क रुके रहेंगे।",
+	"health.metadata.ownKey": "जब तक यह फिर से जवाब न दे, फ़िल्म और शो की खोज आपकी अपनी TMDB कुंजी से होती है।",
 	"health.metadata.name": "HolyArrs मेटाडेटा",
 	"health.one.alert": "अलर्ट",
 	"health.one.downloader": "डाउनलोडर",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "सुझाव: ओनर से कुंजी किट मांगें",
 	"health.kind.sameDownloader": "डाउनलोडर दो बार जोड़ा गया",
 	"health.kind.peopleCheck": "लोगों की जाँच",
-	"health.check.peopleCheck": "लोगों की जाँच"
+	"health.check.peopleCheck": "लोगों की जाँच",
+	"health.kind.pluginImportCheck": "प्लगइन इंपोर्ट जाँच",
+	"health.check.pluginImportCheck": "प्लगइन इंपोर्ट जाँच"
 }

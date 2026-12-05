@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "Kết quả",
 	"settings.sourceDetail.time": "Thời gian",
 	"settings.sourceDetail.answeredCell": "Đã phản hồi",
-	"settings.sourceDetail.noTimes": "Chưa có phản hồi"
+	"settings.sourceDetail.noTimes": "Chưa có phản hồi",
+	"settings.sourceDetail.lastResult": "Kết quả cuối",
+	"settings.sourceDetail.lastPick": "Lần chọn cuối {ago}",
+	"settings.sourceDetail.noPick": "Chưa chọn gì"
 }

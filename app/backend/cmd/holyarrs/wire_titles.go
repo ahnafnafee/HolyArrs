@@ -92,6 +92,7 @@ func (a *handlers) listTitles(w http.ResponseWriter, r *http.Request) {
 		webserver.Internal(w, "api", err)
 		return
 	}
+	fillText := discover.TitleTextFiller(r, a.s.Metadata, ts)
 	for _, t := range ts {
 		if p, ok := parts.ForTitleKind(t.Kind); ok && !a.partIsOn(p) && !a.s.Parts.SafeMode {
 			continue // its part is off: hidden, not removed (safe mode lists every title)
@@ -104,6 +105,7 @@ func (a *handlers) listTitles(w http.ResponseWriter, r *http.Request) {
 			webserver.Internal(w, "api", err)
 			return
 		}
+		fillText(&v, t.TrustedTMDB())
 		if v.Artist != nil {
 			v.Artist.Bio = mediafiles.KeptArtistBio(r.Context(), v.Artist.MBID, t.Name, a.mh().SideKept)
 		}
@@ -116,6 +118,7 @@ func (a *handlers) listTitles(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, v)
 	}
+	webserver.CacheHeaders(w, "", false)
 	if wantGrid {
 		webserver.WriteTaggedJSON(w, r, map[string]any{"titles": grid})
 		return

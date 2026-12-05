@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "Hasil",
 	"settings.sourceDetail.time": "Masa",
 	"settings.sourceDetail.answeredCell": "Dijawab",
-	"settings.sourceDetail.noTimes": "Belum ada jawapan"
+	"settings.sourceDetail.noTimes": "Belum ada jawapan",
+	"settings.sourceDetail.lastResult": "Hasil terakhir",
+	"settings.sourceDetail.lastPick": "Pilihan terakhir {ago}",
+	"settings.sourceDetail.noPick": "Belum ada yang dipilih"
 }

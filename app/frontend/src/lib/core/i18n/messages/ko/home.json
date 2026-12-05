@@ -18,7 +18,7 @@
 	"home.gettingOld": "오래됨",
 	"home.holyarrsUpdate": "HolyArrs 업데이트",
 	"home.holyarrsUpdates": "HolyArrs 업데이트",
-	"home.checkFailed": "확인 실패",
+	"home.checkFailed": "다운로드를 확인하지 못함",
 	"home.waiting": "대기 중",
 	"home.configFolder": "설정 폴더",
 	"home.almostOutOfSpace": "공간이 거의 없음",
@@ -290,5 +290,8 @@
 	"home.joined.track": "각 요청은 {requests}에서 확인하세요.",
 	"home.joined.noLimit": "주간 한도가 없습니다.",
 	"home.joined.gotIt": "확인",
-	"home.joined.explore": "{explore} 열기"
+	"home.joined.explore": "{explore} 열기",
+	"home.joined.watch": "{server}에서 보기: {account}(으)로 로그인하세요.",
+	"home.joined.open": "{server} 열기",
+	"home.pluginImportCheck": "플러그인 가져오기 확인"
 }

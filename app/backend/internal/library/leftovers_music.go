@@ -24,6 +24,35 @@ type MusicLeftover struct {
 	AlbumName string `json:"album_name,omitempty"`
 	TrackID   int64  `json:"track_id,omitempty"`
 	Owner     string `json:"owner,omitempty"`
+	Pressing  string `json:"pressing,omitempty"` // the other Pressing of the album the file belongs to
+}
+
+// Reasons only worked out when the list is read: the file belongs to another
+// Pressing of its album than the chosen one.
+const (
+	musicOtherPressing = "music_other_pressing" // its recording is on another Pressing, not the chosen one
+	musicOtherEdition  = "music_other_edition"  // its track has a file; this copy is from another Pressing
+)
+
+// otherPressing names the not-chosen Pressing a file belongs to: by its
+// release id, or for byRecording by its recording id. "" when none.
+func otherPressing(ps []domain.AlbumPressing, f importer.FoundMusicFile, byRecording bool) string {
+	for _, p := range ps {
+		if p.Chosen {
+			continue
+		}
+		if f.Tags.ReleaseID != "" && strings.EqualFold(f.Tags.ReleaseID, p.MBID) {
+			return p.Name
+		}
+		if byRecording && f.Tags.RecordingID != "" {
+			for _, tr := range p.Tracks {
+				if strings.EqualFold(f.Tags.RecordingID, tr.RecordingID) {
+					return p.Name
+				}
+			}
+		}
+	}
+	return ""
 }
 
 // PressingHint says the unmatched files of an album fit another of its
@@ -77,6 +106,11 @@ func (s *Service) musicLeftovers(ctx context.Context, t mediafiles.Title, ls []L
 	byAlbum := map[int64][]importer.FoundMusicFile{}
 	read := 0
 	var owners *importer.MusicOwners
+	type pressingCheck struct {
+		at int
+		f  importer.FoundMusicFile
+	}
+	var checkPressing []pressingCheck
 	for _, v := range vs {
 		if read >= maxMusicLeftovers {
 			break
@@ -113,7 +147,7 @@ func (s *Service) musicLeftovers(ctx context.Context, t mediafiles.Title, ls []L
 			if stored := l.Reason; strings.HasPrefix(stored, "music_") || stored == "" {
 				l.Reason = ff.Reason
 			}
-			if l.Reason == importer.FoundOtherArtist || ff.Reason == importer.FoundNoAlbum && !ff.Tags.Empty() {
+			if l.Reason == importer.FoundOtherArtist || importer.NoAlbum(ff.Reason) && !ff.Tags.Empty() {
 				if owners == nil {
 					if owners, err = importer.NewMusicOwners(ctx, db); err != nil {
 						return nil, err
@@ -135,7 +169,10 @@ func (s *Service) musicLeftovers(ctx context.Context, t mediafiles.Title, ls []L
 			}
 			if ff.AlbumID != 0 {
 				l.Music = &MusicLeftover{AlbumID: ff.AlbumID, TrackID: ff.ItemID}
-				if ff.Reason == importer.FoundNoTrack || ff.Reason == importer.FoundUnsure {
+				if l.Reason == importer.FoundNoRecording || l.Reason == importer.FoundHasFile {
+					checkPressing = append(checkPressing, pressingCheck{li, ff})
+				}
+				if ff.Reason == importer.FoundNoTrack || ff.Reason == importer.FoundNoRecording || ff.Reason == importer.FoundUnsure {
 					byAlbum[ff.AlbumID] = append(byAlbum[ff.AlbumID], ff)
 				}
 			}
@@ -157,9 +194,34 @@ func (s *Service) musicLeftovers(ctx context.Context, t mediafiles.Title, ls []L
 			m.AlbumName = nameOf(m.AlbumID)
 		}
 	}
+	pressings := map[int64][]domain.AlbumPressing{}
+	pressingsOf := func(album int64) ([]domain.AlbumPressing, error) {
+		if ps, ok := pressings[album]; ok {
+			return ps, nil
+		}
+		ps, err := database.Select[domain.AlbumPressing](ctx, db, "pressings", "part_id = ? AND dropped_at IS NULL ORDER BY id", album)
+		pressings[album] = ps
+		return ps, err
+	}
+	for _, c := range checkPressing {
+		ps, err := pressingsOf(c.f.AlbumID)
+		if err != nil {
+			return nil, err
+		}
+		l := &ls[c.at]
+		byRecording := l.Reason == importer.FoundNoRecording
+		if name := otherPressing(ps, c.f, byRecording); name != "" {
+			l.Music.Pressing = name
+			if byRecording {
+				l.Reason = musicOtherPressing
+			} else {
+				l.Reason = musicOtherEdition
+			}
+		}
+	}
 	hints := []PressingHint{}
 	for album, files := range byAlbum {
-		ps, err := database.Select[domain.AlbumPressing](ctx, db, "pressings", "part_id = ? AND dropped_at IS NULL ORDER BY id", album)
+		ps, err := pressingsOf(album)
 		if err != nil {
 			return nil, err
 		}

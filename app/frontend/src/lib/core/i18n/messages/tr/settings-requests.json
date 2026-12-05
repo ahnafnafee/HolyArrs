@@ -48,6 +48,7 @@
 	"settings.requests.choices": "İnsanların isteyebilecekleri",
 	"settings.requests.choicesDesc": "İstek sayfalarındaki Kalite düğmeleri, bu sırayla. Burada yeniden adlandırın veya gizleyin; çocuklar ilk görüneni alır.",
 	"settings.requests.choiceShown": "İnsanlara göster",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · başlığın ana kopyası",
 	"settings.requests.choiceOwn": "{rules} · ayrı bir kopya olarak tutulur",
 	"settings.requests.choiceNotReady": "Yukarıda bir 4K kalite ayarlanınca sunulur",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Dosyası olan {total} başlığından hiçbiri hizmetlerinde değil.",
 	"settings.requests.cleanupFailed": "{n} kontrol edilemedi; daha sonra tekrar dene.",
 	"settings.requests.cleanupOn": "{service} · {size}",
-	"settings.requests.cleanupRemove": "Kaldır"
+	"settings.requests.cleanupRemove": "Kaldır",
+	"settings.requests.plexAdd": "İstenen başlıkları Plex izleme listelerine ekle",
+	"settings.requests.plexAddHint": "Herkes bunu kendisi için Hesabım'da açar. Elle eklenen bir başlık asla kaldırılmaz."
 }

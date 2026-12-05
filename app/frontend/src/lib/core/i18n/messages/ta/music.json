@@ -1,4 +1,5 @@
 {
+	"music.include": "சேர்க்கவும்",
 	"music.everyAlbum": "ஒவ்வொரு ஆல்பமும்",
 	"music.everyAlbumTheAlbum": "ஆல்பம் வகைகள் உள்ளடக்கும் ஒவ்வொரு ஆல்பமும்.",
 	"music.albumsStillToCome": "இனி வரும் ஆல்பங்கள்",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "அதன் பாடலுக்கு ஏற்கெனவே கோப்பு உள்ளது",
 	"music.unmatched.reason.music_duplicate": "அதே பாடலின் பெரிய நகல் வைக்கப்பட்டது",
 	"music.unmatched.reason.music_other_artist": "{name}க்குக் குறிக்கப்பட்டது, அவர் வேறு நூலகக் கோப்புறையில் உள்ளார்",
-	"music.unmatched.reason.music_not_listed": "அதன் பாடல் இனி ஆல்பத்தில் இல்லை"
+	"music.unmatched.reason.music_not_listed": "அதன் பாடல் இனி ஆல்பத்தில் இல்லை",
+	"music.unmatched.reason.music_no_release": "அதன் குறிச்சொற்களில் உள்ள MusicBrainz வெளியீடு இந்தக் கலைஞரின் எந்த ஆல்பமும் அல்ல",
+	"music.unmatched.reason.music_recording_off": "அதன் பதிவு அடையாளம் பின்தொடரும் பிரஸ்ஸிங்கின் எந்த டிராக்கிலும் இல்லை",
+	"music.unmatched.reason.music_other_pressing": "இந்தப் பதிவு பின்தொடரும் பிரஸ்ஸிங்கில் இல்லை, {name} இல் உள்ளது",
+	"music.unmatched.reason.music_other_edition": "அதன் டிராக்கில் ஏற்கனவே கோப்பு உள்ளது; இந்த நகல் {name} பிரஸ்ஸிங்கிலிருந்து",
+	"music.linkAFolder": "கோப்புறையை இணை",
+	"music.linkAFolderFor": "{name} உடன் கோப்புறையை இணை",
+	"music.pickTheFolder": "இந்த ஆல்பம் உள்ள கோப்புறையைத் தேர்ந்தெடு.",
+	"music.noFoldersInside": "கலைஞரின் கோப்புறையில் கோப்புறைகள் இல்லை.",
+	"music.linkFolderHint": "{folder} இல் உள்ள ஒவ்வொரு கோப்பும் அதன் பாடலும். எதுவும் நகர்த்தப்படவோ பெயர் மாற்றப்படவோ இல்லை.",
+	"music.noTrack": "பாடல் இல்லை",
+	"music.noAudioHere": "இந்தக் கோப்புறையில் இசைக் கோப்புகள் இல்லை.",
+	"music.otherFolder": "வேறு கோப்புறை",
+	"music.link1File": "1 கோப்பை இணை",
+	"music.linkNFiles": "{n} கோப்புகளை இணை",
+	"music.linkedCount": "இணைக்கப்பட்டன",
+	"music.notMatchedCount": "பொருந்தவில்லை",
+	"music.linkDone": "முடிந்தது"
 }

@@ -91,6 +91,7 @@
 			lists: val(lists)?.outside_lists,
 			alerts: val(alerts)?.alerts,
 			metadataUp: meta.status === 'fulfilled' ? meta.value : false,
+			metadataOwnKey: metadataHealth.ownKey,
 			metadataAt: new Date(metadataHealth.checked || Date.now()).toISOString()
 		};
 		return true;

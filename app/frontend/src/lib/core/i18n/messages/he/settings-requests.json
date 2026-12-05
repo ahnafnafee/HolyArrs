@@ -48,6 +48,7 @@
 	"settings.requests.choices": "מה אנשים יכולים לבקש",
 	"settings.requests.choicesDesc": "כפתורי האיכות בחלונות הבקשה, בסדר הזה. אפשר לשנות להם שם או להסתיר אותם כאן; ילדים מקבלים את הראשון שמוצג.",
 	"settings.requests.choiceShown": "הצג לאנשים",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · העותק הראשי של הכותר",
 	"settings.requests.choiceOwn": "{rules} · נשמר כעותק נפרד",
 	"settings.requests.choiceNotReady": "יוצע אחרי שתוגדר איכות 4K למעלה",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "אף אחד מ-{total} הכותרים שלך עם קבצים לא נמצא בשירותים שלך.",
 	"settings.requests.cleanupFailed": "לא ניתן היה לבדוק {n}; נסה שוב מאוחר יותר.",
 	"settings.requests.cleanupOn": "ב-{service} · {size}",
-	"settings.requests.cleanupRemove": "הסר"
+	"settings.requests.cleanupRemove": "הסר",
+	"settings.requests.plexAdd": "הוספת כותרים מבוקשים לרשימות צפייה ב־Plex",
+	"settings.requests.plexAddHint": "כל אחד מפעיל את זה לעצמו בהחשבון שלי. כותר שנוסף ידנית לעולם לא יוסר."
 }

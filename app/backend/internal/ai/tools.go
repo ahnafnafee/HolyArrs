@@ -3,11 +3,13 @@ package ai
 import (
 	"bytes"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -15,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/ai/mcpkeys"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -49,7 +52,7 @@ func object(props map[string]any, required ...string) map[string]any {
 var (
 	strProp = func(about string) map[string]any { return map[string]any{"type": "string", "description": about} }
 	intProp = func(about string) map[string]any { return map[string]any{"type": "integer", "description": about} }
-	tokProp = strProp("Leave out on the first call. Send the confirm_token from the first answer after the person agreed.")
+	tokProp = strProp("Leave out on the first call. Send the confirm_token from the first answer after the person approved it at the approve_at link.")
 )
 
 // Who may see a tool.
@@ -100,7 +103,7 @@ func (h *Handlers) tools() []toolSpec {
 		{name: "health", title: "Health", about: "Whether HolyArrs and the apps it uses are working.",
 			schema: object(map[string]any{}), off: needPerm(webserver.PermManageLibrary, always), run: toolHealth},
 		{name: "ask_for_title", title: "Ask for a title", action: true,
-			about:  "Ask for a movie or show by its TMDB id. The first call returns a summary and a confirm_token; call again with the token after the person agrees.",
+			about:  "Ask for a movie or show by its TMDB id. The first call returns a summary and a confirm_token; call again with the token after the person approves it at the approve_at link.",
 			schema: object(map[string]any{"tmdb_id": strProp("The TMDB id, like 693134."), "kind": map[string]any{"type": "string", "enum": []string{"movie", "show"}}, "confirm_token": tokProp}, "tmdb_id"),
 			off:    needPerm(webserver.PermAsk, asksOff), run: toolAsk},
 	}
@@ -109,18 +112,7 @@ func (h *Handlers) tools() []toolSpec {
 // callTool runs one tool; wait is set when the key is over its action limit.
 func (h *Handlers) callTool(r *http.Request, who webserver.Caller, name string, args map[string]any) (map[string]any, time.Duration) {
 	if strings.HasPrefix(name, "plugin.") {
-		if !h.pluginToolsOn(who) {
-			return toolError("this tool is not available: plugin tools are off for this key."), 0
-		}
-		if ok, wait := h.Allow(&h.Acts, who.KeyID, ActsPerHour, time.Hour); !ok {
-			return nil, wait
-		}
-		out, err := h.PluginTools.Call(r, who, name, args)
-		if err != nil {
-			return toolError(clean(err.Error(), TextMax)), 0
-		}
-		text, _ := json.Marshal(out)
-		return map[string]any{"content": []any{map[string]any{"type": "text", "text": string(text)}}, "isError": false}, 0
+		return h.callPluginTool(r, who, name, args)
 	}
 	i := slices.IndexFunc(h.tools(), func(t toolSpec) bool { return t.name == name })
 	if i < 0 {
@@ -130,8 +122,14 @@ func (h *Handlers) callTool(r *http.Request, who webserver.Caller, name string, 
 	if why := t.off(h, who); why != "" {
 		return toolError("this tool is not available: " + why + "."), 0
 	}
-	if t.action && str(args, "confirm_token") != "" {
-		if ok, wait := h.Allow(&h.Acts, who.KeyID, ActsPerHour, time.Hour); !ok {
+	if tok := str(args, "confirm_token"); t.action && tok != "" {
+		// Only an approved action counts; asking whether it is approved yet
+		// costs nothing, but a key at its limit still waits.
+		if h.approvedFor(who, tok) {
+			if ok, wait := h.Allow(&h.Acts, who.KeyID, ActsPerHour, time.Hour); !ok {
+				return nil, wait
+			}
+		} else if wait := h.Full(&h.Acts, who.KeyID, ActsPerHour, time.Hour); wait > 0 {
 			return nil, wait
 		}
 	}
@@ -148,8 +146,89 @@ func (h *Handlers) callTool(r *http.Request, who webserver.Caller, name string, 
 	if !ok {
 		m = map[string]any{"items": data}
 	}
+	return structured(m), 0
+}
+
+func structured(m map[string]any) map[string]any {
 	text, _ := json.Marshal(m)
-	return map[string]any{"content": []any{map[string]any{"type": "text", "text": string(text)}}, "structuredContent": m, "isError": false}, 0
+	return map[string]any{"content": []any{map[string]any{"type": "text", "text": string(text)}}, "structuredContent": m, "isError": false}
+}
+
+// callPluginTool runs one plugin tool. A tool that may change things (it
+// uses a plugin scope beyond reading) waits for the person's OK on the
+// approve page, the same two calls as ask_for_title; reading tools run
+// straight away.
+func (h *Handlers) callPluginTool(r *http.Request, who webserver.Caller, name string, args map[string]any) (map[string]any, time.Duration) {
+	if !h.pluginToolsOn(who) {
+		return toolError("this tool is not available: plugin tools are off for this key."), 0
+	}
+	if h.PluginTools.Changes(name) {
+		tok := str(args, "confirm_token")
+		if tok != "" && h.approvedFor(who, tok) {
+			if ok, wait := h.Allow(&h.Acts, who.KeyID, ActsPerHour, time.Hour); !ok {
+				return nil, wait
+			}
+		} else if tok != "" {
+			if wait := h.Full(&h.Acts, who.KeyID, ActsPerHour, time.Hour); wait > 0 {
+				return nil, wait
+			}
+		}
+		plain := pluginArgs(args)
+		shown, _ := json.Marshal(plain)
+		if len(shown) > pluginArgsMax {
+			return toolError(fmt.Sprintf("the arguments are too long to show the person for approval; keep them under %d characters", pluginArgsMax)), 0
+		}
+		summary := map[string]any{"plugin_tool": name, "args": visible(string(shown))}
+		out, goAhead, err := h.confirmStep(r, who, name, args, summary)
+		if err != nil {
+			var f failure
+			if errors.As(err, &f) {
+				return toolError(f.msg), 0
+			}
+			return toolError("something went wrong; see the HolyArrs log"), 0
+		}
+		if !goAhead {
+			return structured(out), 0
+		}
+		args = plain
+	} else if ok, wait := h.Allow(&h.Acts, who.KeyID, ActsPerHour, time.Hour); !ok {
+		return nil, wait
+	}
+	out, err := h.PluginTools.Call(r, who, name, args)
+	if err != nil {
+		return toolError(clean(err.Error(), TextMax)), 0
+	}
+	text, _ := json.Marshal(out)
+	return map[string]any{"content": []any{map[string]any{"type": "text", "text": string(text)}}, "isError": false}, 0
+}
+
+// visible writes invisible format characters (bidi marks, zero-width
+// spaces) as \uXXXX, so the approve page shows the arguments as they are.
+func visible(s string) string {
+	var b strings.Builder
+	for _, c := range s {
+		if unicode.Is(unicode.Cf, c) {
+			fmt.Fprintf(&b, `\u%04x`, c)
+		} else {
+			b.WriteRune(c)
+		}
+	}
+	return b.String()
+}
+
+// pluginArgsMax caps a plugin tool's arguments that wait for approval, so
+// the person sees all of them.
+const pluginArgsMax = 2000
+
+// pluginArgs is a plugin tool's arguments without the confirm_token.
+func pluginArgs(args map[string]any) map[string]any {
+	out := make(map[string]any, len(args))
+	for k, v := range args {
+		if k != "confirm_token" {
+			out[k] = v
+		}
+	}
+	return out
 }
 
 // pluginToolsOn says whether who's key has the Plugin tools box ticked.
@@ -241,12 +320,55 @@ func num(args map[string]any, k string) int64 {
 	return n
 }
 
+// toolSearch is the plain-words search. A plain name is looked up outside
+// the Library the way the Search page does, as movies and shows. When an
+// outside lookup fails (the metadata server down, say) and nothing else
+// was found, that is an error, so an empty list never reads as "no such
+// title"; whatever was found still comes back, with metadata_unavailable
+// set.
 func toolSearch(h *Handlers, r *http.Request, who webserver.Caller, args map[string]any) (any, error) {
-	q := str(args, "query")
+	q := clean(str(args, "query"), 200)
 	if q == "" {
 		return nil, failure{"send a query"}
 	}
-	return h.read(r, who, "/api/v1/search?q="+url.QueryEscape(clean(q, 200)))
+	v, err := h.read(r, who, "/api/v1/search?q="+url.QueryEscape(q))
+	out, ok := v.(map[string]any)
+	if err != nil || !ok {
+		return v, err
+	}
+	why, _ := out["note"].(string)
+	titles, _ := out["titles"].([]any)
+	found := len(titles) > 0
+	if query, _ := out["query"].(map[string]any); query["plain"] == true {
+		for _, l := range []struct {
+			part      parts.Part
+			path, key string
+		}{{parts.Movies, "/api/v1/titles/lookup?term=", "movies"}, {parts.Shows, "/api/v1/shows/lookup?term=", "shows"}} {
+			if !h.partOn(l.part) {
+				continue
+			}
+			v, err := h.read(r, who, l.path+url.QueryEscape(q))
+			m, _ := v.(map[string]any)
+			switch {
+			case err != nil:
+				why = err.Error()
+			case m["source_off"] == true: // lookups are off on this install
+				why, _ = m["note"].(string)
+			default:
+				out["more_"+l.key] = m[l.key]
+				found = true
+			}
+		}
+	}
+	if why == "" {
+		return out, nil
+	}
+	log.Printf("ai: search_titles could not look outside the Library: %s", why)
+	if !found {
+		return nil, failure{why}
+	}
+	out["metadata_unavailable"], out["note"] = true, why
+	return out, nil
 }
 
 func toolLibrary(h *Handlers, r *http.Request, who webserver.Caller, args map[string]any) (any, error) {
@@ -294,46 +416,77 @@ func toolMyAsks(h *Handlers, r *http.Request, who webserver.Caller, _ map[string
 	return out, nil
 }
 
+// toolHealth is the parts' states, with the metadata server's.
 func toolHealth(h *Handlers, r *http.Request, who webserver.Caller, _ map[string]any) (any, error) {
-	return h.read(r, who, "/api/v1/health/states")
+	v, err := h.read(r, who, "/api/v1/health/states")
+	out, ok := v.(map[string]any)
+	if err != nil || !ok {
+		return v, err
+	}
+	if m, err := h.read(r, who, "/api/v1/metadata/health"); err == nil {
+		out["metadata_server"] = m
+	}
+	return out, nil
 }
 
-// confirmStep is the first or second call of an action. On the first it
-// returns a token to hand back; on the second it checks the token and
-// says to go ahead.
-func (h *Handlers) confirmStep(who webserver.Caller, tool string, args map[string]any, summary map[string]any) (map[string]any, bool, error) {
+// confirmStep is the first or second call of an action. The first returns
+// a token and a link; the person opens the link while signed in to
+// HolyArrs and approves. Only then does a second call with the token go
+// ahead: the AI app holding the token cannot approve its own action.
+func (h *Handlers) confirmStep(r *http.Request, who webserver.Caller, tool string, args map[string]any, summary map[string]any) (map[string]any, bool, error) {
 	key := tool + "|" + str(args, "tmdb_id") + "|" + str(args, "kind") + "|" + str(args, "ask_id") + "|" + str(args, "note")
+	if strings.HasPrefix(tool, "plugin.") {
+		// A plugin tool's arguments are its own: the token binds all of
+		// them (encoding/json sorts the keys).
+		b, _ := json.Marshal(pluginArgs(args))
+		sum := sha256.Sum256(b)
+		key = tool + "|" + hex.EncodeToString(sum[:])
+	}
 	now := h.clock()
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if h.tokens == nil {
-		h.tokens = map[string]token{}
-	}
-	for k, t := range h.tokens {
-		if now.After(t.until) {
-			delete(h.tokens, k)
-		}
-	}
+	h.dropExpired(now)
+	link := approveURL(r)
 	tok := str(args, "confirm_token")
 	if tok == "" {
 		if len(h.tokens) >= tokensMax {
 			return nil, false, failure{"too many actions are waiting; try again in a few minutes"}
 		}
+		// One key can't crowd out everyone else, or bury the person's
+		// approve page.
+		waiting := 0
+		for _, t := range h.tokens {
+			if t.key == who.KeyID && !t.approved {
+				waiting++
+			}
+		}
+		if waiting >= waitingPerKey {
+			return nil, false, failure{"too many actions from this key are waiting; the person approves or denies them in HolyArrs first"}
+		}
 		b := make([]byte, 16)
 		_, _ = rand.Read(b)
 		tok = hex.EncodeToString(b)
-		h.tokens[tok] = token{user: who.UserID, key: who.KeyID, tool: tool, args: key, until: now.Add(confirmFor)}
+		shown := map[string]any{}
+		for k, v := range summary {
+			shown[k] = v
+		}
+		h.tokens[tok] = token{user: who.UserID, key: who.KeyID, tool: tool, args: key, until: now.Add(confirmFor),
+			shown: shown, client: keyName(who, h.clients[who.KeyID]), made: now}
 		summary["confirm_token"] = tok
 		summary["expires_in_s"] = int(confirmFor.Seconds())
-		summary["next"] = "Show this to the person. If they agree, call " + tool + " again with the same arguments and this confirm_token."
+		summary["approve_at"] = link
+		summary["next"] = "Show this to the person and give them the approve_at link to approve it in HolyArrs; after they have, call " + tool + " again with the same arguments and this confirm_token."
 		return summary, false, nil
 	}
 	t, ok := h.tokens[tok]
 	if !ok || t.user != who.UserID || t.key != who.KeyID {
-		return nil, false, failure{"that confirm_token is unknown, used or expired; call again without it to get a new one"}
+		return nil, false, failure{"that confirm_token is unknown, used, denied or expired; call again without it to get a new one"}
 	}
 	if t.tool != tool || t.args != key {
 		return nil, false, failure{"that confirm_token was given for something else; call again without it"}
+	}
+	if !t.approved {
+		return nil, false, failure{"the person has not approved this yet; ask them to open " + link + " while signed in to HolyArrs and approve it, then call again with the same confirm_token"}
 	}
 	delete(h.tokens, tok)
 	return nil, true, nil
@@ -381,7 +534,7 @@ func toolAsk(h *Handlers, r *http.Request, who webserver.Caller, args map[string
 		}
 		summary["will_do"] = "Ask for this " + kind + " as " + who.Name + "."
 	}
-	out, goAhead, err := h.confirmStep(who, "ask_for_title", args, summary)
+	out, goAhead, err := h.confirmStep(r, who, "ask_for_title", args, summary)
 	if err != nil || !goAhead {
 		return out, err
 	}

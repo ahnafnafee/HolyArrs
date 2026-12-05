@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TitleView } from '../core/types.ts';
-import { activeCount, applyLayout, chosenColumns, columnsFor, columnSort, fitColumns, filterCounts, loadColumns, loadSaved, moveColumn, noFilter, passes, saveColumns, saveSaved, sortLabel, sortLabels, sortsFor, sortTitles, startDir, tableMinWidth, type FilterContext } from './table.ts';
+import { activeCount, applyLayout, bulkSearchBody, chosenColumns, columnsFor, columnSort, fitColumns, filterCounts, loadColumns, loadSaved, moveColumn, noFilter, passes, saveColumns, saveSaved, sortLabel, sortLabels, sortsFor, sortTitles, startDir, statusCount, tableMinWidth, type FilterContext } from './table.ts';
 
 function memory() {
 	const m = new Map<string, string>();
@@ -95,6 +95,29 @@ describe('sorting', () => {
 	});
 });
 
+describe('search all', () => {
+	const slot = (state: string) => [{ id: 1, version: 'Main', version_id: 1, state, state_label: '' }] as TitleView['slots'];
+	const ts = [
+		movie(1, 'Low copy', { slots: slot('better_wanted') }),
+		movie(2, 'Good copy', { slots: slot('in_library') }),
+		movie(3, 'Not yet', { slots: slot('wanted') }),
+		show(4, 'Low episodes', { better_wanted: 3, in_library: 10 }),
+		show(5, 'Fine show', { in_library: 10 })
+	];
+	const ctx: FilterContext = { askers: () => [], seriesOf: () => undefined };
+	it('counts the Better copy titles of the kind shown', () => {
+		expect(statusCount(ts, 'all', 'better', ctx)).toBe(2);
+		expect(statusCount(ts, 'movie', 'better', ctx)).toBe(1);
+		expect(statusCount(ts, 'show', 'better', ctx)).toBe(1);
+		expect(statusCount(ts, 'artist', 'better', ctx)).toBe(0);
+		expect(statusCount(ts, 'all', 'missing', ctx)).toBe(1);
+	});
+	it('sends the kind shown, and nothing for every kind', () => {
+		expect(bulkSearchBody('all')).toBeUndefined();
+		expect(['movie', 'show', 'artist'].map((k) => bulkSearchBody(k as 'movie'))).toEqual([{ kind: 'movie' }, { kind: 'show' }, { kind: 'artist' }]);
+	});
+});
+
 describe('filter counts', () => {
 	const ts = [
 		show(1, 'Missing kept', { missing: 2 }, { keep_up_to_date: true }),
@@ -105,7 +128,7 @@ describe('filter counts', () => {
 	const ctx: FilterContext = { askers: (t) => (t.id === 1 ? [5] : t.id === 3 ? [5, 6] : []), me: 6, seriesOf: (t) => (t.id === 4 ? 40 : undefined) };
 	it('counts every choice', () => {
 		const c = filterCounts(ts, noFilter, ctx);
-		expect(c.status).toEqual({ all: 4, missing: 2, not_out_yet: 0, better: 0, have: 2 });
+		expect(c.status).toEqual({ all: 4, missing: 2, file_missing: 0, not_out_yet: 0, better: 0, have: 2 });
 		expect(c.kept).toEqual({ any: 4, on: 3, off: 1 });
 		expect(Object.fromEntries(c.askers)).toEqual({ 5: 2, 6: 1 });
 		expect(Object.fromEntries(c.series)).toEqual({ 40: 1 });

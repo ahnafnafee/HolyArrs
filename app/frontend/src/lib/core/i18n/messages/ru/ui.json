@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Доступно частично",
 	"ui.titleCards.downloading": "Загружается",
 	"ui.titleCards.requested": "Запрошено",
+	"ui.titleCards.ownedOn": "На {server}",
 	"ui.titleCards.declined": "Отклонено",
 	"ui.titleCards.downloadingPercent": "Загружается {percent}%",
 	"ui.titleCards.approvedWaiting": "Одобрено, ждёт копию",

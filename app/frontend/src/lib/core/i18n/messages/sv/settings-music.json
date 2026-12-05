@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "MusicBrainz-adress",
 	"settings.music.optional": "(valfritt)",
 	"settings.music.mbHint": "Tomt använder musicbrainz.org; speglar fungerar",
-	"settings.music.cache": "Spara svar i (timmar)"
+	"settings.music.cache": "Spara svar i (timmar)",
+	"settings.music.existing": "Artister som redan finns i biblioteket",
+	"settings.music.existingDesc": "Ge dem inställningarna ovan. Album och pressningar du valde för hand förblir som de är.",
+	"settings.music.existingMonitor": "Önska även albumen detta lägger till",
+	"settings.music.existingApply": "Tillämpa på befintliga artister",
+	"settings.music.existingSave": "Spara inställningarna först.",
+	"settings.music.appliedOne": "Tillämpat på 1 artist",
+	"settings.music.applied": "Tillämpat på {n} artister"
 }

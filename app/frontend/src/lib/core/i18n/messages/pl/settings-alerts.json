@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chat ID",
 	"settings.alerts.chatIdHint": "Identyfikator użytkownika, grupy lub kanału albo @kanał. Najpierw napisz do bota albo go dodaj.",
 	"settings.alerts.chatIdExample": "-1001234567890 lub @mychannel",
+	"settings.alerts.threadId": "ID tematu",
+	"settings.alerts.threadIdHint": "Opcjonalne. Dla grupy z tematami: ostatnia liczba w linku tematu. Puste wysyła do Ogólnego.",
 	"settings.alerts.serverAddress": "Adres serwera",
 	"settings.alerts.ntfyServerHint": "Puste używa ntfy.sh. Serwer domowy wymaga „Dostępu do sieci lokalnej”.",
 	"settings.alerts.topic": "Temat",

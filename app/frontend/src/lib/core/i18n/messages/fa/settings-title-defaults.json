@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "خاموش بمانند",
 	"settings.titleDefaults.order": "ترتیب قسمت‌ها",
 	"settings.titleDefaults.details": "جزئیات از",
+	"settings.titleDefaults.tvdbKey": "TheTVDB به کلید شخصی شما نیاز دارد. برای استفاده <a>یک کلید اضافه کنید</a>.",
 	"settings.titleDefaults.where": "هر <a>پوشه کتابخانه</a> مجموعه کیفیت خودش را دارد. <a2>قوانین درخواست</a2> و <a3>فهرست‌های بیرونی</a3> انتخاب‌های خودشان را نگه می‌دارند."
 }

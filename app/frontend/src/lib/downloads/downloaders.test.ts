@@ -318,14 +318,27 @@ describe('dead torrent rule', () => {
 });
 
 describe('category after import and own items only', () => {
+	it('opts in by type and clears destinations when disabled', () => {
+		const f = { ...emptyForm('qbittorrent'), after_import_mode: 'type' as const, category_after_import_movies: ' films-done ', category_after_import_shows: 'tv-done' };
+		expect(formBody(f)).toMatchObject({ after_import_per_type: true, category_after_import_movies: 'films-done', category_after_import_shows: 'tv-done', category_after_import_music: '' });
+		expect(formBody({ ...f, after_import_mode: 'off' })).toMatchObject({ after_import_per_type: false, category_after_import: '', category_after_import_movies: '', category_after_import_shows: '' });
+	});
+
 	it('sends the category after import for qBittorrent only, and own_only for torrent clients', () => {
-		const q = { ...emptyForm('qbittorrent'), category_after_import: ' holyarrs-done ', own_only: true };
+		const q = { ...emptyForm('qbittorrent'), category_after_import: ' holyarrs-done ', after_import_mode: 'single' as const, own_only: true };
 		expect(formBody(q)).toMatchObject({ category_after_import: 'holyarrs-done', own_only: true });
 		const tr = { ...emptyForm('transmission'), category_after_import: 'x', own_only: true };
 		expect(formBody(tr)).not.toHaveProperty('category_after_import');
 		expect(formBody(tr)).toMatchObject({ own_only: true });
 		expect(formBody({ ...emptyForm('sabnzbd'), own_only: true })).not.toHaveProperty('own_only');
 		expect(emptyForm()).toMatchObject({ category_after_import: '', own_only: false });
+	});
+
+	it('sends the category for replaced torrents for qBittorrent only, whatever the after-import choice', () => {
+		const q = { ...emptyForm('qbittorrent'), category_after_replace: ' holyarrs-old ' };
+		expect(formBody(q)).toMatchObject({ category_after_replace: 'holyarrs-old', category_after_import: '' });
+		expect(formBody({ ...emptyForm('transmission'), category_after_replace: 'x' })).not.toHaveProperty('category_after_replace');
+		expect(emptyForm().category_after_replace).toBe('');
 	});
 });
 

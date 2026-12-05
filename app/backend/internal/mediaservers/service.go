@@ -99,7 +99,7 @@ func checkURL(raw string) error {
 	if err != nil || u.Host == "" || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") {
 		return ErrURL
 	}
-	return nil
+	return outbound.HostErr(u.Host, ErrURL)
 }
 
 func fill(in Input, m *domain.MediaServer, isNew bool) error {
@@ -115,8 +115,8 @@ func fill(in Input, m *domain.MediaServer, isNew bool) error {
 		m.Enabled, m.OnImport, m.OnRename, m.OnDelete, m.AllowLocal = true, true, true, true, true
 	}
 	if isNew || in.URL != "" {
-		if checkURL(in.URL) != nil {
-			return ErrURL
+		if err := checkURL(in.URL); err != nil {
+			return err
 		}
 		m.URL = strings.TrimRight(strings.TrimSpace(in.URL), "/")
 	}
@@ -260,13 +260,7 @@ func forgetPeopleCheck(ctx context.Context, s *database.Store, kind string) {
 	}
 }
 
-func originOf(raw string) string {
-	u, err := url.Parse(raw)
-	if err != nil {
-		return ""
-	}
-	return strings.ToLower(u.Scheme + "://" + u.Host)
-}
+func originOf(raw string) string { return outbound.Origin(raw) }
 
 // Linker tells media servers about changed movie, show and music folders.
 type Linker struct {
@@ -297,12 +291,16 @@ type Linker struct {
 	// background one.
 	labelling sync.Mutex
 	stopLabel context.CancelFunc
+	// stopScanLabel ends the tries LabelAfterScan is waiting on.
+	stopScanLabel context.CancelFunc
 	// Langs reads language codes for default tracks.
 	Langs TrackLanguages
 	// tracking lets one default track pass run at a time; stopTracks ends
 	// a background one.
 	tracking   sync.Mutex
 	stopTracks context.CancelFunc
+	// owned runs the owned titles read (owned.go).
+	owned ownedRun
 
 	mu      sync.Mutex
 	pending map[string]string // folder -> change
@@ -325,7 +323,7 @@ func ChangeOf(e domain.Event) string {
 		return Created
 	case domain.EventRenamed:
 		return Modified
-	case "subtitle_saved", "subtitle_upgraded", "subtitle_synced", "subtitle_translated", "subtitle_cleaned":
+	case "subtitle_saved", "subtitle_upgraded", "subtitle_synced", "subtitle_sync_undone", "subtitle_translated", "subtitle_cleaned":
 		return subtitleWritten
 	case domain.EventTitleRemoved, domain.EventEpisodesRemoved, domain.EventMovieFileRemoved:
 		if del, _ := e.Data["delete_files"].(bool); del {
@@ -476,9 +474,13 @@ func (l *Linker) Stop() {
 	if l.stopLabel != nil {
 		l.stopLabel()
 	}
+	if l.stopScanLabel != nil {
+		l.stopScanLabel()
+	}
 	if l.stopTracks != nil {
 		l.stopTracks()
 	}
+	l.owned.cancel()
 	if l.timer == nil || !l.timer.Stop() {
 		return // nothing gathered, or the send already started
 	}
@@ -527,6 +529,14 @@ func (l *Linker) Flush(ctx context.Context) {
 		}
 		err := l.Tell(ctx, m, send)
 		l.record(ctx, m, send, err)
+		if err == nil && m.Kind == "plex" {
+			for _, u := range send {
+				if u.Change == sentChange(Created) {
+					l.LabelAfterScan() // new in the Library: label it once Plex has it
+					break
+				}
+			}
+		}
 	}
 }
 
@@ -536,33 +546,6 @@ type Update struct {
 	Change string `json:"change"`
 	// Kind is the title kind (movie, show, artist); empty counts as movie.
 	Kind string `json:"-"`
-}
-
-// MapPath turns a HolyArrs folder into the media server's path with the
-// server's path map.
-func MapPath(m domain.MediaServer, p string) string {
-	if m.PathFrom == "" {
-		return p
-	}
-	from := strings.TrimRight(m.PathFrom, `/\`)
-	// A Windows path (drive letter or \\server) ignores case.
-	if len(p) < len(from) || (p[:len(from)] != from && !(winPath(from) && strings.EqualFold(p[:len(from)], from))) ||
-		(len(p) > len(from) && p[len(from)] != '/' && p[len(from)] != '\\') {
-		return p
-	}
-	rest := p[len(from):]
-	to := strings.TrimRight(m.PathTo, `/\`)
-	if strings.Contains(to, "/") || strings.HasPrefix(to, "/") {
-		rest = strings.ReplaceAll(rest, `\`, "/")
-	} else {
-		rest = strings.ReplaceAll(rest, "/", `\`)
-	}
-	return to + rest
-}
-
-// winPath says whether p is a Windows path: a drive letter or \\server.
-func winPath(p string) bool {
-	return strings.HasPrefix(p, `\\`) || len(p) >= 2 && p[1] == ':' && (p[0]|0x20) >= 'a' && (p[0]|0x20) <= 'z'
 }
 
 func (l *Linker) record(ctx context.Context, m domain.MediaServer, sent []Update, sendErr error) {

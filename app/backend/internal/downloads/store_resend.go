@@ -12,8 +12,10 @@ import (
 
 // rowBusy holds for a Download row still in the Downloader's hands or waiting on
 // a removal from it. A row that is not busy and that no Slot still follows is
-// over, so it may start afresh when the same id comes back.
-const rowBusy = `state IN (` + activeStates + `) OR removal_pending IS NOT NULL`
+// over, so it may start afresh when the same id comes back. A refused torrent
+// left to seed (removal_pending 3, removalAfterSeeding) is over too: sent
+// again, it starts afresh and updateReused drops that mark.
+const rowBusy = `state IN (` + activeStates + `) OR removal_pending IS NOT NULL AND removal_pending != 3`
 
 // sendSkip lists the ids on a Downloader that belong to other Download rows, so
 // a send never takes them for this Release and Slot. A failed or vanished job

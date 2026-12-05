@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chat ID",
 	"settings.alerts.chatIdHint": "用户、群组或频道的 ID，或 @channel。请先给机器人发消息，或把它加进去。",
 	"settings.alerts.chatIdExample": "-1001234567890 或 @mychannel",
+	"settings.alerts.threadId": "话题 ID",
+	"settings.alerts.threadIdHint": "可选。用于开启话题的群组：话题链接中的最后一个数字。留空则发到“综合”。",
 	"settings.alerts.serverAddress": "服务器地址",
 	"settings.alerts.ntfyServerHint": "留空则使用 ntfy.sh。家里的服务器需要开启“访问本地网络”。",
 	"settings.alerts.topic": "主题",

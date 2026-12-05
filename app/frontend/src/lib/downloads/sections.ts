@@ -2,8 +2,9 @@
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 import type { ImportRecord } from './types.ts';
 import { stageOf, statusWord } from './status-tabs.ts';
-import { failReason, filesGone, statusDetail } from './imports.ts';
+import { failReason, filesGone, placedPath, statusDetail } from './imports.ts';
 import { size } from './size.ts';
+import { waitingForFiles } from './problem.ts';
 import { quality } from './columns.ts';
 import type { DownloadRow } from '../core/types.ts';
 import { dateTime } from '../core/format.ts';
@@ -52,7 +53,13 @@ export function barTone(r: Bits): BarTone {
 /** Bytes a download still has to fetch. */
 const left = (r: Pick<DownloadRow, 'size' | 'progress'>) => Math.max(0, (r.size || 0) * (1 - Math.max(0, Math.min(1, r.progress || 0))));
 
+/** A download with an open decision reads as Review, unless it is still moving, already Review, or waiting for its files to arrive (the importer tries again on its own). */
+export function showsReview(r: Pick<DownloadRow, 'phase' | 'active' | 'text'>, hasDecision: boolean): boolean {
+	return hasDecision && !r.active && r.phase !== 'needs_a_decision' && !waitingForFiles(r);
+}
+
 /** A row taking in data right now. A queued, paused, stalled or finished row has no speed of its own, whatever the Downloader last said. */
+
 export function moving(r: Pick<DownloadRow, 'phase' | 'state' | 'progress' | 'speed' | 'active'>): boolean {
 	return r.active && r.speed > 0 && stageOf(r) === 'downloading';
 }
@@ -108,7 +115,7 @@ export function historyStatus(r: DownloadRow, im: ImportRecord | undefined): { t
 /** The details panel as label and value pairs, only those with a value. */
 export function facts(r: DownloadRow, im: ImportRecord | undefined): Fact[] {
 	const more = statusDetail(r, im);
-	const target = im?.Plan?.find((p) => p.target_path)?.target_path;
+	const target = placedPath(im);
 	const source = im?.Plan?.[0]?.source_file;
 	const out: [string, string | undefined][] = [
 		[t('downloads.fact.name'), r.name],

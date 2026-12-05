@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Untuk semua orang",
 	"settings.appearance.everyoneDesc": "Berlaku untuk semua orang di server ini",
 	"settings.appearance.autoplay": "Putar trailer otomatis",
-	"settings.appearance.autoplayHint": "Tanpa suara, di Jelajahi. Tidak pernah untuk Anak, Kurangi gerakan, atau koneksi lambat.",
+	"settings.appearance.autoplayHint": "Mulai tanpa suara, di Jelajahi, halaman judul, dan kartu pustaka. Tidak pernah untuk Anak, di ponsel, Kurangi gerakan, atau koneksi lambat.",
 	"settings.appearance.signinArt": "Tampilkan gambar Pustaka di halaman masuk",
 	"settings.appearance.signinArtHint": "Siapa pun bisa melihatnya, tanpa filter rating",
 	"settings.appearance.rowTitles": "Judul baris Jelajahi",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Menurut suasana",
 	"settings.appearance.row.hero": "Banner atas",
 	"settings.appearance.motion": "Gerakan",
-	"settings.appearance.motionNote": "Mengikuti pengaturan Kurangi gerakan di perangkatmu"
+	"settings.appearance.motionNote": "Mengikuti pengaturan Kurangi gerakan di perangkatmu",
+	"settings.appearance.motionReduce": "Dikurangi"
 }

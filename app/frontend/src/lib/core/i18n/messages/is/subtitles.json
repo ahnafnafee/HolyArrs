@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "Skráin inniheldur þegar þetta tungumál.",
 	"subtitles.panel.coveredPicture": "Skráin inniheldur þegar þetta tungumál sem myndatexta. Til að sækja textaskjátexta sjálfkrafa skaltu kveikja á „{setting}“ í Stillingum.",
 	"subtitles.panel.chosen": "Skjátexti vistaður",
+	"subtitles.panel.making": "Verið er að búa til skjátextann. Hann vistast þegar hann er tilbúinn, sem getur tekið smá stund.",
 	"subtitles.panel.defaultLanguages": "Sjálfgefnu tungumálin",
 	"subtitles.panel.emptyEpisode": "Tómur listi þýðir enga skjátexta fyrir þennan þátt.",
 	"subtitles.panel.emptyMovie": "Tómur listi þýðir enga skjátexta fyrir þessa kvikmynd.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Samstillingarlagfæring fyrir {name}",
 	"subtitles.panel.syncIntro": "Færðu hverja línu, breyttu rammatíðni, eða hvort tveggja. Gamla skráin fer í biðmöppuna.",
 	"subtitles.panel.timingFixed": "Tímasetning löguð",
+	"subtitles.panel.syncUndone": "Tímasetning sett aftur",
+	"subtitles.panel.undoFailed": "Ekki tókst að afturkalla samstillingarlagfæringuna",
+	"subtitles.panel.undoSync": "Afturkalla samstillingu",
+	"subtitles.panel.undoSyncFor": "Afturkalla samstillingarlagfæringu fyrir {name}",
 	"subtitles.panel.title": "Skjátextar",
 	"subtitles.panel.titleOf": "Skjátextar {label}",
 	"subtitles.panel.turnDown": "Hafna",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Að hluta þýtt",
 	"subtitles.made.ai": "Þýtt af gervigreind",
 	"subtitles.made.machine": "Vélþýtt",
+	"subtitles.made.transcribed": "Skrifað eftir hljóðinu",
 	"subtitles.wants.translateFrom": "Þýða úr",
 	"subtitles.wants.noTranslate": "Ekki þýða",
 	"subtitles.panel.picture": "Mynd",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Hreinsa alla",
 	"subtitles.panel.cleanedCount": "Skjátextar hreinsaðir: {n}",
 	"subtitles.panel.cleanFailed": "Ekki tókst að hreinsa skjátextann",
-	"subtitles.panel.nothingToClean": "Ekkert að hreinsa"
+	"subtitles.panel.nothingToClean": "Ekkert að hreinsa",
+	"subtitles.panel.cleanFoundAsk": "Annað forrit vistaði þennan skjátexta. Hreinsa samt? Upprunalega skráin fer í biðmöppuna.",
+	"subtitles.panel.cleanAllFoundAsk": "Skjátextar sem annað forrit vistaði: {n}. Hreinsa þá líka? Upprunalegu skrárnar fara í biðmöppuna."
 }

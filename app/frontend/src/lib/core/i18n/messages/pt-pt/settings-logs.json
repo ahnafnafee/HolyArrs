@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Limpar",
 	"settings.logs.lines": "Linhas",
 	"settings.logs.newer": "Mais novas",
-	"settings.logs.older": "Mais antigas"
+	"settings.logs.older": "Mais antigas",
+	"settings.logs.writeTitle": "O que é escrito no registo",
+	"settings.logs.writeLevel": "Nível do registo",
+	"settings.logs.writeHint": "As linhas abaixo deste nível não são escritas. A linha de arranque e as mudanças de nível são sempre escritas. Detalhado acrescenta uma linha por cada passagem de tarefa e cada ficheiro que uma tarefa coloca, por isso as linhas antigas saem mais cedo.",
+	"settings.logs.ownerOnly": "Só o proprietário pode alterar isto.",
+	"settings.logs.lvError": "Erro",
+	"settings.logs.lvWarn": "Aviso",
+	"settings.logs.lvInfo": "Info",
+	"settings.logs.lvVerbose": "Detalhado",
+	"settings.logs.saved": "Nível do registo guardado."
 }

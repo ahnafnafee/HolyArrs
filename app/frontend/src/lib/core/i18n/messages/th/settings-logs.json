@@ -14,5 +14,14 @@
 	"settings.logs.clear": "ล้าง",
 	"settings.logs.lines": "บรรทัด",
 	"settings.logs.newer": "ใหม่กว่า",
-	"settings.logs.older": "เก่ากว่า"
+	"settings.logs.older": "เก่ากว่า",
+	"settings.logs.writeTitle": "สิ่งที่เขียนลงบันทึก",
+	"settings.logs.writeLevel": "ระดับบันทึก",
+	"settings.logs.writeHint": "บรรทัดที่ต่ำกว่าระดับนี้จะไม่ถูกเขียน บรรทัดเริ่มต้นและการเปลี่ยนระดับจะถูกเขียนเสมอ ละเอียดจะเพิ่มบรรทัดสำหรับงานแต่ละรอบและไฟล์แต่ละไฟล์ที่งานวาง บรรทัดเก่าจึงหลุดออกเร็วขึ้น",
+	"settings.logs.ownerOnly": "เฉพาะเจ้าของเท่านั้นที่เปลี่ยนสิ่งนี้ได้",
+	"settings.logs.lvError": "ข้อผิดพลาด",
+	"settings.logs.lvWarn": "คำเตือน",
+	"settings.logs.lvInfo": "ข้อมูล",
+	"settings.logs.lvVerbose": "ละเอียด",
+	"settings.logs.saved": "บันทึกระดับบันทึกแล้ว"
 }

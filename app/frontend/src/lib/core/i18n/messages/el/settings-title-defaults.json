@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Να μένουν απενεργοποιημένοι",
 	"settings.titleDefaults.order": "Σειρά επεισοδίων",
 	"settings.titleDefaults.details": "Στοιχεία από",
+	"settings.titleDefaults.tvdbKey": "Το TheTVDB χρειάζεται δικό σας κλειδί. <a>Προσθέστε ένα</a> για να το χρησιμοποιήσετε.",
 	"settings.titleDefaults.where": "Κάθε <a>Φάκελος βιβλιοθήκης</a> έχει δική του ρύθμιση ποιότητας. Οι <a2>Κανόνες αιτημάτων</a2> και οι <a3>Εξωτερικές λίστες</a3> κρατούν τις δικές τους επιλογές."
 }

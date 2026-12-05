@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Muodot ja profiilit, jotka Profilarrin kaltaiset sovellukset lähettivät. Täällä vain luettavissa.",
 	"arrapi.seerr.sentFormat": "Muoto",
 	"arrapi.seerr.sentProfile": "Profiili",
-	"arrapi.seerr.sentUpdated": "päivitetty {ago}"
+	"arrapi.seerr.sentUpdated": "päivitetty {ago}",
+	"arrapi.aiApprove.title": "Hyväksy tekoälyn toiminnot",
+	"arrapi.aiApprove.intro": "Yhdistämäsi tekoälysovellus haluaa tehdä tämän puolestasi. Mitään ei tapahdu ilman hyväksyntääsi.",
+	"arrapi.aiApprove.loading": "Ladataan…",
+	"arrapi.aiApprove.none": "Mikään ei odota",
+	"arrapi.aiApprove.noneBody": "Kun tekoälysovellus pyytää tekemään jotain puolestasi, se näkyy tässä.",
+	"arrapi.aiApprove.askMovie": "Pyydä elokuvaa {name}",
+	"arrapi.aiApprove.askShow": "Pyydä sarjaa {name}",
+	"arrapi.aiApprove.pluginTool": "Käytä laajennuksen työkalua {tool}",
+	"arrapi.aiApprove.via": "Lähettäjä {client}",
+	"arrapi.aiApprove.anApp": "tekoälysovellus",
+	"arrapi.aiApprove.waits": "Odottaa vielä {min} min",
+	"arrapi.aiApprove.approve": "Hyväksy",
+	"arrapi.aiApprove.deny": "Hylkää",
+	"arrapi.aiApprove.approved": "Hyväksytty. Kerro tekoälysovellukselle, että se voi jatkaa.",
+	"arrapi.aiApprove.denied": "Hylätty. Tekoälysovellus ei voi tehdä tätä."
 }

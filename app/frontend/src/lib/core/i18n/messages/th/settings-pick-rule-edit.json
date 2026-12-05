@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "รอเผื่อมีรีลีสที่ดีกว่าโผล่มา",
 	"settings.pickRuleEdit.prefer": "ให้ความสำคัญ",
 	"settings.pickRuleEdit.winsTie": "ชนะเมื่อเสมอ",
+	"settings.pickRuleEdit.protocolFirst": "โปรโตคอลที่เลือกมาก่อน",
+	"settings.pickRuleEdit.protocolFirstHint": "ชนะขั้นที่สูงกว่าหรือคะแนนที่มากกว่าของอีกโปรโตคอล จะใช้อีกโปรโตคอลก็ต่อเมื่อไม่มีอะไรในโปรโตคอลที่เลือกผ่าน",
 	"settings.pickRuleEdit.waitTorrent": "รอทอร์เรนต์ (นาที)",
 	"settings.pickRuleEdit.waitUsenet": "รอ Usenet (นาที)",
 	"settings.pickRuleEdit.skipWait": "ข้ามการรอเมื่อดีพอแล้ว",

@@ -65,6 +65,9 @@ type Engine struct {
 	// NoFileLock is true when this system cannot give plugins the Landlock
 	// file lock. A plugin then starts only when the owner allowed it.
 	NoFileLock bool
+	// NoCaps is true when this system can't apply the memory, process and CPU
+	// caps (no writable, delegated cgroup v2); the Plugins page says so.
+	NoCaps bool
 	// FileLockReason says why: FileLockOldKernel, FileLockBlocked or
 	// FileLockTurnedOff.
 	FileLockReason string
@@ -178,8 +181,11 @@ type Plugin struct {
 	NeedsApproval []string               `json:"needs_approval,omitempty"`
 	Grants        map[string]FolderGrant `json:"grants,omitempty"`
 	OwnerHosts    []string               `json:"owner_hosts,omitempty"`
-	BlockedCount  int                    `json:"blocked_count,omitempty"`
-	BlockedRecent []BlockedHit           `json:"blocked_recent,omitempty"`
+	// ImportCheckHold: the owner chose to hold downloads in Review when
+	// this import-check plugin cannot answer.
+	ImportCheckHold bool         `json:"import_check_hold,omitempty"`
+	BlockedCount    int          `json:"blocked_count,omitempty"`
+	BlockedRecent   []BlockedHit `json:"blocked_recent,omitempty"`
 	// ScopeGroups are the listed version's API scopes as install lines.
 	ScopeGroups []ScopeGroup `json:"scope_groups,omitempty"`
 	// Resources are the installed version's asked caps; OwnerLimits the
@@ -227,6 +233,9 @@ type Overview struct {
 	AllowNoNetLock bool   `json:"allow_no_net_lock"`
 	NoNetLockAsked bool   `json:"no_net_lock_asked"`
 	NetLockReason  string `json:"net_lock_reason,omitempty"`
+	// NoCaps is true when this system can't apply the memory, process and
+	// CPU caps (no delegated cgroup v2), so plugins run without them.
+	NoCaps bool `json:"no_caps"`
 	// ListBad is true when the plugin list arrived but failed its signature
 	// check. A list that can't be reached (no address yet, 404) is not bad:
 	// the page just shows no plugins.
@@ -250,7 +259,7 @@ func (e *Engine) List(ctx context.Context) (*Overview, error) {
 	if err != nil {
 		return nil, err
 	}
-	ov := &Overview{KeySet: len(e.Keys) > 0, CanRun: e.Runner != nil, NoFileLock: e.Runner != nil && e.NoFileLock, Plugins: []Plugin{}}
+	ov := &Overview{KeySet: len(e.Keys) > 0, CanRun: e.Runner != nil, NoFileLock: e.Runner != nil && e.NoFileLock, NoCaps: e.Runner != nil && e.NoCaps, Plugins: []Plugin{}}
 	if ov.NoFileLock {
 		ov.FileLockReason = e.FileLockReason
 		if ov.FileLockReason == "" {
@@ -644,7 +653,7 @@ func (e *Engine) start(id string) error {
 		log.Printf("plugins: %s started WITHOUT the network lock (%s): the owner allowed it on the Plugins page; UDP and raw sockets stay blocked", id, e.NetLockReason)
 	}
 	if e.NoFileLock {
-		log.Printf("plugins: %s started WITHOUT the file lock (%s): the owner allowed it on the Plugins page; memory, process and CPU limits stay on", id, e.FileLockReason)
+		log.Printf("plugins: %s started WITHOUT the file lock (%s): the owner allowed it on the Plugins page", id, e.FileLockReason)
 	}
 	e.procs[id] = p
 	e.attachFeed(id, fd, after)
@@ -752,6 +761,7 @@ func (e *Engine) StartEnabled() {
 		log.Printf("plugins: %v", err)
 		return
 	}
+	cacheOK := e.cacheOK()
 	st, err := e.store.Load()
 	if err != nil {
 		log.Printf("plugins: %v", err)
@@ -769,21 +779,8 @@ func (e *Engine) StartEnabled() {
 			log.Printf("plugins: %s not started, disabled: %v", id, err)
 		}
 	}
-}
-
-// StopAll ends every running plugin (app shutdown).
-func (e *Engine) StopAll() {
-	if e.init() != nil {
-		return
-	}
-	e.mu.Lock()
-	ids := make([]string, 0, len(e.procs))
-	for id := range e.procs {
-		ids = append(ids, id)
-	}
-	e.mu.Unlock()
-	for _, id := range ids {
-		_ = e.stopProc(id)
+	if cacheOK {
+		e.startAfterCheck() // ones an earlier build left off for the cached lists
 	}
 }
 

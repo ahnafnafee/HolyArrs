@@ -1,6 +1,7 @@
 // Trailer autoplay rules: which video, whether it may play here, and the delays.
 
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
+import { reducedMotion } from '#lib/core/motion.ts';
 export interface Video {
 	key: string;
 	name?: string;
@@ -137,7 +138,7 @@ export function browserConditions(): Pick<Conditions, 'reducedMotion' | 'saveDat
 	if (typeof window === 'undefined') return { reducedMotion: true };
 	const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
 	return {
-		reducedMotion: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+		reducedMotion: reducedMotion(),
 		saveData: !!conn?.saveData,
 		effectiveType: conn?.effectiveType,
 		phone: (window.matchMedia?.('(max-width: 767px)').matches ?? false) || !(window.matchMedia?.('(hover: hover)').matches ?? true)

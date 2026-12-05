@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { reducedMotion } from '#lib/core/motion.ts';
 	// Shared across loaders so aria-busy stays on while any one is busy.
 	let busyCount = 0;
 	function markBusy(on: boolean): void {
@@ -61,7 +62,7 @@
 	$effect(() => {
 		if (busy || !content || !fade) return;
 		fade = false;
-		if (matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+		if (reducedMotion()) return;
 		for (const el of Array.from(content.children)) el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: PAGE_FADE_MS, easing: 'ease-out' });
 	});
 

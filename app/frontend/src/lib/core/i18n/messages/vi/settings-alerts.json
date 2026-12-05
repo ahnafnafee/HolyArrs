@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chat ID",
 	"settings.alerts.chatIdHint": "Một ID người dùng, nhóm hoặc kênh, hoặc @kênh. Hãy nhắn tin cho bot hoặc thêm nó trước.",
 	"settings.alerts.chatIdExample": "-1001234567890 hoặc @mychannel",
+	"settings.alerts.threadId": "ID chủ đề",
+	"settings.alerts.threadIdHint": "Tùy chọn. Cho nhóm có Chủ đề: số cuối trong liên kết của chủ đề. Để trống sẽ gửi vào Chung.",
 	"settings.alerts.serverAddress": "Địa chỉ máy chủ",
 	"settings.alerts.ntfyServerHint": "Để trống sẽ dùng ntfy.sh. Máy chủ trong nhà cần “Truy cập mạng cục bộ”.",
 	"settings.alerts.topic": "Chủ đề",

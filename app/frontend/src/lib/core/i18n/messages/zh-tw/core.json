@@ -156,5 +156,6 @@
 	"core.plain.deleted": "已刪除",
 	"core.plain.deletedName": "{name}（已刪除）",
 	"core.api.handsOffFiles": "免操作模式已開啟，所以 HolyArrs 不會動已下載的檔案。要匯入、重新命名、移動或掃描檔案，請在設定中關閉它。",
-	"core.api.handsOffSubtitles": "免操作模式已開啟，所以 HolyArrs 從不開啟已下載的檔案。要使用字幕，請在設定中關閉它。"
+	"core.api.handsOffSubtitles": "免操作模式已開啟，所以 HolyArrs 從不開啟已下載的檔案。要使用字幕，請在設定中關閉它。",
+	"core.plain.pluginImportCheck": "有個外掛無法檢查已完成的下載，因此未經檢查就匯入了。"
 }

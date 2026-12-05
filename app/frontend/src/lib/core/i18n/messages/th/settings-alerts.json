@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chat ID",
 	"settings.alerts.chatIdHint": "รหัสของผู้ใช้ กลุ่ม หรือแชนเนล หรือ @channel ส่งข้อความหาบอตหรือเพิ่มบอตก่อน",
 	"settings.alerts.chatIdExample": "-1001234567890 หรือ @mychannel",
+	"settings.alerts.threadId": "ID หัวข้อ",
+	"settings.alerts.threadIdHint": "ไม่บังคับ สำหรับกลุ่มที่เปิดหัวข้อ: ตัวเลขสุดท้ายในลิงก์ของหัวข้อ เว้นว่างไว้จะส่งไปที่ทั่วไป",
 	"settings.alerts.serverAddress": "ที่อยู่เซิร์ฟเวอร์",
 	"settings.alerts.ntfyServerHint": "เว้นว่างเพื่อใช้ ntfy.sh เซิร์ฟเวอร์ในบ้านต้องเปิด “เข้าถึงเครือข่ายภายใน”",
 	"settings.alerts.topic": "หัวข้อ",

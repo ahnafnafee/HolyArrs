@@ -14,5 +14,14 @@
 	"settings.logs.clear": "清除",
 	"settings.logs.lines": "行數",
 	"settings.logs.newer": "較新",
-	"settings.logs.older": "較早"
+	"settings.logs.older": "較早",
+	"settings.logs.writeTitle": "寫入日誌的內容",
+	"settings.logs.writeLevel": "日誌級別",
+	"settings.logs.writeHint": "低於此級別的行不會寫入。啟動行和級別變更一律寫入。詳細會為每次工作執行和工作放置的每個檔案各新增一行，因此較舊的行會更快被擠出。",
+	"settings.logs.ownerOnly": "只有擁有者可以變更此項。",
+	"settings.logs.lvError": "錯誤",
+	"settings.logs.lvWarn": "警告",
+	"settings.logs.lvInfo": "資訊",
+	"settings.logs.lvVerbose": "詳細",
+	"settings.logs.saved": "日誌級別已儲存。"
 }

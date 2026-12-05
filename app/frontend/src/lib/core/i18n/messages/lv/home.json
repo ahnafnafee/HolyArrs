@@ -18,7 +18,7 @@
 	"home.gettingOld": "kļūst veci",
 	"home.holyarrsUpdate": "HolyArrs atjauninājums",
 	"home.holyarrsUpdates": "HolyArrs atjauninājumi",
-	"home.checkFailed": "pārbaude neizdevās",
+	"home.checkFailed": "nevarēja pārbaudīt lejupielādi",
 	"home.waiting": "gaida",
 	"home.configFolder": "Konfigurācijas mape",
 	"home.almostOutOfSpace": "gandrīz beigusies vieta",
@@ -290,5 +290,8 @@
 	"home.joined.track": "Seko katram sadaļā {requests}.",
 	"home.joined.noLimit": "Nav nedēļas limita.",
 	"home.joined.gotIt": "Skaidrs",
-	"home.joined.explore": "Atvērt {explore}"
+	"home.joined.explore": "Atvērt {explore}",
+	"home.joined.watch": "Skaties serverī {server}: pierakstieties kā {account}.",
+	"home.joined.open": "Atvērt {server}",
+	"home.pluginImportCheck": "Spraudņa importa pārbaude"
 }

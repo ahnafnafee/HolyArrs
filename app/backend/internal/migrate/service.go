@@ -117,6 +117,7 @@ var (
 	ErrBadAnswer    = errors.New("the app's answer could not be read")
 	ErrBadSource    = errors.New("give an address with a key, or a backup path")
 	ErrVersion      = errors.New("this version of the app is not one the import tool reads")
+	ErrNoSpace      = errors.New("not enough free space in the temp folder to copy the database")
 	ErrBackupBusy   = errors.New("another backup is being read; try again when it is done")
 )
 

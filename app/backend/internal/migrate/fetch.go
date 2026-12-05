@@ -29,6 +29,10 @@ type Limits struct {
 	Timeout time.Duration
 	// MaxFile is the largest single file copied out of a backup.
 	MaxFile int64
+	// MaxDB is the largest database file (.db, .sqlite, .sqlite3) copied out
+	// of a backup. History tables can make a real database far bigger than
+	// any other file in it, and only the tables the import needs are read.
+	MaxDB int64 `json:"-"`
 	// MaxEntries is the most entries a backup zip may hold.
 	MaxEntries int
 	// MaxRatio is the largest unpacked-to-packed ratio of a zip entry.
@@ -44,6 +48,7 @@ var DefaultLimits = Limits{
 	MaxDepth:   64,
 	Timeout:    60 * time.Second,
 	MaxFile:    1 << 30,
+	MaxDB:      16 << 30,
 	MaxEntries: 256,
 	MaxRatio:   1000,
 	MaxRows:    500_000,
@@ -65,6 +70,11 @@ func (l Limits) orDefault() Limits {
 	}
 	if l.MaxFile > 0 {
 		d.MaxFile = l.MaxFile
+		// A caller that caps files caps databases too, unless it says otherwise.
+		d.MaxDB = l.MaxFile
+	}
+	if l.MaxDB > 0 {
+		d.MaxDB = l.MaxDB
 	}
 	if l.MaxEntries > 0 {
 		d.MaxEntries = l.MaxEntries

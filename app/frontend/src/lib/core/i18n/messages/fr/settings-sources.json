@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "Moins de seeders",
 	"settings.sources.tags": "Étiquettes",
 	"settings.sources.tagsHint": "Seuls les titres avec une étiquette correspondante l'utilisent",
+	"settings.sources.seedGoal": "Objectif de partage",
+	"settings.sources.seedGoalHint": "Quand les torrents de cette source ont assez partagé. Vide utilise l'objectif du client de téléchargement. Prowlarr les remplit depuis l'indexeur.",
+	"settings.sources.seedRatio": "Objectif de ratio",
+	"settings.sources.seedHours": "Objectif de temps de partage (heures)",
+	"settings.sources.packHours": "Pack de saison ou discographie (heures)",
 	"settings.sources.limits": "Limites",
 	"settings.sources.cap": "Maximum de recherches par fenêtre",
 	"settings.sources.capHint": "0 pour aucune limite",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "Ce que veut dire MULTi",
 	"settings.sources.multiLanguagesHint": "Codes des langues d'une sortie MULTi ici, par ex. fr, en. Vide garde les langues indiquées dans le nom.",
 	"settings.sources.noLanguage": "Quand le nom n'indique aucune langue",
-	"settings.sources.noLanguageHint": "Codes des langues audio de chaque release ici quand le nom n'en indique aucune, comme uk. Vide lit ce nom comme la langue originale du titre."
+	"settings.sources.noLanguageHint": "Codes des langues audio de chaque release ici quand le nom n'en indique aucune, comme uk. Vide lit ce nom comme la langue originale du titre.",
+	"settings.sources.picked": "choisies",
+	"settings.sources.pickedTitle": "{n} choisies ces 30 derniers jours · dernier choix {pick} · dernier résultat {result}"
 }

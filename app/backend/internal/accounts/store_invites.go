@@ -10,7 +10,7 @@ import (
 // listInviteViews lists the newest 200 invites with who made and used them.
 func listInviteViews(ctx context.Context, q conn) ([]InviteView, error) {
 	rows, err := q.QueryContext(ctx, `SELECT i.hash, i.role, i.perms, i.note, c.name, i.created_at, i.expires_at, i.used_at, u.name,
-		i.max_rating, i.rating_country, i.max_uses, i.uses
+		i.max_rating, i.rating_country, i.max_uses, i.uses, i.media_server_id
 		FROM invites i JOIN users c ON c.id = i.created_by LEFT JOIN users u ON u.id = i.used_by ORDER BY i.created_at DESC LIMIT 200`)
 	if err != nil {
 		return nil, err
@@ -21,7 +21,7 @@ func listInviteViews(ctx context.Context, q conn) ([]InviteView, error) {
 		var v InviteView
 		var perms string
 		var usedAt, usedBy sql.NullString
-		if err := rows.Scan(&v.ID, &v.Role, &perms, &v.Note, &v.CreatedBy, &v.CreatedAt, &v.ExpiresAt, &usedAt, &usedBy, &v.MaxRating, &v.RatingCountry, &v.MaxUses, &v.Uses); err != nil {
+		if err := rows.Scan(&v.ID, &v.Role, &perms, &v.Note, &v.CreatedBy, &v.CreatedAt, &v.ExpiresAt, &usedAt, &usedBy, &v.MaxRating, &v.RatingCountry, &v.MaxUses, &v.Uses, &v.MediaServer); err != nil {
 			return nil, err
 		}
 		v.Perms = parsePerms(perms)
@@ -62,11 +62,20 @@ func listInviteViews(ctx context.Context, q conn) ([]InviteView, error) {
 }
 
 // insertInvite stores a new invite under the hash of its token.
-func insertInvite(ctx context.Context, q conn, hash, now string, createdBy int64, role, perms, note, expires, maxRating, country string, maxUses int) error {
-	_, err := q.ExecContext(ctx, `INSERT INTO invites(hash, created_at, created_by, role, perms, note, expires_at, max_rating, rating_country, max_uses)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		hash, now, createdBy, role, perms, note, expires, maxRating, country, maxUses)
+// mediaServer and mediaLibraries are the account it makes: 0 and nil
+// for none; nil libraries with a server for every library.
+func insertInvite(ctx context.Context, q conn, hash, now string, createdBy int64, role, perms, note, expires, maxRating, country string, maxUses int, mediaServer int64, mediaLibraries any) error {
+	_, err := q.ExecContext(ctx, `INSERT INTO invites(hash, created_at, created_by, role, perms, note, expires_at, max_rating, rating_country, max_uses, media_server_id, media_libraries)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		hash, now, createdBy, role, perms, note, expires, maxRating, country, maxUses, mediaServer, mediaLibraries)
 	return err
+}
+
+// inviteMediaRow reads the media server account an invite makes: server 0
+// for none, libraries not Valid for every library.
+func inviteMediaRow(ctx context.Context, q database.Querier, hash string) (server int64, libraries sql.NullString, err error) {
+	err = q.QueryRowContext(ctx, "SELECT media_server_id, media_libraries FROM invites WHERE hash = ?", hash).Scan(&server, &libraries)
+	return server, libraries, err
 }
 
 // deleteOpenInvites removes every unused invite. It returns how many went.
@@ -78,20 +87,20 @@ func deleteOpenInvites(ctx context.Context, q conn) (int64, error) {
 	return res.RowsAffected()
 }
 
-// deleteOpenInvite takes back an open invite: any for the owner, else the
-// person's own. A link nobody used is removed. A link people already joined
-// through is ended instead, so the list still names them. It returns how
-// many invites it took back.
-func deleteOpenInvite(ctx context.Context, q conn, hash, now string, all bool, userID int64) (int64, error) {
-	res, err := q.ExecContext(ctx, "UPDATE invites SET used_at = ? WHERE hash = ? AND used_at IS NULL AND uses > 0 AND (? OR created_by = ?)",
-		now, hash, all, userID)
+// deleteInvite takes back an invite: any for the owner, else the person's
+// own. An open link people already joined through is ended, so the list
+// still names them; a link nobody used, or one already used or expired, is
+// removed. It returns how many invites it took back.
+func deleteInvite(ctx context.Context, q conn, hash, now string, all bool, userID int64) (int64, error) {
+	res, err := q.ExecContext(ctx, "UPDATE invites SET used_at = ? WHERE hash = ? AND used_at IS NULL AND uses > 0 AND expires_at > ? AND (? OR created_by = ?)",
+		now, hash, now, all, userID)
 	if err != nil {
 		return 0, err
 	}
 	if n, err := res.RowsAffected(); err != nil || n > 0 {
 		return n, err
 	}
-	res, err = q.ExecContext(ctx, "DELETE FROM invites WHERE hash = ? AND used_at IS NULL AND (? OR created_by = ?)",
+	res, err = q.ExecContext(ctx, "DELETE FROM invites WHERE hash = ? AND (? OR created_by = ?)",
 		hash, all, userID)
 	if err != nil {
 		return 0, err

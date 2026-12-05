@@ -136,5 +136,8 @@ func TestDownloaderSettings(t *testing.T) {
 	}
 	do(t, "PUT", srv.URL+"/api/v1/settings/downloaders", `{"stalled_after_hours":10,"stalled_act_hours":5,"grab_spacing_seconds":2}`, 400)
 	do(t, "PUT", srv.URL+"/api/v1/settings/downloaders", `{"stalled_after_hours":0,"stalled_act_hours":5,"grab_spacing_seconds":2}`, 400)
+	do(t, "PUT", srv.URL+"/api/v1/settings/downloaders", `{"stalled_after_hours":0.05,"stalled_act_hours":5,"grab_spacing_seconds":2}`, 400)
+	// Ten minutes without progress is allowed for both marks.
+	do(t, "PUT", srv.URL+"/api/v1/settings/downloaders", `{"stalled_after_hours":0.1667,"stalled_act_hours":0.1667,"grab_spacing_seconds":2}`, 200)
 	do(t, "PUT", srv.URL+"/api/v1/settings/downloaders", `{"stalled_after_hours":6,"stalled_act_hours":24,"grab_spacing_seconds":99}`, 400)
 }

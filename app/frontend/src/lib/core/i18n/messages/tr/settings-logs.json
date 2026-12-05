@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Temizle",
 	"settings.logs.lines": "Satır",
 	"settings.logs.newer": "Daha yeni",
-	"settings.logs.older": "Daha eski"
+	"settings.logs.older": "Daha eski",
+	"settings.logs.writeTitle": "Günlüğe ne yazılır",
+	"settings.logs.writeLevel": "Günlük düzeyi",
+	"settings.logs.writeHint": "Bu düzeyin altındaki satırlar yazılmaz. Başlangıç satırı ve düzey değişiklikleri her zaman yazılır. Ayrıntılı, her iş turu ve bir işin yerleştirdiği her dosya için bir satır ekler, bu yüzden eski satırlar daha çabuk düşer.",
+	"settings.logs.ownerOnly": "Bunu yalnızca sahip değiştirebilir.",
+	"settings.logs.lvError": "Hata",
+	"settings.logs.lvWarn": "Uyarı",
+	"settings.logs.lvInfo": "Bilgi",
+	"settings.logs.lvVerbose": "Ayrıntılı",
+	"settings.logs.saved": "Günlük düzeyi kaydedildi."
 }

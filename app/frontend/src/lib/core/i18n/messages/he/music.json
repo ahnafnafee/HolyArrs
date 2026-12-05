@@ -1,4 +1,5 @@
 {
+	"music.include": "כלול",
 	"music.everyAlbum": "כל אלבום",
 	"music.everyAlbumTheAlbum": "כל אלבום שסוגי האלבומים כוללים.",
 	"music.albumsStillToCome": "אלבומים שעוד יגיעו",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "לרצועה שלו כבר יש קובץ",
 	"music.unmatched.reason.music_duplicate": "נשמר עותק גדול יותר של אותה רצועה",
 	"music.unmatched.reason.music_other_artist": "מתויג עבור {name}, שנמצא בתיקיית ספרייה אחרת",
-	"music.unmatched.reason.music_not_listed": "הרצועה שלו כבר לא באלבום"
+	"music.unmatched.reason.music_not_listed": "הרצועה שלו כבר לא באלבום",
+	"music.unmatched.reason.music_no_release": "מהדורת MusicBrainz שבתגיות שלו אינה אחד מאלבומי האמן",
+	"music.unmatched.reason.music_recording_off": "מזהה ההקלטה שלו אינו בשום רצועה של המהדורה במעקב",
+	"music.unmatched.reason.music_other_pressing": "ההקלטה הזו נמצאת במהדורה {name}, לא בזו שבמעקב",
+	"music.unmatched.reason.music_other_edition": "לרצועה שלו כבר יש קובץ; העותק הזה מהמהדורה {name}",
+	"music.linkAFolder": "קישור תיקייה",
+	"music.linkAFolderFor": "קישור תיקייה אל {name}",
+	"music.pickTheFolder": "בחר את התיקייה שמכילה את האלבום.",
+	"music.noFoldersInside": "בתיקיית האמן אין תיקיות.",
+	"music.linkFolderHint": "כל קובץ ב-{folder} והרצועה שלו. שום דבר לא מועבר או משנה שם.",
+	"music.noTrack": "אין רצועה",
+	"music.noAudioHere": "אין קובצי מוזיקה בתיקייה הזו.",
+	"music.otherFolder": "תיקייה אחרת",
+	"music.link1File": "קשר קובץ 1",
+	"music.linkNFiles": "קשר {n} קבצים",
+	"music.linkedCount": "קושרו",
+	"music.notMatchedCount": "לא הותאמו",
+	"music.linkDone": "סיום"
 }

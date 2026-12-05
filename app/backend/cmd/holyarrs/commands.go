@@ -39,6 +39,10 @@ func healthcheckCmd() int {
 		log.Printf("holyarrs: %v", err)
 		return 1
 	}
+	if _, err := startup.ApplyArrNames(os.Environ(), os.Getenv, os.Setenv); err != nil {
+		log.Printf("holyarrs: %v", err)
+		return 1
+	}
 	// The root /healthz answers under any URL base, also one set by flag or
 	// in Settings, which the probe cannot see.
 	if u := os.Getenv("HOLYARRS_HEALTH_URL"); u != "" {

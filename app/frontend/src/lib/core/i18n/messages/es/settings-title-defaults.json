@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Dejarlas desactivadas",
 	"settings.titleDefaults.order": "Orden de episodios",
 	"settings.titleDefaults.details": "Detalles de",
+	"settings.titleDefaults.tvdbKey": "TheTVDB necesita una clave propia. <a>Añade una</a> para usarlo.",
 	"settings.titleDefaults.where": "Cada <a>carpeta de la Biblioteca</a> tiene su propio conjunto de calidad. Las <a2>reglas de solicitudes</a2> y las <a3>listas externas</a3> conservan sus propias elecciones."
 }

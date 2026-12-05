@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Bahagyang available",
 	"ui.titleCards.downloading": "Dina-download",
 	"ui.titleCards.requested": "Hiniling",
+	"ui.titleCards.ownedOn": "Nasa {server}",
 	"ui.titleCards.declined": "Tinanggihan",
 	"ui.titleCards.downloadingPercent": "Dina-download {percent}%",
 	"ui.titleCards.approvedWaiting": "Naaprubahan, naghihintay ng kopya",

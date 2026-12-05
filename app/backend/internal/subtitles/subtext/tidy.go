@@ -51,8 +51,9 @@ type TidyReport struct {
 // Did reports whether anything changed.
 func (r TidyReport) Did() bool { return r.Ads > 0 || r.Changed > 0 }
 
-// adEdge is how many cues from each end are checked for ads. Ads sit at the
-// start and end; the middle of a film is left alone.
+// adEdge is how many cues from each end are checked with every ad rule. In
+// the middle of a film only a cue that names a subtitle site or holds a web
+// address is an ad; a credit phrase alone may be dialogue.
 const adEdge = 6
 
 // MinGapMS keeps two frames between cues at 23.976 fps.
@@ -112,6 +113,9 @@ var (
 	spaces    = regexp.MustCompile(`[ \t]{2,}`)
 	beforeP   = regexp.MustCompile(` +([,.!?;:])`)
 	beforePFr = regexp.MustCompile(` +([,.])`) // French keeps its space before ? ! : ;
+	commaGlue = regexp.MustCompile(`(\p{Ll}),(\p{L})`)
+	stopGlue  = regexp.MustCompile(`(\p{Ll}{2})\.(\p{Lu})`)
+	dashLead  = regexp.MustCompile(`^[-–—]\s*([^\s\d]|$)`) // not "-5 degrees"
 	notNames  = map[string]bool{"OK": true, "NO": true, "YES": true, "OH": true, "HEY": true, "NOTE": true, "PS": true}
 )
 
@@ -146,6 +150,37 @@ func isAd(text, lang string) bool {
 	}
 	return false
 }
+
+// isMidAd is the stricter test for a cue away from the file's ends: a subtitle
+// site's name, or a credit phrase together with a web address.
+func isMidAd(text, lang string) bool {
+	low := strings.ToLower(text)
+	for _, w := range siteWords {
+		if strings.Contains(low, w) {
+			return true
+		}
+	}
+	if !urlRe.MatchString(low) {
+		return false
+	}
+	for _, w := range midVerbs {
+		if strings.Contains(low, w) {
+			return true
+		}
+	}
+	for _, l := range []string{"", baseLang(lang)} {
+		for _, w := range adWords[l] {
+			if strings.Contains(low, w) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// midVerbs are the calls that make a web address an ad mid-file. Softer words
+// such as "get" stay dialogue there.
+var midVerbs = []string{"visit", "download", "subscribe"}
 
 func isEmoji(r rune) bool {
 	return r >= 0x1F000 && r <= 0x1FAFF || r >= 0x2600 && r <= 0x27BF && r != 0x266A && r != 0x266B || r == 0xFE0F || r == 0x200D
@@ -188,14 +223,70 @@ func sentenceCase(s, lang string) string {
 	return lowerI.ReplaceAllString(sb.String(), "I")
 }
 
+// zeroInWord turns a 0 between two letters of one case into the letter O, so
+// G0D reads GOD and l0ve reads love. A 0 beside a digit or mixed case stays.
+func zeroInWord(s string) string {
+	r := []rune(s)
+	for i := 1; i+1 < len(r); i++ {
+		if r[i] != '0' {
+			continue
+		}
+		a, b := r[i-1], r[i+1]
+		switch {
+		case unicode.IsUpper(a) && unicode.IsUpper(b):
+			r[i] = 'O'
+		case unicode.IsLower(a) && unicode.IsLower(b):
+			r[i] = 'o'
+		}
+	}
+	return string(r)
+}
+
 func fixOCR(s string) string {
-	s = loneL.ReplaceAllString(s, "${1}I${2}")
+	s = zeroInWord(loneL.ReplaceAllString(s, "${1}I${2}"))
 	return wordRe.ReplaceAllStringFunc(s, func(w string) string {
 		if to, ok := ocrWords[w]; ok {
 			return to
 		}
 		return w
 	})
+}
+
+// gluedPunct adds the missing space after a comma or full stop that touches the
+// next word. A word that holds a web address is left as it is.
+func gluedPunct(line string) string {
+	words := strings.Fields(line)
+	if len(words) == 0 {
+		return line
+	}
+	for i, w := range words {
+		if urlRe.MatchString(w) {
+			continue
+		}
+		w = commaGlue.ReplaceAllString(w, "$1, $2")
+		words[i] = stopGlue.ReplaceAllString(w, "$1. $2")
+	}
+	return strings.Join(words, " ")
+}
+
+// dashLines makes a dialogue cue's speaker dashes alike: each dash line starts
+// with "- ", and when a later line has a dash the first line gets one too. A
+// cue with no dash line is left alone.
+func dashLines(lines []string) []string {
+	if len(lines) < 2 {
+		return lines
+	}
+	any := false
+	for i, l := range lines {
+		if dashLead.MatchString(l) {
+			any = true
+			lines[i] = "- " + dashLead.ReplaceAllString(l, "$1")
+		}
+	}
+	if any && !strings.HasPrefix(lines[0], "- ") {
+		lines[0] = "- " + lines[0]
+	}
+	return lines
 }
 
 // dropSpeaker takes a speaker name such as "JOHN:" off the start of a line. A
@@ -253,7 +344,7 @@ func CleanCues(cues []Cue, t Tidy) ([]Cue, TidyReport) {
 	}
 	out := make([]Cue, 0, len(cues))
 	for i, c := range cues {
-		if t.Ads && (i < adEdge || i >= len(cues)-adEdge) && isAd(c.Text, t.Language) {
+		if t.Ads && ((i < adEdge || i >= len(cues)-adEdge) && isAd(c.Text, t.Language) || isMidAd(c.Text, t.Language)) {
 			rep.Ads++
 			if len(rep.Removed) < 20 {
 				rep.Removed = append(rep.Removed, strings.ReplaceAll(c.Text, "\n", " "))
@@ -288,6 +379,7 @@ func CleanCues(cues []Cue, t Tidy) ([]Cue, TidyReport) {
 				l = strings.TrimSpace(spaces.ReplaceAllString(l, " "))
 			}
 			if t.Spacing {
+				l = gluedPunct(l)
 				if baseLang(t.Language) == "fr" {
 					l = beforePFr.ReplaceAllString(l, "$1")
 				} else {
@@ -297,6 +389,9 @@ func CleanCues(cues []Cue, t Tidy) ([]Cue, TidyReport) {
 			if strings.TrimSpace(l) != "" && strings.TrimSpace(l) != "-" {
 				kept = append(kept, l)
 			}
+		}
+		if t.Spacing {
+			kept = dashLines(kept)
 		}
 		text = strings.Join(kept, "\n")
 		// A line that now reads as a time line would split the cue when the

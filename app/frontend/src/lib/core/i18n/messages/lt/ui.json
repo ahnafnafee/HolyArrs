@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Dalinai prieinama",
 	"ui.titleCards.downloading": "Atsisiunčiama",
 	"ui.titleCards.requested": "Užsakyta",
+	"ui.titleCards.ownedOn": "Serveryje {server}",
 	"ui.titleCards.declined": "Atmesta",
 	"ui.titleCards.downloadingPercent": "Atsisiunčiama {percent}%",
 	"ui.titleCards.approvedWaiting": "Patvirtinta, laukiama kopijos",

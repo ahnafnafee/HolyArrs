@@ -3,6 +3,8 @@
 import { api } from '#lib/core/api.ts';
 
 export interface CardRow {
+	/** A short figure drawn large in front of text, like the Home tiles' numbers. */
+	value?: string;
 	text: string;
 	sub?: string;
 	title_id?: number;

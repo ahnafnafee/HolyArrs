@@ -92,6 +92,7 @@ const groupOfKind: Record<string, ScheduleGroupId> = {
 	check_library_folders: 'library',
 	rescan_library: 'library',
 	clean_holding: 'library',
+	cleanup_rules: 'library',
 	feed_check: 'copies',
 	grab_held: 'copies',
 	search_missing: 'copies',

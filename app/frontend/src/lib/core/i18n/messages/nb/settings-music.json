@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "MusicBrainz-adresse",
 	"settings.music.optional": "(valgfritt)",
 	"settings.music.mbHint": "Tom bruker musicbrainz.org. Speil fungerer",
-	"settings.music.cache": "Hurtiglagre svar i (timer)"
+	"settings.music.cache": "Hurtiglagre svar i (timer)",
+	"settings.music.existing": "Artister som allerede er i Biblioteket",
+	"settings.music.existingDesc": "Gi dem innstillingene over. Album og utgaver du valgte for hånd, blir som de er.",
+	"settings.music.existingMonitor": "Ønsk også albumene dette legger til",
+	"settings.music.existingApply": "Bruk på eksisterende artister",
+	"settings.music.existingSave": "Lagre innstillingene først.",
+	"settings.music.appliedOne": "Brukt på 1 artist",
+	"settings.music.applied": "Brukt på {n} artister"
 }

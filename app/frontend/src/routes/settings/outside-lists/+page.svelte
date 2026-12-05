@@ -53,9 +53,6 @@
 	let traktKey = $state('');
 	let traktError = $state('');
 	let traktSaving = $state(false);
-	// Owner only: a Trakt VIP access token adds the Trakt tab (score, watchers, comments) to title pages.
-	let traktVipMasked = $state('');
-	let traktVip = $state('');
 	// Trakt sign-in (owner only): reads private lists and the watch history.
 	type TraktStatus = { client_id: boolean; client_secret: boolean; signed_in: boolean; username?: string; waiting: boolean; problem?: string };
 	let trakt = $state<TraktStatus | null>(null);
@@ -100,7 +97,6 @@
 			// The key read needs a recent password check; without one the lists still show.
 			traktMasked = (await api.get<{ key: string }>('/settings/trakt-key').catch(() => ({ key: '' }))).key;
 			mdblistMasked = (await api.get<{ key: string }>('/settings/mdblist-key').catch(() => ({ key: '' }))).key;
-			if (session.s.role === 'owner') traktVipMasked = (await api.get<{ token: string }>('/settings/trakt-token').catch(() => ({ token: '' }))).token;
 			trakt = await api.get<TraktStatus>('/settings/trakt-signin').catch(() => null);
 			hasData = true;
 			error = '';
@@ -200,19 +196,17 @@
 	async function saveTrakt(e: SubmitEvent) {
 		e.preventDefault();
 		traktError = '';
-		if (!traktKey.trim() && !traktVip.trim() && !traktSecretInput.trim()) {
+		if (!traktKey.trim() && !traktSecretInput.trim()) {
 			traktError = t('settings.outsideLists.pasteId');
 			return;
 		}
 		traktSaving = true;
 		try {
 			if (traktKey.trim()) traktMasked = (await api.put<{ key: string }>('/settings/trakt-key', { key: traktKey.trim() })).key;
-			if (traktVip.trim()) traktVipMasked = (await api.put<{ token: string }>('/settings/trakt-token', { token: traktVip.trim() })).token;
 			if (traktSecretInput.trim()) trakt = await api.put<TraktStatus>('/settings/trakt-secret', { secret: traktSecretInput.trim() });
 			else if (traktKey.trim()) trakt = await api.get<TraktStatus>('/settings/trakt-signin').catch(() => trakt);
-			toasts.push(traktVip.trim() ? t('settings.outsideLists.traktSaved') : t('settings.outsideLists.traktKeySaved'), 'ok');
+			toasts.push(t('settings.outsideLists.traktKeySaved'), 'ok');
 			traktKey = '';
-			traktVip = '';
 			traktSecretInput = '';
 		} catch (err) {
 			traktError = err instanceof ApiError && err.status === 403 ? t('settings.outsideLists.signInToChange') : message(err);
@@ -468,9 +462,6 @@
 				<input id="trakt" class="input mono" type="password" bind:value={traktKey} autocomplete="off" spellcheck="false" />
 			</Field>
 			{#if session.s.role === 'owner'}
-				<Field id="trakt-token" label={traktVipMasked ? t('settings.outsideLists.replaceVip') : t('settings.outsideLists.vip')} hint={t('settings.outsideLists.vipHint')}>
-					<input id="trakt-token" class="input mono" type="password" bind:value={traktVip} autocomplete="off" spellcheck="false" />
-				</Field>
 				<Field id="trakt-secret" label={t('settings.outsideLists.traktClientSecretLabel')}>
 					<input id="trakt-secret" class="input mono" type="password" bind:value={traktSecretInput} autocomplete="off" spellcheck="false" />
 				</Field>
@@ -482,6 +473,7 @@
 			<section class="trakt-signin" data-testid="trakt-signin">
 				<h3>{t('settings.outsideLists.traktSignInTitle')}</h3>
 				<p class="small muted">{t('settings.outsideLists.traktSignInInfo')}</p>
+				<p class="small muted" data-testid="trakt-vip-note">{t('settings.outsideLists.traktSignInVip')}</p>
 				<p class="small">
 					{trakt.signed_in ? t('settings.outsideLists.traktSignedInAs', { name: trakt.username || 'Trakt' }) : t('settings.outsideLists.traktNotSignedIn')}
 				</p>
@@ -494,13 +486,12 @@
 							<Button
 								type="button"
 								variant="primary"
-								disabled={traktBusy || !!traktDevice || !trakt.client_secret}
+								disabled={traktBusy || !!traktDevice}
 								aria-busy={traktBusy || !!traktDevice}
 								onclick={startTraktDevice}
 								>{t('settings.outsideLists.traktSignIn')}</Button
 							>
 						</div>
-						{#if !trakt.client_secret}<p class="small muted" data-testid="trakt-needs-secret">{t('settings.outsideLists.traktSecretFirst')}</p>{/if}
 						{#if traktDevice}
 							<p class="small" data-testid="trakt-device" role="status">
 								<Words

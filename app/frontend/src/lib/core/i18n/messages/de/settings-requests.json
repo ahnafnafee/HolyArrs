@@ -48,6 +48,7 @@
 	"settings.requests.choices": "Was angefragt werden kann",
 	"settings.requests.choicesDesc": "Die Qualitäts-Schaltflächen in den Anfragefenstern, in dieser Reihenfolge. Hier umbenennen oder ausblenden; Kinder bekommen die erste sichtbare.",
 	"settings.requests.choiceShown": "Allen zeigen",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · die Hauptkopie des Titels",
 	"settings.requests.choiceOwn": "{rules} · als eigene Kopie behalten",
 	"settings.requests.choiceNotReady": "Wird angeboten, sobald oben eine 4K-Qualität eingerichtet ist",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Keiner deiner {total} Titel mit Dateien läuft bei deinen Diensten.",
 	"settings.requests.cleanupFailed": "{n} konnten nicht geprüft werden; versuche es später erneut.",
 	"settings.requests.cleanupOn": "Bei {service} · {size}",
-	"settings.requests.cleanupRemove": "Entfernen"
+	"settings.requests.cleanupRemove": "Entfernen",
+	"settings.requests.plexAdd": "Angefragte Titel zu Plex-Merklisten hinzufügen",
+	"settings.requests.plexAddHint": "Jede Person schaltet es unter Mein Konto für sich selbst ein. Ein selbst hinzugefügter Titel wird nie entfernt."
 }

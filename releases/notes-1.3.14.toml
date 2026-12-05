@@ -1,0 +1,53 @@
+version = "1.3.14"
+theme = "Search finds more, and metadata hiccups stop holding things up."
+images = [
+  {registry = "Docker Hub", name = "holyarrs/holyarrs"},
+]
+highlights = [
+  {line = "Searching with a year or an id finds the right title.", issues = [989], shot = "search-year-id"},
+  {line = "Check releases keeps every torrent, even ones sharing a name.", issues = [715], shot = "check-releases-more"},
+  {line = "Sources and Downloaders turn green on their own after a slow start.", issues = [711], shot = "startup-health"},
+]
+docs_url = ""
+known_issues = []
+security = []
+credits = [
+  {github = "JulianAtkins", link = "https://github.com/HolyArrs/HolyArrs/issues/989", issues = [989, 714, 715, 713, 711]},
+  {github = "neno20st", link = "https://github.com/HolyArrs/HolyArrs/issues/932", issues = [932]},
+  {github = "flaggz", link = "https://github.com/HolyArrs/HolyArrs/issues/1040", issues = [1040]},
+  {github = "redragor", link = "https://github.com/HolyArrs/HolyArrs/issues/1066", issues = [1066]},
+  {github = "jammin1911", link = "https://github.com/HolyArrs/HolyArrs/issues/697", issues = [697]},
+  {github = "beliy1985", link = "https://github.com/HolyArrs/HolyArrs/issues/811", issues = [811]},
+  {name = "turtlegsr", link = "https://community.holyarrs.com/t/407", issues = [820]},
+  {name = "kroco", link = "https://community.holyarrs.com/t/115", issues = [760]},
+  {name = "Harybo", link = "https://community.holyarrs.com/t/337", issues = [787]},
+  {name = "_klogg", link = "https://community.holyarrs.com/t/422", issues = [1075]},
+  {name = "tradithen", link = "https://community.holyarrs.com/t/394", issues = [807]},
+  {github = "Jaylouisw", link = "https://github.com/HolyArrs/HolyArrs/issues/711#issuecomment-7218634804", issues = [711]},
+  {github = "AdmiralJunkie", link = "https://github.com/HolyArrs/HolyArrs/issues/714#issuecomment-7218787011", issues = [714]},
+]
+
+[groups]
+Indexers = [
+  "Fixed: Changing Pick rules keeps Check releases open. (#714)",
+  "Fixed: An NZB a Source sends is checked before SABnzbd gets it. (#932)",
+  "Fixed: A plain website address points you to Prowlarr or Jackett. (#1040)",
+  "Fixed: Cyrillic and other non-Latin show names are found on word-only Sources. (#1066)",
+  "Fixed: Releases named with a translated title match their movie or show. (#820)",
+]
+Metadata = [
+  "Fixed: Genre and category pages retry instead of showing empty. (#713)",
+  "Fixed: One title the metadata server refuses no longer stalls an import. (#697)",
+  "Fixed: One failed lookup no longer pauses every background lookup. (#787)",
+  "Fixed: Adding a show with TVMaze finds it. (#811)",
+  "Fixed: Add to library stays when shows use TheTVDB for details. (#1075)",
+]
+Movies = [
+  "Pick rules can want every language HolyArrs reads, not just 26. (#760)",
+]
+Health = [
+  "Changed: A Downloader that is down is logged once, not every minute. (#807)",
+]
+
+[stats]
+people_credited = 13

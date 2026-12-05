@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Buka di {name}"
+	"mediaservers.openIn": "Buka di {name}",
+	"mediaservers.owned.title": "Hitung pustaka sebagai milik",
+	"mediaservers.owned.hint": "Setiap film dan acara di pustaka yang dinyalakan di sini dihitung sebagai milik di Jelajahi, halaman judul, pencarian, dan Permintaan, dan tidak diminta lagi. HolyArrs tidak memerlukan berkasnya, jadi ini cocok untuk pustaka debrid, .strm, dan jarak jauh.",
+	"mediaservers.owned.none": "Server ini tidak punya pustaka film atau acara TV.",
+	"mediaservers.owned.notRead": "Belum dibaca",
+	"mediaservers.owned.saved": "Tersimpan",
+	"mediaservers.owned.savedReading": "Tersimpan. Pustaka sedang dibaca",
+	"mediaservers.owned.saveFailed": "Tidak bisa menyimpan pustaka milik"
 }

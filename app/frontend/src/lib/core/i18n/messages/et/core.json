@@ -156,5 +156,6 @@
 	"core.plain.deleted": "kustutatud",
 	"core.plain.deletedName": "{name} (kustutatud)",
 	"core.api.handsOffFiles": "Sekkumiseta režiim on sees, seega HolyArrs ei puutu alla laaditud faile. Lülita see seadetes välja, et faile importida, ümber nimetada, teisaldada või skannida.",
-	"core.api.handsOffSubtitles": "Sekkumiseta režiim on sees, seega HolyArrs ei ava kunagi alla laaditud faile. Lülita see seadetes välja, et subtiitreid kasutada."
+	"core.api.handsOffSubtitles": "Sekkumiseta režiim on sees, seega HolyArrs ei ava kunagi alla laaditud faile. Lülita see seadetes välja, et subtiitreid kasutada.",
+	"core.plain.pluginImportCheck": "Plugin ei saanud lõpetatud allalaadimist kontrollida, nii et see imporditi kontrollimata."
 }

@@ -10,24 +10,31 @@ import (
 // RouteScopes names routes whose scope is not the one the method and
 // RoutePerms give them (see RouteScope).
 var RouteScopes = map[string]string{
-	"GET /api/v1/sources/nsfw-search/{token}/thumbnail":          webserver.ScopeAdmin,
-	"GET /api/v1/plugin-hooks/botcheck":                          webserver.ScopeAdmin,
-	"GET /api/v1/plugin-hooks/metadata":                          webserver.ScopeAdmin,
-	"GET /api/v1/plugins/{id}/activity":                          webserver.ScopeAdmin,
-	"GET /api/v1/plugins/{id}/remote/status":                     webserver.ScopeAdmin,
-	"GET /api/v1/my/plugin-links":                                webserver.ScopeAdmin,
-	"GET /api/v1/plugin-hooks/downloader":                        webserver.ScopeAdmin,
-	"GET /api/v1/plugin-hooks/events":                            webserver.ScopeAdmin,
-	"GET /api/v1/plugin-hooks/links":                             webserver.ScopeAdmin,
-	"GET /api/v1/plugin-hooks/pages":                             webserver.ScopeAdmin,
-	"GET /api/v1/plugin-hooks/releases":                          webserver.ScopeAdmin,
-	"GET /api/v1/plugin-hooks/sections":                          webserver.ScopeAdmin,
-	"GET /api/v1/plugin-hooks/tools":                             webserver.ScopeAdmin,
-	"GET /api/v1/plugin-hooks/users":                             webserver.ScopeAdmin,
-	"GET /api/v1/plugin-pages":                                   webserver.ScopeAdmin,
-	"GET /api/v1/trash/profiles":                                 webserver.ScopeAdmin,
-	"GET /api/v1/downloads/{id}/swarm":                           webserver.ScopeAdmin,
-	"GET /api/v1/downloads/{id}/detail":                          webserver.ScopeAdmin,
+	"GET /api/v1/sources/nsfw-search/{token}/thumbnail": webserver.ScopeAdmin,
+	"GET /api/v1/plugin-hooks/import-check":             webserver.ScopeAdmin,
+	"GET /api/v1/my/plugin-links/code/{code}":           webserver.ScopeAdmin,
+	"GET /api/v1/library/cleanup-rules":                 webserver.ScopeAdmin,
+	"GET /api/v1/library/cleanup-rules/{id}/preview":    webserver.ScopeAdmin,
+	"GET /api/v1/plugin-hooks/botcheck":                 webserver.ScopeAdmin,
+	"GET /api/v1/plugin-hooks/metadata":                 webserver.ScopeAdmin,
+	"GET /api/v1/plugin-hooks/subtitles":                webserver.ScopeAdmin,
+	"GET /api/v1/plugins/{id}/activity":                 webserver.ScopeAdmin,
+	"GET /api/v1/plugins/{id}/remote/status":            webserver.ScopeAdmin,
+	"GET /api/v1/my/plugin-links":                       webserver.ScopeAdmin,
+	"GET /api/v1/plugin-hooks/downloader":               webserver.ScopeAdmin,
+	"GET /api/v1/plugin-hooks/events":                   webserver.ScopeAdmin,
+	"GET /api/v1/plugin-hooks/links":                    webserver.ScopeAdmin,
+	"GET /api/v1/plugin-hooks/pages":                    webserver.ScopeAdmin,
+	"GET /api/v1/plugin-hooks/releases":                 webserver.ScopeAdmin,
+	"GET /api/v1/plugin-hooks/sections":                 webserver.ScopeAdmin,
+	"GET /api/v1/plugin-hooks/tools":                    webserver.ScopeAdmin,
+	"GET /api/v1/plugin-hooks/users":                    webserver.ScopeAdmin,
+	"GET /api/v1/plugin-pages":                          webserver.ScopeAdmin,
+	"GET /api/v1/trash/profiles":                        webserver.ScopeAdmin,
+	"GET /api/v1/downloads/{id}/swarm":                  webserver.ScopeAdmin,
+	"GET /api/v1/downloads/{id}/detail":                 webserver.ScopeAdmin,
+	// Reading a .torrent is a download from the Source, so a read-only key may not.
+	"GET /api/v1/release-files/{id}":                             webserver.ScopeWrite,
 	"GET /api/v1/downloads/{id}/files":                           webserver.ScopeAdmin,
 	"PUT /api/v1/downloads/{id}/files":                           webserver.ScopeAdmin,
 	"GET /api/v1/downloaders/{id}/items/{hash}/detail":           webserver.ScopeAdmin,
@@ -78,6 +85,8 @@ var RouteScopes = map[string]string{
 	"POST /mcp":                                                  webserver.ScopeMCP,
 	"GET /mcp":                                                   webserver.ScopeMCP,
 	"GET /api/v1/settings/ai":                                    webserver.ScopeAdmin,
+	"GET /api/v1/ai/approvals":                                   webserver.ScopeAdmin, // browser only; a key never approves
+	"POST /api/v1/ai/approvals/{token}":                          webserver.ScopeAdmin, // browser only; a key never approves
 	"GET /.well-known/oauth-protected-resource":                  webserver.ScopeAdmin, // public; a key never needs it
 	"GET /.well-known/oauth-protected-resource/{path...}":        webserver.ScopeAdmin, // public; a key never needs it
 	"GET /.well-known/oauth-authorization-server":                webserver.ScopeAdmin, // public; a key never needs it
@@ -148,6 +157,7 @@ var RouteScopes = map[string]string{
 	"DELETE /api/v1/settings/trakt-signin":            webserver.ScopeAdmin, // the Trakt sign-in
 	"GET /api/v1/users":                               webserver.ScopeAdmin,
 	"GET /api/v1/users/media-accounts":                webserver.ScopeAdmin,
+	"GET /api/v1/users/invite-media":                  webserver.ScopeAdmin,
 	"GET /api/v1/users/invites":                       webserver.ScopeAdmin,
 	"GET /api/v1/hidden":                              webserver.ScopeAdmin, // whose hides they are, per person
 	"GET /api/v1/app/storage":                         webserver.ScopeAdmin,
@@ -239,6 +249,8 @@ func routeScopeOK(who webserver.Caller, pattern string) bool {
 func init() {
 	for _, r := range []string{
 		"GET /api/v1/titles/{id}/copies",
+		// Saving a file reads it; the person still needs save_files.
+		"GET /api/v1/titles/{id}/files/{fid}/save",
 		"GET /api/v1/plugin-widgets",
 		"GET /api/v1/plugin-page-files/{token}/{path...}",
 		"GET /api/v1/plugin-stream/{token}",
@@ -254,6 +266,8 @@ func init() {
 		"GET /api/v1/collections",
 		"GET /api/v1/collections/{id}",
 		"GET /api/v1/library/copies",
+		"GET /api/v1/library/leaving-soon",
+		"GET /api/v1/titles/{id}/keep",
 		"GET /api/v1/reports",
 		// The Allow page reads what is asking; allowing it needs a fresh password.
 		"GET /api/v1/auth/ai-connect",
@@ -278,7 +292,7 @@ func init() {
 		"GET /api/v1/subtitle-sites/kinds", "GET /api/v1/subtitles/languages", "GET /api/v1/subtitles/missing",
 		"GET /api/v1/titles", "GET /api/v1/titles/owned", "GET /api/v1/library/search", "GET /api/v1/search/suggest", "GET /api/v1/search", "GET /api/v1/titles/lookup", "GET /api/v1/titles/{id}",
 		"GET /api/v1/titles/{id}/albums", "GET /api/v1/titles/{id}/episodes", "GET /api/v1/titles/{id}/releases",
-		"GET /api/v1/titles/{id}/rename", "GET /api/v1/titles/{id}/leftovers", "GET /api/v1/titles/{id}/episode-groups", "GET /api/v1/titles/{id}/seasons", "GET /api/v1/titles/{id}/subtitles", "GET /api/v1/titles/{id}/search-outcome", "GET /api/v1/titles/{id}/points",
+		"GET /api/v1/titles/{id}/rename", "GET /api/v1/titles/{id}/leftovers", "GET /api/v1/titles/{id}/versions/{vid}/relink", "GET /api/v1/titles/{id}/episode-groups", "GET /api/v1/titles/{id}/seasons", "GET /api/v1/titles/{id}/subtitles", "GET /api/v1/titles/{id}/search-outcome", "GET /api/v1/titles/{id}/points",
 		"GET /api/v1/turned-down", "GET /api/v1/users/{id}/avatar", "GET /api/v1/schedules", "GET /api/v1/app/update",
 	} {
 		ReadRoutes[r] = true

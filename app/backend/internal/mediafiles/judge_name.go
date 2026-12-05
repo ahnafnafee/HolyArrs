@@ -16,6 +16,9 @@ var inspectedRes = regexp.MustCompile(`^\d{3,4}p$`)
 // ("Show - S01E02 - Title"); without this they always looked below good
 // enough and a better copy was sought for each.
 func JudgeName(name string, mediaInfo map[string]any) string {
+	if tn, _ := mediaInfo["torrent_name"].(string); tn != "" {
+		name = RemuxName(name, tn)
+	}
 	p := releasename.Parse(name, releasename.Hints{})
 	if rec, _ := mediaInfo[RecordedQualityKey].(string); rec != "" && p.Source.Value == "" {
 		name += " " + rec
@@ -26,11 +29,24 @@ func JudgeName(name string, mediaInfo map[string]any) string {
 		name += " " + fv
 		p = releasename.Parse(name, releasename.Hints{})
 	}
+	if h, _ := mediaInfo["hdr"].(string); h != "" && len(p.HDR.Value) == 0 {
+		// Read from the video track ("HDR10", "HLG", "DV", "DV+HDR10"):
+		// a file renamed without "HDR" is still HDR, not 4K SDR.
+		name += " " + strings.ReplaceAll(h, "+", " ")
+	}
 	r, _ := mediaInfo["resolution"].(string)
 	if !inspectedRes.MatchString(r) || p.Resolution.Value > 0 {
 		return name
 	}
 	return name + " " + r
+}
+
+// OwnedQuality is the quality a File's release name and inspected facts give:
+// the name judged with the inspection's resolution, read for resolution,
+// source, codec and HDR.
+func OwnedQuality(name string, mediaInfo map[string]any) Quality {
+	p := releasename.Parse(JudgeName(name, mediaInfo), releasename.Hints{})
+	return Quality{Resolution: p.Resolution.Value, Source: p.Source.Value, Codec: p.Codec.Value, HDR: p.HDR.Value}
 }
 
 // RecordedQualityKey is the media info key of the quality the old app
@@ -82,4 +98,23 @@ func stepResolution(step string) int {
 		return 480
 	}
 	return 0
+}
+
+// RemuxName is name with REMUX added when it reads as a Blu-ray and the
+// release it came in reads as a remux of the same resolution. Files inside a
+// remux release are often named BluRay alone; the release is the only place
+// that says remux, as Sonarr and Radarr take each part of the quality from
+// whichever name is sure of it.
+func RemuxName(name, release string) string {
+	if release == "" {
+		return name
+	}
+	p, r := releasename.Parse(name, releasename.Hints{}), releasename.Parse(release, releasename.Hints{})
+	if p.Source.Value != "bluray" || r.Source.Value != "remux" || r.Source.Conf != releasename.Sure {
+		return name
+	}
+	if p.Resolution.Value > 0 && r.Resolution.Value > 0 && p.Resolution.Value != r.Resolution.Value {
+		return name
+	}
+	return name + " REMUX"
 }

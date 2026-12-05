@@ -13,7 +13,7 @@
 	import TagInput from '#lib/ui/TagInput.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
-	import { addBlockedGroup, applySize, applyStepSizes, blankBody, deviceFamilies, checkBody, copyName, fieldKey, frenchVersions, isMusic, isOwnTrait, kindChoices, languages, maxPoints, neverChoices, orderChoices, preferChoices, properChoices, sizeFields, stepLabel, stepSizeRows, tidyBody, toggleKind, traitLabel, traitsFor, usedWords, type RulesKind, type SizeFields, type StepSizeRow } from '#lib/downloads/index.ts';
+	import { addBlockedGroup, applySize, applyStepSizes, moveTrait, blankBody, deviceFamilies, checkBody, copyName, fieldKey, frenchVersions, isMusic, isOwnTrait, kindChoices, languages, maxPoints, neverChoices, orderChoices, preferChoices, properChoices, sizeFields, stepLabel, stepSizeRows, tidyBody, toggleKind, traitLabel, traitsFor, usedWords, type RulesKind, type SizeFields, type StepSizeRow } from '#lib/downloads/index.ts';
 	import type { OwnTrait, PickRulesBody, PickRulesDetail, PickRulesUse, TrashProfile, TrashResult } from '#lib/downloads/index.ts';
 	import { tick, untrack } from 'svelte';
 	import { page } from '$app/state';
@@ -216,7 +216,9 @@
 		el.value = '';
 	}
 	function addTo(list: 'must_have' | 'never', trait: string) {
-		if (trait && !form.body[list].includes(trait)) form.body[list] = [...form.body[list], trait];
+		const next = moveTrait(form.body, list, trait);
+		form.body.must_have = next.must_have;
+		form.body.never = next.never;
 	}
 
 	function toggleLanguage(code: string) {
@@ -599,6 +601,12 @@
 				<div><SegmentedControl label={t('settings.pickRuleEdit.prefer')} options={preferChoices} bind:value={form.body.protocol.prefer} /></div>
 				<span class="hint">{t('settings.pickRuleEdit.winsTie')}</span>
 			</div>
+			{#if form.body.protocol.prefer !== 'either'}
+				<label class="checkline">
+					<input id="pr-protocol-first" type="checkbox" bind:checked={form.body.protocol.first} />
+					<span><b>{t('settings.pickRuleEdit.protocolFirst')}</b><br /><span class="hint">{t('settings.pickRuleEdit.protocolFirstHint')}</span></span>
+				</label>
+			{/if}
 			<div class="pair">
 				<Field id="pr-wait-torrent" label={t('settings.pickRuleEdit.waitTorrent')} error={errors.wait_minutes_torrent}>
 					<input id="pr-wait-torrent" class="input" type="number" min="0" max="10080" step="1" bind:value={form.body.protocol.wait_minutes_torrent} {...bad('wait_minutes_torrent')} />

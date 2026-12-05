@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "목록을 삭제했습니다",
 	"settings.outsideLists.removeFailed": "목록을 삭제할 수 없습니다",
 	"settings.outsideLists.pasteId": "Trakt 앱의 클라이언트 ID를 붙여넣으세요.",
-	"settings.outsideLists.traktSaved": "Trakt를 저장했습니다",
 	"settings.outsideLists.traktKeySaved": "Trakt 키를 저장했습니다",
 	"settings.outsideLists.signInToChange": "키를 변경하려면 비밀번호로 로그인하세요.",
 	"settings.outsideLists.giveNumber": "TMDB 번호와 이름을 입력하세요.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "키 삭제",
 	"settings.outsideLists.mdblistKeySaved": "MDBList 키를 저장했습니다",
 	"settings.outsideLists.mdblistKeyRemoved": "MDBList 키를 삭제했습니다. 목록은 공개 링크를 사용합니다",
-	"settings.outsideLists.replaceVip": "VIP 액세스 토큰 교체",
-	"settings.outsideLists.vip": "VIP 액세스 토큰 (선택)",
-	"settings.outsideLists.vipHint": "작품 페이지에 Trakt 탭을 추가합니다: 점수, 시청자, 댓글",
 	"settings.outsideLists.never": "추가 금지 목록",
 	"settings.outsideLists.neverDesc": "삭제하기 전에는 목록이나 직접 추가로도 추가되지 않습니다",
 	"settings.outsideLists.movieOrShow": "영화 또는 TV 시리즈",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "이 목록에 아직 아무것도 없어요",
 	"settings.outsideLists.traktSignInTitle": "Trakt 로그인",
 	"settings.outsideLists.traktSignInInfo": "로그인하면 Trakt의 비공개 목록과 워치리스트를 읽고, Trakt에서 본 것을 시청 기록에 추가할 수 있습니다.",
+	"settings.outsideLists.traktSignInVip": "Trakt VIP 계정으로 로그인하면 작품 페이지에 Trakt 탭(점수, 시청자, 댓글)도 추가됩니다.",
 	"settings.outsideLists.traktSignedInAs": "{name}(으)로 로그인됨.",
 	"settings.outsideLists.traktNotSignedIn": "로그인하지 않았습니다. 공개 목록만 읽습니다.",
 	"settings.outsideLists.traktSignIn": "Trakt로 로그인",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Trakt에서 로그아웃",
 	"settings.outsideLists.traktSignedIn": "Trakt에 로그인됨",
 	"settings.outsideLists.traktSignedOut": "Trakt에서 로그아웃됨",
-	"settings.outsideLists.traktClientSecretLabel": "클라이언트 시크릿(Trakt 로그인에 필요)",
-	"settings.outsideLists.traktSecretFirst": "먼저 Trakt 앱의 클라이언트 시크릿을 저장하세요. 로그인을 유지하려면 Trakt에 필요합니다."
+	"settings.outsideLists.traktClientSecretLabel": "클라이언트 시크릿(Trakt 앱에 있는 경우에만)"
 }

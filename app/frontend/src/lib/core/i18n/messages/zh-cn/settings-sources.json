@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "最少做种数",
 	"settings.sources.tags": "标签",
 	"settings.sources.tagsHint": "只有带匹配标签的条目才会使用它",
+	"settings.sources.seedGoal": "做种目标",
+	"settings.sources.seedGoalHint": "此来源的种子何时算做种足够。留空则使用下载器的目标。Prowlarr 会从索引器填入这些值。",
+	"settings.sources.seedRatio": "分享率目标",
+	"settings.sources.seedHours": "做种时长目标（小时）",
+	"settings.sources.packHours": "整季包或全集（小时）",
 	"settings.sources.limits": "限制",
 	"settings.sources.cap": "每个时间窗口的最大搜索次数",
 	"settings.sources.capHint": "0 表示不限",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "MULTi 的含义",
 	"settings.sources.multiLanguagesHint": "这里 MULTi 发布包含的语言代码，例如 fr, en。留空则只用名称里写的语言。",
 	"settings.sources.noLanguage": "名称未标明语言时",
-	"settings.sources.noLanguageHint": "名称未标明语言时，此处每个发布都带有的音轨语言代码，如 uk。留空则把这样的名称视为作品原语言。"
+	"settings.sources.noLanguageHint": "名称未标明语言时，此处每个发布都带有的音轨语言代码，如 uk。留空则把这样的名称视为作品原语言。",
+	"settings.sources.picked": "已选",
+	"settings.sources.pickedTitle": "过去 30 天已选 {n} · 最近选中 {pick} · 最近结果 {result}"
 }

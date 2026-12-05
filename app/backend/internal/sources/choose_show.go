@@ -40,8 +40,11 @@ func (s *Searcher) heldShowMiss(ctx context.Context, sl mediafiles.Slot, rel dom
 	if err := mediafiles.LoadTitle(ctx, db, titleID, &ti); err != nil || ti.Kind != "show" {
 		return false
 	}
-	p := releasename.Parse(rel.Name, releasename.Hints{Size: rel.Size, Show: true})
-	return mediafiles.MatchRelease(p, []mediafiles.TitleRef{showSet{ti: ti}.ref()}).Title == nil
+	// The season names are read too, or a release naming a season by its name would look like another show.
+	parts, _ := mediafiles.PartsOfTitle(ctx, db, ti.ID)
+	lib := []mediafiles.TitleRef{showSet{ti: ti, seasonNames: mediafiles.SeasonNamesOf(parts)}.ref()}
+	p := mediafiles.ParseForLibrary(rel.Name, releasename.Hints{Size: rel.Size, Show: true}, lib)
+	return mediafiles.MatchRelease(p, lib).Title == nil
 }
 
 // showSearchSlots returns the episodes a Release that matched none can
@@ -77,8 +80,8 @@ func (s *Searcher) showSearchSlots(ctx context.Context, rel domain.Release) (out
 	if err != nil {
 		return nil, nil, nil, false
 	}
-	p := releasename.Parse(rel.Name, releasename.Hints{Size: rel.Size, Show: true})
 	lib := []mediafiles.TitleRef{set.ref()}
+	p := mediafiles.ParseForLibrary(rel.Name, releasename.Hints{Size: rel.Size, Show: true}, lib)
 	if mediafiles.MatchRelease(p, lib).Title != nil {
 		return nil, nil, nil, false
 	}

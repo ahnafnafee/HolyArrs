@@ -15,8 +15,8 @@ export interface Preset {
 }
 
 export const presets: Preset[] = [
-	{ id: 'admin', get label() { return t('accounts.preset.admin'); }, perms: ['ask', 'auto_approve', 'approve', 'manage_library', 'settings'] },
-	{ id: 'manager', get label() { return t('accounts.preset.manager'); }, perms: ['ask', 'auto_approve', 'approve', 'manage_library'] },
+	{ id: 'admin', get label() { return t('accounts.preset.admin'); }, perms: ['ask', 'ask_four_k', 'auto_approve', 'approve', 'manage_library', 'settings'] },
+	{ id: 'manager', get label() { return t('accounts.preset.manager'); }, perms: ['ask', 'ask_four_k', 'auto_approve', 'approve', 'manage_library'] },
 	{ id: 'member', get label() { return t('accounts.preset.member'); }, perms: ['ask'] },
 	{ id: 'kid', get label() { return t('accounts.preset.kid'); }, perms: ['ask'], maxRating: 'PG' }
 ];

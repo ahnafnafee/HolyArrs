@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 )
 
 // TestTrackFiles_IgnoreExtras checks that log, cue, playlist, cover and text files are not counted as tracks.
@@ -24,6 +26,30 @@ func TestTrackFiles_IgnoreExtras(t *testing.T) {
 	for _, c := range [][3]int{{12, 0, 12}, {12, 2, 10}, {1, 3, 0}} {
 		if n := trackFiles(nil, c[0], c[1]); n != c[2] {
 			t.Errorf("count %d less %d: %d, want %d", c[0], c[1], n, c[2])
+		}
+	}
+}
+
+// TestAlbumTrackCount_UsenetCountNotTrusted checks that a Newznab "files" count does not refuse a usenet album, since it is not the release's file count there, while a Torznab count and a real file list still do.
+func TestAlbumTrackCount_UsenetCountNotTrusted(t *testing.T) {
+	set := albumSet{ti: mediafiles.Title{Name: "Velvet Cartography"}, part: mediafiles.Part{ID: 1, Name: lta},
+		albums: []mediafiles.AlbumRef{{PartID: 1, Name: lta, Year: 2019}}}
+	for range 10 {
+		set.tracks = append(set.tracks, trackSlot{disc: 1})
+	}
+	name := "Velvet Cartography - Low Tide Atlas (2019) [FLAC]"
+	five := []string{"01.flac", "02.flac", "03.flac", "04.flac", "05.flac"}
+	for _, c := range []struct {
+		protocol string
+		list     []string
+		refused  bool
+	}{{"usenet", nil, false}, {"torrent", nil, true}, {"usenet", five, true}} {
+		rel := mediafiles.ReleaseFacts{Name: name, Parse: releasename.Parse(name, releasename.Hints{Music: true}), Protocol: c.protocol, Files: c.list}
+		var ss mediafiles.SlotSet
+		set.lines(&ss, rel, 5, musicRules{}, func(int64) []string { return nil })
+		refused := slices.ContainsFunc(ss.MatchReasons, func(r mediafiles.Reason) bool { return r.Rule == "track_count" && r.Effect == "fail" })
+		if refused != c.refused {
+			t.Errorf("%s, file list %v, 5 files for 10 tracks: refused %v, want %v (%+v)", c.protocol, c.list, refused, c.refused, ss.MatchReasons)
 		}
 	}
 }

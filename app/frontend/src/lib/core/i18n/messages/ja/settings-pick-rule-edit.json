@@ -66,6 +66,8 @@
 "settings.pickRuleEdit.waitingDesc": "より良いリリースが出るかもしれないので待ちます",
 "settings.pickRuleEdit.prefer": "優先",
 "settings.pickRuleEdit.winsTie": "同点のときに優先",
+"settings.pickRuleEdit.protocolFirst": "優先プロトコルを最優先",
+"settings.pickRuleEdit.protocolFirstHint": "もう一方のプロトコルのより高いステップや多いポイントにも勝ちます。もう一方は、優先側に通るものがないときだけ使われます。",
 "settings.pickRuleEdit.waitTorrent": "トレントの待ち時間(分)",
 "settings.pickRuleEdit.waitUsenet": "Usenet の待ち時間(分)",
 "settings.pickRuleEdit.skipWait": "十分な品質なら待たない",

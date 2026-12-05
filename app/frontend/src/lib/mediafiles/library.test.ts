@@ -19,7 +19,16 @@ describe('library filters', () => {
 		expect(ts.filter((t) => matches(t, 'have')).map((t) => t.name)).toEqual(['Harbour', 'Kept']);
 	});
 	it('counts each filter', () => {
-		expect(counts(ts)).toEqual({ all: 5, missing: 2, not_out_yet: 1, better: 1, have: 2 });
+		expect(counts(ts)).toEqual({ all: 5, missing: 2, file_missing: 0, not_out_yet: 1, better: 1, have: 2 });
+	});
+	it('finds titles whose file is gone from disk, not ones still to download', () => {
+		const gone = title('Gone', 'in_library');
+		gone.slots[0].file = { State: 'missing' } as never;
+		const here = title('Here', 'in_library');
+		here.slots[0].file = { State: 'present' } as never;
+		const all = [...ts, gone, here];
+		expect(all.filter((t) => matches(t, 'file_missing')).map((t) => t.name)).toEqual(['Gone']);
+		expect(counts(all).file_missing).toBe(1);
 	});
 	it('sorts artists by their track counts', () => {
 		const artist = (name: string, a: Partial<NonNullable<TitleView['artist']>>): TitleView => ({

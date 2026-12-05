@@ -18,7 +18,7 @@
 	"home.gettingOld": "að verða gömul",
 	"home.holyarrsUpdate": "HolyArrs-uppfærsla",
 	"home.holyarrsUpdates": "HolyArrs-uppfærslur",
-	"home.checkFailed": "athugun mistókst",
+	"home.checkFailed": "gat ekki athugað niðurhal",
 	"home.waiting": "bíður",
 	"home.configFolder": "Config-mappa",
 	"home.almostOutOfSpace": "næstum uppiskroppa með pláss",
@@ -290,5 +290,8 @@
 	"home.joined.track": "Fylgstu með hverri í {requests}.",
 	"home.joined.noLimit": "Engin vikumörk.",
 	"home.joined.gotIt": "Skilið",
-	"home.joined.explore": "Opna {explore}"
+	"home.joined.explore": "Opna {explore}",
+	"home.joined.watch": "Horfðu á {server}: skráðu þig inn sem {account}.",
+	"home.joined.open": "Opna {server}",
+	"home.pluginImportCheck": "Innflutningsathugun viðbótar"
 }

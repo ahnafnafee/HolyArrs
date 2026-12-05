@@ -1,4 +1,4 @@
-import { albumKind, albumState, albumStateOf, albumWords, albumYear, artistProgress, pressingLabel, toggle, trackLength, extraKinds, word, albumChoices, discography, discographyRow } from './labels.ts';
+import { albumKind, albumState, albumStateOf, albumWords, albumYear, artistProgress, pressingLabel, toggle, trackLength, extraKinds, word, albumChoices, discography, discographyRow, betterCopies } from './labels.ts';
 import { describe, expect, it } from 'vitest';
 import type { ArtistInfo } from '../core/types.ts';
 
@@ -53,5 +53,16 @@ describe('discography', () => {
 		expect(rows[0].albums.map((x) => x.release_date)).toEqual(['2021-05-01', '2018-01-01']);
 		expect(rows[1].albums.map((x) => x.type)).toEqual(['ep', 'single']);
 		expect(discographyRow(a('album', ['soundtrack']))).toBe('other');
+	});
+});
+
+describe('betterCopies', () => {
+	const a = (included: boolean, keep_up_to_date: boolean, better_wanted: number) => ({ included, keep_up_to_date, better_wanted });
+	it('counts tracks below Good enough in included, kept albums only', () => {
+		expect(betterCopies([a(true, true, 2), a(true, true, 3)])).toBe(5);
+		expect(betterCopies([a(true, false, 4)])).toBe(0);
+		expect(betterCopies([a(false, true, 4)])).toBe(0);
+		expect(betterCopies([a(true, true, 0)])).toBe(0);
+		expect(betterCopies([])).toBe(0);
 	});
 });

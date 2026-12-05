@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Visiems",
 	"settings.appearance.everyoneDesc": "Taikoma kiekvienam šio serverio žmogui",
 	"settings.appearance.autoplay": "Paleisti anonsus savaime",
-	"settings.appearance.autoplayHint": "Be garso, skiltyje Naršyti. Niekada Vaikams, įjungus Sumažinti judesį ar esant lėtam ryšiui.",
+	"settings.appearance.autoplayHint": "Prasideda be garso, skiltyje Naršyti, pavadinimų puslapiuose ir bibliotekos kortelėse. Niekada Vaikams, telefonuose, įjungus Sumažinti judesį ar esant lėtam ryšiui.",
 	"settings.appearance.signinArt": "Rodyti Bibliotekos vaizdus prisijungimo puslapyje",
 	"settings.appearance.signinArtHint": "Gali matyti bet kas, be amžiaus filtro",
 	"settings.appearance.rowTitles": "Naršymo eilučių pavadinimai",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Pagal nuotaiką",
 	"settings.appearance.row.hero": "Viršutinė juosta",
 	"settings.appearance.motion": "Judesys",
-	"settings.appearance.motionNote": "Atitinka jūsų įrenginio nustatymą Sumažinti judesį"
+	"settings.appearance.motionNote": "Atitinka jūsų įrenginio nustatymą Sumažinti judesį",
+	"settings.appearance.motionReduce": "Sumažinta"
 }

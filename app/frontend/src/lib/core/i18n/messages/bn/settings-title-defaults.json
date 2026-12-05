@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "বন্ধ রাখুন",
 	"settings.titleDefaults.order": "এপিসোডের ক্রম",
 	"settings.titleDefaults.details": "বিবরণ নেওয়া হয়",
+	"settings.titleDefaults.tvdbKey": "TheTVDB-এর জন্য আপনার নিজের কী লাগে। ব্যবহার করতে <a>একটি কী যোগ করুন</a>।",
 	"settings.titleDefaults.where": "প্রতিটি <a>লাইব্রেরি ফোল্ডার</a>-এর নিজস্ব কোয়ালিটি সেট আছে। <a2>রিকোয়েস্টের নিয়ম</a2> ও <a3>বাইরের তালিকা</a3> তাদের নিজস্ব পছন্দ রাখে।"
 }

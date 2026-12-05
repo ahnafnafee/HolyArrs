@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Untuk semua orang",
 	"settings.appearance.everyoneDesc": "Terpakai kepada setiap orang di pelayan ini",
 	"settings.appearance.autoplay": "Main treler dengan sendirinya",
-	"settings.appearance.autoplayHint": "Senyap, pada Teroka. Tidak pernah untuk Kanak-kanak, Kurangkan gerakan atau sambungan perlahan.",
+	"settings.appearance.autoplayHint": "Bermula senyap, pada Teroka, halaman tajuk dan kad pustaka. Tidak pernah untuk Kanak-kanak, telefon, Kurangkan gerakan atau sambungan perlahan.",
 	"settings.appearance.signinArt": "Paparkan seni Pustaka pada halaman log masuk",
 	"settings.appearance.signinArtHint": "Sesiapa sahaja boleh melihatnya, tanpa tapisan penilaian",
 	"settings.appearance.rowTitles": "Tajuk baris Teroka",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Mengikut suasana",
 	"settings.appearance.row.hero": "Sepanduk atas",
 	"settings.appearance.motion": "Gerakan",
-	"settings.appearance.motionNote": "Mengikut tetapan Kurangkan gerakan pada peranti anda"
+	"settings.appearance.motionNote": "Mengikut tetapan Kurangkan gerakan pada peranti anda",
+	"settings.appearance.motionReduce": "Dikurangkan"
 }

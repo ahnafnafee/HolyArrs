@@ -36,6 +36,9 @@ describe('motion', () => {
 		expect(canViewTransition({}, false)).toBe(false);
 		expect(canViewTransition({ startViewTransition: () => undefined }, true)).toBe(false);
 		expect(canViewTransition({ startViewTransition: () => undefined }, false)).toBe(true);
+		// Firefox changes pages without the fade.
+		expect(canViewTransition({ startViewTransition: () => undefined }, false, true)).toBe(false);
+		expect(canViewTransition({ startViewTransition: () => undefined }, false, false)).toBe(true);
 	});
 	it('skips the transition without support or on same-page changes', async () => {
 		const nav = { complete: Promise.resolve(), from: { url: new URL('http://x/a') }, to: { url: new URL('http://x/a?k=1') } };

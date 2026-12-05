@@ -1,4 +1,5 @@
 {
+	"music.include": "Sisällytä",
 	"music.everyAlbum": "Kaikki albumit",
 	"music.everyAlbumTheAlbum": "Kaikki albumit, jotka albumilajit sisältävät.",
 	"music.albumsStillToCome": "Tulevat albumit",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Sen kappaleella on jo tiedosto",
 	"music.unmatched.reason.music_duplicate": "Saman kappaleen suurempi kopio säilytettiin",
 	"music.unmatched.reason.music_other_artist": "Merkitty esittäjälle {name}, joka on toisessa kirjastokansiossa",
-	"music.unmatched.reason.music_not_listed": "Sen kappale ei ole enää albumilla"
+	"music.unmatched.reason.music_not_listed": "Sen kappale ei ole enää albumilla",
+	"music.unmatched.reason.music_no_release": "Tunnisteiden MusicBrainz-julkaisu ei ole mikään esittäjän albumi",
+	"music.unmatched.reason.music_recording_off": "Sen äänitetunnus ei ole seurattavan painoksen millään kappaleella",
+	"music.unmatched.reason.music_other_pressing": "Tämä äänite on painoksella {name}, ei seurattavalla",
+	"music.unmatched.reason.music_other_edition": "Sen kappaleella on jo tiedosto; tämä kopio on painokselta {name}",
+	"music.linkAFolder": "Linkitä kansio",
+	"music.linkAFolderFor": "Linkitä kansio kohteeseen {name}",
+	"music.pickTheFolder": "Valitse kansio, jossa tämä albumi on.",
+	"music.noFoldersInside": "Artistin kansiossa ei ole kansioita.",
+	"music.linkFolderHint": "Jokainen kansion {folder} tiedosto ja sen kappale. Mitään ei siirretä tai nimetä uudelleen.",
+	"music.noTrack": "Ei kappaletta",
+	"music.noAudioHere": "Tässä kansiossa ei ole musiikkitiedostoja.",
+	"music.otherFolder": "Toinen kansio",
+	"music.link1File": "Linkitä 1 tiedosto",
+	"music.linkNFiles": "Linkitä {n} tiedostoa",
+	"music.linkedCount": "linkitetty",
+	"music.notMatchedCount": "ei vastinetta",
+	"music.linkDone": "Valmis"
 }

@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { reducedMotion } from '#lib/core/motion.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	/** The Library's own parts when this artist is in the Library (/library/{id}). */
 	export type ArtistLibrary = {
@@ -96,7 +97,7 @@
 	async function toLibraryTab() {
 		artistTab = 'library';
 		await tick();
-		document.querySelector('[data-testid="artist-tabs"]')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+		document.querySelector('[data-testid="artist-tabs"]')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
 	}
 
 	async function readArtist(id: string, signal: AbortSignal) {

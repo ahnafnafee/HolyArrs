@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "Lista poistettu",
 	"settings.outsideLists.removeFailed": "Listaa ei voitu poistaa",
 	"settings.outsideLists.pasteId": "Liitä Trakt-sovelluksesi Client ID.",
-	"settings.outsideLists.traktSaved": "Trakt tallennettu",
 	"settings.outsideLists.traktKeySaved": "Trakt-avain tallennettu",
 	"settings.outsideLists.signInToChange": "Kirjaudu salasanallasi vaihtaaksesi avaimen.",
 	"settings.outsideLists.giveNumber": "Anna TMDB-numero ja nimi.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "Poista avain",
 	"settings.outsideLists.mdblistKeySaved": "MDBList-avain tallennettu",
 	"settings.outsideLists.mdblistKeyRemoved": "MDBList-avain poistettu; listat käyttävät julkista linkkiään",
-	"settings.outsideLists.replaceVip": "Vaihda VIP-käyttötunniste",
-	"settings.outsideLists.vip": "VIP-käyttötunniste (valinnainen)",
-	"settings.outsideLists.vipHint": "Lisää nimikesivuille Trakt-välilehden: pisteet, katsojat ja kommentit",
 	"settings.outsideLists.never": "Ei-lisättävien lista",
 	"settings.outsideLists.neverDesc": "Listat tai käsin lisääminen eivät koskaan lisää näitä, ennen kuin ne poistetaan",
 	"settings.outsideLists.movieOrShow": "Elokuva vai sarja",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "Tällä listalla ei ole vielä mitään",
 	"settings.outsideLists.traktSignInTitle": "Trakt-kirjautuminen",
 	"settings.outsideLists.traktSignInInfo": "Kirjaudu, niin yksityiset Trakt-listasi ja katselulistasi luetaan ja Traktissa katsomasi lisätään katseluhistoriaan.",
+	"settings.outsideLists.traktSignInVip": "Trakt VIP -tilillä kirjautuminen lisää nimikesivuille myös Trakt-välilehden: pisteet, katsojat ja kommentit.",
 	"settings.outsideLists.traktSignedInAs": "Kirjautunut käyttäjänä {name}.",
 	"settings.outsideLists.traktNotSignedIn": "Ei kirjautunut. Vain julkiset listat luetaan.",
 	"settings.outsideLists.traktSignIn": "Kirjaudu Traktilla",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Kirjaudu ulos Traktista",
 	"settings.outsideLists.traktSignedIn": "Kirjauduttu Traktiin",
 	"settings.outsideLists.traktSignedOut": "Kirjauduttu ulos Traktista",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (tarvitaan Trakt-kirjautumiseen)",
-	"settings.outsideLists.traktSecretFirst": "Tallenna ensin Trakt-sovelluksesi client secret; Trakt tarvitsee sen pitääkseen sinut kirjautuneena."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (vain jos Trakt-sovelluksellasi on sellainen)"
 }

@@ -20,6 +20,7 @@ HolyArrs takes over a folder of movies as it is. It moves and renames nothing.
    | Matched | Nothing. These are ticked for you. |
    | Unsure | Check it, or press **Look up** and search by name, name and year, or `tmdb:123`. Then press **Use this**. |
    | Not matched | Press **Look up** and find the movie. |
+   | Another Version | The movie is already in the Library from another Library folder, such as `/movies` when you scan `/movies4k`. Adopting adds this folder as another Version where it is, called 4K when the folder's Pick rules are 4K, otherwise after the Library folder. Ticked for you when it is the 4K one. |
 
    Movies already in the Library, on the Never-add list or without a video file are listed with the reason they are left out.
 5. Tick the movies you want, or use **Select all** in the count bar, and press **Adopt**. The button shows the count, such as **Adopt 3 movies**.
@@ -40,7 +41,7 @@ Movies/
 
 ## Rename files
 
-1. For one movie, open it and press **Rename files**. For every movie, open **Library**, then **Rename files**.
+1. For one movie, open it and press **Rename files**. For some movies, open **Library**, press **Select**, tick them and press **Rename files** in the bar. For every movie, open **Library**, then **Rename files**.
 2. Read the preview: each file's name now and the name it gets.
 3. Press **Rename**.
 
@@ -147,6 +148,7 @@ Fix: add it again. If you deleted its files, take them back from `.holyarrs-repl
 | `{tmdb}`, `{imdb}` | The ids | `693134`, `tt15239678` |
 
 A bracket whose words are all empty drops out: `[imdbid-{imdb}]` without an IMDb id leaves nothing.
+A bracket shared by two words, as in Radarr's `{[Mediainfo AudioCodec}{ Mediainfo AudioChannels]}`, stays closed when one is empty: `[FLAC]`. When the release name has no audio codec, channels or HDR kind, the import and **Rename files** read them from the file, so a mono file is named `[FLAC 1.0]`.
 With `{title} ({year}) - [{audio}.{resolution}.{hdr}.{source}-{group}]`:
 
 - `Dune - Part Two (2024) - [EAC3.2160p.DolbyVision.WEB-GRP].mkv`

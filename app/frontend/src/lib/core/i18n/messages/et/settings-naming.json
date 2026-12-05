@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "Failinime muster",
 	"settings.naming.filePatternHint": "{Words} täidetakse iga filmi kohta; tühjad jäetakse ära",
 	"settings.naming.folderPattern": "Kausta nime muster",
-	"settings.naming.folderPatternHint": "Ainult uutele filmidele; olemasolevad kaustad säilitavad oma nimed",
+	"settings.naming.folderPatternHint": "Failisõnad nagu {quality} täidetakse importimisel. „Nimeta failid ümber“ uuendab olemasolevaid kaustu",
 	"settings.naming.example": "Näide",
 	"settings.naming.words": "Kasutatavad sõnad",
 	"settings.naming.addToFile": "Lisa {word} failinime mustrisse",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "Muud märgid, mida ketas ei suuda hoida",
 	"settings.naming.illegalHint": "Märkidele ? * ja sarnastele",
 	"settings.naming.titleLanguage": "Nime keel",
-	"settings.naming.titleLanguageHint": "Filmide ja sarjade nimed uutes kaustades ja failides; olemasolevad muutuvad ainult ümbernimetamisel",
+	"settings.naming.titleLanguageHint": "Filmide, sarjade ja osade nimed uutes kaustades ja failides; olemasolevad muutuvad ainult ümbernimetamisel",
 	"settings.naming.titleLanguageDefault": "Inglise (vaikimisi)",
 	"settings.naming.showNames": "Sarjade nimed",
 	"settings.naming.showFolder": "Sarja kausta muster",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "Iga uue sarja kaust läheb tema esitähe kausta, näiteks O/The Office (2005).",
 	"settings.naming.unkeepMovies": "Ära otsi kustutatud filme",
 	"settings.naming.unkeepEpisodes": "Ära otsi kustutatud osasid",
-	"settings.naming.unkeepHint": "Lülitab „Hoia ajakohasena“ välja, kui uus skannimine leiab, et fail on kettalt kadunud"
+	"settings.naming.unkeepHint": "Lülitab „Hoia ajakohasena“ välja, kui uus skannimine leiab, et fail on kettalt kadunud",
+	"settings.naming.idFiles": "ID-failid meediaserveritele",
+	"settings.naming.idFilesHint": "Kirjutab iga sarja ja filmi ID-d selle kausta, et Plex, Jellyfin ja Emby leiaksid selle ID järgi. Vana .plexmatch asendatakse, kui selles pole rida # holyarrs: off; NFO-d, mida HolyArrs ei kirjutanud, ei asendata kunagi.",
+	"settings.naming.idFilesOff": "Väljas",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby ja Kodi (NFO)",
+	"settings.naming.idFilesBoth": "Mõlemad"
 }

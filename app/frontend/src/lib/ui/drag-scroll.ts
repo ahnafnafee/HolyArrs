@@ -1,3 +1,4 @@
+import { reducedMotion } from '#lib/core/motion.ts';
 
 // Mouse drag-to-scroll with a short glide on release, for horizontal rows.
 
@@ -17,7 +18,7 @@ export function dragScroll(el: HTMLElement) {
 	let velocity = 0;
 	let frame = 0;
 	let snap = '';
-	const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const reduce = () => reducedMotion();
 
 	function stopGlide() {
 		cancelAnimationFrame(frame);

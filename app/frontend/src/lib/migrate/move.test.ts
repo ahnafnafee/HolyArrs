@@ -156,7 +156,10 @@ describe('move helpers', () => {
 	it('gates each step', () => {
 		expect(stepGate({ step: 'read', picked: 0 })).toEqual({ ok: false, reason: 'Turn on at least one read.' });
 		expect(stepGate({ step: 'read', picked: 1 }).ok).toBe(true);
-		expect(stepGate({ step: 'choose', picked: 1, planning: true, planned: true })).toEqual({ ok: false, reason: 'Updating…' });
+		expect(stepGate({ step: 'choose', picked: 1, planning: true, planned: false })).toEqual({ ok: false, reason: 'Updating…' });
+		// A replan running keeps the button on, so a click while a field loses focus is not lost.
+		expect(stepGate({ step: 'choose', picked: 1, planning: true, planned: true, groupsOn: 1, groupsWithItems: 1 })).toEqual({ ok: true, reason: 'Updating…' });
+		expect(stepGate({ step: 'choose', picked: 1, planning: true, planned: true, ruleErrors: 1, groupsOn: 1, groupsWithItems: 1 }).ok).toBe(false);
 		expect(stepGate({ step: 'choose', picked: 1, planned: true, folderErrors: 1, groupsOn: 2, groupsWithItems: 2 }).reason).toBe('Fix the folder marked above.');
 		expect(stepGate({ step: 'choose', picked: 1, planned: true, ruleErrors: 1, groupsOn: 2, groupsWithItems: 2 }).reason).toBe('Fix the path rule marked above.');
 		expect(stepGate({ step: 'choose', picked: 1, planned: true, groupsOn: 0, groupsWithItems: 2 }).reason).toBe('Turn on at least one group.');

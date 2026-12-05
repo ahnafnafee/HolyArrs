@@ -85,6 +85,8 @@
 	const empty = (p: string) => picks[p] !== LEAVE && !!seen(p) && (seen(p)!.missing || seen(p)!.readOnly || seen(p)!.found === 0);
 	const answered = (p: string) => picks[p] === LEAVE || (!!picks[p] && folderProblem(p, picks[p], others[p]) === '' && !empty(p));
 	const ready = $derived(!!plan && !planning && oldRows.every((p) => answered(p)));
+	// The button stays on while a plan runs: a click then waits for it (a field losing focus must not eat the first click).
+	const clickable = $derived(!!plan && oldRows.every((p) => answered(p)));
 
 	/** The same folder here, or the one folder here with the same name (/movies finds /data/Movies). */
 	function guess(p: string): string {
@@ -281,7 +283,7 @@
 	</SettingsCard>
 	<!-- With no question asked the import starts on its own; if that start fails, Import and Back come back so the step is never a dead end. -->
 	{#if review || asked.length > 0 || (started && !busy) || error}
-		<StepFoot setup label={review ? t('welcome.continue') : t('settings.move.move')} onclick={onstart} disabled={!ready} {busy} />
+		<StepFoot setup label={review ? t('welcome.continue') : t('settings.move.move')} onclick={onstart} disabled={!clickable} {busy} />
 	{/if}
 </div>
 

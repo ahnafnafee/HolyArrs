@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Avaa: {name}"
+	"mediaservers.openIn": "Avaa: {name}",
+	"mediaservers.owned.title": "Laske kirjastot omistetuiksi",
+	"mediaservers.owned.hint": "Jokainen elokuva ja sarja täällä päälle kytketyssä kirjastossa lasketaan omistetuksi Tutki-näkymässä, nimikesivuilla, haussa ja Pyynnöissä, eikä sitä pyydetä uudelleen. HolyArrs ei tarvitse tiedostoja, joten tämä sopii debrid-, .strm- ja etäkirjastoille.",
+	"mediaservers.owned.none": "Tällä palvelimella ei ole elokuva- tai sarjakirjastoja.",
+	"mediaservers.owned.notRead": "Ei vielä luettu",
+	"mediaservers.owned.saved": "Tallennettu",
+	"mediaservers.owned.savedReading": "Tallennettu. Kirjastoja luetaan nyt",
+	"mediaservers.owned.saveFailed": "Omistettuja kirjastoja ei voitu tallentaa"
 }

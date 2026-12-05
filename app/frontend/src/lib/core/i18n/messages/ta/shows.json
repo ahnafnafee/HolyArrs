@@ -1,4 +1,6 @@
 {
+	"shows.seasonChoice.pilot": "முதல் அத்தியாயம் மட்டும் (S01E01)",
+	"shows.seasonChoice.pilotHelp": "பருவம் 1 இன் முதல் அத்தியாயம் மட்டும். புதிய பருவங்கள் முடக்கப்பட்டிருக்கும்; பிற அத்தியாயங்களைப் பின்னர் இயக்கலாம்.",
 	"shows.seasonChoice.all": "அனைத்துப் பருவங்கள்",
 	"shows.seasonChoice.allHelp": "அனைத்துப் பருவங்களின் ஒவ்வொரு எபிசோடும் (சிறப்பு எபிசோட்கள் சேராது).",
 	"shows.seasonChoice.future": "வரவிருக்கும் பருவங்கள் மட்டும்",
@@ -115,6 +117,8 @@
 	"shows.sheet.missing": "இல்லை",
 	"shows.sheet.lookForIt": "தேடு",
 	"shows.sheet.file": "கோப்பு",
+	"shows.sheet.saveToDevice": "சாதனத்தில் சேமி",
+	"shows.page.saveToDevice": "சாதனத்தில் சேமி",
 	"shows.sheet.quality": "தரம்",
 	"shows.sheet.size": "அளவு",
 	"shows.sheet.added": "சேர்க்கப்பட்டது",

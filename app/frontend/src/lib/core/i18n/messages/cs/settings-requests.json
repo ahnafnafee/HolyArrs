@@ -48,6 +48,7 @@
 	"settings.requests.choices": "O co mohou lidé žádat",
 	"settings.requests.choicesDesc": "Tlačítka kvality v okně žádosti, v tomto pořadí. Tady je přejmenujte nebo skryjte; děti dostanou první zobrazené.",
 	"settings.requests.choiceShown": "Zobrazit lidem",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · hlavní kopie titulu",
 	"settings.requests.choiceOwn": "{rules} · vedená jako samostatná kopie",
 	"settings.requests.choiceNotReady": "Nabídne se, až bude výše nastavena kvalita 4K",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Žádný z tvých {total} titulů se soubory není na tvých službách.",
 	"settings.requests.cleanupFailed": "Nepodařilo se zkontrolovat: {n}; zkus to později.",
 	"settings.requests.cleanupOn": "Na {service} · {size}",
-	"settings.requests.cleanupRemove": "Odstranit"
+	"settings.requests.cleanupRemove": "Odstranit",
+	"settings.requests.plexAdd": "Přidávat požadované tituly do seznamů Plex",
+	"settings.requests.plexAddHint": "Každý si to zapne sám v Můj účet. Titul přidaný ručně se nikdy neodebere."
 }

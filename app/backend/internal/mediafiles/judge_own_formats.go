@@ -35,10 +35,13 @@ const specTimeout = 50 * time.Millisecond
 
 // Limits on synced tests, so an imported trait cannot make judging slow:
 // patterns past SpecMaxPattern characters are refused, and a trait with
-// more than SpecMaxTests tests never matches.
+// more than SpecMaxTests tests never matches. TRaSH's largest formats are
+// long release group lists (Anime LQ Groups has 137 tests, Radarr's LQ
+// 101), so the bound leaves them room to grow; a group test only reads
+// the group, so a long list stays cheap (BenchmarkBigGroupList).
 const (
 	SpecMaxPattern = 1000
-	SpecMaxTests   = 100
+	SpecMaxTests   = 250
 )
 
 // ReleaseTypes are the values a release_type test takes.

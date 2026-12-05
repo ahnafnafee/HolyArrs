@@ -9,7 +9,6 @@
 	"settings.outsideLists.removed": "Lijst verwijderd",
 	"settings.outsideLists.removeFailed": "Lijst verwijderen mislukt",
 	"settings.outsideLists.pasteId": "Plak de Client ID van je Trakt-app.",
-	"settings.outsideLists.traktSaved": "Trakt opgeslagen",
 	"settings.outsideLists.traktKeySaved": "Trakt-sleutel opgeslagen",
 	"settings.outsideLists.signInToChange": "Meld je aan met je wachtwoord om de sleutel te wijzigen.",
 	"settings.outsideLists.giveNumber": "Geef het TMDB-nummer en de naam.",
@@ -72,9 +71,6 @@
 	"settings.outsideLists.removeMdblistKey": "De sleutel verwijderen",
 	"settings.outsideLists.mdblistKeySaved": "MDBList-sleutel opgeslagen",
 	"settings.outsideLists.mdblistKeyRemoved": "MDBList-sleutel verwijderd; lijsten gebruiken hun openbare link",
-	"settings.outsideLists.replaceVip": "De VIP-toegangstoken vervangen",
-	"settings.outsideLists.vip": "VIP-toegangstoken (optioneel)",
-	"settings.outsideLists.vipHint": "Voegt een tabblad Trakt toe aan titelpagina's: score, kijkers en reacties",
 	"settings.outsideLists.never": "Nooit-toevoegen-lijst",
 	"settings.outsideLists.neverDesc": "Wordt nooit toegevoegd door lijsten of met de hand tot je het verwijdert",
 	"settings.outsideLists.movieOrShow": "Film of serie",
@@ -89,6 +85,7 @@
 	"settings.outsideLists.empty": "Nog niets op deze lijst",
 	"settings.outsideLists.traktSignInTitle": "Aanmelden bij Trakt",
 	"settings.outsideLists.traktSignInInfo": "Meld je aan om je privé Trakt-lijsten en watchlist te lezen en om wat je op Trakt hebt gekeken aan de kijkgeschiedenis toe te voegen.",
+	"settings.outsideLists.traktSignInVip": "Met een Trakt VIP-account voegt inloggen ook het Trakt-tabblad toe aan titelpagina’s: score, kijkers en reacties.",
 	"settings.outsideLists.traktSignedInAs": "Aangemeld als {name}.",
 	"settings.outsideLists.traktNotSignedIn": "Niet aangemeld. Alleen openbare lijsten worden gelezen.",
 	"settings.outsideLists.traktSignIn": "Aanmelden met Trakt",
@@ -98,6 +95,5 @@
 	"settings.outsideLists.traktSignOut": "Afmelden bij Trakt",
 	"settings.outsideLists.traktSignedIn": "Aangemeld bij Trakt",
 	"settings.outsideLists.traktSignedOut": "Afgemeld bij Trakt",
-	"settings.outsideLists.traktClientSecretLabel": "Client secret (nodig om in te loggen met Trakt)",
-	"settings.outsideLists.traktSecretFirst": "Sla eerst het client secret van je Trakt-app op; Trakt heeft het nodig om je ingelogd te houden."
+	"settings.outsideLists.traktClientSecretLabel": "Client secret (alleen als je Trakt-app er een heeft)"
 }

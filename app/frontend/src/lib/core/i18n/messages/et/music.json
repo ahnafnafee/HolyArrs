@@ -1,4 +1,5 @@
 {
+	"music.include": "Kaasa",
 	"music.everyAlbum": "Iga album",
 	"music.everyAlbumTheAlbum": "Iga album, mille albumi liigid hõlmavad.",
 	"music.albumsStillToCome": "Veel ilmuvad albumid",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Selle lool on juba fail",
 	"music.unmatched.reason.music_duplicate": "Sama loo suurem koopia jäeti alles",
 	"music.unmatched.reason.music_other_artist": "Sildistatud esitajale {name}, kes on teises kogu kaustas",
-	"music.unmatched.reason.music_not_listed": "Selle lugu pole enam albumil"
+	"music.unmatched.reason.music_not_listed": "Selle lugu pole enam albumil",
+	"music.unmatched.reason.music_no_release": "Siltides olev MusicBrainzi väljaanne pole ükski selle esineja album",
+	"music.unmatched.reason.music_recording_off": "Selle salvestuse ID pole jälgitava väljaande ühelgi lool",
+	"music.unmatched.reason.music_other_pressing": "See salvestus on väljaandel {name}, mitte jälgitaval",
+	"music.unmatched.reason.music_other_edition": "Selle lool on juba fail; see koopia on väljaandelt {name}",
+	"music.linkAFolder": "Seo kaust",
+	"music.linkAFolderFor": "Seo kaust: {name}",
+	"music.pickTheFolder": "Vali kaust, kus see album on.",
+	"music.noFoldersInside": "Artisti kaustas pole kaustu.",
+	"music.linkFolderHint": "Iga fail kaustas {folder} ja lugu, mille see saab. Midagi ei liigutata ega nimetata ümber.",
+	"music.noTrack": "Lugu puudub",
+	"music.noAudioHere": "Selles kaustas pole muusikafaile.",
+	"music.otherFolder": "Muu kaust",
+	"music.link1File": "Seo 1 fail",
+	"music.linkNFiles": "Seo {n} faili",
+	"music.linkedCount": "seotud",
+	"music.notMatchedCount": "sobitamata",
+	"music.linkDone": "Valmis"
 }

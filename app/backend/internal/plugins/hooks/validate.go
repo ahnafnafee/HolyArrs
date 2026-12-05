@@ -19,7 +19,11 @@ type Card struct {
 }
 
 // CardRow is one line of a Card. Link is a page inside HolyArrs only.
+// Value, when set, is a short figure ("233", "12 TB", "98%") HolyArrs
+// draws large in front of Text, the way its own Home tiles show a number,
+// so a widget can read like them without sending any markup.
 type CardRow struct {
+	Value   string `json:"value,omitempty"`
 	Text    string `json:"text"`
 	Sub     string `json:"sub,omitempty"`
 	TitleID int64  `json:"title_id,omitempty"`
@@ -44,6 +48,7 @@ type Page struct {
 
 const (
 	textMax  = 200
+	valueMax = 12 // a figure, not a sentence: it is drawn at the Home tiles' number size
 	rowsMax  = 20
 	toolsMax = 20
 	pagesMax = 8
@@ -99,6 +104,12 @@ func CheckCard(b []byte) (Card, error) {
 		}
 		if err := plainText(r.Sub, false); err != nil {
 			return Card{}, fmt.Errorf("row %d: %w", i+1, err)
+		}
+		if err := plainText(r.Value, false); err != nil {
+			return Card{}, fmt.Errorf("row %d: value: %w", i+1, err)
+		}
+		if (r.Value != "" && strings.TrimSpace(r.Value) == "") || utf8.RuneCountInString(r.Value) > valueMax || strings.ContainsAny(r.Value, "\n\r\t") {
+			return Card{}, fmt.Errorf("row %d: value is over %d characters or not one line", i+1, valueMax)
 		}
 		if r.Link != "" && (!linkRe.MatchString(r.Link) || strings.Contains(r.Link, "..") || r.Link == "/api" || strings.HasPrefix(r.Link, "/api/")) {
 			return Card{}, fmt.Errorf("row %d: links go to a HolyArrs page only", i+1)

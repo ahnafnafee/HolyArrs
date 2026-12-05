@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "আংশিক পাওয়া যায়",
 	"ui.titleCards.downloading": "ডাউনলোড হচ্ছে",
 	"ui.titleCards.requested": "রিকোয়েস্ট করা হয়েছে",
+	"ui.titleCards.ownedOn": "{server}-এ",
 	"ui.titleCards.declined": "বাতিল",
 	"ui.titleCards.downloadingPercent": "ডাউনলোড হচ্ছে {percent}%",
 	"ui.titleCards.approvedWaiting": "অনুমোদিত, একটি কপির অপেক্ষায়",

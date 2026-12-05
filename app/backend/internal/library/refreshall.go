@@ -144,8 +144,17 @@ func (s *Service) RefreshPlan(ctx context.Context, byHand bool, lastStart *time.
 	return ids, why, nil
 }
 
+// noAccessInARow is how many lookups in a row the metadata server may
+// refuse (a dropped install sign-in, which the install makes again by
+// itself) before a run pauses. One refusal is the sign-in, not the
+// movie: the next lookup asks with the new one.
+const noAccessInARow = 3
+
 // handleRefreshTitles refreshes the planned Titles one by one. A failure
-// on one movie is recorded and the run goes on.
+// on one movie is recorded and the run goes on. A server that keeps
+// refusing every lookup pauses the run instead of failing it: the Titles
+// it never came to keep qualifying (they were never recorded as fetched),
+// so the next run takes them.
 func (s *Service) handleRefreshTitles(ctx context.Context, r *jobs.Run) error {
 	byHand, _ := r.Job.Params["by_hand"].(bool)
 	scheduled, _ := r.Job.Params["scheduled"].(bool)
@@ -170,7 +179,8 @@ func (s *Service) handleRefreshTitles(ctx context.Context, r *jobs.Run) error {
 		return err
 	}
 	var failed []string
-	dropped := 0
+	dropped, refused := 0, 0
+	var paused []int64 // Titles the run never came to: the next run takes them
 	for i, id := range ids {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -188,12 +198,24 @@ func (s *Service) handleRefreshTitles(ctx context.Context, r *jobs.Run) error {
 		_ = r.Progress(ctx, float64(i)/float64(len(ids)), fmt.Sprintf("refreshing %d of %d", i+1, len(ids)))
 		out, err := s.RefreshTitle(ctx, id, JobActor(r), &r.Job.ID)
 		if err != nil {
-			if errors.Is(err, metadata.ErrNoAccess) {
-				return err // every other movie would fail the same way
-			}
 			failed = append(failed, fmt.Sprintf("title %d: %v", id, err))
+			if !errors.Is(err, metadata.ErrNoAccess) {
+				refused = 0
+				continue
+			}
+			// A refused lookup (a 401 from the metadata server, or a
+			// sign-in dropped and being made again) is the install's, not
+			// this movie's: the run goes on so the rest are not abandoned
+			// on the first answer. A server that keeps refusing pauses
+			// the run here; nothing is recorded as fetched, so the Titles
+			// left are still in the next plan.
+			if refused++; refused >= noAccessInARow {
+				paused = ids[i+1:]
+				break
+			}
 			continue
 		}
+		refused = 0
 		if out.Dropped {
 			dropped++
 		}
@@ -202,7 +224,12 @@ func (s *Service) handleRefreshTitles(ctx context.Context, r *jobs.Run) error {
 	for _, w := range why {
 		reasons[w]++
 	}
-	r.SetResult(map[string]any{"refreshed": len(ids) - len(failed), "failed": failed, "dropped": dropped, "why": reasons})
+	result := map[string]any{"refreshed": len(ids) - len(failed) - len(paused), "failed": failed, "dropped": dropped, "why": reasons}
+	if len(paused) > 0 {
+		result["paused"], result["stopped"] = len(paused), "metadata_no_access"
+		log.Printf("library: refresh paused: the metadata server refused %d lookups in a row; %d titles wait for the next run", noAccessInARow, len(paused))
+	}
+	r.SetResult(result)
 	return nil
 }
 
@@ -278,9 +305,11 @@ type CalendarEntry struct {
 	Timed   bool   `json:"timed"`
 	Runtime int    `json:"runtime,omitempty"` // minutes
 	Network string `json:"network,omitempty"`
-	// State is the main Version's Slot state of the episode.
+	// State is the main Version's Slot state of the episode. KeepUpToDate
+	// says the title is kept up to date, and an episode or album too; it is
+	// always sent, so a Library date not kept reads apart from a missing one.
 	State        string `json:"state,omitempty"`
-	KeepUpToDate bool   `json:"keep_up_to_date,omitempty"`
+	KeepUpToDate bool   `json:"keep_up_to_date"`
 	// Versions are every Version's Slot state of the episode (main first),
 	// only when the show has more than one Version.
 	Versions []VersionState `json:"versions,omitempty"`
@@ -482,7 +511,7 @@ func Calendar(ctx context.Context, db Reader, from, to time.Time, titles ...stri
 		}{{"cinema", ti.CinemaDate}, {"digital", ti.DigitalDate}, {"physical", ti.PhysicalDate}} {
 			if d.at != nil && !d.at.Before(from) && d.at.Before(to) {
 				e := CalendarEntry{TitleID: ti.ID, Name: ti.Name, Year: ti.Year, Kind: d.kind, Date: *d.at, TMDB: ti.SourceIDs["tmdb"],
-					Poster: posterOf(ti), Backdrop: ti.Backdrop}
+					KeepUpToDate: ti.KeepUpToDate, Poster: posterOf(ti), Backdrop: ti.Backdrop}
 				movieDetails(&e, ti, series)
 				if vs := slotStates[ti.ID]; len(vs) > 0 {
 					e.State = vs[0].State
@@ -539,7 +568,7 @@ func calendarAlbums(ctx context.Context, db Reader, from, to time.Time) ([]Calen
 			}
 			artists[p.TitleID] = t
 		}
-		e := CalendarEntry{TitleID: t.ID, Name: t.Name, Kind: "album", Date: p.ReleaseDate.UTC(), PartID: p.ID, Album: p.Name, KeepUpToDate: p.KeepUpToDate,
+		e := CalendarEntry{TitleID: t.ID, Name: t.Name, Kind: "album", Date: p.ReleaseDate.UTC(), PartID: p.ID, Album: p.Name, KeepUpToDate: p.KeepUpToDate && t.KeepUpToDate,
 			Poster: posterOf(t), Backdrop: t.Backdrop}
 		if p.ReleaseType != nil {
 			e.AlbumType = *p.ReleaseType
@@ -623,7 +652,7 @@ func CalendarEpisodes(ctx context.Context, db Reader, from, to time.Time) ([]Cal
 			return nil, database.ErrNotFound
 		}
 		e := CalendarEntry{TitleID: t.ID, Name: t.Name, Year: t.Year, Kind: "episode", ItemID: it.ID, Season: it.Numbers.Season, Episode: it.Numbers.Episode,
-			KeepUpToDate: it.KeepUpToDate, Poster: posterOf(t), Backdrop: t.Backdrop, Still: it.Still, TMDB: t.SourceIDs["tmdb"]}
+			KeepUpToDate: it.KeepUpToDate && t.KeepUpToDate, Poster: posterOf(t), Backdrop: t.Backdrop, Still: it.Still, TMDB: t.SourceIDs["tmdb"]}
 		if t.EpisodeGroupID != nil && *t.EpisodeGroupID != "" && it.Numbers.AltSeason != nil && it.Numbers.AltEpisode != nil {
 			e.Season, e.Episode = it.Numbers.AltSeason, it.Numbers.AltEpisode // the show's chosen episode order
 		}

@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Formate și profiluri trimise de aplicații precum Profilarr. Aici doar pentru citire.",
 	"arrapi.seerr.sentFormat": "Format",
 	"arrapi.seerr.sentProfile": "Profil",
-	"arrapi.seerr.sentUpdated": "actualizat {ago}"
+	"arrapi.seerr.sentUpdated": "actualizat {ago}",
+	"arrapi.aiApprove.title": "Aprobă acțiunile AI",
+	"arrapi.aiApprove.intro": "O aplicație AI conectată vrea să facă asta în numele tău. Nu se întâmplă nimic fără aprobarea ta.",
+	"arrapi.aiApprove.loading": "Se încarcă…",
+	"arrapi.aiApprove.none": "Nimic nu așteaptă",
+	"arrapi.aiApprove.noneBody": "Când o aplicație AI cere să facă ceva pentru tine, apare aici.",
+	"arrapi.aiApprove.askMovie": "Cere filmul {name}",
+	"arrapi.aiApprove.askShow": "Cere serialul {name}",
+	"arrapi.aiApprove.pluginTool": "Folosește instrumentul pluginului {tool}",
+	"arrapi.aiApprove.via": "De la {client}",
+	"arrapi.aiApprove.anApp": "o aplicație AI",
+	"arrapi.aiApprove.waits": "Mai așteaptă {min} min",
+	"arrapi.aiApprove.approve": "Aprobă",
+	"arrapi.aiApprove.deny": "Refuză",
+	"arrapi.aiApprove.approved": "Aprobat. Spune aplicației AI să continue.",
+	"arrapi.aiApprove.denied": "Refuzat. Aplicația AI nu poate face asta."
 }

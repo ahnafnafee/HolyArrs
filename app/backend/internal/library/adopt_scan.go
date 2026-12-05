@@ -227,8 +227,14 @@ func (s *Service) rescanFolder(ctx context.Context, lf mediafiles.LibraryFolder,
 		_, statErr := os.Stat(filepath.Join(lf.Path, filepath.FromSlash(f.RelativePath)))
 		if lf.Kind != "music" && f.Role == "main" && statErr == nil {
 			backfill := *backfillLeft > 0 && importer.NeedsFacts(f.MediaInfo)
-			if info, changed := InspectLibraryVideo(lf.Path, f.RelativePath, f.MediaInfo, backfill); changed {
-				if err := s.updateFileInspection(ctx, f.ID, info, by); err != nil {
+			info, changed := InspectLibraryVideo(lf.Path, f.RelativePath, f.MediaInfo, backfill)
+			replaced := changed && fileReplacedInPlace(f, info) || info != nil && namesOtherResolution(f, info)
+			if changed || replaced {
+				update := s.updateFileInspection
+				if replaced {
+					update = s.updateReplacedFile
+				}
+				if err := update(ctx, f.ID, info, by); err != nil {
 					return err
 				}
 				if backfill {
@@ -257,12 +263,22 @@ func (s *Service) rescanFolder(ctx context.Context, lf mediafiles.LibraryFolder,
 	if gone >= 2 {
 		gone -= replacedInPlace(lf, goneFiles, knownPaths)
 	}
-	massGone := (gone >= 2 && gone == present) || (gone >= massGoneMin && gone*2 > present)
+	known := present
+	massGone := (gone >= 2 && gone == known) || (gone >= massGoneMin && gone*2 > known)
+	// A rescan of one title sees only that title's files, so all of them
+	// gone may just be a delete. The drive is plainly there when another
+	// title's file in this Library folder is still on disk, or when there
+	// is no other title to check (the folder itself was not empty above).
+	if massGone && titleID != 0 {
+		if massGone, err = s.othersGone(ctx, lf, titleID); err != nil {
+			return err
+		}
+	}
 	if massGone {
 		res.Unreachable++
 		s.Emit(ctx, &domain.Event{Actor: by, Kind: domain.EventFolderUnreachable,
-			Summary: fmt.Sprintf("Library folder %s: %d of %d files are gone at once; is a drive or share not mounted? No file was marked missing", lf.Label, gone, present),
-			Data:    map[string]any{"library_folder_id": lf.ID, "path": lf.Path, "reason": "most files gone at once", "gone": gone, "known": present}})
+			Summary: fmt.Sprintf("Library folder %s: %d of %d files are gone at once; is a drive or share not mounted? No file was marked missing", lf.Label, gone, known),
+			Data:    map[string]any{"library_folder_id": lf.ID, "path": lf.Path, "reason": "most files gone at once", "gone": gone, "known": known}})
 	}
 	for _, c := range changes {
 		if c.to == "missing" && massGone {
@@ -380,6 +396,29 @@ func (s *Service) updateFileInspection(ctx context.Context, fileID int64, info m
 // massGoneMin is how many files must be gone at once, and more than half of
 // those known, before a rescan takes it for a lost disk rather than deletes.
 const massGoneMin = 10
+
+// othersGone reports whether a few present files of other titles in lf are
+// all gone from disk too: then the drive, not one title, is missing.
+func (s *Service) othersGone(ctx context.Context, lf mediafiles.LibraryFolder, titleID int64) (bool, error) {
+	rows, err := s.Store.Read().QueryContext(ctx, `SELECT relative_path FROM files WHERE state = 'present' AND version_id IN
+		(SELECT v.id FROM versions v JOIN titles t ON t.id = v.title_id WHERE v.library_folder_id = ? AND t.state != 'removed' AND t.id != ?) LIMIT 5`, lf.ID, titleID)
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+	checked := 0
+	for rows.Next() {
+		var rel string
+		if err := rows.Scan(&rel); err != nil {
+			return false, err
+		}
+		checked++
+		if _, err := os.Stat(filepath.Join(lf.Path, filepath.FromSlash(rel))); !errors.Is(err, os.ErrNotExist) {
+			return false, nil
+		}
+	}
+	return checked > 0, rows.Err()
+}
 
 // replacedInPlace counts the gone movie and episode files whose title folder
 // holds a video the database does not know: renamed, moved or replaced
@@ -560,7 +599,8 @@ func (s *Service) recordFound(ctx context.Context, lf mediafiles.LibraryFolder, 
 			if info == nil {
 				info = map[string]any{}
 			}
-			f := &mediafiles.File{SlotIDs: []int64{}, VersionID: v.ID, RelativePath: vid.Path, Size: vid.Size, AddedAt: s.now(), Languages: []string{},
+			f := &mediafiles.File{SlotIDs: []int64{}, VersionID: v.ID, RelativePath: vid.Path, Size: vid.Size, AddedAt: s.now(),
+				Quality: mediafiles.OwnedQuality(release, info), Languages: []string{},
 				MediaInfo: info, ReleaseName: &release, Origin: "found", PlacedBy: "none", Role: "main", State: "present"}
 			f.Languages = InspectedLanguages(info)
 			if err := s.Store.Write(ctx, func(tx *sql.Tx) error { _, err := database.Insert(tx, "files", f, by); return err }); err != nil {

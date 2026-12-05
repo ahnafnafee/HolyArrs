@@ -1,4 +1,5 @@
 {
+	"music.include": "Include",
 	"music.everyAlbum": "Fiecare album",
 	"music.everyAlbumTheAlbum": "Fiecare album pe care îl includ tipurile de albume.",
 	"music.albumsStillToCome": "Albume care urmează",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Piesa sa are deja un fișier",
 	"music.unmatched.reason.music_duplicate": "S-a păstrat o copie mai mare a aceleiași piese",
 	"music.unmatched.reason.music_other_artist": "Etichetat pentru {name}, care e în alt dosar al bibliotecii",
-	"music.unmatched.reason.music_not_listed": "Piesa sa nu mai este pe album"
+	"music.unmatched.reason.music_not_listed": "Piesa sa nu mai este pe album",
+	"music.unmatched.reason.music_no_release": "Ediția MusicBrainz din etichete nu este niciunul dintre albumele artistului",
+	"music.unmatched.reason.music_recording_off": "ID-ul înregistrării nu se află pe nicio piesă a ediției urmărite",
+	"music.unmatched.reason.music_other_pressing": "Această înregistrare este pe ediția {name}, nu pe cea urmărită",
+	"music.unmatched.reason.music_other_edition": "Piesa are deja un fișier; această copie este din ediția {name}",
+	"music.linkAFolder": "Leagă un dosar",
+	"music.linkAFolderFor": "Leagă un dosar de {name}",
+	"music.pickTheFolder": "Alege dosarul care conține acest album.",
+	"music.noFoldersInside": "Dosarul artistului nu are dosare în el.",
+	"music.linkFolderHint": "Fiecare fișier din {folder} și piesa lui. Nimic nu este mutat sau redenumit.",
+	"music.noTrack": "Nicio piesă",
+	"music.noAudioHere": "Niciun fișier muzical în acest dosar.",
+	"music.otherFolder": "Alt dosar",
+	"music.link1File": "Leagă 1 fișier",
+	"music.linkNFiles": "Leagă {n} fișiere",
+	"music.linkedCount": "legate",
+	"music.notMatchedCount": "nepotrivite",
+	"music.linkDone": "Gata"
 }

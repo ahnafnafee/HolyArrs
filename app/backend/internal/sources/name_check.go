@@ -115,6 +115,7 @@ func (s *Searcher) CheckName(ctx context.Context, in nameCheckIn) (out NameCheck
 		return out, http.StatusNotFound, errors.New("no such Title")
 	}
 	refs := titleRefs(titles)
+	s.withSeasonNames(ctx, refs)
 	hasShow := slices.ContainsFunc(refs, func(r mediafiles.TitleRef) bool { return r.Kind == "show" })
 	hasArtist := slices.ContainsFunc(refs, func(r mediafiles.TitleRef) bool { return r.Kind == "artist" })
 	item := Item{Title: in.Name, Size: in.Size}
@@ -137,7 +138,7 @@ func (s *Searcher) CheckName(ctx context.Context, in nameCheckIn) (out NameCheck
 		hints.Music = true
 	}
 	out.Name = in.Name
-	out.Parsed = releasename.Parse(in.Name, hints)
+	out.Parsed = mediafiles.ParseForLibrary(in.Name, hints, refs)
 	out.Read = readOfResult(out.Parsed)
 	out.Copies = []NameCopy{}
 	if ti != nil {

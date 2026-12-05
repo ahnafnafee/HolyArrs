@@ -7,7 +7,7 @@
 	import { shortFolder } from '#lib/ui/TitleHero.svelte';
 	import { api, ApiError, message } from '../core/api.ts';
 	import { bytes, date, tone, words } from '../core/format.ts';
-	import { secondVersion } from '../mediafiles/index.ts';
+	import { RelinkFolder, secondVersion } from '../mediafiles/index.ts';
 	import { copyActions, editionDevice, editionProblem, editionRefused, saveThenReload, showSaved } from './copy-menu.ts';
 	import { toasts } from '../core/toasts.svelte.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
@@ -30,6 +30,7 @@
 	let vError = $state('');
 	let vBusy = $state(false);
 	let keepFile = $state(0);
+	let relinker: RelinkFolder | undefined = $state();
 	let editDialog: HTMLDialogElement | undefined = $state();
 	let editFile = $state<SlotFile | null>(null);
 	let editValue = $state('');
@@ -154,6 +155,7 @@
 			unprotect: { label: t('mediafiles.copy.removeProtection'), icon: 'shield', onselect: () => file && void setProtection(file, false, v.main ? t('discover.titleLibrary.mainCopy') : v.label) },
 			keepAdd: { label: t('mediafiles.copy.keepAdd'), icon: 'plus', onselect: () => void openAdd(file?.ID ?? 0) },
 			deleteFile: { label: t('movies.versions.deleteFile'), icon: 'trash', destructive: true, onselect: () => file && void deleteFile(file) },
+			relink: { label: t('mediafiles.copy.relink'), icon: 'folder', onselect: () => relinker?.open(v) },
 			remove: { label: t('movies.versions.remove', { label: v.label }), icon: 'trash', destructive: true, onselect: () => remove(v) }
 		};
 		return copyActions(v, file).map((a) => items[a]);
@@ -250,6 +252,8 @@
 		</div>
 	</form>
 </dialog>
+
+<RelinkFolder bind:this={relinker} titleId={title.id} {onchange} />
 
 <dialog bind:this={editDialog} aria-labelledby="movie-edition-title" class="modal">
 	<form onsubmit={saveEdition}>

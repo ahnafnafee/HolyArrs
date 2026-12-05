@@ -156,5 +156,6 @@
 	"core.plain.deleted": "dipadam",
 	"core.plain.deletedName": "{name} (dipadam)",
 	"core.api.handsOffFiles": "Mod lepas tangan dihidupkan, jadi HolyArrs tidak menyentuh fail yang dimuat turun. Matikannya dalam Tetapan untuk mengimport, menamakan semula, memindahkan atau mengimbas fail.",
-	"core.api.handsOffSubtitles": "Mod lepas tangan dihidupkan, jadi HolyArrs tidak pernah membuka fail yang dimuat turun. Matikannya dalam Tetapan untuk menggunakan sari kata."
+	"core.api.handsOffSubtitles": "Mod lepas tangan dihidupkan, jadi HolyArrs tidak pernah membuka fail yang dimuat turun. Matikannya dalam Tetapan untuk menggunakan sari kata.",
+	"core.plain.pluginImportCheck": "Satu plugin tidak dapat menyemak muat turun yang siap, jadi ia diimport tanpa disemak."
 }

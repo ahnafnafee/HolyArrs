@@ -34,7 +34,8 @@ func TestCompatibilityPlanKeepsLeastPrivilegeStableIdentityAndPerKindLimits(t *t
 	}
 	p := BuildPlan([]Input{{ID: 9, Snap: seerr}}, Choices{})
 	ana := item(t, p, GroupPeople, "person:seerr:plex:plex-9")
-	if !slices.Equal(ana.Person.Perms, []string{"ask"}) {
+	// REQUEST_4K becomes ask_four_k; nothing else is widened.
+	if !slices.Equal(ana.Person.Perms, []string{"ask", "ask_four_k"}) {
 		t.Fatalf("Ana permissions widened or lost: %+v", ana.Person.Perms)
 	}
 	if ana.Person.MoviesPerWeek == nil || *ana.Person.MoviesPerWeek != 3 || ana.Person.ShowsPerWeek != nil {
@@ -1784,5 +1785,106 @@ func TestUndoReportDoesNotCountRequestsTheImportOnlyFound(t *testing.T) {
 	}
 	if n := l.count(t, "SELECT count(*) FROM asks WHERE ref='tmdb:700090'"); n != 1 {
 		t.Fatal("the request the first import made is gone")
+	}
+}
+
+// One album or pressing we cannot match must not drop the artist's other
+// choices (#1354); it is skipped and named, and a rerun changes nothing more.
+func TestCompatibilityMusicPolicyKeepsChoicesAroundMissingAlbum(t *testing.T) {
+	l := newMoveLab(t)
+	ctx := context.Background()
+	const aMBID, bMBID, goneMBID = "11111111-1111-1111-1111-111111111111", "44444444-4444-4444-4444-444444444444", "99999999-9999-9999-9999-999999999999"
+	var titleID, partA, partB, wanted int64
+	err := l.st.Write(ctx, func(tx *sql.Tx) error {
+		var err error
+		titleID, err = database.Insert(tx, "titles", &mediafiles.Title{Kind: "artist", Name: "Artist", SortName: "artist", Aliases: []string{},
+			SourceIDs: map[string]string{"musicbrainz": "056e4f3e-d505-4dad-8ec1-d04f521cbb56"}, MetadataSource: "musicbrainz",
+			KeepUpToDate: true, NewPartsPolicy: "all", ReleaseGate: "released", MusicTypes: []string{"album"}, WhyAdded: "migration",
+			Artwork: []string{}, Status: "running", State: "active", GateDriver: "none", MusicSecondary: []string{"studio"}, MusicStatuses: []string{"official"}}, domain.System)
+		if err != nil {
+			return err
+		}
+		for i, mb := range []string{aMBID, bMBID} {
+			id, e := database.Insert(tx, "parts", &mediafiles.Part{TitleID: titleID, Kind: "album", Name: "Album", KeepUpToDate: true,
+				SourceIDs: map[string]string{"musicbrainz": mb}, Pressings: []mediafiles.Pressing{}, SecondaryTypes: []string{}, Included: true}, domain.System)
+			if e != nil {
+				return e
+			}
+			if i == 0 {
+				partA = id
+				if wanted, e = database.Insert(tx, "pressings", &domain.AlbumPressing{PartID: id, MBID: "22222222-2222-2222-2222-222222222222", Name: "Wanted", Formats: []string{}, Tracks: []domain.PressingTrack{}, ChosenBy: "auto"}, domain.System); e != nil {
+					return e
+				}
+			} else {
+				partB = id
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var moveID int64
+	if err := l.st.Write(ctx, func(tx *sql.Tx) error {
+		res, e := tx.Exec("INSERT INTO moves (created_at, owner_id, state) VALUES (?,1,'running')", database.FormatTime(time.Now().UTC()))
+		if e == nil {
+			moveID, e = res.LastInsertId()
+		}
+		return e
+	}); err != nil {
+		t.Fatal(err)
+	}
+	r := &run{m: l.mv, ctx: ctx, by: domain.Actor{Kind: "user", ID: 1}, move: moveID}
+	item := Item{Key: "title:artist:partial", Title: &TitlePlan{Kind: "artist", ID: "mbid:056e4f3e-d505-4dad-8ec1-d04f521cbb56", Music: &MusicPolicyPlan{Albums: []MusicAlbumPlan{
+		{MBID: goneMBID, KeepUpToDate: false, Name: "Gone Album"},
+		{MBID: aMBID, KeepUpToDate: false, PressingMBID: "22222222-2222-2222-2222-222222222222", Name: "Album A"},
+		{MBID: bMBID, KeepUpToDate: false, PressingMBID: "55555555-5555-5555-5555-555555555555"},
+	}}}}
+	res, detail := r.title(item)
+	if res != ResChanged {
+		t.Fatalf("partial policy: %s %s", res, detail)
+	}
+	if detail != "kept imported artist and album choices; skipped 2 album choices that are not here yet: Gone Album; "+bMBID+". Once they appear, set them on the artist page" {
+		t.Fatalf("report does not name the skipped choices: %s", detail)
+	}
+	if n := l.count(t, "SELECT count(*) FROM pressings WHERE id = ? AND chosen = 1", wanted); n != 1 {
+		t.Fatal("matching pressing choice was dropped")
+	}
+	if n := l.count(t, "SELECT count(*) FROM parts WHERE id IN (?, ?) AND keep_up_to_date = 0", partA, partB); n != 2 {
+		t.Fatal("matching album choices were dropped, or the album with a missing pressing lost its own choice")
+	}
+	// Running the same import again changes nothing and still names them.
+	if res, detail = r.title(item); res != ResAlready || !strings.HasPrefix(detail, "already in the Library; skipped 2 album choices") {
+		t.Fatalf("rerun: %s %s", res, detail)
+	}
+	// A later import leaves an artist it brought, and what the owner changed
+	// since, alone.
+	if err := l.st.Write(ctx, func(tx *sql.Tx) error {
+		if _, e := tx.Exec("UPDATE parts SET keep_up_to_date = 1 WHERE id = ?", partA); e != nil {
+			return e
+		}
+		res, e := tx.Exec("INSERT INTO moves (created_at, owner_id, state) VALUES (?,1,'running')", database.FormatTime(time.Now().UTC()))
+		if e == nil {
+			r.move, e = res.LastInsertId()
+		}
+		return e
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if res, detail = r.one(GroupTitles, item); res != ResAlready {
+		t.Fatalf("later import: %s %s", res, detail)
+	}
+	if n := l.count(t, "SELECT count(*) FROM parts WHERE id = ? AND keep_up_to_date = 1", partA); n != 1 {
+		t.Fatal("a later import undid the owner's album choice")
+	}
+	many := make([]string, 7)
+	for i := range many {
+		many[i] = "Album " + strconv.Itoa(i)
+	}
+	if got := skippedNote("x", many); got != "x; skipped 7 album choices that are not here yet: Album 0; Album 1; Album 2; Album 3; Album 4. Once they appear, set them on the artist page" {
+		t.Fatalf("long list: %s", got)
+	}
+	if got := skippedNote("x", nil); got != "x" {
+		t.Fatalf("nothing skipped: %s", got)
 	}
 }

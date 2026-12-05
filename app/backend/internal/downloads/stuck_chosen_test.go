@@ -169,6 +169,7 @@ func TestPendingRemovalEndsWhenTheTorrentIsGone(t *testing.T) {
 		t.Fatal("a read only Downloader that still has the torrent ended the removal")
 	}
 	w.fake.drop(hash)
+	w.advance(2 * time.Minute)
 	m.retryRemovals(ctx)
 	if p := removalPending(t, w, id); p.Valid {
 		t.Fatalf("removal still pending with the torrent gone: %+v", p)

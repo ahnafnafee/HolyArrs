@@ -1,4 +1,5 @@
 {
+	"music.include": "Uključi",
 	"music.everyAlbum": "Svaki album",
 	"music.everyAlbumTheAlbum": "Svaki album koji obuhvaćaju vrste albuma.",
 	"music.albumsStillToCome": "Albumi koji tek dolaze",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Njegova pjesma već ima datoteku",
 	"music.unmatched.reason.music_duplicate": "Zadržana je veća kopija iste pjesme",
 	"music.unmatched.reason.music_other_artist": "Označeno za {name}, koji je u drugoj mapi knjižnice",
-	"music.unmatched.reason.music_not_listed": "Njegova pjesma više nije na albumu"
+	"music.unmatched.reason.music_not_listed": "Njegova pjesma više nije na albumu",
+	"music.unmatched.reason.music_no_release": "MusicBrainz izdanje iz njegovih oznaka nije nijedan album ovog izvođača",
+	"music.unmatched.reason.music_recording_off": "ID njegove snimke nije na nijednoj pjesmi praćenog izdanja",
+	"music.unmatched.reason.music_other_pressing": "Ova snimka je na izdanju {name}, ne na praćenom",
+	"music.unmatched.reason.music_other_edition": "Njegova pjesma već ima datoteku; ova kopija je s izdanja {name}",
+	"music.linkAFolder": "Poveži mapu",
+	"music.linkAFolderFor": "Poveži mapu s {name}",
+	"music.pickTheFolder": "Odaberi mapu s ovim albumom.",
+	"music.noFoldersInside": "Mapa izvođača nema mapa.",
+	"music.linkFolderHint": "Svaka datoteka iz {folder} i njezina pjesma. Ništa se ne premješta ni ne preimenuje.",
+	"music.noTrack": "Nema pjesme",
+	"music.noAudioHere": "Nema glazbenih datoteka u ovoj mapi.",
+	"music.otherFolder": "Druga mapa",
+	"music.link1File": "Poveži 1 datoteku",
+	"music.linkNFiles": "Poveži datoteke: {n}",
+	"music.linkedCount": "povezano",
+	"music.notMatchedCount": "nije upareno",
+	"music.linkDone": "Gotovo"
 }

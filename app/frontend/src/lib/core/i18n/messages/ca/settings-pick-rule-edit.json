@@ -69,6 +69,8 @@
 	"settings.pickRuleEdit.waitingDesc": "Espera per si apareix un Llançament millor",
 	"settings.pickRuleEdit.prefer": "Prefereix",
 	"settings.pickRuleEdit.winsTie": "Guanya un empat",
+	"settings.pickRuleEdit.protocolFirst": "Primer el protocol preferit",
+	"settings.pickRuleEdit.protocolFirstHint": "Guanya un pas més alt o més punts de l'altre protocol. L'altre només s'usa quan res del preferit passa.",
 	"settings.pickRuleEdit.waitTorrent": "Espera per als torrents (minuts)",
 	"settings.pickRuleEdit.waitUsenet": "Espera per a Usenet (minuts)",
 	"settings.pickRuleEdit.skipWait": "Omet l'espera quan ja és suficient",

@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "Adresa MusicBrainz",
 	"settings.music.optional": "(volitelné)",
 	"settings.music.mbHint": "Prázdné použije musicbrainz.org; zrcadla fungují",
-	"settings.music.cache": "Ukládat odpovědi do mezipaměti na (hodin)"
+	"settings.music.cache": "Ukládat odpovědi do mezipaměti na (hodin)",
+	"settings.music.existing": "Umělci, kteří už jsou v knihovně",
+	"settings.music.existingDesc": "Dejte jim nastavení výše. Alba a Lisování, která jste vybrali ručně, zůstanou, jak jsou.",
+	"settings.music.existingMonitor": "Chtít i alba, která tím přibudou",
+	"settings.music.existingApply": "Použít na stávající umělce",
+	"settings.music.existingSave": "Nejdřív uložte nastavení.",
+	"settings.music.appliedOne": "Použito na 1 umělce",
+	"settings.music.applied": "Použito na {n} umělců"
 }

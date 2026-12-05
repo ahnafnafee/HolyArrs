@@ -156,5 +156,6 @@
 	"core.plain.deleted": "șters",
 	"core.plain.deletedName": "{name} (șters)",
 	"core.api.handsOffFiles": "Modul fără intervenție este activ, deci HolyArrs nu atinge fișierele descărcate. Dezactivează-l în Setări pentru a importa, redenumi, muta sau scana fișiere.",
-	"core.api.handsOffSubtitles": "Modul fără intervenție este activ, deci HolyArrs nu deschide niciodată fișierele descărcate. Dezactivează-l în Setări pentru a folosi subtitrări."
+	"core.api.handsOffSubtitles": "Modul fără intervenție este activ, deci HolyArrs nu deschide niciodată fișierele descărcate. Dezactivează-l în Setări pentru a folosi subtitrări.",
+	"core.plain.pluginImportCheck": "Un plugin nu a putut verifica o descărcare terminată, așa că a fost importată neverificată."
 }

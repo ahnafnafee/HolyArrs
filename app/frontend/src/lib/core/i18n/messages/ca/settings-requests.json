@@ -48,6 +48,7 @@
 	"settings.requests.choices": "Què pot demanar la gent",
 	"settings.requests.choicesDesc": "Els botons de qualitat de les fitxes de sol·licitud, en aquest ordre. Canvia'ls el nom o amaga'ls aquí; els nens reben el primer visible.",
 	"settings.requests.choiceShown": "Mostra a la gent",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · la còpia principal del títol",
 	"settings.requests.choiceOwn": "{rules} · es desa com a còpia pròpia",
 	"settings.requests.choiceNotReady": "Es mostra quan hi hagi una qualitat 4K configurada a dalt",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Cap dels teus {total} títols amb fitxers és als teus serveis.",
 	"settings.requests.cleanupFailed": "No s'han pogut revisar {n}; torna-ho a provar més tard.",
 	"settings.requests.cleanupOn": "A {service} · {size}",
-	"settings.requests.cleanupRemove": "Elimina"
+	"settings.requests.cleanupRemove": "Elimina",
+	"settings.requests.plexAdd": "Afegeix els títols sol·licitats a les llistes de seguiment de Plex",
+	"settings.requests.plexAddHint": "Cadascú ho activa per a si mateix a El meu compte. Un títol afegit a mà no es treu mai."
 }

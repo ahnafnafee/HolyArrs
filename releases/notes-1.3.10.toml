@@ -1,0 +1,49 @@
+version = "1.3.10"
+theme = "Albums link to folders by hand, and stalled grabs move on."
+images = [
+  {registry = "Docker Hub", name = "holyarrs/holyarrs"},
+]
+docs_url = ""
+known_issues = []
+security = []
+community_plugins = []
+credits = [
+  {github = "Jaylouisw", link = "https://github.com/HolyArrs/HolyArrs/pull/1019", issues = [898, 1030]},
+  {github = "wai-lau", link = "https://github.com/HolyArrs/HolyArrs/pull/1057", issues = [1058]},
+  {github = "NiftyMule", link = "https://github.com/HolyArrs/HolyArrs/pull/1045", issues = [1044]},
+  {github = "NotCavnfox", link = "https://github.com/HolyArrs/HolyArrs/pull/1053", issues = [1031]},
+  {github = "alexneo2003", link = "https://github.com/HolyArrs/HolyArrs/pull/1004", issues = [1003]},
+  {github = "wlatic", link = "https://github.com/HolyArrs/HolyArrs/pull/879", issues = [826]},
+  {github = "ArBohe", link = "https://github.com/HolyArrs/HolyArrs/issues/898", issues = [898]},
+  {github = "booooza", link = "https://github.com/HolyArrs/HolyArrs/issues/1030", issues = [1030]},
+  {github = "Burner3212", link = "https://github.com/HolyArrs/HolyArrs/issues/1031", issues = [1031]},
+]
+
+[[highlights]]
+line = "Link an album to its folder by hand, with a preview."
+issues = [898]
+shot = "Album Link a folder dialog showing which file goes to which track"
+
+[[highlights]]
+line = "Stall times go under an hour; dead grabs no longer block them."
+issues = [1058]
+shot = "Downloaders settings with a 0.5 hour stall time"
+
+[[highlights]]
+line = "Library shows titles in your language, like Explore."
+issues = [1044]
+shot = "Library grid with names in the person's language"
+
+[groups]
+Setup = [
+  "Plugins pick their folders from your Library folders. (#1030)",
+]
+Indexers = [
+  "Settings warns when tags leave titles with no Source to search. (#1003)",
+]
+Movies = [
+  "Fixed: a refused movie download is cleared from its Downloader. (#1053)",
+]
+
+[stats]
+people_credited = 9

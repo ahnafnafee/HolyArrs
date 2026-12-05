@@ -133,7 +133,7 @@ func removeTurnedDownTx(tx *sql.Tx, id int64, by domain.Actor) (int, error) {
 
 	res, err = tx.Exec(`UPDATE releases SET state = CASE WHEN json_extract(verdict, '$.outcome') = 'refused' AND EXISTS (SELECT 1 FROM json_each(verdict, '$.reasons') rr
 				WHERE json_extract(rr.value, '$.effect') = 'fail' AND NOT (json_extract(rr.value, '$.step') = 'hard' AND json_extract(rr.value, '$.rule') = 'turned_down'))
-				OR EXISTS (SELECT 1 FROM downloads dd WHERE dd.release_id = releases.id AND dd.state = 'failed' AND dd.state_reason LIKE 'dangerous files%')
+				OR EXISTS (SELECT 1 FROM downloads dd WHERE dd.release_id = releases.id AND dd.state IN ('failed', 'cleaned') AND dd.state_reason LIKE 'dangerous files%')
 				THEN 'refused' ELSE 'passed_over' END,
 			verdict = json_set(COALESCE(verdict, '{}'), '$.taken_off_turned_down', json('true')),
 			updated_at = ?, updated_by = ? WHERE `+where+used, append([]any{database.FormatTime(time.Now()), actorText(by)}, args...)...)
@@ -176,10 +176,11 @@ func sourceName(ctx context.Context, q database.Querier, id int64) string {
 	return name
 }
 
-// dangerousDownloadOf says whether a Download of the Release failed for dangerous files.
+// dangerousDownloadOf says whether a Download of the Release failed for dangerous files,
+// also once it was closed with its removed Downloader.
 func dangerousDownloadOf(ctx context.Context, q database.Querier, releaseID int64) bool {
 	var n int
-	_ = q.QueryRowContext(ctx, "SELECT count(*) FROM downloads WHERE release_id = ? AND state = 'failed' AND state_reason LIKE 'dangerous files%'", releaseID).Scan(&n)
+	_ = q.QueryRowContext(ctx, "SELECT count(*) FROM downloads WHERE release_id = ? AND state IN ('failed', 'cleaned') AND state_reason LIKE 'dangerous files%'", releaseID).Scan(&n)
 	return n > 0
 }
 
@@ -189,7 +190,7 @@ type dangerousPair struct{ hash, name string }
 // dangerousDownloads lists every Download that failed for dangerous files.
 func dangerousDownloads(ctx context.Context, db *sql.DB) ([]dangerousPair, error) {
 	rows, err := db.QueryContext(ctx, `SELECT lower(d.external_id), COALESCE(r.name, '') FROM downloads d LEFT JOIN releases r ON r.id = d.release_id
-		WHERE d.state = 'failed' AND d.state_reason LIKE 'dangerous files%'`)
+		WHERE d.state IN ('failed', 'cleaned') AND d.state_reason LIKE 'dangerous files%'`)
 	if err != nil {
 		return nil, err
 	}
@@ -426,16 +427,12 @@ func filteredSlots(ctx context.Context, db *sql.DB, titleID int64, filters []slo
 // releasesOfJobs counts the Releases the Jobs found and returns one page of
 // them: winners first, then passed over, then refused. With onlySlots (one
 // episode asked for), Releases matched only to other Slots are left out;
-// ones matched to none stay.
-func releasesOfJobs(ctx context.Context, db *sql.DB, jobIDs []any, onlySlots []int64, limit, offset int) ([]domain.Release, int, error) {
-	in := "job_id IN (" + strings.TrimSuffix(strings.Repeat("?,", len(jobIDs)), ",") + ")"
-	args := append([]any{}, jobIDs...)
-	if len(onlySlots) > 0 {
-		in += " AND (COALESCE(json_array_length(matched_slot_ids), 0) = 0 OR EXISTS (SELECT 1 FROM json_each(matched_slot_ids) WHERE value IN (" +
-			strings.TrimSuffix(strings.Repeat("?,", len(onlySlots)), ",") + ")))"
-		for _, id := range onlySlots {
-			args = append(args, id)
-		}
+// ones matched to none stay. A sourceID other than 0 keeps only that Source's.
+func releasesOfJobs(ctx context.Context, db *sql.DB, jobIDs []any, onlySlots []int64, sourceID int64, limit, offset int) ([]domain.Release, int, error) {
+	in, args := ofJobsSQL(jobIDs, onlySlots)
+	if sourceID != 0 {
+		in += " AND source_id = ?"
+		args = append(args, sourceID)
 	}
 	var total int
 	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM releases WHERE "+in, args...).Scan(&total); err != nil {
@@ -445,6 +442,46 @@ func releasesOfJobs(ctx context.Context, db *sql.DB, jobIDs []any, onlySlots []i
 			WHEN 'judged' THEN 2 WHEN 'passed_over' THEN 3 WHEN 'turned_down' THEN 5 ELSE 4 END,
 			COALESCE(json_extract(verdict, '$.rank'), 9999), id LIMIT ? OFFSET ?`, append(args, limit, offset)...)
 	return rels, total, err
+}
+
+// ReleaseSource is a Source that found Releases in a list.
+type ReleaseSource struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+}
+
+// sourcesOfJobs lists the Sources of all the Releases releasesOfJobs pages
+// through, by name.
+func sourcesOfJobs(ctx context.Context, db *sql.DB, jobIDs []any, onlySlots []int64) ([]ReleaseSource, error) {
+	in, args := ofJobsSQL(jobIDs, onlySlots)
+	rows, err := db.QueryContext(ctx, "SELECT id, name FROM sources WHERE id IN (SELECT source_id FROM releases WHERE "+in+") ORDER BY name COLLATE NOCASE, id", args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []ReleaseSource{}
+	for rows.Next() {
+		var x ReleaseSource
+		if err := rows.Scan(&x.ID, &x.Name); err != nil {
+			return nil, err
+		}
+		out = append(out, x)
+	}
+	return out, rows.Err()
+}
+
+// ofJobsSQL is the condition for the Releases the Jobs found, and its arguments.
+func ofJobsSQL(jobIDs []any, onlySlots []int64) (string, []any) {
+	in := "job_id IN (" + strings.TrimSuffix(strings.Repeat("?,", len(jobIDs)), ",") + ")"
+	args := append([]any{}, jobIDs...)
+	if len(onlySlots) > 0 {
+		in += " AND (COALESCE(json_array_length(matched_slot_ids), 0) = 0 OR EXISTS (SELECT 1 FROM json_each(matched_slot_ids) WHERE value IN (" +
+			strings.TrimSuffix(strings.Repeat("?,", len(onlySlots)), ",") + ")))"
+		for _, id := range onlySlots {
+			args = append(args, id)
+		}
+	}
+	return in, args
 }
 
 // runningSearchJobs lists the ids of the queued or running search Jobs of a Title.
@@ -625,7 +662,7 @@ func ReleasesOfJobs(ctx context.Context, db *sql.DB, jobIDs, onlySlots []int64) 
 	for i, id := range jobIDs {
 		ids[i] = id
 	}
-	rels, _, err := releasesOfJobs(ctx, db, ids, onlySlots, 1000, 0)
+	rels, _, err := releasesOfJobs(ctx, db, ids, onlySlots, 0, 1000, 0)
 	return rels, err
 }
 

@@ -13,6 +13,7 @@
 	import ActionButton from '#lib/ui/ActionButton.svelte';
 	import ActionMenu from '#lib/ui/ActionMenu.svelte';
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
 	import StatusPill from '#lib/ui/StatusPill.svelte';
 	import Chip from '#lib/ui/Chip.svelte';
 	import Skeleton from '#lib/ui/Skeleton.svelte';
@@ -24,7 +25,7 @@
 	import TitleSection from '#lib/ui/TitleSection.svelte';
 	import '#lib/ui/title-page.css';
 	import { extrasIdOf } from '#lib/ui/library-art.ts';
-	import { RenamePreview, ShowDeleteDialog, ShowReleases, CopyControls, artName, crumbFor, qualityBadges, slotKind, staleWhileImporting, type ReleaseScope } from '../mediafiles/index.ts';
+	import { LeavingBadge, RenamePreview, ShowDeleteDialog, ShowReleases, CopyControls, artName, crumbFor, qualityBadges, saveHref, slotKind, staleWhileImporting, type ReleaseScope } from '../mediafiles/index.ts';
 	import { SubtitlePanel } from '../subtitles/index.ts';
 	import { groupDownloads, HistoryLine as CompactRow, isRoutine, NoDownloaderNote } from '../downloads/index.ts';
 	import ShowVersions from './ShowVersions.svelte';
@@ -48,6 +49,7 @@
 		seasonWords,
 		searchWord,
 		showProgress,
+		slotKept,
 		packWindowValue,
 	} from './labels.ts';
 	import type { AskShowSheet } from './types.ts';
@@ -347,6 +349,12 @@
 		if (ep.slots.some((x) => x.file_id)) items.push({ label: t('shows.sheet.subtitles'), icon: 'subtitle', onselect: () => openSubtitles(ep) });
 		items.push({ label: t('shows.tools.history'), icon: 'clock', href: to(`/downloads/history?title=${title.id}&episode=${ep.id}`) });
 		items.push({ label: t('shows.page.keepNamed', { name: code }), checked: ep.keep_up_to_date, disabled: busy === `e${ep.id}`, onselect: () => setEpisode(ep, !ep.keep_up_to_date) });
+		// With more than one Version, each one may want the episode or not on its own (a dubbed Version kept only for some episodes).
+		if (title.versions.length > 1)
+			for (const sl of ep.slots) {
+				const on = slotKept(ep, sl, title.versions);
+				items.push({ label: t('shows.page.keepNamed', { name: `${code} (${sl.version})` }), checked: on, disabled: busy === `e${ep.id}`, onselect: () => setEpisodeIn(ep, sl.version_id, !on) });
+			}
 		items.push({ kind: 'separator' }, { label: t('shows.tools.delete', { season: code }), icon: 'trash', destructive: true, onselect: () => deleter?.open({ episodeIds: [ep.id], label: code }) });
 		return items;
 	}
@@ -364,6 +372,21 @@
 			await reload();
 		} catch (e) {
 			toasts.push(t('shows.page.updateSeasonFailed'), 'fail', { body: message(e) });
+		} finally {
+			busy = '';
+		}
+	}
+
+	async function setEpisodeIn(ep: EpisodeView, versionId: number, keep: boolean) {
+		busy = `e${ep.id}`;
+		try {
+			const r = await api.put<EpisodeView>(`/episodes/${ep.id}`, { keep_up_to_date: keep, version_id: versionId });
+			const list = episodes[ep.season];
+			const i = list?.findIndex((x) => x.id === ep.id) ?? -1;
+			const got = r.slots.find((x) => x.version_id === versionId);
+			if (list && i >= 0) list[i] = { ...list[i], slots: list[i].slots.map((x) => (x.version_id === versionId ? { ...x, keep_up_to_date: got?.keep_up_to_date } : x)) };
+		} catch (e) {
+			toasts.push(t('shows.sheet.updateFailed'), 'fail', { body: message(e) });
 		} finally {
 			busy = '';
 		}
@@ -502,6 +525,7 @@
 >
 	{#snippet byline()}
 		<AskedByLine {askers} />
+		<LeavingBadge titleId={title.id} />
 		{#if show?.next_air_date}<span data-testid="next-episode"><b>{t('shows.page.nextEpisode')}</b> {nextWords}</span>{/if}
 		{#if staff}<span class="tp-progress" data-testid="show-progress">{showProgress(show)}</span>{/if}
 	{/snippet}
@@ -548,6 +572,8 @@
 						{#if staff && available}<StatusPill kind={slotKind(available.state)} label={available.other_folder ? `${available.version} · ${serverWords(available.state_label)}` : eps[i].slots.length > 1 ? eps[i].slots.map((x) => `${x.version}: ${serverWords(x.state_label)}`).join(' · ') : serverWords(available.state_label)} testid="episode-state" />{/if}
 					{/snippet}
 					{#snippet action(i: number)}
+						{@const save = saveHref(title.id, eps[i].slots.find((x) => x.file_id)?.file_id)}
+						{#if save}<IconButton icon="download" size="sm" label={t('shows.page.saveToDevice')} href={save} data-testid="episode-save" />{/if}
 						{#if staff}<Menu label={t('shows.page.episodeActions', { name: episodeLabel(eps[i], order) })} items={episodeItems(eps[i])} width={250} />{/if}
 					{/snippet}
 					{#snippet after(i: number)}

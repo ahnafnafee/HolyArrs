@@ -104,6 +104,7 @@
 	"health.log.noMatch": "Eşleşen satır yok.",
 	"health.log.warning": "Uyarı",
 	"health.metadata.down": "Arama ve yeni görseller tekrar yanıt verene kadar bekler.",
+	"health.metadata.ownKey": "Yeniden yanıt verene kadar film ve dizi aramaları kendi TMDB anahtarınızı kullanır.",
 	"health.metadata.name": "HolyArrs metadata",
 	"health.one.alert": "uyarı",
 	"health.one.downloader": "indirici",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Önerilen: anahtar paketini sahibinden iste",
 	"health.kind.sameDownloader": "İki kez eklenmiş indirici",
 	"health.kind.peopleCheck": "Kişi denetimi",
-	"health.check.peopleCheck": "Kişi denetimi"
+	"health.check.peopleCheck": "Kişi denetimi",
+	"health.kind.pluginImportCheck": "Eklenti içe aktarma denetimi",
+	"health.check.pluginImportCheck": "Eklenti içe aktarma denetimi"
 }

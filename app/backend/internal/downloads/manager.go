@@ -99,6 +99,10 @@ type Manager struct {
 	// own guarded List only for a client the reader has not read freshly for too
 	// long.
 	Sync SyncSource
+	// ClockGuard pauses a download's stall clock while its Downloader is down, for
+	// a grace after it comes back or HolyArrs starts, and across a gap between
+	// reads (sleep, a clock jump). Tests that jump the clock leave it off.
+	ClockGuard bool
 
 	mu               sync.Mutex
 	engines          map[int64]Engine
@@ -110,6 +114,7 @@ type Manager struct {
 	lastSend         map[string]time.Time
 	missed           map[int64]missCount // downloads missing from their Downloader, by id
 	emptySince       map[int64]time.Time // Downloaders that answer with none of the followed jobs, since when
+	polls            map[int64]pollMark  // the last good read of a Downloader and whether one failed since, by Downloader id
 	sessions         map[int64]string    // a Downloader's client run id, by Downloader id
 	restarts         map[int64]time.Time // when that client last started again, by Downloader id
 	caps             map[int64]speedCap  // speed caps set by a person, by Downloader id

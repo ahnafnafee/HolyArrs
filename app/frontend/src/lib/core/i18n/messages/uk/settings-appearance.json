@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Для всіх",
 	"settings.appearance.everyoneDesc": "Діє для кожного на цьому сервері",
 	"settings.appearance.autoplay": "Відтворювати трейлери автоматично",
-	"settings.appearance.autoplayHint": "Без звуку, в Огляді. Ніколи для Дітей, при «Зменшити рух» чи на повільному з’єднанні.",
+	"settings.appearance.autoplayHint": "Починається без звуку, в Огляді, на сторінках тайтлів і в картках бібліотеки. Ніколи для Дітей, на телефонах, при «Зменшити рух» чи на повільному з’єднанні.",
 	"settings.appearance.signinArt": "Показувати зображення бібліотеки на сторінці входу",
 	"settings.appearance.signinArtHint": "Їх може побачити будь-хто, без фільтра за віком",
 	"settings.appearance.rowTitles": "Назви рядків в Огляді",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "За настроєм",
 	"settings.appearance.row.hero": "Верхній банер",
 	"settings.appearance.motion": "Рух",
-	"settings.appearance.motionNote": "Враховує налаштування «Зменшити рух» на твоєму пристрої"
+	"settings.appearance.motionNote": "Враховує налаштування «Зменшити рух» на твоєму пристрої",
+	"settings.appearance.motionReduce": "Зменшено"
 }

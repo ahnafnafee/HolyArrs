@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "MusicBrainz adresi",
 	"settings.music.optional": "(isteğe bağlı)",
 	"settings.music.mbHint": "Boşsa musicbrainz.org kullanılır; yansılar da olur",
-	"settings.music.cache": "Yanıtları şu kadar sakla (saat)"
+	"settings.music.cache": "Yanıtları şu kadar sakla (saat)",
+	"settings.music.existing": "Zaten Kütüphanede olan sanatçılar",
+	"settings.music.existingDesc": "Onlara yukarıdaki ayarları ver. Elle seçtiğin albümler ve baskılar olduğu gibi kalır.",
+	"settings.music.existingMonitor": "Bunun eklediği albümleri de iste",
+	"settings.music.existingApply": "Mevcut sanatçılara uygula",
+	"settings.music.existingSave": "Önce ayarları kaydet.",
+	"settings.music.appliedOne": "1 sanatçıya uygulandı",
+	"settings.music.applied": "{n} sanatçıya uygulandı"
 }

@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "In {name} öffnen"
+	"mediaservers.openIn": "In {name} öffnen",
+	"mediaservers.owned.title": "Bibliotheken als vorhanden zählen",
+	"mediaservers.owned.hint": "Jeder Film und jede Serie in einer hier eingeschalteten Bibliothek gilt in Entdecken, auf Titelseiten, in der Suche und in Anfragen als vorhanden und wird nicht erneut angefragt. HolyArrs braucht die Dateien nicht, daher passt das für Debrid-, .strm- und entfernte Bibliotheken.",
+	"mediaservers.owned.none": "Dieser Server hat keine Film- oder Serienbibliotheken.",
+	"mediaservers.owned.notRead": "Noch nicht gelesen",
+	"mediaservers.owned.saved": "Gespeichert",
+	"mediaservers.owned.savedReading": "Gespeichert. Die Bibliotheken werden jetzt gelesen",
+	"mediaservers.owned.saveFailed": "Die vorhandenen Bibliotheken konnten nicht gespeichert werden"
 }

@@ -524,6 +524,18 @@ func killProcess(cmd *exec.Cmd) error {
 	return cmd.Process.Kill()
 }
 
+// terminateProcess asks the plugin's process group to stop (SIGTERM) so it can
+// finish writing its files; Stop kills it after a short grace time.
+func terminateProcess(cmd *exec.Cmd) error {
+	if cmd.Process == nil {
+		return os.ErrProcessDone
+	}
+	if cmd.SysProcAttr != nil && cmd.SysProcAttr.Setpgid {
+		return unix.Kill(-cmd.Process.Pid, unix.SIGTERM)
+	}
+	return cmd.Process.Signal(syscall.SIGTERM)
+}
+
 // DefaultRunner runs plugins in the LinuxSandbox and reports its caps.
 func DefaultRunner() (Runner, ActiveLimits, error) {
 	sb, al := defaultSandbox(landlockProbe())

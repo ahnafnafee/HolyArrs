@@ -61,6 +61,12 @@ export const fakeShows = [
 		episodes: [[1, 1, 'Points', '2018-03-04'], [1, 2, 'Signal Box', '2018-03-11']]
 	},
 	{
+		// Only the Requests tests use it (decisions.spec.ts): an asked season switched off after approval.
+		tmdb: 800462, tvdb: 810462, tvmaze: 820462, imdb: 'tt8004620', name: 'Kittiwake Stair', first: '2019-05-05', status: 'Ended', network: 'Lab Six',
+		overview: 'Seabirds climb a cliff stair one step a summer.',
+		episodes: [[1, 1, 'Ledge', '2019-05-05'], [1, 2, 'Updraft', '2019-05-12'], [2, 1, 'Second Step', '2020-05-03']]
+	},
+	{
 		// Only library-missing.spec.ts adds it: Search all missing searches
 		// season 1 as a season and S02E01 alone; S02E02 is not out yet.
 		tmdb: 800271, tvdb: 810271, tvmaze: 820271, imdb: 'tt8002710', name: 'Gilded Bracken', first: '2022-02-06', status: 'Returning Series', network: 'Lab Seven',

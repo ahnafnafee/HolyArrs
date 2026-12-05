@@ -48,6 +48,7 @@
 	"settings.requests.choices": "O que as pessoas podem pedir",
 	"settings.requests.choicesDesc": "Os botões de qualidade nas telas de pedido, nesta ordem. Renomeie ou oculte aqui; crianças recebem o primeiro visível.",
 	"settings.requests.choiceShown": "Mostrar às pessoas",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · a cópia principal do título",
 	"settings.requests.choiceOwn": "{rules} · mantida como cópia própria",
 	"settings.requests.choiceNotReady": "Oferecido quando houver uma qualidade 4K definida acima",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Nenhum dos seus {total} títulos com arquivos está nos seus serviços.",
 	"settings.requests.cleanupFailed": "Não foi possível verificar {n}; tente mais tarde.",
 	"settings.requests.cleanupOn": "No {service} · {size}",
-	"settings.requests.cleanupRemove": "Remover"
+	"settings.requests.cleanupRemove": "Remover",
+	"settings.requests.plexAdd": "Adicionar títulos pedidos às watchlists do Plex",
+	"settings.requests.plexAddHint": "Cada pessoa ativa para si em Minha conta. Um título que ela adicionou à mão nunca é removido."
 }

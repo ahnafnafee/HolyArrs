@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Hapus",
 	"settings.logs.lines": "Baris",
 	"settings.logs.newer": "Lebih baru",
-	"settings.logs.older": "Lebih lama"
+	"settings.logs.older": "Lebih lama",
+	"settings.logs.writeTitle": "Apa yang ditulis ke log",
+	"settings.logs.writeLevel": "Tingkat log",
+	"settings.logs.writeHint": "Baris di bawah tingkat ini tidak ditulis. Baris mulai dan perubahan tingkat selalu ditulis. Verbose menambah satu baris untuk tiap putaran tugas dan tiap file yang ditaruh tugas, jadi baris lama hilang lebih cepat.",
+	"settings.logs.ownerOnly": "Hanya pemilik yang bisa mengubah ini.",
+	"settings.logs.lvError": "Galat",
+	"settings.logs.lvWarn": "Peringatan",
+	"settings.logs.lvInfo": "Info",
+	"settings.logs.lvVerbose": "Verbose",
+	"settings.logs.saved": "Tingkat log disimpan."
 }

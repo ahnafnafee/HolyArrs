@@ -159,8 +159,14 @@ export function nameMatches(name: string, q: string): boolean {
 	return q.toLowerCase().replace(/[._\-]+/g, ' ').split(/\s+/).filter(Boolean).every((w) => n.includes(w));
 }
 
-// Source names present in a list, A to Z, for the Source filter.
-export const sourcesOf = (list: ReleaseView[]): string[] => [...new Set(list.map((r) => r.source_name).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+/** A Source that found Releases in a list. */
+export interface ReleaseSource {
+	id: number;
+	name: string;
+}
+
+// Sources present in a list, A to Z, for the Source filter.
+export const sourcesOf = (list: ReleaseView[]): ReleaseSource[] => [...new Map(list.filter((r) => r.source_name).map((r) => [r.source_id, r.source_name]))].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
 
 // Audio languages read from the names, most common first, for the Language filter.
 export function languagesOf(list: ReleaseView[]): string[] {

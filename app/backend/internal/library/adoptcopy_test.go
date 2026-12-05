@@ -89,6 +89,50 @@ func TestAdoptMovieCopy(t *testing.T) {
 	}
 }
 
+// TestAdoptMovieCopyGoodEnough: an adopted copy below good enough with
+// Keep up to date on looks for a better copy, as the other adoption paths
+// do; a copy that reaches good enough, or one with Keep up to date off,
+// stays in the library.
+func TestAdoptMovieCopyGoodEnough(t *testing.T) {
+	for name, c := range map[string]struct {
+		file      string
+		keep      bool
+		wantState mediafiles.SlotState
+		wantGood  bool
+	}{
+		"below good enough, kept":     {"Dune.Part.Two.2024.avi", true, mediafiles.SlotBetterWanted, false},
+		"reaches good enough, kept":   {"Dune.Part.Two.2024.1080p.WEB-DL.H264-GRP.mkv", true, mediafiles.SlotInLibrary, true},
+		"below good enough, not kept": {"Dune.Part.Two.2024.avi", false, mediafiles.SlotInLibrary, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := open(t)
+			ctx := context.Background()
+			lf := addFolder(t, s)
+			svc := &Service{Store: s, Now: func() time.Time { return now }}
+			id, err := AddMovie(ctx, s, dune, AddOptions{KeepUpToDate: &c.keep}, nil, now, domain.System)
+			if err != nil {
+				t.Fatal(err)
+			}
+			v := versionsOf(t, s, id)[0]
+			rel := v.FolderName + "/" + c.file
+			p := filepath.Join(lf.Path, filepath.FromSlash(rel))
+			if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(p, []byte("video bytes"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := svc.AdoptMovieCopy(ctx, id, v.ID, CopyAdoption{RelativePath: rel}, domain.System); err != nil {
+				t.Fatalf("adopt: %v", err)
+			}
+			sl := slotsOf(t, s, id)
+			if len(sl) != 1 || sl[0].FileID == nil || sl[0].State != c.wantState || sl[0].GoodEnough != c.wantGood {
+				t.Fatalf("slot %+v, want state %s good_enough %v", sl, c.wantState, c.wantGood)
+			}
+		})
+	}
+}
+
 func countRows(t *testing.T, s *database.Store, table string) int {
 	t.Helper()
 	var n int

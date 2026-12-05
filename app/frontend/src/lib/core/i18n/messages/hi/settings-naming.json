@@ -25,7 +25,7 @@
 	"settings.naming.filePattern": "फ़ाइल नाम का पैटर्न",
 	"settings.naming.filePatternHint": "{Words} हर फ़िल्म के हिसाब से भरते हैं; खाली वाले छूट जाते हैं",
 	"settings.naming.folderPattern": "फ़ोल्डर नाम का पैटर्न",
-	"settings.naming.folderPatternHint": "सिर्फ़ नई फ़िल्मों के लिए; पुराने फ़ोल्डर अपने नाम रखते हैं",
+	"settings.naming.folderPatternHint": "{quality} जैसे फ़ाइल वाले शब्द इम्पोर्ट पर भरते हैं। “फ़ाइलों के नाम बदलें” पुराने फ़ोल्डर भी बदलता है",
 	"settings.naming.example": "उदाहरण",
 	"settings.naming.words": "इस्तेमाल हो सकने वाले शब्द",
 	"settings.naming.addToFile": "फ़ाइल नाम के पैटर्न में {word} जोड़ें",
@@ -34,7 +34,7 @@
 	"settings.naming.illegal": "वे दूसरे अक्षर जो डिस्क नहीं रख सकती",
 	"settings.naming.illegalHint": "? * और ऐसे ही अक्षरों के लिए",
 	"settings.naming.titleLanguage": "नाम की भाषा",
-	"settings.naming.titleLanguageHint": "नए फ़ोल्डर और फ़ाइलों में फ़िल्म और शो के नाम; पुराने सिर्फ़ नाम बदलने पर बदलते हैं",
+	"settings.naming.titleLanguageHint": "नए फ़ोल्डर और फ़ाइलों में फ़िल्म, शो और एपिसोड के नाम; पुराने सिर्फ़ नाम बदलने पर बदलते हैं",
 	"settings.naming.titleLanguageDefault": "अंग्रेज़ी (डिफ़ॉल्ट)",
 	"settings.naming.showNames": "टीवी शो के नाम",
 	"settings.naming.showFolder": "शो फ़ोल्डर का पैटर्न",
@@ -98,5 +98,11 @@
 	"settings.naming.showGroupByLetterHint": "हर नए शो का फ़ोल्डर उसके पहले अक्षर वाले फ़ोल्डर में रखें, जैसे O/The Office (2005)।",
 	"settings.naming.unkeepMovies": "हटाई गई फ़िल्में अब न खोजें",
 	"settings.naming.unkeepEpisodes": "हटाए गए एपिसोड अब न खोजें",
-	"settings.naming.unkeepHint": "दोबारा स्कैन में फ़ाइल डिस्क पर न मिलने पर अप-टू-डेट रखना बंद हो जाता है"
+	"settings.naming.unkeepHint": "दोबारा स्कैन में फ़ाइल डिस्क पर न मिलने पर अप-टू-डेट रखना बंद हो जाता है",
+	"settings.naming.idFiles": "मीडिया सर्वर के लिए ID फ़ाइलें",
+	"settings.naming.idFilesHint": "हर शो और फ़िल्म की ID उसके फ़ोल्डर में लिखता है, ताकि Plex, Jellyfin और Emby उसे ID से पहचान लें। पुरानी .plexmatch बदल दी जाती है, जब तक उसमें # holyarrs: off लाइन न हो; जो NFO HolyArrs ने नहीं लिखी, उसे कभी नहीं बदला जाता।",
+	"settings.naming.idFilesOff": "बंद",
+	"settings.naming.idFilesPlex": "Plex (.plexmatch)",
+	"settings.naming.idFilesNfo": "Jellyfin, Emby और Kodi (NFO)",
+	"settings.naming.idFilesBoth": "दोनों"
 }

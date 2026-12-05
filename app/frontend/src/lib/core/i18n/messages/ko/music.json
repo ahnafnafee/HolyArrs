@@ -1,4 +1,5 @@
 {
+	"music.include": "포함",
 	"music.everyAlbum": "모든 앨범",
 	"music.everyAlbumTheAlbum": "앨범 종류에 포함된 모든 앨범.",
 	"music.albumsStillToCome": "발매 예정 앨범",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "해당 트랙에 이미 파일이 있음",
 	"music.unmatched.reason.music_duplicate": "같은 트랙의 더 큰 사본을 유지함",
 	"music.unmatched.reason.music_other_artist": "{name}(으)로 태그되었지만 다른 라이브러리 폴더에 있음",
-	"music.unmatched.reason.music_not_listed": "해당 트랙이 더 이상 앨범에 없음"
+	"music.unmatched.reason.music_not_listed": "해당 트랙이 더 이상 앨범에 없음",
+	"music.unmatched.reason.music_no_release": "태그의 MusicBrainz 릴리스가 이 아티스트의 어떤 앨범도 아닙니다",
+	"music.unmatched.reason.music_recording_off": "녹음 ID가 따르는 프레싱의 어떤 트랙에도 없습니다",
+	"music.unmatched.reason.music_other_pressing": "이 녹음은 따르는 프레싱이 아니라 {name} 프레싱에 있습니다",
+	"music.unmatched.reason.music_other_edition": "트랙에 이미 파일이 있습니다. 이 사본은 {name} 프레싱입니다",
+	"music.linkAFolder": "폴더 연결",
+	"music.linkAFolderFor": "{name}에 폴더 연결",
+	"music.pickTheFolder": "이 앨범이 있는 폴더를 고르세요.",
+	"music.noFoldersInside": "아티스트 폴더에 폴더가 없습니다.",
+	"music.linkFolderHint": "{folder}의 각 파일과 해당 트랙. 이동하거나 이름을 바꾸지 않습니다.",
+	"music.noTrack": "트랙 없음",
+	"music.noAudioHere": "이 폴더에 음악 파일이 없습니다.",
+	"music.otherFolder": "다른 폴더",
+	"music.link1File": "파일 1개 연결",
+	"music.linkNFiles": "파일 {n}개 연결",
+	"music.linkedCount": "연결됨",
+	"music.notMatchedCount": "일치 없음",
+	"music.linkDone": "완료"
 }

@@ -1,4 +1,5 @@
 {
+	"music.include": "Zahrnout",
 	"music.everyAlbum": "Každé album",
 	"music.everyAlbumTheAlbum": "Každé album, které zahrnují druhy alb.",
 	"music.albumsStillToCome": "Alba, která teprve vyjdou",
@@ -439,5 +440,22 @@
 	"music.unmatched.reason.music_has_file": "Jeho skladba už má soubor",
 	"music.unmatched.reason.music_duplicate": "Byla ponechána větší kopie stejné skladby",
 	"music.unmatched.reason.music_other_artist": "Označeno pro {name}, který je v jiné složce knihovny",
-	"music.unmatched.reason.music_not_listed": "Jeho skladba už na albu není"
+	"music.unmatched.reason.music_not_listed": "Jeho skladba už na albu není",
+	"music.unmatched.reason.music_no_release": "Vydání MusicBrainz ze štítků není žádné album tohoto interpreta",
+	"music.unmatched.reason.music_recording_off": "ID jeho nahrávky není u žádné skladby sledovaného vydání",
+	"music.unmatched.reason.music_other_pressing": "Tato nahrávka je ve vydání {name}, ne ve sledovaném",
+	"music.unmatched.reason.music_other_edition": "Jeho skladba už má soubor; tato kopie je z vydání {name}",
+	"music.linkAFolder": "Propojit složku",
+	"music.linkAFolderFor": "Propojit složku s {name}",
+	"music.pickTheFolder": "Vyber složku s tímto albem.",
+	"music.noFoldersInside": "Složka interpreta neobsahuje žádné složky.",
+	"music.linkFolderHint": "Každý soubor ze složky {folder} a jeho skladba. Nic se nepřesouvá ani nepřejmenovává.",
+	"music.noTrack": "Žádná skladba",
+	"music.noAudioHere": "V této složce nejsou hudební soubory.",
+	"music.otherFolder": "Jiná složka",
+	"music.link1File": "Propojit 1 soubor",
+	"music.linkNFiles": "Propojit soubory: {n}",
+	"music.linkedCount": "propojeno",
+	"music.notMatchedCount": "nepřiřazeno",
+	"music.linkDone": "Hotovo"
 }

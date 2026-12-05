@@ -48,6 +48,7 @@
 	"settings.requests.choices": "Τι μπορούν να ζητήσουν οι χρήστες",
 	"settings.requests.choicesDesc": "Τα κουμπιά ποιότητας στα παράθυρα αιτήματος, με αυτή τη σειρά. Μετονομάστε ή κρύψτε τα εδώ· τα παιδιά παίρνουν το πρώτο ορατό.",
 	"settings.requests.choiceShown": "Εμφάνιση στους χρήστες",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · το κύριο αντίγραφο του τίτλου",
 	"settings.requests.choiceOwn": "{rules} · κρατιέται ως ξεχωριστό αντίγραφο",
 	"settings.requests.choiceNotReady": "Προσφέρεται μόλις οριστεί ποιότητα 4K παραπάνω",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Κανένας από τους {total} τίτλους σου με αρχεία δεν είναι στις υπηρεσίες σου.",
 	"settings.requests.cleanupFailed": "Δεν ελέγχθηκαν {n}· δοκίμασε αργότερα.",
 	"settings.requests.cleanupOn": "Στο {service} · {size}",
-	"settings.requests.cleanupRemove": "Αφαίρεση"
+	"settings.requests.cleanupRemove": "Αφαίρεση",
+	"settings.requests.plexAdd": "Προσθήκη ζητούμενων τίτλων στις λίστες παρακολούθησης Plex",
+	"settings.requests.plexAddHint": "Ο καθένας το ενεργοποιεί για τον εαυτό του στο Ο λογαριασμός μου. Ένας τίτλος που πρόσθεσε μόνος του δεν αφαιρείται ποτέ."
 }

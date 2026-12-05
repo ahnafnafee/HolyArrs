@@ -25,3 +25,22 @@ func AskersByTitle(ctx context.Context, db database.Lister) (map[int64][]int64, 
 	}
 	return out, rows.Err()
 }
+
+// OpenAskTitles lists the Library titles with an ask that is not available
+// yet: clean-up rules leave those alone.
+func OpenAskTitles(ctx context.Context, db database.Lister) (map[int64]bool, error) {
+	rows, err := db.QueryContext(ctx, "SELECT DISTINCT title_id FROM asks WHERE title_id IS NOT NULL AND state IN ('asked', 'approved')")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]bool{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
+}

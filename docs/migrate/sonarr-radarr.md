@@ -30,10 +30,12 @@ Old apps often run in other containers and see folders under other names. A rule
 | --- | --- |
 | Library folders | Library folders for movies and shows. |
 | Movies and shows | Titles, matched by TMDB or TVDB id. Folders and files stay where they are. Each file keeps the quality, release name and release group the old app recorded for it, and Pick rules score the file with them. A watched title gets **Keep up to date**; seasons that were not watched stay off. Nothing is searched for during the move. |
-| Quality profiles | Each one matched to the closest **Pick rules** preset (Standard, 4K). The **Import** step shows why. Titles use the preset of their profile. |
+| Quality profiles | With **Bring formats and scores** on (the default), a profile that scores custom formats, allows other qualities than the closest preset, or uses a changed size table becomes its own **Pick rules**: its qualities as steps, its cutoff as Good enough and its custom format scores as points. Other profiles, and every profile with the switch off, are matched to the closest **Pick rules** preset (Standard, 4K). The **Import** step shows why. Titles use the Pick rules of their profile. |
+| Custom formats | Traits of the Pick rules that score them, with the same points. Name, release group, source, resolution, size, language (Original too), Sonarr release type, and Radarr edition, year and remux or full-disc tests come over, with required and negate kept. A format scored 0, or with a test HolyArrs can't read, is not brought; each one is on the **not moved** list with its reason. See [Limits](profilarr.md#limits). |
 | Exclusions | The **Never-add** list. |
 | Blocklist | The **Turned down** list of each title that comes over, so those releases are never taken again. A show's release is turned down for the exact episodes Sonarr kept for it; when those can't be read, for the episodes its name gives (season and episode, anime number or air date). A name that gives no episode is listed as not moved instead of turning down the whole show. Each one is kept under the Source with the old indexer's name, or else the first Source of its protocol, so add or link your Sources first. |
 | Radarr's release stage per movie, and its availability delay | Each movie's **Release gate** and gate delay, up to 365 days. Your default for new movies stays. |
+| Sonarr's series type and new seasons choice per show | Each show's **Episode order** (Standard: **Season and episode**, Daily: **By air day**, Anime: **One running number**) and **New seasons**. Your defaults for new shows stay. |
 | The untagged default wait rule | The preferred protocol and Usenet and torrent waits on the matched Pick rules, up to 7 days. See [Waits](#waits). |
 | Radarr TMDB lists, Trakt lists and Trakt watchlists | **Outside lists** for movies, added paused, with folder, Pick rules, Keep up to date, search on add, Release gate and read interval (6 to 168 hours). A Trakt list needs your Trakt key; a private one also needs **Sign in with Trakt**. |
 | Sonarr Trakt lists and Trakt watchlists | **Outside lists** for shows, added paused, with folder, Pick rules, seasons, new seasons, search on add and read interval. A Trakt list needs your Trakt key; a private one also needs **Sign in with Trakt**. **Pilot** keeps the first season. A list that both apps read becomes two lists, one for movies and one for shows; the Sonarr one gets " (sonarr)" after its name. |
@@ -47,6 +49,8 @@ Old apps often run in other containers and see folders under other names. A rule
 An indexer is a site that lists releases; in HolyArrs it is a **Source**.
 
 A movie in both a 1080p Radarr and a 4K Radarr comes over as one title: the 1080p copy is its main Version and the 4K copy a 4K Version, each file staying where it is. For a title already in the Library, or one an earlier import brought without its 4K copy, add the 4K copy on the title page. When both Radarrs keep the movie in the same folder, only the 1080p copy comes over, with the file the 1080p Radarr recorded: a 4K Version needs a folder of its own, so move the 4K file to one and add it on the title page. If that folder holds only the 4K file (the 1080p file is gone), the main Version links the 4K file, so leave it where it is.
+
+A show in both a 1080p Sonarr and a 4K Sonarr comes over the same way: the 4K Sonarr's folder becomes the show's 4K Version, and the episode files in it are linked to that Version where they are. Each episode keeps the 1080p Sonarr's monitoring.
 
 ### The same indexer in more than one app
 
@@ -72,7 +76,7 @@ The old default wait rule comes over only when it differs from that app's own de
 
 ## What stays behind
 
-Custom formats, tag-scoped wait rules (listed with their waits, so you can set them under Pick rules), release word rules, language profiles, tags, list kinds HolyArrs does not read (IMDb, Plex, another Radarr or Sonarr, Trakt popular, watched or collection lists), MDBList lists (add them again under **Settings > Outside lists**), metadata writers, download categories and notification kinds other than Discord, webhook and email. Each is on the **not moved** list with its reason. Auto-tag rules and history are not read.
+Tag-scoped wait rules (listed with their waits, so you can set them under Pick rules), release word rules, language profiles, tags, list kinds HolyArrs does not read (IMDb, Plex, another Radarr or Sonarr, Trakt popular, watched or collection lists), MDBList lists (add them again under **Settings > Outside lists**), metadata writers, download categories and notification kinds other than Discord, webhook and email. Each is on the **not moved** list with its reason. Auto-tag rules and history are not read.
 
 ## If it does not work
 

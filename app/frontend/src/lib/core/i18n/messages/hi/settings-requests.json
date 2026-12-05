@@ -48,6 +48,7 @@
 	"settings.requests.choices": "लोग क्या रिक्वेस्ट कर सकते हैं",
 	"settings.requests.choicesDesc": "रिक्वेस्ट शीट पर क्वालिटी बटन, इसी क्रम में। यहाँ इनका नाम बदलें या छिपाएँ; बच्चों को पहला दिखने वाला मिलता है।",
 	"settings.requests.choiceShown": "लोगों को दिखाएँ",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · टाइटल की मुख्य कॉपी",
 	"settings.requests.choiceOwn": "{rules} · अलग कॉपी के रूप में रखी जाती है",
 	"settings.requests.choiceNotReady": "ऊपर 4K क्वालिटी सेट होने पर दिखेगा",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "फ़ाइलों वाले आपके {total} शीर्षकों में से कोई भी आपकी सेवाओं पर नहीं है।",
 	"settings.requests.cleanupFailed": "{n} जाँचे नहीं जा सके; बाद में फिर कोशिश करें।",
 	"settings.requests.cleanupOn": "{service} पर · {size}",
-	"settings.requests.cleanupRemove": "हटाएँ"
+	"settings.requests.cleanupRemove": "हटाएँ",
+	"settings.requests.plexAdd": "रिक्वेस्ट किए गए टाइटल Plex वॉचलिस्ट में जोड़ें",
+	"settings.requests.plexAddHint": "हर व्यक्ति इसे मेरा अकाउंट में अपने लिए चालू करता है। खुद जोड़ा गया टाइटल कभी नहीं हटाया जाता।"
 }

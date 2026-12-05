@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "Частично налично",
 	"ui.titleCards.downloading": "Изтегля се",
 	"ui.titleCards.requested": "Заявено",
+	"ui.titleCards.ownedOn": "В {server}",
 	"ui.titleCards.declined": "Отхвърлено",
 	"ui.titleCards.downloadingPercent": "Изтегля се {percent}%",
 	"ui.titleCards.approvedWaiting": "Одобрено, чака копие",

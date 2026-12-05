@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Biarkan mati",
 	"settings.titleDefaults.order": "Urutan episode",
 	"settings.titleDefaults.details": "Detail dari",
+	"settings.titleDefaults.tvdbKey": "TheTVDB memerlukan kunci milik Anda sendiri. <a>Tambahkan kunci</a> untuk memakainya.",
 	"settings.titleDefaults.where": "Setiap <a>Folder pustaka</a> punya set kualitas sendiri. <a2>Aturan permintaan</a2> dan <a3>Daftar luar</a3> menyimpan pilihannya sendiri."
 }

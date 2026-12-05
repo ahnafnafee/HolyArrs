@@ -61,3 +61,44 @@ func TestKeepInfoLinkDropsKeys(t *testing.T) {
 		t.Errorf("a link holding the Source key must be dropped, got %q", got)
 	}
 }
+
+func TestStoredFileCount(t *testing.T) {
+	for name, tc := range map[string]struct {
+		parsed map[string]any
+		want   int
+	}{
+		"nil":         {nil, 0},
+		"none":        {map[string]any{}, 0},
+		"zero":        {map[string]any{fileCountKey: float64(0)}, 0},
+		"negative":    {map[string]any{fileCountKey: float64(-3)}, 0},
+		"wrong type":  {map[string]any{fileCountKey: "12"}, 0},
+		"after store": {map[string]any{fileCountKey: float64(14)}, 14},
+	} {
+		if got := storedFileCount(tc.parsed); got != tc.want {
+			t.Errorf("%s: got %d, want %d", name, got, tc.want)
+		}
+	}
+}
+
+func TestParseItemsReadsFileCount(t *testing.T) {
+	body := []byte(`<rss xmlns:torznab="http://torznab.com/schemas/2015/feed"><channel>
+<item><title>A.2019.1080p.WEB-GRP</title><link>http://x/1</link><torznab:attr name="files" value="14"/></item>
+<item><title>B.2019.1080p.WEB-GRP</title><link>http://x/2</link><torznab:attr name="files" value="junk"/></item>
+</channel></rss>`)
+	items, err := parseItems(body, "torrent")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if items[0].Files != 14 || items[1].Files != 0 {
+		t.Errorf("files = %d, %d, want 14, 0", items[0].Files, items[1].Files)
+	}
+}
+
+func TestReleaseViewCarriesFileCount(t *testing.T) {
+	if v := releaseView(domain.Release{Name: "x", Parsed: map[string]any{fileCountKey: float64(9)}}); v.Files != 9 {
+		t.Errorf("files = %d, want 9", v.Files)
+	}
+	if v := releaseView(domain.Release{Name: "x"}); v.Files != 0 {
+		t.Errorf("files = %d, want 0 when the source gave none", v.Files)
+	}
+}

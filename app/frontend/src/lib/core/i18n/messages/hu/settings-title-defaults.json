@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Hagyja őket kikapcsolva",
 	"settings.titleDefaults.order": "Epizódsorrend",
 	"settings.titleDefaults.details": "Részletek innen:",
+	"settings.titleDefaults.tvdbKey": "A TheTVDB-hez saját kulcs kell. <a>Adjon meg egyet</a> a használatához.",
 	"settings.titleDefaults.where": "Minden <a>Médiatár-mappának</a> saját minőségi készlete van. A <a2>Kérési szabályok</a2> és a <a3>Külső listák</a3> megtartják a saját választásaikat."
 }

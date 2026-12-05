@@ -104,6 +104,7 @@
 	"health.log.noMatch": "Жоден рядок не збігається.",
 	"health.log.warning": "Попередження",
 	"health.metadata.down": "Пошук і нові зображення чекають, доки він знову відповість.",
+	"health.metadata.ownKey": "Пошук фільмів і серіалів використовує ваш власний ключ TMDB, доки він знову не відповість.",
 	"health.metadata.name": "Метадані HolyArrs",
 	"health.one.alert": "сповіщення",
 	"health.one.downloader": "завантажувач",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Рекомендовано: попроси у власника набір ключів",
 	"health.kind.sameDownloader": "Завантажувач додано двічі",
 	"health.kind.peopleCheck": "Перевірка людей",
-	"health.check.peopleCheck": "Перевірка людей"
+	"health.check.peopleCheck": "Перевірка людей",
+	"health.kind.pluginImportCheck": "Перевірка імпорту плагіном",
+	"health.check.pluginImportCheck": "Перевірка імпорту плагіном"
 }

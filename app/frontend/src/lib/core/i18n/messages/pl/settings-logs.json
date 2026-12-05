@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Wyczyść",
 	"settings.logs.lines": "Linie",
 	"settings.logs.newer": "Nowsze",
-	"settings.logs.older": "Starsze"
+	"settings.logs.older": "Starsze",
+	"settings.logs.writeTitle": "Co trafia do dziennika",
+	"settings.logs.writeLevel": "Poziom dziennika",
+	"settings.logs.writeHint": "Wiersze poniżej tego poziomu nie są zapisywane. Wiersz startu i zmiany poziomu są zapisywane zawsze. Szczegółowy dodaje wiersz za każde przejście zadania i każdy plik, który zadanie umieści, więc starsze wiersze znikają szybciej.",
+	"settings.logs.ownerOnly": "Tylko właściciel może to zmienić.",
+	"settings.logs.lvError": "Błąd",
+	"settings.logs.lvWarn": "Ostrzeżenie",
+	"settings.logs.lvInfo": "Informacja",
+	"settings.logs.lvVerbose": "Szczegółowy",
+	"settings.logs.saved": "Zapisano poziom dziennika."
 }

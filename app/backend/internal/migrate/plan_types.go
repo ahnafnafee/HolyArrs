@@ -82,6 +82,10 @@ type Choices struct {
 	// them": their titles stay behind, whether or not this server can see
 	// the folder.
 	LeaveFolders []string `json:"leave_folders,omitempty"`
+	// Libraries are the Library folders already on this server (Path and
+	// Kind): a title outside every old root folder is placed in one when its
+	// parent folder is one. Set by LoadPlan; never part of the plan.
+	Libraries []FolderPlan `json:"-"`
 	// Names says what happens to the names of files already there and
 	// later imports: NamesKeep ("" too) or NamesRename.
 	Names string `json:"names,omitempty"`
@@ -284,6 +288,11 @@ type TitlePlan struct {
 	// server's defaults).
 	ReleaseGate   string `json:"release_gate,omitempty"`
 	GateDelayDays *int   `json:"gate_delay_days,omitempty"`
+	// EpisodeOrder and NewSeasons are a show's episode order and new
+	// seasons choice from Sonarr's series type and new items choice (""
+	// is this server's default).
+	EpisodeOrder string `json:"episode_order,omitempty"`
+	NewSeasons   string `json:"new_seasons,omitempty"`
 	// Qualities is the quality the old app recorded for each file, by the
 	// file's base name ("WEBDL-1080p").
 	Qualities map[string]string `json:"qualities,omitempty"`
@@ -343,6 +352,16 @@ type MusicAlbumPlan struct {
 	MBID         string `json:"mbid"`
 	KeepUpToDate bool   `json:"keep_up_to_date"`
 	PressingMBID string `json:"pressing_mbid,omitempty"`
+	// Name is the old app's album title, used only to name a skipped choice.
+	Name string `json:"name,omitempty"`
+}
+
+// label names an album in the report: its title, or its id without one.
+func (a MusicAlbumPlan) label() string {
+	if a.Name != "" {
+		return a.Name
+	}
+	return a.MBID
 }
 
 // FileRulesPlan is an old app's "unmonitor deleted" switch: whether a
@@ -501,7 +520,8 @@ type AlertPlan struct {
 	SMTPFrom     string `json:"smtp_from,omitempty"`
 	SMTPUser     string `json:"smtp_user,omitempty"`
 	StaffTo      string `json:"staff_to,omitempty"`
-	ChatID       string `json:"chat_id,omitempty"` // telegram
+	ChatID       string `json:"chat_id,omitempty"`   // telegram
+	ThreadID     string `json:"thread_id,omitempty"` // telegram topic
 	// ServerURL is an ntfy or Gotify server, scheme and host only.
 	ServerURL string `json:"server_url,omitempty"`
 	// AllowLocal is set when that server is on the local network.

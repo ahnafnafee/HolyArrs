@@ -38,6 +38,9 @@ type ProtocolRule struct {
 	WaitMinutesTorrent   int    `json:"wait_minutes_torrent"`
 	WaitMinutesUsenet    int    `json:"wait_minutes_usenet"`
 	SkipWaitAtGoodEnough bool   `json:"skip_wait_at_good_enough"`
+	// First ranks a passing Release on Prefer above any on another
+	// protocol, before quality and points.
+	First bool `json:"first,omitempty"`
 }
 
 // LanguageRule says which languages are wanted.

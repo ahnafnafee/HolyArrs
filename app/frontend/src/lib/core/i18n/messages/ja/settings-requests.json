@@ -48,6 +48,7 @@
 	"settings.requests.choices": "リクエストできるもの",
 	"settings.requests.choicesDesc": "リクエスト画面の品質ボタンです。この順に表示されます。ここで名前を変えたり非表示にしたりできます。キッズには最初に表示されるものが使われます。",
 	"settings.requests.choiceShown": "表示する",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · タイトルのメインコピー",
 	"settings.requests.choiceOwn": "{rules} · 別のコピーとして保持",
 	"settings.requests.choiceNotReady": "上で 4K の品質を設定すると表示されます",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "ファイルのある {total} 件の作品はどれも配信サービスにありません。",
 	"settings.requests.cleanupFailed": "{n} 件を確認できませんでした。後でもう一度お試しください。",
 	"settings.requests.cleanupOn": "{service} · {size}",
-	"settings.requests.cleanupRemove": "削除"
+	"settings.requests.cleanupRemove": "削除",
+	"settings.requests.plexAdd": "リクエストされたタイトルを Plex ウォッチリストに追加",
+	"settings.requests.plexAddHint": "各自がマイアカウントで自分用にオンにします。自分で追加したタイトルが外されることはありません。"
 }

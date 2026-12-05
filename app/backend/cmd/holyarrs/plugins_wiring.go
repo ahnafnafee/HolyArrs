@@ -130,6 +130,10 @@ func newPluginEngine(c config) *plugins.Engine {
 	if noNet {
 		log.Printf("plugins: this system cannot keep plugins to the websites they list (network lock: %s); plugins that list websites stay stopped unless the owner allows them on the Plugins page", limits.NetLockReason)
 	}
+	noCaps := run != nil && !limits.Cgroup
+	if noCaps {
+		log.Printf("plugins: this system cannot apply the memory, process and CPU caps to plugins (no writable, delegated cgroup v2); plugins run without them")
+	}
 	if noLock {
 		log.Printf("plugins: this system cannot give plugins the file lock (Landlock: %s); plugins stay stopped unless the owner allows each one on the Plugins page", limits.FileLockReason)
 	}
@@ -142,7 +146,7 @@ func newPluginEngine(c config) *plugins.Engine {
 		}
 		keys = append(keys, ed25519.PublicKey(b))
 	}
-	return &plugins.Engine{Dir: filepath.Join(c.ConfigDir, "plugins"), ListURL: c.PluginListURL, Keys: keys, Runner: run, NoFileLock: noLock, FileLockReason: limits.FileLockReason,
+	return &plugins.Engine{Dir: filepath.Join(c.ConfigDir, "plugins"), ListURL: c.PluginListURL, Keys: keys, Runner: run, NoFileLock: noLock, NoCaps: noCaps, FileLockReason: limits.FileLockReason,
 		NoNetLock: noNet, NetLockReason: limits.NetLockReason,
 		HTTP: &http.Client{Timeout: 5 * time.Minute, CheckRedirect: plugins.RedirectGuard(c.PluginListURL)}}
 }

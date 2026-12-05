@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Limpar",
 	"settings.logs.lines": "Linhas",
 	"settings.logs.newer": "Mais novas",
-	"settings.logs.older": "Mais antigas"
+	"settings.logs.older": "Mais antigas",
+	"settings.logs.writeTitle": "O que é escrito no log",
+	"settings.logs.writeLevel": "Nível do log",
+	"settings.logs.writeHint": "Linhas abaixo deste nível não são escritas. A linha de início e as mudanças de nível são sempre escritas. Detalhado adiciona uma linha para cada passada de tarefa e cada arquivo que uma tarefa coloca, então as linhas antigas saem mais cedo.",
+	"settings.logs.ownerOnly": "Só o dono pode alterar isto.",
+	"settings.logs.lvError": "Erro",
+	"settings.logs.lvWarn": "Aviso",
+	"settings.logs.lvInfo": "Info",
+	"settings.logs.lvVerbose": "Detalhado",
+	"settings.logs.saved": "Nível do log salvo."
 }

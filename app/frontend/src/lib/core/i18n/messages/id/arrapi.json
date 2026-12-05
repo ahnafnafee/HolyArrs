@@ -79,5 +79,20 @@
 	"arrapi.seerr.sentHint": "Format dan profil yang dikirim aplikasi seperti Profilarr. Di sini hanya untuk dibaca.",
 	"arrapi.seerr.sentFormat": "Format",
 	"arrapi.seerr.sentProfile": "Profil",
-	"arrapi.seerr.sentUpdated": "diperbarui {ago}"
+	"arrapi.seerr.sentUpdated": "diperbarui {ago}",
+	"arrapi.aiApprove.title": "Setujui tindakan AI",
+	"arrapi.aiApprove.intro": "Aplikasi AI yang Anda hubungkan ingin melakukan ini atas nama Anda. Tidak ada yang terjadi tanpa persetujuan Anda.",
+	"arrapi.aiApprove.loading": "Memuat…",
+	"arrapi.aiApprove.none": "Tidak ada yang menunggu",
+	"arrapi.aiApprove.noneBody": "Saat aplikasi AI meminta melakukan sesuatu untuk Anda, akan muncul di sini.",
+	"arrapi.aiApprove.askMovie": "Minta film {name}",
+	"arrapi.aiApprove.askShow": "Minta serial {name}",
+	"arrapi.aiApprove.pluginTool": "Gunakan alat plugin {tool}",
+	"arrapi.aiApprove.via": "Dari {client}",
+	"arrapi.aiApprove.anApp": "aplikasi AI",
+	"arrapi.aiApprove.waits": "Menunggu {min} menit lagi",
+	"arrapi.aiApprove.approve": "Setujui",
+	"arrapi.aiApprove.deny": "Tolak",
+	"arrapi.aiApprove.approved": "Disetujui. Beri tahu aplikasi AI untuk melanjutkan.",
+	"arrapi.aiApprove.denied": "Ditolak. Aplikasi AI tidak bisa melakukannya."
 }

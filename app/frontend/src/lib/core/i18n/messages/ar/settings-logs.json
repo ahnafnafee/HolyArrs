@@ -14,5 +14,14 @@
 	"settings.logs.clear": "مسح",
 	"settings.logs.lines": "الأسطر",
 	"settings.logs.newer": "الأحدث",
-	"settings.logs.older": "الأقدم"
+	"settings.logs.older": "الأقدم",
+	"settings.logs.writeTitle": "ما يُكتب في السجل",
+	"settings.logs.writeLevel": "مستوى السجل",
+	"settings.logs.writeHint": "لا تُكتب الأسطر الأدنى من هذا المستوى. يُكتب سطر البدء وتغييرات المستوى دائمًا. المستوى المفصل يضيف سطرًا لكل دورة مهمة ولكل ملف تضعه مهمة، لذلك تخرج الأسطر الأقدم أسرع.",
+	"settings.logs.ownerOnly": "المالك وحده يمكنه تغيير هذا.",
+	"settings.logs.lvError": "خطأ",
+	"settings.logs.lvWarn": "تحذير",
+	"settings.logs.lvInfo": "معلومات",
+	"settings.logs.lvVerbose": "مفصل",
+	"settings.logs.saved": "حُفظ مستوى السجل."
 }

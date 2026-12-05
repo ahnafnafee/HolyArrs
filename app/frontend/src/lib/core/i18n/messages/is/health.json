@@ -99,6 +99,7 @@
 	"health.log.noMatch": "Engar línur passa.",
 	"health.log.warning": "Viðvörun",
 	"health.metadata.down": "Leit og ný myndskreyting bíða þar til það svarar aftur.",
+	"health.metadata.ownKey": "Leit að kvikmyndum og þáttum notar þinn eigin TMDB-lykil þar til hann svarar aftur.",
 	"health.metadata.name": "HolyArrs-lýsigögn",
 	"health.one.alert": "tilkynning",
 	"health.one.downloader": "niðurhalari",
@@ -292,5 +293,7 @@
 	"health.check.keyKitRecommendedOthers": "Mælt með: biddu eigandann um lyklapakkann",
 	"health.kind.sameDownloader": "Niðurhalara bætt við tvisvar",
 	"health.kind.peopleCheck": "Athugun á fólki",
-	"health.check.peopleCheck": "Athugun á fólki"
+	"health.check.peopleCheck": "Athugun á fólki",
+	"health.kind.pluginImportCheck": "Innflutningsathugun viðbótar",
+	"health.check.pluginImportCheck": "Innflutningsathugun viðbótar"
 }

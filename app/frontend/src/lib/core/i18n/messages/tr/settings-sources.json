@@ -35,6 +35,11 @@
 	"settings.sources.seeders": "En az seeder",
 	"settings.sources.tags": "Etiketler",
 	"settings.sources.tagsHint": "Yalnızca eşleşen etiketli başlıklar kullanır",
+	"settings.sources.seedGoal": "Paylaşım hedefi",
+	"settings.sources.seedGoalHint": "Bu kaynaktan gelen torrentlerin yeterince paylaştığı an. Boş bırakılırsa indiricinin hedefi kullanılır. Prowlarr bunları dizinleyiciden doldurur.",
+	"settings.sources.seedRatio": "Oran hedefi",
+	"settings.sources.seedHours": "Paylaşım süresi hedefi (saat)",
+	"settings.sources.packHours": "Sezon paketi veya diskografi (saat)",
 	"settings.sources.limits": "Limitler",
 	"settings.sources.cap": "Pencere başına en fazla arama",
 	"settings.sources.capHint": "Limitsiz için 0",
@@ -95,5 +100,7 @@
 	"settings.sources.multiLanguages": "MULTi ne demek",
 	"settings.sources.multiLanguagesHint": "Buradaki bir MULTi sürümünün dil kodları, örn. fr, en. Boş bırakılırsa addaki diller kalır.",
 	"settings.sources.noLanguage": "Ad dil belirtmediğinde",
-	"settings.sources.noLanguageHint": "Ad dil belirtmediğinde buradaki her yayının taşıdığı ses dili kodları, ör. uk. Boş, böyle bir adı başlığın özgün dili sayar."
+	"settings.sources.noLanguageHint": "Ad dil belirtmediğinde buradaki her yayının taşıdığı ses dili kodları, ör. uk. Boş, böyle bir adı başlığın özgün dili sayar.",
+	"settings.sources.picked": "seçildi",
+	"settings.sources.pickedTitle": "Son 30 günde {n} seçildi · son seçim {pick} · son sonuç {result}"
 }

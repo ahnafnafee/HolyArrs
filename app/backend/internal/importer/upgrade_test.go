@@ -165,6 +165,45 @@ func TestImportNeverDowngrades(t *testing.T) {
 	}
 }
 
+// A refused import names its download, so it can leave its Downloader: the
+// Slot's active download is already cleared when the refusal is reported,
+// so a hook that read it back found nothing and the download stayed.
+func TestRejectedImportNamesItsDownload(t *testing.T) {
+	w, _, _ := upgradeWorld(t, "Dune.Part.Two.2024.720p.HDTV.x264-OTHER", "Dune.Part.Two.2024.720p.HDTV.x264-OTHER",
+		"Dune.Part.Two.2024.1080p.WEB.H264-HOLYARRS")
+	ctx := context.Background()
+	if err := w.s.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE slots SET active_download_id = ? WHERE id = ?", w.dlID, w.slotID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var rejected []int64
+	im := &Importer{Store: w.s, OnDownloadRejected: func(_ context.Context, id int64) { rejected = append(rejected, id) }}
+	imp, err := im.Import(ctx, w.dlID, false, domain.System)
+	if err != nil || imp.State != "rejected" {
+		t.Fatalf("import %+v %v", imp, err)
+	}
+	if len(rejected) != 1 || rejected[0] != w.dlID {
+		t.Fatalf("OnDownloadRejected %v, want [%d]", rejected, w.dlID)
+	}
+	if sl := slotOf(t, w); sl.ActiveDownloadID != nil {
+		t.Fatalf("slot still names download %d", *sl.ActiveDownloadID)
+	}
+
+	// A placed import keeps its download (it may still seed).
+	w, _, _ = upgradeWorld(t, "Dune.Part.Two.2024.1080p.WEB.H264-HOLYARRS", "Dune.Part.Two.2024.1080p.WEB.H264-HOLYARRS",
+		"Dune.Part.Two.2024.720p.HDTV.x264-OTHER")
+	rejected = nil
+	im = &Importer{Store: w.s, OnDownloadRejected: func(_ context.Context, id int64) { rejected = append(rejected, id) }}
+	if imp, err := im.Import(ctx, w.dlID, false, domain.System); err != nil || imp.State != "done" {
+		t.Fatalf("import %+v %v", imp, err)
+	}
+	if len(rejected) != 0 {
+		t.Fatalf("OnDownloadRejected %v for a placed import", rejected)
+	}
+}
+
 func TestProperWithTheSameFileName(t *testing.T) {
 	w, _, oldID := upgradeWorld(t, "Dune.Part.Two.2024.1080p.WEB.H264.PROPER-HOLYARRS", "Dune.Part.Two.2024.1080p.WEB.H264.PROPER-HOLYARRS",
 		"Dune - Part Two (2024) 1080p WEB")

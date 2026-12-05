@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Slow zoom-and-fade slideshow used as a hero backdrop.
 	import { onMount, untrack } from 'svelte';
-	import { viewTransitionName } from '../core/motion.ts';
+	import { viewTransitionName, reducedMotion } from '../core/motion.ts';
 	import { proxied, sharpen } from '../core/tmdb-image.ts';
 
 	let {
@@ -69,7 +69,7 @@
 	});
 
 	onMount(() => {
-		still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+		still = reducedMotion();
 		// Width only ever grows, so a resize never swaps back to a blurrier size.
 		const ro = new ResizeObserver(([e]) => {
 			const w = Math.round(e.contentRect.width);

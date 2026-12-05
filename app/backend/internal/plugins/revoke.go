@@ -3,6 +3,7 @@ package plugins
 import (
 	"log"
 	"strings"
+	"sync"
 )
 
 // stopProc ends id's process and its API token at the same moment, so a
@@ -18,6 +19,29 @@ func (e *Engine) stopProc(id string) error {
 		return nil
 	}
 	return p.Stop()
+}
+
+// StopAll ends every running plugin (app shutdown).
+func (e *Engine) StopAll() {
+	if e.init() != nil {
+		return
+	}
+	e.mu.Lock()
+	ids := make([]string, 0, len(e.procs))
+	for id := range e.procs {
+		ids = append(ids, id)
+	}
+	e.mu.Unlock()
+	// In parallel, so each plugin's stop grace time doesn't add up.
+	var wg sync.WaitGroup
+	for _, id := range ids {
+		wg.Add(1)
+		go func(id string) {
+			defer wg.Done()
+			_ = e.stopProc(id)
+		}(id)
+	}
+	wg.Wait()
 }
 
 // revoke ends the token of id's last start, if any.
@@ -64,7 +88,7 @@ func (e *Engine) tokenEnv(id string, env []string) []string {
 		return nil
 	}
 	if !e.mayToken() {
-		log.Printf("plugins: %s starts without an API token: this system lacks a plugin lock the owner has not allowed going without", id)
+		log.Printf("plugins: %s starts without an API token: %s", id, e.noTokenWhy())
 		return nil
 	}
 	var out []string
@@ -75,4 +99,21 @@ func (e *Engine) tokenEnv(id string, env []string) []string {
 		out = append(out, kv)
 	}
 	return out
+}
+
+// noTokenWhy says which lock this system lacks and that the owner has not
+// allowed going without it, so the log line of a start without a token
+// names what to answer on the Plugins page.
+func (e *Engine) noTokenWhy() string {
+	var out []string
+	if e.NoFileLock {
+		out = append(out, "no file lock (Landlock)")
+	}
+	if e.NoNetLock {
+		out = append(out, "no network lock (seccomp user-notify)")
+	}
+	if len(out) == 0 {
+		return "plugins may not call the API on this system"
+	}
+	return strings.Join(out, " and ") + "; allow that on the Plugins page"
 }

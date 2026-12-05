@@ -34,6 +34,8 @@
 	"settings.alerts.chatId": "Chat ID",
 	"settings.alerts.chatIdHint": "使用者、群組或頻道的 ID，或 @channel。請先給機器人發訊息，或把它加進去。",
 	"settings.alerts.chatIdExample": "-1001234567890 或 @mychannel",
+	"settings.alerts.threadId": "話題 ID",
+	"settings.alerts.threadIdHint": "選填。用於開啟話題的群組：話題連結中的最後一個數字。留空則傳到「一般」。",
 	"settings.alerts.serverAddress": "伺服器位址",
 	"settings.alerts.ntfyServerHint": "留空則使用 ntfy.sh。家裡的伺服器需要開啟「存取區域網路」。",
 	"settings.alerts.topic": "主題",

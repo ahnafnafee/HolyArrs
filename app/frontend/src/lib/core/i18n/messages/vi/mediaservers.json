@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Mở trong {name}"
+	"mediaservers.openIn": "Mở trong {name}",
+	"mediaservers.owned.title": "Tính thư viện là đã có",
+	"mediaservers.owned.hint": "Mọi phim và chương trình trong thư viện được bật ở đây đều được tính là đã có trong Khám phá, trang tựa, tìm kiếm và Yêu cầu, và không bị yêu cầu lại. HolyArrs không cần các tệp, nên phù hợp với thư viện debrid, .strm và thư viện ở xa.",
+	"mediaservers.owned.none": "Máy chủ này không có thư viện phim hay chương trình TV.",
+	"mediaservers.owned.notRead": "Chưa đọc",
+	"mediaservers.owned.saved": "Đã lưu",
+	"mediaservers.owned.savedReading": "Đã lưu. Đang đọc các thư viện",
+	"mediaservers.owned.saveFailed": "Không lưu được các thư viện đã có"
 }

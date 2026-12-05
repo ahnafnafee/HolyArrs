@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Lad dem være slået fra",
 	"settings.titleDefaults.order": "Rækkefølge af afsnit",
 	"settings.titleDefaults.details": "Oplysninger fra",
+	"settings.titleDefaults.tvdbKey": "TheTVDB kræver din egen nøgle. <a>Tilføj en</a> for at bruge den.",
 	"settings.titleDefaults.where": "Hver <a>Biblioteksmappe</a> har sit eget kvalitetssæt. <a2>Anmodningsregler</a2> og <a3>Eksterne lister</a3> beholder deres egne valg."
 }

@@ -34,6 +34,7 @@ const (
 	EventFailed        = "subtitle_failed"
 	EventSitePaused    = "subtitle_site_paused"
 	EventSynced        = "subtitle_synced"
+	EventSyncUndone    = "subtitle_sync_undone"
 	EventTurnedDown    = "subtitle_turned_down"
 	EventHeldWithVideo = "subtitle_held"
 )
@@ -55,9 +56,15 @@ type Service struct {
 	TranslateHTTP *http.Client
 	// Enqueue adds a Job to the jobs queue. When nil, nothing runs later.
 	Enqueue func(ctx context.Context, kind string, subj *domain.Subject, params map[string]any, key string) error
+	// EnqueueAt adds a Job that runs no sooner than at. When nil, a make Job
+	// whose plugin is not running is not tried again.
+	EnqueueAt func(ctx context.Context, kind string, subj *domain.Subject, params map[string]any, key string, at time.Time) error
 
 	mu      sync.Mutex
 	clients map[int64]cached
+	// makeMu keeps the make cap's count and the enqueue together, so two
+	// searches at once can't both take the last place.
+	makeMu sync.Mutex
 }
 
 func (s *Service) event(ctx context.Context, e *domain.Event) {

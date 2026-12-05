@@ -59,24 +59,28 @@ func Parse(names []string) (set Set, ok bool) {
 
 // overrides pin single routes whose path alone says the wrong thing.
 var overrides = map[string]Group{
-	"GET /api/v1/auth/me":                          See,
-	"POST /api/v1/explore/counts":                  See, // a read sent as POST
-	"POST /api/v1/explore/strip/counts":            See,
-	"POST /api/v1/live/interest":                   See,
-	"POST /api/v1/messages/read":                   See,
-	"POST /api/v1/settings/naming/example":         See,
-	"POST /api/v1/collections/{id}/remove/preview": See, // shows what a removal would do; changes nothing
-	"GET /mcp":                 See, // the AI route itself; tools are checked one by one
-	"POST /mcp":                See,
-	"GET /api/v1/mcp":          See,
-	"POST /api/v1/mcp":         See,
-	"GET /healthz":             See,
-	"HEAD /healthz":            See,
-	"GET /readyz":              See,
-	"HEAD /readyz":             See,
-	"GET /ping":                See,
-	"HEAD /ping":               See,
-	"GET /api/v1/plugin-pages": Plugins,
+	"GET /api/v1/auth/me":                            See,
+	"GET /api/v1/release-files/{id}":                 Control, // reads the .torrent from the Source, like a pick
+	"POST /api/v1/explore/counts":                    See,     // a read sent as POST
+	"POST /api/v1/explore/strip/counts":              See,
+	"POST /api/v1/live/interest":                     See,
+	"POST /api/v1/messages/read":                     See,
+	"POST /api/v1/settings/naming/example":           See,
+	"POST /api/v1/collections/{id}/remove/preview":   See, // shows what a removal would do; changes nothing
+	"POST /api/v1/library/cleanup-rules/preview":     See, // shows what a rule would remove; changes nothing
+	"POST /api/v1/library/cleanup-rules":             Settings,
+	"PUT /api/v1/library/cleanup-rules/{id}":         Settings,
+	"GET /mcp":                                       See, // the AI route itself; tools are checked one by one
+	"POST /mcp":                                      See,
+	"GET /api/v1/mcp":                                See,
+	"POST /api/v1/mcp":                               See,
+	"GET /healthz":                                   See,
+	"HEAD /healthz":                                  See,
+	"GET /readyz":                                    See,
+	"HEAD /readyz":                                   See,
+	"GET /ping":                                      See,
+	"HEAD /ping":                                     See,
+	"GET /api/v1/plugin-pages":                       Plugins,
 	"POST /api/v1/plugin-pages/{plugin}/{page}/open": Plugins,
 	"POST /api/v1/plugin-pages/{plugin}/call":        Plugins,
 	"POST /api/v1/plugin-pages/{plugin}/play":        Plugins,

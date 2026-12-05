@@ -106,8 +106,8 @@ The key's maker must be allowed to change settings and manage the Library, or Pr
 |---|---|
 | Paused again | When Prowlarr moves a Source to another address, or turns local network access back on after you turned it off. |
 | Local network | Prowlarr Sources may reach the local network. Other Sources need their own **May reach the local network** tick. |
-| Used | Address and feed path, key (stored encrypted, shown masked), categories, least seeders, priority, and the feed, automatic search and hand search switches. |
-| Stored only | Seed ratio, seed time, tags and other values, kept so the next sync sees no change. Seeding follows your downloader's seed goal. |
+| Used | Address and feed path, key (stored encrypted, shown masked), categories, least seeders, priority, the feed, automatic search and hand search switches, and the seed ratio, seed time and season pack or discography seed time, which become the Source's seeding goal. |
+| Stored only | Tags and other values, kept so the next sync sees no change. |
 | Your edits | Prowlarr puts its own name, address, categories and priority back at its next full sync. |
 | Removing | Removing an indexer in Prowlarr removes its Source. Prowlarr never touches Sources you added by hand. |
 | Both sides | One indexer sent to both makes 2 Sources. A taken name gets "(shows)" or "(movies)" added. |

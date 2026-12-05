@@ -14,5 +14,14 @@
 	"settings.logs.clear": "Clear",
 	"settings.logs.lines": "Lines",
 	"settings.logs.newer": "Newer",
-	"settings.logs.older": "Older"
+	"settings.logs.older": "Older",
+	"settings.logs.writeTitle": "What is written to the log",
+	"settings.logs.writeLevel": "Log level",
+	"settings.logs.writeHint": "Lines below this level are not written. The start line and level changes are always written. Verbose adds a line for each job pass and each file a job places, so older lines roll off sooner.",
+	"settings.logs.ownerOnly": "Only the owner can change this.",
+	"settings.logs.lvError": "Error",
+	"settings.logs.lvWarn": "Warn",
+	"settings.logs.lvInfo": "Info",
+	"settings.logs.lvVerbose": "Verbose",
+	"settings.logs.saved": "Log level saved."
 }

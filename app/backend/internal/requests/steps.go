@@ -18,7 +18,8 @@ import (
 // and all the people who asked see (no percent, no download names).
 type Step struct {
 	// Kind is searching, downloading, importing, waiting_on_admin,
-	// waiting (nothing found yet) or not_out (nothing out yet).
+	// waiting (nothing found yet), not_out (nothing out yet) or not_kept
+	// (what is missing is not kept up to date, so nobody looks for it).
 	Kind string `json:"kind"`
 	// Text is why it waits, as the search last said it (people who approve only).
 	Text string `json:"text,omitempty"`
@@ -51,53 +52,13 @@ func (s *Service) AddSteps(ctx context.Context, vs []View, staff bool) {
 // episodes, its albums, its 4K or plain copy), over the items the searcher
 // would look for: a decision waiting on a person first, then an import, a
 // download, a search (or a found release waiting out its delay), and else
-// why nothing is coming yet. Nothing left to get (or a failed read): no step.
+// why nothing is coming yet; else that what is missing is not kept up to
+// date. Nothing left to get (or a failed read): no step.
 func stepOf(ctx context.Context, db *sql.DB, v View) (Step, bool) {
 	titleID := *v.TitleID
-	q := stepOfSQL
-	args := []any{titleID}
-	if v.Kind == "movie" || v.Kind == "show" {
-		// The ask's own copy only: the 4K copy for a 4K ask, else the others.
-		if v.FourK {
-			q += " AND " + stepOfSQL2
-		} else {
-			q += " AND NOT " + stepOfSQL2
-		}
-	}
-	switch v.Kind {
-	case "show":
-		var or []string
-		if len(v.Seasons) > 0 {
-			or = append(or, "p.number IN ("+marks(len(v.Seasons))+")")
-			for _, n := range v.Seasons {
-				args = append(args, n)
-			}
-		}
-		for _, e := range v.Episodes {
-			if len(e.Episodes) == 0 {
-				continue
-			}
-			or = append(or, "(p.number = ? AND json_extract(i.numbers, '$.episode') IN ("+marks(len(e.Episodes))+"))")
-			args = append(args, e.Season)
-			for _, n := range e.Episodes {
-				args = append(args, n)
-			}
-		}
-		if len(or) > 0 {
-			q += " AND (" + strings.Join(or, " OR ") + ")"
-		}
-	case "artist":
-		var ids []any
-		for _, al := range v.Albums {
-			if al.MBID != "" {
-				ids = append(ids, al.MBID)
-			}
-		}
-		if len(ids) > 0 {
-			q += " AND json_extract(p.source_ids, '$.musicbrainz') IN (" + marks(len(ids)) + ")"
-			args = append(args, ids...)
-		}
-	}
+	part, partArgs := askPart(v)
+	q := stepOfSQL + part
+	args := append([]any{titleID}, partArgs...)
 	rows, err := db.QueryContext(ctx, q, args...)
 	if err != nil {
 		return Step{}, false
@@ -168,7 +129,81 @@ func stepOf(ctx context.Context, db *sql.DB, v View) (Step, bool) {
 	case v.Kind == "show" && v.FutureOnly:
 		return Step{Kind: "not_out"}, true
 	}
+	// Nothing kept is left to get, but some of what was asked is missing
+	// and switched off: nobody looks for it, so it would never come.
+	if partNotKept(ctx, db, v, part, args) {
+		return Step{Kind: "not_kept"}, true
+	}
 	return Step{}, false
+}
+
+// partNotKept says some of the ask's own part is missing and not kept up to
+// date. A whole-show ask covers the regular seasons, not the specials.
+func partNotKept(ctx context.Context, db *sql.DB, v View, part string, args []any) bool {
+	q := stepNotKeptSQL + part
+	if v.Kind == "show" && len(v.Seasons) == 0 && len(v.Episodes) == 0 {
+		q += " AND p.number > 0"
+	}
+	// A whole-artist ask covers the albums the artist includes; an album
+	// the ask names counts even when it was left out later.
+	if v.Kind == "artist" && !strings.Contains(part, "musicbrainz") {
+		q += " AND p.included = 1"
+	}
+	var n int
+	if err := db.QueryRowContext(ctx, q, args...).Scan(&n); err != nil {
+		return false
+	}
+	return n > 0
+}
+
+// askPart is the filter (and its arguments) for the ask's own part of
+// its title: its copy (4K or plain), its seasons or episodes, its albums.
+func askPart(v View) (string, []any) {
+	q := ""
+	var args []any
+	if v.Kind == "movie" || v.Kind == "show" {
+		// The ask's own copy only: the 4K copy for a 4K ask, else the others.
+		if v.FourK {
+			q += " AND " + stepOfSQL2
+		} else {
+			q += " AND NOT " + stepOfSQL2
+		}
+	}
+	switch v.Kind {
+	case "show":
+		var or []string
+		if len(v.Seasons) > 0 {
+			or = append(or, "p.number IN ("+marks(len(v.Seasons))+")")
+			for _, n := range v.Seasons {
+				args = append(args, n)
+			}
+		}
+		for _, e := range v.Episodes {
+			if len(e.Episodes) == 0 {
+				continue
+			}
+			or = append(or, "(p.number = ? AND json_extract(i.numbers, '$.episode') IN ("+marks(len(e.Episodes))+"))")
+			args = append(args, e.Season)
+			for _, n := range e.Episodes {
+				args = append(args, n)
+			}
+		}
+		if len(or) > 0 {
+			q += " AND (" + strings.Join(or, " OR ") + ")"
+		}
+	case "artist":
+		var ids []any
+		for _, al := range v.Albums {
+			if al.MBID != "" {
+				ids = append(ids, al.MBID)
+			}
+		}
+		if len(ids) > 0 {
+			q += " AND json_extract(p.source_ids, '$.musicbrainz') IN (" + marks(len(ids)) + ")"
+			args = append(args, ids...)
+		}
+	}
+	return q, args
 }
 
 // searchQueued says a search for the title is waiting or running: the

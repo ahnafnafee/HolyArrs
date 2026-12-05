@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reducedMotion } from '#lib/core/motion.ts';
 	import Words from '#lib/ui/Words.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { supportLinks } from './support-links.ts';
@@ -68,7 +69,7 @@
 	}
 
 	// Motion is skipped for people who ask for less of it.
-	const reduce = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const reduce = () => reducedMotion();
 	// Every timer goes through later so close and skip can cancel them all.
 	const later = (ms: number, f: () => void) => timers.push(setTimeout(f, ms));
 	const wait = (ms: number) => new Promise<void>((r) => later(ms, r));

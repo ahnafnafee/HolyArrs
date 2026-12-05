@@ -40,6 +40,12 @@ func deleteSourceRowsTx(ctx context.Context, tx *sql.Tx, table string, id int64,
 // change, read fresh in the same write, so a key or proxy edited meanwhile
 // stays and a Source the person turned off stays off. It returns the new
 // failure count, when the pause ends and whether the Source was paused.
+// startedAt is when HolyArrs started; failures within startupGrace of it do
+// not make a Source's wait longer.
+var startedAt = time.Now()
+
+const startupGrace = 15 * time.Minute
+
 func pauseSourceTx(tx *sql.Tx, ctx context.Context, sourceID int64, kind, detail string, wait time.Duration) (n int, until time.Time, paused bool, err error) {
 	var failures sql.NullString
 	err = tx.QueryRowContext(ctx, `SELECT json_extract(extra, '$.failures') FROM sources WHERE id = ? AND state != 'disabled'`, sourceID).Scan(&failures)
@@ -48,6 +54,12 @@ func pauseSourceTx(tx *sql.Tx, ctx context.Context, sourceID int64, kind, detail
 	}
 	n, _ = strconv.Atoi(failures.String)
 	n++
+	if time.Since(startedAt) < startupGrace {
+		// Failures while a VPN or other container is still starting do not
+		// count up, so the Source is tried again a minute after it is up and
+		// the back-off starts from the beginning once the grace is over.
+		n = 1
+	}
 	until = time.Now().UTC().Add(max(wait, Backoff(n)))
 	now := time.Now().UTC()
 	res, err := tx.ExecContext(ctx, `UPDATE sources SET state = 'paused', pause_reason = ?, paused_until = ?,
@@ -121,11 +133,11 @@ func (f missingFilter) from() string {
 	ph := strings.TrimSuffix(strings.Repeat("?, ", len(f.States)), ", ")
 	return ` FROM slots s JOIN items i ON i.id = s.item_id JOIN versions v ON v.id = s.version_id
 		JOIN titles t ON t.id = i.title_id
-		WHERE s.state IN (` + ph + `) AND (? = '' OR t.kind = ?) AND (? = 0 OR t.id = ?) AND i.keep_up_to_date = 1 AND v.keep_up_to_date = 1 AND t.state = 'active' AND s.active_download_id IS NULL
+		WHERE s.state IN (` + ph + `) AND (? = '' OR t.kind = ?) AND (? = 0 OR t.id = ?) AND ` + mediafiles.SlotKeptSQL("i.keep_up_to_date = 1") + ` AND t.state = 'active' AND s.active_download_id IS NULL
 		AND NOT ` + mediafiles.LookOnlySQL + `
 		AND (t.kind = 'movie' OR (? AND t.kind = 'show' AND t.keep_up_to_date = 1 AND s.state != 'not_out_yet' AND i.dropped_at IS NULL
 			AND (s.file_id IS NOT NULL OR ` + mediafiles.ShowOtherFolderFileSQL + ` IS NULL)
-			AND (i.part_id IS NULL OR EXISTS (SELECT 1 FROM parts p WHERE p.id = i.part_id AND p.keep_up_to_date = 1 AND p.dropped_at IS NULL)))
+			AND (i.part_id IS NULL OR EXISTS (SELECT 1 FROM parts p WHERE p.id = i.part_id AND (p.keep_up_to_date = 1 OR s.keep_up_to_date = 1) AND p.dropped_at IS NULL)))
 			OR (? AND t.kind = 'artist' AND t.keep_up_to_date = 1 AND s.state != 'not_out_yet' AND i.dropped_at IS NULL
 			AND EXISTS (SELECT 1 FROM parts p WHERE p.id = i.part_id AND p.keep_up_to_date = 1 AND p.included = 1 AND p.dropped_at IS NULL)))`
 }

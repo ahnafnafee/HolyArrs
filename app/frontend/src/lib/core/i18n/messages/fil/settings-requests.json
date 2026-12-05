@@ -48,6 +48,7 @@
 	"settings.requests.choices": "Ang puwedeng hilingin ng mga tao",
 	"settings.requests.choicesDesc": "Ang mga button ng Kalidad sa mga request sheet, sa ganitong ayos. Palitan ang pangalan o itago rito; ang mga Kid ay makakakuha ng unang nakikita.",
 	"settings.requests.choiceShown": "Ipakita sa mga tao",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · ang pangunahing kopya ng title",
 	"settings.requests.choiceOwn": "{rules} · itinatago bilang sariling kopya",
 	"settings.requests.choiceNotReady": "Iaalok kapag may naka-set up nang 4K na kalidad sa itaas",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Wala sa {total} title mong may file ang nasa mga service mo.",
 	"settings.requests.cleanupFailed": "Hindi nasuri ang {n}; subukan ulit mamaya.",
 	"settings.requests.cleanupOn": "Nasa {service} · {size}",
-	"settings.requests.cleanupRemove": "Tanggalin"
+	"settings.requests.cleanupRemove": "Tanggalin",
+	"settings.requests.plexAdd": "Idagdag ang mga ni-request na title sa mga Plex watchlist",
+	"settings.requests.plexAddHint": "Bawat tao ang mag-o-on nito para sa sarili sa Ang account ko. Hindi kailanman tinatanggal ang title na sila mismo ang nagdagdag."
 }

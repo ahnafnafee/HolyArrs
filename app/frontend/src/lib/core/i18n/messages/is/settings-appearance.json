@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "Fyrir alla",
 	"settings.appearance.everyoneDesc": "Gildir fyrir alla á þessum þjóni",
 	"settings.appearance.autoplay": "Spila stiklur sjálfkrafa",
-	"settings.appearance.autoplayHint": "Án hljóðs, í Kanna. Aldrei fyrir börn, Draga úr hreyfingu eða hæg tengingu.",
+	"settings.appearance.autoplayHint": "Byrjar án hljóðs, í Kanna, á titilsíðum og safnspjöldum. Aldrei fyrir börn, í símum, Draga úr hreyfingu eða hæg tengingu.",
 	"settings.appearance.signinArt": "Sýna myndir úr safninu á innskráningarsíðunni",
 	"settings.appearance.signinArtHint": "Allir geta séð þær, án aldurssíu",
 	"settings.appearance.rowTitles": "Titlar raða í Kanna",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Eftir stemningu",
 	"settings.appearance.row.hero": "Efsti borði",
 	"settings.appearance.motion": "Hreyfing",
-	"settings.appearance.motionNote": "Fylgir stillingunni Draga úr hreyfingu í tækinu þínu"
+	"settings.appearance.motionNote": "Fylgir stillingunni Draga úr hreyfingu í tækinu þínu",
+	"settings.appearance.motionReduce": "Minnkað"
 }

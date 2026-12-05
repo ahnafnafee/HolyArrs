@@ -18,7 +18,7 @@
 	"home.gettingOld": "börjar bli gammal",
 	"home.holyarrsUpdate": "HolyArrs-uppdatering",
 	"home.holyarrsUpdates": "HolyArrs-uppdateringar",
-	"home.checkFailed": "kontrollen misslyckades",
+	"home.checkFailed": "kunde inte kontrollera en nedladdning",
 	"home.waiting": "väntar",
 	"home.configFolder": "Konfigurationsmapp",
 	"home.almostOutOfSpace": "har nästan slut på utrymme",
@@ -290,5 +290,8 @@
 	"home.joined.track": "Följ var och en i {requests}.",
 	"home.joined.noLimit": "Ingen veckogräns.",
 	"home.joined.gotIt": "Uppfattat",
-	"home.joined.explore": "Öppna {explore}"
+	"home.joined.explore": "Öppna {explore}",
+	"home.joined.watch": "Titta på {server}: logga in som {account}.",
+	"home.joined.open": "Öppna {server}",
+	"home.pluginImportCheck": "Importkontroll från plugin"
 }

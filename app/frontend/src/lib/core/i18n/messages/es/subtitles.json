@@ -45,6 +45,7 @@
 	"subtitles.panel.coveredInside": "El archivo ya incluye este idioma.",
 	"subtitles.panel.coveredPicture": "El archivo ya incluye este idioma como subtítulo de imagen. Para que se descargue uno de texto automáticamente, activa «{setting}» en Ajustes.",
 	"subtitles.panel.chosen": "Subtítulo guardado",
+	"subtitles.panel.making": "Se está creando el subtítulo. Se guardará cuando esté listo; puede tardar un rato.",
 	"subtitles.panel.defaultLanguages": "Los idiomas por defecto",
 	"subtitles.panel.emptyEpisode": "Una lista vacía significa sin subtítulos para este episodio.",
 	"subtitles.panel.emptyMovie": "Una lista vacía significa sin subtítulos para esta película.",
@@ -87,6 +88,10 @@
 	"subtitles.panel.syncFor": "Corrección de sincronía para {name}",
 	"subtitles.panel.syncIntro": "Desplaza todas las líneas, cambia la velocidad de fotogramas, o ambas cosas. El archivo antiguo va a la carpeta de espera.",
 	"subtitles.panel.timingFixed": "Sincronía corregida",
+	"subtitles.panel.syncUndone": "Sincronía restaurada",
+	"subtitles.panel.undoFailed": "No se pudo deshacer la corrección de sincronía",
+	"subtitles.panel.undoSync": "Deshacer sincronía",
+	"subtitles.panel.undoSyncFor": "Deshacer la corrección de sincronía de {name}",
 	"subtitles.panel.title": "Subtítulos",
 	"subtitles.panel.titleOf": "Subtítulos de {label}",
 	"subtitles.panel.turnDown": "Descartar",
@@ -155,6 +160,7 @@
 	"subtitles.made.partial": "Traducido en parte",
 	"subtitles.made.ai": "Traducido por IA",
 	"subtitles.made.machine": "Traducción automática",
+	"subtitles.made.transcribed": "Escrito a partir del audio",
 	"subtitles.wants.translateFrom": "Traducir desde",
 	"subtitles.wants.noTranslate": "No traducir",
 	"subtitles.panel.picture": "Imagen",
@@ -171,5 +177,7 @@
 	"subtitles.panel.cleanAll": "Limpiar todo",
 	"subtitles.panel.cleanedCount": "Subtítulos limpiados: {n}",
 	"subtitles.panel.cleanFailed": "No se pudo limpiar el subtítulo",
-	"subtitles.panel.nothingToClean": "Nada que limpiar"
+	"subtitles.panel.nothingToClean": "Nada que limpiar",
+	"subtitles.panel.cleanFoundAsk": "Otra aplicación guardó este subtítulo. ¿Limpiarlo de todos modos? El original va a la carpeta de espera.",
+	"subtitles.panel.cleanAllFoundAsk": "Subtítulos guardados por otra aplicación: {n}. ¿Limpiarlos también? Sus originales van a la carpeta de espera."
 }

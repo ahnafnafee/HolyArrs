@@ -20,5 +20,12 @@
 	"settings.music.mbAddress": "Address ng MusicBrainz",
 	"settings.music.optional": "(opsyonal)",
 	"settings.music.mbHint": "Kapag walang laman, gagamitin ang musicbrainz.org; puwede ang mga mirror",
-	"settings.music.cache": "I-cache ang mga sagot nang (oras)"
+	"settings.music.cache": "I-cache ang mga sagot nang (oras)",
+	"settings.music.existing": "Mga artist na nasa Library na",
+	"settings.music.existingDesc": "Ibigay sa kanila ang mga setting sa itaas. Mananatili ang mga album at Pressing na pinili mo nang mano-mano.",
+	"settings.music.existingMonitor": "Gustuhin din ang mga album na idinadagdag nito",
+	"settings.music.existingApply": "Ilapat sa mga kasalukuyang artist",
+	"settings.music.existingSave": "I-save muna ang mga setting.",
+	"settings.music.appliedOne": "Nailapat sa 1 artist",
+	"settings.music.applied": "Nailapat sa {n} artist"
 }

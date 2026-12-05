@@ -1,3 +1,10 @@
 {
-	"mediaservers.openIn": "Atvērt lietotnē {name}"
+	"mediaservers.openIn": "Atvērt lietotnē {name}",
+	"mediaservers.owned.title": "Skaitīt bibliotēkas kā savas",
+	"mediaservers.owned.hint": "Katra filma un seriāls šeit ieslēgtā bibliotēkā skaitās jūsu sadaļā Atklāt, nosaukumu lapās, meklēšanā un Pieprasījumos, un to vairs nepieprasa. HolyArrs nav vajadzīgi faili, tāpēc tas der debrid, .strm un attālām bibliotēkām.",
+	"mediaservers.owned.none": "Šim serverim nav filmu vai seriālu bibliotēku.",
+	"mediaservers.owned.notRead": "Vēl nav nolasīts",
+	"mediaservers.owned.saved": "Saglabāts",
+	"mediaservers.owned.savedReading": "Saglabāts. Bibliotēkas tiek nolasītas",
+	"mediaservers.owned.saveFailed": "Neizdevās saglabāt bibliotēkas"
 }

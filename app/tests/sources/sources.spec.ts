@@ -60,11 +60,20 @@ test('an rss feed is read and its passkey stays hidden', async () => {
 
 test('the health page shows state, last answer and calls over time', async () => {
 	const row = page.getByTestId('source').filter({ hasText: 'Lab Torznab' });
+	// Picks over 30 days sit in the row, the last pick and result in its hover.
+	await expect(row.getByTestId('source-picked')).toHaveText('0picked');
+	await expect(row.getByTestId('source-picked')).toHaveAttribute('title', /^0 picked in the last 30 days · last pick never · last result /);
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(row.getByTestId('source-picked')).toBeInViewport();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+	await page.setViewportSize({ width: 1280, height: 800 });
 	await row.hover(); // the buttons show on hover (always on phones and on focus)
 	await row.getByRole('link', { name: 'Health' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Lab Torznab' })).toBeVisible();
 	await expect(page.getByTestId('health-state')).toHaveText('Working');
 	await expect(page.getByTestId('last-success')).not.toHaveText('Never');
+	await expect(page.getByTestId('last-result')).toBeVisible();
+	await expect(page.getByText('Nothing picked yet')).toBeVisible();
 	// Every save tests the Source again: added, wrong key saved, Test pressed, right key saved.
 	await expect(page.getByTestId('call')).toHaveCount(4);
 	await expect(page.getByTestId('call').first()).toContainText('Answered');

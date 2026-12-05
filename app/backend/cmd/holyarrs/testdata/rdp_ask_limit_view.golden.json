@@ -16,5 +16,10 @@
     "show": [
       "s"
     ]
+  },
+  "folders": {
+    "movie": 7,
+    "show": 7,
+    "music": 7
   }
 }

@@ -31,10 +31,11 @@ What the install sends is listed in [Metadata](../library/metadata.md#for-expert
 | Address | What for | When | Turn off or change |
 |---|---|---|---|
 | `image.tmdb.org` | Posters and backdrops | When a picture is first saved, and to keep saved ones fresh | Always on. If it cannot be reached, the picture comes through the metadata server |
-| `api.themoviedb.org` | Movie, show, people and Explore lookups, and TMDB lists | Only with `HOLYARRS_TMDB_KEY` set | Unset the key to use the metadata server instead |
+| `api.themoviedb.org` | Movie, show, people and Explore lookups, and TMDB lists | Only with `HOLYARRS_TMDB_KEY` set, or while the metadata server is down if a TMDB key is saved in **Settings > Metadata** | Unset the key to use the metadata server instead |
 | `www.youtube.com` | Reads a trailer's video address. Downloads nothing, never signs in | Trailer lookup rounds, every 5 min | Turn off **Play trailers by themselves** in **Settings > Appearance** |
 | `*.googlevideo.com` | Passes a trailer stream through to your browser, without storing it | Only when the browser cannot play the stream itself, or needs it for sound | Same switch as above |
 | `updates.holyarrs.com` (`v1/manifest.json` and `.minisig`), then `api.github.com` and `github.com` | Update check: the signed list of HolyArrs releases. GitHub releases stay the fallback for the update notice and hold the program files | Once a day by default | Turn off **Tell me about new versions** on the **Status** page, or set `HOLYARRS_UPDATE_CHECK=off`. See [Updates](updates.md#turn-the-check-off) |
+| The public trackers named in a torrent (its `udp://` announce addresses) | Seeder check: asks how many seeders a torrent really has. Sends only the torrent's info hash | Each search with torrent Releases, from your own address unless `HOLYARRS_SCRAPE_RELAY` sends it through a relay | Set `HOLYARRS_TRACKER_CHECK=off`. See [env vars](../reference/env-vars.md#tracker-checks) |
 | `api.github.com`, `raw.githubusercontent.com` | TRaSH Guides profiles | Only when you pick or sync a TRaSH Guides profile | Do not use [TRaSH Guides scores](../library/trash-guides.md) |
 | `plex.tv`, `app.plex.tv` | Sign in with Plex | Only when someone signs in with Plex | Do not use Plex sign-in |
 | `discover.provider.plex.tv` | Plex watchlists | Only when [Plex watchlists](../requests/settings.md#plex-watchlists) are on | Turn Plex watchlists off |
@@ -54,7 +55,7 @@ When someone opens a show's season in a language other than English, the season 
 
 | Where details come from | Addresses lookups reach |
 |---|---|
-| HolyArrs server | `api.holyarrs.com`, `image.tmdb.org`, `www.youtube.com`, plus `api4.thetvdb.com` and `artworks.thetvdb.com` with a TheTVDB key, and `www.omdbapi.com` with an OMDb key |
+| HolyArrs server | `api.holyarrs.com`, `image.tmdb.org`, `www.youtube.com`, plus `api.themoviedb.org` with a saved TMDB key (only while the metadata server is down), `api4.thetvdb.com` and `artworks.thetvdb.com` with a TheTVDB key, and `www.omdbapi.com` with an OMDb key |
 | Your own keys | Never the metadata server. `api.themoviedb.org` and `image.tmdb.org` (with a TMDB token), `api.tvmaze.com`, `static.tvmaze.com`, `musicbrainz.org`, `api.deezer.com`, `en.wikipedia.org`, `www.youtube.com`; `api.mdblist.com` and `webservice.fanart.tv`/`assets.fanart.tv` with those keys; TheTVDB and OMDb with their keys |
 | Off | None. Pictures and details already saved keep showing |
 
@@ -71,7 +72,9 @@ Set `HOLYARRS_TMDB_KEY` to your own TMDB read access token. The log then says `m
 | | Trailer lists, ratings, Wikipedia details, anime maps and extra artwork |
 | | TMDB pictures when `image.tmdb.org` cannot be reached |
 
-So with a TMDB key set, the install still registers with the metadata server and still needs it. There is no fallback between the two: with a key set, TMDB lookups never go to the server, and without one they never go to TMDB.
+So with a TMDB key set, the install still registers with the metadata server and still needs it. With `HOLYARRS_TMDB_KEY` set, TMDB lookups never go to the server.
+
+A TMDB key saved in **Settings > Metadata** works differently while you use the HolyArrs server: TMDB lookups go through the server, and only while it is not answering (an error, a timeout or no connection) do they go straight to TMDB with your key. The log says `metadata: the metadata server is not answering (...); TMDB lookups use your own TMDB key until it is back`, then `metadata: the metadata server answers again; TMDB lookups go through it again`. HolyArrs tries the server again about once a minute. Without a saved key nothing changes: lookups wait for the server.
 
 `HOLYARRS_METADATA_URL` moves everything in the right-hand column to another server. The other server must answer the same way as `api.holyarrs.com`. A server on your local network also needs `HOLYARRS_METADATA_SERVICE_ALLOW_LOCAL=true`.
 

@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "For everyone",
 	"settings.appearance.everyoneDesc": "Applies to every person on this server",
 	"settings.appearance.autoplay": "Play trailers by themselves",
-	"settings.appearance.autoplayHint": "Muted, on Explore. Never for Kids, Reduce motion or slow connections.",
+	"settings.appearance.autoplayHint": "Starts muted, on Explore, title pages and library cards. Never for Kids, phones, Reduce motion or slow connections.",
 	"settings.appearance.signinArt": "Show Library art on the sign-in page",
 	"settings.appearance.signinArtHint": "Anyone can see them, with no rating filter",
 	"settings.appearance.rowTitles": "Explore row titles",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "By mood",
 	"settings.appearance.row.hero": "Top banner",
 	"settings.appearance.motion": "Motion",
-	"settings.appearance.motionNote": "Follows your device's Reduce motion setting"
+	"settings.appearance.motionNote": "Follows your device's Reduce motion setting",
+	"settings.appearance.motionReduce": "Reduced"
 }

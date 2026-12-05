@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "النتيجة",
 	"settings.sourceDetail.time": "الزمن",
 	"settings.sourceDetail.answeredCell": "تلقى ردًا",
-	"settings.sourceDetail.noTimes": "لا إجابات بعد"
+	"settings.sourceDetail.noTimes": "لا إجابات بعد",
+	"settings.sourceDetail.lastResult": "آخر نتيجة",
+	"settings.sourceDetail.lastPick": "آخر اختيار {ago}",
+	"settings.sourceDetail.noPick": "لم يُختر شيء بعد"
 }

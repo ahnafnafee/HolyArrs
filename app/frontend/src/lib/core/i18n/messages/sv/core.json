@@ -156,5 +156,6 @@
 	"core.plain.deleted": "raderad",
 	"core.plain.deletedName": "{name} (raderad)",
 	"core.api.handsOffFiles": "Hands-off-läget är på, så HolyArrs rör inte de nedladdade filerna. Stäng av det i Inställningar för att importera, byta namn på, flytta eller skanna filer.",
-	"core.api.handsOffSubtitles": "Hands-off-läget är på, så HolyArrs öppnar aldrig de nedladdade filerna. Stäng av det i Inställningar för att använda undertexter."
+	"core.api.handsOffSubtitles": "Hands-off-läget är på, så HolyArrs öppnar aldrig de nedladdade filerna. Stäng av det i Inställningar för att använda undertexter.",
+	"core.plain.pluginImportCheck": "Ett plugin kunde inte kontrollera en färdig nedladdning, så den importerades okontrollerad."
 }

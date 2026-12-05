@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "सबके लिए",
 	"settings.appearance.everyoneDesc": "इस सर्वर के हर व्यक्ति पर लागू होता है",
 	"settings.appearance.autoplay": "ट्रेलर अपने आप चलाएं",
-	"settings.appearance.autoplayHint": "एक्सप्लोर पर, बिना आवाज़ के। किड्स, कम मोशन या धीमे कनेक्शन पर कभी नहीं।",
+	"settings.appearance.autoplayHint": "एक्सप्लोर, टाइटल पेज और लाइब्रेरी कार्ड पर बिना आवाज़ के शुरू होते हैं। किड्स, फ़ोन, कम मोशन या धीमे कनेक्शन पर कभी नहीं।",
 	"settings.appearance.signinArt": "साइन-इन पेज पर लाइब्रेरी की आर्ट दिखाएं",
 	"settings.appearance.signinArtHint": "इन्हें कोई भी देख सकता है, रेटिंग फ़िल्टर के बिना",
 	"settings.appearance.rowTitles": "एक्सप्लोर रो के टाइटल",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "मूड के हिसाब से",
 	"settings.appearance.row.hero": "ऊपर का बैनर",
 	"settings.appearance.motion": "मोशन",
-	"settings.appearance.motionNote": "आपके डिवाइस की कम मोशन सेटिंग का पालन करता है"
+	"settings.appearance.motionNote": "आपके डिवाइस की कम मोशन सेटिंग का पालन करता है",
+	"settings.appearance.motionReduce": "कम"
 }

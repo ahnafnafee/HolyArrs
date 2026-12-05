@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Остави их искљученим",
 	"settings.titleDefaults.order": "Редослед епизода",
 	"settings.titleDefaults.details": "Подаци из",
+	"settings.titleDefaults.tvdbKey": "TheTVDB захтева ваш сопствени кључ. <a>Додајте кључ</a> да бисте га користили.",
 	"settings.titleDefaults.where": "Свака <a>фасцикла библиотеке</a> има свој скуп квалитета. <a2>Правила захтева</a2> и <a3>Спољне листе</a3> задржавају своје изборе."
 }

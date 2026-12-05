@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "For alle",
 	"settings.appearance.everyoneDesc": "Gælder for alle personer på denne server",
 	"settings.appearance.autoplay": "Afspil trailere af sig selv",
-	"settings.appearance.autoplayHint": "Uden lyd, i Udforsk. Aldrig for Børn, Reducer bevægelse eller langsomme forbindelser.",
+	"settings.appearance.autoplayHint": "Starter uden lyd, i Udforsk, på titelsider og bibliotekskort. Aldrig for Børn, på telefoner, Reducer bevægelse eller langsomme forbindelser.",
 	"settings.appearance.signinArt": "Vis Biblioteksbilleder på loginsiden",
 	"settings.appearance.signinArtHint": "Alle kan se dem, uden aldersfilter",
 	"settings.appearance.rowTitles": "Rækketitler i Udforsk",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "Efter stemning",
 	"settings.appearance.row.hero": "Topbanner",
 	"settings.appearance.motion": "Bevægelse",
-	"settings.appearance.motionNote": "Følger din enheds indstilling Reducer bevægelse"
+	"settings.appearance.motionNote": "Følger din enheds indstilling Reducer bevægelse",
+	"settings.appearance.motionReduce": "Reduceret"
 }

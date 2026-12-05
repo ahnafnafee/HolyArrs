@@ -15,9 +15,15 @@ let kim: Page;
 const kimPw = `e2e-${Math.random().toString(36).slice(2)}-kim`;
 const kimDiscord = '123456789012345678';
 
+// Each post as one line: the mentions (content), then the embed's title in
+// bold and its text, as Discord shows them.
 async function posts(): Promise<string[]> {
 	const r = await fetch(`http://127.0.0.1:${discordPort}/posts`);
-	return ((await r.json()) as { content: string }[]).map((p) => p.content);
+	type Post = { content?: string; embeds?: { title?: string; description?: string }[] };
+	return ((await r.json()) as Post[]).map((p) => {
+		const e = p.embeds?.[0];
+		return [p.content, e?.title ? `**${e.title}**` : '', e?.description].filter(Boolean).join(' ');
+	});
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -62,6 +68,8 @@ test('a member asks for a movie from a phone and sees it on the Requests page', 
 	await expect(kim).toHaveURL(/\/$/);
 
 	await kim.goto('/account');
+	// A member's Alerts card keeps its fields under Advanced.
+	await kim.locator('#alerts-me').getByTestId('advanced').locator('summary').click();
 	await kim.getByLabel('Discord user ID').fill(kimDiscord);
 	await kim.getByTestId('savebar').getByRole('button', { name: 'Save' }).click();
 	await expect(kim.getByText('Alert settings saved')).toBeVisible();

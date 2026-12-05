@@ -23,5 +23,6 @@
 	"settings.titleDefaults.newNone": "Nechat je vypnuté",
 	"settings.titleDefaults.order": "Pořadí epizod",
 	"settings.titleDefaults.details": "Podrobnosti z",
+	"settings.titleDefaults.tvdbKey": "TheTVDB potřebuje vlastní klíč. <a>Přidejte klíč</a>, abyste ho mohli použít.",
 	"settings.titleDefaults.where": "Každá <a>složka knihovny</a> má vlastní sadu kvality. <a2>Pravidla žádostí</a2> a <a3>Externí seznamy</a3> si své volby drží zvlášť."
 }

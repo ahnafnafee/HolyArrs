@@ -39,7 +39,7 @@
 	"settings.appearance.everyone": "সবার জন্য",
 	"settings.appearance.everyoneDesc": "এই সার্ভারের প্রতিটি মানুষের জন্য প্রযোজ্য",
 	"settings.appearance.autoplay": "ট্রেলার নিজে থেকে চালান",
-	"settings.appearance.autoplayHint": "এক্সপ্লোরে মিউট অবস্থায়। কিডদের জন্য, মোশন কমানো থাকলে বা ধীর সংযোগে কখনো নয়।",
+	"settings.appearance.autoplayHint": "এক্সপ্লোর, টাইটেল পেজ ও লাইব্রেরি কার্ডে মিউট অবস্থায় শুরু হয়। কিডদের জন্য, ফোনে, মোশন কমানো থাকলে বা ধীর সংযোগে কখনো নয়।",
 	"settings.appearance.signinArt": "সাইন ইন পেজে লাইব্রেরির ছবি দেখান",
 	"settings.appearance.signinArtHint": "যে কেউ দেখতে পারবে, কোনো রেটিং ফিল্টার ছাড়া",
 	"settings.appearance.rowTitles": "এক্সপ্লোর সারির শিরোনাম",
@@ -63,5 +63,6 @@
 	"settings.appearance.row.mood": "মুড অনুযায়ী",
 	"settings.appearance.row.hero": "উপরের ব্যানার",
 	"settings.appearance.motion": "মোশন",
-	"settings.appearance.motionNote": "আপনার ডিভাইসের মোশন কমানোর সেটিং অনুসরণ করে"
+	"settings.appearance.motionNote": "আপনার ডিভাইসের মোশন কমানোর সেটিং অনুসরণ করে",
+	"settings.appearance.motionReduce": "কম"
 }

@@ -184,6 +184,7 @@
 	"ui.titleCards.partial": "ஓரளவு கிடைக்கிறது",
 	"ui.titleCards.downloading": "பதிவிறக்குகிறது",
 	"ui.titleCards.requested": "கோரப்பட்டது",
+	"ui.titleCards.ownedOn": "{server}-இல்",
 	"ui.titleCards.declined": "நிராகரிக்கப்பட்டது",
 	"ui.titleCards.downloadingPercent": "பதிவிறக்குகிறது {percent}%",
 	"ui.titleCards.approvedWaiting": "அங்கீகரிக்கப்பட்டது, பிரதிக்காகக் காத்திருக்கிறது",

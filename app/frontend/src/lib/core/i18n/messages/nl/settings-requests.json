@@ -48,6 +48,7 @@
 	"settings.requests.choices": "Wat mensen kunnen aanvragen",
 	"settings.requests.choicesDesc": "De kwaliteitsknoppen op de aanvraagvensters, in deze volgorde. Hernoem of verberg ze hier; kinderen krijgen de eerste zichtbare.",
 	"settings.requests.choiceShown": "Tonen aan mensen",
+	"settings.requests.choiceOwnCopy": "Keep as its own copy",
 	"settings.requests.choiceMain": "{rules} · de hoofdkopie van de titel",
 	"settings.requests.choiceOwn": "{rules} · bewaard als eigen kopie",
 	"settings.requests.choiceNotReady": "Wordt aangeboden zodra hierboven een 4K-kwaliteit is ingesteld",
@@ -80,5 +81,7 @@
 	"settings.requests.cleanupNothing": "Geen van je {total} titels met bestanden staat op je diensten.",
 	"settings.requests.cleanupFailed": "{n} konden niet worden gecontroleerd; probeer het later opnieuw.",
 	"settings.requests.cleanupOn": "Op {service} · {size}",
-	"settings.requests.cleanupRemove": "Verwijderen"
+	"settings.requests.cleanupRemove": "Verwijderen",
+	"settings.requests.plexAdd": "Aangevraagde titels toevoegen aan Plex-watchlists",
+	"settings.requests.plexAddHint": "Iedereen zet het voor zichzelf aan in Mijn account. Een titel die iemand zelf heeft toegevoegd, wordt nooit verwijderd."
 }

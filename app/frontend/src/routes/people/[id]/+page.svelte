@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { reducedMotion } from '#lib/core/motion.ts';
 	import { t, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import { createPersonArt } from '#lib/discover/index.ts';
@@ -34,7 +35,6 @@
 	import { autoplayHere, loadUISettings, trailerSources, type TrailerSource } from '#lib/core/trailer/autoplay.svelte.ts';
 	import { HERO_DELAY } from '#lib/core/trailer/trailer.ts';
 	import { fromHandoff, openTheater } from '#lib/core/trailer/theater.svelte.ts';
-
 	const id = page.params.id ?? '';
 	const SORT_KEY = 'holyarrs.people.sort';
 	const savedSort = peopleSort;
@@ -178,7 +178,7 @@
 	const minimal = $derived(minimalLook()); // The minimal look: no banner, no trailers, no colour from the art and plain About cards.
 	$effect(() => {
 		const n = about?.stills.length ?? 0;
-		if (!view || minimal || n < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		if (!view || minimal || n < 2 || reducedMotion()) return;
 		const t = setInterval(() => (still = (still + 1) % n), 6000);
 		return () => clearInterval(t);
 	});
@@ -327,7 +327,7 @@
 <svelte:head><title>{data?.person.name ?? t('discover.people.person')} · HolyArrs</title>{#if hero && !minimal}<link rel="preload" as="image" href={hero} />{/if}</svelte:head>
 
 {#snippet filmCard(m: PersonMovie)}
-	<WideCard cover title={m.name} href={href(m)} image={m.backdrop || m.poster} kind="movie" subtitle={roleLine(m) || undefined} owned={owned(m)} preview={{ kind: 'movie', tmdb: m.ids.tmdb, year: m.year || undefined, titleId: m.title_id }}
+	<WideCard cover title={m.name} href={href(m)} image={m.backdrop} poster={m.poster} kind="movie" subtitle={roleLine(m) || undefined} owned={owned(m)} preview={{ kind: 'movie', tmdb: m.ids.tmdb, year: m.year || undefined, titleId: m.title_id }}
 		followTmdb={!m.title_id && (coming.has(m.ids.tmdb) || followsByTmdb({ kind: 'movie', titleId: m.title_id, year: m.year }))}>
 		{#snippet growAction()}
 			{#if action && !m.title_id && !m.ask && !m.never_add && !done[m.ids.tmdb]}
@@ -349,7 +349,7 @@
 {#if error && !data}<LoadError hasData={false} message={plainReason(error).text} onretry={load} {busy} />
 {:else if error}<p class="notice bad" role="alert"><Icon name="alert" size={17} /><span>{plainReason(error).text}</span></p>{/if}
 {#snippet mainAct()}
-	<ActionButton icon="film" label={t('discover.people.goToTheFilmography')} caption={t('discover.people.filmography')} primary onclick={() => document.getElementById('films-title')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })} />
+	<ActionButton icon="film" label={t('discover.people.goToTheFilmography')} caption={t('discover.people.filmography')} primary onclick={() => document.getElementById('films-title')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' })} />
 {/snippet}
 
 <PageLoader loading={(!data || !(wikiDone || wikiWaited)) && !error} label={t('discover.people.loadingThisPerson')} onretry={load}>

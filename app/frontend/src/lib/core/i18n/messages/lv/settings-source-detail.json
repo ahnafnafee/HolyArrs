@@ -35,5 +35,8 @@
 	"settings.sourceDetail.result": "Rezultāts",
 	"settings.sourceDetail.time": "Laiks",
 	"settings.sourceDetail.answeredCell": "Atbildēts",
-	"settings.sourceDetail.noTimes": "Atbilžu vēl nav"
+	"settings.sourceDetail.noTimes": "Atbilžu vēl nav",
+	"settings.sourceDetail.lastResult": "Pēdējais rezultāts",
+	"settings.sourceDetail.lastPick": "Pēdējā izvēle {ago}",
+	"settings.sourceDetail.noPick": "Vēl nekas nav izvēlēts"
 }
