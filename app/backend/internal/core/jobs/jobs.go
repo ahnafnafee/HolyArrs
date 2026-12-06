@@ -436,6 +436,9 @@ func (q *Queue) work(ctx context.Context, pool Pool) {
 	}
 }
 
+// Send chosen releases before starting another search for candidates.
+const readyJobOrder = ` ORDER BY CASE WHEN kind = 'grab' THEN 0 WHEN priority = 'now' THEN 1 WHEN priority = 'normal' THEN 2 ELSE 3 END, run_after, id`
+
 func (q *Queue) claim(ctx context.Context, pool Pool) (Job, bool, error) {
 	var j Job
 	found := false
@@ -461,8 +464,7 @@ func (q *Queue) claim(ctx context.Context, pool Pool) (Job, bool, error) {
 		}
 		var id int64
 		now := database.FormatTime(time.Now())
-		err := tx.QueryRow(`SELECT id FROM jobs WHERE state = 'queued' AND run_after <= ?`+kinds+`
-			ORDER BY CASE priority WHEN 'now' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END, run_after, id LIMIT 1`, append([]any{now}, args...)...).Scan(&id)
+		err := tx.QueryRow(`SELECT id FROM jobs WHERE state = 'queued' AND run_after <= ?`+kinds+readyJobOrder+` LIMIT 1`, append([]any{now}, args...)...).Scan(&id)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
@@ -520,8 +522,7 @@ func (q *Queue) claimGated(ctx context.Context, g Gate, kinds string, args []any
 // does not hold; more says a further page may hold one.
 func (q *Queue) gatedPage(ctx context.Context, g Gate, kinds string, args []any, offset int) (*gatedCand, bool, error) {
 	db := q.s.Read()
-	rows, err := db.QueryContext(ctx, `SELECT id, kind, subject FROM jobs WHERE state = 'queued' AND run_after <= ?`+kinds+`
-		ORDER BY CASE priority WHEN 'now' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END, run_after, id LIMIT ? OFFSET ?`,
+	rows, err := db.QueryContext(ctx, `SELECT id, kind, subject FROM jobs WHERE state = 'queued' AND run_after <= ?`+kinds+readyJobOrder+` LIMIT ? OFFSET ?`,
 		append(args, claimPage, offset)...)
 	if err != nil {
 		return nil, false, err

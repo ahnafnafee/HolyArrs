@@ -98,7 +98,15 @@ func TestEnqueueNowPromotesQueuedWork(t *testing.T) {
 	if err != nil || created || id != deferred {
 		t.Fatalf("promote returned id=%d created=%v err=%v, want existing job %d", id, created, err, deferred)
 	}
+	grab, _, err := q.Enqueue(ctx, "grab", nil, nil, "chosen-release", me)
+	if err != nil {
+		t.Fatal(err)
+	}
 	job, ok, err := q.claim(ctx, PoolIO)
+	if err != nil || !ok || job.ID != grab {
+		t.Fatalf("claimed id=%d ok=%v err=%v, want grab %d", job.ID, ok, err, grab)
+	}
+	job, ok, err = q.claim(ctx, PoolIO)
 	if err != nil || !ok || job.ID != deferred || job.Priority != "now" {
 		t.Fatalf("claimed id=%d priority=%q ok=%v err=%v, want promoted job %d", job.ID, job.Priority, ok, err, deferred)
 	}
