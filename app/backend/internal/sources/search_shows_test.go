@@ -25,6 +25,29 @@ const tvCaps = `<?xml version="1.0" encoding="UTF-8"?>
 <movie-search available="yes" supportedParams="q,imdbid,tmdbid"/>
 </searching><categories><category id="2000" name="Movies"/><category id="5000" name="TV"/></categories></caps>`
 
+func TestEpisodeReleaseStart(t *testing.T) {
+	day := "2024-02-21"
+	start := time.Date(2024, 2, 21, 0, 0, 0, 0, time.UTC)
+	end := start.Add(24 * time.Hour)
+	exact := start.Add(8 * time.Hour)
+	for _, tc := range []struct {
+		name string
+		item mediafiles.Item
+		want time.Time
+	}{
+		{"date only", mediafiles.Item{AirDay: &day, AirDate: &end}, start},
+		{"exact broadcast", mediafiles.Item{AirDay: &day, AirDate: &exact, AirTimed: true}, exact},
+		{"older metadata without air day", mediafiles.Item{AirDate: &exact}, exact},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := episodeReleaseStart(tc.item)
+			if got == nil || !got.Equal(tc.want) {
+				t.Fatalf("release start = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
 // tvRSS lists releases. A name may end in |<size in MB>, default 1200 for an
 // episode and 3600 for a season.
 func tvRSS(names ...string) string {

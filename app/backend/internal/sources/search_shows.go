@@ -105,6 +105,18 @@ func EpisodeLabel(it mediafiles.Item) string {
 	return fmt.Sprintf("S%02dE%02d", s, e)
 }
 
+// episodeReleaseStart is the earliest known release time for the posted-early
+// check. A date-only episode's AirDate can be the end of its air day to delay
+// scheduled searches, while releases can legitimately appear during that day.
+func episodeReleaseStart(it mediafiles.Item) *time.Time {
+	if !it.AirTimed && it.AirDay != nil {
+		if day, err := time.Parse(time.DateOnly, *it.AirDay); err == nil {
+			return &day
+		}
+	}
+	return it.AirDate
+}
+
 // currentOf describes the file a Slot of Title ti holds for the
 // better-than-what-we-have step, or nil when it holds none.
 func currentOf(ctx context.Context, db *sql.DB, ti mediafiles.Title, sl mediafiles.Slot, pr mediafiles.PickRules) *mediafiles.Current {
@@ -454,7 +466,7 @@ func (set showSet) lines(ss *mediafiles.SlotSet, rel mediafiles.ReleaseFacts, re
 		ss.FloorEpisodes = len(covered)
 	}
 	for _, e := range covered {
-		if a := e.it.AirDate; a != nil && (ss.OutSince == nil || a.After(*ss.OutSince)) {
+		if a := episodeReleaseStart(e.it); a != nil && (ss.OutSince == nil || a.After(*ss.OutSince)) {
 			ss.OutSince = a
 		}
 	}
