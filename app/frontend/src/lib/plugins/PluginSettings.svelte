@@ -175,15 +175,16 @@
 	.ctl .switch { height: var(--h); min-height: var(--h); display: inline-flex; align-items: center; }
 	.ctl .input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 	.prow.bad .input { border-color: var(--fail, #e5484d); }
-	.secret { display: flex; align-items: center; gap: 6px; width: 100%; justify-content: flex-end; min-width: 0; }
-	.sin { position: relative; display: flex; flex: 0 1 var(--ctl-w); min-width: 0; }
+	.prow.t-secret { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'lab' 'ctl' 'hint'; align-content: start; row-gap: 6px; }
+	.secret { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; min-width: 0; }
+	.sin { position: relative; display: flex; flex: 1 1 9rem; min-width: 0; }
 	.sin .input { width: 100%; }
 	.secret.set .sin .input::placeholder { color: var(--ok, var(--accent)); font-weight: 600; opacity: 1; }
 	.lock { position: absolute; inset-inline-end: 10px; top: 50%; translate: 0 -50%; display: grid; color: var(--ok, var(--accent)); pointer-events: none; }
 	.secret.cleared .sin .input { text-decoration: line-through; opacity: 0.6; }
 	/* Replace / Clear: small bordered buttons of the control height, so they weigh the same as the field. */
-	.sbtn { display: flex; gap: 4px; flex: none; }
-	.sbtn :global(.ui-btn) { height: var(--h); min-height: var(--h); padding: 0 10px; font-size: 12px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line-strong); }
+	.sbtn { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+	.sbtn :global(.ui-btn) { min-height: var(--h); min-width: 0; padding: 0 10px; font-size: 12px; border-radius: 8px; white-space: normal; overflow-wrap: anywhere; box-shadow: 0 0 0 1px var(--line-strong); }
 	.pact { position: sticky; bottom: 0; z-index: 1; display: flex; justify-content: flex-end; gap: var(--s-2); margin-inline: calc(-1 * var(--s-4)); padding: 8px var(--s-4) 12px; background: linear-gradient(to bottom, transparent, var(--surface-1) 30%); }
 	.pact :global(.ui-btn) { height: var(--h); min-height: var(--h); padding: 0 14px; font-size: 13px; border-radius: 999px; }
 
@@ -202,9 +203,8 @@
 	/* Narrow screens: text fields drop under their label; toggles and short numbers stay beside it. */
 	@media (max-width: 600px) {
 		.ps { --ctl-w: 100%; }
-		.prow:is(.t-text, .t-secret, .t-select) { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'lab' 'hint' 'ctl' 'err'; row-gap: 6px; }
-		.prow:is(.t-text, .t-secret, .t-select) .ctl, .prow .secret { justify-content: flex-start; }
-		.sin { flex: 1 1 auto; }
+		.prow:is(.t-text, .t-select) { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'lab' 'hint' 'ctl' 'err'; row-gap: 6px; }
+		.prow:is(.t-text, .t-select) .ctl { justify-content: flex-start; }
 	}
 	@media (prefers-reduced-motion: reduce) { .prow { transition: none; } }
 </style>
