@@ -221,9 +221,9 @@
 						<div class="es-row static es-subq" data-testid="episode-subtitles-row">
 							<span><b>{t('shows.sheet.subtitles')}</b><small>{subs ? subsHint : ' '}</small></span>
 							<div class="q-seg" role="radiogroup" aria-label={t('shows.sheet.subtitles')}>
-								<button type="button" role="radio" aria-checked={subsMode === 'default'} class:on={subsMode === 'default'} disabled={busy === 'subs'} onclick={() => setSubs('default')}>{t('shows.sheet.default')}</button>
-								<button type="button" role="radio" aria-checked={subsMode === 'off'} class:on={subsMode === 'off'} disabled={busy === 'subs'} onclick={() => setSubs('off')}>{t('shows.sheet.off')}</button>
-								<div class="q-more" class:on={subsMode === 'custom'}><Menu label={t('shows.sheet.subtitleOptions')} variant="button" width={220} items={subsMenu}>{#snippet trigger()}<i>{subsMode === 'custom' ? codes(subsOwn?.languages ?? []) : t('shows.sheet.custom')}</i><Icon name="chevronDown" size={13} />{/snippet}</Menu></div>
+								<button type="button" role="radio" aria-checked={subsMode === 'default'} class:on={subsMode === 'default'} disabled={busy === 'subs'} onclick={() => setSubs('default')}><span class="q-label">{t('shows.sheet.default')}</span></button>
+								<button type="button" role="radio" aria-checked={subsMode === 'off'} class:on={subsMode === 'off'} disabled={busy === 'subs'} onclick={() => setSubs('off')}><span class="q-label">{t('shows.sheet.off')}</span></button>
+								<div class="q-more" class:on={subsMode === 'custom'}><Menu label={t('shows.sheet.subtitleOptions')} variant="button" width={220} items={subsMenu}>{#snippet trigger()}<span class="q-label">{subsMode === 'custom' ? codes(subsOwn?.languages ?? []) : t('shows.sheet.custom')}</span><Icon name="chevronDown" size={13} />{/snippet}</Menu></div>
 							</div>
 						</div>
 					{/if}
@@ -251,15 +251,14 @@
 	.es-subs { position: relative; display: grid; gap: 16px; padding-top: 34px; }
 	.es-row.static { cursor: default; }
 	.es-row.static:hover { background: none; }
-	.es-row.es-subq { display: grid; gap: 10px; justify-content: stretch; }
-	.es-subq .q-seg { max-width: 420px; }
-	.q-seg { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--text) 7%, transparent); }
-	.q-seg > button, .q-more :global(.trigger) { flex: 1 1 auto; min-width: 0; min-height: 0; display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: color-mix(in srgb, var(--text) 82%, transparent); font: 600 13px/1 var(--font-ui); white-space: nowrap; cursor: pointer; transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+	.es-row.es-subq { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+	.q-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--text) 7%, transparent); }
+	.q-seg > button, .q-more :global(.trigger) { min-width: 0; min-height: 0; width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 32px; padding: 0 6px; border: 0; border-radius: 8px; background: none; color: color-mix(in srgb, var(--text) 82%, transparent); font: 600 13px/1 var(--font-ui); white-space: nowrap; cursor: pointer; transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
 	.q-seg > button.on, .q-more.on :global(.trigger) { background: var(--surface-1, var(--bg)); color: var(--text); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent), 0 1px 2px rgb(0 0 0 / .2); }
 	.q-seg > button:focus-visible, .q-more :global(.trigger:focus-visible) { box-shadow: var(--focus-ring); }
-	.q-more { flex: 0 0 auto; display: flex; }
-	.q-more :global(.ui-pop) { display: flex; align-self: stretch; }
-	.q-more i { font-style: normal; }
+	.q-more :global(.ui-pop) { display: flex; }
+	.q-label { overflow: hidden; text-overflow: ellipsis; }
+	.q-more :global(.trigger > svg) { flex: none; }
 	@media (pointer: coarse) { .q-seg > button, .q-more :global(.trigger) { height: 40px; } }
 	.es-subs :global(.card-head.bare) { position: absolute; top: 0; right: 0; margin: 0; }
 	@media (max-width: 760px) { .es { grid-template-columns: minmax(0, 1fr); } }
@@ -304,7 +303,7 @@
 	.es-name { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent); color: var(--text-muted); font: 500 12px/1.4 var(--font-mono, ui-monospace, monospace); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .8; }
 	.es-rows { display: grid; border-radius: 14px; background: var(--surface-2); overflow: hidden; }
 	.es-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
-	.es-row span:first-child { display: grid; gap: 3px; }
+	.es-row > span:first-child { display: grid; gap: 3px; }
 	.es-row b { font: 600 15px/1.2 var(--font-ui); }
 	.es-row.danger b, .es-row.danger :global(svg) { color: var(--fail-text); }
 	.es-row:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
