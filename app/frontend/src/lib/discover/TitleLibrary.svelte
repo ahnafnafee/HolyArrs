@@ -517,14 +517,14 @@
 						</div>
 					{/if}
 					<div class="lib-row static q-row" data-testid="quality-row">
-						<span><b>{t('discover.titleLibrary.quality')}</b>{#if qHint}<small>{qHint}</small>{/if}</span>
-						<div class="q-seg" role="radiogroup" aria-label={t('discover.titleLibrary.quality')}>
+						<span><b>{t('discover.titleLibrary.quality')}</b>{#if qHint}<small class="wrap">{qHint}</small>{/if}</span>
+						<div class="q-seg" class:many={qPresets.length >= 3} style:--q-cols={qPresets.length + 1} role="radiogroup" aria-label={t('discover.titleLibrary.quality')}>
 							{#each qPresets as r (r.id)}
-								<button type="button" role="radio" aria-checked={r.id === o.pick_rules_id} class:on={r.id === o.pick_rules_id} disabled={busyAction === 'rules'} onclick={() => setRules(r.id)}>{r.name}</button>
+								<button type="button" role="radio" aria-checked={r.id === o.pick_rules_id} class:on={r.id === o.pick_rules_id} disabled={busyAction === 'rules'} onclick={() => setRules(r.id)}><span class="q-label">{r.name}</span></button>
 							{/each}
 							<div class="q-more" class:on={!!qCustom}>
 								<Menu label={qCustom ? t('discover.titleLibrary.qualityOtherSets', { name: qCustom.name }) : t('discover.titleLibrary.customQualitySets')} variant="button" width={230} items={qMenu}>
-									{#snippet trigger()}<i>{qCustom?.name ?? t('discover.titleLibrary.pickCustom')}</i><Icon name="chevronDown" size={13} />{/snippet}
+									{#snippet trigger()}<span class="q-label">{qCustom?.name ?? t('discover.titleLibrary.pickCustom')}</span><Icon name="chevronDown" size={13} />{/snippet}
 								</Menu>
 							</div>
 						</div>
@@ -548,12 +548,12 @@
 					{/if}
 					<div class="lib-row static" data-testid="tags-row"><span><b>{t('discover.titleLibrary.tags')}</b></span><TitleTags title={o} onchange={(x) => (own.owned = x)} /></div>
 					<div class="lib-row static q-row" data-testid="subtitles-row">
-						<span><b>{t('discover.titleLibrary.subtitles')}</b><small>{subsData ? subsHint : ' '}</small></span>
+						<span><b>{t('discover.titleLibrary.subtitles')}</b><small class="wrap">{subsData ? subsHint : ' '}</small></span>
 						<div class="q-seg" role="radiogroup" aria-label={t('discover.titleLibrary.subtitles')}>
-							<button type="button" role="radio" aria-checked={subsMode === 'default'} class:on={subsMode === 'default'} disabled={busyAction === 'subs'} onclick={() => setSubs('default')}>{t('discover.titleLibrary.default')}</button>
-							<button type="button" role="radio" aria-checked={subsMode === 'off'} class:on={subsMode === 'off'} disabled={busyAction === 'subs'} onclick={() => setSubs('off')}>{t('discover.titleLibrary.off')}</button>
+							<button type="button" role="radio" aria-checked={subsMode === 'default'} class:on={subsMode === 'default'} disabled={busyAction === 'subs'} onclick={() => setSubs('default')}><span class="q-label">{t('discover.titleLibrary.default')}</span></button>
+							<button type="button" role="radio" aria-checked={subsMode === 'off'} class:on={subsMode === 'off'} disabled={busyAction === 'subs'} onclick={() => setSubs('off')}><span class="q-label">{t('discover.titleLibrary.off')}</span></button>
 							<div class="q-more" class:on={subsMode === 'custom'}>
-								<Menu label={t('discover.titleLibrary.subtitleOptions')} variant="button" width={230} items={subsMenu}>{#snippet trigger()}<i>{subsMode === 'custom' ? subsCodes(subsOwn?.languages ?? []) : t('discover.titleLibrary.pickCustom')}</i><Icon name="chevronDown" size={13} />{/snippet}</Menu>
+								<Menu label={t('discover.titleLibrary.subtitleOptions')} variant="button" width={230} items={subsMenu}>{#snippet trigger()}<span class="q-label">{subsMode === 'custom' ? subsCodes(subsOwn?.languages ?? []) : t('discover.titleLibrary.pickCustom')}</span><Icon name="chevronDown" size={13} />{/snippet}</Menu>
 							</div>
 						</div>
 					</div>
@@ -725,7 +725,7 @@
 	.lib-file-name span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .lib-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 	.lib-file-name { display: flex !important; align-items: center; gap: 8px; margin-top: 2px !important; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent); color: var(--text-muted); font: 500 12px/1.4 var(--font-mono, ui-monospace, monospace); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.lib-link { justify-self: start; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--accent-text); font: 600 14px/1 var(--font-ui); cursor: pointer; }
-	.lib-rows { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: var(--r-panel); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
+	.lib-rows { container: title-settings / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); border-radius: var(--r-panel); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
 	.lib-rows.danger { margin-top: 16px; }
 	.lib-rows.danger b, .lib-rows.danger :global(svg) { color: var(--fail-text); }
 	/* These rows include child components (Season packs), so the rules reach into them. */
@@ -748,22 +748,22 @@
 	.lib-pick :global(.trigger:hover), .lib-pick :global(.trigger[aria-expanded='true']) { background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); }
 	.lib-move-path { margin: 0 0 16px; color: var(--text-muted); font: 500 13px/1.4 var(--font-mono, ui-monospace, monospace); overflow-wrap: anywhere; }
 	.lib-move-actions { display: flex; justify-content: flex-end; gap: 8px; }
-	.q-row { display: grid; gap: 10px; }
-	.q-seg { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--text) 7%, transparent); min-width: 0; }
-	.q-seg > button, .q-more :global(.trigger) { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: color-mix(in srgb, var(--text) 82%, transparent); font: 600 13px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
+	.lib-rows :global(.lib-row.pack-row) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 55%); gap: 6px 16px; }
+	.lib-rows :global(.pack-row > span) { display: contents; }
+	.lib-rows :global(.pack-row > span > small) { grid-column: 1 / -1; grid-row: 2; }
+	.lib-rows :global(.pack-row > .lib-pick) { grid-column: 2; grid-row: 1; justify-self: end; max-width: 100%; }
+	.lib-rows .lib-row.q-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+	.q-seg { display: grid; grid-template-columns: repeat(var(--q-cols, 3), minmax(0, 1fr)); gap: 2px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--text) 7%, transparent); min-width: 0; }
+	@container title-settings (max-width: 325px) { .q-seg.many { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+	.q-seg > button, .q-more :global(.trigger) { width: 100%; min-width: 0; min-height: 0; display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 32px; padding: 0 5px; border: 0; border-radius: 8px; background: none; color: color-mix(in srgb, var(--text) 82%, transparent); font: 600 13px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
 	.q-seg > button:hover:not(.on), .q-more:not(.on) :global(.trigger:hover) { color: var(--text); }
 	.q-seg > button.on, .q-more.on :global(.trigger) { background: var(--surface-1, var(--bg)); color: var(--text); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent), 0 1px 2px rgb(0 0 0 / .2); }
-	.q-more { flex: 0 0 auto; display: flex; }
-	.q-more :global(.ui-pop) { display: flex; flex: 1 1 auto; }
-	.q-more :global(.trigger) { width: 100%; }
-	/* The shared menu button has a taller minimum; match the other segments so Custom sits on the same line. */
-	.q-more :global(.ui-pop) { align-self: stretch; }
-	.q-more :global(.trigger) { min-height: 0; line-height: 1; }
-	.q-more i { font-style: normal; overflow: hidden; text-overflow: ellipsis; }
+	.q-more :global(.ui-pop) { display: flex; }
+	.q-label { overflow: hidden; text-overflow: ellipsis; }
 	.q-seg > button, .q-more :global(.trigger) { transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
 	.q-seg > button:focus-visible, .q-more :global(.trigger:focus-visible) { box-shadow: var(--focus-ring); }
 	@media (pointer: coarse) { .q-seg > button, .q-more :global(.trigger) { height: 40px; } .lib-ico { width: 40px; height: 40px; } .lib-keep { position: relative; } .lib-keep::after { content: ''; position: absolute; inset: -10px; } }
-	@media (max-width: 420px) { .q-seg > button, .q-more :global(.trigger) { padding: 0 6px; font-size: 12.5px; } }
+	@media (max-width: 420px) { .q-seg > button, .q-more :global(.trigger) { padding-inline: 4px; font-size: 12.5px; } }
 	.lib-val { flex: none; color: var(--text-muted); font: 500 14px/1.3 var(--font-ui); text-align: right; font-variant-numeric: tabular-nums; }
 	.lib-more :global(.tp-h2) { font: 700 20px/1.2 var(--font-ui); letter-spacing: -.01em; margin-bottom: 12px; }
 	.lib-more :global(.tp-vrow) { grid-template-columns: minmax(0, 1fr); gap: 8px; }

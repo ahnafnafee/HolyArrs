@@ -12,7 +12,7 @@
 	const menu = $derived<MenuItem[]>(choices.map((n) => ({ label: words(n), checked: value === n, onselect: () => onpick(n) })));
 </script>
 
-<div class="lib-row static" data-testid="season-packs-row">
+<div class="lib-row static pack-row" data-testid="season-packs-row">
 	<span><b>{t('discover.titleLibrary.seasonPacks')}</b><small class="wrap">{t('discover.titleLibrary.packHint')}</small></span>
 	<div class="lib-pick"><Menu label={t('discover.titleLibrary.seasonPacks')} variant="button" items={menu} width={220}>{#snippet trigger()}<span>{busy ? t('discover.titleLibrary.saving') : value ? t('discover.titleLibrary.packShort', { n: value }) : t('discover.titleLibrary.packWhole')}</span><Icon name="chevronDown" size={14} />{/snippet}</Menu></div>
 </div>
