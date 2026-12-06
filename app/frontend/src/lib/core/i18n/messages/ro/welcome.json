@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "Adaugă o fotografie",
 	"welcome.bar.account": "Cont",
 	"welcome.link.title": "Conectează-ți serverele media",
-	"welcome.link.lead": "Conectează-te la Plex, Jellyfin sau Emby ca să intri și așa și să conectezi bibliotecile.",
+	"welcome.link.lead": "Conectează-te la Plex, Jellyfin, Emby sau Silo ca să intri și așa și să conectezi bibliotecile.",
 	"welcome.link.link": "Leagă",
 	"welcome.link.unlink": "Dezleagă",
 	"welcome.link.linkedAs": "Legat ca {name}",

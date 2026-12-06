@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Instalētie",
 	"plugins.noneInTab": "Šajā grupā vēl nav spraudņu.",
 	"plugins.openDetails": "Atvērt {name}",
+	"plugins.openPage": "Atvērt",
 	"plugins.by": "Autors",
 	"plugins.secAbout": "Par",
 	"plugins.secDetails": "Sīkāk",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Neizdevās mainīt testa versijas",
 	"plugins.warn.import-check": "Var apturēt importu: var aizturēt pabeigtu lejupielādi vai to noraidīt",
 	"plugins.importCheckHold": "Aizturēt lejupielādes, ja to nevar pārbaudīt",
-	"plugins.importCheckHoldHelp": "Ja tas ir apturēts vai neatbild 10 minūšu laikā, lejupielāde gaida sadaļā Pārskatīt, nevis tiek ielaista bez pārbaudes."
+	"plugins.importCheckHoldHelp": "Ja tas ir apturēts vai neatbild 10 minūšu laikā, lejupielāde gaida sadaļā Pārskatīt, nevis tiek ielaista bez pārbaudes.",
+	"plugins.opensOutside": "(atver {host} ārpus HolyArrs)"
 }

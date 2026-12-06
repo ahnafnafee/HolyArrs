@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Delete for good",
 	"library.deleted.deletedOne": "1 file deleted",
 	"library.deleted.deletedMany": "{n} files deleted",
-	"library.deleted.deleteFailed": "Couldn't delete the files"
+	"library.deleted.deleteFailed": "Couldn't delete the files",
+	"library.import.seasonsHave": "Episodes I have, plus future ones",
+	"library.import.seasonsHaveHelp": "Episodes you already have keep getting better copies, plus everything airing from today on. Missing past episodes are not searched."
 }

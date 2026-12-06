@@ -120,6 +120,7 @@
 	"settings.users.days": "Hari tautan berlaku",
 	"settings.users.makeInvite": "Buat tautan undangan",
 	"settings.users.permAuto4k": "Permintaan 4K disetujui tanpa menunggu",
+	"settings.users.needs": "Memerlukan {what}",
 	"settings.users.serverAccount": "Akun server",
 	"settings.users.pickAccount": "Pilih akun di server media",
 	"settings.users.accountLinked": "Tertaut ke {name}",

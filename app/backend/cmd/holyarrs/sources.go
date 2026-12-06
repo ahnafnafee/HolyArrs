@@ -33,10 +33,11 @@ func showSources(v *secrets.Vault, hosted *metadata.Hosted) metadata.ShowSources
 		maze = metadata.ModeShows{Modes: hosted.Modes, Server: hosted.Service.Shows("tvmaze", direct),
 			Direct: metadata.GuardedTVMaze{TVMaze: &metadata.TVMaze{HTTP: hosted.Direct}}}
 	}
+	tmdb := hosted.Service.AnimeShows(hosted.TMDB())
 	return metadata.ShowSources{
-		"tmdb":   hosted.Service.AnimeShows(hosted.TMDB()),
+		"tmdb":   tmdb,
 		"tvmaze": maze,
-		"tvdb":   tvdbSource(v, hosted),
+		"tvdb":   metadata.TVDBOrTMDB{TVDB: tvdbSource(v, hosted), TMDB: tmdb},
 	}
 }
 

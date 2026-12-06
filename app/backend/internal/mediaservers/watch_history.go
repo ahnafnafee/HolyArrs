@@ -101,6 +101,8 @@ func (l *Linker) ReadWatchHistory(ctx context.Context) error {
 		var p *watchPass
 		if m.Kind == "plex" {
 			p, err = l.plexWatchPass(ctx, m, keys)
+		} else if m.Kind == "silo" {
+			p, err = l.siloWatchPass(ctx, m, keys)
 		} else {
 			p, err = l.jellyWatchPass(ctx, m, keys)
 		}

@@ -120,6 +120,7 @@
 	"plugins.tabInstalled": "Installed",
 	"plugins.noneInTab": "No plugins in this group yet.",
 	"plugins.openDetails": "Open {name}",
+	"plugins.openPage": "Open",
 	"plugins.by": "By",
 	"plugins.secAbout": "About",
 	"plugins.secDetails": "Details",
@@ -382,5 +383,6 @@
 	"plugins.testBadge": "Test version",
 	"plugins.testOnToast": "{name} will get test versions",
 	"plugins.testOffToast": "{name} will get normal versions",
-	"plugins.testFailed": "Couldn't change test versions"
+	"plugins.testFailed": "Couldn't change test versions",
+	"plugins.opensOutside": "(opens {host} outside HolyArrs)"
 }

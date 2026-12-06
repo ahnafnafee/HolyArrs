@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Obriši trajno",
 	"library.deleted.deletedOne": "Obrisan je 1 fajl",
 	"library.deleted.deletedMany": "Obrisano fajlova: {n}",
-	"library.deleted.deleteFailed": "Fajlove nije bilo moguće obrisati"
+	"library.deleted.deleteFailed": "Fajlove nije bilo moguće obrisati",
+	"library.import.seasonsHave": "Епизоде које имам, плус будуће",
+	"library.import.seasonsHaveHelp": "Епизоде које већ имате и даље добијају боље копије, плус све што се емитује од данас. Старије епизоде које недостају се не траже."
 }

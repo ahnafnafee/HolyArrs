@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "Dodaj zdjęcie",
 	"welcome.bar.account": "Konto",
 	"welcome.link.title": "Połącz swoje serwery multimediów",
-	"welcome.link.lead": "Zaloguj się do Plex, Jellyfin lub Emby, aby logować się też przez niego i połączyć jego biblioteki.",
+	"welcome.link.lead": "Zaloguj się do Plex, Jellyfin, Emby lub Silo, aby logować się też przez niego i połączyć jego biblioteki.",
 	"welcome.link.link": "Połącz",
 	"welcome.link.unlink": "Odłącz",
 	"welcome.link.linkedAs": "Połączono jako {name}",

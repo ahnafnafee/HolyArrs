@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Tên không có số tập",
 	"discover.leftovers.reason.whole_season": "Tên bao cả một mùa",
 	"discover.leftovers.reason.episode_not_listed": "Tập của nó không có trong danh sách tập",
+	"discover.leftovers.reason.name_disagrees": "Tên tập là tên của một tập khác",
+	"discover.leftovers.reason.season_numbered_otherwise": "Các tệp khác trong mùa được đánh số theo cách khác",
 	"discover.leftovers.reason.season_not_listed": "Từng ở mùa {n}, không còn trong danh sách",
 	"discover.leftovers.reason.bigger_file_same_episode": "Một tệp lớn hơn có cùng tập",
 	"discover.leftovers.reason.episode_has_file": "Tập của nó đã có tệp",

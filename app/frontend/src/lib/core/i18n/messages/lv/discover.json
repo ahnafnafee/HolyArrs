@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Nosaukumā nav sēriju numuru",
 	"discover.leftovers.reason.whole_season": "Nosaukums aptver visu sezonu",
 	"discover.leftovers.reason.episode_not_listed": "Sērijas nav sēriju sarakstā",
+	"discover.leftovers.reason.name_disagrees": "Sērijas nosaukums ir citas sērijas",
+	"discover.leftovers.reason.season_numbered_otherwise": "Citi sezonas faili ir numurēti citādi",
 	"discover.leftovers.reason.season_not_listed": "Bija {n}. sezonā, sarakstā vairs nav",
 	"discover.leftovers.reason.bigger_file_same_episode": "Lielākam failam ir tā pati sērija",
 	"discover.leftovers.reason.episode_has_file": "Sērijai jau ir fails",

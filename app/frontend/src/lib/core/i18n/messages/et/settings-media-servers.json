@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "API võti",
 	"settings.mediaServers.plexTokenHint": "Sinu Plexi serveri tunnus. Hoitakse krüptitult ega näidata enam kunagi; jäta tühjaks, et salvestatu alles jätta. Uus aadress nõuab selle uuesti sisestamist.",
 	"settings.mediaServers.apiKeyHint": "Loo see serveris: Dashboard, API keys. Hoitakse krüptitult ega näidata enam kunagi; jäta tühjaks, et salvestatu alles jätta. Uus aadress nõuab selle uuesti sisestamist.",
+	"settings.mediaServers.siloHint": "Loo Silos täieliku juurdepääsuga API-võti, mitte piiratud ulatusega: HolyArrs käivitab skannimisi ja Silol pole selleks ulatust. Kasuta aadressi, millelt Silo avad, mitte selle Jellyfini porti. Eelvaade: Silol pole veel stabiilset väljalaset, nii et Silo uuendus võib selle katki teha. Hoitakse krüpteeritult; jäta tühjaks, et salvestatud alles jätta.",
 	"settings.mediaServers.userLabel": "Kasutajanimi",
 	"settings.mediaServers.passwordLabel": "Parool",
 	"settings.mediaServers.subsonicHint": "Kasuta kontot, mis tohib käivitada kogu skannimise. HolyArrs palub uue muusika järel täielikku skannimist. Parool hoitakse krüpteeritult; jäta tühjaks, et see alles jätta.",

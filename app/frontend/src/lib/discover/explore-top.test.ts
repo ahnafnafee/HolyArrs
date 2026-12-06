@@ -7,6 +7,7 @@ describe('Trending on streaming', () => {
 		expect(topPath({ type: 'movies', chip: 'all', services: [8, 337], region: 'US' })).toBe('/explore/top?type=movies&chip=all&region=US&services=8%7C337');
 		expect(topPath({ type: 'shows', chip: 8, services: [8], region: 'GB', genre: 18 })).toBe('/explore/top?type=shows&chip=8&region=GB&services=8&genre=18');
 		expect(topPath({ type: 'all', chip: 8, services: [], region: 'US', genre: 27 })).toBe('/explore/top?type=all&chip=8&region=US');
+		expect(topPath({ type: 'all', chip: 8, services: [8], region: 'US', genre: 28 })).toBe('/explore/top?type=all&chip=8&region=US&services=8&genre=28');
 	});
 });
 

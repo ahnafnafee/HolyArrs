@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Видалити назавжди",
 	"library.deleted.deletedOne": "Видалено 1 файл",
 	"library.deleted.deletedMany": "Видалено файлів: {n}",
-	"library.deleted.deleteFailed": "Не вдалося видалити файли"
+	"library.deleted.deleteFailed": "Не вдалося видалити файли",
+	"library.import.seasonsHave": "Мої епізоди та майбутні",
+	"library.import.seasonsHaveHelp": "Епізоди, які у вас уже є, далі отримують кращі копії, плюс усе, що виходить від сьогодні. Відсутні старі епізоди не шукаються."
 }

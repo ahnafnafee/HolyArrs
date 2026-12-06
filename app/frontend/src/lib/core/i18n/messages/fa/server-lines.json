@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs فقط فهرست‌های TMDB و فهرست‌های عمومی Trakt را می‌خواند؛ این فهرست در Sonarr می‌ماند",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs فهرست‌ها و فهرست‌های تماشای Trakt را می‌خواند؛ فهرست دیده‌شده یا مجموعه در Sonarr می‌ماند",
 	"server.mediaservers.send-keys-scan-true": "بفرست {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "فقط کتابخانه‌های Plex، Jellyfin و Emby می‌توانند موجود حساب شوند",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "فقط کتابخانه‌های Plex، Jellyfin، Emby و Silo می‌توانند موجود حساب شوند",
 	"server.mediaservers.send-keys": "بفرست {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "بسته‌های زبان در این نسخه راه‌اندازی نشده‌اند",
 	"server.plugins.language-packs-can-t-be-installed": "بسته‌های زبان نصب نمی‌شوند: این نسخه کلید امضا ندارد",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} حذف دانلود را نپذیرفت: {why}. HolyArrs دیگر درخواست نمی‌کند: آن را دوباره با نگه داشتن فایل‌ها حذف کنید، یا حذف را لغو کنید",
 	"server.downloads.removal-cancelled-the-download-stays-in": "حذف لغو شد؛ دانلود در {name} می‌ماند",
 	"server.migrate.album-choices-are-not-here-yet": "{d}؛ {n} انتخاب آلبوم هنوز اینجا نیست، پس رد شد: {names}. وقتی ظاهر شدند، آن‌ها را در صفحهٔ هنرمند تنظیم کن",
-	"server.subtitles.put-back-the-timing-of-from": "زمان‌بندی {rel} به پیش از اصلاح همگامی برگردانده شد"
+	"server.subtitles.put-back-the-timing-of-from": "زمان‌بندی {rel} به پیش از اصلاح همگامی برگردانده شد",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: به‌روز نگه داشتن فقط برای قسمت‌هایی که دارید"
 }

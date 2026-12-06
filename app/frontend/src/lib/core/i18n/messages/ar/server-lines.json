@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "يقرأ HolyArrs قوائم TMDB وقوائم Trakt العامة فقط؛ تبقى هذه القائمة في Sonarr",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "يقرأ HolyArrs قوائم Trakt وقوائم المشاهدة؛ تبقى قائمة المشاهَد أو المجموعة في Sonarr",
 	"server.mediaservers.send-keys-scan-true": "أرسل {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "يمكن احتساب مكتبات Plex وJellyfin وEmby فقط كمملوكة",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "يمكن احتساب مكتبات Plex وJellyfin وEmby وSilo فقط كمملوكة",
 	"server.mediaservers.send-keys": "أرسل {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "حزم اللغة غير مُعدّة في هذا الإصدار",
 	"server.plugins.language-packs-can-t-be-installed": "لا يمكن تثبيت حزم اللغة: هذا الإصدار لا يحتوي على مفتاح التوقيع",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "رفض {name} إزالة التنزيل: {why}. يتوقف HolyArrs عن الطلب: أزِله مجددًا مع إبقاء ملفاته، أو ألغِ الإزالة",
 	"server.downloads.removal-cancelled-the-download-stays-in": "أُلغيت الإزالة؛ يبقى التنزيل في {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}؛ {n} من اختيارات الألبومات غير موجودة هنا بعد، لذا تم تخطيها: {names}. عندما تظهر، اضبطها من صفحة الفنان",
-	"server.subtitles.put-back-the-timing-of-from": "أُعيد توقيت {rel} إلى ما كان عليه قبل إصلاح التزامن"
+	"server.subtitles.put-back-the-timing-of-from": "أُعيد توقيت {rel} إلى ما كان عليه قبل إصلاح التزامن",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: مواكبة الجديد للحلقات الموجودة لديك فقط"
 }

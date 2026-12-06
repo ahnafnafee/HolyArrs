@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Végleges törlés",
 	"library.deleted.deletedOne": "1 fájl törölve",
 	"library.deleted.deletedMany": "{n} fájl törölve",
-	"library.deleted.deleteFailed": "A fájlokat nem sikerült törölni"
+	"library.deleted.deleteFailed": "A fájlokat nem sikerült törölni",
+	"library.import.seasonsHave": "Meglévő epizódok, plusz a jövőbeliek",
+	"library.import.seasonsHaveHelp": "A már meglévő epizódok továbbra is jobb példányt kapnak, és minden, ami mától kerül adásba. A hiányzó régi epizódokat nem keresi."
 }

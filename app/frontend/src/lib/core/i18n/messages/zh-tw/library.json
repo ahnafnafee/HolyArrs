@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "永久刪除",
 	"library.deleted.deletedOne": "已刪除 1 個檔案",
 	"library.deleted.deletedMany": "已刪除 {n} 個檔案",
-	"library.deleted.deleteFailed": "無法刪除這些檔案"
+	"library.deleted.deleteFailed": "無法刪除這些檔案",
+	"library.import.seasonsHave": "我已有的集數，加上之後的",
+	"library.import.seasonsHaveHelp": "已有的集數會繼續取得更好的版本，再加上從今天起播出的全部內容。缺少的舊集數不會搜尋。"
 }

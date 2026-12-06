@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Nama tidak memuat nomor episode",
 	"discover.leftovers.reason.whole_season": "Nama mencakup satu musim penuh",
 	"discover.leftovers.reason.episode_not_listed": "Episodenya tidak ada di daftar episode",
+	"discover.leftovers.reason.name_disagrees": "Nama episodenya milik episode lain",
+	"discover.leftovers.reason.season_numbered_otherwise": "File lain di musim ini diberi nomor dengan cara lain",
 	"discover.leftovers.reason.season_not_listed": "Dulu di musim {n}, kini tidak ada di daftar",
 	"discover.leftovers.reason.bigger_file_same_episode": "File yang lebih besar memuat episode yang sama",
 	"discover.leftovers.reason.episode_has_file": "Episodenya sudah punya file",

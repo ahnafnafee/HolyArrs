@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs が読み取るのは TMDB のリストと公開の Trakt リストだけです。このリストは Sonarr に残ります",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs は Trakt のリストとウォッチリストを読み取ります。視聴済みやコレクションのリストは Sonarr に残ります",
 	"server.mediaservers.send-keys-scan-true": "{\"keys\": [\"...\"], \"scan\": true} を送信してください",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "所有として数えられるのは Plex、Jellyfin、Emby のライブラリだけです",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "所有として数えられるのは Plex、Jellyfin、Emby、Silo のライブラリだけです",
 	"server.mediaservers.send-keys": "{\"keys\": [\"...\"]} を送信してください",
 	"server.plugins.language-packs-are-not-set-up": "このビルドでは言語パックが設定されていません",
 	"server.plugins.language-packs-can-t-be-installed": "言語パックをインストールできません：このビルドには署名鍵がありません",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} がダウンロードの削除を拒否しました：{why}。HolyArrs は依頼をやめます。ファイルを残して削除し直すか、削除を取り消してください",
 	"server.downloads.removal-cancelled-the-download-stays-in": "削除を取り消しました。ダウンロードは {name} に残ります",
 	"server.migrate.album-choices-are-not-here-yet": "{d}。アルバムの選択 {n} 件はまだここにないためスキップしました: {names}。表示されたら、アーティストのページで設定してください",
-	"server.subtitles.put-back-the-timing-of-from": "{rel} のタイミングを同期の修正前に戻しました"
+	"server.subtitles.put-back-the-timing-of-from": "{rel} のタイミングを同期の修正前に戻しました",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: 持っているエピソードだけ最新に保つ"
 }

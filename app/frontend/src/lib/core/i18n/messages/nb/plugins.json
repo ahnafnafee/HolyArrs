@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Installert",
 	"plugins.noneInTab": "Ingen plugins i denne gruppen ennå.",
 	"plugins.openDetails": "Åpne {name}",
+	"plugins.openPage": "Åpne",
 	"plugins.by": "Av",
 	"plugins.secAbout": "Om",
 	"plugins.secDetails": "Detaljer",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Kunne ikke endre testversjoner",
 	"plugins.warn.import-check": "Kan stoppe importer: kan holde tilbake en ferdig nedlasting eller avvise den",
 	"plugins.importCheckHold": "Hold tilbake nedlastinger når den ikke kan sjekke dem",
-	"plugins.importCheckHoldHelp": "Hvis den er stoppet eller ikke svarer innen 10 minutter, venter nedlastingen i Se over i stedet for å gå inn usjekket."
+	"plugins.importCheckHoldHelp": "Hvis den er stoppet eller ikke svarer innen 10 minutter, venter nedlastingen i Se over i stedet for å gå inn usjekket.",
+	"plugins.opensOutside": "(åpner {host} utenfor HolyArrs)"
 }

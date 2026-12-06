@@ -55,6 +55,50 @@
       "annotations": {
         "readOnlyHint": true
       },
+      "description": "Playable trailer links for movies and shows, by TMDB id. Links expire; ask again for fresh ones.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "titles": {
+            "description": "The titles to look up, 1 to 40, answered in this order.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "movie",
+                    "show"
+                  ],
+                  "type": "string"
+                },
+                "tmdb_id": {
+                  "description": "The TMDB id, like 693134.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "tmdb_id"
+              ],
+              "type": "object"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "titles"
+        ],
+        "type": "object"
+      },
+      "name": "trailers",
+      "title": "Trailers"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
       "description": "What comes out in the next days: movies and episodes of shows in the Library.",
       "inputSchema": {
         "additionalProperties": false,
@@ -126,6 +170,130 @@
       },
       "name": "ask_for_title",
       "title": "Ask for a title"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "List every movie, show or music artist in the Library, with their ids. Use list_albums, list_tracks and list_episodes to look inside one.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "movie",
+              "show",
+              "music"
+            ],
+            "type": "string"
+          },
+          "missing": {
+            "description": "Also list what is not in the Library yet. Default false: only what the person has.",
+            "type": "boolean"
+          },
+          "page": {
+            "description": "Which page, from 1 (default 1). The answer says how many pages there are.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "name": "list_library",
+      "title": "List the Library"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "List the albums of one artist. The id comes from list_library with kind music.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "artist_id": {
+            "description": "The artist's id.",
+            "type": "integer"
+          },
+          "missing": {
+            "description": "Also list what is not in the Library yet. Default false: only what the person has.",
+            "type": "boolean"
+          },
+          "page": {
+            "description": "Which page, from 1 (default 1). The answer says how many pages there are.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "artist_id"
+        ],
+        "type": "object"
+      },
+      "name": "list_albums",
+      "title": "List an artist's albums"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "List the tracks of one album. The id comes from list_albums.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "album_id": {
+            "description": "The album's id.",
+            "type": "integer"
+          },
+          "missing": {
+            "description": "Also list what is not in the Library yet. Default false: only what the person has.",
+            "type": "boolean"
+          },
+          "page": {
+            "description": "Which page, from 1 (default 1). The answer says how many pages there are.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "album_id"
+        ],
+        "type": "object"
+      },
+      "name": "list_tracks",
+      "title": "List an album's tracks"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "List the episodes of one show, of every season or just one. The id comes from list_library with kind show.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "missing": {
+            "description": "Also list what is not in the Library yet. Default false: only what the person has.",
+            "type": "boolean"
+          },
+          "page": {
+            "description": "Which page, from 1 (default 1). The answer says how many pages there are.",
+            "type": "integer"
+          },
+          "season": {
+            "description": "Only this season; 0 is specials.",
+            "type": "integer"
+          },
+          "show_id": {
+            "description": "The show's id.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "show_id"
+        ],
+        "type": "object"
+      },
+      "name": "list_episodes",
+      "title": "List a show's episodes"
     }
   ]
 }

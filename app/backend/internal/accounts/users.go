@@ -58,9 +58,9 @@ type LinkView struct {
 func (a *Auth) SkipLocal() bool { return a.skipBlocksKids(context.Background()) }
 
 // OutsideJoinOpen says new people can join by signing in with Plex,
-// Jellyfin, Emby or single sign-on.
+// Jellyfin, Emby, Silo or single sign-on.
 func (a *Auth) OutsideJoinOpen(ctx context.Context) bool {
-	for _, p := range []string{ProviderPlex, ProviderJellyfin, ProviderEmby} {
+	for _, p := range outsideWays {
 		if v := a.way(ctx, p); v.On && v.Join != JoinNobody {
 			return true
 		}

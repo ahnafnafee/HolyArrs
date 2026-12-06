@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Εγκατεστημένα",
 	"plugins.noneInTab": "Δεν υπάρχουν ακόμη πρόσθετα σε αυτή την ομάδα.",
 	"plugins.openDetails": "Άνοιγμα {name}",
+	"plugins.openPage": "Άνοιγμα",
 	"plugins.by": "Από",
 	"plugins.secAbout": "Σχετικά",
 	"plugins.secDetails": "Λεπτομέρειες",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Δεν ήταν δυνατή η αλλαγή των δοκιμαστικών εκδόσεων",
 	"plugins.warn.import-check": "Μπορεί να σταματά εισαγωγές: μπορεί να κρατήσει μια ολοκληρωμένη λήψη ή να την απορρίψει",
 	"plugins.importCheckHold": "Κράτα τις λήψεις όταν δεν μπορεί να τις ελέγξει",
-	"plugins.importCheckHoldHelp": "Αν είναι σταματημένο ή δεν απαντήσει σε 10 λεπτά, η λήψη περιμένει στον Έλεγχο αντί να μπει χωρίς έλεγχο."
+	"plugins.importCheckHoldHelp": "Αν είναι σταματημένο ή δεν απαντήσει σε 10 λεπτά, η λήψη περιμένει στον Έλεγχο αντί να μπει χωρίς έλεγχο.",
+	"plugins.opensOutside": "(ανοίγει το {host} εκτός HolyArrs)"
 }

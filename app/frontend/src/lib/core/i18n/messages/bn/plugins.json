@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "ইনস্টল করা",
 	"plugins.noneInTab": "এই গ্রুপে এখনো কোনো প্লাগইন নেই।",
 	"plugins.openDetails": "{name} খুলুন",
+	"plugins.openPage": "খুলুন",
 	"plugins.by": "নির্মাতা",
 	"plugins.secAbout": "পরিচিতি",
 	"plugins.secDetails": "বিস্তারিত",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "পরীক্ষামূলক সংস্করণ বদলানো গেল না",
 	"plugins.warn.import-check": "ইমপোর্ট থামাতে পারে: শেষ হওয়া ডাউনলোড আটকে রাখতে বা বাতিল করতে পারে",
 	"plugins.importCheckHold": "যাচাই করতে না পারলে ডাউনলোড আটকে রাখুন",
-	"plugins.importCheckHoldHelp": "এটি বন্ধ থাকলে বা ১০ মিনিটে উত্তর না দিলে, ডাউনলোড যাচাই ছাড়া না ঢুকে \"যাচাই\"-এ অপেক্ষা করে।"
+	"plugins.importCheckHoldHelp": "এটি বন্ধ থাকলে বা ১০ মিনিটে উত্তর না দিলে, ডাউনলোড যাচাই ছাড়া না ঢুকে \"যাচাই\"-এ অপেক্ষা করে।",
+	"plugins.opensOutside": "({host} HolyArrs-এর বাইরে খোলে)"
 }

@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Pavadinime nėra serijų numerių",
 	"discover.leftovers.reason.whole_season": "Pavadinimas apima visą sezoną",
 	"discover.leftovers.reason.episode_not_listed": "Serijos nėra serijų sąraše",
+	"discover.leftovers.reason.name_disagrees": "Serijos pavadinimas yra kitos serijos",
+	"discover.leftovers.reason.season_numbered_otherwise": "Kiti sezono failai sunumeruoti kitaip",
 	"discover.leftovers.reason.season_not_listed": "Buvo {n} sezone, sąraše jau nėra",
 	"discover.leftovers.reason.bigger_file_same_episode": "Didesnis failas turi tą pačią seriją",
 	"discover.leftovers.reason.episode_has_file": "Serija jau turi failą",

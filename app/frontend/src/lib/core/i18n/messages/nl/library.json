@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Definitief verwijderen",
 	"library.deleted.deletedOne": "1 bestand verwijderd",
 	"library.deleted.deletedMany": "{n} bestanden verwijderd",
-	"library.deleted.deleteFailed": "De bestanden konden niet worden verwijderd"
+	"library.deleted.deleteFailed": "De bestanden konden niet worden verwijderd",
+	"library.import.seasonsHave": "Afleveringen die ik heb, plus toekomstige",
+	"library.import.seasonsHaveHelp": "Afleveringen die je al hebt krijgen steeds betere kopieën, plus alles wat vanaf vandaag uitkomt. Ontbrekende oude afleveringen worden niet gezocht."
 }

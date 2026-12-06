@@ -4,5 +4,8 @@
   "description": "Pinned tools for the release workflows. Installed with npm ci --ignore-scripts.",
   "devDependencies": {
     "wrangler": "4.153.0"
+  },
+  "overrides": {
+    "ws": "^8.23.0"
   }
 }

@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Asennetut",
 	"plugins.noneInTab": "Tässä ryhmässä ei ole vielä liitännäisiä.",
 	"plugins.openDetails": "Avaa {name}",
+	"plugins.openPage": "Avaa",
 	"plugins.by": "Tekijä",
 	"plugins.secAbout": "Tietoja",
 	"plugins.secDetails": "Tiedot",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Testiversioita ei voitu muuttaa",
 	"plugins.warn.import-check": "Voi pysäyttää tuonteja: voi pidättää valmiin latauksen tai hylätä sen",
 	"plugins.importCheckHold": "Pidätä lataukset, kun se ei voi tarkistaa niitä",
-	"plugins.importCheckHoldHelp": "Jos se on pysäytetty tai ei vastaa 10 minuutissa, lataus odottaa kohdassa Tarkista sen sijaan, että menisi sisään tarkistamatta."
+	"plugins.importCheckHoldHelp": "Jos se on pysäytetty tai ei vastaa 10 minuutissa, lataus odottaa kohdassa Tarkista sen sijaan, että menisi sisään tarkistamatta.",
+	"plugins.opensOutside": "(avaa {host} HolyArrsin ulkopuolella)"
 }

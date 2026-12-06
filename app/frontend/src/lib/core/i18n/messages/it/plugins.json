@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Installati",
 	"plugins.noneInTab": "Ancora nessun plugin in questo gruppo.",
 	"plugins.openDetails": "Apri {name}",
+	"plugins.openPage": "Apri",
 	"plugins.by": "Di",
 	"plugins.secAbout": "Informazioni",
 	"plugins.secDetails": "Dettagli",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Impossibile cambiare le versioni di prova",
 	"plugins.warn.import-check": "Può fermare le importazioni: può trattenere un download finito o rifiutarlo",
 	"plugins.importCheckHold": "Trattieni i download quando non può controllarli",
-	"plugins.importCheckHoldHelp": "Se è fermo o non risponde entro 10 minuti, il download aspetta in Da rivedere invece di entrare senza controllo."
+	"plugins.importCheckHoldHelp": "Se è fermo o non risponde entro 10 minuti, il download aspetta in Da rivedere invece di entrare senza controllo.",
+	"plugins.opensOutside": "(apre {host} fuori da HolyArrs)"
 }

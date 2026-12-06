@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Nama tiada nombor episod",
 	"discover.leftovers.reason.whole_season": "Nama merangkumi satu musim penuh",
 	"discover.leftovers.reason.episode_not_listed": "Episodnya tiada dalam senarai episod",
+	"discover.leftovers.reason.name_disagrees": "Nama episodnya milik episod lain",
+	"discover.leftovers.reason.season_numbered_otherwise": "Fail lain dalam musim ini dinomborkan secara berbeza",
 	"discover.leftovers.reason.season_not_listed": "Dahulu dalam musim {n}, kini tiada dalam senarai",
 	"discover.leftovers.reason.bigger_file_same_episode": "Fail lebih besar ada episod yang sama",
 	"discover.leftovers.reason.episode_has_file": "Episodnya sudah ada fail",

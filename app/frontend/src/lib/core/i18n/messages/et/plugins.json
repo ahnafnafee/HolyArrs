@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Paigaldatud",
 	"plugins.noneInTab": "Selles rühmas pole veel pistikprogramme.",
 	"plugins.openDetails": "Ava {name}",
+	"plugins.openPage": "Ava",
 	"plugins.by": "Autor",
 	"plugins.secAbout": "Teave",
 	"plugins.secDetails": "Üksikasjad",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Testversioone ei saanud muuta",
 	"plugins.warn.import-check": "Võib importe peatada: võib lõpetatud allalaadimise kinni hoida või tagasi lükata",
 	"plugins.importCheckHold": "Hoia allalaadimised kinni, kui see ei saa neid kontrollida",
-	"plugins.importCheckHoldHelp": "Kui see on peatatud või ei vasta 10 minuti jooksul, ootab allalaadimine Ülevaatuses, mitte ei lähe sisse kontrollimata."
+	"plugins.importCheckHoldHelp": "Kui see on peatatud või ei vasta 10 minuti jooksul, ootab allalaadimine Ülevaatuses, mitte ei lähe sisse kontrollimata.",
+	"plugins.opensOutside": "(avab {host} HolyArrsist väljas)"
 }

@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Walang episode number sa pangalan",
 	"discover.leftovers.reason.whole_season": "Buong season ang sakop ng pangalan",
 	"discover.leftovers.reason.episode_not_listed": "Wala sa listahan ng episode ang episode nito",
+	"discover.leftovers.reason.name_disagrees": "Ang pangalan ng episode ay sa ibang episode",
+	"discover.leftovers.reason.season_numbered_otherwise": "Iba ang pagbibilang sa ibang file ng season",
 	"discover.leftovers.reason.season_not_listed": "Nasa season {n} dati, wala na sa listahan",
 	"discover.leftovers.reason.bigger_file_same_episode": "May mas malaking file na may parehong episode",
 	"discover.leftovers.reason.episode_has_file": "May file na ang episode nito",

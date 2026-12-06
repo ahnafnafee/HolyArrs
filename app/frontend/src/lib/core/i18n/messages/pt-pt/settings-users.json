@@ -120,6 +120,7 @@
 	"settings.users.days": "Dias de validade do link",
 	"settings.users.makeInvite": "Criar um link de convite",
 	"settings.users.permAuto4k": "Pedidos 4K aprovados sem esperar",
+	"settings.users.needs": "Requer {what}",
 	"settings.users.serverAccount": "Conta do servidor",
 	"settings.users.pickAccount": "Escolha uma conta num servidor multimédia",
 	"settings.users.accountLinked": "Associado a {name}",

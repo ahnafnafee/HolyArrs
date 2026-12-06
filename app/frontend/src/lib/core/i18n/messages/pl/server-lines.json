@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs czyta tylko listy TMDB i publiczne listy Trakt; ta lista zostaje w Sonarr",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs czyta listy Trakt i listy do obejrzenia; lista obejrzanych lub kolekcji zostaje w Sonarr",
 	"server.mediaservers.send-keys-scan-true": "wyślij {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "tylko biblioteki Plex, Jellyfin i Emby mogą liczyć się jako posiadane",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "tylko biblioteki Plex, Jellyfin, Emby i Silo mogą liczyć się jako posiadane",
 	"server.mediaservers.send-keys": "wyślij {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "pakiety językowe nie są skonfigurowane w tej wersji",
 	"server.plugins.language-packs-can-t-be-installed": "nie można zainstalować pakietów językowych: ta wersja nie ma klucza podpisu",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} odmówił usunięcia pobierania: {why}. HolyArrs przestaje prosić: usuń je ponownie, zachowując pliki, albo anuluj usuwanie",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Usuwanie anulowane; pobieranie zostaje w {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} wyborów albumów jeszcze tu nie ma, więc je pominięto: {names}. Gdy się pojawią, ustaw je na stronie wykonawcy",
-	"server.subtitles.put-back-the-timing-of-from": "Przywrócono czas sprzed korekty synchronizacji w: {rel}"
+	"server.subtitles.put-back-the-timing-of-from": "Przywrócono czas sprzed korekty synchronizacji w: {rel}",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Śledzenie nowości tylko dla odcinków, które masz"
 }

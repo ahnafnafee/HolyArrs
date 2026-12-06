@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "API atslēga",
 	"settings.mediaServers.plexTokenHint": "Tava Plex servera marķieris. Tiek glabāts šifrēts un vairs netiek rādīts; atstāj tukšu, lai paturētu saglabāto. Jaunai adresei tas jāievada vēlreiz.",
 	"settings.mediaServers.apiKeyHint": "Izveido to serverī: Dashboard, API keys. Tiek glabāta šifrēta un vairs netiek rādīta; atstāj tukšu, lai paturētu saglabāto. Jaunai adresei tā jāievada vēlreiz.",
+	"settings.mediaServers.siloHint": "Izveidojiet Silo API atslēgu ar pilnu piekļuvi, nevis ierobežotu: HolyArrs sāk skenēšanu, un Silo tam nav tvēruma. Izmantojiet adresi, kurā atverat Silo, nevis tā Jellyfin portu. Priekšskatījums: Silo vēl nav stabila laidiena, tāpēc Silo atjauninājums to var sabojāt. Glabājas šifrēta; atstājiet tukšu, lai paturētu saglabāto.",
 	"settings.mediaServers.userLabel": "Lietotājvārds",
 	"settings.mediaServers.passwordLabel": "Parole",
 	"settings.mediaServers.subsonicHint": "Izmantojiet kontu, kas drīkst sākt bibliotēkas skenēšanu. Kad pienāk jauna mūzika, HolyArrs lūdz pilnu skenēšanu. Parole tiek glabāta šifrēta; atstājiet tukšu, lai to paturētu.",

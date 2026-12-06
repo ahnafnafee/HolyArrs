@@ -50,6 +50,9 @@ export function genresFor(t: ExploreType): Genre[] {
 /** Movie genres that TV combines with another (TMDB's TV genres are combined); under All their page holds movies and shows. */
 const MERGED_GENRES = new Set([878, 14, 28, 12, 10752]);
 
+/** Whether a movie genre has a page of movies and shows under All. */
+export const mergedGenre = (id: number): boolean => MERGED_GENRES.has(id);
+
 /** Reads ?genre= for a tab: a known genre of that type, else null. Under All only a merged genre (movie id) counts. */
 export function parseGenre(v: string | null | undefined, t: ExploreType): Genre | null {
 	const id = Number(v);

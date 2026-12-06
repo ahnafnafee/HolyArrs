@@ -56,7 +56,7 @@ func (t Target) fileName(p releasename.Result, source string) string {
 	}
 	ext := filepath.Ext(source)
 	if !ns.RenameOnImport {
-		return EditionFileName(mediafiles.CleanWith(ns, strings.TrimSuffix(filepath.Base(source), ext))+strings.ToLower(ext), t.Edition)
+		return EditionFileName(mediafiles.CleanWith(ns, strings.TrimSuffix(filepath.Base(source), ext))+strings.ToLower(ext), mediafiles.CleanWith(ns, t.Edition))
 	}
 	release, p := t.movieName(source, p)
 	facts := mediafiles.FactsFrom(t.TitleName, t.Year, t.IDs, p, release, ext).WithTorrent(t.ReleaseName)
@@ -70,7 +70,7 @@ func (t Target) fileName(p releasename.Result, source string) string {
 		facts.AddMedia(InspectFacts(source)) // as Rename files does later, so both agree
 	}
 	name := mediafiles.FileName(ns, facts)
-	return EditionFileName(name, t.Edition)
+	return NameWithEdition(ns, name, t.Edition)
 }
 
 var videoExt = map[string]bool{".mkv": true, ".mp4": true, ".avi": true, ".m4v": true, ".ts": true, ".m2ts": true, ".wmv": true,

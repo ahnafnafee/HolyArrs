@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Radera permanent",
 	"library.deleted.deletedOne": "1 fil raderad",
 	"library.deleted.deletedMany": "{n} filer raderade",
-	"library.deleted.deleteFailed": "Det gick inte att radera filerna"
+	"library.deleted.deleteFailed": "Det gick inte att radera filerna",
+	"library.import.seasonsHave": "Avsnitt jag har, plus kommande",
+	"library.import.seasonsHaveHelp": "Avsnitt du redan har fortsätter få bättre kopior, plus allt som sänds från i dag. Saknade gamla avsnitt söks inte."
 }

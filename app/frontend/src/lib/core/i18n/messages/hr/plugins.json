@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Instalirani",
 	"plugins.noneInTab": "U ovoj grupi još nema dodataka.",
 	"plugins.openDetails": "Otvori {name}",
+	"plugins.openPage": "Otvori",
 	"plugins.by": "Autor",
 	"plugins.secAbout": "Opis",
 	"plugins.secDetails": "Pojedinosti",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Nije moguće promijeniti probne verzije",
 	"plugins.warn.import-check": "Može zaustaviti uvoze: može zadržati dovršeno preuzimanje ili ga odbiti",
 	"plugins.importCheckHold": "Zadrži preuzimanja kad ih ne može provjeriti",
-	"plugins.importCheckHoldHelp": "Ako je zaustavljen ili ne odgovori u 10 minuta, preuzimanje čeka u Pregledu umjesto da uđe neprovjereno."
+	"plugins.importCheckHoldHelp": "Ako je zaustavljen ili ne odgovori u 10 minuta, preuzimanje čeka u Pregledu umjesto da uđe neprovjereno.",
+	"plugins.opensOutside": "(otvara {host} izvan HolyArrs)"
 }

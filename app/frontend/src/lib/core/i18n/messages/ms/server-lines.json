@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs hanya membaca senarai TMDB dan senarai Trakt awam; senarai ini kekal dalam Sonarr",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs membaca senarai dan senarai tontonan Trakt; senarai ditonton atau koleksi kekal dalam Sonarr",
 	"server.mediaservers.send-keys-scan-true": "hantar {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "hanya pustaka Plex, Jellyfin dan Emby boleh dikira sebagai milik",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "hanya pustaka Plex, Jellyfin, Emby dan Silo boleh dikira sebagai milik",
 	"server.mediaservers.send-keys": "hantar {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "pek bahasa tidak disediakan dalam binaan ini",
 	"server.plugins.language-packs-can-t-be-installed": "pek bahasa tidak boleh dipasang: binaan ini tiada kunci tandatangan",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} enggan membuang muat turun: {why}. HolyArrs berhenti meminta: buang semula dengan mengekalkan failnya, atau batalkan pembuangan",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Pembuangan dibatalkan; muat turun kekal dalam {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} pilihan album belum ada di sini, jadi dilangkau: {names}. Apabila ia muncul, tetapkannya di halaman artis",
-	"server.subtitles.put-back-the-timing-of-from": "Masa {rel} dikembalikan seperti sebelum pembetulan penyegerakan"
+	"server.subtitles.put-back-the-timing-of-from": "Masa {rel} dikembalikan seperti sebelum pembetulan penyegerakan",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Kekalkan terkini hanya episod yang anda ada"
 }

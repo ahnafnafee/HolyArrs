@@ -5,7 +5,7 @@ import "context"
 // mediaLinksOf lists a person's Jellyfin and Emby links.
 func mediaLinksOf(ctx context.Context, q conn, userID int64) ([]LinkView, error) {
 	rows, err := q.QueryContext(ctx, `SELECT provider, external_name FROM user_links
-		WHERE user_id = ? AND provider IN ('jellyfin', 'emby') ORDER BY provider`, userID)
+		WHERE user_id = ? AND provider IN ('jellyfin', 'emby', 'silo') ORDER BY provider`, userID)
 	if err != nil {
 		return nil, err
 	}

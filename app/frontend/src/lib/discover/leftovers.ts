@@ -23,6 +23,8 @@ const REASONS = new Set([
 	'no_episode_numbers',
 	'whole_season',
 	'episode_not_listed',
+	'name_disagrees',
+	'season_numbered_otherwise',
 	'bigger_file_same_episode',
 	'episode_has_file',
 	'movie_more_than_one',

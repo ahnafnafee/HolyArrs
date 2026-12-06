@@ -140,6 +140,7 @@
 									{sub.to ? t('mediafiles.rename.subMoves', { from: fileName(sub.from), to: fileName(sub.to) }) : t('mediafiles.rename.subStays', { from: fileName(sub.from), why: sub.skip ?? '' })}
 								</p>
 							{/each}
+							{#if s.folder_kept}<p class="tp-sub" data-testid="rename-folder-kept">{s.folder_kept}</p>{/if}
 							</div>
 						</li>
 					{/each}
@@ -196,6 +197,7 @@
 								{sub.to ? t('mediafiles.rename.subFollows', { from: fileName(sub.from), to: fileName(sub.to) }) : t('mediafiles.rename.subStays', { from: fileName(sub.from), why: sub.skip ?? '' })}
 							</p>
 						{/each}
+						{#if s.folder_kept}<p class="xs muted" data-testid="rename-folder-kept">{s.folder_kept}</p>{/if}
 					</li>
 				{/each}
 			</ul>

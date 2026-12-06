@@ -12,6 +12,15 @@ import (
 // shows why on their card, and the reason goes when the owner turns them
 // back on. The owner is never turned off.
 func TestRemovedReasonShowsAndClears(t *testing.T) {
+	for _, kind := range []string{"emby", "silo"} {
+		t.Run(kind, func(t *testing.T) { removedReasonShowsAndClears(t, kind) })
+	}
+}
+
+// removedReasonShowsAndClears: a person whose account is gone from the
+// server is turned off with that server as the reason; turned back on by
+// hand, the reason clears and the next check leaves them on.
+func removedReasonShowsAndClears(t *testing.T, kind string) {
 	f := gated(t, Options{})
 	own := ownerOf(t, f)
 	ctx := context.Background()
@@ -23,20 +32,20 @@ func TestRemovedReasonShowsAndClears(t *testing.T) {
 			return err
 		}
 		id, _ = res.LastInsertId()
-		if _, err := tx.Exec(`INSERT INTO user_links(user_id, provider, external_id, external_name, created_at) VALUES (?, 'emby', 'u7', 'gone', 't')`, id); err != nil {
+		if _, err := tx.Exec(`INSERT INTO user_links(user_id, provider, external_id, external_name, created_at) VALUES (?, ?, 'u7', 'gone', 't')`, id, kind); err != nil {
 			return err
 		}
-		_, err = tx.Exec(`INSERT INTO user_links(user_id, provider, external_id, external_name, created_at) SELECT id, 'emby', 'u9', name, 't' FROM users WHERE role = 'owner'`)
+		_, err = tx.Exec(`INSERT INTO user_links(user_id, provider, external_id, external_name, created_at) SELECT id, ?, 'u9', name, 't' FROM users WHERE role = 'owner'`, kind)
 		return err
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := TurnOffRemoved(ctx, f.s, "emby", map[string]bool{"u9": true}); err != nil {
+	if err := TurnOffRemoved(ctx, f.s, kind, map[string]bool{"u9": true}); err != nil {
 		t.Fatal(err)
 	}
 	_, out := own.do(t, f, "GET", "/api/v1/users", "")
-	if !strings.Contains(out, `"name":"gone","role":"member","state":"disabled"`) || !strings.Contains(out, `"off_reason":"emby"`) {
+	if !strings.Contains(out, `"name":"gone","role":"member","state":"disabled"`) || !strings.Contains(out, `"off_reason":"`+kind+`"`) {
 		t.Fatalf("after the check: %s", out)
 	}
 	if strings.Contains(out, `"role":"owner","state":"disabled"`) {
@@ -45,8 +54,14 @@ func TestRemovedReasonShowsAndClears(t *testing.T) {
 	if resp, out := own.do(t, f, "PUT", "/api/v1/users/"+strconv.FormatInt(id, 10), `{"state":"active"}`); resp.StatusCode != 200 {
 		t.Fatalf("turn on: %d %s", resp.StatusCode, out)
 	}
-	if _, out := own.do(t, f, "GET", "/api/v1/users", ""); strings.Contains(out, `"off_reason":"emby"`) {
+	if _, out := own.do(t, f, "GET", "/api/v1/users", ""); strings.Contains(out, `"off_reason":"`+kind+`"`) {
 		t.Fatalf("the reason stayed after turning on: %s", out)
+	}
+	if err := TurnOffRemoved(ctx, f.s, kind, map[string]bool{"u9": true}); err != nil {
+		t.Fatal(err)
+	}
+	if state, why := personState(t, f, "gone"); state != "active" || why != "kept:"+kind {
+		t.Fatalf("turned on by hand, then the next check: %s %q", state, why)
 	}
 }
 

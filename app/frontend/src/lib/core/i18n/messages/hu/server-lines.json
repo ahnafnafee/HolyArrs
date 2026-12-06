@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "a HolyArrs csak TMDB-listákat és nyilvános Trakt-listákat olvas; ez a lista a Sonarrban marad",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "a HolyArrs Trakt-listákat és figyelőlistákat olvas; a megnézett vagy gyűjtemény-lista a Sonarrban marad",
 	"server.mediaservers.send-keys-scan-true": "küldje: {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "csak Plex, Jellyfin és Emby könyvtárak számíthatnak meglévőnek",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "csak Plex, Jellyfin, Emby és Silo könyvtárak számíthatnak meglévőnek",
 	"server.mediaservers.send-keys": "küldje: {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "a nyelvi csomagok nincsenek beállítva ebben a kiadásban",
 	"server.plugins.language-packs-can-t-be-installed": "nyelvi csomagok nem telepíthetők: ebből a kiadásból hiányzik az aláíró kulcs",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "A(z) {name} nem volt hajlandó eltávolítani a letöltést: {why}. A HolyArrs nem kéri többet: távolítsa el újra a fájlok megtartásával, vagy vonja vissza az eltávolítást",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Eltávolítás visszavonva; a letöltés a(z) {name} alkalmazásban marad",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} albumválasztás még nincs itt, ezért kimaradt: {names}. Amikor megjelennek, állítsd be őket az előadó oldalán",
-	"server.subtitles.put-back-the-timing-of-from": "A(z) {rel} időzítése visszaállítva a szinkronjavítás előttire"
+	"server.subtitles.put-back-the-timing-of-from": "A(z) {rel} időzítése visszaállítva a szinkronjavítás előttire",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Naprakészen tartás csak a meglévő epizódoknál"
 }

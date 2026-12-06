@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs শুধু TMDB তালিকা ও পাবলিক Trakt তালিকা পড়ে; এই তালিকা Sonarr-এ থাকে",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs Trakt তালিকা ও ওয়াচলিস্ট পড়ে; দেখা বা সংগ্রহ তালিকা Sonarr-এ থাকে",
 	"server.mediaservers.send-keys-scan-true": "পাঠান {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "শুধু Plex, Jellyfin ও Emby লাইব্রেরিই নিজের বলে গণ্য হতে পারে",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "শুধু Plex, Jellyfin, Emby ও Silo লাইব্রেরিই নিজের বলে গণ্য হতে পারে",
 	"server.mediaservers.send-keys": "পাঠান {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "এই বিল্ডে ভাষা প্যাক সেট করা নেই",
 	"server.plugins.language-packs-can-t-be-installed": "ভাষা প্যাক ইনস্টল করা যাবে না: এই বিল্ডে স্বাক্ষর কী নেই",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} ডাউনলোড সরাতে অস্বীকার করেছে: {why}। HolyArrs আর চাইবে না: ফাইল রেখে আবার সরান, অথবা সরানো বাতিল করুন",
 	"server.downloads.removal-cancelled-the-download-stays-in": "সরানো বাতিল হয়েছে; ডাউনলোডটি {name}-এ থাকছে",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n}টি অ্যালবাম পছন্দ এখনো এখানে নেই, তাই বাদ দেওয়া হয়েছে: {names}। সেগুলো এলে শিল্পীর পাতায় সেট করুন",
-	"server.subtitles.put-back-the-timing-of-from": "সিঙ্ক ঠিক করার আগের মতো {rel}-এর টাইমিং ফিরিয়ে আনা হয়েছে"
+	"server.subtitles.put-back-the-timing-of-from": "সিঙ্ক ঠিক করার আগের মতো {rel}-এর টাইমিং ফিরিয়ে আনা হয়েছে",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: শুধু আপনার কাছে থাকা এপিসোড আপ-টু-ডেট রাখুন"
 }

@@ -290,6 +290,17 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 		}
 	}
 	from := c.sl.State
+	// Only an automatic search about to look for an empty episode is held.
+	if !handSearch && !show && (from == mediafiles.SlotWanted || from == mediafiles.SlotStalled || from == mediafiles.SlotFailed ||
+		from == mediafiles.SlotRejected || from == mediafiles.SlotNotOutYet && skipGate) {
+		if held, err := s.leftoverHolds(ctx, c); err != nil {
+			return err
+		} else if held != "" {
+			s.touchSearched(ctx, c.it.ID)
+			r.SetResult(map[string]any{"skipped": held})
+			return nil
+		}
+	}
 	switch {
 	case show:
 	case from == mediafiles.SlotNotOutYet && (handSearch || skipGate),
@@ -414,6 +425,14 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 		if aq, ok := absoluteQuery(ti, ep); isShow && ok && words == "" && custom == "" {
 			aq.drops = q.drops
 			more, _, n, _, _, err := s.askAll(ctx, r, aq, handSearch, true, ti, c.ver.ID, c.pr.Body.Tags)
+			if err != nil {
+				return err
+			}
+			all, answered = append(all, more...), max(answered, n)
+		}
+		// A show named by one short word is also asked for with its year.
+		if yq, ok := yearQuery(ti, q); isShow && ok && words == "" {
+			more, _, n, _, _, err := s.askAll(ctx, r, yq, handSearch, true, ti, c.ver.ID, c.pr.Body.Tags)
 			if err != nil {
 				return err
 			}
@@ -652,4 +671,32 @@ func refusedData(found int, blocked string) map[string]any {
 		return nil
 	}
 	return map[string]any{"found": found}
+}
+
+// leftoverHolds says, for an episode with no file, that a leftover file in
+// its Version's folder names it ("" when none does): an automatic search
+// then leaves it alone, so no second copy lands beside a file that may be
+// that episode. A person's own search still runs.
+func (s *Searcher) leftoverHolds(ctx context.Context, c slotCtx) (string, error) {
+	if c.ti.Kind != "show" || c.it.Kind != "episode" || c.sl.FileID != nil {
+		return "", nil
+	}
+	db := s.Store.Read()
+	refs := func() ([]mediafiles.EpisodeRef, error) {
+		its, err := mediafiles.EpisodesOfTitle(ctx, db, c.ti.ID)
+		out := make([]mediafiles.EpisodeRef, len(its))
+		for i, it := range its {
+			out[i] = mediafiles.RefOf(it)
+		}
+		return out, err
+	}
+	order := "aired"
+	if c.ti.EpisodeOrder != nil {
+		order = *c.ti.EpisodeOrder
+	}
+	held, err := mediafiles.LeftoverEpisodes(ctx, db, c.ver.ID, order, refs)
+	if err != nil || !held[c.it.ID] {
+		return "", err
+	}
+	return "a leftover file in the folder names " + mediafiles.RefOf(c.it).Label() + ": match it to the episode or dismiss it first", nil
 }

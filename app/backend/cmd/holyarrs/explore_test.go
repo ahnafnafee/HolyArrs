@@ -39,7 +39,7 @@ func newRecordingTMDB(t *testing.T) *recordingTMDB {
 		f.mu.Unlock()
 		switch {
 		case strings.HasSuffix(r.URL.Path, "/genre/movie/list"), strings.HasSuffix(r.URL.Path, "/genre/tv/list"):
-			_, _ = w.Write([]byte(`{"genres":[{"id":18,"name":"Drama"},{"id":35,"name":"Comedy"}]}`))
+			_, _ = w.Write([]byte(`{"genres":[{"id":18,"name":"Drama"},{"id":35,"name":"Comedy"},{"id":28,"name":"Action"},{"id":878,"name":"Science Fiction"},{"id":10759,"name":"Action & Adventure"},{"id":10765,"name":"Sci-Fi & Fantasy"}]}`))
 		case strings.HasSuffix(r.URL.Path, "/search/person"):
 			_, _ = w.Write([]byte(`{"results":[{"id":5}]}`))
 		case strings.HasSuffix(r.URL.Path, "/combined_credits"):

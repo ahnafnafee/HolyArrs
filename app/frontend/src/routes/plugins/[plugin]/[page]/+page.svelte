@@ -129,17 +129,20 @@
 {/if}
 
 <style>
-	/* The frame takes exactly the room main leaves under the top bar (main's own padding included), so the
-	   window never scrolls as well as the frame (#1012). No rounded corners: they would clip the plugin's page. */
-	.wrap { display: flex; flex-direction: column; height: max(320px, calc(100dvh - var(--topbar) - var(--s-6) - var(--s-16))); padding: 0 16px; }
+	/* Plugin pages use the edge-to-edge main (#1452): the frame fills all the room under the top bar, so its
+	   scrollbar sits at the window edge and nothing shows under it, and the window never scrolls as well (#1012).
+	   No rounded corners: they would clip the plugin's page. */
+	.wrap { display: flex; flex-direction: column; height: max(320px, calc(100dvh - var(--topbar))); }
+	/* The window never scrolls here, so it keeps no empty scrollbar gutter beside the frame's own scrollbar. */
+	:global(html:has([data-testid='plugin-page'])) { scrollbar-gutter: auto; }
 	iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--surface-1); }
-	.ended { color: var(--text-muted); padding: 24px 0; }
+	.ended { color: var(--text-muted); padding: var(--s-6) var(--gutter); }
 	.player { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, #000 78%, transparent); }
 	.box { width: min(100%, 960px); display: flex; flex-direction: column; gap: 8px; }
 	.bar { display: flex; justify-content: flex-end; }
 	video { width: 100%; max-height: calc(100dvh - 96px); border-radius: 12px; background: #000; }
-	/* Phones have no top bar (it is hidden under 767 px), only the tab bar at the bottom. */
+	/* Phones have no top bar (it is hidden under 767 px), only the tab bar over the bottom: its buttons, padding and 1px border. */
 	@media (max-width: 767px) {
-		.wrap { height: max(320px, calc(100dvh - var(--s-4) - var(--tabbar) - var(--s-8) - env(safe-area-inset-bottom))); }
+		.wrap { height: max(320px, calc(100dvh - var(--tabbar) - var(--tabbar-pad) - 1px - env(safe-area-inset-bottom))); }
 	}
 </style>

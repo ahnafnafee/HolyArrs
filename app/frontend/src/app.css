@@ -7,6 +7,8 @@
 	/* 1 left-to-right, -1 right-to-left: multiplies sideways slides and offsets. */
 	--dir: 1;
 	--tabbar: 60px;
+	/* The tab bar's padding above its buttons; it also has a 1px top border. */
+	--tabbar-pad: 4px;
 }
 
 *,

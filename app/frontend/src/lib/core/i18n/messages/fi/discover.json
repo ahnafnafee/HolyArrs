@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Nimessä ei ole jaksonumeroita",
 	"discover.leftovers.reason.whole_season": "Nimi kattaa koko kauden",
 	"discover.leftovers.reason.episode_not_listed": "Jakso ei ole jaksolistassa",
+	"discover.leftovers.reason.name_disagrees": "Jakson nimi on toisen jakson",
+	"discover.leftovers.reason.season_numbered_otherwise": "Kauden muut tiedostot on numeroitu toisin",
 	"discover.leftovers.reason.season_not_listed": "Oli kaudella {n}, ei enää listassa",
 	"discover.leftovers.reason.bigger_file_same_episode": "Isommassa tiedostossa on sama jakso",
 	"discover.leftovers.reason.episode_has_file": "Jaksolla on jo tiedosto",

@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "Thêm ảnh",
 	"welcome.bar.account": "Tài khoản",
 	"welcome.link.title": "Kết nối máy chủ đa phương tiện",
-	"welcome.link.lead": "Đăng nhập Plex, Jellyfin hoặc Emby để dùng làm cách đăng nhập khác và kết nối thư viện của nó.",
+	"welcome.link.lead": "Đăng nhập Plex, Jellyfin, Emby hoặc Silo để dùng làm cách đăng nhập khác và kết nối thư viện của nó.",
 	"welcome.link.link": "Liên kết",
 	"welcome.link.unlink": "Hủy liên kết",
 	"welcome.link.linkedAs": "Đã liên kết với tên {name}",

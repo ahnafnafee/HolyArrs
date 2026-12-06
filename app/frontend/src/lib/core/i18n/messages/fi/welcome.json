@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "Lisää kuva",
 	"welcome.bar.account": "Tili",
 	"welcome.link.title": "Yhdistä mediapalvelimesi",
-	"welcome.link.lead": "Kirjaudu Plexiin, Jellyfiniin tai Embyyn, niin voit kirjautua myös sitä kautta ja kirjastot yhdistetään.",
+	"welcome.link.lead": "Kirjaudu Plexiin, Jellyfiniin, Embyyn tai Siloon, niin voit kirjautua myös sitä kautta ja kirjastot yhdistetään.",
 	"welcome.link.link": "Yhdistä",
 	"welcome.link.unlink": "Poista yhteys",
 	"welcome.link.linkedAs": "Yhdistetty nimellä {name}",

@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Instalados",
 	"plugins.noneInTab": "Ainda não há plugins neste grupo.",
 	"plugins.openDetails": "Abrir {name}",
+	"plugins.openPage": "Abrir",
 	"plugins.by": "Por",
 	"plugins.secAbout": "Sobre",
 	"plugins.secDetails": "Detalhes",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Não foi possível alterar as versões de teste",
 	"plugins.warn.import-check": "Pode travar importações: pode reter uma transferência concluída ou recusá-la",
 	"plugins.importCheckHold": "Reter transferências quando não as conseguir verificar",
-	"plugins.importCheckHoldHelp": "Se estiver parado ou não responder em 10 minutos, a transferência fica à espera em Revisar em vez de entrar sem verificação."
+	"plugins.importCheckHoldHelp": "Se estiver parado ou não responder em 10 minutos, a transferência fica à espera em Revisar em vez de entrar sem verificação.",
+	"plugins.opensOutside": "(abre {host} fora do HolyArrs)"
 }

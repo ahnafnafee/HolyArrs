@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "हमेशा के लिए हटाएँ",
 	"library.deleted.deletedOne": "1 फ़ाइल हटाई गई",
 	"library.deleted.deletedMany": "{n} फ़ाइलें हटाई गईं",
-	"library.deleted.deleteFailed": "फ़ाइलें हटाई नहीं जा सकीं"
+	"library.deleted.deleteFailed": "फ़ाइलें हटाई नहीं जा सकीं",
+	"library.import.seasonsHave": "मेरे पास मौजूद एपिसोड, और आगे के",
+	"library.import.seasonsHaveHelp": "आपके पास पहले से मौजूद एपिसोड को बेहतर कॉपी मिलती रहेंगी, साथ में आज से प्रसारित होने वाला सब कुछ। छूटे हुए पुराने एपिसोड नहीं खोजे जाते।"
 }

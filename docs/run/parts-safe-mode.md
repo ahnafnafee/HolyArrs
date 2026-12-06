@@ -36,7 +36,7 @@ If you can't reach the page, set `HOLYARRS_SAFE_MODE=1` in Compose or start with
 | TV shows | Show pages, adding, searching, season searches, refreshes | Same as Movies. |
 | Music | Artist and album pages, music settings, artist refreshes, album searches | Same as Movies. |
 | Subtitles | Subtitle settings, the missing subtitles page, searches and checks | Subtitle files beside your videos stay. |
-| Requests | Request pages and asking for titles | Existing requests stay and return when it is back on. |
+| Requests | Request pages and asking for titles | Existing requests stay and return when it is back on. Following titles keeps working. |
 
 Always on: sign-in and accounts, library folders, sources, downloaders and downloads, alerts, history, backups, health checks, settings and the API.
 

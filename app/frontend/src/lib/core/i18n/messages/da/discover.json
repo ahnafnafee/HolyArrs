@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Navnet angiver ingen episodenumre",
 	"discover.leftovers.reason.whole_season": "Navnet dækker en hel sæson",
 	"discover.leftovers.reason.episode_not_listed": "Episoden står ikke på episodelisten",
+	"discover.leftovers.reason.name_disagrees": "Episodens navn er en anden episodes",
+	"discover.leftovers.reason.season_numbered_otherwise": "Andre filer i sæsonen er nummereret anderledes",
 	"discover.leftovers.reason.season_not_listed": "Var i sæson {n}, står ikke længere på listen",
 	"discover.leftovers.reason.bigger_file_same_episode": "En større fil har samme episode",
 	"discover.leftovers.reason.episode_has_file": "Episoden har allerede en fil",

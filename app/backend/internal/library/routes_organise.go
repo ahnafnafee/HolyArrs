@@ -56,6 +56,7 @@ func (h *OrganiseHandlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/v1/titles/{id}/leftovers/unmatch", h.unmatchLeftovers)
 	m.HandleFunc("PUT /api/v1/titles/{id}/leftovers/{fid}", h.dismissLeftover)
 	m.HandleFunc("POST /api/v1/titles/{id}/rescan", h.rescanTitle)
+	m.HandleFunc("POST /api/v1/library/stats/check", h.checkFiles)
 	m.HandleFunc("POST /api/v1/titles/{id}/versions/{vid}/relink", h.relinkFolder)
 	m.HandleFunc("GET /api/v1/titles/{id}/versions/{vid}/relink", h.relinkCandidates)
 }
@@ -90,7 +91,7 @@ func (h *OrganiseHandlers) adoptFolders(w http.ResponseWriter, r *http.Request) 
 		Folders []AdoptChoice `json:"folders"`
 		Follow  *bool         `json:"follow"` // the importer follows what is brought in (default true)
 	}
-	if !webserver.Decode(w, r, &body, `send {"folders": [{"folder": "<folder name>", "tmdb_id": "<id>"}, ...]}, or "id": "<source>:<id>" for a show folder`) {
+	if !webserver.Decode(w, r, &body, `send {"folders": [{"folder": "<folder name>", "tmdb_id": "<id>"}, ...]}, or "id": "<source>:<id>" for a show folder, with "seasons": "future" (all, have, latest, pilot, none) for the episodes it searches`) {
 		return
 	}
 	if len(body.Folders) == 0 || len(body.Folders) > 5000 {
@@ -100,6 +101,10 @@ func (h *OrganiseHandlers) adoptFolders(w http.ResponseWriter, r *http.Request) 
 	for _, c := range body.Folders {
 		if c.Folder == "" || (c.TMDB == "" && c.ID == "") {
 			webserver.Fail(w, http.StatusBadRequest, "every folder needs its folder name and tmdb_id (a movie) or id (a show, such as tvdb:81189, or an artist, such as mbid:<id>)")
+			return
+		}
+		if c.Seasons != "" && c.Seasons != SeasonsHave && !ValidSeasonChoice(c.Seasons) {
+			webserver.Fail(w, http.StatusBadRequest, ErrBadSeasonChoice.Error())
 			return
 		}
 	}

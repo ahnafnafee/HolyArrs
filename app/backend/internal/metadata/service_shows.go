@@ -127,6 +127,17 @@ type animeShows struct {
 	numbers *serviceShows
 }
 
+// ShowTMDBMatch passes TMDB's find through the wrapper, so search answers
+// from TVmaze or TVDB still get their TMDB id and wide picture.
+func (a animeShows) ShowTMDBMatch(ctx context.Context, id string) (string, string, error) {
+	if f, ok := a.ShowProvider.(interface {
+		ShowTMDBMatch(context.Context, string) (string, string, error)
+	}); ok {
+		return f.ShowTMDBMatch(ctx, id)
+	}
+	return "", "", ErrShowNotFound
+}
+
 func (a animeShows) Show(ctx context.Context, id string) (Show, error) {
 	out, err := a.ShowProvider.Show(ctx, id)
 	if err == nil && out.Source == "tmdb" && out.OriginalLanguage == "ja" && out.IDs["tmdb"] != "" {

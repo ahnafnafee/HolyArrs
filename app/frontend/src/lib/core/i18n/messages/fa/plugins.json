@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "نصب‌شده",
 	"plugins.noneInTab": "هنوز افزونه‌ای در این گروه نیست.",
 	"plugins.openDetails": "باز کردن {name}",
+	"plugins.openPage": "باز کردن",
 	"plugins.by": "از",
 	"plugins.secAbout": "درباره",
 	"plugins.secDetails": "جزئیات",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "تغییر نسخه‌های آزمایشی ممکن نشد",
 	"plugins.warn.import-check": "می‌تواند ورودها را متوقف کند: می‌تواند دانلود تمام‌شده را نگه دارد یا رد کند",
 	"plugins.importCheckHold": "وقتی نمی‌تواند دانلودها را بررسی کند، نگهشان دار",
-	"plugins.importCheckHoldHelp": "اگر متوقف باشد یا تا ۱۰ دقیقه پاسخ ندهد، دانلود به‌جای ورود بدون بررسی، در «بررسی» منتظر می‌ماند."
+	"plugins.importCheckHoldHelp": "اگر متوقف باشد یا تا ۱۰ دقیقه پاسخ ندهد، دانلود به‌جای ورود بدون بررسی، در «بررسی» منتظر می‌ماند.",
+	"plugins.opensOutside": "({host} را خارج از HolyArrs باز می‌کند)"
 }

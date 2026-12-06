@@ -90,11 +90,11 @@
 			{ value: 'movies', label: t('discover.explore.movies'), icon: 'film' },
 			{ value: 'shows', label: t('discover.explore.tvShows'), icon: 'tv' },
 			{ value: 'music', label: t('discover.explore.music'), icon: 'music' }
-		] as { value: ExploreType; label: string; icon: IconName }[]).filter((o) => o.value !== 'music' || musicOn)
+		] as { value: ExploreType; label: string; icon: IconName }[]).filter((o) => (o.value === 'music' ? musicOn : o.value === 'all' || !partOff(o.value)))
 	);
-	// Music turned off while picked falls back to All.
+	// A part turned off while its tab is picked falls back to All.
 	$effect(() => {
-		if (type === 'music' && !musicKept) setType('all');
+		if ((type === 'music' && !musicKept) || ((type === 'movies' || type === 'shows') && partOff(type))) setType('all');
 	});
 
 	function setType(t: ExploreType) {

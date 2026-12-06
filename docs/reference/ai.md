@@ -61,13 +61,20 @@ It acts as the person who connected it, with their permissions, request limit an
 |---|---|---|
 | `search_titles` | Finds movies and shows from plain words, in the Library and outside it. When titles outside the Library can't be looked up (the metadata server is down, say), it answers with an error saying so, or with `metadata_unavailable` set when other titles were still found | Movies, TV shows or Music is on |
 | `library_lookup` | Checks if a title is in the Library | Movies, TV shows or Music is on |
+| `list_library` | Lists every movie, show or artist in the Library | Movies, TV shows or Music is on |
+| `list_albums` | Lists an artist's albums | Music is on |
+| `list_tracks` | Lists an album's tracks | Music is on |
+| `list_episodes` | Lists a show's episodes, of every season or one | TV shows is on |
+| `trailers` | Playable trailer links for movies and shows, by TMDB id (1 to 40 at once). The links expire; ask again for fresh ones | Movies or TV shows is on, and not for Kid accounts |
 | `calendar` | What comes out in 1 to 60 days (default 14) | Movies, TV shows or Music is on |
 | `downloads` | What is downloading and how far | Always |
+| `needs_decision` | Movies, episodes and tracks waiting for a person to decide, and why | The person may manage the Library |
 | `my_asks` | Your requests and how many more you may make | Requests is on |
 | `health` | Whether HolyArrs and its apps work, and whether the metadata server answers (`metadata_server`) | The person may manage the Library |
 | `ask_for_title` | Requests a movie or show, after you agree | Requests is on and the person may request |
+| `decide` | For a slot from `needs_decision`: search again, turn the release down and search again, import the finished file, or stop looking. Stopping, and an import that replaces the file a title has, wait for your OK, the same way as `ask_for_title` | The person may manage the Library |
 
-Only `ask_for_title` changes anything, plus plugin tools that change things, and those wait for your OK the same way. It counts as your own request. An app can't approve requests, change settings, people or keys, see others' requests, or delete or move files.
+Only `ask_for_title` and `decide` change anything, plus plugin tools that change things, and those wait for your OK: `ask_for_title` always, `decide` when it stops looking or replaces a file. `ask_for_title` counts as your own request. Each request or decision counts toward the key's 5 actions an hour. An app can't approve requests, change settings, people or keys, see others' requests, or delete a file without your OK.
 
 ### What each AI key may do
 
@@ -162,12 +169,12 @@ Send `Authorization: Bearer <key>` or `X-Api-Key: <key>`.
 | Key without `mcp` scope | 403 |
 | AI apps off, valid AI key | 404 |
 | `Origin` naming another host | 403 |
-| Over 60 calls a minute or 5 requests an hour per key | 429 with `Retry-After`, JSON-RPC error `-32000` |
+| Over 60 calls a minute or 5 actions an hour per key (requests, decisions and plugin actions) | 429 with `Retry-After`, JSON-RPC error `-32000` |
 
 - Registration is open: `client_name` and 1 to 10 `redirect_uris`, each `https`, `http` on loopback, or the app's own scheme. Apps are public, with no client secret.
 - Authorization code with PKCE `S256` (required). The only scope is `mcp`. The person clicks **Allow** on `/ai`.
 - The code works once, for 5 minutes. The `access_token` is the app's AI key: no expiry, no refresh token, valid until revoked.
-- `ask_for_title` takes 2 calls: the first returns a summary, a confirm token and a link to `/ai/approve`. You approve it there, signed in to HolyArrs in your browser; the app can't approve for you. Then the second call sends the token. It works once, for that title and that key, for 10 minutes. Lists are cut to 25 items.
+- `ask_for_title` takes 2 calls: the first returns a summary, a confirm token and a link to `/ai/approve`. You approve it there, signed in to HolyArrs in your browser; the app can't approve for you. Then the second call sends the token. It works once, for that title and that key, for 10 minutes. `decide` takes the same 2 calls when it stops looking or replaces a file, and its token works once, for that slot, choice and key. Lists are cut to 25 items.
 - Plugin tools (`plugin.*`, only on keys with the plugin tools box) that need more than reading take the same 2 calls: the `/ai/approve` page shows the tool and every argument, and the token works once for exactly those. Plugin tools that only read run straight away.
 
 </details>

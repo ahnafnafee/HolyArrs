@@ -10,6 +10,7 @@ export type Priority = (typeof PRIORITIES)[number]['key'];
 type RowBits = Parameters<typeof retryable>[0] & {
 	can_act?: boolean;
 	client_locked?: boolean;
+	downloader_gone?: boolean;
 	can_import?: boolean;
 	import_folder?: string;
 	state?: string;
@@ -47,6 +48,9 @@ export function usenetQueued(r: { protocol?: string; downloader_kind?: string; p
 /** HolyArrs may change this row in its Downloader, not only its own records. */
 export const clientOk = (r: { can_act?: boolean; client_locked?: boolean }) => !!r.can_act && !r.client_locked;
 
+/** Whether Remove is offered. On a locked row only when it ends just HolyArrs' own record (its Downloader is gone, or the download failed): an active one would go to the read-only Downloader, which refuses it. */
+export const mayRemove = (r: { can_act?: boolean; client_locked?: boolean; downloader_gone?: boolean; state?: string }) => !!r.can_act && (!r.client_locked || !!r.downloader_gone || r.state === 'failed');
+
 export function rowItems(r: RowBits): RowItem[] {
 	const out: RowItem[] = [];
 	const lib = !!r.title_id && (!!r.linked || !r.outside);
@@ -61,7 +65,7 @@ export function rowItems(r: RowBits): RowItem[] {
 	// A refused import: the person can import its files by hand.
 	if (r.import_folder) out.push('byhand');
 	if (lib) out.push('library');
-	if (r.can_act) out.push('remove');
+	if (mayRemove(r)) out.push('remove');
 	return out;
 }
 

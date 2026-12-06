@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Endgültig löschen",
 	"library.deleted.deletedOne": "1 Datei gelöscht",
 	"library.deleted.deletedMany": "{n} Dateien gelöscht",
-	"library.deleted.deleteFailed": "Die Dateien konnten nicht gelöscht werden"
+	"library.deleted.deleteFailed": "Die Dateien konnten nicht gelöscht werden",
+	"library.import.seasonsHave": "Vorhandene Folgen, plus künftige",
+	"library.import.seasonsHaveHelp": "Folgen, die du schon hast, bekommen weiter bessere Kopien, dazu alles, was ab heute läuft. Fehlende ältere Folgen werden nicht gesucht."
 }

@@ -239,7 +239,7 @@ func (a *Auth) mediaServerTest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kind := r.PathValue("kind")
-	if kind != ProviderJellyfin && kind != ProviderEmby {
+	if !serverWay(kind) {
 		fail(w, http.StatusNotFound, "no such server kind")
 		return
 	}
@@ -257,7 +257,11 @@ func (a *Auth) mediaServerTest(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), testWait)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/System/Info/Public", nil)
+	path := "/System/Info/Public"
+	if kind == ProviderSilo {
+		path = "/api/v2/system/info"
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+path, nil)
 	if err != nil {
 		fail(w, http.StatusBadRequest, "the address must look like http://192.168.1.10:8096")
 		return
@@ -276,6 +280,19 @@ func (a *Auth) mediaServerTest(w http.ResponseWriter, r *http.Request) {
 		ID          string `json:"Id"`
 	}
 	data, _ := io.ReadAll(io.LimitReader(resp.Body, testMax))
+	if kind == ProviderSilo {
+		// Silo's public info names no server, only its build.
+		var si struct {
+			ServerVersion string `json:"server_version"`
+			APIMajor      int    `json:"api_major"`
+		}
+		if resp.StatusCode/100 != 2 || json.Unmarshal(data, &si) != nil || si.APIMajor != 2 {
+			writeJSON(w, http.StatusOK, map[string]any{"ok": false, "message": "Something answered, but it does not look like " + kindWord[kind] + "."})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "name": "Silo", "version": truncate(si.ServerVersion, 40), "product": "Silo"})
+		return
+	}
 	if resp.StatusCode/100 != 2 || json.Unmarshal(data, &info) != nil || info.ID == "" {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": false, "message": "Something answered, but it does not look like " + kindWord[kind] + "."})
 		return

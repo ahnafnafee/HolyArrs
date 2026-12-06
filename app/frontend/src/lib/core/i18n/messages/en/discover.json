@@ -798,6 +798,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "The name gives no episode numbers",
 	"discover.leftovers.reason.whole_season": "The name covers a whole season",
 	"discover.leftovers.reason.episode_not_listed": "Its episode isn't on the episode list",
+	"discover.leftovers.reason.name_disagrees": "Its episode name is another episode's",
+	"discover.leftovers.reason.season_numbered_otherwise": "Other files of its season are numbered another way",
 	"discover.leftovers.reason.season_not_listed": "Was in season {n}, no longer on the episode list",
 	"discover.leftovers.reason.bigger_file_same_episode": "A bigger file has the same episode",
 	"discover.leftovers.reason.episode_has_file": "Its episode already has a file",

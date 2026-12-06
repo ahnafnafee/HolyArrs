@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "Bættu við mynd",
 	"welcome.bar.account": "Aðgangur",
 	"welcome.link.title": "Tengdu miðlaraþjónana þína",
-	"welcome.link.lead": "Skráðu þig inn í Plex, Jellyfin eða Emby til að geta líka skráð þig inn þannig og tengt söfnin.",
+	"welcome.link.lead": "Skráðu þig inn í Plex, Jellyfin, Emby eða Silo til að geta líka skráð þig inn þannig og tengt söfnin.",
 	"welcome.link.link": "Tengja",
 	"welcome.link.unlink": "Aftengja",
 	"welcome.link.linkedAs": "Tengt sem {name}",

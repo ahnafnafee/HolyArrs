@@ -55,7 +55,7 @@ func (a *Auth) clientID(ctx context.Context) string {
 // ways lists the sign-in ways the sign-in page offers.
 func (a *Auth) ways(ctx context.Context) []string {
 	out := []string{"password"}
-	for _, p := range []string{ProviderPlex, ProviderJellyfin, ProviderEmby} {
+	for _, p := range outsideWays {
 		if a.way(ctx, p).On {
 			out = append(out, p)
 		}
@@ -86,10 +86,10 @@ func (a *Auth) getSettings(w http.ResponseWriter, r *http.Request) {
 	if _, why, ok := a.localCaller(ctx); !ok {
 		skipOff = why
 	}
-	// The Plex, Jellyfin and Emby sign-in ways that are on: people there
+	// The Plex, Jellyfin, Emby and Silo sign-in ways that are on: people there
 	// have their own accounts, so the card can say what the skip means.
 	media := []string{}
-	for _, p := range []string{ProviderPlex, ProviderJellyfin, ProviderEmby} {
+	for _, p := range outsideWays {
 		if a.way(ctx, p).On {
 			media = append(media, p)
 		}
@@ -112,6 +112,7 @@ func (a *Auth) getSettings(w http.ResponseWriter, r *http.Request) {
 		ProviderPlex:            a.way(ctx, ProviderPlex),
 		ProviderJellyfin:        a.way(ctx, ProviderJellyfin),
 		ProviderEmby:            a.way(ctx, ProviderEmby),
+		ProviderSilo:            a.way(ctx, ProviderSilo),
 		"plex_owner":            a.plexOwner(ctx),
 		keyAllowedHosts:         a.savedHostList(),
 		// For the skip card: the address this browser shows up as, listed
@@ -146,6 +147,7 @@ func (a *Auth) putSettings(w http.ResponseWriter, r *http.Request) {
 		Plex          *WayView  `json:"plex"`
 		Jellyfin      *WayView  `json:"jellyfin"`
 		Emby          *WayView  `json:"emby"`
+		Silo          *WayView  `json:"silo"`
 		// AllowedHosts are the host names saved in Settings; names from
 		// HOLYARRS_ALLOWED_HOSTS are not listed and stay.
 		AllowedHosts *[]string `json:"allowed_hosts"`
@@ -155,8 +157,8 @@ func (a *Auth) putSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&body); err != nil ||
 		(body.SkipLocal == nil && body.LocalNets == nil && body.LocalPerson == nil && !body.AddHomeRanges && !body.AddCGNAT && body.Proxies == nil &&
-			body.RequireAdmin == nil && body.ResetLink == nil && body.MinPassword == nil && body.Plex == nil && body.Jellyfin == nil && body.Emby == nil && body.AllowedHosts == nil) {
-		fail(w, http.StatusBadRequest, `send {"skip_login_local_network": true|false, "local_networks": ["192.168.1.0/24"], "local_person": 0, "add_home_ranges": true, "add_cgnat": true, "trusted_proxies": ["172.18.0.2"], "require_two_factor_admins": true|false, "min_password_length": 4..64, "plex": {...}, "jellyfin": {...}, "emby": {...}}`)
+			body.RequireAdmin == nil && body.ResetLink == nil && body.MinPassword == nil && body.Plex == nil && body.Jellyfin == nil && body.Emby == nil && body.Silo == nil && body.AllowedHosts == nil) {
+		fail(w, http.StatusBadRequest, `send {"skip_login_local_network": true|false, "local_networks": ["192.168.1.0/24"], "local_person": 0, "add_home_ranges": true, "add_cgnat": true, "trusted_proxies": ["172.18.0.2"], "require_two_factor_admins": true|false, "min_password_length": 4..64, "plex": {...}, "jellyfin": {...}, "emby": {...}, "silo": {...}}`)
 		return
 	}
 	ctx := r.Context()
@@ -249,7 +251,7 @@ func (a *Auth) putSettings(w http.ResponseWriter, r *http.Request) {
 		set[settingsGroup+"/"+signInPrefix+keyMinLength] = strconv.Itoa(*body.MinPassword)
 	}
 	var forget []string
-	for p, v := range map[string]*WayView{ProviderPlex: body.Plex, ProviderJellyfin: body.Jellyfin, ProviderEmby: body.Emby} {
+	for p, v := range map[string]*WayView{ProviderPlex: body.Plex, ProviderJellyfin: body.Jellyfin, ProviderEmby: body.Emby, ProviderSilo: body.Silo} {
 		if v == nil {
 			continue
 		}

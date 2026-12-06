@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Der Name nennt keine Folgennummern",
 	"discover.leftovers.reason.whole_season": "Der Name umfasst eine ganze Staffel",
 	"discover.leftovers.reason.episode_not_listed": "Ihre Folge steht nicht in der Folgenliste",
+	"discover.leftovers.reason.name_disagrees": "Der Folgenname gehört zu einer anderen Folge",
+	"discover.leftovers.reason.season_numbered_otherwise": "Andere Dateien der Staffel sind anders nummeriert",
 	"discover.leftovers.reason.season_not_listed": "War in Staffel {n}, nicht mehr in der Folgenliste",
 	"discover.leftovers.reason.bigger_file_same_episode": "Eine größere Datei hat dieselbe Folge",
 	"discover.leftovers.reason.episode_has_file": "Ihre Folge hat schon eine Datei",

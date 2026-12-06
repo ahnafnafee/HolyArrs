@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Οριστική διαγραφή",
 	"library.deleted.deletedOne": "Διαγράφηκε 1 αρχείο",
 	"library.deleted.deletedMany": "Διαγράφηκαν {n} αρχεία",
-	"library.deleted.deleteFailed": "Δεν ήταν δυνατή η διαγραφή των αρχείων"
+	"library.deleted.deleteFailed": "Δεν ήταν δυνατή η διαγραφή των αρχείων",
+	"library.import.seasonsHave": "Επεισόδια που έχω, και τα μελλοντικά",
+	"library.import.seasonsHaveHelp": "Τα επεισόδια που έχετε ήδη συνεχίζουν να παίρνουν καλύτερα αντίγραφα, μαζί με ό,τι προβάλλεται από σήμερα. Τα παλιά επεισόδια που λείπουν δεν αναζητούνται."
 }

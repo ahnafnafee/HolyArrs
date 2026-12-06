@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Terpasang",
 	"plugins.noneInTab": "Belum ada plugin di grup ini.",
 	"plugins.openDetails": "Buka {name}",
+	"plugins.openPage": "Buka",
 	"plugins.by": "Oleh",
 	"plugins.secAbout": "Tentang",
 	"plugins.secDetails": "Detail",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Tidak bisa mengubah versi uji",
 	"plugins.warn.import-check": "Bisa menghentikan impor: bisa menahan unduhan yang selesai atau menolaknya",
 	"plugins.importCheckHold": "Tahan unduhan saat tidak bisa memeriksanya",
-	"plugins.importCheckHoldHelp": "Jika plugin berhenti atau tidak menjawab dalam 10 menit, unduhan menunggu di Tinjau alih-alih masuk tanpa diperiksa."
+	"plugins.importCheckHoldHelp": "Jika plugin berhenti atau tidak menjawab dalam 10 menit, unduhan menunggu di Tinjau alih-alih masuk tanpa diperiksa.",
+	"plugins.opensOutside": "(membuka {host} di luar HolyArrs)"
 }

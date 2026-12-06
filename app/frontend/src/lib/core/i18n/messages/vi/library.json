@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Xóa vĩnh viễn",
 	"library.deleted.deletedOne": "Đã xóa 1 tệp",
 	"library.deleted.deletedMany": "Đã xóa {n} tệp",
-	"library.deleted.deleteFailed": "Không thể xóa các tệp"
+	"library.deleted.deleteFailed": "Không thể xóa các tệp",
+	"library.import.seasonsHave": "Các tập tôi có, cùng các tập sắp tới",
+	"library.import.seasonsHaveHelp": "Các tập bạn đã có tiếp tục được bản tốt hơn, cùng mọi thứ phát sóng từ hôm nay. Các tập cũ bị thiếu sẽ không được tìm."
 }

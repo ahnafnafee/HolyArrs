@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "מחק לצמיתות",
 	"library.deleted.deletedOne": "קובץ אחד נמחק",
 	"library.deleted.deletedMany": "{n} קבצים נמחקו",
-	"library.deleted.deleteFailed": "לא ניתן היה למחוק את הקבצים"
+	"library.deleted.deleteFailed": "לא ניתן היה למחוק את הקבצים",
+	"library.import.seasonsHave": "פרקים שיש לי, ועוד העתידיים",
+	"library.import.seasonsHaveHelp": "פרקים שכבר יש לך ממשיכים לקבל עותקים טובים יותר, ועוד כל מה שישודר מהיום. פרקים ישנים חסרים לא מחפשים."
 }

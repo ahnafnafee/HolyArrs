@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Padam selama-lamanya",
 	"library.deleted.deletedOne": "1 fail dipadam",
 	"library.deleted.deletedMany": "{n} fail dipadam",
-	"library.deleted.deleteFailed": "Fail tidak dapat dipadam"
+	"library.deleted.deleteFailed": "Fail tidak dapat dipadam",
+	"library.import.seasonsHave": "Episod yang saya ada, serta yang akan datang",
+	"library.import.seasonsHaveHelp": "Episod yang anda sudah ada terus mendapat salinan lebih baik, serta semua yang ditayangkan mulai hari ini. Episod lama yang tiada tidak dicari."
 }

@@ -3,18 +3,23 @@ import { bridgeCall, cardLink, playerCall } from './plugin-cards.ts';
 
 describe('plugin cards', () => {
 	it.each([
-		['/library/movies', '/library/movies'],
-		['/title/movie/12', '/title/movie/12'],
-		['https://evil.example', undefined],
+		['/library/movies', { href: '/library/movies', external: false }],
+		['/title/movie/12', { href: '/title/movie/12', external: false }],
+		// The server already checked the host against the owner's approved websites; the client keeps the shape.
+		['https://media.example.com/now', { href: 'https://media.example.com/now', external: true, host: 'media.example.com' }],
+		['http://fs.home.arpa:8191/', { href: 'http://fs.home.arpa:8191/', external: true, host: 'fs.home.arpa' }],
 		['//evil.example', undefined],
 		['javascript:alert(1)', undefined],
+		['ftp://media.example.com/', undefined],
+		['https://user:pass@media.example.com/', undefined],
+		['http://', undefined],
 		['/../settings', undefined],
 		['/api/v1/plugin-pages/x/call', undefined],
 		['/api', undefined],
 		['/x" onclick="y', undefined],
 		[undefined, undefined]
 	])('link %s', (link, want) => {
-		expect(cardLink(link)).toBe(want);
+		expect(cardLink(link)).toEqual(want);
 	});
 });
 

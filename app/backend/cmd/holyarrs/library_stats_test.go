@@ -12,6 +12,7 @@ import (
 // the watch history switch is the owner's and starts off.
 // route: GET /api/v1/library/stats
 // route: GET /api/v1/library/stats/watched
+// route: POST /api/v1/library/stats/check
 // route: GET /api/v1/settings/watch-history
 // route: PUT /api/v1/settings/watch-history
 func TestLibraryStatsAndWatchHistoryOverHTTP(t *testing.T) {
@@ -29,6 +30,12 @@ func TestLibraryStatsAndWatchHistoryOverHTTP(t *testing.T) {
 	r.owner.call("GET", "/api/v1/library/stats?kind=music&fact=audio_channels&bucket=1.0", "", 200)
 	r.owner.call("GET", "/api/v1/library/stats?kind=music&fact=audio_codec&bucket=No%20Such", "", 400)
 	r.ana.call("GET", fileList, "", 403)
+	const check = "/api/v1/library/stats/check"
+	if b := r.owner.call("POST", check, `{"file_ids":[99999]}`, 200); string(b) != `{"files":[]}`+"\n" {
+		t.Fatalf("check %s", b)
+	}
+	r.owner.call("POST", check, `{"file_ids":[]}`, 400)
+	r.ana.call("POST", check, `{"file_ids":[1]}`, 403)
 	r.ana.call("GET", "/api/v1/library/stats", "", 403)
 	r.ana.call("GET", "/api/v1/library/stats/watched", "", 403)
 	r.ana.call("GET", "/api/v1/settings/watch-history", "", 403)

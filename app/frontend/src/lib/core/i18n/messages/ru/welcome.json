@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "Добавьте фото",
 	"welcome.bar.account": "Аккаунт",
 	"welcome.link.title": "Подключите медиасерверы",
-	"welcome.link.lead": "Войдите в Plex, Jellyfin или Emby, чтобы входить и через него и подключить его библиотеки.",
+	"welcome.link.lead": "Войдите в Plex, Jellyfin, Emby или Silo, чтобы входить и через него и подключить его библиотеки.",
 	"welcome.link.link": "Привязать",
 	"welcome.link.unlink": "Отвязать",
 	"welcome.link.linkedAs": "Привязан как {name}",

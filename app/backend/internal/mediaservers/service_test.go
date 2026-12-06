@@ -35,7 +35,7 @@ type call struct {
 	body                       string
 }
 
-// fakeServer plays Plex (kind plex) or Jellyfin and Emby: it checks the
+// fakeServer plays Plex (kind plex), Jellyfin, Emby or Silo: it checks the
 // token header and records every call.
 func fakeServer(t *testing.T, kind string, libRoot string) (*httptest.Server, func() []call) {
 	var mu sync.Mutex
@@ -50,10 +50,16 @@ func fakeServer(t *testing.T, kind string, libRoot string) (*httptest.Server, fu
 			}
 		} else if kind == "emby" {
 			got = r.Header.Get("X-MediaBrowser-Token")
+		} else if kind == "silo" && r.Header.Get("Authorization") == "Bearer "+tok {
+			got = tok
 		}
 		mu.Lock()
 		calls = append(calls, call{r.Method, r.URL.Path, r.URL.RawQuery, got, string(b)})
 		mu.Unlock()
+		if kind == "silo" && r.URL.Path == "/api/v2/system/info" {
+			_, _ = io.WriteString(w, `{"server_version":"0.9.0","api_major":2}`) // public, as on Silo
+			return
+		}
 		if got != tok {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
@@ -69,6 +75,21 @@ func fakeServer(t *testing.T, kind string, libRoot string) (*httptest.Server, fu
 			_, _ = io.WriteString(w, `{"ServerName":"Lab `+kind+`","Version":"10.9.0"}`)
 		case kind != "plex" && r.URL.Path == "/Library/Media/Updated" && r.Method == http.MethodPost:
 			w.WriteHeader(http.StatusNoContent)
+		case kind == "silo" && r.URL.Path == "/api/v2/scan/capabilities":
+			_, _ = io.WriteString(w, `{"state":"available"}`)
+		case kind == "silo" && r.URL.Path == "/api/v2/libraries":
+			_, _ = io.WriteString(w, `{"items":[{"id":"1","name":"Films","type":"movies","paths":["`+libRoot+`"],"enabled":true},`+
+				`{"id":"2","name":"Shows","type":"series","paths":["/tv","/tv2"],"enabled":true},`+
+				`{"id":"3","name":"Old","type":"movies","paths":["/old"],"enabled":false},`+
+				`{"id":"4","name":"Both","type":"mixed","paths":["/mixed"],"enabled":true},`+
+				`{"id":"5","name":"Books","type":"audiobooks","paths":["/books"],"enabled":true}]}`)
+		case kind == "silo" && r.URL.Path == "/api/v2/scan" && r.Method == http.MethodPost:
+			if strings.Contains(string(b), `"/elsewhere`) {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			w.WriteHeader(http.StatusAccepted)
+			_, _ = io.WriteString(w, `{"status":"accepted"}`)
 		case kind == "jellyfin" && r.URL.Path == "/Library/Refresh" && r.Method == http.MethodPost:
 			w.WriteHeader(http.StatusNoContent)
 		default:

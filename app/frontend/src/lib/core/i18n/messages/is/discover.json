@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Nafnið gefur engin þáttanúmer",
 	"discover.leftovers.reason.whole_season": "Nafnið nær yfir heila þáttaröð",
 	"discover.leftovers.reason.episode_not_listed": "Þátturinn er ekki á þáttalistanum",
+	"discover.leftovers.reason.name_disagrees": "Heiti þáttarins er annars þáttar",
+	"discover.leftovers.reason.season_numbered_otherwise": "Aðrar skrár þáttaraðarinnar eru tölusettar á annan hátt",
 	"discover.leftovers.reason.season_not_listed": "Var í þáttaröð {n}, ekki lengur á listanum",
 	"discover.leftovers.reason.bigger_file_same_episode": "Stærri skrá er með sama þátt",
 	"discover.leftovers.reason.episode_has_file": "Þátturinn er þegar með skrá",

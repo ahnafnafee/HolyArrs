@@ -209,6 +209,10 @@ What HolyArrs does with it:
 
 To line up a saved subtitle with the audio, a plugin with `files.subtitles.change` calls `POST /api/v1/subtitles/{id}/sync` with one `offset_ms`, or with `breaks` when the offset changes partway through, as it does for an extended cut or a recording with ad gaps. See [Subtitles](../library/subtitles.md#for-experts) for the rules. `POST /api/v1/subtitles/{id}/sync/undo` takes a fix back.
 
+## Plugin pages
+
+A plugin with the `pages.add` scope can add its own pages; each opens in a sandboxed frame. The frame fills the whole area under the top bar, edge to edge, and on phones it runs down to the tab bar. HolyArrs adds no padding around it, so give your page its own padding, and let the page itself scroll when its content is taller than the window.
+
 ## The sandbox
 
 Plugins run only when HolyArrs runs on Linux, which includes the Docker image. Each running plugin gets:

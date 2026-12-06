@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "מפתח API",
 	"settings.mediaServers.plexTokenHint": "האסימון של שרת ה־Plex שלך. נשמר מוצפן ולא מוצג שוב; השאר ריק כדי לשמור את הקיים. כתובת חדשה דורשת להקליד אותו שוב.",
 	"settings.mediaServers.apiKeyHint": "צור אחד בשרת: לוח הבקרה, מפתחות API. נשמר מוצפן ולא מוצג שוב; השאר ריק כדי לשמור את הקיים. כתובת חדשה דורשת להקליד אותו שוב.",
+	"settings.mediaServers.siloHint": "צרו ב-Silo מפתח API עם גישה מלאה, לא מוגבל: HolyArrs מתחיל סריקות, ול-Silo אין הרשאה מוגבלת לכך. השתמשו בכתובת שבה אתם פותחים את Silo, לא ביציאת ה-Jellyfin שלו. תצוגה מקדימה: ל-Silo אין עדיין גרסה יציבה, כך שעדכון של Silo עלול לשבור זאת. נשמר מוצפן; השאירו ריק כדי לשמור את השמור.",
 	"settings.mediaServers.userLabel": "שם משתמש",
 	"settings.mediaServers.passwordLabel": "סיסמה",
 	"settings.mediaServers.subsonicHint": "השתמשו בחשבון שמורשה להפעיל סריקת ספרייה. HolyArrs מבקש סריקה מלאה כשמגיעה מוזיקה חדשה. הסיסמה נשמרת מוצפנת; השאירו ריק כדי לשמור אותה.",

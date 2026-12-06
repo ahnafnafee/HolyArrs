@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "API key",
 	"settings.mediaServers.plexTokenHint": "The token of your Plex server. Kept encrypted and never shown again; leave empty to keep the stored one. A new address needs it typed again.",
 	"settings.mediaServers.apiKeyHint": "Make one in the server: Dashboard, API keys. Kept encrypted and never shown again; leave empty to keep the stored one. A new address needs it typed again.",
+	"settings.mediaServers.siloHint": "Make an API key in Silo with full access, not a scoped one: HolyArrs starts scans, and Silo has no scope for that. Use the address you open Silo at, not its Jellyfin port. Preview: Silo has no stable release yet, so a Silo update may break this. Kept encrypted; leave empty to keep the stored one.",
 	"settings.mediaServers.userLabel": "User name",
 	"settings.mediaServers.passwordLabel": "Password",
 	"settings.mediaServers.subsonicHint": "Use an account that may start a library scan. HolyArrs asks for a full scan after new music arrives. The password is kept encrypted; leave empty to keep it.",

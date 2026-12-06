@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "インストール済み",
 	"plugins.noneInTab": "このグループにはまだプラグインがありません。",
 	"plugins.openDetails": "{name}を開く",
+	"plugins.openPage": "開く",
 	"plugins.by": "作成者",
 	"plugins.secAbout": "概要",
 	"plugins.secDetails": "詳細",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "テスト版の設定を変更できませんでした",
 	"plugins.warn.import-check": "取り込みを止めることがあります: 完了したダウンロードを保留したり拒否したりできます",
 	"plugins.importCheckHold": "確認できないときはダウンロードを保留する",
-	"plugins.importCheckHoldHelp": "停止中か10分以内に応答がない場合、ダウンロードは確認なしで取り込まれず「要確認」で待ちます。"
+	"plugins.importCheckHoldHelp": "停止中か10分以内に応答がない場合、ダウンロードは確認なしで取り込まれず「要確認」で待ちます。",
+	"plugins.opensOutside": "（{host} を HolyArrs の外で開きます）"
 }

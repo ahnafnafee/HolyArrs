@@ -24,6 +24,9 @@ type VersionView struct {
 	// LookOnly: the Version's Library folder is look-only, so HolyArrs never
 	// changes or deletes its files.
 	LookOnly bool `json:"look_only"`
+	// NewEpisodes is what the Version does with episodes listed later:
+	// follow, want or skip.
+	NewEpisodes string `json:"new_episodes"`
 }
 
 func VersionViewOf(ctx context.Context, db database.Querier, v mediafiles.Version) VersionView {
@@ -31,6 +34,10 @@ func VersionViewOf(ctx context.Context, db database.Querier, v mediafiles.Versio
 		KeepUpToDate: v.KeepUpToDate, Edition: v.Edition, AudioLanguages: v.AudioLanguages}
 	if out.AudioLanguages == nil {
 		out.AudioLanguages = []string{}
+	}
+	out.NewEpisodes = "follow"
+	if v.NewEpisodes != nil {
+		out.NewEpisodes = *v.NewEpisodes
 	}
 	m, _ := ctx.Value(lookupMemoKey{}).(*lookupMemo)
 	if path, ok := m.folder(ctx, db, v.LibraryFolderID); ok {

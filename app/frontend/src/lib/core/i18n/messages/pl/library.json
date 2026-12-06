@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Usuń na stałe",
 	"library.deleted.deletedOne": "Usunięto 1 plik",
 	"library.deleted.deletedMany": "Usunięte pliki: {n}",
-	"library.deleted.deleteFailed": "Nie udało się usunąć plików"
+	"library.deleted.deleteFailed": "Nie udało się usunąć plików",
+	"library.import.seasonsHave": "Odcinki, które mam, i przyszłe",
+	"library.import.seasonsHaveHelp": "Odcinki, które już masz, dalej dostają lepsze kopie, plus wszystko, co wychodzi od dziś. Brakujące starsze odcinki nie są wyszukiwane."
 }

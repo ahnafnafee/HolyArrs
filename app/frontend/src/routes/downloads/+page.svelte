@@ -2,7 +2,7 @@
 	import { ask } from '#lib/ui/ask.svelte.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { libraryBrief } from '#lib/mediafiles/index.ts';
-	import { decisionName, manyWords, removeBody, removeFilesWords, removeDeletesFiles, doneLine, doneInLibrary, finishedOwn, removeStart, rowName, rowPath, type DownloaderSettings, type DownloaderView, type RemoveChoice, applyPatch, fromAnswer, isDl, mergeClient, wentStale, type Sync, dlPush, decisions, refreshDecisions, DlSections, ConfirmMatch, byDownload, AddTorrents, SteerSheet, BULK_DONE, byClient, type BulkAction, showsReview } from '#lib/downloads/index.ts';
+	import { decisionName, manyWords, removeBody, removeFilesWords, removeDeletesFiles, doneLine, doneInLibrary, finishedOwn, removeStart, rowName, rowPath, type DownloaderSettings, type DownloaderView, type RemoveChoice, applyPatch, fromAnswer, isDl, mergeClient, wentStale, type Sync, dlPush, decisions, refreshDecisions, DlSections, ConfirmMatch, byDownload, AddTorrents, SteerSheet, BULK_DONE, byClient, type BulkAction, showsReview, mayRemove } from '#lib/downloads/index.ts';
 	import { canClearProblem } from '#lib/downloads/status-tabs.ts';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -412,7 +412,7 @@
 		askRemoveMany([r], withFiles);
 	}
 	function askRemoveMany(rows: DownloadRow[], withFiles = false) {
-		const ok = rows.filter((r) => r.can_act);
+		const ok = rows.filter(mayRemove);
 		if (!ok.length) {
 			toasts.push(t('downloads.page.cantRemove'), 'info', { body: t('downloads.list.notFromHere') });
 			return;

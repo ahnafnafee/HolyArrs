@@ -76,6 +76,10 @@
     {
       "path": "apps/qbittorrent.svg",
       "name": "qBittorrent logo"
+    },
+    {
+      "path": "apps/silo.svg",
+      "name": "Silo icon"
     }
   ]
 }

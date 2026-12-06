@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Kustuta jäädavalt",
 	"library.deleted.deletedOne": "1 fail kustutatud",
 	"library.deleted.deletedMany": "{n} faili kustutatud",
-	"library.deleted.deleteFailed": "Faile ei saanud kustutada"
+	"library.deleted.deleteFailed": "Faile ei saanud kustutada",
+	"library.import.seasonsHave": "Olemasolevad osad ja tulevased",
+	"library.import.seasonsHaveHelp": "Juba olemasolevad osad saavad edasi paremaid koopiaid, lisaks kõik, mis tänasest eetrisse tuleb. Puuduvaid vanu osi ei otsita."
 }

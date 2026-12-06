@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs citește doar listele TMDB și listele Trakt publice; această listă rămâne în Sonarr",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs citește listele și listele de urmărire Trakt; o listă de vizionate sau de colecție rămâne în Sonarr",
 	"server.mediaservers.send-keys-scan-true": "trimite {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "doar bibliotecile Plex, Jellyfin și Emby pot conta ca deținute",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "doar bibliotecile Plex, Jellyfin, Emby și Silo pot conta ca deținute",
 	"server.mediaservers.send-keys": "trimite {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "pachetele de limbă nu sunt configurate în această versiune",
 	"server.plugins.language-packs-can-t-be-installed": "pachetele de limbă nu pot fi instalate: versiunii îi lipsește cheia de semnare",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} a refuzat să elimine descărcarea: {why}. HolyArrs nu mai cere: elimin-o din nou păstrând fișierele sau anulează eliminarea",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Eliminare anulată; descărcarea rămâne în {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} alegeri de album nu sunt încă aici, așa că au fost omise: {names}. Când apar, setează-le pe pagina artistului",
-	"server.subtitles.put-back-the-timing-of-from": "S-a readus sincronizarea pentru {rel} de dinainte de repararea sincronizării"
+	"server.subtitles.put-back-the-timing-of-from": "S-a readus sincronizarea pentru {rel} de dinainte de repararea sincronizării",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Ține la zi doar episoadele pe care le ai"
 }

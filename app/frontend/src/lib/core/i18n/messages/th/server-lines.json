@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs อ่านเฉพาะรายการ TMDB และรายการ Trakt สาธารณะ รายการนี้ยังอยู่ใน Sonarr",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs อ่านรายการ Trakt และรายการที่ต้องการดู รายการที่ดูแล้วหรือคอลเลกชันยังอยู่ใน Sonarr",
 	"server.mediaservers.send-keys-scan-true": "ส่ง {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "นับเป็นของที่มีได้เฉพาะคลังของ Plex, Jellyfin และ Emby",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "นับเป็นของที่มีได้เฉพาะคลังของ Plex, Jellyfin, Emby และ Silo",
 	"server.mediaservers.send-keys": "ส่ง {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "บิลด์นี้ไม่ได้ตั้งค่าแพ็กภาษา",
 	"server.plugins.language-packs-can-t-be-installed": "ติดตั้งแพ็กภาษาไม่ได้: บิลด์นี้ไม่มีคีย์ลายเซ็น",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} ปฏิเสธการลบการดาวน์โหลด: {why} HolyArrs จะหยุดขอ: ลบอีกครั้งโดยเก็บไฟล์ไว้ หรือยกเลิกการลบ",
 	"server.downloads.removal-cancelled-the-download-stays-in": "ยกเลิกการลบแล้ว การดาวน์โหลดยังอยู่ใน {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; ตัวเลือกอัลบั้ม {n} รายการยังไม่อยู่ที่นี่ จึงข้ามไป: {names} เมื่อปรากฏแล้ว ให้ตั้งค่าในหน้าศิลปิน",
-	"server.subtitles.put-back-the-timing-of-from": "คืนเวลาของ {rel} กลับไปเป็นก่อนการแก้การซิงก์แล้ว"
+	"server.subtitles.put-back-the-timing-of-from": "คืนเวลาของ {rel} กลับไปเป็นก่อนการแก้การซิงก์แล้ว",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: อัปเดตให้ทันสมัยเฉพาะตอนที่คุณมี"
 }

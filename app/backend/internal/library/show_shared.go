@@ -211,6 +211,10 @@ const (
 	SeasonsLatest = "latest"
 	SeasonsNone   = "none"
 	SeasonsPilot  = "pilot"
+	// SeasonsHave is for a show brought in from disk only: future, plus
+	// the episodes it has files for stay kept up to date, so they get
+	// better copies. Stored on the show as future.
+	SeasonsHave = "have"
 )
 
 // Episode orders a show can follow.

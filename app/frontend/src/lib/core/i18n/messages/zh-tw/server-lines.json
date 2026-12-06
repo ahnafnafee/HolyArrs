@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs 只讀取 TMDB 清單和公開的 Trakt 清單；這個清單仍留在 Sonarr",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs 讀取 Trakt 清單和待看清單；已觀看或收藏的清單仍留在 Sonarr",
 	"server.mediaservers.send-keys-scan-true": "請傳送 {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "只有 Plex、Jellyfin 和 Emby 的媒體庫可以算作已擁有",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "只有 Plex、Jellyfin、Emby 和 Silo 的媒體庫可以算作已擁有",
 	"server.mediaservers.send-keys": "請傳送 {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "此版本未設定語言套件",
 	"server.plugins.language-packs-can-t-be-installed": "無法安裝語言套件：此版本沒有簽署金鑰",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} 拒絕移除該下載：{why}。HolyArrs 不再請求：請保留檔案後再次移除，或取消移除",
 	"server.downloads.removal-cancelled-the-download-stays-in": "已取消移除；下載保留在 {name} 中",
 	"server.migrate.album-choices-are-not-here-yet": "{d}；有 {n} 個專輯選擇暫時不在這裡，已略過：{names}。出現後，請在藝人頁面設定",
-	"server.subtitles.put-back-the-timing-of-from": "已將 {rel} 的時間軸恢復為同步修正之前"
+	"server.subtitles.put-back-the-timing-of-from": "已將 {rel} 的時間軸恢復為同步修正之前",
+	"server.shows.keep-up-to-date-only-episodes": "{name}：僅持續追蹤你已有的集"
 }

@@ -45,7 +45,7 @@ var setupWays = []string{"password", ProviderPlex, ProviderJellyfin, ProviderEmb
 // setupWaysNow is the ways the first-run screen offers now.
 func setupWaysNow() []string { return setupWays }
 
-var kindWord = map[string]string{ProviderJellyfin: "Jellyfin", ProviderEmby: "Emby"}
+var kindWord = map[string]string{ProviderJellyfin: "Jellyfin", ProviderEmby: "Emby", ProviderSilo: "Silo"}
 
 // mediaOffLine tells someone their account is turned off on the Jellyfin or
 // Emby server, and what to do next.
@@ -410,6 +410,10 @@ func (a *Auth) setupServerSignIn(w http.ResponseWriter, r *http.Request, kind st
 	// Count the try before the call, so many tries at once cannot all pass
 	// the limit while the first calls are still out.
 	a.noteOwnerSetupFail(key)
+	if kind == ProviderSilo {
+		user, ok := a.setupSiloSignIn(w, r, addr, body.Name, body.Password)
+		return addr, user, ok
+	}
 	authz := fmt.Sprintf(`MediaBrowser Client="%s", Device="%s", DeviceId="%s", Version="1"`, product, product, a.clientID(ctx))
 	hdr := map[string]string{"Authorization": authz, "X-Emby-Authorization": authz}
 	var got struct {

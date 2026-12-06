@@ -106,7 +106,8 @@ func (s *Service) handleAdopt(ctx context.Context, r *jobs.Run) error {
 		f, _ := m["folder"].(string)
 		t, _ := m["tmdb_id"].(string)
 		id, _ := m["id"].(string)
-		cs = append(cs, AdoptChoice{Folder: f, TMDB: t, ID: id})
+		seasons, _ := m["seasons"].(string)
+		cs = append(cs, AdoptChoice{Folder: f, TMDB: t, ID: id, Seasons: seasons})
 	}
 	// The page shows how many folders of this part are done, as a scan's.
 	// While the metadata server keeps folders out, the part waits and tries
@@ -227,19 +228,12 @@ func (s *Service) rescanFolder(ctx context.Context, lf mediafiles.LibraryFolder,
 		_, statErr := os.Stat(filepath.Join(lf.Path, filepath.FromSlash(f.RelativePath)))
 		if lf.Kind != "music" && f.Role == "main" && statErr == nil {
 			backfill := *backfillLeft > 0 && importer.NeedsFacts(f.MediaInfo)
-			info, changed := InspectLibraryVideo(lf.Path, f.RelativePath, f.MediaInfo, backfill)
-			replaced := changed && fileReplacedInPlace(f, info) || info != nil && namesOtherResolution(f, info)
-			if changed || replaced {
-				update := s.updateFileInspection
-				if replaced {
-					update = s.updateReplacedFile
-				}
-				if err := update(ctx, f.ID, info, by); err != nil {
-					return err
-				}
-				if backfill {
-					(*backfillLeft)--
-				}
+			_, stored, err := s.inspectFile(ctx, lf, f, backfill, by)
+			if err != nil {
+				return err
+			}
+			if stored && backfill {
+				(*backfillLeft)--
 			}
 		}
 		if f.State == "present" {
@@ -327,15 +321,12 @@ func inspectionSize(v any) (int64, bool) {
 // rest follow on later rescans.
 const backfillPerRescan = 300
 
-// inspectLibraryVideo reads a regular movie/show file only when its real path
-// remains inside the Library folder. Existing non-inspection facts, including a
-// confirmed edition, are retained. An unchanged file is read again only when
-// backfill is set, and a failed read of it (a network share timing out)
-// keeps the old facts so a later rescan tries again.
-func InspectLibraryVideo(root, relative string, old map[string]any, backfill bool) (map[string]any, bool) {
+// libraryFile is the full path and details of a regular file that really is
+// inside its Library folder; nil details when it is not one.
+func libraryFile(root, relative string) (string, os.FileInfo) {
 	rel := filepath.FromSlash(relative)
 	if !filepath.IsLocal(rel) {
-		return nil, false
+		return "", nil
 	}
 	full := filepath.Join(root, rel)
 	fi, err := os.Lstat(full)
@@ -343,6 +334,19 @@ func InspectLibraryVideo(root, relative string, old map[string]any, backfill boo
 		fi = linked
 	}
 	if err != nil || !fi.Mode().IsRegular() || !importer.InsideRealFile(root, full) {
+		return "", nil
+	}
+	return full, fi
+}
+
+// inspectLibraryVideo reads a regular movie/show file only when its real path
+// remains inside the Library folder. Existing non-inspection facts, including a
+// confirmed edition, are retained. An unchanged file is read again only when
+// backfill is set, and a failed read of it (a network share timing out)
+// keeps the old facts so a later rescan tries again.
+func InspectLibraryVideo(root, relative string, old map[string]any, backfill bool) (map[string]any, bool) {
+	full, fi := libraryFile(root, relative)
+	if fi == nil {
 		return nil, false
 	}
 	size, ok := inspectionSize(old["inspection_size"])
@@ -683,4 +687,50 @@ func adoptTally(res []AdoptResult) (adopted, failed int, firstWhy string) {
 		}
 	}
 	return adopted, failed, firstWhy
+}
+
+// ScanWants says whether a scan reads the Library folder entry e: a
+// folder, not hidden or kept by a NAS, sorting after after.
+func ScanWants(e os.DirEntry, after string) bool {
+	return e.IsDir() && !strings.HasPrefix(e.Name(), ".") && !NasSystemDir(e.Name()) && (after == "" || e.Name() > after)
+}
+
+// ScanTotal is how many folders one scan reads: those it wants, at most limit.
+func ScanTotal(ents []os.DirEntry, after string, limit int) int {
+	n := 0
+	for _, e := range ents {
+		if ScanWants(e, after) {
+			n++
+		}
+	}
+	return min(n, limit)
+}
+
+// ScanPlace is how many folders a scan from the start reads in all, and
+// how many of them sort at or before after.
+func ScanPlace(ents []os.DirEntry, after string) (before, total int) {
+	for _, e := range ents {
+		if ScanWants(e, "") {
+			total++
+			if after != "" && e.Name() <= after {
+				before++
+			}
+		}
+	}
+	return before, total
+}
+
+type scanProgressKey struct{}
+
+// WithScanProgress makes the folder scans run under ctx tell f how many
+// folders are read so far out of how many, so a long scan shows progress.
+func WithScanProgress(ctx context.Context, f func(done, total int)) context.Context {
+	return context.WithValue(ctx, scanProgressKey{}, f)
+}
+
+// ReportScan tells the scan's progress hook, if any, how far it is.
+func ReportScan(ctx context.Context, done, total int) {
+	if f, ok := ctx.Value(scanProgressKey{}).(func(done, total int)); ok {
+		f(done, total)
+	}
 }

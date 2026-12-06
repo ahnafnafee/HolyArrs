@@ -126,6 +126,7 @@
 	"settings.users.days": "Days the link lasts",
 	"settings.users.makeInvite": "Make an invite link",
 	"settings.users.permAuto4k": "4K requests approved without waiting",
+	"settings.users.needs": "Needs {what}",
 	"settings.users.serverAccount": "Server account",
 	"settings.users.pickAccount": "Pick an account on a media server",
 	"settings.users.accountLinked": "Linked to {name}",

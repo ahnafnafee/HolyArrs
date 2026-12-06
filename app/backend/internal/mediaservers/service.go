@@ -42,9 +42,9 @@ const (
 var (
 	ErrName     = errors.New("a media server needs a name of at most 80 characters")
 	ErrNameUsed = errors.New("another media server has that name")
-	ErrKind     = errors.New("kind must be plex, jellyfin, emby, subsonic or kodi")
+	ErrKind     = errors.New("kind must be plex, jellyfin, emby, subsonic, kodi or silo")
 	ErrURL      = errors.New("the address must be an http or https link with a host, like http://192.168.1.10:32400")
-	ErrNoKey    = errors.New("paste the server's token (Plex) or API key (Jellyfin, Emby)")
+	ErrNoKey    = errors.New("paste the server's token (Plex) or API key (Jellyfin, Emby, Silo)")
 	ErrPathMap  = errors.New("give both sides of the path map, or neither")
 	ErrWebURL   = errors.New("the browser address must be an http or https link with a host, like http://192.168.1.10:8096")
 	// ErrKeyAgain keeps a stored token from going to another server.
@@ -108,7 +108,7 @@ func fill(in Input, m *domain.MediaServer, isNew bool) error {
 		return ErrName
 	}
 	if isNew {
-		if in.Kind != "plex" && in.Kind != "jellyfin" && in.Kind != "emby" && in.Kind != "subsonic" && in.Kind != "kodi" {
+		if in.Kind != "plex" && in.Kind != "jellyfin" && in.Kind != "emby" && in.Kind != "subsonic" && in.Kind != "kodi" && in.Kind != "silo" {
 			return ErrKind
 		}
 		m.Kind = in.Kind
@@ -252,7 +252,7 @@ func RemoveKind(ctx context.Context, s *database.Store, v *secrets.Vault, kind s
 // again for a Jellyfin or Emby server that went or moved. The change itself
 // already went through, so a failure here is only logged.
 func forgetPeopleCheck(ctx context.Context, s *database.Store, kind string) {
-	if kind != "jellyfin" && kind != "emby" {
+	if kind != "jellyfin" && kind != "emby" && kind != "silo" {
 		return
 	}
 	if err := accounts.ForgetUserListRead(ctx, s, kind); err != nil {
@@ -522,6 +522,9 @@ func (l *Linker) Flush(ctx context.Context) {
 			if isMusicOnly(m) && kinds[f] != "artist" {
 				continue // a music server never hears of films or shows
 			}
+			if isVideoOnly(m) && kinds[f] == "artist" {
+				continue // Silo holds no music libraries
+			}
 			send = append(send, Update{Path: MapPath(m, f), Change: sentChange(ch), Kind: kinds[f]})
 		}
 		if len(send) == 0 {
@@ -631,7 +634,7 @@ func (l *Linker) do(ctx context.Context, m domain.MediaServer, method, path stri
 // Tell asks the server to look at each folder again. Plex scans the movie,
 // TV or music library that holds the folder, only that folder; with no
 // library holding it, every library of the title's type is scanned. Jellyfin and Emby get one media
-// updated call with every folder and its change. Jellyfin then gets one full
+// updated call with every folder and its change. Silo scans each folder. Jellyfin then gets one full
 // library refresh for the batch because Jellyfin 12.2 accepts the path report
 // without reliably indexing a newly created folder.
 func (l *Linker) Tell(ctx context.Context, m domain.MediaServer, us []Update) error {
@@ -640,6 +643,9 @@ func (l *Linker) Tell(ctx context.Context, m domain.MediaServer, us []Update) er
 	}
 	if m.Kind == "kodi" {
 		return l.kodiTell(ctx, m, us)
+	}
+	if m.Kind == "silo" {
+		return l.siloTell(ctx, m, us)
 	}
 	if m.Kind == "subsonic" {
 		// No per-folder scan: one library scan for the whole batch.
@@ -713,6 +719,8 @@ func (l *Linker) Test(ctx context.Context, m domain.MediaServer) (string, error)
 		res, err = l.subsonicCall(ctx, m, "ping")
 	} else if m.Kind == "kodi" {
 		res, err = l.kodiTest(ctx, m)
+	} else if m.Kind == "silo" {
+		res, err = l.siloTest(ctx, m)
 	} else if m.Kind == "plex" {
 		var secs []plexSection
 		secs, err = l.plexSections(ctx, m)

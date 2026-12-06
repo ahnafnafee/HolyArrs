@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs leser bare TMDB-lister og offentlige Trakt-lister. Denne listen blir i Sonarr",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs leser Trakt-lister og ønskelister. En sett- eller samlingsliste blir i Sonarr",
 	"server.mediaservers.send-keys-scan-true": "send {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "bare biblioteker i Plex, Jellyfin og Emby kan telle som eide",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "bare biblioteker i Plex, Jellyfin, Emby og Silo kan telle som eide",
 	"server.mediaservers.send-keys": "send {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "språkpakker er ikke satt opp i denne versjonen",
 	"server.plugins.language-packs-can-t-be-installed": "språkpakker kan ikke installeres: denne versjonen mangler signeringsnøkkelen",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} nektet å fjerne nedlastingen: {why}. HolyArrs slutter å spørre: fjern den igjen og behold filene, eller avbryt fjerningen",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Fjerningen er avbrutt; nedlastingen blir værende i {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} albumvalg er ikke her ennå, så de ble hoppet over: {names}. Når de dukker opp, angir du dem på artistsiden",
-	"server.subtitles.put-back-the-timing-of-from": "Satte timingen til {rel} tilbake til før synkfiksen"
+	"server.subtitles.put-back-the-timing-of-from": "Satte timingen til {rel} tilbake til før synkfiksen",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Hold oppdatert bare episodene du har"
 }

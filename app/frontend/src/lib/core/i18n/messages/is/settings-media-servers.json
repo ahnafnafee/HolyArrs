@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "API-lykill",
 	"settings.mediaServers.plexTokenHint": "Tákn Plex-þjónsins þíns. Geymt dulkóðað og aldrei sýnt aftur; hafðu autt til að halda því sem er vistað. Nýtt vistfang krefst þess að það sé slegið inn aftur.",
 	"settings.mediaServers.apiKeyHint": "Búðu til einn í þjóninum: Dashboard, API keys. Geymt dulkóðað og aldrei sýnt aftur; hafðu autt til að halda því sem er vistað. Nýtt vistfang krefst þess að það sé slegið inn aftur.",
+	"settings.mediaServers.siloHint": "Búðu til API-lykil í Silo með fullum aðgangi, ekki takmarkaðan: HolyArrs ræsir skannanir og Silo hefur ekkert umfang fyrir það. Notaðu vistfangið sem þú opnar Silo á, ekki Jellyfin-gátt þess. Forskoðun: Silo hefur enga stöðuga útgáfu enn, svo Silo-uppfærsla gæti brotið þetta. Geymt dulkóðað; skildu eftir autt til að halda vistuðum.",
 	"settings.mediaServers.userLabel": "Notandanafn",
 	"settings.mediaServers.passwordLabel": "Lykilorð",
 	"settings.mediaServers.subsonicHint": "Notaðu aðgang sem má hefja skönnun á safninu. HolyArrs biður um fulla skönnun þegar ný tónlist berst. Lykilorðið er geymt dulkóðað; skildu eftir autt til að halda því.",

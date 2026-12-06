@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "檔名沒有集數",
 	"discover.leftovers.reason.whole_season": "檔名對應整季",
 	"discover.leftovers.reason.episode_not_listed": "它的集數不在集數清單中",
+	"discover.leftovers.reason.name_disagrees": "劇集名稱屬於另一集",
+	"discover.leftovers.reason.season_numbered_otherwise": "該季的其他檔案採用了另一種編號",
 	"discover.leftovers.reason.season_not_listed": "原在第 {n} 季，現已不在清單中",
 	"discover.leftovers.reason.bigger_file_same_episode": "較大的檔案包含同一集",
 	"discover.leftovers.reason.episode_has_file": "它的集數已有檔案",

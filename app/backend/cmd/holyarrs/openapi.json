@@ -7365,6 +7365,15 @@
             "format": "int64",
             "type": "integer"
           },
+          "new_episodes": {
+            "description": "What this Version does with episodes the show lists later: follow (the episode and its season decide, the default), want, or skip. Shows only.",
+            "enum": [
+              "follow",
+              "want",
+              "skip"
+            ],
+            "type": "string"
+          },
           "pick_rules_id": {
             "format": "int64",
             "type": "integer"
@@ -7405,6 +7414,15 @@
           },
           "main": {
             "type": "boolean"
+          },
+          "new_episodes": {
+            "description": "What this Version does with episodes the show lists later: follow (the episode and its season decide, the default), want, or skip. Shows only.",
+            "enum": [
+              "follow",
+              "want",
+              "skip"
+            ],
+            "type": "string"
           },
           "pick_rules_id": {
             "format": "int64",
@@ -20237,6 +20255,99 @@
         "x-holyarrs-scope": "admin"
       }
     },
+    "/api/v1/library/stats/check": {
+      "post": {
+        "description": "Reads the details (codec, resolution, audio) of 1 to 10 Library files again now, also when they did not change, and says what came of each.",
+        "operationId": "checkLibraryFiles",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "file_ids": {
+                    "items": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "files": {
+                      "items": {
+                        "properties": {
+                          "facts": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "id": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "description": "Why a read failed.",
+                            "type": "string"
+                          },
+                          "result": {
+                            "enum": [
+                              "read",
+                              "unsupported",
+                              "failed",
+                              "missing"
+                            ],
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "What the check found for each file."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No files, or more than 10."
+          }
+        },
+        "summary": "Check Library files now",
+        "tags": [
+          "Library"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
+      }
+    },
     "/api/v1/library/stats/watched": {
       "get": {
         "description": "Watched movies, shows and episodes per account on each Plex, Jellyfin or Emby server, from the last watch history read. An account linked to a person here carries that person; any other is shown by its media-server name with linked false. Empty while watch history is off.",
@@ -21604,7 +21715,7 @@
         "tags": [
           "Requests"
         ],
-        "x-holyarrs-part": "wishlist",
+        "x-holyarrs-part": "movies",
         "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "write"
       },
@@ -21647,7 +21758,7 @@
         "tags": [
           "Requests"
         ],
-        "x-holyarrs-part": "wishlist",
+        "x-holyarrs-part": "movies",
         "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "read"
       },
@@ -21696,7 +21807,7 @@
         "tags": [
           "Requests"
         ],
-        "x-holyarrs-part": "wishlist",
+        "x-holyarrs-part": "movies",
         "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "write"
       }
@@ -21812,7 +21923,7 @@
         "tags": [
           "Requests"
         ],
-        "x-holyarrs-part": "wishlist",
+        "x-holyarrs-part": "shows",
         "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "write"
       },
@@ -21858,7 +21969,7 @@
         "tags": [
           "Requests"
         ],
-        "x-holyarrs-part": "wishlist",
+        "x-holyarrs-part": "shows",
         "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "read"
       },
@@ -21907,7 +22018,7 @@
         "tags": [
           "Requests"
         ],
-        "x-holyarrs-part": "wishlist",
+        "x-holyarrs-part": "shows",
         "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "write"
       }
@@ -24175,7 +24286,7 @@
         "tags": [
           "Requests"
         ],
-        "x-holyarrs-part": "wishlist",
+        "x-holyarrs-part": "media",
         "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "read"
       }
@@ -34639,7 +34750,7 @@
         "tags": [
           "Requests"
         ],
-        "x-holyarrs-part": "wishlist",
+        "x-holyarrs-part": "title",
         "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "write"
       },
@@ -34675,7 +34786,7 @@
         "tags": [
           "Requests"
         ],
-        "x-holyarrs-part": "wishlist",
+        "x-holyarrs-part": "title",
         "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "read"
       },
@@ -34717,7 +34828,7 @@
         "tags": [
           "Requests"
         ],
-        "x-holyarrs-part": "wishlist",
+        "x-holyarrs-part": "title",
         "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "write"
       }
@@ -36250,6 +36361,15 @@
                     "type": "boolean"
                   },
                   "label": {
+                    "type": "string"
+                  },
+                  "new_episodes": {
+                    "description": "What this Version does with episodes the show lists later: follow (the episode and its season decide, the default), want, or skip. Shows only.",
+                    "enum": [
+                      "follow",
+                      "want",
+                      "skip"
+                    ],
                     "type": "string"
                   },
                   "pick_rules_id": {

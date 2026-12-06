@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs skaito tik TMDB sąrašus ir viešus Trakt sąrašus; šis sąrašas lieka Sonarr",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs skaito Trakt sąrašus ir stebėjimo sąrašus; žiūrėtų ar kolekcijos sąrašas lieka Sonarr",
 	"server.mediaservers.send-keys-scan-true": "siųskite {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "turimomis gali būti laikomos tik Plex, Jellyfin ir Emby bibliotekos",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "turimomis gali būti laikomos tik Plex, Jellyfin, Emby ir Silo bibliotekos",
 	"server.mediaservers.send-keys": "siųskite {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "kalbų paketai šioje versijoje nenustatyti",
 	"server.plugins.language-packs-can-t-be-installed": "kalbų paketų įdiegti negalima: šioje versijoje nėra pasirašymo rakto",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} atsisakė pašalinti atsisiuntimą: {why}. HolyArrs nebeprašo: pašalinkite jį dar kartą palikdami failus arba atšaukite šalinimą",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Šalinimas atšauktas; atsisiuntimas lieka {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} albumų pasirinkimų čia dar nėra, todėl jie praleisti: {names}. Kai jie atsiras, nustatyk juos atlikėjo puslapyje",
-	"server.subtitles.put-back-the-timing-of-from": "{rel} laikas grąžintas į buvusį prieš sinchronizavimo taisymą"
+	"server.subtitles.put-back-the-timing-of-from": "{rel} laikas grąžintas į buvusį prieš sinchronizavimo taisymą",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Laikyti naujausius tik turimus epizodus"
 }

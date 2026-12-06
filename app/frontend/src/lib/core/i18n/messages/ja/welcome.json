@@ -159,7 +159,7 @@
   "welcome.account.pictureHint": "写真を追加",
   "welcome.bar.account": "アカウント",
   "welcome.link.title": "メディアサーバーを接続",
-  "welcome.link.lead": "Plex、Jellyfin、Emby にサインインすると、別のサインイン方法として使え、ライブラリも接続されます。",
+  "welcome.link.lead": "Plex、Jellyfin、Emby、Silo にサインインすると、別のサインイン方法として使え、ライブラリも接続されます。",
   "welcome.link.link": "リンク",
   "welcome.link.unlink": "リンク解除",
   "welcome.link.linkedAs": "{name} としてリンク済み",

@@ -254,7 +254,7 @@ func (a *Auth) linkSessionCheckTx(tx *sql.Tx, proof ssoLinkProof, setupCounts bo
 	now, authenticated := a.now(), parseTime(local)
 	switch method {
 	case AuthMethodLocalPassword, AuthMethodLocalSetup:
-	case ProviderPlex, ProviderJellyfin, ProviderEmby:
+	case ProviderPlex, ProviderJellyfin, ProviderEmby, ProviderSilo:
 		if has, err := hasPassword(ctx, tx, proof.userID); err != nil || has {
 			return errNotAllowed
 		}

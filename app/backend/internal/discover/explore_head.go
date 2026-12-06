@@ -33,6 +33,12 @@ type ExploreRowView struct {
 // newest older one, else cold-start rows from the list cache. It never
 // waits for outside calls; a missing or stale pool is queued instead.
 func (h *Handlers) ExplorePageFor(ctx context.Context, r *http.Request, member int64, sw string) (engine.Page, bool, error) {
+	pg, building, err := h.explorePage(ctx, r, member, sw)
+	return h.partsOnPage(pg), building, err
+}
+
+// explorePage is ExplorePageFor before titles of a part that is off go.
+func (h *Handlers) explorePage(ctx context.Context, r *http.Request, member int64, sw string) (engine.Page, bool, error) {
 	now := h.Explore.Now()
 	day := engine.Day(now)
 	moment, tz := ExploreMoment(r, now)
@@ -91,6 +97,37 @@ func (h *Handlers) ExplorePageFor(ctx context.Context, r *http.Request, member i
 	return pg, building, err
 }
 
+// kindShown reports whether Explore may show the item: movies and shows
+// only while their part is on, since their title pages are off too.
+func (h *Handlers) kindShown(it engine.Item) bool {
+	return (it.Kind != "movie" && it.Kind != "show") || len(h.KindsOn(it.Kind)) > 0
+}
+
+// partsOnPage drops the titles of a part that is off. Rows stay (the
+// empty Trending on streaming row fills later); ExploreViews drops rows
+// under their minimum.
+func (h *Handlers) partsOnPage(pg engine.Page) engine.Page {
+	if len(h.KindsOn("")) == 2 {
+		return pg
+	}
+	keep := func(rows []engine.Row) []engine.Row {
+		out := make([]engine.Row, len(rows))
+		for i, r := range rows {
+			items := []engine.Item{}
+			for _, it := range r.Items {
+				if h.kindShown(it) {
+					items = append(items, it)
+				}
+			}
+			r.Items = items
+			out[i] = r
+		}
+		return out
+	}
+	pg.Head, pg.Tail = keep(pg.Head), keep(pg.Tail)
+	return pg
+}
+
 // poolPage assembles the member's page from a pool for a moment, with no
 // request: Trending on streaming as kept (never fetched here; warmed at
 // start), so the rows under it skip its titles.
@@ -102,6 +139,7 @@ func (h *Handlers) PoolPage(p engine.Pool, member int64, sw, region string, m en
 // again here (the response-stage Kid limit), and rows that fall under
 // their minimum go.
 func (h *Handlers) ExploreViews(ctx context.Context, r *http.Request, rows []engine.Row) ([]ExploreRowView, error) {
+	rows = h.partsOnPage(engine.Page{Head: rows}).Head
 	if max := h.KidMax(r); max != "" {
 		var all []metadata.DiscoverItem
 		for _, row := range rows {

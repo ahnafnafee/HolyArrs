@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Uppsettar",
 	"plugins.noneInTab": "Engar viðbætur í þessum hópi enn.",
 	"plugins.openDetails": "Opna {name}",
+	"plugins.openPage": "Opna",
 	"plugins.by": "Eftir",
 	"plugins.secAbout": "Um",
 	"plugins.secDetails": "Nánar",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Ekki tókst að breyta prófunarútgáfum",
 	"plugins.warn.import-check": "Getur stöðvað innflutning: getur haldið eftir loknu niðurhali eða hafnað því",
 	"plugins.importCheckHold": "Halda niðurhali eftir þegar hún getur ekki athugað það",
-	"plugins.importCheckHoldHelp": "Ef hún er stöðvuð eða svarar ekki innan 10 mínútna bíður niðurhalið í Yfirfara í stað þess að fara inn óathugað."
+	"plugins.importCheckHoldHelp": "Ef hún er stöðvuð eða svarar ekki innan 10 mínútna bíður niðurhalið í Yfirfara í stað þess að fara inn óathugað.",
+	"plugins.opensOutside": "(opnar {host} út fyrir HolyArrs)"
 }

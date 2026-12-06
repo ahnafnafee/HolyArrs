@@ -198,7 +198,7 @@ const unreadAfter = 3
 // unreadAfter times in a row, or "" while it reads.
 func UnreadUserLists(ctx context.Context, q database.Querier) map[string]string {
 	out := map[string]string{}
-	for _, kind := range []string{ProviderJellyfin, ProviderEmby} {
+	for _, kind := range []string{ProviderJellyfin, ProviderEmby, ProviderSilo} {
 		v := database.SettingOr(ctx, q, settingsGroup, "removed_check_fails_"+kind, "")
 		if v == "" || SignInServer(ctx, q, kind) == "" {
 			continue

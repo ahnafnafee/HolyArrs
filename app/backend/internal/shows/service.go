@@ -363,6 +363,19 @@ func syncShowTx(ctx context.Context, tx *sql.Tx, t mediafiles.Title, sh metadata
 	if err != nil {
 		return out, err
 	}
+	// Each Version's own choice for episodes listed later. A look-only
+	// Version is never searched, so it is never set to want them.
+	laterChoice := map[int64]bool{}
+	for _, v := range versions {
+		if v.NewEpisodes == nil {
+			continue
+		}
+		want := *v.NewEpisodes == library.NewEpisodesWant
+		if want && mediafiles.FolderLookOnly(ctx, tx, v.LibraryFolderID) {
+			continue
+		}
+		laterChoice[v.ID] = want
+	}
 	abs := absolutes(sh.Episodes)
 	if sh.Grouped {
 		abs = groupAbsolutes(sh.Episodes)
@@ -542,7 +555,14 @@ func syncShowTx(ctx context.Context, tx *sql.Tx, t mediafiles.Title, sh metadata
 		}
 		for _, v := range versions {
 			r := reason
-			if _, err := database.Insert(tx, "slots", &mediafiles.Slot{ItemID: it.ID, VersionID: v.ID, State: state, LastReason: &r}, by); err != nil {
+			sl := &mediafiles.Slot{ItemID: it.ID, VersionID: v.ID, State: state, LastReason: &r}
+			// A Version's own choice for later episodes is the new Slot's.
+			// Specials stay as the specials setting says, as a want for
+			// every Version would otherwise grab them all.
+			if want, ok := laterChoice[v.ID]; ok && !(want && season == 0) {
+				sl.KeepUpToDate = &want
+			}
+			if _, err := database.Insert(tx, "slots", sl, by); err != nil {
 				return out, err
 			}
 		}

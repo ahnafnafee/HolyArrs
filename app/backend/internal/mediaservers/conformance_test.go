@@ -24,7 +24,7 @@ func TestMediaServerAdapterConformance(t *testing.T) {
 			return (memoryMediaServer{err: errors.New("synthetic media-server failure")}).Tell(ctx, nil)
 		}, Cancellation: true})
 	w := newWorld(t)
-	for _, kind := range []string{"plex", "jellyfin", "emby"} {
+	for _, kind := range []string{"plex", "jellyfin", "emby", "silo"} {
 		kind := kind
 		successLinker, successServer := mediaServerAdapter(t, w, kind, http.StatusOK)
 		failureLinker, failureServer := mediaServerAdapter(t, w, kind, http.StatusServiceUnavailable)
@@ -81,6 +81,10 @@ func mediaServerFixture(t *testing.T, kind string, status int) *httptest.Server 
 		}
 		if kind == "plex" && r.URL.Path == "/library/sections" {
 			_, _ = w.Write([]byte(`<MediaContainer><Directory key="1" type="movie" title="Synthetic"><Location path="/media"/></Directory></MediaContainer>`))
+			return
+		}
+		if kind == "silo" && r.URL.Path == "/api/v2/system/info" {
+			_, _ = w.Write([]byte(`{"server_version":"1","api_major":2}`))
 			return
 		}
 		if r.URL.Path == "/System/Info" {

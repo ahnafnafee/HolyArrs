@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "Clau d'API",
 	"settings.mediaServers.plexTokenHint": "El testimoni del teu servidor Plex. Es guarda xifrat i no es torna a mostrar; deixa-ho buit per conservar el desat. Una adreça nova necessita que el tornis a escriure.",
 	"settings.mediaServers.apiKeyHint": "Crea'n una al servidor: Tauler, Claus d'API. Es guarda xifrada i no es torna a mostrar; deixa-ho buit per conservar la desada. Una adreça nova necessita que la tornis a escriure.",
+	"settings.mediaServers.siloHint": "Crea una clau API a Silo amb accés complet, no una d'abast limitat: HolyArrs inicia escanejos i Silo no té cap abast per a això. Fes servir l'adreça amb què obres Silo, no el seu port de Jellyfin. Vista prèvia: Silo encara no té cap versió estable, així que una actualització de Silo podria trencar-ho. Es desa xifrada; deixa-ho buit per mantenir la desada.",
 	"settings.mediaServers.userLabel": "Nom d'usuari",
 	"settings.mediaServers.passwordLabel": "Contrasenya",
 	"settings.mediaServers.subsonicHint": "Feu servir un compte que pugui iniciar un escaneig de la biblioteca. HolyArrs demana un escaneig complet quan arriba música nova. La contrasenya es desa xifrada; deixeu-ho buit per mantenir-la.",

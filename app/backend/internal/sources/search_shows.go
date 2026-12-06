@@ -214,22 +214,7 @@ func (s *Searcher) loadShow(ctx context.Context, ti mediafiles.Title, ver mediaf
 	soon := time.Now().Add(24 * time.Hour)
 	for _, it := range its {
 		e := epSlot{it: it, sl: byItem[it.ID]}
-		e.ref = mediafiles.EpisodeRef{ItemID: it.ID}
-		if it.Numbers.Season != nil {
-			e.ref.Season = *it.Numbers.Season
-		}
-		if it.Numbers.Episode != nil {
-			e.ref.Episode = *it.Numbers.Episode
-		}
-		if it.Numbers.Absolute != nil {
-			e.ref.Absolute = *it.Numbers.Absolute
-		}
-		if it.Numbers.AltSeason != nil && it.Numbers.AltEpisode != nil {
-			e.ref.AltSeason, e.ref.AltEpisode = *it.Numbers.AltSeason, *it.Numbers.AltEpisode
-		}
-		if it.AirDay != nil {
-			e.ref.AirDay = *it.AirDay
-		}
+		e.ref = mediafiles.RefOf(it)
 		if it.Runtime != nil {
 			e.runtime = *it.Runtime
 		}
@@ -245,6 +230,21 @@ func (s *Searcher) loadShow(ctx context.Context, ti mediafiles.Title, ver mediaf
 			e.cur = currentOf(ctx, db, ti, *e.sl, set.pr)
 		}
 		set.eps = append(set.eps, e)
+	}
+	// A leftover file in the folder may be an empty episode: no copy is
+	// looked for beside it until a person matches or dismisses it.
+	refs := make([]mediafiles.EpisodeRef, len(set.eps))
+	for i, e := range set.eps {
+		refs[i] = e.ref
+	}
+	held, err := mediafiles.LeftoverEpisodes(ctx, db, ver.ID, set.order(), func() ([]mediafiles.EpisodeRef, error) { return refs, nil })
+	if err != nil {
+		return set, err
+	}
+	for i := range set.eps {
+		if e := &set.eps[i]; e.sl != nil && e.sl.FileID == nil && held[e.it.ID] {
+			e.kept = false
+		}
 	}
 	// The last dated episode of each season, to spot placeholders after it.
 	last := map[int]epSlot{}

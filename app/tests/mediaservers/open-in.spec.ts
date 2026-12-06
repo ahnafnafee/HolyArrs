@@ -9,6 +9,7 @@ import { tmp } from '../helpers/data-folder.ts';
 // address; the Library page of a movie that server has shows an Open in
 // Jellyfin button that opens the server's details page in a new tab, at
 // the browser address and never at HolyArrs' own address for the server.
+// A Silo server next to it adds an Open in Silo button for its item page.
 // The movie gets a stand-in file first: a missing title shows no button.
 // Without a browser address there is no button. Checked at 390 wide.
 // Cleans up the server and the movie. Title only this spec uses (fakes/):
@@ -22,13 +23,14 @@ async function api(page: Page): Promise<Call> {
 }
 
 const name = 'Lab Jellyfin open in';
+const siloName = 'Lab Silo open in';
 const jelly = `http://127.0.0.1:${jellyfinPort}`;
 
 test('Open in Jellyfin: a Library movie the server has opens on its details page at the browser address', async ({ page }) => {
 	await signIn(page, owner());
 	const call = await api(page);
 	const { media_servers } = (await (await call('GET', '/media-servers')).json()) as { media_servers: { id: number; name: string }[] };
-	for (const m of media_servers.filter((x) => x.name === name)) expect((await call('DELETE', `/media-servers/${m.id}`)).ok()).toBe(true);
+	for (const m of media_servers.filter((x) => x.name === name || x.name === siloName)) expect((await call('DELETE', `/media-servers/${m.id}`)).ok()).toBe(true);
 	const { titles } = (await (await call('GET', '/titles')).json()) as { titles: { id: number; name: string; kind: string }[] };
 	for (const t of titles.filter((x) => x.kind === 'movie' && x.name === 'Saffron Lighthouse')) {
 		expect((await call('POST', `/titles/${t.id}/delete`, { delete_files: true, never_add: false, apply: true })).ok()).toBe(true);
@@ -80,6 +82,19 @@ test('Open in Jellyfin: a Library movie the server has opens on its details page
 	await expect(link).toBeVisible();
 	await noSidewaysScroll(page);
 
+	// Silo, at its own address and browser address: a second button, by kind.
+	const silo = { name: siloName, kind: 'silo', url: `${jelly}/silo`, token: jellyKey, web_url: 'http://silo.home.example/', on_import: false, on_rename: false, on_delete: false };
+	const siloMade = await call('POST', '/media-servers', silo);
+	expect(siloMade.status(), await siloMade.text()).toBe(201);
+	const siloId = ((await siloMade.json()) as { id: number }).id;
+	await page.goto(`/library/${id}`);
+	await expect(link).toHaveCount(2);
+	const siloLink = page.getByRole('link', { name: 'Open in Silo' });
+	await expect(siloLink).toHaveAttribute('href', 'http://silo.home.example/item/movie-tmdb-900415');
+	await expect(siloLink).toHaveAttribute('target', '_blank');
+	await noSidewaysScroll(page);
+
+	expect((await call('DELETE', `/media-servers/${siloId}`)).ok()).toBe(true);
 	expect((await call('DELETE', `/media-servers/${serverId}`)).ok()).toBe(true);
 	expect((await call('POST', `/titles/${id}/delete`, { delete_files: true, never_add: false, apply: true })).ok()).toBe(true);
 });

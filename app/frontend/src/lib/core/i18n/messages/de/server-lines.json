@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs liest nur TMDB-Listen und öffentliche Trakt-Listen; diese Liste bleibt in Sonarr",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs liest Trakt-Listen und Merklisten; eine Gesehen- oder Sammlungsliste bleibt in Sonarr",
 	"server.mediaservers.send-keys-scan-true": "sende {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "nur Plex-, Jellyfin- und Emby-Bibliotheken können als vorhanden zählen",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "nur Plex-, Jellyfin-, Emby- und Silo-Bibliotheken können als vorhanden zählen",
 	"server.mediaservers.send-keys": "sende {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "Sprachpakete sind in diesem Build nicht eingerichtet",
 	"server.plugins.language-packs-can-t-be-installed": "Sprachpakete können nicht installiert werden: diesem Build fehlt der Signaturschlüssel",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} hat das Entfernen des Downloads abgelehnt: {why}. HolyArrs fragt nicht mehr nach: Entferne ihn erneut und behalte die Dateien, oder brich das Entfernen ab",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Entfernen abgebrochen; der Download bleibt in {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} Albumauswahlen sind noch nicht hier und wurden übersprungen: {names}. Sobald sie erscheinen, lege sie auf der Künstlerseite fest",
-	"server.subtitles.put-back-the-timing-of-from": "Timing von {rel} auf den Stand vor der Synchronisationskorrektur zurückgesetzt"
+	"server.subtitles.put-back-the-timing-of-from": "Timing von {rel} auf den Stand vor der Synchronisationskorrektur zurückgesetzt",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Aktuell halten nur für Folgen, die du hast"
 }

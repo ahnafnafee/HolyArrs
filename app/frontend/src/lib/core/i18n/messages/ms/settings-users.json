@@ -120,6 +120,7 @@
 	"settings.users.days": "Hari pautan bertahan",
 	"settings.users.makeInvite": "Buat pautan jemputan",
 	"settings.users.permAuto4k": "Permintaan 4K diluluskan tanpa menunggu",
+	"settings.users.needs": "Memerlukan {what}",
 	"settings.users.serverAccount": "Akaun pelayan",
 	"settings.users.pickAccount": "Pilih akaun pada pelayan media",
 	"settings.users.accountLinked": "Dipautkan kepada {name}",

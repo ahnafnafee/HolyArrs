@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "API-avain",
 	"settings.mediaServers.plexTokenHint": "Plex-palvelimesi tunniste. Säilytetään salattuna eikä näytetä enää; jätä tyhjäksi säilyttääksesi tallennetun. Uusi osoite vaatii sen kirjoittamista uudelleen.",
 	"settings.mediaServers.apiKeyHint": "Luo sellainen palvelimessa: Dashboard, API keys. Säilytetään salattuna eikä näytetä enää; jätä tyhjäksi säilyttääksesi tallennetun. Uusi osoite vaatii sen kirjoittamista uudelleen.",
+	"settings.mediaServers.siloHint": "Luo Silossa API-avain täysillä oikeuksilla, ei rajattua: HolyArrs käynnistää skannauksia, eikä Silossa ole siihen rajausta. Käytä osoitetta, jolla avaat Silon, älä sen Jellyfin-porttia. Esikatselu: Silolla ei ole vielä vakaata julkaisua, joten Silon päivitys voi rikkoa tämän. Säilytetään salattuna; jätä tyhjäksi pitääksesi tallennetun.",
 	"settings.mediaServers.userLabel": "Käyttäjänimi",
 	"settings.mediaServers.passwordLabel": "Salasana",
 	"settings.mediaServers.subsonicHint": "Käytä tiliä, joka saa käynnistää kirjaston tarkistuksen. HolyArrs pyytää täyden tarkistuksen, kun uutta musiikkia tulee. Salasana säilytetään salattuna; jätä tyhjäksi pitääksesi sen.",

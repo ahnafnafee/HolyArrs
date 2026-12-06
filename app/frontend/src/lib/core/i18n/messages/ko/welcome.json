@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "사진 추가",
 	"welcome.bar.account": "계정",
 	"welcome.link.title": "미디어 서버 연결",
-	"welcome.link.lead": "Plex, Jellyfin 또는 Emby에 로그인해 다른 로그인 방법으로 쓰고 라이브러리를 연결하세요.",
+	"welcome.link.lead": "Plex, Jellyfin, Emby 또는 Silo에 로그인해 다른 로그인 방법으로 쓰고 라이브러리를 연결하세요.",
 	"welcome.link.link": "연결",
 	"welcome.link.unlink": "연결 해제",
 	"welcome.link.linkedAs": "{name}(으)로 연결됨",

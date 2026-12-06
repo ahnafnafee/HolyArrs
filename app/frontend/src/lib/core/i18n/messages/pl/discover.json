@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Nazwa nie podaje numerów odcinków",
 	"discover.leftovers.reason.whole_season": "Nazwa obejmuje cały sezon",
 	"discover.leftovers.reason.episode_not_listed": "Tego odcinka nie ma na liście odcinków",
+	"discover.leftovers.reason.name_disagrees": "Nazwa odcinka należy do innego odcinka",
+	"discover.leftovers.reason.season_numbered_otherwise": "Inne pliki sezonu są numerowane inaczej",
 	"discover.leftovers.reason.season_not_listed": "Był w sezonie {n}, nie ma go już na liście",
 	"discover.leftovers.reason.bigger_file_same_episode": "Większy plik ma ten sam odcinek",
 	"discover.leftovers.reason.episode_has_file": "Ten odcinek ma już plik",

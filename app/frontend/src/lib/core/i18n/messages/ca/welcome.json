@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "Afegeix una foto",
 	"welcome.bar.account": "Compte",
 	"welcome.link.title": "Connecta els teus servidors multimèdia",
-	"welcome.link.lead": "Inicia la sessió a Plex, Jellyfin o Emby per fer-lo servir com una altra manera d’entrar i connectar-ne les biblioteques.",
+	"welcome.link.lead": "Inicia la sessió a Plex, Jellyfin, Emby o Silo per fer-lo servir com una altra manera d’entrar i connectar-ne les biblioteques.",
 	"welcome.link.link": "Vincula",
 	"welcome.link.unlink": "Desvincula",
 	"welcome.link.linkedAs": "Vinculat com a {name}",

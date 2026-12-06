@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "یک عکس اضافه کنید",
 	"welcome.bar.account": "حساب",
 	"welcome.link.title": "سرورهای رسانه‌تان را وصل کنید",
-	"welcome.link.lead": "وارد Plex، Jellyfin یا Emby شوید تا راه دیگری برای ورود باشد و کتابخانه‌هایش وصل شوند.",
+	"welcome.link.lead": "وارد Plex، Jellyfin، Emby یا Silo شوید تا راه دیگری برای ورود باشد و کتابخانه‌هایش وصل شوند.",
 	"welcome.link.link": "پیوند",
 	"welcome.link.unlink": "لغو پیوند",
 	"welcome.link.linkedAs": "پیوند شده با نام {name}",

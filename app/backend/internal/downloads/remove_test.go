@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -66,6 +67,10 @@ func TestRemoveTurnDownAndSearchAgain(t *testing.T) {
 func TestRemoveTurnDownNoSearch(t *testing.T) {
 	w, m := setup(t)
 	id := grabbed(t, w, m)
+	if err := execSQL(w, `UPDATE downloaders SET writable = 1`); err != nil {
+		t.Fatal(err)
+	}
+	m.Forget(w.download(t, id).DownloaderID)
 	if err := m.Remove(context.Background(), id, RemoveChoice{DeleteFiles: true, TurnDown: true}, luis, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -80,6 +85,10 @@ func TestRemoveTurnDownNoSearch(t *testing.T) {
 func TestRemoveGoneFromTheDownloader(t *testing.T) {
 	w, m := setup(t)
 	id := grabbed(t, w, m)
+	if err := execSQL(w, `UPDATE downloaders SET writable = 1`); err != nil {
+		t.Fatal(err)
+	}
+	m.Forget(w.download(t, id).DownloaderID)
 	w.fake.mu.Lock()
 	delete(w.fake.torrents, hash)
 	w.fake.mu.Unlock()
@@ -117,5 +126,32 @@ func TestSwitchOffSendsButNeverRemoves(t *testing.T) {
 	_ = m.Remove(context.Background(), id, RemoveChoice{DeleteFiles: true}, luis, "luis")
 	if len(w.fake.deleted) != 0 {
 		t.Fatalf("deleted %v with the switch off", w.fake.deleted)
+	}
+}
+
+// A running download on a read-only Downloader stays as it is: Remove is
+// refused before HolyArrs' record or its slots change, and the Downloader
+// is never asked. A writable Downloader still removes it.
+func TestRemoveActiveReadOnlyDownloader(t *testing.T) {
+	for _, writable := range []int{0, 1} {
+		w, m := setup(t)
+		id := grabbed(t, w, m)
+		if err := execSQL(w, fmt.Sprintf(`UPDATE downloaders SET writable = %d`, writable)); err != nil {
+			t.Fatal(err)
+		}
+		m.Forget(w.download(t, id).DownloaderID)
+		before := w.download(t, id).State
+		err := m.Remove(context.Background(), id, RemoveChoice{DeleteFiles: true}, luis, "luis")
+		d := w.download(t, id)
+		pending := removalPending(t, w, id)
+		if writable == 0 {
+			if !errors.Is(err, ErrDownloaderReadOnly) || d.State != before || pending.Valid || len(w.fake.deleted) != 0 {
+				t.Fatalf("read-only: err %v, state %s -> %s, pending %v, deleted %v", err, before, d.State, pending, w.fake.deleted)
+			}
+			continue
+		}
+		if err != nil || d.State != "cleaned" {
+			t.Fatalf("writable: err %v, state %s", err, d.State)
+		}
 	}
 }

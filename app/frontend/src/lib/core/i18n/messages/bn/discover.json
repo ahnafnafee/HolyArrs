@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "নামে কোনো পর্ব নম্বর নেই",
 	"discover.leftovers.reason.whole_season": "নামটি পুরো একটি সিজনের",
 	"discover.leftovers.reason.episode_not_listed": "এর পর্ব পর্বের তালিকায় নেই",
+	"discover.leftovers.reason.name_disagrees": "পর্বের নামটি অন্য একটি পর্বের",
+	"discover.leftovers.reason.season_numbered_otherwise": "সিজনের অন্য ফাইলগুলো অন্যভাবে ক্রমিক করা",
 	"discover.leftovers.reason.season_not_listed": "সিজন {n}-এ ছিল, এখন তালিকায় নেই",
 	"discover.leftovers.reason.bigger_file_same_episode": "একটি বড় ফাইলে একই পর্ব আছে",
 	"discover.leftovers.reason.episode_has_file": "এর পর্বে আগেই ফাইল আছে",

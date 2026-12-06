@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "Voeg een foto toe",
 	"welcome.bar.account": "Account",
 	"welcome.link.title": "Koppel je mediaservers",
-	"welcome.link.lead": "Log in bij Plex, Jellyfin of Emby om er ook mee in te loggen en de bibliotheken te verbinden.",
+	"welcome.link.lead": "Log in bij Plex, Jellyfin, Emby of Silo om er ook mee in te loggen en de bibliotheken te verbinden.",
 	"welcome.link.link": "Koppelen",
 	"welcome.link.unlink": "Ontkoppelen",
 	"welcome.link.linkedAs": "Gekoppeld als {name}",

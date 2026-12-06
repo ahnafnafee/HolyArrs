@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Poista pysyvästi",
 	"library.deleted.deletedOne": "1 tiedosto poistettu",
 	"library.deleted.deletedMany": "{n} tiedostoa poistettu",
-	"library.deleted.deleteFailed": "Tiedostoja ei voitu poistaa"
+	"library.deleted.deleteFailed": "Tiedostoja ei voitu poistaa",
+	"library.import.seasonsHave": "Omat jaksot ja tulevat",
+	"library.import.seasonsHaveHelp": "Jo olemassa olevat jaksot saavat yhä parempia kopioita, ja lisäksi kaikki tästä päivästä alkaen esitettävä. Puuttuvia vanhoja jaksoja ei haeta."
 }

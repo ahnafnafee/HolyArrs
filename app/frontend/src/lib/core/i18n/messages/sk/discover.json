@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Názov neuvádza čísla epizód",
 	"discover.leftovers.reason.whole_season": "Názov pokrýva celú sériu",
 	"discover.leftovers.reason.episode_not_listed": "Epizóda nie je v zozname epizód",
+	"discover.leftovers.reason.name_disagrees": "Názov epizódy patrí inej epizóde",
+	"discover.leftovers.reason.season_numbered_otherwise": "Ostatné súbory série sú číslované inak",
 	"discover.leftovers.reason.season_not_listed": "Bola v sérii {n}, v zozname už nie je",
 	"discover.leftovers.reason.bigger_file_same_episode": "Väčší súbor má rovnakú epizódu",
 	"discover.leftovers.reason.episode_has_file": "Epizóda už má súbor",

@@ -11,7 +11,7 @@
 	import { size as bytes, protocolOf } from './size.ts';
 	import { packLine, statusWord } from './status-tabs.ts';
 	import { pausable, retryable } from './usenet.ts';
-	import { byHandPath } from './rowmenu.ts';
+	import { byHandPath, mayRemove } from './rowmenu.ts';
 	import { poster, who } from './row-art.ts';
 	import { problem } from './problem.ts';
 	import { barTone } from './sections.ts';
@@ -138,7 +138,7 @@
 		{#if !watch}
 			{#if retryable(r) && mayEdit(r)}<button type="button" class="xbn" disabled={!r.can_act || busy === r.id} onclick={() => (onretry ? onretry([r]) : onact?.(r, 'retry'))} data-testid="dl-panel-retry-job">{t('downloads.act.again')}</button>
 			{:else if pausable(r) && !r.client_locked}<button type="button" class="xbn" disabled={!r.can_act || busy === r.id} onclick={() => onact?.(r, isPaused(r) ? 'resume' : 'pause')} data-testid="dl-panel-pause">{isPaused(r) ? t('downloads.act.start') : t('downloads.act.pause')}</button>{/if}
-			<button type="button" class="xbn" disabled={!r.can_act || busy === r.id} title={r.can_act ? t('downloads.act.remove') : t('downloads.pane.cannotRemove')} onclick={() => onremove(r)} data-testid="dl-panel-remove">{t('downloads.act.remove')}</button>
+			{#if mayRemove(r) || !r.client_locked}<button type="button" class="xbn" disabled={!r.can_act || busy === r.id} title={r.can_act ? t('downloads.act.remove') : t('downloads.pane.cannotRemove')} onclick={() => onremove(r)} data-testid="dl-panel-remove">{t('downloads.act.remove')}</button>{/if}
 		{/if}
 		{#if r.import_folder && !watch}<a class="xbn" href={to(byHandPath(r.import_folder))} data-testid="dl-import-by-hand">{t('downloads.dp.importByHand')}</a>{/if}
 		{#if r.title_id && (r.linked || !r.outside)}<a class="xbn" href={to(`/library/${r.title_id}`)} data-testid="dl-open-title">{t('downloads.act.library')}</a>{/if}

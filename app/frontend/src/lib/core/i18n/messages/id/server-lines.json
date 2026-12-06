@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs hanya membaca daftar TMDB dan daftar Trakt publik; daftar ini tetap di Sonarr",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs membaca daftar dan watchlist Trakt; daftar yang ditonton atau koleksi tetap di Sonarr",
 	"server.mediaservers.send-keys-scan-true": "kirim {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "hanya pustaka Plex, Jellyfin, dan Emby yang bisa dihitung sebagai milik",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "hanya pustaka Plex, Jellyfin, Emby, dan Silo yang bisa dihitung sebagai milik",
 	"server.mediaservers.send-keys": "kirim {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "paket bahasa tidak disiapkan di build ini",
 	"server.plugins.language-packs-can-t-be-installed": "paket bahasa tidak bisa dipasang: build ini tidak punya kunci tanda tangan",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} menolak menghapus unduhan: {why}. HolyArrs berhenti meminta: hapus lagi dengan menyimpan filenya, atau batalkan penghapusan",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Penghapusan dibatalkan; unduhan tetap ada di {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} pilihan album belum ada di sini, jadi dilewati: {names}. Setelah muncul, atur di halaman artis",
-	"server.subtitles.put-back-the-timing-of-from": "Waktu {rel} dikembalikan seperti sebelum perbaikan sinkron"
+	"server.subtitles.put-back-the-timing-of-from": "Waktu {rel} dikembalikan seperti sebelum perbaikan sinkron",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Jaga tetap mutakhir hanya episode yang Anda punya"
 }

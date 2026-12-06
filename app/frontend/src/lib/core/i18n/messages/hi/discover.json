@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "नाम में एपिसोड नंबर नहीं हैं",
 	"discover.leftovers.reason.whole_season": "नाम पूरे सीज़न का है",
 	"discover.leftovers.reason.episode_not_listed": "इसका एपिसोड एपिसोड सूची में नहीं है",
+	"discover.leftovers.reason.name_disagrees": "एपिसोड का नाम किसी दूसरे एपिसोड का है",
+	"discover.leftovers.reason.season_numbered_otherwise": "सीज़न की दूसरी फ़ाइलें अलग तरह से क्रमांकित हैं",
 	"discover.leftovers.reason.season_not_listed": "सीज़न {n} में था, अब सूची में नहीं है",
 	"discover.leftovers.reason.bigger_file_same_episode": "एक बड़ी फ़ाइल में यही एपिसोड है",
 	"discover.leftovers.reason.episode_has_file": "इसके एपिसोड में पहले से फ़ाइल है",

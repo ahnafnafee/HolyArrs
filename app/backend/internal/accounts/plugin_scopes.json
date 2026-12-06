@@ -303,6 +303,7 @@
   "POST /api/v1/languages/{code}": "system.languages.change",
   "POST /api/v1/library/copies/search": "library.change",
   "POST /api/v1/library/copies/search/preview": "library.change",
+  "POST /api/v1/library/stats/check": "library.change",
   "POST /api/v1/manual-import": "files.import.change",
   "POST /api/v1/manual-import/folders": "files.import.change",
   "POST /api/v1/manual-import/scan": "files.import.change",

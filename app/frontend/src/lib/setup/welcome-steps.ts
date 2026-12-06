@@ -7,8 +7,8 @@ export const STEPS: Step[] = ['server', 'parts', 'folders', 'sources', 'download
 export type Phase = 'language' | 'welcome' | 'signin' | Step;
 export const PHASES: Phase[] = ['language', 'welcome', 'signin', ...STEPS];
 
-// The kinds of media server whose sign-in leads to a Media server step.
-export type ServerKind = 'plex' | 'jellyfin' | 'emby';
+// The kinds of media server the Media server step connects. Silo is linked there only: it is not a first-run sign-in.
+export type ServerKind = 'plex' | 'jellyfin' | 'emby' | 'silo';
 export function serverKindOf(authMethod: string): ServerKind | null {
 	return authMethod === 'plex' || authMethod === 'jellyfin' || authMethod === 'emby' ? authMethod : null;
 }

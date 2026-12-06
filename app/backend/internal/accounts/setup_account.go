@@ -23,12 +23,12 @@ func (a *Auth) setupOwnerOpen(w http.ResponseWriter, r *http.Request) (webserver
 	return who, true
 }
 
-// setupLink links a Jellyfin or Emby admin account to the owner during
+// setupLink links a Jellyfin, Emby or Silo admin account to the owner during
 // first-run setup ("Link your media servers"): an extra way to sign in, and
 // the API key that sign-in makes is kept for the Media server step.
 func (a *Auth) setupLink(w http.ResponseWriter, r *http.Request) {
 	kind := r.PathValue("kind")
-	if kind != ProviderJellyfin && kind != ProviderEmby {
+	if kind != ProviderJellyfin && kind != ProviderEmby && kind != ProviderSilo {
 		fail(w, http.StatusNotFound, "no such sign-in way")
 		return
 	}

@@ -120,6 +120,7 @@
 	"settings.users.days": "ימים שהקישור תקף",
 	"settings.users.makeInvite": "יצירת קישור הזמנה",
 	"settings.users.permAuto4k": "בקשות 4K שמאושרות בלי להמתין",
+	"settings.users.needs": "דורש {what}",
 	"settings.users.serverAccount": "חשבון בשרת",
 	"settings.users.pickAccount": "בחרו חשבון בשרת מדיה",
 	"settings.users.accountLinked": "קושר אל {name}",

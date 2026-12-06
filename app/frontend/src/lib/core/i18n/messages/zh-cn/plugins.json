@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "已安装",
 	"plugins.noneInTab": "这个分组里还没有插件。",
 	"plugins.openDetails": "打开{name}",
+	"plugins.openPage": "打开",
 	"plugins.by": "作者",
 	"plugins.secAbout": "简介",
 	"plugins.secDetails": "详细信息",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "无法更改测试版本",
 	"plugins.warn.import-check": "可能阻止导入：可以暂扣已完成的下载或拒绝它",
 	"plugins.importCheckHold": "无法检查时暂扣下载",
-	"plugins.importCheckHoldHelp": "如果插件已停止或 10 分钟内没有回应，下载会在“待审核”中等待，而不是未经检查就导入。"
+	"plugins.importCheckHoldHelp": "如果插件已停止或 10 分钟内没有回应，下载会在“待审核”中等待，而不是未经检查就导入。",
+	"plugins.opensOutside": "（在 HolyArrs 之外打开 {host}）"
 }

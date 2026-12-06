@@ -20,7 +20,7 @@ export interface OwnedSummary {
 }
 
 /** The server kinds whose libraries can count as owned; every one of them works the same way. */
-export const ownsKind = (kind: MediaServerView['kind']): boolean => kind === 'plex' || kind === 'jellyfin' || kind === 'emby';
+export const ownsKind = (kind: MediaServerView['kind']): boolean => kind === 'plex' || kind === 'jellyfin' || kind === 'emby' || kind === 'silo';
 
 /** The libraries that can count as owned: movies and TV, never music. */
 export const ownableLibraries = (libs: OwnedLibrary[]): OwnedLibrary[] => libs.filter((l) => l.kind === 'movie' || l.kind === 'show');

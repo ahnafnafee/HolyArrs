@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "Přidejte fotku",
 	"welcome.bar.account": "Účet",
 	"welcome.link.title": "Připojte své mediální servery",
-	"welcome.link.lead": "Přihlaste se do Plex, Jellyfin nebo Emby, abyste se mohli přihlašovat i přes něj a připojit jeho knihovny.",
+	"welcome.link.lead": "Přihlaste se do Plex, Jellyfin, Emby nebo Silo, abyste se mohli přihlašovat i přes něj a připojit jeho knihovny.",
 	"welcome.link.link": "Propojit",
 	"welcome.link.unlink": "Odpojit",
 	"welcome.link.linkedAs": "Propojeno jako {name}",

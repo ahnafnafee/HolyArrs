@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "Mga listahan ng TMDB at pampublikong listahan ng Trakt lang ang binabasa ng HolyArrs; mananatili sa Sonarr ang listahang ito",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "Binabasa ng HolyArrs ang mga listahan at watchlist ng Trakt; mananatili sa Sonarr ang listahan ng napanood o koleksyon",
 	"server.mediaservers.send-keys-scan-true": "ipadala ang {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "mga library lang ng Plex, Jellyfin at Emby ang maibibilang na pag-aari",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "mga library lang ng Plex, Jellyfin, Emby at Silo ang maibibilang na pag-aari",
 	"server.mediaservers.send-keys": "ipadala ang {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "hindi naka-set up ang mga language pack sa build na ito",
 	"server.plugins.language-packs-can-t-be-installed": "hindi ma-install ang mga language pack: walang signing key ang build na ito",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "Tumanggi ang {name} na alisin ang download: {why}. Hihinto na ang HolyArrs sa paghiling: alisin ito ulit nang pinapanatili ang mga file, o kanselahin ang pag-alis",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Kinansela ang pag-alis; mananatili ang download sa {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} pinili sa album ang wala pa rito, kaya nilaktawan: {names}. Kapag lumabas na ang mga ito, itakda sa pahina ng artist",
-	"server.subtitles.put-back-the-timing-of-from": "Ibinalik ang timing ng {rel} mula bago ang ayos ng sync"
+	"server.subtitles.put-back-the-timing-of-from": "Ibinalik ang timing ng {rel} mula bago ang ayos ng sync",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Panatilihing napapanahon lang ang mga episode na mayroon ka"
 }

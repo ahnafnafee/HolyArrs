@@ -70,6 +70,10 @@ describe('reasonKey', () => {
 	it('says when the old app numbers the seasons differently', () => {
 		expect(reasonKey({ reason: 'seasons_differ' })).toBe('discover.leftovers.reason.seasons_differ');
 	});
+	it('says when the name disagrees or the season is numbered another way', () => {
+		expect(reasonKey({ reason: 'name_disagrees' })).toBe('discover.leftovers.reason.name_disagrees');
+		expect(reasonKey({ reason: 'season_numbered_otherwise' })).toBe('discover.leftovers.reason.season_numbered_otherwise');
+	});
 });
 
 describe('namePick', () => {

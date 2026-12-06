@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs lukee vain TMDB-listoja ja julkisia Trakt-listoja; tämä lista jää Sonarriin",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs lukee Trakt-listoja ja katselulistoja; katsottu- tai kokoelmalista jää Sonarriin",
 	"server.mediaservers.send-keys-scan-true": "lähetä {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "vain Plexin, Jellyfinin ja Embyn kirjastot voivat olla omistettuja",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "vain Plexin, Jellyfinin, Embyn ja Silon kirjastot voivat olla omistettuja",
 	"server.mediaservers.send-keys": "lähetä {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "kielipaketteja ei ole otettu käyttöön tässä versiossa",
 	"server.plugins.language-packs-can-t-be-installed": "kielipaketteja ei voi asentaa: tästä versiosta puuttuu allekirjoitusavain",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} kieltäytyi poistamasta latausta: {why}. HolyArrs lakkaa pyytämästä: poista se uudelleen ja säilytä tiedostot, tai peru poisto",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Poisto peruttiin; lataus jää kohteeseen {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} albumivalintaa ei ole vielä täällä, joten ne ohitettiin: {names}. Kun ne ilmestyvät, aseta ne artistin sivulla",
-	"server.subtitles.put-back-the-timing-of-from": "Palautettu ajoitus ennen synkronoinnin korjausta: {rel}"
+	"server.subtitles.put-back-the-timing-of-from": "Palautettu ajoitus ennen synkronoinnin korjausta: {rel}",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Pidä ajan tasalla vain jaksot, jotka sinulla on"
 }

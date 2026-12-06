@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "نام هیچ شمارهٔ قسمتی ندارد",
 	"discover.leftovers.reason.whole_season": "نام کل یک فصل را در بر می‌گیرد",
 	"discover.leftovers.reason.episode_not_listed": "قسمت آن در فهرست قسمت‌ها نیست",
+	"discover.leftovers.reason.name_disagrees": "نام قسمت مال قسمت دیگری است",
+	"discover.leftovers.reason.season_numbered_otherwise": "فایل‌های دیگر این فصل به شکل دیگری شماره‌گذاری شده‌اند",
 	"discover.leftovers.reason.season_not_listed": "در فصل {n} بود، دیگر در فهرست نیست",
 	"discover.leftovers.reason.bigger_file_same_episode": "یک فایل بزرگ‌تر همین قسمت را دارد",
 	"discover.leftovers.reason.episode_has_file": "این قسمت از قبل فایل دارد",

@@ -5,7 +5,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 	import { COL, MAX_W, MIN_W, move, quality, sortRows, visible, type ColId } from './columns.ts';
-	import { PRIORITIES, byHandPath, clientOk, paneExtras, rowItems, usenetQueued, type Priority, type RowItem } from './rowmenu.ts';
+	import { PRIORITIES, byHandPath, clientOk, mayRemove, paneExtras, rowItems, usenetQueued, type Priority, type RowItem } from './rowmenu.ts';
 	import DlBar from './DlBar.svelte';
 	import DlStatus from './DlStatus.svelte';
 	import DlMorePop from './DlMorePop.svelte';
@@ -235,7 +235,7 @@
 	const able = (r: DownloadRow) => pausable(r) && !r.client_locked && busy !== r.id;
 	const startT = $derived(toolbarTargets(pickedRows, openRow, 'paused', able));
 	const pauseT = $derived(toolbarTargets(pickedRows, openRow, 'running', able));
-	const removeT = $derived(toolbarTargets(pickedRows, openRow, 'any', (r) => busy !== r.id));
+	const removeT = $derived(toolbarTargets(pickedRows, openRow, 'any', (r) => mayRemove(r) && busy !== r.id));
 	$effect(() => {
 		const ids = new Set(list.map((r) => r.id));
 		if ([...picked].some((id) => !ids.has(id))) picked = new Set([...picked].filter((id) => ids.has(id)));
@@ -453,7 +453,7 @@
 			const target = focusedRow();
 			if (!target) return;
 			e.preventDefault();
-			if (target.can_act) onremove(target, e.shiftKey);
+			if (mayRemove(target)) onremove(target, e.shiftKey);
 			else toasts.push(t('downloads.list.cantRemove'), 'info', { body: t('downloads.list.notFromHere') });
 			return;
 		}

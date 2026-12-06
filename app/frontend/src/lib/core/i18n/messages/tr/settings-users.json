@@ -120,6 +120,7 @@
 	"settings.users.days": "Bağlantının geçerli olacağı gün",
 	"settings.users.makeInvite": "Davet bağlantısı oluştur",
 	"settings.users.permAuto4k": "Beklemeden onaylanan 4K istekleri",
+	"settings.users.needs": "{what} gerekir",
 	"settings.users.serverAccount": "Sunucu hesabı",
 	"settings.users.pickAccount": "Bir medya sunucusunda hesap seç",
 	"settings.users.accountLinked": "{name} ile bağlandı",

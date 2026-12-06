@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Namnet anger inga avsnittsnummer",
 	"discover.leftovers.reason.whole_season": "Namnet täcker en hel säsong",
 	"discover.leftovers.reason.episode_not_listed": "Avsnittet finns inte i avsnittslistan",
+	"discover.leftovers.reason.name_disagrees": "Avsnittets namn är ett annat avsnitts",
+	"discover.leftovers.reason.season_numbered_otherwise": "Andra filer i säsongen är numrerade på annat sätt",
 	"discover.leftovers.reason.season_not_listed": "Var i säsong {n}, finns inte längre i listan",
 	"discover.leftovers.reason.bigger_file_same_episode": "En större fil har samma avsnitt",
 	"discover.leftovers.reason.episode_has_file": "Avsnittet har redan en fil",

@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "영구 삭제",
 	"library.deleted.deletedOne": "파일 1개를 삭제했습니다",
 	"library.deleted.deletedMany": "파일 {n}개를 삭제했습니다",
-	"library.deleted.deleteFailed": "파일을 삭제하지 못했습니다"
+	"library.deleted.deleteFailed": "파일을 삭제하지 못했습니다",
+	"library.import.seasonsHave": "가진 에피소드와 앞으로 나올 것",
+	"library.import.seasonsHaveHelp": "이미 가진 에피소드는 계속 더 좋은 사본을 받고, 오늘부터 방영되는 모든 것도 받습니다. 빠진 지난 에피소드는 찾지 않습니다."
 }

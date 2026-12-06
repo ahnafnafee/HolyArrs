@@ -188,6 +188,7 @@ answers
 apiKey
 api_compat
 api_key
+api_major
 app
 appName
 app_links
@@ -446,6 +447,7 @@ connection_status
 connections
 container
 content
+content_id
 content_notes
 content_path
 content_ratings
@@ -760,6 +762,7 @@ folder
 folderName
 folderPath
 folder_id
+folder_kept
 folder_moved
 folder_name
 folder_path
@@ -1085,6 +1088,7 @@ libraries
 library
 library_folder_id
 library_folders
+library_id
 licence
 license
 license_url
@@ -1180,6 +1184,7 @@ me
 media
 mediaInfo
 mediaServerType
+media_item_id
 media_libraries
 media_server
 media_server_name
@@ -1881,6 +1886,7 @@ series
 seriesId
 seriesIds
 seriesType
+series_id
 server
 serverAbrStreamingUrl
 serverVersion
@@ -1889,6 +1895,7 @@ server_id
 server_kind
 server_state
 server_url
+server_version
 servers
 service
 services
@@ -1930,6 +1937,7 @@ signatureCipher
 signed_in
 signin_library_art
 signing_secret
+silo
 sim
 similar
 since

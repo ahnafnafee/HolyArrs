@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "நிரந்தரமாக நீக்கு",
 	"library.deleted.deletedOne": "1 கோப்பு நீக்கப்பட்டது",
 	"library.deleted.deletedMany": "{n} கோப்புகள் நீக்கப்பட்டன",
-	"library.deleted.deleteFailed": "கோப்புகளை நீக்க முடியவில்லை"
+	"library.deleted.deleteFailed": "கோப்புகளை நீக்க முடியவில்லை",
+	"library.import.seasonsHave": "என்னிடம் உள்ள எபிசோடுகள், மற்றும் வரவிருப்பவை",
+	"library.import.seasonsHaveHelp": "உங்களிடம் ஏற்கனவே உள்ள எபிசோடுகள் தொடர்ந்து சிறந்த நகல்களைப் பெறும், இன்று முதல் ஒளிபரப்பாகும் அனைத்தும் சேர்த்து. விடுபட்ட பழைய எபிசோடுகள் தேடப்படாது."
 }

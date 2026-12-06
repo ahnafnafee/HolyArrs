@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "ติดตั้งแล้ว",
 	"plugins.noneInTab": "ยังไม่มีปลั๊กอินในกลุ่มนี้",
 	"plugins.openDetails": "เปิด {name}",
+	"plugins.openPage": "เปิด",
 	"plugins.by": "โดย",
 	"plugins.secAbout": "เกี่ยวกับ",
 	"plugins.secDetails": "รายละเอียด",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "เปลี่ยนเวอร์ชันทดสอบไม่ได้",
 	"plugins.warn.import-check": "หยุดการนำเข้าได้: พักดาวน์โหลดที่เสร็จแล้วไว้หรือปฏิเสธได้",
 	"plugins.importCheckHold": "พักดาวน์โหลดไว้เมื่อตรวจไม่ได้",
-	"plugins.importCheckHoldHelp": "ถ้าปลั๊กอินหยุดอยู่หรือไม่ตอบภายใน 10 นาที ดาวน์โหลดจะรออยู่ในตรวจสอบ แทนที่จะเข้าไปโดยไม่ได้ตรวจ"
+	"plugins.importCheckHoldHelp": "ถ้าปลั๊กอินหยุดอยู่หรือไม่ตอบภายใน 10 นาที ดาวน์โหลดจะรออยู่ในตรวจสอบ แทนที่จะเข้าไปโดยไม่ได้ตรวจ",
+	"plugins.opensOutside": "(เปิด {host} ภายนอก HolyArrs)"
 }

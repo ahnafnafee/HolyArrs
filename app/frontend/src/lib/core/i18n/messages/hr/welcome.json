@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "Dodajte fotografiju",
 	"welcome.bar.account": "Račun",
 	"welcome.link.title": "Povežite svoje medijske poslužitelje",
-	"welcome.link.lead": "Prijavite se u Plex, Jellyfin ili Emby da biste se prijavljivali i preko njega i povezali njegove biblioteke.",
+	"welcome.link.lead": "Prijavite se u Plex, Jellyfin, Emby ili Silo da biste se prijavljivali i preko njega i povezali njegove biblioteke.",
 	"welcome.link.link": "Poveži",
 	"welcome.link.unlink": "Prekini vezu",
 	"welcome.link.linkedAs": "Povezano kao {name}",

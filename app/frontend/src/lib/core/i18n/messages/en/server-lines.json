@@ -2480,7 +2480,7 @@
 	"server.library.emptied-from-in-the-holding-folder": "Emptied {removed} from {name} in the holding folder of {label}",
 	"server.plugins.couldn-t-reach-the-plugin-site": "couldn't reach the plugin site",
 	"server.library.files-of-linked-to-the-album": "{name}: {linked} files of {folder} linked to the album by hand",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "only Plex, Jellyfin and Emby libraries can count as owned",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "only Plex, Jellyfin, Emby and Silo libraries can count as owned",
 	"server.mediaservers.send-keys": "send {\"keys\": [\"...\"]}",
 	"server.accounts.did-not-make-your-account-try": "{name} did not make your account; try again in a moment, or ask whoever sent the link",
 	"server.accounts.that-name-is-taken-on-pick": "that name is taken on {name}; pick another",
@@ -2507,5 +2507,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} refused to remove the download: {why}. HolyArrs stops asking: remove it again keeping its files, or cancel the removal",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Removal cancelled; the download stays in {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; skipped {n} album choices that are not here yet: {names}. Once they appear, set them on the artist page",
-	"server.subtitles.put-back-the-timing-of-from": "Put back the timing of {rel} from before the Sync fix"
+	"server.subtitles.put-back-the-timing-of-from": "Put back the timing of {rel} from before the Sync fix",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Keep up to date only episodes you have"
 }

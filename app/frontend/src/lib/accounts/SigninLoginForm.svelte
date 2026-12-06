@@ -9,7 +9,7 @@
 
 	type Props = {
 		mode: 'setup' | 'code' | 'login';
-		via: 'choose' | 'password' | 'jellyfin' | 'emby';
+		via: 'choose' | 'password' | 'jellyfin' | 'emby' | 'silo';
 		name: string;
 		// First run only: the owner's display name, filled from the name until edited.
 		display?: string;
@@ -30,9 +30,9 @@
 		tileWay: boolean;
 		failN: number;
 		minLength: number;
-		wayWord: Record<'jellyfin' | 'emby', string>;
+		wayWord: Record<'jellyfin' | 'emby' | 'silo', string>;
 		submit: (e: SubmitEvent) => void;
-		pick: (w: 'choose' | 'password' | 'jellyfin' | 'emby') => void;
+		pick: (w: 'choose' | 'password' | 'jellyfin' | 'emby' | 'silo') => void;
 	};
 	let { mode, via, name = $bindable(), display = $bindable(''), avatar = $bindable(null), edit = false, setupLook = false, currentPic = null, avatarGone = $bindable(false), pw = $bindable(), pwAgain = $bindable(), showPw = $bindable(), error, waiting, busy, tileWay, failN, minLength, wayWord, submit, pick }: Props = $props();
 	// A kept display name that differs from the username (after a reload) counts as edited.
@@ -161,10 +161,10 @@
 	{/if}
 	<div class="submit" use:pixelTrail={{ selector: '.ui-btn', busy: busy && !tileWay, fail: tileWay ? 0 : failN }}>
 		<Button variant="primary" size="lg" full type="submit" disabled={waiting > 0} {busy}>
-			{mode === 'setup' ? (edit ? t('welcome.account.saveContinue') : t('welcome.account.createContinue')) : via === 'jellyfin' || via === 'emby' ? t('accounts.signin.signInWith', { way: wayWord[via] }) : setupLook ? t('welcome.account.signInContinue') : t('accounts.signin.signIn')}
+			{mode === 'setup' ? (edit ? t('welcome.account.saveContinue') : t('welcome.account.createContinue')) : via === 'jellyfin' || via === 'emby' || via === 'silo' ? t('accounts.signin.signInWith', { way: wayWord[via] }) : setupLook ? t('welcome.account.signInContinue') : t('accounts.signin.signIn')}
 		</Button>
 	</div>
-	{#if mode === 'login' && (via === 'jellyfin' || via === 'emby')}
+	{#if mode === 'login' && (via === 'jellyfin' || via === 'emby' || via === 'silo')}
 		<button class="link" type="button" onclick={() => pick('choose')}>{t('accounts.signin.other')}</button>
 	{/if}
 </form>

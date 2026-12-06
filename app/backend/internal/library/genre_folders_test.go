@@ -107,8 +107,8 @@ func TestRenameGroupByGenre(t *testing.T) {
 	}
 }
 
-// A movie folder that holds other files (extras) is never moved by a
-// rename, so nothing is left behind.
+// A movie folder that also holds another video is never moved by a rename,
+// so nothing is left behind; it says why (#1502).
 func TestRenameGroupByGenreKeepsFoldersWithExtras(t *testing.T) {
 	s := open(t)
 	lf := addFolder(t, s)
@@ -116,10 +116,10 @@ func TestRenameGroupByGenreKeepsFoldersWithExtras(t *testing.T) {
 	m.Genres = []string{"Science Fiction"}
 	id, _ := AddMovie(context.Background(), s, m, AddOptions{}, nil, now, domain.System)
 	putFile(t, s, lf, id, "Dune - Part Two (2024)/Dune.Part.Two.2024.1080p.BluRay.x264-HOLYARRS.mkv", "Dune.Part.Two.2024.1080p.BluRay.x264-HOLYARRS", "imported")
-	writeFile(t, filepath.Join(lf.Path, "Dune - Part Two (2024)", "Extras", "making of.mkv"), "x")
+	writeFile(t, filepath.Join(lf.Path, "Dune - Part Two (2024)", "Dune.Part.Two.2024.720p.mkv"), "x")
 	groupByGenre(t, s, true)
 	plan, _ := PlanRename(context.Background(), s.Read(), []int64{id})
-	if len(plan) != 1 || filepath.ToSlash(filepath.Dir(plan[0].To)) != "Dune - Part Two (2024)" {
+	if len(plan) != 1 || filepath.ToSlash(filepath.Dir(plan[0].To)) != "Dune - Part Two (2024)" || plan[0].FolderKept == "" {
 		t.Fatalf("%+v", plan)
 	}
 }

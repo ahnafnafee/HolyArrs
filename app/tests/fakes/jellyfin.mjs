@@ -67,6 +67,22 @@ export function startJellyfinFake() {
 			if (req.method === 'GET' && req.url === '/emby/System/Info/Public') return send(res, 200, { ServerName: 'Fake Emby', Version: '4.8.0', ProductName: 'Emby Server', Id: 'fake-emby' });
 			return send(res, 404, { error: 'no route' });
 		}
+		// Silo's own API, as at http://host/silo: a full-access key as a bearer token, and
+		// one movie in its catalog, Saffron Lighthouse, for the Open in Silo button.
+		if (req.url?.startsWith('/silo/')) {
+			const url = new URL(req.url, 'http://x');
+			const page = (/** @type {unknown[]} */ items) => ({ items, page: { has_more: false } });
+			if (req.method === 'GET' && url.pathname === '/silo/api/v2/system/info') return send(res, 200, { server_version: '0.9.0', api_major: 2 });
+			if (req.headers.authorization !== `Bearer ${jellyKey}`) return send(res, 401, '');
+			if (req.method === 'GET' && url.pathname === '/silo/api/v2/scan/capabilities') return send(res, 200, { state: 'available' });
+			if (req.method === 'GET' && url.pathname === '/silo/api/v2/libraries') return send(res, 200, { items: [] });
+			if (req.method === 'GET' && url.pathname === '/silo/api/v2/admin/users') return send(res, 200, page([{ id: 'si-1', username: 'Mum', enabled: true }]));
+			if (req.method === 'GET' && url.pathname === '/silo/api/v2/admin/playback-history') return send(res, 200, page([]));
+			if (req.method === 'GET' && url.pathname === '/silo/api/v2/admin/catalog/items')
+				return send(res, 200, page(url.searchParams.get('type') === 'movie' ? [{ content_id: 'movie-tmdb-900415', type: 'movie', tmdb_id: '900415', imdb_id: 'tt9004150' }] : []));
+			if (req.method === 'POST' && url.pathname === '/silo/api/v2/scan') return send(res, 202, { status: 'accepted' });
+			return send(res, 404, { error: 'no route' });
+		}
 		if (req.method === 'POST' && req.url === '/Users/AuthenticateByName') {
 			const b = JSON.parse((await body(req)) || '{}');
 			if (b.Username === mediaUser.name && b.Pw === mediaUser.password)

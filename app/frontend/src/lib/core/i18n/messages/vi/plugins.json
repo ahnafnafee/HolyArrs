@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Đã cài",
 	"plugins.noneInTab": "Chưa có plugin nào trong nhóm này.",
 	"plugins.openDetails": "Mở {name}",
+	"plugins.openPage": "Mở",
 	"plugins.by": "Của",
 	"plugins.secAbout": "Giới thiệu",
 	"plugins.secDetails": "Chi tiết",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Không đổi được bản thử nghiệm",
 	"plugins.warn.import-check": "Có thể chặn việc nhập: có thể giữ lại hoặc từ chối bản tải đã xong",
 	"plugins.importCheckHold": "Giữ lại bản tải khi không kiểm tra được",
-	"plugins.importCheckHoldHelp": "Nếu plugin đang dừng hoặc không trả lời trong 10 phút, bản tải sẽ chờ ở Xem lại thay vì vào mà không kiểm tra."
+	"plugins.importCheckHoldHelp": "Nếu plugin đang dừng hoặc không trả lời trong 10 phút, bản tải sẽ chờ ở Xem lại thay vì vào mà không kiểm tra.",
+	"plugins.opensOutside": "(mở {host} bên ngoài HolyArrs)"
 }

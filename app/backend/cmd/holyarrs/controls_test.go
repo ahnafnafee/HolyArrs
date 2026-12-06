@@ -227,6 +227,39 @@ func TestTitleOfAnOffPart(t *testing.T) {
 	}
 }
 
+// Follows go with the title's part, not the Requests: with the Requests off
+// the calendar's bell still follows and unfollows.
+func TestFollowWithRequestsOff(t *testing.T) {
+	f := newCtl(t, false)
+	var id int64
+	err := f.s.Write(context.Background(), func(tx *sql.Tx) error {
+		// Without sign-in the follower is user 1.
+		if _, err := tx.Exec(`INSERT INTO users(id, created_at, created_by, updated_at, updated_by, name, role, password_hash) VALUES (1, 't', '{}', 't', '{}', 'owner', 'owner', 'x')`); err != nil {
+			return err
+		}
+		ti := &mediafiles.Title{Kind: "show", GateDriver: "none", Name: "Salt Choir", SortName: "salt choir", Aliases: []string{}, SourceIDs: map[string]string{},
+			MetadataSource: "local", NewPartsPolicy: "all", ReleaseGate: "released", MusicTypes: []string{}, WhyAdded: "by_hand", Artwork: []string{}, Status: "running", State: "active"}
+		var err error
+		id, err = database.Insert(tx, "titles", ti, domain.System)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	u := f.srv.URL + "/api/v1/"
+	confirmTwice(t, u+"parts/wishlist/off", 200)
+	if b := do(t, "PUT", u+"titles/"+itoa(id)+"/follow", "", 200); !strings.Contains(string(b), `"following":true`) {
+		t.Fatalf("follow with the Requests off: %s", b)
+	}
+	do(t, "GET", u+"my/follows", "", 200)
+	do(t, "DELETE", u+"titles/"+itoa(id)+"/follow", "", 200)
+	do(t, "PUT", u+"metadata/show/100/follow", "", 200)
+	// The title's own part off still says so.
+	confirmTwice(t, u+"parts/shows/off", 200)
+	do(t, "PUT", u+"titles/"+itoa(id)+"/follow", "", 409)
+	do(t, "PUT", u+"metadata/show/100/follow", "", 409)
+}
+
 // No one can ask for a title of a part that is off.
 func TestAskRefusedWhenItsPartIsOff(t *testing.T) {
 	f := newCtl(t, false)

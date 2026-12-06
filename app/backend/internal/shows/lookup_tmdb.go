@@ -10,14 +10,16 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
-// tmdbFinder finds a show's tmdb id from its tvdb or imdb id.
+// tmdbFinder finds a show's tmdb id and wide picture from its tvdb or
+// imdb id.
 type tmdbFinder interface {
-	ShowTMDBID(ctx context.Context, id string) (string, error)
+	ShowTMDBMatch(ctx context.Context, id string) (tmdbID, backdrop string, err error)
 }
 
 // fillTMDBIDs gives results from another details source (TVMaze) their
 // tmdb id when TMDB knows the show, so search can offer Add and the
-// details page. Misses are left as they are.
+// details page, and TMDB's wide picture when they have none, so the card
+// is not a cut poster. Misses are left as they are.
 func fillTMDBIDs(ctx context.Context, f tmdbFinder, list []metadata.Show) {
 	if f == nil {
 		return
@@ -29,7 +31,7 @@ func fillTMDBIDs(ctx context.Context, f tmdbFinder, list []metadata.Show) {
 	sem := make(chan struct{}, 4)
 	for i := range list {
 		ids := list[i].IDs
-		if ids == nil || ids["tmdb"] != "" {
+		if ids == nil || (ids["tmdb"] != "" && list[i].Backdrop != "") {
 			continue
 		}
 		var try []string
@@ -48,10 +50,18 @@ func fillTMDBIDs(ctx context.Context, f tmdbFinder, list []metadata.Show) {
 			sem <- struct{}{}
 			defer func() { <-sem }()
 			for _, id := range try {
-				if v, err := f.ShowTMDBID(ctx, id); err == nil && v != "" {
+				if v, back, err := f.ShowTMDBMatch(ctx, id); err == nil && v != "" {
 					mu.Lock()
+					defer mu.Unlock()
+					// A TMDB id the show already has is kept; the wide
+					// picture is taken only from that same show.
+					if had := list[i].IDs["tmdb"]; had != "" && had != v {
+						return
+					}
 					list[i].IDs["tmdb"] = v
-					mu.Unlock()
+					if list[i].Backdrop == "" {
+						list[i].Backdrop = back
+					}
 					return
 				}
 			}
@@ -65,6 +75,28 @@ func fillTMDBIDs(ctx context.Context, f tmdbFinder, list []metadata.Show) {
 func copiedTMDB(ids map[string]string) bool {
 	v := ids["tmdb"]
 	return v != "" && (v == ids["tvdb"] || v == ids["tvmaze"])
+}
+
+// fillFromTMDB gives a show from TVmaze or TVDB its TMDB id and TMDB's
+// wide picture when it has none, before it is stored on add or refresh,
+// so library cards show the wide art and not a cut poster (#1174).
+// A show whose copied TMDB id was just refused (fixCopiedTMDB found no
+// same show) is left without one: TMDB's find named another show.
+func (s *Service) fillFromTMDB(ctx context.Context, sh *metadata.Show, refused bool) {
+	if sh.Source == "tmdb" || (refused && sh.IDs["tmdb"] == "") {
+		return
+	}
+	p, err := s.showSource("tmdb")
+	if err != nil {
+		return
+	}
+	f, ok := p.(tmdbFinder)
+	if !ok {
+		return
+	}
+	list := []metadata.Show{*sh}
+	fillTMDBIDs(ctx, f, list)
+	*sh = list[0]
 }
 
 // fixCopiedTMDB drops such an id from an answer of another source and

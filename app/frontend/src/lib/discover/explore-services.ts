@@ -4,6 +4,7 @@ import { serviceRegion } from '#lib/ui/region.ts';
 import { have } from './explore-rows.ts';
 import { type ProviderItem } from '#lib/ui/title-cards.ts';
 import { type ExploreType } from './explore-type.ts';
+import { mergedGenre } from './genres.ts';
 import { t, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
 
 /** One streaming service from GET /watch-services. */
@@ -84,7 +85,7 @@ export function readServices(region: string, raw: string | null): number[] | nul
 export function topPath(q: TopQuery): string {
 	const p = new URLSearchParams({ type: q.type === 'music' ? 'all' : q.type, chip: String(q.chip), region: q.region });
 	if (q.services.length) p.set('services', q.services.join('|'));
-	if (q.genre && (q.type === 'movies' || q.type === 'shows')) p.set('genre', String(q.genre));
+	if (q.genre && (q.type === 'movies' || q.type === 'shows' || (q.type === 'all' && mergedGenre(q.genre)))) p.set('genre', String(q.genre));
 	return `/explore/top?${p.toString()}`;
 }
 

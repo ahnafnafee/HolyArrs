@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Installerade",
 	"plugins.noneInTab": "Inga plugins i den här gruppen än.",
 	"plugins.openDetails": "Öppna {name}",
+	"plugins.openPage": "Öppna",
 	"plugins.by": "Av",
 	"plugins.secAbout": "Om",
 	"plugins.secDetails": "Detaljer",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Kunde inte ändra testversioner",
 	"plugins.warn.import-check": "Kan stoppa importer: kan hålla kvar en färdig nedladdning eller avvisa den",
 	"plugins.importCheckHold": "Håll kvar nedladdningar när den inte kan kontrollera dem",
-	"plugins.importCheckHoldHelp": "Om den är stoppad eller inte svarar inom 10 minuter väntar nedladdningen i Granska i stället för att komma in okontrollerad."
+	"plugins.importCheckHoldHelp": "Om den är stoppad eller inte svarar inom 10 minuter väntar nedladdningen i Granska i stället för att komma in okontrollerad.",
+	"plugins.opensOutside": "(öppnar {host} utanför HolyArrs)"
 }

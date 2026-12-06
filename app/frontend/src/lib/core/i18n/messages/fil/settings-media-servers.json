@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "API key",
 	"settings.mediaServers.plexTokenHint": "Ang token ng Plex server mo. Naka-encrypt at hindi na ipapakita ulit; iwang walang laman para panatilihin ang naka-save. Kailangang i-type ulit ito kapag bagong address.",
 	"settings.mediaServers.apiKeyHint": "Gumawa ng isa sa server: Dashboard, Mga API key. Naka-encrypt at hindi na ipapakita ulit; iwang walang laman para panatilihin ang naka-save. Kailangang i-type ulit ito kapag bagong address.",
+	"settings.mediaServers.siloHint": "Gumawa ng API key sa Silo na may buong access, hindi may limitadong scope: nagsisimula ang HolyArrs ng mga scan, at walang scope ang Silo para doon. Gamitin ang address kung saan mo binubuksan ang Silo, hindi ang Jellyfin port nito. Preview: wala pang stable na release ang Silo, kaya maaaring masira ito ng update ng Silo. Naka-encrypt itong itinatago; iwanang blangko para panatilihin ang naka-save.",
 	"settings.mediaServers.userLabel": "Username",
 	"settings.mediaServers.passwordLabel": "Password",
 	"settings.mediaServers.subsonicHint": "Gumamit ng account na puwedeng magsimula ng library scan. Humihingi ang HolyArrs ng buong scan pagdating ng bagong musika. Naka-encrypt ang password; iwanang blangko para panatilihin ito.",

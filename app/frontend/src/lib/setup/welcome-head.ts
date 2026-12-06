@@ -18,7 +18,7 @@ export type HeadState = {
 	bringFolders?: boolean;
 };
 
-const kindName = (k: ServerKind) => ({ plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby' })[k];
+const kindName = (k: ServerKind) => ({ plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby', silo: 'Silo' })[k];
 
 function stepHead(step: Step): Head {
 	const titles: Record<Step, Head> = {

@@ -21,6 +21,7 @@ type rig struct {
 	who      webserver.Caller
 	partsOff map[parts.Part]bool
 	asked    int
+	decided  []map[string]any // the decide route's calls, in order
 }
 
 func newRig(t *testing.T) *rig {
@@ -48,6 +49,27 @@ func newRig(t *testing.T) *rig {
 			webserver.WriteJSON(w, http.StatusCreated, map[string]any{"ask": map[string]any{"id": 11, "name": "Some Movie"}})
 		case r.URL.Path == "/api/v1/shows/lookup" || r.URL.Path == "/api/v1/titles/lookup":
 			webserver.WriteJSON(w, http.StatusOK, map[string]any{"results": []any{map[string]any{"name": "Looked Up", "year": 2020}}})
+		case r.URL.Path == "/api/v1/needs-decision":
+			webserver.WriteJSON(w, http.StatusOK, map[string]any{"items": []any{
+				map[string]any{"slot_id": 5, "title": "Some Movie", "why": "ran_out"},
+				map[string]any{"slot_id": 6, "title": "Other Show", "why": "conflict"},
+			}, "count": 2})
+		case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/api/v1/needs-decision/") && strings.HasSuffix(r.URL.Path, "/decide"):
+			var body struct {
+				Action  string `json:"action"`
+				Pack    bool   `json:"pack"`
+				Replace bool   `json:"replace"`
+			}
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			g.decided = append(g.decided, map[string]any{"path": r.URL.Path, "action": body.Action, "pack": body.Pack, "replace": body.Replace})
+			switch body.Action {
+			case "stop":
+				webserver.WriteJSON(w, http.StatusOK, map[string]any{"action": "stop", "state": "wanted", "stopped": 1})
+			case "import":
+				webserver.WriteJSON(w, http.StatusOK, map[string]any{"action": "import", "result": map[string]any{"outcome": "placed"}})
+			default:
+				webserver.WriteJSON(w, http.StatusAccepted, map[string]any{"job_id": 77, "job_ids": []any{77}, "action": body.Action})
+			}
 		case strings.HasPrefix(r.URL.Path, "/api/v1/metadata/"):
 			webserver.Fail(w, http.StatusNotFound, "no details")
 		default:

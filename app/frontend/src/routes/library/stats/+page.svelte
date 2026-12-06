@@ -4,6 +4,7 @@
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import SegmentedControl from '#lib/ui/SegmentedControl.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
+	import Button from '#lib/ui/Button.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import Popover from '#lib/ui/Popover.svelte';
 	import { onMount } from 'svelte';
@@ -11,8 +12,9 @@
 	import { api, message } from '#lib/core/api.ts';
 	import { bytes, ago } from '#lib/core/format.ts';
 	import { plainReason } from '#lib/core/plain.ts';
+	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
-	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { t, tn } from '#lib/core/i18n/i18n.svelte.ts';
 	import { LibraryToolPage, WatchedCleanup, statFacts as factOrder, statValue as valueLabel, statUnit as unitWord, type KindStats, type Watched } from '#lib/mediafiles/index.ts';
 
 	// Library stats: what the files are (Your files) and who watched what on the media servers.
@@ -55,6 +57,7 @@
 		fileFilter = { kind, fact, bucket };
 		fileTotal = total;
 		fileRows = [];
+		results = [];
 		nextFile = 0;
 		filesOpen = true;
 		void loadFiles();
@@ -75,6 +78,41 @@
 			if (filter === fileFilter) filesError = message(e);
 		} finally {
 			if (filter === fileFilter) filesPending = false;
+		}
+	}
+
+	type Checked = StatFile & { result: 'read' | 'unsupported' | 'failed' | 'missing'; facts: string[]; reason?: string };
+	let checking = $state(false);
+	let results = $state.raw<Checked[]>([]);
+	// Problems first, so what still needs a look is at the top.
+	const groups = $derived(
+		(['failed', 'missing', 'unsupported', 'read'] as const).map((result) => ({ result, files: results.filter((r) => r.result === result) })).filter((g) => g.files.length)
+	);
+	const groupName = { failed: 'library.stats.value.unknown', missing: 'mediafiles.filter.fileMissing', unsupported: 'library.stats.value.unsupported', read: 'health.at.checked' };
+
+	// Reads every file on the list again, a few at a time; closing the list stops it.
+	async function checkFiles() {
+		const filter = fileFilter;
+		if (!filter || checking) return;
+		const going = () => filesOpen && filter === fileFilter;
+		checking = true;
+		results = [];
+		try {
+			let after = 0;
+			do {
+				const query = new URLSearchParams({ ...filter, after: String(after) });
+				const page = await api.get<{ files: StatFile[]; next?: number }>(`/library/stats?${query}`);
+				for (let i = 0; i < page.files.length && going(); i += 10) {
+					const r = await api.post<{ files: Checked[] }>('/library/stats/check', { file_ids: page.files.slice(i, i + 10).map((f) => f.id) });
+					if (going()) results = [...results, ...r.files];
+				}
+				after = page.next ?? 0;
+			} while (after && going());
+		} catch (e) {
+			toasts.push(message(e), 'fail');
+		} finally {
+			checking = false;
+			void load();
 		}
 	}
 
@@ -209,6 +247,24 @@
 
 <Sheet bind:open={filesOpen} size="lg" title={fileFilter ? valueLabel(fileFilter.fact, fileFilter.bucket, t) : ''} description={fileFilter ? t('library.stats.kind.' + fileFilter.kind) + ' · ' + t('library.stats.fact.' + fileFilter.fact) + ' · ' + t('library.stats.fileCount') + ' ' + fileTotal.toLocaleString() : undefined}>
 	{#if fileRows.length}
+		<div class="check">
+			<Button variant="secondary" icon="refresh" onclick={checkFiles} disabled={checking} busy={checking} data-testid="stats-check">{t('updates.band.checkNow')}</Button>
+			<span role="status">{#if checking}{t('home.checking')} · {/if}{#if checking || results.length}{tn('mediafiles.unit.file', results.length)}{/if}</span>
+		</div>
+	{/if}
+	{#if results.length}
+		{#each groups as g (g.result)}
+			<section class="result" data-testid="stats-result-{g.result}">
+				<h3>{t(groupName[g.result])} · {g.files.length.toLocaleString()}</h3>
+				{#if g.result === 'unsupported'}<p>{t('library.stats.value.unsupportedHint')}</p>{/if}
+				<ul class="stat-files">
+					{#each g.files as file (file.id)}
+						<li><strong>{file.title}</strong>{#if file.facts.length || file.reason}<span>{[...file.facts, file.reason].filter(Boolean).join(' · ')}</span>{/if}<code dir="auto">{file.path}</code></li>
+					{/each}
+				</ul>
+			</section>
+		{/each}
+	{:else if fileRows.length}
 		<ul class="stat-files">
 			{#each fileRows as file (file.id)}
 				<li><span class="file-head"><a href={to(`/library/${file.title_id}`)}>{file.title}</a><span class="num">{bytes(file.size)}</span></span><code dir="auto">{file.path}</code></li>
@@ -221,7 +277,7 @@
 		<p role="status">{t('library.stats.loading')}</p>
 	{:else if !fileRows.length}
 		<p>{t('library.copies.nothingMatches')}</p>
-	{:else if nextFile}
+	{:else if nextFile && !results.length}
 		<button type="button" class="file-link" onclick={loadFiles}>{t('downloads.hf.showMore')}</button>
 	{/if}
 </Sheet>
@@ -259,6 +315,10 @@
 	.tile .with-list { justify-content: space-between; }
 	/* The list button keeps its tap area without making its row taller. */
 	.with-list :global(.ui-ibtn) { margin-block: -8px; }
+	.check { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px; color: var(--text-muted); font: var(--t-callout); }
+	.result { margin-bottom: 24px; }
+	.result h3 { margin: 0 0 8px; font: var(--t-headline); }
+	.result p { margin: 0 0 12px; color: var(--text-muted); font: var(--t-callout); }
 	.stat-files { display: grid; gap: 12px; list-style: none; padding: 0; }
 	.stat-files li { display: grid; gap: 4px; overflow-wrap: anywhere; }
 	.file-head { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; }

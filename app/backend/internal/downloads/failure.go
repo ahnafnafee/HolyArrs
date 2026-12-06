@@ -162,6 +162,11 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 	if d.State == "failed" && readOnlyFor(dr) {
 		gone = true
 	}
+	// A running download on a Downloader HolyArrs may only read stays:
+	// removing it here would end HolyArrs' record while it goes on there.
+	if isActive(d.State) && !gone && readOnlyFor(dr) {
+		return "", ErrDownloaderReadOnly
+	}
 	kept, later := "", false
 	if finishedState(d.State) && !gone {
 		if err := m.doneRemovable(ctx, dr, d, &c); err != nil {

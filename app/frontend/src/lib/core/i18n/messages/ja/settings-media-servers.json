@@ -19,6 +19,7 @@
 "settings.mediaServers.apiKeyLabel": "API キー",
 "settings.mediaServers.plexTokenHint": "Plex サーバーのトークンです。暗号化して保存し、二度と表示しません。保存済みのものを使う場合は空欄のままにします。アドレスを変えたときは、もう一度入力が必要です。",
 "settings.mediaServers.apiKeyHint": "サーバー側で作成します(ダッシュボード、API キー)。暗号化して保存し、二度と表示しません。保存済みのものを使う場合は空欄のままにします。アドレスを変えたときは、もう一度入力が必要です。",
+"settings.mediaServers.siloHint": "Silo でフルアクセスの API キーを作成します(スコープ付きのキーは不可)。HolyArrs はスキャンを開始しますが、Silo にはそのためのスコープがありません。Jellyfin 用のポートではなく、Silo を開くときのアドレスを使います。プレビュー: Silo にはまだ安定版がないため、Silo の更新で動かなくなることがあります。暗号化して保存します。保存済みのものを使う場合は空欄のままにします。",
 "settings.mediaServers.userLabel": "ユーザー名",
 "settings.mediaServers.passwordLabel": "パスワード",
 "settings.mediaServers.subsonicHint": "ライブラリのスキャンを開始できるアカウントを使ってください。新しい音楽が届くと、HolyArrs は全体のスキャンを依頼します。パスワードは暗号化して保存されます。空欄のままにすると現在のものを保持します。",

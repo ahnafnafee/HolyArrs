@@ -43,7 +43,7 @@
 		join: 'nobody' | 'list' | 'everyone';
 		allow: string;
 	}
-	type WayName = 'plex' | 'jellyfin' | 'emby';
+	type WayName = 'plex' | 'jellyfin' | 'emby' | 'silo';
 	interface SignInSettings extends LocalSkip {
 		allowed_hosts?: string[];
 		require_two_factor_admins: boolean;
@@ -52,10 +52,11 @@
 		plex: Way;
 		jellyfin: Way;
 		emby: Way;
+		silo: Way;
 		plex_owner?: { linked: boolean; name: string; can_import: boolean };
 	}
 	const blank = (): Way => ({ on: false, url: '', server_id: '', join: 'nobody', allow: '' });
-	let ways = $state<Record<WayName, Way>>({ plex: blank(), jellyfin: blank(), emby: blank() });
+	let ways = $state<Record<WayName, Way>>({ plex: blank(), jellyfin: blank(), emby: blank(), silo: blank() });
 	let requireAdmins = $state(false);
 	let resetLink = $state(true);
 	let savingReset = $state(false);
@@ -63,9 +64,9 @@
 	let savingMinLength = $state(false);
 	let savingWay = $state<WayName | ''>('');
 	const isOwner = $derived(session.s.role === 'owner');
-	const wayWord: Record<WayName, string> = { plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby' };
+	const wayWord: Record<WayName, string> = { plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby', silo: 'Silo' };
 	// The join rule as last saved: opening a way to everyone needs a confirm step.
-	let savedJoin = $state<Record<WayName, Way['join']>>({ plex: 'nobody', jellyfin: 'nobody', emby: 'nobody' });
+	let savedJoin = $state<Record<WayName, Way['join']>>({ plex: 'nobody', jellyfin: 'nobody', emby: 'nobody', silo: 'nobody' });
 	let plexOwner = $state({ linked: false, name: '', can_import: false });
 
 	// (a) Link my Plex account: a PIN the owner confirms on plex.tv themselves.
@@ -215,8 +216,8 @@
 		requireAdmins = r.require_two_factor_admins;
 		resetLink = r.owner_reset_link ?? true;
 		minLength = r.min_password_length ?? 8;
-		ways = { plex: { ...blank(), ...r.plex }, jellyfin: { ...blank(), ...r.jellyfin }, emby: { ...blank(), ...r.emby } };
-		savedJoin = { plex: ways.plex.join, jellyfin: ways.jellyfin.join, emby: ways.emby.join };
+		ways = { plex: { ...blank(), ...r.plex }, jellyfin: { ...blank(), ...r.jellyfin }, emby: { ...blank(), ...r.emby }, silo: { ...blank(), ...r.silo } };
+		savedJoin = { plex: ways.plex.join, jellyfin: ways.jellyfin.join, emby: ways.emby.join, silo: ways.silo.join };
 		if (r.plex_owner) plexOwner = r.plex_owner;
 	}
 
@@ -381,7 +382,7 @@
 		</p>
 	</SettingsCard>
 
-	{#each (['plex', 'jellyfin', 'emby'] as const) as w (w)}
+	{#each (['plex', 'jellyfin', 'emby', 'silo'] as const) as w (w)}
 		<SettingsCard id="{w}-card" title={t('settings.signIn.signInWith', { app: wayWord[w] })}>
 			<p class="small muted" style="margin: var(--s-2) 0 var(--s-4)">
 				{#if w === 'plex'}
@@ -427,7 +428,7 @@
 					{:else}
 						<Field id="{w}-url" label={t('settings.signIn.serverAddress', { app: wayWord[w] })}>
 							<div class="row">
-								<input id="{w}-url" class="input mono grow" bind:value={ways[w].url} oninput={() => (tested[w] = undefined)} placeholder="http://10.0.0.5:8096" maxlength="500" spellcheck="false" />
+								<input id="{w}-url" class="input mono grow" bind:value={ways[w].url} oninput={() => (tested[w] = undefined)} placeholder={w === 'silo' ? 'http://10.0.0.5:8090' : 'http://10.0.0.5:8096'} maxlength="500" spellcheck="false" />
 								<Button type="button" onclick={() => testUrl(w)} disabled={!ways[w].url || testing === w} aria-busy={testing === w}>{t('settings.signIn.test')}</Button>
 							</div>
 						</Field>
@@ -449,12 +450,12 @@
 					{#if isOwner}
 						<div class="row">
 							<Button variant="primary" type="submit" disabled={savingWay === w} aria-busy={savingWay === w}>{t('settings.signIn.save')}</Button>
-							<Button
+							{#if w !== 'silo'}<Button
 								type="button"
 								onclick={() => openImport(w)}
 								disabled={w === 'plex' ? !plexOwner.can_import : !ways[w].url}
 								title={w === 'plex' && !plexOwner.can_import ? t('settings.signIn.linkFirst') : undefined}>{t('settings.signIn.importMembers')}</Button
-							>
+							>{/if}
 						</div>
 					{/if}
 				</fieldset>

@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs קורא רק רשימות TMDB ורשימות Trakt ציבוריות; הרשימה הזו נשארת ב־Sonarr",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs קורא רשימות ורשימות צפייה של Trakt; רשימת נצפה או קולקציה נשארת ב־Sonarr",
 	"server.mediaservers.send-keys-scan-true": "שלח {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "רק ספריות Plex, Jellyfin ו-Emby יכולות להיחשב בבעלותך",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "רק ספריות Plex, Jellyfin, Emby ו-Silo יכולות להיחשב בבעלותך",
 	"server.mediaservers.send-keys": "שלח {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "חבילות שפה לא הוגדרו בגרסה זו",
 	"server.plugins.language-packs-can-t-be-installed": "לא ניתן להתקין חבילות שפה: לגרסה זו אין מפתח חתימה",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} סירב להסיר את ההורדה: {why}. HolyArrs מפסיק לבקש: הסירו אותה שוב תוך שמירת הקבצים, או בטלו את ההסרה",
 	"server.downloads.removal-cancelled-the-download-stays-in": "ההסרה בוטלה; ההורדה נשארת ב־{name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} בחירות אלבום עדיין לא כאן, ולכן דולגו: {names}. כשהן יופיעו, הגדר אותן בדף האמן",
-	"server.subtitles.put-back-the-timing-of-from": "התזמון של {rel} הוחזר למצבו לפני תיקון הסנכרון"
+	"server.subtitles.put-back-the-timing-of-from": "התזמון של {rel} הוחזר למצבו לפני תיקון הסנכרון",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: לשמור מעודכן רק את הפרקים שיש לך"
 }

@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "API-sleutel",
 	"settings.mediaServers.plexTokenHint": "De token van je Plex-server. Wordt versleuteld bewaard en nooit meer getoond; laat leeg om de opgeslagen token te behouden. Bij een nieuw adres moet je hem opnieuw typen.",
 	"settings.mediaServers.apiKeyHint": "Maak er een in de server: Dashboard, API-sleutels. Wordt versleuteld bewaard en nooit meer getoond; laat leeg om de opgeslagen sleutel te behouden. Bij een nieuw adres moet je hem opnieuw typen.",
+	"settings.mediaServers.siloHint": "Maak in Silo een API-sleutel met volledige toegang, geen beperkte: HolyArrs start scans en Silo heeft daar geen bereik voor. Gebruik het adres waarop je Silo opent, niet de Jellyfin-poort. Voorvertoning: Silo heeft nog geen stabiele versie, dus een Silo-update kan dit breken. Wordt versleuteld bewaard; laat leeg om de opgeslagen sleutel te houden.",
 	"settings.mediaServers.userLabel": "Gebruikersnaam",
 	"settings.mediaServers.passwordLabel": "Wachtwoord",
 	"settings.mediaServers.subsonicHint": "Gebruik een account dat een bibliotheekscan mag starten. HolyArrs vraagt om een volledige scan als er nieuwe muziek binnenkomt. Het wachtwoord wordt versleuteld bewaard; laat leeg om het te houden.",

@@ -395,10 +395,10 @@ func (a *Auth) isRealName(k string, now time.Time) bool {
 	if a.realNames[rest] {
 		return true
 	}
-	// name:<kind>:<name> for a Jellyfin or Emby sign-in; only those kinds,
+	// name:<kind>:<name> for a Jellyfin, Emby or Silo sign-in; only those kinds,
 	// so a typed name like "x1:ana" is not taken for the account ana.
 	kind, after, ok := strings.Cut(rest, ":")
-	return ok && (kind == ProviderJellyfin || kind == ProviderEmby) && a.realNames[after]
+	return ok && serverWay(kind) && a.realNames[after]
 }
 
 // protectedKey says whether a fail key is a per-name one (sign-in name or

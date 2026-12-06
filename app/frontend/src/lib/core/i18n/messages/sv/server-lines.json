@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs läser bara TMDB-listor och offentliga Trakt-listor; den här listan blir kvar i Sonarr",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs läser Trakt-listor och bevakningslistor; en tittad- eller samlingslista blir kvar i Sonarr",
 	"server.mediaservers.send-keys-scan-true": "skicka {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "bara bibliotek i Plex, Jellyfin och Emby kan räknas som ägda",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "bara bibliotek i Plex, Jellyfin, Emby och Silo kan räknas som ägda",
 	"server.mediaservers.send-keys": "skicka {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "språkpaket är inte konfigurerade i den här versionen",
 	"server.plugins.language-packs-can-t-be-installed": "språkpaket kan inte installeras: den här versionen saknar signeringsnyckeln",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} vägrade ta bort nedladdningen: {why}. HolyArrs slutar fråga: ta bort den igen och behåll filerna, eller avbryt borttagningen",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Borttagningen avbröts; nedladdningen stannar i {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} albumval finns inte här än, så de hoppades över: {names}. När de dyker upp kan du ställa in dem på artistsidan",
-	"server.subtitles.put-back-the-timing-of-from": "Återställde tajmingen för {rel} till före synkjusteringen"
+	"server.subtitles.put-back-the-timing-of-from": "Återställde tajmingen för {rel} till före synkjusteringen",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Håll uppdaterad bara de avsnitt du har"
 }

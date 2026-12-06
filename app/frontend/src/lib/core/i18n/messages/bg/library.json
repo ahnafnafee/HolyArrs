@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Изтрий завинаги",
 	"library.deleted.deletedOne": "1 файл е изтрит",
 	"library.deleted.deletedMany": "{n} файла са изтрити",
-	"library.deleted.deleteFailed": "Файловете не можаха да се изтрият"
+	"library.deleted.deleteFailed": "Файловете не можаха да се изтрият",
+	"library.import.seasonsHave": "Епизодите, които имам, и бъдещите",
+	"library.import.seasonsHaveHelp": "Епизодите, които вече имате, продължават да получават по-добри копия, плюс всичко, което излиза от днес. Липсващите стари епизоди не се търсят."
 }

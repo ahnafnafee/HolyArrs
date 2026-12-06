@@ -184,6 +184,8 @@ func TestSignInGuardsRoutes(t *testing.T) {
 		t.Fatal("sign-in page missing")
 	}
 	do(t, "GET", srv.URL+"/brand/favicon.svg", "", 200)
+	// The Silo button on the sign-in page shows Silo's icon file.
+	do(t, "GET", srv.URL+"/apps/silo.svg", "", 200)
 }
 
 func TestSourcesShowMaskedKey(t *testing.T) {

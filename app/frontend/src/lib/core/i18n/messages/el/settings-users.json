@@ -120,6 +120,7 @@
 	"settings.users.days": "Ημέρες ισχύος του συνδέσμου",
 	"settings.users.makeInvite": "Δημιουργία συνδέσμου πρόσκλησης",
 	"settings.users.permAuto4k": "Αιτήματα 4K που εγκρίνονται χωρίς αναμονή",
+	"settings.users.needs": "Απαιτεί {what}",
 	"settings.users.serverAccount": "Λογαριασμός διακομιστή",
 	"settings.users.pickAccount": "Επιλέξτε λογαριασμό σε διακομιστή πολυμέσων",
 	"settings.users.accountLinked": "Συνδέθηκε με {name}",

@@ -189,6 +189,36 @@ test('the owner changes what a member may do, and can turn them off', async () =
 	await expect(own.getByText('ana turned on')).toBeVisible();
 });
 
+test('a 4K choice that needs Request 4K is greyed out in place, with what it needs', async () => {
+	await own.goto('/settings/users');
+	await own.getByRole('button', { name: 'Change ana' }).click();
+	const dlg = own.getByRole('dialog');
+	const ask4k = dlg.getByRole('checkbox', { name: 'Request 4K', exact: true });
+	const auto = dlg.getByRole('checkbox', { name: 'Requests approved without waiting', exact: true });
+	const auto4k = dlg.getByRole('checkbox', { name: '4K requests approved without waiting', exact: true });
+	const movie4k = dlg.getByTestId('pq-movie-4k');
+	await expect(ask4k).not.toBeChecked();
+	await expect(auto4k).toBeDisabled();
+	await expect(auto4k).toHaveAccessibleDescription('Needs Request 4K and Requests approved without waiting');
+	await expect(movie4k).toBeDisabled();
+	await expect(movie4k).toHaveAttribute('aria-pressed', 'false');
+	await expect(movie4k).toContainText('Needs Request 4K');
+
+	await ask4k.check();
+	await expect(movie4k).toBeEnabled();
+	await expect(movie4k).toHaveAttribute('aria-pressed', 'true');
+	await expect(auto4k).toHaveAccessibleDescription('Needs Requests approved without waiting');
+	await auto.check();
+	await expect(auto4k).toBeEnabled();
+	await auto4k.check();
+	// Turning Request 4K off again greys both out; 4K auto-approve goes off with it.
+	await ask4k.uncheck();
+	await expect(auto4k).toBeDisabled();
+	await expect(auto4k).not.toBeChecked();
+	await expect(movie4k).toBeDisabled();
+	await dlg.getByRole('button', { name: 'Cancel' }).click();
+});
+
 test('the owner sets a forgotten password, and ana switches account on a shared screen', async () => {
 	const newPw = `${memberPw}-new`;
 	await own.goto('/settings/users');

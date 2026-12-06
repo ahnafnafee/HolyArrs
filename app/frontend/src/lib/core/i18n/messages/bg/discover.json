@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Името не дава номера на епизоди",
 	"discover.leftovers.reason.whole_season": "Името обхваща цял сезон",
 	"discover.leftovers.reason.episode_not_listed": "Епизодът не е в списъка с епизоди",
+	"discover.leftovers.reason.name_disagrees": "Името на епизода е на друг епизод",
+	"discover.leftovers.reason.season_numbered_otherwise": "Другите файлове от сезона са номерирани по друг начин",
 	"discover.leftovers.reason.season_not_listed": "Беше в сезон {n}, вече не е в списъка",
 	"discover.leftovers.reason.bigger_file_same_episode": "По-голям файл има същия епизод",
 	"discover.leftovers.reason.episode_has_file": "Епизодът вече има файл",

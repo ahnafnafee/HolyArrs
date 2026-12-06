@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "El nom no dona números d'episodi",
 	"discover.leftovers.reason.whole_season": "El nom abasta una temporada sencera",
 	"discover.leftovers.reason.episode_not_listed": "El seu episodi no és a la llista d'episodis",
+	"discover.leftovers.reason.name_disagrees": "El nom de l'episodi és el d'un altre episodi",
+	"discover.leftovers.reason.season_numbered_otherwise": "Altres fitxers de la temporada estan numerats d'una altra manera",
 	"discover.leftovers.reason.season_not_listed": "Era a la temporada {n}, ja no és a la llista",
 	"discover.leftovers.reason.bigger_file_same_episode": "Un fitxer més gran té el mateix episodi",
 	"discover.leftovers.reason.episode_has_file": "El seu episodi ja té fitxer",

@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "Додајте фотографију",
 	"welcome.bar.account": "Налог",
 	"welcome.link.title": "Повежите своје медијске сервере",
-	"welcome.link.lead": "Пријавите се на Plex, Jellyfin или Emby да бисте се пријављивали и преко њега и повезали његове библиотеке.",
+	"welcome.link.lead": "Пријавите се на Plex, Jellyfin, Emby или Silo да бисте се пријављивали и преко њега и повезали његове библиотеке.",
 	"welcome.link.link": "Повежи",
 	"welcome.link.unlink": "Прекини везу",
 	"welcome.link.linkedAs": "Повезано као {name}",

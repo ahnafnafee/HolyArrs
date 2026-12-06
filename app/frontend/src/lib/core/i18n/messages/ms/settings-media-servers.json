@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "Kunci API",
 	"settings.mediaServers.plexTokenHint": "Token pelayan Plex anda. Disimpan dengan penyulitan dan tidak dipaparkan lagi; biarkan kosong untuk mengekalkan yang tersimpan. Alamat baharu memerlukannya ditaip semula.",
 	"settings.mediaServers.apiKeyHint": "Buat satu dalam pelayan: Dashboard, Kunci API. Disimpan dengan penyulitan dan tidak dipaparkan lagi; biarkan kosong untuk mengekalkan yang tersimpan. Alamat baharu memerlukannya ditaip semula.",
+	"settings.mediaServers.siloHint": "Buat kunci API dalam Silo dengan akses penuh, bukan yang berskop: HolyArrs memulakan imbasan, dan Silo tiada skop untuk itu. Gunakan alamat yang anda buka Silo, bukan port Jellyfin miliknya. Pratonton: Silo belum ada keluaran stabil, jadi kemas kini Silo mungkin merosakkan ini. Disimpan secara tersulit; biarkan kosong untuk mengekalkan yang disimpan.",
 	"settings.mediaServers.userLabel": "Nama pengguna",
 	"settings.mediaServers.passwordLabel": "Kata laluan",
 	"settings.mediaServers.subsonicHint": "Gunakan akaun yang boleh memulakan imbasan pustaka. HolyArrs meminta imbasan penuh selepas muzik baharu tiba. Kata laluan disimpan secara disulitkan; biarkan kosong untuk mengekalkannya.",

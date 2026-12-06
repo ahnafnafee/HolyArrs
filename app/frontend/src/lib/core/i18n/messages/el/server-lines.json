@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "Το HolyArrs διαβάζει μόνο λίστες TMDB και δημόσιες λίστες Trakt· αυτή η λίστα μένει στο Sonarr",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "Το HolyArrs διαβάζει λίστες και watchlists του Trakt· μια λίστα watched ή collection μένει στο Sonarr",
 	"server.mediaservers.send-keys-scan-true": "στείλτε {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "μόνο βιβλιοθήκες Plex, Jellyfin και Emby μπορούν να μετρούν ως δικές σας",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "μόνο βιβλιοθήκες Plex, Jellyfin, Emby και Silo μπορούν να μετρούν ως δικές σας",
 	"server.mediaservers.send-keys": "στείλτε {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "τα πακέτα γλώσσας δεν έχουν ρυθμιστεί σε αυτή την έκδοση",
 	"server.plugins.language-packs-can-t-be-installed": "δεν είναι δυνατή η εγκατάσταση πακέτων γλώσσας: λείπει το κλειδί υπογραφής από αυτή την έκδοση",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "Το «{name}» αρνήθηκε να αφαιρέσει τη λήψη: {why}. Το HolyArrs σταματά να ζητά: αφαιρέστε την ξανά διατηρώντας τα αρχεία της ή ακυρώστε την αφαίρεση",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Η αφαίρεση ακυρώθηκε· η λήψη μένει στο «{name}»",
 	"server.migrate.album-choices-are-not-here-yet": "{d}· {n} επιλογές άλμπουμ δεν υπάρχουν ακόμα εδώ, οπότε παραλείφθηκαν: {names}. Μόλις εμφανιστούν, όρισέ τες στη σελίδα του καλλιτέχνη",
-	"server.subtitles.put-back-the-timing-of-from": "Ο χρονισμός του {rel} επανήλθε όπως ήταν πριν από τη διόρθωση συγχρονισμού"
+	"server.subtitles.put-back-the-timing-of-from": "Ο χρονισμός του {rel} επανήλθε όπως ήταν πριν από τη διόρθωση συγχρονισμού",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Διατήρηση ενημερωμένου μόνο για τα επεισόδια που έχετε"
 }

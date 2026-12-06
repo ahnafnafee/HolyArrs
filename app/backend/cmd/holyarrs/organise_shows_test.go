@@ -256,3 +256,24 @@ func TestCalendarShowsAPI(t *testing.T) {
 	}
 	do(t, "GET", url+"/api/v1/calendar?titles=films", "", 400)
 }
+
+// The import page's season choice goes with each show folder through the
+// adopt job: the show is added with it; a choice that is none of the
+// season choices is refused.
+func TestAdoptShowsWithASeasonChoiceAPI(t *testing.T) {
+	t.Parallel()
+	url, s, _, folderID := showOrganiseSetup(t)
+	do(t, "POST", url+"/api/v1/library-folders/"+itoa(folderID)+"/adopt", `{"folders":[{"folder":"Lab Show (2025)","id":"tmdb:100","seasons":"some"}]}`, 400)
+	var q struct {
+		JobID int64 `json:"job_id"`
+	}
+	_ = json.Unmarshal(do(t, "POST", url+"/api/v1/library-folders/"+itoa(folderID)+"/adopt",
+		`{"folders":[{"folder":"Lab Show (2025)","id":"tmdb:100","seasons":"future"}]}`, 202), &q)
+	if j := waitJob(t, url, q.JobID); j.State != "done" || j.Result["adopted"] != float64(1) {
+		t.Fatalf("adopt %+v", j)
+	}
+	var choice string
+	if err := s.Read().QueryRow("SELECT season_choice FROM titles WHERE kind = 'show'").Scan(&choice); err != nil || choice != "future" {
+		t.Fatalf("season choice %q %v", choice, err)
+	}
+}

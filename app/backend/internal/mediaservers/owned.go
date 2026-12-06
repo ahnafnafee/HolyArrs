@@ -40,7 +40,7 @@ func (o *ownedRun) cancel() {
 
 // ownsKind says the server kind has libraries that can count as owned.
 func ownsKind(kind string) bool {
-	return kind == "plex" || kind == "jellyfin" || kind == "emby"
+	return kind == "plex" || kind == "jellyfin" || kind == "emby" || kind == "silo"
 }
 
 // ReadOwned reads the owned libraries of every switched-on server and keeps
@@ -101,6 +101,19 @@ func (l *Linker) ownedPass(ctx context.Context, m domain.MediaServer, keys []str
 	libs, err := l.Libraries(ctx, m)
 	if err != nil {
 		return nil, err
+	}
+	if m.Kind == "silo" {
+		for _, lib := range libs {
+			typ := map[string]string{"movie": "movie", "show": "series"}[lib.Kind]
+			if typ == "" || !slices.Contains(keys, lib.Key) {
+				continue
+			}
+			kind := lib.Kind
+			if err := l.siloWalk(ctx, m, lib.Key, typ, func(item string, ids []string) { add(kind, item, ids) }); err != nil {
+				return nil, err
+			}
+		}
+		return rows, nil
 	}
 	for _, lib := range libs {
 		itemType := map[string]string{"movie": "Movie", "show": "Series"}[lib.Kind]
@@ -163,7 +176,7 @@ func (h *Handlers) pickOwned(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !ownsKind(m.Kind) {
-		webserver.Fail(w, http.StatusBadRequest, "only Plex, Jellyfin and Emby libraries can count as owned")
+		webserver.Fail(w, http.StatusBadRequest, "only Plex, Jellyfin, Emby and Silo libraries can count as owned")
 		return
 	}
 	keys := []string{}

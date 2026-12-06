@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "حذف برای همیشه",
 	"library.deleted.deletedOne": "۱ فایل حذف شد",
 	"library.deleted.deletedMany": "{n} فایل حذف شد",
-	"library.deleted.deleteFailed": "حذف فایل‌ها ممکن نشد"
+	"library.deleted.deleteFailed": "حذف فایل‌ها ممکن نشد",
+	"library.import.seasonsHave": "قسمت‌هایی که دارم، به‌علاوه قسمت‌های آینده",
+	"library.import.seasonsHaveHelp": "قسمت‌هایی که از قبل دارید نسخه‌های بهتر می‌گیرند، به‌علاوه هر چه از امروز پخش شود. قسمت‌های قدیمی گمشده جستجو نمی‌شوند."
 }

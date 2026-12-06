@@ -56,6 +56,11 @@ func (a *Auth) makeSetupKey(ctx context.Context, kind, addr, authz, session stri
 			key = it.AccessToken // the newest is last
 		}
 	}
+	a.holdSetupKey(kind, addr, key)
+}
+
+// holdSetupKey keeps a key a first-run sign-in made, for the Connect step.
+func (a *Auth) holdSetupKey(kind, addr, key string) {
 	if key == "" {
 		return
 	}
@@ -65,7 +70,7 @@ func (a *Auth) makeSetupKey(ctx context.Context, kind, addr, authz, session stri
 	h.mu.Unlock()
 }
 
-// MediaSignInKey is the API key the owner's first-run Jellyfin or Emby
+// MediaSignInKey is the API key the owner's first-run Jellyfin, Emby or Silo
 // sign-in made, for that same server only.
 func (a *Auth) MediaSignInKey(_ context.Context, kind, rawURL string) (string, error) {
 	h := a.setupKeyHold()

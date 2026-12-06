@@ -30,14 +30,18 @@ describe("the pane's ⋯ menu", () => {
 	});
 	it("keeps only HolyArrs' own records on a row whose Downloader is locked", () => {
 		const own = { ...torrent, client_locked: true, title_id: 7 };
-		expect(rowItems(own)).toEqual(['library', 'remove']);
+		// Remove would ask the read-only Downloader, which refuses.
+		expect(rowItems(own)).toEqual(['library']);
 		expect(paneExtras(own, { steer: true, fail: true })).toEqual(['fail']);
-		expect(rowItems({ ...job, client_locked: true })).toEqual(['remove']);
+		expect(rowItems({ ...job, client_locked: true })).toEqual([]);
+		// A failed one, or one whose Downloader is gone, only leaves HolyArrs' list.
+		expect(rowItems({ ...job, client_locked: true, state: 'failed', phase: 'failed' })).toEqual(['remove']);
+		expect(rowItems({ ...torrent, client_locked: true, downloader_gone: true })).toEqual(['remove']);
 	});
 	it('never leaves a row stuck before its import without a way on', () => {
 		const finished = { ...torrent, phase: 'waiting_to_import', state: 'finished', title_id: 7 };
 		// The Downloader was removed: Remove (records only) and Import again.
-		expect(rowItems({ ...finished, can_act: true, client_locked: true, can_import: true })).toEqual(['import', 'library', 'remove']);
+		expect(rowItems({ ...finished, can_act: true, client_locked: true, downloader_gone: true, can_import: true })).toEqual(['import', 'library', 'remove']);
 		// Still on a live Downloader: Import again beside Open in Library.
 		expect(rowItems({ ...finished, can_act: false, can_import: true })).toEqual(['import', 'library']);
 	});

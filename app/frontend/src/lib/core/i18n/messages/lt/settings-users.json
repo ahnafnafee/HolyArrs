@@ -120,6 +120,7 @@
 	"settings.users.days": "Kiek dienų galioja nuoroda",
 	"settings.users.makeInvite": "Sukurti kvietimo nuorodą",
 	"settings.users.permAuto4k": "4K užsakymai patvirtinami nelaukiant",
+	"settings.users.needs": "Reikia: {what}",
 	"settings.users.serverAccount": "Serverio paskyra",
 	"settings.users.pickAccount": "Pasirinkite paskyrą medijos serveryje",
 	"settings.users.accountLinked": "Susieta su {name}",

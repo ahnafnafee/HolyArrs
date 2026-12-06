@@ -1,6 +1,8 @@
 <script lang="ts">
 	// Cards from plugins (Home widgets, title page sections), drawn by HolyArrs from plain data.
+	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { cardLink, type PluginCard } from './plugin-cards.ts';
+	import Icon from './Icon.svelte';
 
 	let { cards, testid = 'plugin-cards' }: { cards: PluginCard[]; testid?: string } = $props();
 </script>
@@ -13,12 +15,18 @@
 				{#if c.rows.length}
 					<ul>
 						{#each c.rows as r, i (i)}
-							{@const href = cardLink(r.link)}
+							{@const link = cardLink(r.link)}
+							{@const href = link?.href}
 							{#if r.value}
 								<!-- A figure row reads like a Home tile: the value large, the text beside it at caption size. -->
 								<li class="stat">
 									{#if href}
-										<a class="fig" {href}><span class="num" dir="auto">{r.value}</span> <span class="what" dir="auto">{r.text}</span></a>
+										{#if link.external}
+											<!-- An external link leaves HolyArrs: it opens in a new tab, marked with the arrow-out icon and the site it opens. -->
+											<a class="fig" {href} target="_blank" rel="noopener noreferrer" aria-label="{r.text} {t('plugins.opensOutside', { host: link.host ?? '' })}"><span class="num" dir="auto">{r.value}</span> <span class="what" dir="auto">{r.text}</span> <Icon name="arrowUpRight" size={13} /></a>
+										{:else}
+											<a class="fig" {href}><span class="num" dir="auto">{r.value}</span> <span class="what" dir="auto">{r.text}</span></a>
+										{/if}
 									{:else}
 										<span class="fig"><span class="num" dir="auto">{r.value}</span> <span class="what" dir="auto">{r.text}</span></span>
 									{/if}
@@ -26,7 +34,9 @@
 								</li>
 							{:else}
 								<li>
-									{#if href}<a {href} dir="auto">{r.text}</a>{:else}<span dir="auto">{r.text}</span>{/if}
+									{#if link}
+										{#if link.external}<a {href} dir="auto" target="_blank" rel="noopener noreferrer" aria-label="{r.text} {t('plugins.opensOutside', { host: link.host ?? '' })}">{r.text}<Icon name="arrowUpRight" size={13} /></a>{:else}<a {href} dir="auto">{r.text}</a>{/if}
+									{:else}<span dir="auto">{r.text}</span>{/if}
 									{#if r.sub}<span class="sub" dir="auto">{r.sub}</span>{/if}
 								</li>
 							{/if}

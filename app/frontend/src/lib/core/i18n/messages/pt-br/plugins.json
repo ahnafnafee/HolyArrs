@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Instalados",
 	"plugins.noneInTab": "Ainda não há plugins neste grupo.",
 	"plugins.openDetails": "Abrir {name}",
+	"plugins.openPage": "Abrir",
 	"plugins.by": "Por",
 	"plugins.secAbout": "Sobre",
 	"plugins.secDetails": "Detalhes",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Não foi possível mudar as versões de teste",
 	"plugins.warn.import-check": "Pode barrar importações: pode segurar um download concluído ou recusá-lo",
 	"plugins.importCheckHold": "Segurar downloads quando não conseguir verificá-los",
-	"plugins.importCheckHoldHelp": "Se estiver parado ou não responder em 10 minutos, o download espera em Revisar em vez de entrar sem verificação."
+	"plugins.importCheckHoldHelp": "Se estiver parado ou não responder em 10 minutos, o download espera em Revisar em vez de entrar sem verificação.",
+	"plugins.opensOutside": "(abre {host} fora do HolyArrs)"
 }

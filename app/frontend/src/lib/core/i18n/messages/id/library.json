@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Hapus permanen",
 	"library.deleted.deletedOne": "1 file dihapus",
 	"library.deleted.deletedMany": "{n} file dihapus",
-	"library.deleted.deleteFailed": "File tidak dapat dihapus"
+	"library.deleted.deleteFailed": "File tidak dapat dihapus",
+	"library.import.seasonsHave": "Episode yang saya punya, plus yang akan datang",
+	"library.import.seasonsHaveHelp": "Episode yang sudah kamu punya tetap mendapat salinan lebih baik, plus semua yang tayang mulai hari ini. Episode lama yang hilang tidak dicari."
 }

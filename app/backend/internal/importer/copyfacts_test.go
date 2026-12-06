@@ -63,3 +63,39 @@ func TestMultipleEditionLabelsDoNotConstrainLegacyVersion(t *testing.T) {
 		t.Fatalf("edition source = %v, want unknown", source)
 	}
 }
+
+// A Radarr pattern places the edition itself; it stays there. Without one in
+// the pattern, the edition goes at the end once.
+func TestEditionStaysWherePatternPutIt(t *testing.T) {
+	placed := "Heat (1995) [tmdbid-949] {edition-Director's Cut} [Bluray-1080p]-GRP.MKV"
+	if got := EditionFileName(placed, "Director's Cut"); got != "Heat (1995) [tmdbid-949] {edition-Director's Cut} [Bluray-1080p]-GRP.mkv" {
+		t.Errorf("placed by the pattern: %q", got)
+	}
+	if got := EditionFileName("Heat (1995) 1080p BluRay {edition-Theatrical}.mkv", "Director's Cut"); got != "Heat (1995) 1080p BluRay {edition-Director's Cut}.mkv" {
+		t.Errorf("another edition: %q", got)
+	}
+	if got := EditionFileName("Heat (1995) 1080p BluRay.mkv", "Director's Cut"); got != "Heat (1995) 1080p BluRay {edition-Director's Cut}.mkv" {
+		t.Errorf("no edition in the pattern: %q", got)
+	}
+}
+
+// The pattern's own edition word, in any form, places the edition: nothing is
+// added. Without it the edition goes at the end once, cleaned like the name.
+func TestNameWithEditionFollowsThePattern(t *testing.T) {
+	for _, c := range []struct{ pattern, edition, want string }{
+		{"{Movie CleanTitle} {(Release Year)} [tmdbid-{TmdbId}] {edition-{Edition Tags}} {[Quality Full]}", "Director's Cut: Remastered",
+			"Heat (1995) [tmdbid-949] {edition-Director's Cut - Remastered} [Bluray-1080p].mkv"},
+		{"{Movie Title} ({Release Year}) {Edition Tags} {Quality Full}", "Criterion", "Heat (1995) Criterion Bluray-1080p.mkv"},
+		{"{Movie Title} ({Release Year}) {Quality Full}", "IMAX/Extended", "Heat (1995) Bluray-1080p {edition-IMAX-Extended}.mkv"},
+	} {
+		ns := mediafiles.NamingDefaults()
+		ns.FilePattern = c.pattern
+		f := mediafiles.NameFacts{Title: "Heat", Year: 1995, Step: "1080p_bluray", Edition: c.edition, TMDB: "949", Ext: ".mkv"}
+		if got := NameWithEdition(ns, mediafiles.FileName(ns, f), c.edition); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.pattern, got, c.want)
+		}
+	}
+	if got := EditionFileName("Heat (1995) {edition-Theatrical} [WEB].mkv", "Director's Cut"); got != "Heat (1995) [WEB] {edition-Director's Cut}.mkv" {
+		t.Errorf("replaced edition leaves one space: %q", got)
+	}
+}

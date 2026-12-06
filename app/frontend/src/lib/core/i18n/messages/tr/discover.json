@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Ad bölüm numarası vermiyor",
 	"discover.leftovers.reason.whole_season": "Ad tüm sezonu kapsıyor",
 	"discover.leftovers.reason.episode_not_listed": "Bölümü bölüm listesinde yok",
+	"discover.leftovers.reason.name_disagrees": "Bölüm adı başka bir bölüme ait",
+	"discover.leftovers.reason.season_numbered_otherwise": "Sezonun diğer dosyaları başka şekilde numaralanmış",
 	"discover.leftovers.reason.season_not_listed": "{n}. sezondaydı, artık listede yok",
 	"discover.leftovers.reason.bigger_file_same_episode": "Daha büyük bir dosya aynı bölümü içeriyor",
 	"discover.leftovers.reason.episode_has_file": "Bölümün zaten dosyası var",

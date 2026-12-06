@@ -120,6 +120,7 @@
 	"settings.users.days": "Počet dnů platnosti odkazu",
 	"settings.users.makeInvite": "Vytvořit pozvánkový odkaz",
 	"settings.users.permAuto4k": "Žádosti ve 4K se schvalují bez čekání",
+	"settings.users.needs": "Vyžaduje {what}",
 	"settings.users.serverAccount": "Účet na serveru",
 	"settings.users.pickAccount": "Vyberte účet na mediálním serveru",
 	"settings.users.accountLinked": "Propojeno s {name}",

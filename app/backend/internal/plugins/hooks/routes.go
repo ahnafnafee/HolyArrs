@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -37,6 +38,10 @@ type Handlers struct {
 	// plugin holds its scope and who holds its own permission; nil refuses
 	// every bridge call.
 	BridgeAllowed func(plugin string, who webserver.Caller, r *http.Request) error
+	// HostOK says whether plugin may link a widget row to host (its port,
+	// when the URL has one); nil means widget links go to HolyArrs pages
+	// only.
+	HostOK func(plugin, host string) bool
 
 	// SetArtwork stores a plugin's picture as a title's poster or backdrop;
 	// nil answers 503.
@@ -177,7 +182,8 @@ func readBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
 }
 
 // declare reads a plugin's declaration with check and keeps it with set.
-func (h *Handlers) declare(w http.ResponseWriter, r *http.Request, scope string, read func([]byte) error, set func(string)) {
+// check gets the calling plugin's id, so it can check per-plugin rules.
+func (h *Handlers) declare(w http.ResponseWriter, r *http.Request, scope string, read func(id string, b []byte) error, set func(string)) {
 	id, ok := h.pluginWith(w, r, scope)
 	if !ok {
 		return
@@ -186,7 +192,7 @@ func (h *Handlers) declare(w http.ResponseWriter, r *http.Request, scope string,
 	if !ok {
 		return
 	}
-	if err := read(b); err != nil {
+	if err := read(id, b); err != nil {
 		webserver.Fail(w, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -196,20 +202,22 @@ func (h *Handlers) declare(w http.ResponseWriter, r *http.Request, scope string,
 
 func (h *Handlers) declareTools(w http.ResponseWriter, r *http.Request) {
 	var v []Tool
-	h.declare(w, r, Scopes[Tools], func(b []byte) (err error) { v, err = CheckTools(b, h.ValidScope); return },
+	h.declare(w, r, Scopes[Tools], func(id string, b []byte) (err error) { v, err = CheckTools(b, h.ValidScope); return },
 		func(id string) { h.Reg.setTools(id, v) })
 }
 
 func (h *Handlers) declarePages(w http.ResponseWriter, r *http.Request) {
 	var v []Page
-	h.declare(w, r, Scopes[Pages], func(b []byte) (err error) { v, err = CheckPages(b); return },
+	h.declare(w, r, Scopes[Pages], func(id string, b []byte) (err error) { v, err = CheckPages(b); return },
 		func(id string) { h.Reg.setPages(id, v) })
 }
 
 func (h *Handlers) declareWidget(w http.ResponseWriter, r *http.Request) {
 	var v Card
-	h.declare(w, r, "pages.home-widget", func(b []byte) (err error) { v, err = CheckCard(b); return },
-		func(id string) { h.Reg.setWidget(id, v) })
+	h.declare(w, r, "pages.home-widget", func(id string, b []byte) (err error) {
+		v, err = CheckCardHost(b, func(host string) bool { return h.HostOK != nil && h.HostOK(id, host) })
+		return
+	}, func(id string) { h.Reg.setWidget(id, v) })
 }
 
 func (h *Handlers) users(w http.ResponseWriter, r *http.Request) {
@@ -285,12 +293,47 @@ func (h *Handlers) streamFile(w http.ResponseWriter, r *http.Request) {
 	serveMedia(&stoppable{ResponseWriter: w, ctx: ctx}, r.WithContext(ctx), p)
 }
 
+// widgets serves the Home cards, re-checking every row link against the
+// owner's current website list: a plugin's card is checked only when it
+// sends it, so a host the owner removes (or a plugin that waits on a new
+// host) must not keep its link on Home, the way title sections re-check
+// on every read.
 func (h *Handlers) widgets(w http.ResponseWriter, r *http.Request) {
 	ws := h.Reg.Widgets()
 	if ws == nil {
 		ws = []Widget{}
 	}
+	// Rows are copied before re-checking: blanking a stored link would lose it
+	// for good (the row should keep linking again if the owner approves the
+	// host later), and serves must not race on the stored card.
+	for i := range ws {
+		rows := make([]CardRow, len(ws[i].Rows))
+		copy(rows, ws[i].Rows)
+		for j := range rows {
+			rows[j].Link = h.serveLink(ws[i].Plugin, rows[j].Link)
+		}
+		ws[i].Rows = rows
+	}
 	webserver.WriteJSONNoStore(w, http.StatusOK, map[string]any{"widgets": ws})
+}
+
+// serveLink is one stored row link as served: a page inside HolyArrs
+// passes as stored, and an outside link passes only when the owner still
+// approves its host. Anything else is blanked, keeping the row: a link
+// that no longer parses as a website could not have passed the check at
+// declare. A nil HostOK leaves links as stored.
+func (h *Handlers) serveLink(plugin, link string) string {
+	if link == "" || strings.HasPrefix(link, "/") || h.HostOK == nil {
+		return link
+	}
+	u, err := url.Parse(link)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil || u.Hostname() == "" {
+		return ""
+	}
+	if !h.HostOK(plugin, strings.ToLower(u.Host)) {
+		return ""
+	}
+	return link
 }
 
 // sections asks every section plugin about one title, briefly; a slow or
@@ -307,7 +350,7 @@ func (h *Handlers) sections(w http.ResponseWriter, r *http.Request) {
 		if err != nil || len(raw) == 0 || string(raw) == "null" {
 			continue
 		}
-		if c, err := CheckCard(raw); err == nil {
+		if c, err := CheckCardHost(raw, func(host string) bool { return h.HostOK != nil && h.HostOK(p, host) }); err == nil {
 			out = append(out, Widget{Plugin: p, Card: c})
 		}
 	}

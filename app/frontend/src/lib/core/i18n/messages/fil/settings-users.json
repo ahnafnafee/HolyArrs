@@ -120,6 +120,7 @@
 	"settings.users.days": "Mga araw na tatagal ang link",
 	"settings.users.makeInvite": "Gumawa ng link ng imbitasyon",
 	"settings.users.permAuto4k": "Mga 4K request na naaprubahan nang hindi naghihintay",
+	"settings.users.needs": "Kailangan ang {what}",
 	"settings.users.serverAccount": "Account sa server",
 	"settings.users.pickAccount": "Pumili ng account sa isang media server",
 	"settings.users.accountLinked": "Naka-link kay {name}",

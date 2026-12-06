@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs només llegeix llistes de TMDB i llistes públiques de Trakt; aquesta llista es queda a Sonarr",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs llegeix llistes i llistes de seguiment de Trakt; una llista de vistos o de col·lecció es queda a Sonarr",
 	"server.mediaservers.send-keys-scan-true": "envia {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "només les biblioteques de Plex, Jellyfin i Emby poden comptar com a pròpies",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "només les biblioteques de Plex, Jellyfin, Emby i Silo poden comptar com a pròpies",
 	"server.mediaservers.send-keys": "envia {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "els paquets d'idioma no estan configurats en aquesta versió",
 	"server.plugins.language-packs-can-t-be-installed": "no es poden instal·lar paquets d'idioma: aquesta versió no té la clau de signatura",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} s'ha negat a eliminar la baixada: {why}. HolyArrs deixa de demanar-ho: torna-la a eliminar conservant-ne els fitxers, o cancel·la l'eliminació",
 	"server.downloads.removal-cancelled-the-download-stays-in": "S'ha cancel·lat l'eliminació; la baixada es queda a {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} opcions d'àlbum encara no són aquí, així que s'han omès: {names}. Quan apareguin, configura-les a la pàgina de l'artista",
-	"server.subtitles.put-back-the-timing-of-from": "S'ha restablert el temps de {rel} d'abans de la correcció de sincronia"
+	"server.subtitles.put-back-the-timing-of-from": "S'ha restablert el temps de {rel} d'abans de la correcció de sincronia",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Mantén al dia només els episodis que tens"
 }

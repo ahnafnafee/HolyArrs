@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "已安裝",
 	"plugins.noneInTab": "這個群組裡還沒有外掛程式。",
 	"plugins.openDetails": "開啟{name}",
+	"plugins.openPage": "開啟",
 	"plugins.by": "作者",
 	"plugins.secAbout": "簡介",
 	"plugins.secDetails": "詳細資訊",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "無法變更測試版本",
 	"plugins.warn.import-check": "可能阻止匯入：可以暫扣已完成的下載或拒絕它",
 	"plugins.importCheckHold": "無法檢查時暫扣下載",
-	"plugins.importCheckHoldHelp": "如果外掛已停止或 10 分鐘內沒有回應，下載會在「待審核」中等候，而不是未經檢查就匯入。"
+	"plugins.importCheckHoldHelp": "如果外掛已停止或 10 分鐘內沒有回應，下載會在「待審核」中等候，而不是未經檢查就匯入。",
+	"plugins.opensOutside": "（在 HolyArrs 之外開啟 {host}）"
 }

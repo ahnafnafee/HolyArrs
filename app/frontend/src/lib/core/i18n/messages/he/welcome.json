@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "הוסיפו תמונה",
 	"welcome.bar.account": "חשבון",
 	"welcome.link.title": "חברו את שרתי המדיה שלכם",
-	"welcome.link.lead": "התחבר ל-Plex, Jellyfin או Emby כדי להשתמש בו כדרך כניסה נוספת ולחבר את הספריות שלו.",
+	"welcome.link.lead": "התחבר ל-Plex, Jellyfin, Emby או Silo כדי להשתמש בו כדרך כניסה נוספת ולחבר את הספריות שלו.",
 	"welcome.link.link": "קשר",
 	"welcome.link.unlink": "בטל קישור",
 	"welcome.link.linkedAs": "מקושר בתור {name}",

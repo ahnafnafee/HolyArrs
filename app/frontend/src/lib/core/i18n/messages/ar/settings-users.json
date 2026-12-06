@@ -120,6 +120,7 @@
 	"settings.users.days": "أيام صلاحية الرابط",
 	"settings.users.makeInvite": "أنشئ رابط دعوة",
 	"settings.users.permAuto4k": "طلبات 4K يُوافَق عليها دون انتظار",
+	"settings.users.needs": "يتطلب {what}",
 	"settings.users.serverAccount": "حساب الخادم",
 	"settings.users.pickAccount": "اختر حسابًا على خادم وسائط",
 	"settings.users.accountLinked": "تم الربط مع {name}",

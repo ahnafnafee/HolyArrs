@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "Khóa API",
 	"settings.mediaServers.plexTokenHint": "Token của máy chủ Plex của bạn. Được lưu mã hóa và không hiện lại; để trống để giữ token đã lưu. Địa chỉ mới cần nhập lại.",
 	"settings.mediaServers.apiKeyHint": "Tạo một khóa trong máy chủ: Dashboard, API keys. Được lưu mã hóa và không hiện lại; để trống để giữ khóa đã lưu. Địa chỉ mới cần nhập lại.",
+	"settings.mediaServers.siloHint": "Tạo một khóa API trong Silo có toàn quyền, không phải khóa giới hạn phạm vi: HolyArrs khởi chạy quét, và Silo không có phạm vi cho việc đó. Dùng địa chỉ bạn mở Silo, không phải cổng Jellyfin của nó. Xem trước: Silo chưa có bản phát hành ổn định, nên một bản cập nhật Silo có thể làm hỏng phần này. Được lưu mã hóa; để trống để giữ khóa đã lưu.",
 	"settings.mediaServers.userLabel": "Tên người dùng",
 	"settings.mediaServers.passwordLabel": "Mật khẩu",
 	"settings.mediaServers.subsonicHint": "Dùng tài khoản được phép bắt đầu quét thư viện. HolyArrs yêu cầu quét toàn bộ khi có nhạc mới. Mật khẩu được lưu mã hóa; để trống để giữ nguyên.",

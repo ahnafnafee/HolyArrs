@@ -120,6 +120,7 @@
 	"settings.users.days": "Dagar länken gäller",
 	"settings.users.makeInvite": "Skapa en inbjudningslänk",
 	"settings.users.permAuto4k": "4K-förfrågningar godkänns utan att vänta",
+	"settings.users.needs": "Kräver {what}",
 	"settings.users.serverAccount": "Serverkonto",
 	"settings.users.pickAccount": "Välj ett konto på en mediaserver",
 	"settings.users.accountLinked": "Länkad till {name}",

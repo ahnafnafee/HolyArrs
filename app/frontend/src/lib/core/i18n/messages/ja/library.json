@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "完全に削除",
 	"library.deleted.deletedOne": "1 個のファイルを削除しました",
 	"library.deleted.deletedMany": "{n} 個のファイルを削除しました",
-	"library.deleted.deleteFailed": "ファイルを削除できませんでした"
+	"library.deleted.deleteFailed": "ファイルを削除できませんでした",
+	"library.import.seasonsHave": "持っているエピソードとこれからのもの",
+	"library.import.seasonsHaveHelp": "手元のエピソードはより良いコピーに更新され続け、今日以降に放送されるものもすべて対象です。足りない過去のエピソードは検索しません。"
 }

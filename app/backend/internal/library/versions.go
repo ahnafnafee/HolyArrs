@@ -30,7 +30,28 @@ var (
 	// ErrFourKTaken says the title already has its 4K copy.
 	ErrFourKTaken    = errors.New("this title already has a 4K Version")
 	ErrVersionFolder = errors.New("another title in that Library folder already uses the folder this Version would get; choose another label or Library folder")
+	// ErrNewEpisodes says new_episodes is not one of its three choices.
+	ErrNewEpisodes = errors.New("new_episodes is follow, want or skip")
 )
+
+// What a Version does with an episode the show lists later.
+const (
+	NewEpisodesFollow = "follow" // as the episode and its season say
+	NewEpisodesWant   = "want"   // wanted in this Version
+	NewEpisodesSkip   = "skip"   // left out of this Version
+)
+
+// newEpisodesChoice reads a Version's choice for episodes listed later:
+// follow (nil), want or skip.
+func newEpisodesChoice(c string) (*string, error) {
+	switch c {
+	case NewEpisodesFollow, "":
+		return nil, nil
+	case NewEpisodesWant, NewEpisodesSkip:
+		return &c, nil
+	}
+	return nil, ErrNewEpisodes
+}
 
 // VersionInput is one more wanted copy of a title, such as "4K". Zero
 // values take the main Version's Pick rules and Library folder.
@@ -42,6 +63,9 @@ type VersionInput struct {
 	KeepUpToDate    *bool    `json:"keep_up_to_date"`
 	Edition         string   `json:"edition"`
 	AudioLanguages  []string `json:"audio_languages"`
+	// NewEpisodes is "follow" (or empty), "want" or "skip": see
+	// mediafiles.Version.
+	NewEpisodes string `json:"new_episodes"`
 	// FourK makes it the title's 4K copy. A copy labelled 4K or on Pick
 	// rules named 4K is the 4K copy too when the title has none yet.
 	FourK bool `json:"four_k"`
@@ -61,6 +85,8 @@ type VersionChange struct {
 	KeepUpToDate   *bool     `json:"keep_up_to_date"`
 	Edition        *string   `json:"edition"`
 	AudioLanguages *[]string `json:"audio_languages"`
+	// NewEpisodes is "follow", "want" or "skip": see mediafiles.Version.
+	NewEpisodes *string `json:"new_episodes"`
 }
 
 // cleanLabel checks a Version label, which also names a folder ("<show>
@@ -147,6 +173,10 @@ func AddVersionTx(ctx context.Context, tx *sql.Tx, t mediafiles.Title, in Versio
 		return v, database.ErrNotFound
 	}
 	main := mains[0]
+	later, err := newEpisodesChoice(in.NewEpisodes)
+	if err != nil {
+		return v, err
+	}
 	edition, audio, err := copyChoices(t.Kind, in.Edition, in.AudioLanguages)
 	if err != nil {
 		return v, fmt.Errorf("%w: %v", ErrCopyChoice, err)
@@ -222,7 +252,7 @@ func AddVersionTx(ctx context.Context, tx *sql.Tx, t mediafiles.Title, in Versio
 		keep = false // look-only: never searched
 	}
 	v = mediafiles.Version{TitleID: t.ID, Label: label, PickRulesID: in.PickRulesID, LibraryFolderID: in.LibraryFolderID,
-		FolderName: folder, KeepUpToDate: keep, Edition: edition, AudioLanguages: audio, FourK: fourK, AskLine: in.AskLine}
+		FolderName: folder, KeepUpToDate: keep, Edition: edition, AudioLanguages: audio, FourK: fourK, AskLine: in.AskLine, NewEpisodes: later}
 	if _, err := database.Insert(tx, "versions", &v, by); err != nil {
 		return v, err
 	}
@@ -345,6 +375,13 @@ func EditVersion(ctx context.Context, s *database.Store, titleID, versionID int6
 		}
 		if c.KeepUpToDate != nil {
 			v.KeepUpToDate = *c.KeepUpToDate
+		}
+		if c.NewEpisodes != nil {
+			later, err := newEpisodesChoice(*c.NewEpisodes)
+			if err != nil {
+				return err
+			}
+			v.NewEpisodes = later
 		}
 		if c.Edition != nil || c.AudioLanguages != nil {
 			edition, audio := v.Edition, v.AudioLanguages

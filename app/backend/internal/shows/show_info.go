@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
@@ -135,4 +136,134 @@ func LastAired(ctx context.Context, db database.Lister, titleID int64, now time.
 		}
 	}
 	return last, rows.Err()
+}
+
+// SeasonSummary is one season of a show with its episode counts.
+type SeasonSummary struct {
+	Issues       []StatusIssue `json:"-"`
+	Number       int           `json:"number"`
+	Name         string        `json:"name"`
+	KeepUpToDate bool          `json:"keep_up_to_date"`
+	Episodes     int           `json:"episodes"`
+	Aired        int           `json:"aired"`
+	InLibrary    int           `json:"in_library"`    // episodes with a file in either library folder
+	Missing      int           `json:"missing"`       // aired, kept up to date, no file yet
+	BetterWanted int           `json:"better_wanted"` // in the Library, a better copy is sought
+	NotOutYet    int           `json:"not_out_yet"`
+	Kept         int           `json:"kept"`        // episodes whose own Keep up to date switch is on
+	Downloading  int           `json:"downloading"` // a Downloader took a copy (downloading, stalled, importing)
+	Failed       int           `json:"failed"`      // the download failed or its import needs a decision
+	NextAirDate  *time.Time    `json:"next_air_date,omitempty"`
+	NextAirDay   string        `json:"next_air_day,omitempty"` // the show's own air day of that episode
+	Dropped      bool          `json:"dropped,omitempty"`
+}
+
+// Seasons summarises a show's episodes and counts copies in a second library
+// folder when there is no primary copy.
+func Seasons(ctx context.Context, db database.Lister, titleID int64, now time.Time) ([]SeasonSummary, error) {
+	parts, err := database.Select[mediafiles.Part](ctx, db, "parts", "title_id = ? AND kind = 'season' ORDER BY number", titleID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]SeasonSummary, 0, len(parts))
+	index := map[int64]int{}
+	for i, p := range parts {
+		out = append(out, SeasonSummary{Number: library.Deref(p.Number), Name: p.Name, KeepUpToDate: p.KeepUpToDate, Dropped: p.DroppedAt != nil})
+		index[p.ID] = i
+	}
+	if len(parts) == 0 {
+		return out, nil
+	}
+	if grouped, err := library.HasEpisodeGroup(ctx, db, titleID); err != nil || grouped {
+		if err != nil {
+			return nil, err
+		}
+		return groupSeasons(ctx, db, titleID, now, parts)
+	}
+	// One query for every season of the show instead of one per season. The
+	// main Version is looked up once (by the show's id), not once per episode.
+	rows, err := db.QueryContext(ctx, `SELECT i.part_id, i.air_date, COALESCE(i.air_day, ''), i.keep_up_to_date, CASE WHEN s.file_id IS NULL AND `+mediafiles.ShowOtherFolderFileSQL+` IS NOT NULL THEN 'in_library' ELSE COALESCE(s.state, '') END,
+		`+mediafiles.ShowEpisodeHasFileSQL+`, COALESCE(s.last_reason, '') FROM items i
+		LEFT JOIN slots s ON s.item_id = i.id AND s.version_id = (SELECT id FROM versions WHERE title_id = ? ORDER BY is_main DESC, id LIMIT 1)
+		WHERE i.part_id IN (SELECT id FROM parts WHERE title_id = ? AND kind = 'season')`, titleID, titleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var part int64
+		var air sql.NullString
+		var day string
+		var keep bool
+		var state, reason string
+		var hasFile bool
+		if err := rows.Scan(&part, &air, &day, &keep, &state, &hasFile, &reason); err != nil {
+			return nil, err
+		}
+		idx, ok := index[part]
+		if !ok {
+			continue
+		}
+		out[idx].tally(air, day, keep, state, hasFile, now)
+		out[idx].Issues = addStatusIssue(out[idx].Issues, state, reason)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// tally counts one episode of a season: its air date, its Keep up to date
+// switch, the main Version's Slot state and whether the Slot holds a File.
+// An episode with a File is in the Library whatever its state or air time
+// says (a search or a better copy on the way, an air time later today).
+func (ss *SeasonSummary) tally(air sql.NullString, day string, keep bool, state string, hasFile bool, now time.Time) {
+	ss.Episodes++
+	if keep {
+		ss.Kept++
+	}
+	aired := false
+	if air.Valid {
+		if at, err := time.Parse(database.TimeLayout, air.String); err == nil {
+			if !at.After(now) {
+				aired = true
+				ss.Aired++
+			} else if ss.NextAirDate == nil || at.Before(*ss.NextAirDate) {
+				a := at
+				ss.NextAirDate, ss.NextAirDay = &a, day
+			}
+		}
+	}
+	st := mediafiles.SlotState(state)
+	if hasFile && st != mediafiles.SlotInLibrary && st != mediafiles.SlotBetterWanted {
+		ss.InLibrary++
+		switch st {
+		case mediafiles.SlotNotOutYet, mediafiles.SlotWanted, mediafiles.SlotChosen:
+			return
+		}
+	}
+	switch st {
+	case mediafiles.SlotInLibrary:
+		ss.InLibrary++
+	case mediafiles.SlotBetterWanted:
+		ss.InLibrary++
+		ss.BetterWanted++
+	case mediafiles.SlotNotOutYet:
+		ss.NotOutYet++
+	case mediafiles.SlotDownloading, mediafiles.SlotStalled, mediafiles.SlotImporting:
+		// Only a copy a Downloader took counts as on the way. A chosen Release not
+		// yet confirmed by a Downloader still counts as missing.
+		ss.Downloading++
+	case mediafiles.SlotFailed, mediafiles.SlotNeedsADecision:
+		ss.Failed++
+	case mediafiles.SlotWanted, mediafiles.SlotChosen:
+		// Missing means aired and still without a file, as in Sonarr; a
+		// wanted episode whose air time has not passed is not out yet.
+		switch {
+		case !aired:
+			ss.NotOutYet++
+		case keep:
+			ss.Missing++
+		}
+	}
 }

@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "Cheie API",
 	"settings.mediaServers.plexTokenHint": "Tokenul serverului tău Plex. Se păstrează criptat și nu se mai afișează; lasă gol ca să păstrezi tokenul salvat. O adresă nouă cere să-l introduci din nou.",
 	"settings.mediaServers.apiKeyHint": "Creează una pe server: Dashboard, API keys. Se păstrează criptată și nu se mai afișează; lasă gol ca să păstrezi cheia salvată. O adresă nouă cere să o introduci din nou.",
+	"settings.mediaServers.siloHint": "Creează în Silo o cheie API cu acces complet, nu una limitată: HolyArrs pornește scanări, iar Silo nu are un domeniu pentru asta. Folosește adresa la care deschizi Silo, nu portul său Jellyfin. Previzualizare: Silo nu are încă o versiune stabilă, așa că o actualizare Silo poate strica asta. Se păstrează criptată; lasă gol pentru a o păstra pe cea salvată.",
 	"settings.mediaServers.userLabel": "Nume de utilizator",
 	"settings.mediaServers.passwordLabel": "Parolă",
 	"settings.mediaServers.subsonicHint": "Folosește un cont care poate porni o scanare a bibliotecii. HolyArrs cere o scanare completă când sosește muzică nouă. Parola este păstrată criptată; lasă gol ca să o păstrezi.",

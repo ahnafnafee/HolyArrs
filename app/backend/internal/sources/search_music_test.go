@@ -520,3 +520,41 @@ func TestCurrentCopy_TAKKnownAtSearch(t *testing.T) {
 		t.Fatalf("MP3 320 chosen over TAK: %s", st)
 	}
 }
+
+// An album search Release that fails album_gain matches no track, yet force
+// still sends it to the searched album's tracks, copies as good included.
+func TestChoose_ForcedAlbumOverCopiesAsGood(t *testing.T) {
+	ms := &musicServer{answer: func(url.Values) []string { return []string{mp3} }}
+	f := seedArtist(t, ms.start(t))
+	err := f.s.Write(context.Background(), func(tx *sql.Tx) error {
+		for _, l := range ltaTracks {
+			name := flac
+			fl := &mediafiles.File{SlotIDs: []int64{f.slots[l]}, VersionID: f.verID, RelativePath: l + ".flac", Size: 1, AddedAt: time.Now(),
+				Languages: []string{}, MediaInfo: map[string]any{}, ReleaseName: &name, Origin: "imported", PlacedBy: "copy", Role: "main", State: "present"}
+			if _, err := database.Insert(tx, "files", fl, domain.System); err != nil {
+				return err
+			}
+			if _, err := tx.Exec("UPDATE slots SET state = 'better_wanted', file_id = ? WHERE id = ?", fl.ID, f.slots[l]); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sr := &Searcher{Store: f.s}
+	f.albumJob(t, sr, lta, map[string]any{"choose": false, "by_hand": true})
+	r := relByName(t, f.fixture, "Velvet Cartography - Low Tide Atlas (2019) [MP3 320]")
+	if !strings.Contains(strings.Join(reasonCodes(r), " "), "album_gain:fail") || len(r.MatchedSlotIDs) != 0 {
+		t.Fatalf("setup: want an album_gain fail with no match: %v %v", reasonCodes(r), r.MatchedSlotIDs)
+	}
+	var nf *NeedsForceError
+	if _, err := sr.Choose(context.Background(), r.ID, 0, false, domain.System); !errors.As(err, &nf) {
+		t.Fatalf("without force: %v, want a force question", err)
+	}
+	ch, err := sr.Choose(context.Background(), r.ID, 0, true, domain.System)
+	if err != nil || !ch.Forced || len(ch.SlotIDs) != len(ltaTracks) {
+		t.Fatalf("with force: %+v %v", ch, err)
+	}
+}

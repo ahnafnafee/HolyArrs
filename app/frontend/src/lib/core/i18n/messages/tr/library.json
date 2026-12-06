@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Kalıcı olarak sil",
 	"library.deleted.deletedOne": "1 dosya silindi",
 	"library.deleted.deletedMany": "{n} dosya silindi",
-	"library.deleted.deleteFailed": "Dosyalar silinemedi"
+	"library.deleted.deleteFailed": "Dosyalar silinemedi",
+	"library.import.seasonsHave": "Elimdeki bölümler, artı gelecekler",
+	"library.import.seasonsHaveHelp": "Elinizdeki bölümler daha iyi kopyalar almaya devam eder, artı bugünden itibaren yayınlanan her şey. Eksik eski bölümler aranmaz."
 }

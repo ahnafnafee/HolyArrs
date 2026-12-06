@@ -120,6 +120,7 @@
 	"settings.users.days": "Tage, die der Link gilt",
 	"settings.users.makeInvite": "Einladungslink erstellen",
 	"settings.users.permAuto4k": "4K-Anfragen ohne Warten genehmigt",
+	"settings.users.needs": "Erfordert {what}",
 	"settings.users.serverAccount": "Server-Konto",
 	"settings.users.pickAccount": "Konto auf einem Medienserver wählen",
 	"settings.users.accountLinked": "Mit {name} verknüpft",

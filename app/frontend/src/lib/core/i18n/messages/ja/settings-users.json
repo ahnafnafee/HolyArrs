@@ -120,6 +120,7 @@
 	"settings.users.days": "リンクの有効日数",
 	"settings.users.makeInvite": "招待リンクを作成",
 	"settings.users.permAuto4k": "待たずに承認される 4K リクエスト",
+	"settings.users.needs": "{what} が必要です",
 	"settings.users.serverAccount": "サーバーのアカウント",
 	"settings.users.pickAccount": "メディアサーバーのアカウントを選ぶ",
 	"settings.users.accountLinked": "{name} とリンクしました",

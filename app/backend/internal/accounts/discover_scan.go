@@ -13,8 +13,11 @@ import (
 	"time"
 )
 
-// scanPorts are the usual Jellyfin and Emby web ports.
-var scanPorts = []string{"8096", "8097", "8920"}
+// scanPorts are the usual Jellyfin and Emby web ports, then Silo's.
+var scanPorts = []string{"8096", "8097", "8920", siloPort}
+
+// siloPort is Silo's usual web port; only Silo's own info page is asked there.
+const siloPort = "8090"
 
 const (
 	scanWorkers = 256
@@ -70,6 +73,9 @@ func scanNear(ctx context.Context, near string) []foundServer {
 
 func probe(ctx context.Context, c *http.Client, host, port string) (foundServer, bool) {
 	addr := "http://" + net.JoinHostPort(host, port)
+	if port == siloPort {
+		return probeSilo(ctx, c, addr)
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, addr+"/System/Info/Public", nil)
 	if err != nil {
 		return foundServer{}, false
@@ -100,6 +106,30 @@ func probe(ctx context.Context, c *http.Client, host, port string) (foundServer,
 		name = kindWord[kind]
 	}
 	return foundServer{Kind: kind, Name: truncate(name, 100), Address: addr}, true
+}
+
+// probeSilo asks Silo's public info page, the same one the Test button uses.
+func probeSilo(ctx context.Context, c *http.Client, addr string) (foundServer, bool) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, addr+"/api/v2/system/info", nil)
+	if err != nil {
+		return foundServer{}, false
+	}
+	resp, err := c.Do(req)
+	if err != nil {
+		return foundServer{}, false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return foundServer{}, false
+	}
+	var v struct {
+		ServerVersion string `json:"server_version"`
+		APIMajor      int    `json:"api_major"`
+	}
+	if json.NewDecoder(io.LimitReader(resp.Body, 16<<10)).Decode(&v) != nil || v.APIMajor != 2 || v.ServerVersion == "" {
+		return foundServer{}, false
+	}
+	return foundServer{Kind: ProviderSilo, Name: kindWord[ProviderSilo], Address: addr}, true
 }
 
 // RealCase is realCase for a name and address from elsewhere (the media

@@ -62,7 +62,7 @@
 	let now = $state(Date.now());
 
 	// Which way: the list of buttons, the HolyArrs password, or a Jellyfin or Emby account. With only the password on, the form shows at once.
-	let chosen = $state<'choose' | 'password' | 'jellyfin' | 'emby'>('choose');
+	let chosen = $state<'choose' | 'password' | 'jellyfin' | 'emby' | 'silo'>('choose');
 	// Set once the first step passed and a two-factor code is needed.
 	let ticket = $state('');
 	let otp = $state('');
@@ -115,7 +115,7 @@
 	// How the owner was made, for remembering them on this device.
 	let firstRunWay: RecentWay | '' = '';
 	const waiting = $derived(Math.max(0, Math.ceil((waitUntil - now) / 1000)));
-	const wayWord = { jellyfin: 'Jellyfin', emby: 'Emby' } as const;
+	const wayWord = { jellyfin: 'Jellyfin', emby: 'Emby', silo: 'Silo' } as const;
 	const outside = $derived(session.s.ways.filter((w) => w !== 'password'));
 	const tiles = $derived(providerTiles(session.s.ways as Way[]));
 	const formOn = $derived(session.s.ways.includes('password'));
@@ -164,7 +164,7 @@
 		if (!p) return;
 		untrack(() => {
 			name = p.login ?? p.name;
-			chosen = p.way === 'jellyfin' || p.way === 'emby' ? p.way : 'choose';
+			chosen = p.way === 'jellyfin' || p.way === 'emby' || p.way === 'silo' ? p.way : 'choose';
 			pw = '';
 			error = '';
 		});
@@ -261,11 +261,11 @@
 			firstRunWay ||
 			(lastWay === 'plex' || lastWay === 'oidc'
 				? lastWay
-				: !tileWay && name.trim() && (via === 'password' || via === 'jellyfin' || via === 'emby')
+				: !tileWay && name.trim() && (via === 'password' || via === 'jellyfin' || via === 'emby' || via === 'silo')
 					? via
 					: '');
 		if (way) {
-			rememberPerson(session.s.name, way, way === 'jellyfin' || way === 'emby' ? name.trim() : undefined);
+			rememberPerson(session.s.name, way, way === 'jellyfin' || way === 'emby' || way === 'silo' ? name.trim() : undefined);
 			void keepPersonPic(session.s.name, session.s.avatar);
 		}
 		// Success, one continuous move: the Orbit grows out of the Sign in button and glides to the centre while the panel and the art dissolve under a veil in the app colour; the app opens under the same Orbit, which then leaves as the page appears.
@@ -397,7 +397,7 @@
 		focusStep();
 	}
 
-	function pick(w: 'choose' | 'password' | 'jellyfin' | 'emby') {
+	function pick(w: 'choose' | 'password' | 'jellyfin' | 'emby' | 'silo') {
 		chosen = w;
 		error = '';
 		pw = '';
@@ -467,7 +467,7 @@
 						{/if}
 						{#if formOn}<SigninHelp {calm} onforgot={openForgot} />{/if}
 					{:else}
-						<h1 class="title">{mode === 'setup' ? (setup.setupWay === 'choose' ? t('welcome.pickServer') : setup.setupWay === 'password' ? t('welcome.account.title') : t('accounts.signin.signInWith', { way: setup.setupName(setup.setupWay) })) : mode === 'code' ? t('accounts.login.twoStep') : via === 'jellyfin' || via === 'emby' ? t('accounts.signin.signInWith', { way: wayWord[via] }) : setupSignin ? t('welcome.account.title') : t('accounts.signin.signIn')}</h1>
+						<h1 class="title">{mode === 'setup' ? (setup.setupWay === 'choose' ? t('welcome.pickServer') : setup.setupWay === 'password' ? t('welcome.account.title') : t('accounts.signin.signInWith', { way: setup.setupName(setup.setupWay) })) : mode === 'code' ? t('accounts.login.twoStep') : via === 'jellyfin' || via === 'emby' || via === 'silo' ? t('accounts.signin.signInWith', { way: wayWord[via] }) : setupSignin ? t('welcome.account.title') : t('accounts.signin.signIn')}</h1>
 						{#if mode === 'setup'}
 							<p class="lead">{setup.setupWay === 'choose' ? t('welcome.pickServerLead') : setup.setupWay === 'plex' ? t('welcome.plexLead') : setup.setupServer ? t('accounts.login.useAdmin', { way: wayWord[setup.setupServer] }) : t('welcome.account.lead')}</p>
 							{#if session.s.configUnmapped}
@@ -475,7 +475,7 @@
 							{/if}
 						{:else if mode === 'code'}
 							<p class="lead">{useBackup ? t('accounts.login.enterBackup') : t('accounts.login.enterSix')}</p>
-						{:else if via === 'jellyfin' || via === 'emby'}
+						{:else if via === 'jellyfin' || via === 'emby' || via === 'silo'}
 							<p class="lead">{t('accounts.login.useYour', { way: wayWord[via] })}</p>
 						{:else if setupSignin}
 							<p class="lead">{t('welcome.ownerSignIn')}</p>

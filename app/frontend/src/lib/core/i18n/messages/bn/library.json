@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "চিরতরে মুছুন",
 	"library.deleted.deletedOne": "১টি ফাইল মোছা হয়েছে",
 	"library.deleted.deletedMany": "{n}টি ফাইল মোছা হয়েছে",
-	"library.deleted.deleteFailed": "ফাইলগুলো মোছা যায়নি"
+	"library.deleted.deleteFailed": "ফাইলগুলো মোছা যায়নি",
+	"library.import.seasonsHave": "আমার থাকা পর্বগুলো, আর ভবিষ্যতের",
+	"library.import.seasonsHaveHelp": "আপনার কাছে থাকা পর্বগুলো আরও ভালো কপি পেতে থাকবে, সাথে আজ থেকে প্রচারিত সবকিছু। হারানো পুরোনো পর্ব খোঁজা হয় না।"
 }

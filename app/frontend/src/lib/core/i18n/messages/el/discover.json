@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Το όνομα δεν δίνει αριθμούς επεισοδίων",
 	"discover.leftovers.reason.whole_season": "Το όνομα καλύπτει ολόκληρη σεζόν",
 	"discover.leftovers.reason.episode_not_listed": "Το επεισόδιο δεν είναι στη λίστα επεισοδίων",
+	"discover.leftovers.reason.name_disagrees": "Το όνομα του επεισοδίου ανήκει σε άλλο επεισόδιο",
+	"discover.leftovers.reason.season_numbered_otherwise": "Άλλα αρχεία της σεζόν έχουν άλλη αρίθμηση",
 	"discover.leftovers.reason.season_not_listed": "Ήταν στη σεζόν {n}, δεν είναι πια στη λίστα",
 	"discover.leftovers.reason.bigger_file_same_episode": "Ένα μεγαλύτερο αρχείο έχει το ίδιο επεισόδιο",
 	"discover.leftovers.reason.episode_has_file": "Το επεισόδιο έχει ήδη αρχείο",

@@ -120,6 +120,7 @@
 	"settings.users.days": "จำนวนวันที่ลิงก์ใช้ได้",
 	"settings.users.makeInvite": "สร้างลิงก์เชิญ",
 	"settings.users.permAuto4k": "คำขอ 4K ได้รับอนุมัติโดยไม่ต้องรอ",
+	"settings.users.needs": "ต้องเปิด {what}",
 	"settings.users.serverAccount": "บัญชีเซิร์ฟเวอร์",
 	"settings.users.pickAccount": "เลือกบัญชีบนเซิร์ฟเวอร์สื่อ",
 	"settings.users.accountLinked": "เชื่อมกับ {name} แล้ว",

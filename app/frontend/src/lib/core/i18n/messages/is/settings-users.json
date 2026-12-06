@@ -120,6 +120,7 @@
 	"settings.users.days": "Dagar sem tengillinn gildir",
 	"settings.users.makeInvite": "Búa til boðstengil",
 	"settings.users.permAuto4k": "4K-beiðnir samþykktar án biðar",
+	"settings.users.needs": "Krefst: {what}",
 	"settings.users.serverAccount": "Aðgangur á þjóni",
 	"settings.users.pickAccount": "Veldu aðgang á miðlaraþjóni",
 	"settings.users.accountLinked": "Tengt við {name}",

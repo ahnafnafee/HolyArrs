@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs зчитує лише списки TMDB і публічні списки Trakt; цей список лишається в Sonarr",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs зчитує списки й списки перегляду Trakt; список переглянутого або колекції лишається в Sonarr",
 	"server.mediaservers.send-keys-scan-true": "надішли {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "своїми можна вважати лише бібліотеки Plex, Jellyfin і Emby",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "своїми можна вважати лише бібліотеки Plex, Jellyfin, Emby і Silo",
 	"server.mediaservers.send-keys": "надішли {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "мовні пакети не налаштовано в цій збірці",
 	"server.plugins.language-packs-can-t-be-installed": "неможливо встановити мовні пакети: у цій збірці немає ключа підпису",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} відмовився прибрати завантаження: {why}. HolyArrs більше не просить: видаліть його знову, зберігши файли, або скасуйте видалення",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Видалення скасовано; завантаження залишається в {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} виборів альбомів тут ще немає, тому їх пропущено: {names}. Коли вони з'являться, задайте їх на сторінці виконавця",
-	"server.subtitles.put-back-the-timing-of-from": "Повернуто таймінг {rel} до виправлення синхронізації"
+	"server.subtitles.put-back-the-timing-of-from": "Повернуто таймінг {rel} до виправлення синхронізації",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: стежити за оновленнями лише для серій, які у вас є"
 }

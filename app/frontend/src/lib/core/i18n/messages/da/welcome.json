@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "Tilføj et billede",
 	"welcome.bar.account": "Konto",
 	"welcome.link.title": "Forbind dine medieservere",
-	"welcome.link.lead": "Log ind på Plex, Jellyfin eller Emby for også at kunne logge ind den vej og forbinde bibliotekerne.",
+	"welcome.link.lead": "Log ind på Plex, Jellyfin, Emby eller Silo for også at kunne logge ind den vej og forbinde bibliotekerne.",
 	"welcome.link.link": "Tilknyt",
 	"welcome.link.unlink": "Fjern tilknytning",
 	"welcome.link.linkedAs": "Tilknyttet som {name}",

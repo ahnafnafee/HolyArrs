@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "Kunci API",
 	"settings.mediaServers.plexTokenHint": "Token server Plex kamu. Disimpan terenkripsi dan tidak pernah ditampilkan lagi; kosongkan untuk mempertahankan yang tersimpan. Alamat baru mengharuskan token diketik lagi.",
 	"settings.mediaServers.apiKeyHint": "Buat di server: Dashboard, API keys. Disimpan terenkripsi dan tidak pernah ditampilkan lagi; kosongkan untuk mempertahankan yang tersimpan. Alamat baru mengharuskan kunci diketik lagi.",
+	"settings.mediaServers.siloHint": "Buat kunci API di Silo dengan akses penuh, bukan yang dibatasi cakupannya: HolyArrs memulai pemindaian, dan Silo tidak punya cakupan untuk itu. Gunakan alamat tempat Anda membuka Silo, bukan port Jellyfin-nya. Pratinjau: Silo belum punya rilis stabil, jadi pembaruan Silo bisa merusak ini. Disimpan terenkripsi; biarkan kosong untuk mempertahankan yang tersimpan.",
 	"settings.mediaServers.userLabel": "Nama pengguna",
 	"settings.mediaServers.passwordLabel": "Kata sandi",
 	"settings.mediaServers.subsonicHint": "Gunakan akun yang boleh memulai pemindaian pustaka. HolyArrs meminta pemindaian penuh setelah musik baru masuk. Kata sandi disimpan terenkripsi; kosongkan untuk mempertahankannya.",

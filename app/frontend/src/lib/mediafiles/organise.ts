@@ -23,6 +23,8 @@ export interface RenameStep {
 	skip?: string;
 	album_id?: number;
 	subtitles?: { from: string; to?: string; skip?: string }[];
+	// Why a movie folder keeps its old name while its file is renamed (#1502).
+	folder_kept?: string;
 }
 
 // A background job as the server reports it.

@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "Lisa foto",
 	"welcome.bar.account": "Konto",
 	"welcome.link.title": "Ühenda oma meediaserverid",
-	"welcome.link.lead": "Logi sisse Plexi, Jellyfini või Embysse, et saaksid ka selle kaudu siseneda ja selle kogud ühendada.",
+	"welcome.link.lead": "Logi sisse Plexi, Jellyfini, Embysse või Silosse, et saaksid ka selle kaudu siseneda ja selle kogud ühendada.",
 	"welcome.link.link": "Seo",
 	"welcome.link.unlink": "Eemalda seos",
 	"welcome.link.linkedAs": "Seotud kui {name}",

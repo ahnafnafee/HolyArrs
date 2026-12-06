@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "একটি ছবি যোগ করুন",
 	"welcome.bar.account": "অ্যাকাউন্ট",
 	"welcome.link.title": "আপনার মিডিয়া সার্ভার যুক্ত করুন",
-	"welcome.link.lead": "Plex, Jellyfin বা Emby-তে সাইন ইন করুন, যাতে এটি ঢোকার আরেকটি উপায় হয় আর এর লাইব্রেরি যুক্ত হয়।",
+	"welcome.link.lead": "Plex, Jellyfin, Emby বা Silo-তে সাইন ইন করুন, যাতে এটি ঢোকার আরেকটি উপায় হয় আর এর লাইব্রেরি যুক্ত হয়।",
 	"welcome.link.link": "লিঙ্ক করুন",
 	"welcome.link.unlink": "লিঙ্ক সরান",
 	"welcome.link.linkedAs": "{name} হিসেবে লিঙ্ক করা",

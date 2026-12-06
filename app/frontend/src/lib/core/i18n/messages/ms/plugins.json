@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Dipasang",
 	"plugins.noneInTab": "Belum ada plugin dalam kumpulan ini.",
 	"plugins.openDetails": "Buka {name}",
+	"plugins.openPage": "Buka",
 	"plugins.by": "Oleh",
 	"plugins.secAbout": "Perihal",
 	"plugins.secDetails": "Butiran",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Tidak dapat menukar versi ujian",
 	"plugins.warn.import-check": "Boleh menghentikan import: boleh menahan muat turun yang siap atau menolaknya",
 	"plugins.importCheckHold": "Tahan muat turun apabila ia tidak dapat menyemaknya",
-	"plugins.importCheckHoldHelp": "Jika ia dihentikan atau tidak menjawab dalam 10 minit, muat turun menunggu di Semak dan bukan masuk tanpa disemak."
+	"plugins.importCheckHoldHelp": "Jika ia dihentikan atau tidak menjawab dalam 10 minit, muat turun menunggu di Semak dan bukan masuk tanpa disemak.",
+	"plugins.opensOutside": "(membuka {host} di luar HolyArrs)"
 }

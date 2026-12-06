@@ -66,6 +66,12 @@ func (s *Service) refreshShow(ctx context.Context, titleID int64, switchTo strin
 	}
 	now := s.Clock()
 	sh, err := s.lookupKnown(metadata.NoCache(ctx), p, source, t.Name, t.SourceIDs)
+	if err == nil && source == "tvdb" && sh.Source != "" && sh.Source != "tvdb" {
+		// TVDB has no working key and TMDB answered for it (TVDBOrTMDB):
+		// a show kept on TVDB stays as it was instead of taking TMDB's
+		// seasons.
+		return out, metadata.ErrNoTVDBKey
+	}
 	if errors.Is(err, metadata.ErrShowNotFound) {
 		if switchTo != "" && switchTo != t.MetadataSource {
 			return out, fmt.Errorf("%s does not know this show: %w", sourceName(switchTo), err)
@@ -94,7 +100,14 @@ func (s *Service) refreshShow(ctx context.Context, titleID int64, switchTo strin
 		}
 	}
 	s.addAirTimes(metadata.NoCache(ctx), &sh)
+	refused := copiedTMDB(sh.IDs)
 	s.fixCopiedTMDB(ctx, &sh)
+	// The wide picture got from TMDB before is kept for the same show, so a
+	// refresh does not ask TMDB again.
+	if sh.Source != "tmdb" && sh.Backdrop == "" && sh.IDs["tmdb"] != "" && sh.IDs["tmdb"] == t.SourceIDs["tmdb"] {
+		sh.Backdrop = t.Backdrop
+	}
+	s.fillFromTMDB(ctx, &sh, refused)
 	s.applyEpisodeGroup(metadata.NoCache(ctx), t, &sh)
 	out.AltStale = sh.AltStale
 	was := t.MetadataSource

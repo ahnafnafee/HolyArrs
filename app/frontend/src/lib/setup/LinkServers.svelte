@@ -1,6 +1,7 @@
 <!-- First-run "Link your media servers": the owner links any of Plex, Jellyfin and Emby (each optional). A link is an extra way to sign in to this account, and the server is then connected like the Media server step does (address, key, libraries). -->
 <script lang="ts">
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { to } from '#lib/core/paths.ts';
 	import { api, ApiError, message } from '#lib/core/api.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -14,12 +15,12 @@
 	// connecting: the linked server being connected (its own sub-screen; the page's title follows it, and Back clears it).
 	let { busy = $bindable(false), connecting = $bindable(null), open = $bindable(null), onnext }: { busy?: boolean; connecting?: ServerKind | null; open?: ServerKind | null; onnext: (libs: Library[]) => void } = $props();
 
-	const KINDS: ServerKind[] = ['plex', 'jellyfin', 'emby'];
-	const word: Record<ServerKind, string> = { plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby' };
-	const wayWord = { jellyfin: 'Jellyfin', emby: 'Emby' } as const;
+	const KINDS: ServerKind[] = ['plex', 'jellyfin', 'emby', 'silo'];
+	const word: Record<ServerKind, string> = { plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby', silo: 'Silo' };
+	const wayWord = { jellyfin: 'Jellyfin', emby: 'Emby', silo: 'Silo' } as const;
 
 	// The account name each kind is linked as ('' = not linked).
-	let linked = $state<Record<ServerKind, string>>({ plex: '', jellyfin: '', emby: '' });
+	let linked = $state<Record<ServerKind, string>>({ plex: '', jellyfin: '', emby: '', silo: '' });
 	// The row whose sign-in is open, and the row connecting its server (libraries).
 	// The picked libraries per server, so an unlink drops that server's and a second link replaces them.
 	let libs: Partial<Record<ServerKind, Library[]>> = {};
@@ -49,7 +50,7 @@
 	async function loadLinks() {
 		try {
 			const r = await api.get<{ links: { provider: string; name: string }[] }>('/auth/media-link');
-			for (const l of r.links ?? []) if (l.provider === 'jellyfin' || l.provider === 'emby') linked[l.provider] = l.name || word[l.provider];
+			for (const l of r.links ?? []) if (l.provider === 'jellyfin' || l.provider === 'emby' || l.provider === 'silo') linked[l.provider] = l.name || word[l.provider];
 		} catch {
 			// None yet.
 		}
@@ -74,7 +75,7 @@
 		}
 		loaded = true;
 	}
-	let ready = $state<Record<ServerKind, boolean>>({ plex: false, jellyfin: false, emby: false });
+	let ready = $state<Record<ServerKind, boolean>>({ plex: false, jellyfin: false, emby: false, silo: false });
 	// Continue: a server linked but left before its libraries were picked opens again first.
 	function go() {
 		const half = KINDS.find((k) => linked[k] && !ready[k] && !libs[k]);
@@ -84,7 +85,7 @@
 
 	// Keyboard focus follows the screen: the new screen's first control, or back on the tile the person left from.
 	let lastKind: ServerKind = 'plex';
-	const view = $derived(connecting === 'plex' && !linked.plex ? 'plex' : connecting ? 'connect' : open === 'jellyfin' || open === 'emby' ? 'form' : 'tiles');
+	const view = $derived(connecting === 'plex' && !linked.plex ? 'plex' : connecting ? 'connect' : open === 'jellyfin' || open === 'emby' || open === 'silo' ? 'form' : 'tiles');
 	let firstView = true;
 	$effect(() => {
 		const v = view;
@@ -103,14 +104,14 @@
 	function start(k: ServerKind) {
 		lastKind = k;
 		error = '';
-		// Each server opens its own screen: Plex signs in there first, Jellyfin and Emby take address, name and password, then libraries.
+		// Each server opens its own screen: Plex signs in there first, Jellyfin, Emby and Silo take address, name and password, then libraries.
 		connecting = k;
 	}
 
 	async function linkServer(e: SubmitEvent) {
 		e.preventDefault();
 		const k = open;
-		if (k !== 'jellyfin' && k !== 'emby') return;
+		if (k !== 'jellyfin' && k !== 'emby' && k !== 'silo') return;
 		error = '';
 		if (!address.trim()) return void (error = t('accounts.login.enterAddress', { way: wayWord[k] }));
 		if (!name.trim()) return void (error = t('accounts.login.enterName', { way: wayWord[k] }));
@@ -231,14 +232,14 @@
 	</div>
 {:else if connecting}
 	<ConnectServer kind={connecting} bind:busy onnext={connected} />
-{:else if open === 'jellyfin' || open === 'emby'}
+{:else if open === 'jellyfin' || open === 'emby' || open === 'silo'}
 	<div class="card link-form" data-testid="link-form">
 		<SigninServerForm kind={open} bind:address bind:name bind:pw bind:showPw foundHere={found.filter((f) => f.kind === open)} {looking} onrefresh={findServers} {error} waiting={0} {busy} {failN} {wayWord} submitServer={linkServer} focusStep={() => {}} />
 		<button class="alt back" type="button" disabled={busy} onclick={() => ((open = null), (error = ''))}>{t('welcome.link.cancel')}</button>
 	</div>
 {:else}
 	<div class="card" data-testid="welcome-link">
-		<!-- The sign-in way tiles' look: one big card per server, three in a row (stacked on phones). Not linked: the card opens that server's sign-in; linked: a tick, who it is linked as, and Unlink. -->
+		<!-- The sign-in way tiles' look: one big card per server, in a row (stacked on phones). Not linked: the card opens that server's sign-in; linked: a tick, who it is linked as, and Unlink. -->
 		<div class="lrows">
 			{#each KINDS as k (k)}
 				<!-- One row like Parts: tick, logo, name with what it is linked as, and Edit / Unlink as pills. Not linked: the row opens that server's sign-in. -->
@@ -247,6 +248,7 @@
 					<span class="ltick" class:todo={!(linked[k] && (!loaded || ready[k] || libs[k]))} aria-hidden="true">{#if linked[k] && (!loaded || ready[k] || libs[k])}<Icon name="check" size={14} stroke={2.5} />{/if}</span>
 					<span class="llogo" aria-hidden="true">{#if k === 'plex'}<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#1f1f1f" /><path d="M8 5h4.6l5 7-5 7H8l5-7z" fill="#E5A00D" /></svg>
 					{:else if k === 'jellyfin'}<svg viewBox="0 0 24 24"><defs><linearGradient id="jg-link" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#AA5CC3" /><stop offset="1" stop-color="#00A4DC" /></linearGradient></defs><path d="M12 3c-2 0-9 12.4-8 14.4S20 19.4 21 17.4 14 3 12 3zm0 6c1 0 4.4 6 4 7s-7.6 1-8 0S11 9 12 9z" fill="url(#jg-link)" /></svg>
+					{:else if k === 'silo'}<img src={to('/apps/silo.svg')} alt="" />
 					{:else}<svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z" fill="#52B54B" /><path d="M10 8.5v7l6-3.5z" fill="#fff" /></svg>{/if}</span>
 					<span class="lwords">
 						<span class="lname" id="lname-{k}">{word[k]}</span>
@@ -305,7 +307,8 @@
 	.ltick { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--ok-text); color: #fff; }
 	.ltick.todo { background: none; border: 1.5px solid rgb(var(--ink-rgb, 255 255 255) / 0.3); }
 	.llogo { flex: none; width: 56px; height: 56px; display: grid; place-items: center; }
-	.llogo svg { width: 48px; height: 48px; }
+	.llogo svg,
+	.llogo img { width: 48px; height: 48px; }
 	.lwords { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: start; }
 	.lwords .lname { font: 700 20px/1.2 var(--font-ui); }
 	.lwords .lstate { color: var(--ok-text); font: 400 15px/1.3 var(--font-ui); }
@@ -314,5 +317,21 @@
 	.lpills .pb { min-height: 40px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--g-line-hover, var(--line-strong)); background: none; color: var(--ink, var(--text)); font: 600 14px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
 	.lpills .pb:disabled { opacity: 0.5; cursor: not-allowed; }
 	@media (hover: hover) { .lpills .pb:hover:not(:disabled) { background: rgb(var(--ink-rgb, 255 255 255) / 0.12); } }
-	@media (max-width: 640px) { .lrow { flex-wrap: wrap; gap: 8px 12px; padding: 10px 14px; min-height: 60px; } .llogo, .llogo svg { width: 32px; height: 32px; } .lwords .lname { font-size: 16px; } .lpills { width: 100%; } }
+	/* One column that always fits: the rows share the card's free height (82 px at most, smaller on shorter screens), so the step never scrolls. */
+	@media (min-width: 641px) {
+		.card[data-testid='welcome-link'] { display: flex; flex-direction: column; min-height: 0; }
+		.card.card[data-testid='welcome-link'] > .lrows { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: clamp(4px, 1vh, 10px); margin-bottom: clamp(10px, 2.5vh, 24px); }
+		.lrow { flex: 0 1 82px; min-height: 40px; padding-block: 0; overflow: hidden; }
+		.llogo { width: clamp(28px, 5.5vh, 56px); height: clamp(28px, 5.5vh, 56px); }
+		.llogo svg, .llogo img { width: 85%; height: 85%; }
+		.lwords .lname { font-size: clamp(16px, 2.3vh, 20px); }
+		.lwords .desc { max-width: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	}
+	/* Short screens: less room around the heading and step bar, and below 740 px only the names. */
+	@media (min-width: 641px) and (max-height: 820px) {
+		:global(.welcome:has([data-testid='welcome-link']) .head) { margin-top: 8px !important; margin-bottom: 10px !important; }
+		:global(.welcome:has([data-testid='welcome-link']) .stepbar) { margin-top: 6px; margin-bottom: 8px; }
+	}
+	@media (min-width: 641px) and (max-height: 740px) { .lwords .desc { display: none; } }
+	@media (max-width: 640px) { .lrow { flex-wrap: wrap; gap: 8px 12px; padding: 10px 14px; min-height: 60px; } .llogo, .llogo svg, .llogo img { width: 32px; height: 32px; } .lwords .lname { font-size: 16px; } .lpills { width: 100%; } }
 </style>

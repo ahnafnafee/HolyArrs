@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Ištrinti visam laikui",
 	"library.deleted.deletedOne": "Ištrintas 1 failas",
 	"library.deleted.deletedMany": "Ištrinta failų: {n}",
-	"library.deleted.deleteFailed": "Nepavyko ištrinti failų"
+	"library.deleted.deleteFailed": "Nepavyko ištrinti failų",
+	"library.import.seasonsHave": "Turimos serijos ir būsimos",
+	"library.import.seasonsHaveHelp": "Jau turimos serijos toliau gauna geresnes kopijas, taip pat viskas, kas rodoma nuo šiandien. Trūkstamų senų serijų neieškoma."
 }

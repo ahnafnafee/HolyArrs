@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "इंस्टॉल किए गए",
 	"plugins.noneInTab": "इस समूह में अभी कोई प्लगइन नहीं है।",
 	"plugins.openDetails": "{name} खोलें",
+	"plugins.openPage": "खोलें",
 	"plugins.by": "द्वारा",
 	"plugins.secAbout": "परिचय",
 	"plugins.secDetails": "विवरण",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "टेस्ट वर्ज़न बदले नहीं जा सके",
 	"plugins.warn.import-check": "इंपोर्ट रोक सकता है: पूरे हुए डाउनलोड को रोककर रख सकता है या मना कर सकता है",
 	"plugins.importCheckHold": "जाँच न हो पाए तो डाउनलोड रोककर रखें",
-	"plugins.importCheckHoldHelp": "अगर यह बंद है या 10 मिनट में जवाब नहीं देता, तो डाउनलोड बिना जाँच के अंदर जाने के बजाय रिव्यू में रुका रहता है।"
+	"plugins.importCheckHoldHelp": "अगर यह बंद है या 10 मिनट में जवाब नहीं देता, तो डाउनलोड बिना जाँच के अंदर जाने के बजाय रिव्यू में रुका रहता है।",
+	"plugins.opensOutside": "({host} को HolyArrs के बाहर खोलता है)"
 }

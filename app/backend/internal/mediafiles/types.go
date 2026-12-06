@@ -220,6 +220,10 @@ type Version struct {
 	AskLine string `db:"ask_line"`
 	// SharedFolder adopts only reviewed files, never the folder's other videos.
 	SharedFolder bool `db:"shared_folder"`
+	// NewEpisodes is what this Version does with an episode the show lists
+	// later: nil follows the episode and its season, "want" wants it here
+	// and "skip" leaves it out here, whatever the other Versions do.
+	NewEpisodes *string `db:"new_episodes"`
 }
 
 // Slot is one Item in one Version; the core loop state lives here.

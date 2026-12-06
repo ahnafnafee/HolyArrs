@@ -80,7 +80,7 @@ func (sf statFact) bucket(kind, status, ext, val string) string {
 	if status == "complete" || status == "partial" {
 		val = strings.ToLower(strings.TrimSpace(val))
 		switch {
-		case slices.Contains(sf.allowed, val):
+		case slices.Contains(sf.allowed, val), kind == "artist" && slices.Contains(sf.fromExt, val):
 			return val
 		case val == "":
 			return sf.missing

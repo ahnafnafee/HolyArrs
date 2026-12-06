@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs les aðeins TMDB-lista og opinbera Trakt-lista; þessi listi verður eftir í Sonarr",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs les Trakt-lista og áhorfslista; lista yfir séð eða safn verður eftir í Sonarr",
 	"server.mediaservers.send-keys-scan-true": "sendu {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "aðeins söfn í Plex, Jellyfin og Emby geta talist í eigu",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "aðeins söfn í Plex, Jellyfin, Emby og Silo geta talist í eigu",
 	"server.mediaservers.send-keys": "sendu {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "tungumálapakkar eru ekki settir upp í þessari útgáfu",
 	"server.plugins.language-packs-can-t-be-installed": "ekki er hægt að setja upp tungumálapakka: undirritunarlykil vantar í þessa útgáfu",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} neitaði að fjarlægja niðurhalið: {why}. HolyArrs hættir að biðja um það: fjarlægðu það aftur og haltu skránum, eða hættu við að fjarlægja",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Hætt við að fjarlægja; niðurhalið verður áfram í {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} plötuval eru ekki komin hingað enn, svo þeim var sleppt: {names}. Þegar þau birtast skaltu stilla þau á síðu flytjandans",
-	"server.subtitles.put-back-the-timing-of-from": "Setti tímasetningu {rel} aftur eins og hún var fyrir samstillingarlagfæringuna"
+	"server.subtitles.put-back-the-timing-of-from": "Setti tímasetningu {rel} aftur eins og hún var fyrir samstillingarlagfæringuna",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Halda uppfærðu aðeins þáttum sem þú átt"
 }

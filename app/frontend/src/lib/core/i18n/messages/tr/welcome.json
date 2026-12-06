@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "Fotoğraf ekle",
 	"welcome.bar.account": "Hesap",
 	"welcome.link.title": "Medya sunucularınızı bağlayın",
-	"welcome.link.lead": "Plex, Jellyfin veya Emby'ye giriş yap; başka bir giriş yolu olarak kullan ve kitaplıklarını bağla.",
+	"welcome.link.lead": "Plex, Jellyfin, Emby veya Silo'ya giriş yap; başka bir giriş yolu olarak kullan ve kitaplıklarını bağla.",
 	"welcome.link.link": "Bağla",
 	"welcome.link.unlink": "Bağlantıyı kaldır",
 	"welcome.link.linkedAs": "{name} olarak bağlı",

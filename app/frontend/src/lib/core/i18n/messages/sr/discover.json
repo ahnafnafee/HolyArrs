@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Име не даје бројеве епизода",
 	"discover.leftovers.reason.whole_season": "Име обухвата целу сезону",
 	"discover.leftovers.reason.episode_not_listed": "Епизода није на списку епизода",
+	"discover.leftovers.reason.name_disagrees": "Назив епизоде припада другој епизоди",
+	"discover.leftovers.reason.season_numbered_otherwise": "Остале датотеке сезоне нумерисане су другачије",
 	"discover.leftovers.reason.season_not_listed": "Била је у сезони {n}, више није на списку",
 	"discover.leftovers.reason.bigger_file_same_episode": "Већа датотека има исту епизоду",
 	"discover.leftovers.reason.episode_has_file": "Епизода већ има датотеку",

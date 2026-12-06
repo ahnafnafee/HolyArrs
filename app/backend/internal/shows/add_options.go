@@ -13,6 +13,9 @@ type ShowAddOptions struct {
 	PickRulesID     int64  `json:"pick_rules_id"`
 	KeepUpToDate    *bool  `json:"keep_up_to_date"`
 	Seasons         string `json:"seasons"`        // all, future, latest, pilot, none
+	// KeepHave keeps the adopted episodes up to date as well (import's
+	// "Episodes I have, plus what airs from now on").
+	KeepHave bool `json:"-"`
 	NewSeasons      string `json:"new_seasons"`    // all, none
 	EpisodeOrder    string `json:"episode_order"`  // aired, daily, absolute
 	Source          string `json:"details_source"` // tmdb, tvmaze, tvdb

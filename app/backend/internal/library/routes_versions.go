@@ -90,7 +90,7 @@ func (h *VersionHandlers) editVersion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var c VersionChange
-	if !webserver.Decode(w, r, &c, `send any of label, pick_rules_id, keep_up_to_date, edition, audio_languages`) {
+	if !webserver.Decode(w, r, &c, `send any of label, pick_rules_id, keep_up_to_date, edition, audio_languages, new_episodes (follow, want or skip)`) {
 		return
 	}
 	v, err := EditVersion(r.Context(), h.Store, t.ID, vid, c, actor(r))

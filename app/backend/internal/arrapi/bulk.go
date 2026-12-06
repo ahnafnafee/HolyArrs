@@ -236,7 +236,8 @@ type seasonPassIn struct {
 }
 
 // seasonPass switches shows and their seasons. The choice "all" keeps
-// every season but the specials, "none" keeps none; other choices leave
+// every season but the specials, "none" keeps none, "existing" keeps only
+// the episodes that have a file (and their seasons); other choices leave
 // the seasons as the per-season switches set them.
 func (h *handler) seasonPass(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -266,6 +267,13 @@ func (h *handler) seasonPass(w http.ResponseWriter, r *http.Request) {
 		} else if err != nil {
 			internalError(w, err)
 			return
+		}
+		if choice == "existing" {
+			if err := shows.New(h.Library).KeepOnlyHave(ctx, t.ID, by); err != nil {
+				internalError(w, err)
+				return
+			}
+			continue
 		}
 		if choice != "all" && choice != "none" {
 			continue

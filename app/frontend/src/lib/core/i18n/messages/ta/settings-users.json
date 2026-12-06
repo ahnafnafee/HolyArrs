@@ -120,6 +120,7 @@
 	"settings.users.days": "இணைப்பு நீடிக்கும் நாட்கள்",
 	"settings.users.makeInvite": "அழைப்பு இணைப்பை உருவாக்கு",
 	"settings.users.permAuto4k": "காத்திருக்காமல் அங்கீகரிக்கப்படும் 4K கோரிக்கைகள்",
+	"settings.users.needs": "{what} தேவை",
 	"settings.users.serverAccount": "சர்வர் கணக்கு",
 	"settings.users.pickAccount": "ஒரு மீடியா சர்வரில் கணக்கைத் தேர்வுசெய்க",
 	"settings.users.accountLinked": "{name} உடன் இணைக்கப்பட்டது",

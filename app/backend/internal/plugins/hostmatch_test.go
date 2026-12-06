@@ -150,3 +150,48 @@ func TestOwnerContainerNameDial(t *testing.T) {
 		}
 	}
 }
+
+// TestLinkHostOK: a widget row may link to a manifest host on 80 or 443 (or
+// with no port), and to an owner host on the port the owner wrote, or with
+// no port when they wrote none: the proxy's own rules.
+func TestLinkHostOK(t *testing.T) {
+	manifest := []string{"*.media.example.com", "api.example.org"}
+	owner := []string{"fs.home.arpa:8191", "fs.home.arpa:9000", "nas.lan"}
+	for name, want := range map[string]bool{
+		// Manifest hosts: a wildcard matches one or more labels, never its base.
+		"derp.media.example.com": true,
+		"a.b.media.example.com":  true,
+		"media.example.com":      false,
+		"evil-media.example.com": false,
+		"api.example.org":        true,
+		"api.example.org:443":    true,
+		"api.example.org:80":     true,
+		"api.example.org:8443":   false, // the proxy refuses the port too
+		"DERP.MEDIA.EXAMPLE.COM": true,
+		// Owner hosts: the port the owner wrote, or none when they wrote none.
+		"fs.home.arpa:8191": true,
+		"fs.home.arpa":      false, // the owner wrote a port
+		"fs.home.arpa:8443": false,
+		"fs.home.arpa:9000": true, // a second port saved for the same name
+		"nas.lan":           true,
+		"nas.lan:443":       true,
+		"nas.lan:80":        true,
+		"nas.lan:8443":      false, // the proxy refuses the port too
+		// Names only: never an address.
+		"127.0.0.1":        false,
+		"192.168.1.5:80":   false,
+		"[::1]":            false,
+		"100.64.1.2:8443":  false,
+		"":                 false,
+		"nas.lan:":         false,
+		"nas.lan:notaport": false,
+	} {
+		if got := linkHostOK(manifest, owner, name); got != want {
+			t.Errorf("linkHostOK(%q) = %v, want %v", name, got, want)
+		}
+	}
+	// No approved hosts: nothing is a website the owner approved.
+	if linkHostOK(nil, nil, "api.example.org") || linkHostOK(manifest, nil, "api.example.org:8443") {
+		t.Error("a plugin with no approved hosts got a link")
+	}
+}

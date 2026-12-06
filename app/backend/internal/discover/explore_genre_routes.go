@@ -49,16 +49,24 @@ func (h *Handlers) exploreTop(w http.ResponseWriter, r *http.Request) {
 			kinds = append(kinds, k)
 		}
 	}
-	genre := ""
+	// genres is the genre per kind: under All a merged movie genre id,
+	// which shows read as their combined genre (Action -> Action & Adventure).
+	genres := map[string]string{}
 	if g := q.Get("genre"); g != "" {
+		gkind := Kinds0(kinds, sw)
 		if sw == "all" {
-			webserver.Fail(w, http.StatusBadRequest, "genre needs type movies or shows")
-			return
+			gkind = "movie"
 		}
-		var gok bool
-		if _, genre, gok = ExploreGenreParam(g, Kinds0(kinds, sw)); !gok {
+		_, genre, gok := ExploreGenreParam(g, gkind)
+		if !gok || (sw == "all" && engine.ShowGenreFor(genre) == "") {
 			webserver.Fail(w, http.StatusBadRequest, "genre must be a TMDB genre id of that type")
 			return
+		}
+		for _, k := range engine.Kinds(sw) {
+			genres[k] = genre
+		}
+		if sw == "all" {
+			genres["show"] = engine.ShowGenreFor(genre)
 		}
 	}
 	if !h.Cache.Allow(h.UserID(r), time.Now()) {
@@ -79,7 +87,7 @@ func (h *Handlers) exploreTop(w http.ResponseWriter, r *http.Request) {
 	src := h.LiveExplore(r.Context())
 	var lists [][]engine.Item
 	for _, k := range kinds {
-		items, err := src.List(r.Context(), engine.Request{List: "weekly", Kind: k, Services: providers, Region: region, Genre: genre, Scope: engine.ScopeShared})
+		items, err := src.List(r.Context(), engine.Request{List: "weekly", Kind: k, Services: providers, Region: region, Genre: genres[k], Scope: engine.ScopeShared})
 		if err != nil {
 			continue
 		}
@@ -144,11 +152,21 @@ func (h *Handlers) exploreGenre(w http.ResponseWriter, r *http.Request) {
 		webserver.Fail(w, http.StatusBadRequest, "genre must be a TMDB genre id of that type")
 		return
 	}
+	// Under All with one part off, the page holds the kind that is on
+	// (otherwise, with Shows off, Action, Adventure, Fantasy and Sci-Fi fail).
+	var kinds []string
 	for _, k := range engine.Kinds(sw) {
-		if len(h.KindsOn(k)) == 0 {
-			webserver.Fail(w, http.StatusNotFound, "that part is off")
-			return
+		if len(h.KindsOn(k)) > 0 {
+			kinds = append(kinds, k)
 		}
+	}
+	if len(kinds) == 0 || (sw != "all" && len(kinds) < len(engine.Kinds(sw))) {
+		webserver.Fail(w, http.StatusNotFound, "that part is off")
+		return
+	}
+	both := sw == "all" && len(kinds) == 2
+	if sw == "all" && kinds[0] == "show" {
+		kind, genre = "show", engine.ShowGenreFor(genre)
 	}
 	if !h.Cache.Allow(h.UserID(r), time.Now()) {
 		w.Header().Set("Retry-After", "60")
@@ -158,7 +176,7 @@ func (h *Handlers) exploreGenre(w http.ResponseWriter, r *http.Request) {
 	st := webserver.NewServerTiming()
 	ctx := r.Context()
 	rows, partial := h.genreBuild(ctx, r, kind, genre)
-	if sw == "all" {
+	if both {
 		more, p2 := h.genreBuild(ctx, r, "show", engine.ShowGenreFor(genre))
 		rows, partial = MergeGenreRows(rows, more), partial || p2
 	}

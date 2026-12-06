@@ -32,9 +32,20 @@ describe('plugin card rows', () => {
 		expect(body).not.toContain('<b>1</b>');
 	});
 
-	it('drops a link that leaves the app, keeping the figure', () => {
-		const { body } = render(PluginCards, { props: { cards: card([{ value: '1', text: 'x', link: 'https://evil.example' }]) } });
-		expect(body).not.toContain('evil.example');
+	it('draws an external link in a new tab, marked with the site it opens', () => {
+		const { body } = render(PluginCards, { props: { cards: card([{ value: '1', text: 'Now on', sub: 'media server', link: 'https://media.example.com/now' }]) } });
+		expect(body).toMatch(/<a class="fig[^"]*" href="https:\/\/media\.example\.com\/now" target="_blank" rel="noopener noreferrer" aria-label="Now on \(opens media\.example\.com outside HolyArrs\)">/);
+		expect(body).toContain('media server');
+	});
+
+	it('draws an external row link in a new tab, marked', () => {
+		const { body } = render(PluginCards, { props: { cards: card([{ text: 'Open the server', link: 'http://fs.home.arpa:8191/' }]) } });
+		expect(body).toMatch(/<a href="http:\/\/fs\.home\.arpa:8191\/" dir="auto" target="_blank" rel="noopener noreferrer" aria-label="Open the server \(opens fs\.home\.arpa outside HolyArrs\)" class="[^"]*">Open the server/);
+	});
+
+	it('drops a link that is neither a page nor a website, keeping the figure', () => {
+		const { body } = render(PluginCards, { props: { cards: card([{ value: '1', text: 'x', link: 'javascript:alert(1)' }]) } });
+		expect(body).not.toContain('javascript:');
 		expect(body).toMatch(/<span class="fig[^"]*">/);
 	});
 });

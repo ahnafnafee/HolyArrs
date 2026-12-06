@@ -54,14 +54,21 @@ test('a plugin page asks the app to play: the app streams a range, the page gets
 
 	// #1012: the frame fills the room under the top bar and only the frame scrolls, never the window as well,
 	// and the frame has no rounded corners that would cut the plugin's own page.
-	for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 1280, height: 500 }]) {
+	for (const size of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 320, height: 568 }, { width: 1280, height: 500 }]) {
 		await page.setViewportSize(size);
 		await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
 		const fit = await page.locator('iframe').evaluate((el) => ({ h: el.getBoundingClientRect().height, radius: getComputedStyle(el).borderTopLeftRadius }));
 		expect(fit.h).toBeGreaterThan(size.height / 2);
-		// The frame reaches main's bottom padding: no empty band under it (phones have no top bar).
-		const end = await page.evaluate(() => document.querySelector('iframe')!.getBoundingClientRect().bottom + parseFloat(getComputedStyle(document.getElementById('main')!).paddingBottom));
-		expect(Math.abs(end - size.height)).toBeLessThanOrEqual(1);
+		// #1452: the frame runs edge to edge under the top bar, so its scrollbar sits at the window's right edge
+		// and it reaches the bottom (on phones, the top of the tab bar): no padding beside it, no band under it.
+		const edge = await page.evaluate(() => {
+			const r = document.querySelector('iframe')!.getBoundingClientRect();
+			const tab = document.querySelector('nav.tabbar');
+			const floor = tab && tab.getClientRects().length ? tab.getBoundingClientRect().top : window.innerHeight;
+			return { left: r.left, right: window.innerWidth - r.right, gap: floor - r.bottom };
+		});
+		expect(Math.abs(edge.right)).toBeLessThanOrEqual(1);
+		expect(Math.abs(edge.gap)).toBeLessThanOrEqual(1);
 		expect(fit.radius).toBe('0px');
 	}
 

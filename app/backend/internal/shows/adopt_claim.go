@@ -11,6 +11,12 @@ import (
 
 // unlinked is m with no episodes, for the reason why, keeping the season
 // its numbers name for the checks after.
+// The parts of a claim-pass reason that leftoverReason reads back.
+const (
+	whyOtherLayout  = "the numbers follow another layout"
+	whyNumbersAlone = "this file's numbers alone place nothing"
+)
+
 func unlinked(m fileMatch, check, why string) fileMatch {
 	return fileMatch{check: check, why: why, season: m.season, numbered: m.numbered}
 }
@@ -104,7 +110,7 @@ func outvoted(ms []fileMatch) {
 	}
 	for i, m := range ms {
 		if m.numbered && m.check == checkDisagree && len(m.idx) > 0 && kept[m.season] > agree[m.season] {
-			ms[i] = unlinked(m, checkDisagree, fmt.Sprintf("in season %d more files' episode names disagree with their numbers (%d) than agree (%d), so the numbers follow another layout; place it by hand", m.season, kept[m.season], agree[m.season]))
+			ms[i] = unlinked(m, checkDisagree, fmt.Sprintf("in season %d more files' episode names disagree with their numbers (%d) than agree (%d), so "+whyOtherLayout+"; place it by hand", m.season, kept[m.season], agree[m.season]))
 		}
 	}
 }
@@ -125,7 +131,7 @@ func shaky(ms []fileMatch) {
 			if check == checkNumber {
 				check = ""
 			}
-			ms[i] = unlinked(m, check, fmt.Sprintf("in season %d other files' episode names put them on other episodes than their numbers, so this file's numbers alone place nothing; place it by hand", m.season))
+			ms[i] = unlinked(m, check, fmt.Sprintf("in season %d other files' episode names put them on other episodes than their numbers, so "+whyNumbersAlone+"; place it by hand", m.season))
 		}
 	}
 }

@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Supprimer définitivement",
 	"library.deleted.deletedOne": "1 fichier supprimé",
 	"library.deleted.deletedMany": "{n} fichiers supprimés",
-	"library.deleted.deleteFailed": "Impossible de supprimer les fichiers"
+	"library.deleted.deleteFailed": "Impossible de supprimer les fichiers",
+	"library.import.seasonsHave": "Épisodes que j'ai, plus les futurs",
+	"library.import.seasonsHaveHelp": "Les épisodes que vous avez déjà continuent de recevoir de meilleures copies, plus tout ce qui sort à partir d'aujourd'hui. Les anciens épisodes manquants ne sont pas recherchés."
 }

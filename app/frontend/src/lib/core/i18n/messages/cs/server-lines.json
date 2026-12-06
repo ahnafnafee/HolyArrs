@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs čte jen seznamy TMDB a veřejné seznamy Trakt; tento seznam zůstává v Sonarr",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs čte seznamy a watchlisty Trakt; seznam zhlédnutých nebo sbírka zůstává v Sonarr",
 	"server.mediaservers.send-keys-scan-true": "pošlete {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "jako vlastněné se mohou počítat jen knihovny Plex, Jellyfin a Emby",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "jako vlastněné se mohou počítat jen knihovny Plex, Jellyfin, Emby a Silo",
 	"server.mediaservers.send-keys": "pošlete {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "jazykové balíčky nejsou v tomto sestavení nastavené",
 	"server.plugins.language-packs-can-t-be-installed": "jazykové balíčky nelze nainstalovat: tomuto sestavení chybí podpisový klíč",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} odmítl stahování odebrat: {why}. HolyArrs se přestane ptát: odeberte ho znovu a soubory ponechte, nebo odebrání zrušte",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Odebrání zrušeno; stahování zůstává v {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} voleb alb tu zatím není, proto byly přeskočeny: {names}. Až se objeví, nastav je na stránce interpreta",
-	"server.subtitles.put-back-the-timing-of-from": "Vráceno časování z doby před opravou synchronizace: {rel}"
+	"server.subtitles.put-back-the-timing-of-from": "Vráceno časování z doby před opravou synchronizace: {rel}",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Udržovat aktuální jen epizody, které máte"
 }

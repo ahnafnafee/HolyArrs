@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs yalnızca TMDB listelerini ve herkese açık Trakt listelerini okur; bu liste Sonarr'da kalır",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs Trakt listelerini ve izleme listelerini okur; izlenenler ya da koleksiyon listesi Sonarr'da kalır",
 	"server.mediaservers.send-keys-scan-true": "şunu gönder: {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "yalnızca Plex, Jellyfin ve Emby kitaplıkları sahip olunan sayılabilir",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "yalnızca Plex, Jellyfin, Emby ve Silo kitaplıkları sahip olunan sayılabilir",
 	"server.mediaservers.send-keys": "şunu gönder: {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "bu sürümde dil paketleri ayarlanmamış",
 	"server.plugins.language-packs-can-t-be-installed": "dil paketleri yüklenemiyor: bu sürümde imza anahtarı yok",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} indirmeyi kaldırmayı reddetti: {why}. HolyArrs istemeyi bırakıyor: dosyaları tutarak yeniden kaldırın ya da kaldırmayı iptal edin",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Kaldırma iptal edildi; indirme {name} içinde kalıyor",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} albüm seçimi henüz burada değil, bu yüzden atlandı: {names}. Göründüklerinde sanatçı sayfasından ayarla",
-	"server.subtitles.put-back-the-timing-of-from": "{rel} zamanlaması senkron düzeltmeden önceki haline döndürüldü"
+	"server.subtitles.put-back-the-timing-of-from": "{rel} zamanlaması senkron düzeltmeden önceki haline döndürüldü",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Yalnızca sahip olduğun bölümleri güncel tut"
 }

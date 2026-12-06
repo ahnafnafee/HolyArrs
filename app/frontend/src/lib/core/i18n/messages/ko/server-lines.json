@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs는 TMDB 목록과 공개 Trakt 목록만 읽습니다. 이 목록은 Sonarr에 남습니다",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs는 Trakt 목록과 관심 목록을 읽습니다. 시청 기록이나 컬렉션 목록은 Sonarr에 남습니다",
 	"server.mediaservers.send-keys-scan-true": "{\"keys\": [\"...\"], \"scan\": true}를 보내세요",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "Plex, Jellyfin, Emby 라이브러리만 보유로 계산할 수 있습니다",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "Plex, Jellyfin, Emby, Silo 라이브러리만 보유로 계산할 수 있습니다",
 	"server.mediaservers.send-keys": "{\"keys\": [\"...\"]}를 보내세요",
 	"server.plugins.language-packs-are-not-set-up": "이 빌드에는 언어 팩이 설정되어 있지 않습니다",
 	"server.plugins.language-packs-can-t-be-installed": "언어 팩을 설치할 수 없습니다: 이 빌드에 서명 키가 없습니다",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name}이(가) 다운로드 제거를 거부했습니다: {why}. HolyArrs는 더 이상 요청하지 않습니다. 파일을 유지한 채 다시 제거하거나 제거를 취소하세요",
 	"server.downloads.removal-cancelled-the-download-stays-in": "제거가 취소되었습니다. 다운로드는 {name}에 남습니다",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; 앨범 선택 {n}개가 아직 여기에 없어 건너뛰었습니다: {names}. 나타나면 아티스트 페이지에서 설정하세요",
-	"server.subtitles.put-back-the-timing-of-from": "{rel}의 타이밍을 싱크 보정 전으로 되돌렸습니다"
+	"server.subtitles.put-back-the-timing-of-from": "{rel}의 타이밍을 싱크 보정 전으로 되돌렸습니다",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: 가지고 있는 에피소드만 최신 상태 유지"
 }

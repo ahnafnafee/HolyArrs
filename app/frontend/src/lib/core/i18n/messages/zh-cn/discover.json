@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "文件名没有集数",
 	"discover.leftovers.reason.whole_season": "文件名对应整季",
 	"discover.leftovers.reason.episode_not_listed": "它的剧集不在剧集列表中",
+	"discover.leftovers.reason.name_disagrees": "剧集名称属于另一集",
+	"discover.leftovers.reason.season_numbered_otherwise": "该季的其他文件采用了另一种编号",
 	"discover.leftovers.reason.season_not_listed": "原在第 {n} 季，现已不在列表中",
 	"discover.leftovers.reason.bigger_file_same_episode": "更大的文件包含同一集",
 	"discover.leftovers.reason.episode_has_file": "它的剧集已有文件",

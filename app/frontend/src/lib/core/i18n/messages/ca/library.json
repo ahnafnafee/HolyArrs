@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Suprimeix definitivament",
 	"library.deleted.deletedOne": "S'ha suprimit 1 fitxer",
 	"library.deleted.deletedMany": "S'han suprimit {n} fitxers",
-	"library.deleted.deleteFailed": "No s'han pogut suprimir els fitxers"
+	"library.deleted.deleteFailed": "No s'han pogut suprimir els fitxers",
+	"library.import.seasonsHave": "Els episodis que tinc, i els futurs",
+	"library.import.seasonsHaveHelp": "Els episodis que ja tens continuen rebent còpies millors, i tot el que s'emeti a partir d'avui. Els episodis antics que falten no es busquen."
 }

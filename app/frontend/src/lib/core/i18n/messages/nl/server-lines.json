@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs leest alleen TMDB-lijsten en openbare Trakt-lijsten; deze lijst blijft in Sonarr",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs leest Trakt-lijsten en kijklijsten; een lijst met bekeken titels of een collectielijst blijft in Sonarr",
 	"server.mediaservers.send-keys-scan-true": "stuur {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "alleen bibliotheken van Plex, Jellyfin en Emby kunnen als in bezit tellen",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "alleen bibliotheken van Plex, Jellyfin, Emby en Silo kunnen als in bezit tellen",
 	"server.mediaservers.send-keys": "stuur {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "taalpakketten zijn in deze build niet ingesteld",
 	"server.plugins.language-packs-can-t-be-installed": "taalpakketten kunnen niet worden geïnstalleerd: deze build heeft geen ondertekeningssleutel",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} weigerde de download te verwijderen: {why}. HolyArrs vraagt het niet meer: verwijder hem opnieuw en houd de bestanden, of annuleer het verwijderen",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Verwijderen geannuleerd; de download blijft in {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} albumkeuzes zijn hier nog niet, dus ze zijn overgeslagen: {names}. Zodra ze verschijnen, stel ze in op de artiestpagina",
-	"server.subtitles.put-back-the-timing-of-from": "De timing van {rel} teruggezet naar die van vóór de synchronisatiecorrectie"
+	"server.subtitles.put-back-the-timing-of-from": "De timing van {rel} teruggezet naar die van vóór de synchronisatiecorrectie",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Actueel houden alleen voor afleveringen die je hebt"
 }

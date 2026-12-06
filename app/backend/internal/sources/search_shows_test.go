@@ -756,7 +756,8 @@ func TestHandleSeason_AsksReleaseSeasons(t *testing.T) {
 			}
 			continue
 		}
-		if !slices.Equal(seasons, []string{"1", "1", "3"}) {
+		// Season 3's id answer is topped up by words: a person's search.
+		if !slices.Equal(seasons, []string{"1", "1", "3", "3"}) {
 			t.Fatalf("seasons asked %v", seasons)
 		}
 		r := relByName(t, f.fixture, "Copper.Valley.S03.1080p.WEB-DL.H.264-QUILL")
@@ -921,5 +922,24 @@ func TestPilotOnlyRejectsPacksAndMultipleEpisodes(t *testing.T) {
 	runKind(t, f.fixture, &Searcher{Store: f.s}, jobs.KindFeedCheck, nil, nil)
 	if r := relByName(t, f.fixture, "Copper.Valley.S01E01E02.1080p.WEB-DL.H.264-QUILL"); hasCode(r, "match.pilot_only") {
 		t.Errorf("double episode still refused after S01E02 was turned on: %v", reasonCodes(r))
+	}
+}
+
+// A show named by one short word is also asked for with its year, by name
+// only (#1500: "You S01" found only other shows).
+func TestYearQueryShortName(t *testing.T) {
+	y := 2018
+	q := showQuery(mediafiles.Title{Name: "You", Year: &y, SourceIDs: map[string]string{"tvdb": "349256"}}, 1, nil)
+	yq, ok := yearQuery(mediafiles.Title{Name: "You", Year: &y}, q)
+	if !ok || yq.Title != "You 2018" || yq.Words != "S01" || yq.Season != 1 || yq.TVDB != 0 {
+		t.Fatalf("yearQuery(You) = %+v, %v", yq, ok)
+	}
+	for _, name := range []string{"Breaking Bad", "Severance", "M*A*S*H"} {
+		if _, ok := yearQuery(mediafiles.Title{Name: name, Year: &y}, q); ok {
+			t.Fatalf("yearQuery(%q) asked again", name)
+		}
+	}
+	if _, ok := yearQuery(mediafiles.Title{Name: "You"}, q); ok {
+		t.Fatal("yearQuery without a year asked")
 	}
 }

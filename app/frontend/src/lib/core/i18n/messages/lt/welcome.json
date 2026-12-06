@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "Pridėkite nuotrauką",
 	"welcome.bar.account": "Paskyra",
 	"welcome.link.title": "Prijunkite savo medijos serverius",
-	"welcome.link.lead": "Prisijunkite prie Plex, Jellyfin ar Emby, kad galėtumėte jungtis ir per jį bei prijungti jo bibliotekas.",
+	"welcome.link.lead": "Prisijunkite prie Plex, Jellyfin, Emby ar Silo, kad galėtumėte jungtis ir per jį bei prijungti jo bibliotekas.",
 	"welcome.link.link": "Susieti",
 	"welcome.link.unlink": "Atsieti",
 	"welcome.link.linkedAs": "Susieta kaip {name}",

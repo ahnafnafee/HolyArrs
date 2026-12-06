@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "பெயரில் எபிசோட் எண்கள் இல்லை",
 	"discover.leftovers.reason.whole_season": "பெயர் முழு சீசனையும் குறிக்கிறது",
 	"discover.leftovers.reason.episode_not_listed": "இதன் எபிசோட் பட்டியலில் இல்லை",
+	"discover.leftovers.reason.name_disagrees": "அத்தியாயத்தின் பெயர் வேறொரு அத்தியாயத்துடையது",
+	"discover.leftovers.reason.season_numbered_otherwise": "சீசனின் மற்ற கோப்புகள் வேறு விதமாக எண்ணிடப்பட்டுள்ளன",
 	"discover.leftovers.reason.season_not_listed": "சீசன் {n}-ல் இருந்தது, இப்போது பட்டியலில் இல்லை",
 	"discover.leftovers.reason.bigger_file_same_episode": "பெரிய கோப்பில் அதே எபிசோட் உள்ளது",
 	"discover.leftovers.reason.episode_has_file": "இதன் எபிசோடுக்கு ஏற்கனவே கோப்பு உள்ளது",

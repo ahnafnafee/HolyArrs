@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "Klíč API",
 	"settings.mediaServers.plexTokenHint": "Token vašeho serveru Plex. Uchovává se šifrovaně a už se nezobrazí; chcete-li ponechat uložený, nechte prázdné. Nová adresa vyžaduje zadání znovu.",
 	"settings.mediaServers.apiKeyHint": "Vytvořte ho na serveru: Dashboard, API keys. Uchovává se šifrovaně a už se nezobrazí; chcete-li ponechat uložený, nechte prázdné. Nová adresa vyžaduje zadání znovu.",
+	"settings.mediaServers.siloHint": "Vytvořte v Silo klíč API s plným přístupem, ne omezený: HolyArrs spouští skenování a Silo pro to nemá žádný rozsah. Použijte adresu, na které Silo otevíráte, ne jeho port pro Jellyfin. Náhled: Silo zatím nemá stabilní vydání, takže aktualizace Silo to může rozbít. Uchovává se šifrovaně; ponechte prázdné, chcete-li zachovat uložený.",
 	"settings.mediaServers.userLabel": "Uživatelské jméno",
 	"settings.mediaServers.passwordLabel": "Heslo",
 	"settings.mediaServers.subsonicHint": "Použijte účet, který smí spustit prohledání knihovny. HolyArrs po příchodu nové hudby požádá o úplné prohledání. Heslo je uloženo šifrovaně; ponechte prázdné, aby zůstalo.",

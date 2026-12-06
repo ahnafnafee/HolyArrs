@@ -23,7 +23,7 @@
 		);
 	});
 
-	const kindName = { plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby' } as const;
+	const kindName = { plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby', silo: 'Silo' } as const;
 	// Two servers of one kind are told apart by their names.
 	const nameOf = (l: WatchLink) => (links.filter((o) => o.kind === l.kind).length > 1 ? l.server : kindName[l.kind]);
 </script>

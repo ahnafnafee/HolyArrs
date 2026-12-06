@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "أضف صورة",
 	"welcome.bar.account": "الحساب",
 	"welcome.link.title": "اربط خوادم الوسائط",
-	"welcome.link.lead": "سجّل الدخول إلى Plex أو Jellyfin أو Emby لاستخدامه كطريقة أخرى للدخول وربط مكتباته.",
+	"welcome.link.lead": "سجّل الدخول إلى Plex أو Jellyfin أو Emby أو Silo لاستخدامه كطريقة أخرى للدخول وربط مكتباته.",
 	"welcome.link.link": "ربط",
 	"welcome.link.unlink": "إلغاء الربط",
 	"welcome.link.linkedAs": "مرتبط باسم {name}",

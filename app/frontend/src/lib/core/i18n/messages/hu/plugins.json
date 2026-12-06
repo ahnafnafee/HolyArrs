@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Telepítve",
 	"plugins.noneInTab": "Ebben a csoportban még nincs bővítmény.",
 	"plugins.openDetails": "{name} megnyitása",
+	"plugins.openPage": "Megnyitás",
 	"plugins.by": "Készítette",
 	"plugins.secAbout": "Leírás",
 	"plugins.secDetails": "Részletek",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Nem sikerült módosítani a tesztverziókat",
 	"plugins.warn.import-check": "Leállíthatja az importot: visszatarthat vagy elutasíthat egy kész letöltést",
 	"plugins.importCheckHold": "Letöltések visszatartása, ha nem tudja ellenőrizni őket",
-	"plugins.importCheckHoldHelp": "Ha le van állítva, vagy 10 percen belül nem válaszol, a letöltés az Áttekintésben vár, ahelyett hogy ellenőrzés nélkül bekerülne."
+	"plugins.importCheckHoldHelp": "Ha le van állítva, vagy 10 percen belül nem válaszol, a letöltés az Áttekintésben vár, ahelyett hogy ellenőrzés nélkül bekerülne.",
+	"plugins.opensOutside": "(a(z) {host} oldalt a HolyArrson kívül nyitja meg)"
 }

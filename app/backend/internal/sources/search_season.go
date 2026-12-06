@@ -301,6 +301,13 @@ func (s *Searcher) HandleSeason(ctx context.Context, r *jobs.Run) error {
 	if err != nil {
 		return err
 	}
+	if yq, ok := yearQuery(ti, sq); ok && words == "" && !keptApart(note) {
+		more, _, n, _, _, err := s.askAll(ctx, r, yq, hand, true, ti, ver.ID, set.pr.Body.Tags)
+		if err != nil {
+			return err
+		}
+		found, answered = append(found, more...), max(answered, n)
+	}
 	if nq, ok := seasonNameQuery(set, season); ok && !keptApart(note) {
 		more, _, n, _, _, err := s.askAll(ctx, r, nq, hand, true, ti, ver.ID, set.pr.Body.Tags)
 		if err != nil {
@@ -461,4 +468,20 @@ func (s *Searcher) queueEpisodes(ctx context.Context, eps []*epSlot, hand, skipG
 		}
 	}
 	return n, nil
+}
+
+// yearQuery is the extra search for a show whose name is one short word
+// ("You"): name-only Sources answer "You S01" with every show that has "you"
+// in its name, so the show is also asked for with its year ("You 2018 S01"):
+// releases of such shows often carry the year to stand apart. Ids
+// are left out: a Source that takes them has already found the show.
+func yearQuery(ti mediafiles.Title, q Query) (Query, bool) {
+	words := splitWords(ti.Name)
+	if ti.Year == nil || *ti.Year <= 0 || len(words) != 1 || len([]rune(words[0])) > 4 {
+		return Query{}, false
+	}
+	q.Title = ti.Name + " " + strconv.Itoa(*ti.Year)
+	q.Aliases, q.other = nil, nameAsk{}
+	q.IMDb, q.TMDb, q.TVDB, q.TVMaze = "", 0, 0, 0
+	return q, true
 }

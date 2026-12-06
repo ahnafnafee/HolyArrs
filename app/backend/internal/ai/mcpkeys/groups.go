@@ -192,7 +192,7 @@ func GroupFor(method, pattern string) (Group, bool) {
 		}
 	}
 	switch {
-	case hasPrefix(pattern, controlPrefixes), strings.HasSuffix(pattern, "/search"), strings.HasSuffix(pattern, "/rescan"):
+	case hasPrefix(pattern, controlPrefixes), strings.HasSuffix(pattern, "/search"), strings.HasSuffix(pattern, "/rescan"), strings.HasSuffix(pattern, "/library/stats/check"):
 		return Control, true
 	case hasPrefix(pattern, settingsPrefixes):
 		return Settings, true

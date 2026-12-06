@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "API-kulcs",
 	"settings.mediaServers.plexTokenHint": "A Plex-szerver tokenje. Titkosítva tárolódik, és többé nem jelenik meg; hagyja üresen a tárolt megtartásához. Új cím esetén újra be kell írni.",
 	"settings.mediaServers.apiKeyHint": "Hozzon létre egyet a szerveren: Irányítópult, API-kulcsok. Titkosítva tárolódik, és többé nem jelenik meg; hagyja üresen a tárolt megtartásához. Új cím esetén újra be kell írni.",
+	"settings.mediaServers.siloHint": "Hozz létre a Silóban teljes hozzáférésű API-kulcsot, ne korlátozottat: a HolyArrs vizsgálatokat indít, és a Silóban erre nincs hatókör. Azt a címet használd, amelyen a Silót megnyitod, ne a Jellyfin-portját. Előzetes: a Silónak még nincs stabil kiadása, így egy Silo-frissítés elronthatja ezt. Titkosítva tároljuk; hagyd üresen a mentett megtartásához.",
 	"settings.mediaServers.userLabel": "Felhasználónév",
 	"settings.mediaServers.passwordLabel": "Jelszó",
 	"settings.mediaServers.subsonicHint": "Olyan fiókot használj, amely indíthat könyvtárvizsgálatot. Új zene érkezésekor a HolyArrs teljes vizsgálatot kér. A jelszót titkosítva tároljuk; hagyd üresen a megtartásához.",

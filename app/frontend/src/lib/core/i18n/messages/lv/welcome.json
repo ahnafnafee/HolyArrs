@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "Pievienojiet foto",
 	"welcome.bar.account": "Konts",
 	"welcome.link.title": "Savienojiet savus multivides serverus",
-	"welcome.link.lead": "Piesakies Plex, Jellyfin vai Emby, lai varētu pieteikties arī tā un pievienot tā bibliotēkas.",
+	"welcome.link.lead": "Piesakies Plex, Jellyfin, Emby vai Silo, lai varētu pieteikties arī tā un pievienot tā bibliotēkas.",
 	"welcome.link.link": "Saistīt",
 	"welcome.link.unlink": "Atsaistīt",
 	"welcome.link.linkedAs": "Saistīts kā {name}",

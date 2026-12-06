@@ -120,6 +120,7 @@
 	"settings.users.days": "লিংক যত দিন চলবে",
 	"settings.users.makeInvite": "একটি আমন্ত্রণের লিংক বানান",
 	"settings.users.permAuto4k": "অপেক্ষা ছাড়াই অনুমোদিত 4K রিকোয়েস্ট",
+	"settings.users.needs": "{what} প্রয়োজন",
 	"settings.users.serverAccount": "সার্ভার অ্যাকাউন্ট",
 	"settings.users.pickAccount": "একটি মিডিয়া সার্ভারে অ্যাকাউন্ট বেছে নিন",
 	"settings.users.accountLinked": "{name}-এর সাথে যুক্ত",

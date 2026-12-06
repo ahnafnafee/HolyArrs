@@ -38,7 +38,7 @@ func (a *Auth) inviteMediaServers(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"servers": out})
 		return
 	}
-	ms, err := a.linkServers(r.Context())
+	ms, err := a.inviteServers(r.Context())
 	if err != nil {
 		serverError(w, "invite media", err)
 		return
@@ -73,7 +73,7 @@ func (a *Auth) readInviteMedia(ctx context.Context, isOwner bool, server int64, 
 	if a.media.Make == nil {
 		return nil, http.StatusBadRequest, errors.New("no media server can make accounts here")
 	}
-	ms, err := a.linkServers(ctx)
+	ms, err := a.inviteServers(ctx)
 	if err != nil {
 		return nil, http.StatusInternalServerError, err
 	}
@@ -121,7 +121,7 @@ func (a *Auth) inviteMedia(ctx context.Context, tok string) (m LinkServer, libra
 	if a.media.Make == nil {
 		return LinkServer{}, nil, true, errMediaGone
 	}
-	ms, err := a.linkServers(ctx)
+	ms, err := a.inviteServers(ctx)
 	if err != nil {
 		return LinkServer{}, nil, true, err
 	}
@@ -138,7 +138,7 @@ var errMediaGone = errors.New("the invite's media server is not connected")
 // mediaServerNames names the servers invites point at, for the invite list.
 func (a *Auth) mediaServerNames(ctx context.Context) map[int64]string {
 	out := map[int64]string{}
-	ms, err := a.linkServers(ctx)
+	ms, err := a.inviteServers(ctx)
 	if err != nil {
 		log.Printf("auth: media servers for invites: %v", err)
 	}
@@ -170,4 +170,17 @@ func (a *Auth) unmakeMediaAccount(ctx context.Context, m LinkServer, id string) 
 	if err := a.media.Unmake(context.WithoutCancel(ctx), m.ID, id); err != nil {
 		log.Printf("auth: removing the %s account made for a failed join on %s: %v", m.Kind, m.Name, err)
 	}
+}
+
+// inviteServers are the servers an invite can make accounts on: Jellyfin
+// and Emby. Silo is left out: people join it on Silo itself.
+func (a *Auth) inviteServers(ctx context.Context) ([]LinkServer, error) {
+	ms, err := a.linkServers(ctx)
+	out := ms[:0:0]
+	for _, m := range ms {
+		if m.Kind != ProviderSilo {
+			out = append(out, m)
+		}
+	}
+	return out, err
 }

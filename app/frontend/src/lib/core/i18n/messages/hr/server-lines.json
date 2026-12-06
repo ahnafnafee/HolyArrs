@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs čita samo TMDB popise i javne Trakt popise; ovaj popis ostaje u Sonarru",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs čita Trakt popise i popise za gledanje; popis pogledanog ili zbirke ostaje u Sonarru",
 	"server.mediaservers.send-keys-scan-true": "pošalji {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "kao svoje se mogu računati samo Plex, Jellyfin i Emby knjižnice",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "kao svoje se mogu računati samo Plex, Jellyfin, Emby i Silo knjižnice",
 	"server.mediaservers.send-keys": "pošalji {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "jezični paketi nisu postavljeni u ovoj verziji",
 	"server.plugins.language-packs-can-t-be-installed": "jezični paketi ne mogu se instalirati: ovoj verziji nedostaje ključ za potpis",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} je odbio ukloniti preuzimanje: {why}. HolyArrs prestaje tražiti: ponovno ga uklonite i zadržite datoteke ili otkažite uklanjanje",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Uklanjanje otkazano; preuzimanje ostaje u {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} odabira albuma još nema ovdje pa su preskočeni: {names}. Kad se pojave, postavi ih na stranici izvođača",
-	"server.subtitles.put-back-the-timing-of-from": "Vraćeno je vrijeme titla od prije ispravka sinkronizacije: {rel}"
+	"server.subtitles.put-back-the-timing-of-from": "Vraćeno je vrijeme titla od prije ispravka sinkronizacije: {rel}",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: drži ažurnim samo epizode koje imate"
 }

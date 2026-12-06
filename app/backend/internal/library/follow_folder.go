@@ -50,6 +50,11 @@ func (s *Service) FollowFolderAfterImport(ctx context.Context, downloadID int64)
 	}
 	var files []int64
 	for _, st := range plan {
+		if st.FolderKept != "" {
+			log.Printf("movie folder after import, %s: %s", st.TitleName, st.FolderKept)
+		} else if st.Skip != "" {
+			log.Printf("movie folder after import, %s: %s stays: %s", st.TitleName, path.Base(st.From), st.Skip)
+		}
 		if st.Skip == "" && st.To != "" && path.Dir(st.To) != path.Dir(st.From) {
 			files = append(files, st.FileID)
 		}

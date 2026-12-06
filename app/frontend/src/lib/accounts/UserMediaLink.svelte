@@ -16,7 +16,7 @@
 	let pick = $state('');
 	let busy = $state(false);
 	let error = $state('');
-	const linked = $derived(links.filter((l) => l.provider === 'jellyfin' || l.provider === 'emby'));
+	const linked = $derived(links.filter((l) => l.provider === 'jellyfin' || l.provider === 'emby' || l.provider === 'silo'));
 
 	async function start() {
 		open = true;
@@ -63,7 +63,7 @@
 <div class="media-link" data-testid="user-media-link">
 	{#each linked as l (l.provider)}
 		<Button variant="secondary" type="button" onclick={() => unlink(l.provider)} disabled={busy}
-			aria-label={t('settings.users.unlinkLabel', { kind: l.provider === 'emby' ? 'Emby' : 'Jellyfin', name: user.name })}>{t('settings.users.unlink')}</Button>
+			aria-label={t('settings.users.unlinkLabel', { kind: l.provider === 'emby' ? 'Emby' : l.provider === 'silo' ? 'Silo' : 'Jellyfin', name: user.name })}>{t('settings.users.unlink')}</Button>
 	{/each}
 	{#if !open}
 		<Button variant="secondary" type="button" onclick={start}>{t('settings.users.serverAccount')}</Button>

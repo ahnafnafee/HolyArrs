@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "API ključ",
 	"settings.mediaServers.plexTokenHint": "Token tvog Plex poslužitelja. Čuva se šifriran i nikad se više ne prikazuje; ostavi prazno da zadržiš spremljeni. Nova adresa traži da ga ponovno upišeš.",
 	"settings.mediaServers.apiKeyHint": "Napravi ga u poslužitelju: Dashboard, API ključevi. Čuva se šifriran i nikad se više ne prikazuje; ostavi prazno da zadržiš spremljeni. Nova adresa traži da ga ponovno upišeš.",
+	"settings.mediaServers.siloHint": "Izradite u Silu API ključ s punim pristupom, a ne ograničeni: HolyArrs pokreće skeniranja, a Silo za to nema opseg. Koristite adresu na kojoj otvarate Silo, a ne njegov Jellyfin port. Pregled: Silo još nema stabilno izdanje pa ažuriranje Sila može ovo pokvariti. Čuva se šifrirano; ostavite prazno da zadržite spremljeni.",
 	"settings.mediaServers.userLabel": "Korisničko ime",
 	"settings.mediaServers.passwordLabel": "Lozinka",
 	"settings.mediaServers.subsonicHint": "Koristite račun koji smije pokrenuti skeniranje knjižnice. HolyArrs traži potpuno skeniranje kad stigne nova glazba. Lozinka se čuva šifrirana; ostavite prazno da je zadržite.",

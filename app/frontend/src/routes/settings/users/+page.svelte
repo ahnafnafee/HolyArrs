@@ -13,7 +13,7 @@
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import MoreOptions from '#lib/ui/MoreOptions.svelte';
-	import { choosePreset, presetOf, presetOptions, tickPerm, type Mix, Sessions, UserMediaLink, DeletePersonAsk, focusAfterAsk, InviteLinks, InviteMediaPicker, NewPeopleCard, type NewPeople, type Invite, kidLabel, ratingChoices } from '#lib/accounts/index.ts';
+	import { choosePreset, presetOf, presetOptions, tickPerm, type Mix, Sessions, UserMediaLink, DeletePersonAsk, focusAfterAsk, InviteLinks, InviteMediaPicker, NewPeopleCard, PermLine, type NewPeople, type Invite, kidLabel, ratingChoices } from '#lib/accounts/index.ts';
 	import type { AskSettings, LimitKind, LimitRow, PersonQualities, QualityLine } from '#lib/requests/index.ts';
 	import { PersonFolders, QualityPicker, kindAsks } from '#lib/requests/index.ts';
 	import { onMount } from 'svelte';
@@ -63,7 +63,7 @@
 	let newPeople = $state<NewPeople>({ perms: [...defaults.member], options: ['ask', 'ask_four_k', 'auto_approve', 'auto_approve_four_k'], to_change: 0 });
 	const memberDefaults = $derived(newPeople.perms.filter((p) => session.can(p)));
 	const roleWord = $derived<Record<string, string>>({ owner: t('settings.users.owner'), admin: t('settings.users.admin'), member: t('settings.users.member') });
-	const providerWord: Record<string, string> = { plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby' };
+	const providerWord: Record<string, string> = { plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby', silo: 'Silo' };
 
 	// Weekly ask limits, one per kind, from Request rules (absent when it is off).
 	const limitFields = $derived([
@@ -599,10 +599,7 @@
 			<fieldset class="field">
 				<legend class="label">{t('settings.users.may')}</legend>
 				{#each grantable as p (p)}
-					<label class="checkline"
-						><input type="checkbox" checked={editPerms.includes(p)} onchange={(e) => { const next = toggle(editPerms, p, e.currentTarget.checked); switched('edit-preset', editPerms, next, editMax); editPerms = next; }} />
-						{permWord[p]}</label
-					>
+					<PermLine perms={editPerms} {p} {permWord} onchange={(on) => { const next = toggle(editPerms, p, on); switched('edit-preset', editPerms, next, editMax); editPerms = next; }} />
 				{/each}
 			</fieldset>
 			{#if limits[editing.id] && !limits[editing.id].no_limit}
@@ -631,7 +628,7 @@
 			{/if}
 			{#if limits[editing.id]}
 				<PersonFolders bind:value={editFolders} />
-				{#if qualityLines}<QualityPicker lines={qualityLines} bind:value={editQualities} />{/if}
+				{#if qualityLines}<QualityPicker lines={qualityLines} bind:value={editQualities} noFourK={!editPerms.includes('ask_four_k')} needs={t('settings.users.needs', { what: permWord.ask_four_k })} />{/if}
 			{/if}
 			<HiddenCard people={names} userId={editing.id} />
 			<div class="row end">
@@ -660,10 +657,7 @@
 			<fieldset class="field">
 				<legend class="label">{t('settings.users.may')}</legend>
 				{#each grantable as p (p)}
-					<label class="checkline"
-						><input type="checkbox" checked={perms.includes(p)} onchange={(e) => { const next = toggle(perms, p, e.currentTarget.checked); switched('invite-preset', perms, next, maxRating); perms = next; }} />
-						{permWord[p]}</label
-					>
+					<PermLine {perms} {p} {permWord} onchange={(on) => { const next = toggle(perms, p, on); switched('invite-preset', perms, next, maxRating); perms = next; }} />
 				{/each}
 			</fieldset>
 			<div class="row">

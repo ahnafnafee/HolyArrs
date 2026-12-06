@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "الاسم لا يذكر أرقام حلقات",
 	"discover.leftovers.reason.whole_season": "الاسم يشمل موسمًا كاملًا",
 	"discover.leftovers.reason.episode_not_listed": "حلقته ليست في قائمة الحلقات",
+	"discover.leftovers.reason.name_disagrees": "اسم الحلقة هو اسم حلقة أخرى",
+	"discover.leftovers.reason.season_numbered_otherwise": "ملفات أخرى من الموسم مرقّمة بطريقة مختلفة",
 	"discover.leftovers.reason.season_not_listed": "كان في الموسم {n}، ولم يعد في قائمة الحلقات",
 	"discover.leftovers.reason.bigger_file_same_episode": "ملف أكبر يحمل الحلقة نفسها",
 	"discover.leftovers.reason.episode_has_file": "حلقته لها ملف بالفعل",

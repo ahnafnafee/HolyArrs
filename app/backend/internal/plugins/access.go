@@ -579,6 +579,70 @@ func (e *Engine) GrantedScopes(id string) []string {
 	return out
 }
 
+// LinkHosts are the websites id's widget rows may link to: the manifest
+// hosts and the ones the owner added, when the approval covers what the
+// installed version asks for; none otherwise, so a plugin held for a new
+// host gets no new links either.
+func (e *Engine) LinkHosts(id string) (manifest, owner []string) {
+	if e.init() != nil {
+		return nil, nil
+	}
+	p, err := e.installed(id)
+	if err != nil {
+		return nil, nil
+	}
+	m := e.readManifest(id)
+	if m == nil || m.Version != p.Version || len(accessDiff(m, approvalFor(p, m))) > 0 {
+		return nil, nil
+	}
+	a := approvalFor(p, m)
+	return m.Access.Hosts, a.OwnerHosts
+}
+
+// LinkHostOK reports whether host (a URL host, lowercase, its port when the
+// URL has one) is a website one of id's widget rows may link to. The rules
+// are the proxy's: a manifest host is reached on 80 or 443, or with no port
+// at all; an owner host on the port the owner wrote with it, or with no
+// port when they wrote none.
+func (e *Engine) LinkHostOK(id, host string) bool {
+	manifest, owner := e.LinkHosts(id)
+	return linkHostOK(manifest, owner, host)
+}
+
+// linkHostOK is LinkHostOK's matching over one plugin's hosts.
+func linkHostOK(manifest, owner []string, host string) bool {
+	h := host
+	port := 0
+	if hp, p, ok := splitHostPortNum(host); ok {
+		h, port = hp, p
+	}
+	if isIPLiteral(h) {
+		return false
+	}
+	name := normalizeHost(h)
+	if name == "" {
+		return false
+	}
+	owned := false // the owner may save one name with several ports: any of them counts
+	for _, o := range owner {
+		on, op, ok := ParseOwnerHost(o)
+		if !ok || on != name {
+			continue
+		}
+		owned = true
+		if op == 0 && (port == 0 || port == 80 || port == 443) || op != 0 && port == op {
+			return true
+		}
+	}
+	if owned {
+		return false
+	}
+	if !matchHost(manifest, name) {
+		return false
+	}
+	return port == 0 || port == 80 || port == 443
+}
+
 // DownloadTypes are the download types the installed version of id brings; none
 // when it is not installed.
 func (e *Engine) DownloadTypes(id string) []string {

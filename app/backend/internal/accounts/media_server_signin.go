@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// mediaMe is the Jellyfin or Emby account a name and password belong to.
+// mediaMe is the Jellyfin, Emby or Silo account a name and password belong to.
 type mediaMe struct {
 	ID, Name string
 	// Limited is set when the server limits what this person may watch.
@@ -33,7 +33,7 @@ func (a *Auth) mediaServerLogin(w http.ResponseWriter, r *http.Request) {
 // mediaWay is the Jellyfin or Emby sign-in way, or false after answering
 // 404 when there is no such way or it is off.
 func (a *Auth) mediaWay(w http.ResponseWriter, r *http.Request, kind string) (WayView, bool) {
-	if kind != ProviderJellyfin && kind != ProviderEmby {
+	if !serverWay(kind) {
 		fail(w, http.StatusNotFound, "no such sign-in way")
 		return WayView{}, false
 	}
@@ -84,22 +84,8 @@ func (a *Auth) checkMediaServer(w http.ResponseWriter, r *http.Request, kind str
 		fail(w, http.StatusTooManyRequests, "too many failed sign-ins; wait a little and try again")
 		return mediaMe{}, place{}, false
 	}
-	authz := fmt.Sprintf(`MediaBrowser Client="%s", Device="%s", DeviceId="%s", Version="1"`, product, product, a.clientID(ctx))
-	hdr := map[string]string{"Authorization": authz, "X-Emby-Authorization": authz}
-	var got struct {
-		User struct {
-			ID     string `json:"Id"`
-			Name   string `json:"Name"`
-			Policy struct {
-				IsDisabled bool `json:"IsDisabled"`
-				// Set when the server limits what this person may watch.
-				MaxParentalRating *int `json:"MaxParentalRating"`
-			} `json:"Policy"`
-		} `json:"User"`
-		AccessToken string `json:"AccessToken"`
-	}
-	var refusal []byte
-	code, err := a.serverFetch(ctx, http.MethodPost, v.URL+"/Users/AuthenticateByName", hdr, map[string]string{"Username": c.Name, "Pw": c.Password}, keepRefusal{&got, &refusal})
+	ans, err := a.askServer(ctx, kind, v.URL, c.Name, c.Password)
+	code, refusal := ans.code, ans.refusal
 	if err != nil {
 		undo(code)
 		log.Printf("auth: %s sign-in: %v", kind, err)
@@ -109,13 +95,13 @@ func (a *Auth) checkMediaServer(w http.ResponseWriter, r *http.Request, kind str
 	// A turned-off account is not a wrong password, so the try is taken back
 	// from the name; it still counts at the address, so guessing stays limited.
 	byName := []failMark{marks[len(marks)-1]}
-	if mediaOff(code, refusal) {
+	if serverOff(kind, code, refusal) {
 		a.undoFail(byName)
 		a.failedEvent(r, a.linkedName(ctx, kind, "", c.Name), kind+" turned off")
 		fail(w, http.StatusForbidden, mediaOffLine(kind))
 		return mediaMe{}, place{}, false
 	}
-	if mediaRefused(code, refusal) {
+	if serverRefused(kind, code, refusal) {
 		// The server refused without saying why (Jellyfin's remote access,
 		// a turned-off account, a time limit): not a wrong password either.
 		a.undoFail(byName)
@@ -137,21 +123,19 @@ func (a *Auth) checkMediaServer(w http.ResponseWriter, r *http.Request, kind str
 		fail(w, http.StatusUnauthorized, "wrong name or password")
 		return mediaMe{}, place{}, false
 	}
-	if code/100 != 2 || got.User.ID == "" {
+	if code/100 != 2 || ans.id == "" {
 		undo(code)
 		log.Printf("auth: %s sign-in: status %d", kind, code)
 		fail(w, http.StatusBadGateway, "the "+kind+" server gave an odd answer; ask the owner")
 		return mediaMe{}, place{}, false
 	}
-	if got.AccessToken != "" {
+	if ans.end != nil {
 		// HolyArrs does not keep the server's token: end that session now.
-		lh := map[string]string{"Authorization": fmt.Sprintf("%s, Token=%q", authz, got.AccessToken)}
-		lh["X-Emby-Token"] = got.AccessToken
-		_, _ = a.serverFetch(context.WithoutCancel(ctx), http.MethodPost, v.URL+"/Sessions/Logout", lh, nil, nil)
+		ans.end(context.WithoutCancel(ctx))
 	}
-	if got.User.Policy.IsDisabled {
+	if ans.disabled {
 		a.undoFail(byName)
-		a.failedEvent(r, a.linkedName(ctx, kind, got.User.ID, got.User.Name), kind+" turned off")
+		a.failedEvent(r, a.linkedName(ctx, kind, ans.id, ans.name), kind+" turned off")
 		fail(w, http.StatusForbidden, mediaOffLine(kind))
 		return mediaMe{}, place{}, false
 	}
@@ -159,9 +143,72 @@ func (a *Auth) checkMediaServer(w http.ResponseWriter, r *http.Request, kind str
 	a.undoFailLocked(marks[:2]) // this attempt's address counts only (ipKey, altKey)
 	delete(a.fails, userKey)
 	a.mu.Unlock()
-	extID := got.User.ID
+	extID := ans.id
 	if n, ok := normalJellyfinID(extID); ok && kind == ProviderJellyfin {
 		extID = n // the same form the trusted proxy's id is compared in
 	}
-	return mediaMe{ID: extID, Name: got.User.Name, Limited: got.User.Policy.MaxParentalRating != nil}, place{ipKey, userKey, sure}, true
+	return mediaMe{ID: extID, Name: ans.name, Limited: ans.limited}, place{ipKey, userKey, sure}, true
+}
+
+// serverAnswer is a media server's answer to a name and password: who it
+// is, or the status and body of a refusal. end, when set, ends the session
+// the sign-in opened on the server.
+type serverAnswer struct {
+	code              int
+	refusal           []byte
+	id, name          string
+	disabled, limited bool
+	end               func(context.Context)
+}
+
+// askServer checks a name and password on the server at base.
+func (a *Auth) askServer(ctx context.Context, kind, base, name, password string) (serverAnswer, error) {
+	if kind == ProviderSilo {
+		return a.askSilo(ctx, base, name, password)
+	}
+	authz := fmt.Sprintf(`MediaBrowser Client="%s", Device="%s", DeviceId="%s", Version="1"`, product, product, a.clientID(ctx))
+	hdr := map[string]string{"Authorization": authz, "X-Emby-Authorization": authz}
+	var got struct {
+		User struct {
+			ID     string `json:"Id"`
+			Name   string `json:"Name"`
+			Policy struct {
+				IsDisabled bool `json:"IsDisabled"`
+				// Set when the server limits what this person may watch.
+				MaxParentalRating *int `json:"MaxParentalRating"`
+			} `json:"Policy"`
+		} `json:"User"`
+		AccessToken string `json:"AccessToken"`
+	}
+	var ans serverAnswer
+	code, err := a.serverFetch(ctx, http.MethodPost, base+"/Users/AuthenticateByName", hdr, map[string]string{"Username": name, "Pw": password}, keepRefusal{&got, &ans.refusal})
+	ans.code = code
+	if err != nil {
+		return ans, err
+	}
+	ans.id, ans.name = got.User.ID, got.User.Name
+	ans.disabled, ans.limited = got.User.Policy.IsDisabled, got.User.Policy.MaxParentalRating != nil
+	if tok := got.AccessToken; tok != "" {
+		ans.end = func(ctx context.Context) {
+			lh := map[string]string{"Authorization": fmt.Sprintf("%s, Token=%q", authz, tok), "X-Emby-Token": tok}
+			_, _ = a.serverFetch(ctx, http.MethodPost, base+"/Sessions/Logout", lh, nil, nil)
+		}
+	}
+	return ans, nil
+}
+
+// serverOff says a refusal says in words that the account is turned off.
+func serverOff(kind string, code int, body []byte) bool {
+	if kind == ProviderSilo {
+		return siloOff(code, body)
+	}
+	return mediaOff(code, body)
+}
+
+// serverRefused says a 403 is the server's own refusal, not a proxy's.
+func serverRefused(kind string, code int, body []byte) bool {
+	if kind == ProviderSilo {
+		return siloRefused(code, body)
+	}
+	return mediaRefused(code, body)
 }

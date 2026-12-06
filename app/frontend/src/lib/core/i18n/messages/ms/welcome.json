@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "Tambah foto",
 	"welcome.bar.account": "Akaun",
 	"welcome.link.title": "Sambungkan pelayan media anda",
-	"welcome.link.lead": "Log masuk ke Plex, Jellyfin atau Emby untuk menggunakannya sebagai cara masuk lain dan menyambungkan pustakanya.",
+	"welcome.link.lead": "Log masuk ke Plex, Jellyfin, Emby atau Silo untuk menggunakannya sebagai cara masuk lain dan menyambungkan pustakanya.",
 	"welcome.link.link": "Pautkan",
 	"welcome.link.unlink": "Nyahpaut",
 	"welcome.link.linkedAs": "Dipautkan sebagai {name}",

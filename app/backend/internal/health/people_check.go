@@ -19,4 +19,4 @@ func (e *Engine) peopleChecks(ctx context.Context) ([]Result, error) {
 	return out, nil
 }
 
-var kindName = map[string]string{"jellyfin": "Jellyfin", "emby": "Emby"}
+var kindName = map[string]string{"jellyfin": "Jellyfin", "emby": "Emby", "silo": "Silo"}

@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Instalate",
 	"plugins.noneInTab": "Încă nu există pluginuri în acest grup.",
 	"plugins.openDetails": "Deschide {name}",
+	"plugins.openPage": "Deschide",
 	"plugins.by": "De",
 	"plugins.secAbout": "Despre",
 	"plugins.secDetails": "Detalii",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Nu s-au putut schimba versiunile de test",
 	"plugins.warn.import-check": "Poate opri importurile: poate reține o descărcare terminată sau o poate respinge",
 	"plugins.importCheckHold": "Reține descărcările când nu le poate verifica",
-	"plugins.importCheckHoldHelp": "Dacă este oprit sau nu răspunde în 10 minute, descărcarea așteaptă în Verifică în loc să intre neverificată."
+	"plugins.importCheckHoldHelp": "Dacă este oprit sau nu răspunde în 10 minute, descărcarea așteaptă în Verifică în loc să intre neverificată.",
+	"plugins.opensOutside": "(deschide {host} în afara HolyArrs)"
 }

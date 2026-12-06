@@ -9,7 +9,7 @@ const libs: OwnedLibrary[] = [
 
 describe('owned libraries', () => {
 	it('works the same for Plex, Jellyfin and Emby, and not for refresh-only servers', () => {
-		expect(['plex', 'jellyfin', 'emby'].every((k) => ownsKind(k as 'plex'))).toBe(true);
+		expect(['plex', 'jellyfin', 'emby', 'silo'].every((k) => ownsKind(k as 'plex'))).toBe(true);
 		expect(ownsKind('kodi')).toBe(false);
 		expect(ownsKind('subsonic')).toBe(false);
 	});

@@ -323,7 +323,7 @@ func TestFlatGenreMoveLeavesLooseFiles(t *testing.T) {
 	ns.GroupByGenre = true
 	v := mediafiles.Version{FolderName: ""}
 	tt := mediafiles.Title{Name: "Alien", Genres: []string{"Horror"}}
-	if to := movieFolderMove(ns, tt, v, t.TempDir(), "Alien (1979).mkv", "Alien (1979) 1080p.mkv", mediafiles.NameFacts{Title: "Alien"}); to != "Alien (1979) 1080p.mkv" {
+	if to, _ := movieFolderMove(ns, tt, v, t.TempDir(), "Alien (1979).mkv", "Alien (1979) 1080p.mkv", mediafiles.NameFacts{Title: "Alien"}); to != "Alien (1979) 1080p.mkv" {
 		t.Fatalf("to %q", to)
 	}
 }

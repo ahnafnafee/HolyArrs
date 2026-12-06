@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "De naam geeft geen afleveringsnummers",
 	"discover.leftovers.reason.whole_season": "De naam omvat een heel seizoen",
 	"discover.leftovers.reason.episode_not_listed": "De aflevering staat niet in de afleveringenlijst",
+	"discover.leftovers.reason.name_disagrees": "De afleveringsnaam is die van een andere aflevering",
+	"discover.leftovers.reason.season_numbered_otherwise": "Andere bestanden van het seizoen zijn anders genummerd",
 	"discover.leftovers.reason.season_not_listed": "Was seizoen {n}, staat niet meer in de lijst",
 	"discover.leftovers.reason.bigger_file_same_episode": "Een groter bestand heeft dezelfde aflevering",
 	"discover.leftovers.reason.episode_has_file": "De aflevering heeft al een bestand",

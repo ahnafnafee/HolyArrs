@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Įdiegti",
 	"plugins.noneInTab": "Šioje grupėje dar nėra papildinių.",
 	"plugins.openDetails": "Atidaryti {name}",
+	"plugins.openPage": "Atidaryti",
 	"plugins.by": "Autorius",
 	"plugins.secAbout": "Apie",
 	"plugins.secDetails": "Išsamiau",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Nepavyko pakeisti bandomųjų versijų",
 	"plugins.warn.import-check": "Gali sustabdyti importą: gali sulaikyti baigtą atsisiuntimą arba jį atmesti",
 	"plugins.importCheckHold": "Sulaikyti atsisiuntimus, kai negali jų patikrinti",
-	"plugins.importCheckHoldHelp": "Jei jis sustabdytas arba neatsako per 10 minučių, atsisiuntimas laukia skiltyje Peržiūrėti, užuot patekęs nepatikrintas."
+	"plugins.importCheckHoldHelp": "Jei jis sustabdytas arba neatsako per 10 minučių, atsisiuntimas laukia skiltyje Peržiūrėti, užuot patekęs nepatikrintas.",
+	"plugins.opensOutside": "(atidaro {host} už HolyArrs ribų)"
 }

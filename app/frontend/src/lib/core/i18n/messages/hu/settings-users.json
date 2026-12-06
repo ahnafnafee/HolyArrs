@@ -120,6 +120,7 @@
 	"settings.users.days": "A hivatkozás érvényességi ideje (nap)",
 	"settings.users.makeInvite": "Meghívó-hivatkozás létrehozása",
 	"settings.users.permAuto4k": "Várakozás nélkül jóváhagyott 4K kérések",
+	"settings.users.needs": "Szükséges hozzá: {what}",
 	"settings.users.serverAccount": "Szerverfiók",
 	"settings.users.pickAccount": "Válassz fiókot egy médiaszerveren",
 	"settings.users.accountLinked": "Összekapcsolva: {name}",

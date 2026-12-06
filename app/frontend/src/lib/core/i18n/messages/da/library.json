@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Slet for altid",
 	"library.deleted.deletedOne": "1 fil slettet",
 	"library.deleted.deletedMany": "{n} filer slettet",
-	"library.deleted.deleteFailed": "Filerne kunne ikke slettes"
+	"library.deleted.deleteFailed": "Filerne kunne ikke slettes",
+	"library.import.seasonsHave": "Afsnit jeg har, plus kommende",
+	"library.import.seasonsHaveHelp": "Afsnit du allerede har, får fortsat bedre kopier, plus alt der sendes fra i dag. Manglende gamle afsnit søges ikke."
 }

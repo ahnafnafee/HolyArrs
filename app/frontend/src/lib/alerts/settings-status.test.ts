@@ -144,7 +144,7 @@ describe('every setting a search finds is on its page', () => {
 				names.split(',').map((n) => join(root, 'lib', m, n.trim() + '.svelte'))
 			);
 			const text = [file, ...parts.map((f) => join(dirname(file), f)), ...fromModules.filter((f) => existsSync(f))].map((f) => readFileSync(f, 'utf8')).join('\n');
-			const way = e.anchor.match(/^(plex|jellyfin|emby)-card$/);
+			const way = e.anchor.match(/^(plex|jellyfin|emby|silo)-card$/);
 			const found = text.includes(`id="${e.anchor}"`) || text.includes(`id: '${e.anchor}'`) || (way && text.includes('id="{w}-card"'));
 			if (!found) missing.push(`${e.href}#${e.anchor}`);
 		}

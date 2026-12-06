@@ -184,6 +184,9 @@ func (a *handlers) pluginHookRoutes(m *http.ServeMux) {
 		reg = hooks.NewRegistry(hooks.NewBroker()) // no plugins: every hook answers that none provides it
 	}
 	h := &hooks.Handlers{Reg: reg, ValidScope: accounts.ValidPluginScope}
+	if a.s.Plugins != nil {
+		h.HostOK = a.s.Plugins.LinkHostOK // widget rows may link to the websites the owner approved
+	}
 	if a.s.Auth != nil {
 		h.Users = func(ctx context.Context) ([]hooks.User, error) {
 			ps, err := a.s.Auth.PeopleNames(ctx)

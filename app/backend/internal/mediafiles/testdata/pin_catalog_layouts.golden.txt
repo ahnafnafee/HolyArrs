@@ -141,6 +141,7 @@ AudioLanguages []string `db:"audio_languages,json"`
 FourK bool `db:"four_k"`
 AskLine string `db:"ask_line"`
 SharedFolder bool `db:"shared_folder"`
+NewEpisodes *string `db:"new_episodes"`
 == Slot
 Meta Meta ``
 ItemID int64 `db:"item_id"`

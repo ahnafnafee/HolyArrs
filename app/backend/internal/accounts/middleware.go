@@ -168,7 +168,7 @@ func public(r *http.Request) bool {
 		"POST /api/v1/auth/oidc/start", "GET /api/v1/auth/oidc/callback", "POST /api/v1/auth/oidc/finish",
 		"POST /api/v1/auth/forward/login", "GET /api/v1/public/signin-art",
 		"POST /api/v1/auth/plex/start", "POST /api/v1/auth/plex/finish",
-		"POST /api/v1/auth/media-server/jellyfin", "POST /api/v1/auth/media-server/emby",
+		"POST /api/v1/auth/media-server/jellyfin", "POST /api/v1/auth/media-server/emby", "POST /api/v1/auth/media-server/silo",
 		"POST /api/v1/auth/setup/plex/start", "POST /api/v1/auth/setup/plex/finish",
 		"POST /api/v1/auth/setup/media-server/jellyfin", "POST /api/v1/auth/setup/media-server/emby",
 		"GET /api/v1/auth/setup/discover", "GET /api/v1/public/languages",

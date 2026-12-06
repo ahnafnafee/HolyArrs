@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "เพิ่มรูปภาพ",
 	"welcome.bar.account": "บัญชี",
 	"welcome.link.title": "เชื่อมต่อเซิร์ฟเวอร์สื่อของคุณ",
-	"welcome.link.lead": "ลงชื่อเข้าใช้ Plex, Jellyfin หรือ Emby เพื่อใช้เป็นอีกทางในการเข้าและเชื่อมคลังสื่อของมัน",
+	"welcome.link.lead": "ลงชื่อเข้าใช้ Plex, Jellyfin, Emby หรือ Silo เพื่อใช้เป็นอีกทางในการเข้าและเชื่อมคลังสื่อของมัน",
 	"welcome.link.link": "เชื่อม",
 	"welcome.link.unlink": "เลิกเชื่อม",
 	"welcome.link.linkedAs": "เชื่อมในชื่อ {name}",

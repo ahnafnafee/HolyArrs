@@ -30,7 +30,7 @@ Devices on your home network open HolyArrs as the person you pick, with no passw
 
 The visitor gets the picked person's role and limits. If that person is removed or turned off, everyone signs in again until you pick someone else. While any [Kid account](kids.md) or open age-limited invite exists, only a Kid can be picked. Making API keys, changing sign-in settings, reading or replacing secrets and restoring backups still ask for a password. Scripts that change things need an API key; a local visit alone is refused.
 
-The card hides while people sign in with Plex, Jellyfin or Emby, since they have their own accounts. If the skip was already on, the card stays so you can turn it off.
+The card hides while people sign in with Plex, Jellyfin, Emby or Silo, since they have their own accounts. If the skip was already on, the card stays so you can turn it off.
 
 ### Check the address first
 
@@ -41,6 +41,23 @@ When your own address is Docker's bridge, the card says so: HolyArrs cannot tell
 ### Trusted proxies
 
 Behind a reverse proxy, HolyArrs reads the forwarded address only from trusted proxies. List them under **Trusted proxies** on the same card, up to 32, or in `HOLYARRS_TRUSTED_PROXIES`. Ones from `HOLYARRS_TRUSTED_PROXIES` show as **From Docker settings** and cannot be removed here. Changing the list needs your password sign-in in the browser, and HolyArrs refuses to drop the proxy you are using right now.
+
+## Sign in with Silo (preview)
+
+People who use Silo can sign in to HolyArrs with their Silo name and password. HolyArrs asks Silo to check them, ends the Silo session right away and keeps neither.
+
+1. Open **Settings > Sign-in** and find **Sign in with Silo**.
+2. Turn on the button, and enter the address you open Silo at, such as `http://192.168.1.10:8090`. Not its Jellyfin-compatible port.
+3. Select **Test**. You should see Silo and its version.
+4. Pick **Who can join**, then **Save**.
+
+- A person's first sign-in makes a Member and links their Silo account. Later sign-ins find the same person.
+- An account turned off in Silo cannot sign in.
+- To link people who are already here, connect Silo under **Settings > Media servers** with a full-access key, then link each person's Silo account on their user card.
+- With that server connected at the same address, someone whose Silo account was deleted is turned off here within 30 minutes. The owner never is.
+- Silo profiles are not separate people here: one Silo account is one HolyArrs person.
+- In the first-run wizard, the **Media servers** step offers Silo too: sign in with a Silo admin account, and HolyArrs links it and makes its own full-access key on Silo. The owner cannot be made with a Silo account, though: the first-run screen offers a password, Plex, Jellyfin and Emby.
+- Silo is not offered for importing people or for invite links. People join Silo on Silo itself.
 
 ## Single sign-on
 

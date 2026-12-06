@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "Eyða fyrir fullt og allt",
 	"library.deleted.deletedOne": "1 skrá eytt",
 	"library.deleted.deletedMany": "{n} skrám eytt",
-	"library.deleted.deleteFailed": "Ekki tókst að eyða skránum"
+	"library.deleted.deleteFailed": "Ekki tókst að eyða skránum",
+	"library.import.seasonsHave": "Þættir sem ég á, auk væntanlegra",
+	"library.import.seasonsHaveHelp": "Þættir sem þú átt þegar fá áfram betri afrit, auk alls sem fer í loftið frá og með deginum í dag. Ekki er leitað að gömlum þáttum sem vantar."
 }

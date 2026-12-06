@@ -19,6 +19,7 @@
   "settings.mediaServers.apiKeyLabel": "API-nøkkel",
   "settings.mediaServers.plexTokenHint": "Tokenet til Plex-serveren din. Lagres kryptert og vises aldri igjen. La stå tomt for å beholde det lagrede. En ny adresse krever at du skriver det inn på nytt.",
   "settings.mediaServers.apiKeyHint": "Lag en på serveren: Dashboard, API-nøkler. Lagres kryptert og vises aldri igjen. La stå tomt for å beholde den lagrede. En ny adresse krever at du skriver den inn på nytt.",
+  "settings.mediaServers.siloHint": "Lag en API-nøkkel i Silo med full tilgang, ikke en avgrenset: HolyArrs starter skanninger, og Silo har ikke noe omfang for det. Bruk adressen du åpner Silo på, ikke Jellyfin-porten. Forhåndsvisning: Silo har ingen stabil utgivelse ennå, så en Silo-oppdatering kan ødelegge dette. Lagres kryptert; la feltet stå tomt for å beholde den lagrede.",
   "settings.mediaServers.userLabel": "Brukernavn",
   "settings.mediaServers.passwordLabel": "Passord",
   "settings.mediaServers.subsonicHint": "Bruk en konto som kan starte en skanning av biblioteket. HolyArrs ber om en full skanning når ny musikk kommer. Passordet lagres kryptert; la feltet stå tomt for å beholde det.",

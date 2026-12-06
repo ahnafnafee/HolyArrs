@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "Klucz API",
 	"settings.mediaServers.plexTokenHint": "Token twojego serwera Plex. Przechowywany zaszyfrowany i nigdy więcej nie pokazywany; zostaw puste, aby zachować zapisany. Nowy adres wymaga wpisania go ponownie.",
 	"settings.mediaServers.apiKeyHint": "Utwórz go na serwerze: Dashboard, API keys. Przechowywany zaszyfrowany i nigdy więcej nie pokazywany; zostaw puste, aby zachować zapisany. Nowy adres wymaga wpisania go ponownie.",
+	"settings.mediaServers.siloHint": "Utwórz w Silo klucz API z pełnym dostępem, a nie ograniczony: HolyArrs uruchamia skanowanie, a Silo nie ma do tego zakresu. Użyj adresu, pod którym otwierasz Silo, a nie jego portu Jellyfin. Podgląd: Silo nie ma jeszcze stabilnego wydania, więc aktualizacja Silo może to zepsuć. Przechowywany w postaci zaszyfrowanej; zostaw puste, aby zachować zapisany.",
 	"settings.mediaServers.userLabel": "Nazwa użytkownika",
 	"settings.mediaServers.passwordLabel": "Hasło",
 	"settings.mediaServers.subsonicHint": "Użyj konta, które może uruchomić skanowanie biblioteki. Po pojawieniu się nowej muzyki HolyArrs prosi o pełne skanowanie. Hasło jest przechowywane w postaci zaszyfrowanej; zostaw puste, aby je zachować.",

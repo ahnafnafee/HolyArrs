@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "Clave de API",
 	"settings.mediaServers.plexTokenHint": "El token de tu servidor Plex. Se guarda cifrado y no se vuelve a mostrar; déjalo vacío para conservar el guardado. Una dirección nueva exige escribirlo de nuevo.",
 	"settings.mediaServers.apiKeyHint": "Crea una en el servidor: Panel, Claves de API. Se guarda cifrada y no se vuelve a mostrar; déjalo vacío para conservar la guardada. Una dirección nueva exige escribirla de nuevo.",
+	"settings.mediaServers.siloHint": "Crea una clave de API en Silo con acceso completo, no una con alcance limitado: HolyArrs inicia escaneos y Silo no tiene alcance para eso. Usa la dirección con la que abres Silo, no su puerto de Jellyfin. Vista previa: Silo aún no tiene versión estable, así que una actualización de Silo podría romper esto. Se guarda cifrada; déjalo vacío para conservar la guardada.",
 	"settings.mediaServers.userLabel": "Nombre de usuario",
 	"settings.mediaServers.passwordLabel": "Contraseña",
 	"settings.mediaServers.subsonicHint": "Usa una cuenta que pueda iniciar un escaneo de la biblioteca. HolyArrs pide un escaneo completo cuando llega música nueva. La contraseña se guarda cifrada; déjala vacía para conservarla.",

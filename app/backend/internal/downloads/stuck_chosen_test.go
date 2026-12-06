@@ -156,12 +156,14 @@ func TestLostChoiceWithAnOldDownloadIsFreed(t *testing.T) {
 }
 
 // A removal that waits on a read only Downloader ends once the Downloader no
-// longer has the torrent, so its hash is free to be sent again.
+// longer has the torrent, so its hash is free to be sent again. Remove now
+// refuses a running download there, so the waiting removal is one an earlier
+// version left behind.
 func TestPendingRemovalEndsWhenTheTorrentIsGone(t *testing.T) {
 	w, m := setup(t)
 	ctx := context.Background()
 	id := grabbed(t, w, m)
-	if err := m.Remove(ctx, id, RemoveChoice{}, luis, "luis"); err != nil {
+	if err := execSQL(w, `UPDATE downloads SET state = 'cleaned', removal_pending = 0`); err != nil {
 		t.Fatal(err)
 	}
 	m.retryRemovals(ctx)

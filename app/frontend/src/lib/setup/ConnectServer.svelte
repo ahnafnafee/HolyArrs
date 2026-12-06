@@ -16,7 +16,7 @@
 	type Choice = PlexChoice;
 
 	let { kind, busy = $bindable(false), onnext }: { kind: ServerKind; busy?: boolean; onnext: (libs: Library[]) => void } = $props();
-	const word = $derived({ plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby' }[kind]);
+	const word = $derived({ plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby', silo: 'Silo' }[kind]);
 
 	let server = $state<MediaServerView | null>(null);
 	// A server of this kind left from an earlier link: reused on the next save instead of a second row.
@@ -136,8 +136,8 @@
 	let looking = $state(false);
 	// The form is drawn once the saved address and name are in, so it opens filled.
 	let signReady = $state(false);
-	const wayWord = { jellyfin: 'Jellyfin', emby: 'Emby' } as const;
-	// Reconnect: Plex checks again; Jellyfin and Emby bring back Sign in and connect.
+	const wayWord = { jellyfin: 'Jellyfin', emby: 'Emby', silo: 'Silo' } as const;
+	// Reconnect: Plex checks again; Jellyfin, Emby and Silo bring back Sign in and connect.
 	async function reconnect() {
 		if (kind === 'plex') return void check();
 		checked = null;
@@ -324,7 +324,7 @@
 	{/snippet}
 	{#if kind !== 'plex'}
 		<div class="server">
-			{#if signReady}<SigninServerForm kind={kind === 'emby' ? 'emby' : 'jellyfin'} bind:address={signAddr} bind:name={signName} bind:pw={signPw} bind:showPw={signShow} foundHere={found} {looking} onrefresh={lookAround} error={signErr} waiting={0} {busy} failN={signFail} {wayWord} submitServer={signIn} focusStep={() => {}} submitLabel={t('welcome.server.signInConnect')} pair done={checked?.ok && info ? summary : undefined} />{/if}
+			{#if signReady}<SigninServerForm {kind} bind:address={signAddr} bind:name={signName} bind:pw={signPw} bind:showPw={signShow} foundHere={found} {looking} onrefresh={lookAround} error={signErr} waiting={0} {busy} failN={signFail} {wayWord} submitServer={signIn} focusStep={() => {}} submitLabel={t('welcome.server.signInConnect')} pair done={checked?.ok && info ? summary : undefined} />{/if}
 			{#if askKey}
 				<form onsubmit={check} class="keyform">
 					<div class="field">

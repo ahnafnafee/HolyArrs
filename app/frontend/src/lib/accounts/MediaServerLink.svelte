@@ -9,7 +9,7 @@
 	import { plainMessage as message } from '#lib/core/settings.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 
-	type Server = { id: number; name: string; kind: 'jellyfin' | 'emby' };
+	type Server = { id: number; name: string; kind: 'jellyfin' | 'emby' | 'silo' };
 	type Link = { provider: string; name: string };
 	let servers = $state<Server[]>([]);
 	let links = $state<Link[]>([]);
@@ -20,7 +20,7 @@
 	let error = $state('');
 	let unlinking = $state('');
 
-	const kindWord = (k: string) => (k === 'emby' ? 'Emby' : 'Jellyfin');
+	const kindWord = (k: string) => (k === 'emby' ? 'Emby' : k === 'silo' ? 'Silo' : 'Jellyfin');
 	const linkOf = (k: string) => links.find((l) => l.provider === k);
 
 	onMount(load);

@@ -257,6 +257,27 @@ export function signOutNotice(res: { removed_remotely?: boolean } | null | undef
 
 export type PluginSort = 'name' | 'new' | 'trending';
 export type PluginView = 'grid' | 'list';
+/** The Plugins page look: List, Cards or Large. */
+export type PluginsLook = 'list' | 'cards' | 'large';
+
+/** The look kept in this browser; an old Compact pick opens as Cards. */
+export function readPluginsLook(): PluginsLook {
+	try {
+		const v = localStorage.getItem('plugins.view');
+		return v === 'list' || v === 'large' ? v : 'cards';
+	} catch {
+		return 'cards';
+	}
+}
+
+/** Keeps the look in this browser; in a private window the pick lasts this visit. */
+export function savePluginsLook(v: PluginsLook): void {
+	try {
+		localStorage.setItem('plugins.view', v);
+	} catch {
+		/* private window */
+	}
+}
 
 /** Plugins whose name or description holds every word typed. */
 export function findPlugins(list: Plugin[], q: string): Plugin[] {

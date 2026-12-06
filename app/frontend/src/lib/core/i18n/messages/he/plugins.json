@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "מותקנים",
 	"plugins.noneInTab": "אין עדיין תוספים בקבוצה הזו.",
 	"plugins.openDetails": "פתיחת {name}",
+	"plugins.openPage": "פתיחה",
 	"plugins.by": "מאת",
 	"plugins.secAbout": "אודות",
 	"plugins.secDetails": "פרטים",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "לא ניתן לשנות את גרסאות הניסוי",
 	"plugins.warn.import-check": "יכול לעצור ייבוא: יכול לעכב הורדה שהסתיימה או לדחות אותה",
 	"plugins.importCheckHold": "לעכב הורדות כשהוא לא יכול לבדוק אותן",
-	"plugins.importCheckHoldHelp": "אם הוא מושבת או לא עונה תוך 10 דקות, ההורדה ממתינה ב„בדיקה” במקום להיכנס בלי בדיקה."
+	"plugins.importCheckHoldHelp": "אם הוא מושבת או לא עונה תוך 10 דקות, ההורדה ממתינה ב„בדיקה” במקום להיכנס בלי בדיקה.",
+	"plugins.opensOutside": "(פותח את {host} מחוץ ל-HolyArrs)"
 }

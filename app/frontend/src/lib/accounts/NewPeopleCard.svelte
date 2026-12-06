@@ -18,6 +18,7 @@
 	import { session } from '#lib/core/session.svelte.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { outsideWay } from '#lib/ui/sensitive.ts';
+	import PermLine from './PermLine.svelte';
 	import { tickPerm } from './perm-ticks.ts';
 
 	// people is what the server holds; onsaved gets the saved list, onapplied runs after members were changed.
@@ -78,10 +79,7 @@
 	<fieldset class="field" disabled={!isOwner}>
 		<legend class="label">{t('settings.users.may')}</legend>
 		{#each people.options as p (p)}
-			<label class="checkline"
-				><input type="checkbox" data-testid="new-people-{p}" checked={draft.includes(p)} onchange={(e) => tick(p, e.currentTarget.checked)} />
-				{permWord[p]}</label
-			>
+			<PermLine perms={draft} {p} {permWord} testid="new-people-{p}" onchange={(on) => tick(p, on)} />
 		{/each}
 	</fieldset>
 	{#if !isOwner}

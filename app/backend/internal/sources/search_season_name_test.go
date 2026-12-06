@@ -70,3 +70,41 @@ func TestSearchEpisodeByItsSeasonName(t *testing.T) {
 		t.Errorf("asked for %q", askedFor(ts))
 	}
 }
+
+// A show named by one short word is also asked for with its year, for the
+// season and for one episode, and a release named with the year is taken
+// (#1500: "You S01" found only other shows). A longer name gets no extra search.
+func TestSearchShortNameWithYear(t *testing.T) {
+	ts := &tvServer{answer: func(q url.Values) []string {
+		if strings.Contains(q.Get("q"), "2018") {
+			// Second, so its link differs from the first answer's.
+			return []string{"Can.You.Hide.S01.1080p.WEB-DL.H.264-QUILL", "You.2018.S01.1080p.WEB-DL.H.264-QUILL"}
+		}
+		return []string{"Can.You.Hide.S01.1080p.WEB-DL.H.264-QUILL"}
+	}}
+	f := seedShow(t, ts.start(t), nil)
+	exec(t, f.fixture, "UPDATE titles SET name = 'You', year = 2018 WHERE id = ?", f.titleID)
+	sr := &Searcher{Store: f.s}
+	if j := runKind(t, f.fixture, sr, jobs.KindSearchSeason, &domain.Subject{Type: "part", ID: f.parts[1]}, map[string]any{"version_id": f.verID, "bulk": true}); j.State != "done" {
+		t.Fatalf("job %s %+v", j.State, j.Error)
+	}
+	if !slices.Contains(askedFor(ts), "You 2018") {
+		t.Errorf("season: asked for %q, want You 2018 among them", askedFor(ts))
+	}
+	if rel := relByName(t, f.fixture, "You.2018.S01.1080p.WEB-DL.H.264-QUILL"); rel.State != "chosen" {
+		t.Errorf("release %s, reasons %v", rel.State, reasonCodes(rel))
+	}
+	ts.queries = nil
+	runKind(t, f.fixture, sr, jobs.KindSearchSlot, &domain.Subject{Type: "slot", ID: f.slots["S02E01"]}, nil)
+	if !slices.Contains(askedFor(ts), "You 2018") {
+		t.Errorf("episode: asked for %q", askedFor(ts))
+	}
+	exec(t, f.fixture, "UPDATE titles SET name = 'Copper Valley' WHERE id = ?", f.titleID)
+	ts.queries = nil
+	runKind(t, f.fixture, sr, jobs.KindSearchSlot, &domain.Subject{Type: "slot", ID: f.slots["S02E02"]}, nil)
+	for _, q := range askedFor(ts) {
+		if strings.Contains(q, "2018") {
+			t.Errorf("long name asked %q", q)
+		}
+	}
+}

@@ -490,6 +490,9 @@ type Query struct {
 	Album  string
 	// feed asks a built-in site for its newest releases.
 	feed bool
+	// hand is a person's search: an id answer is topped up by a search by
+	// words, so a release the site did not tag with the id is still listed.
+	hand bool
 	// drops, when set, counts the id answers a Source sent that were not
 	// for the title, by Source name.
 	drops *dropTally

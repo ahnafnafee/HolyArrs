@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "API raktas",
 	"settings.mediaServers.plexTokenHint": "Jūsų Plex serverio žetonas. Laikomas užšifruotas ir daugiau niekada nerodomas; palikite tuščią, jei norite išlaikyti išsaugotą. Naują adresą reikia įvesti iš naujo.",
 	"settings.mediaServers.apiKeyHint": "Sukurkite jį serveryje: Dashboard, API keys. Laikomas užšifruotas ir daugiau niekada nerodomas; palikite tuščią, jei norite išlaikyti išsaugotą. Naują adresą reikia įvesti iš naujo.",
+	"settings.mediaServers.siloHint": "Sukurkite Silo API raktą su visa prieiga, o ne ribotos apimties: HolyArrs paleidžia skenavimus, o Silo tam neturi apimties. Naudokite adresą, kuriuo atidarote Silo, o ne jo Jellyfin prievadą. Peržiūra: Silo dar neturi stabilios laidos, todėl Silo atnaujinimas gali tai sugadinti. Laikomas užšifruotas; palikite tuščią, kad išliktų išsaugotas.",
 	"settings.mediaServers.userLabel": "Naudotojo vardas",
 	"settings.mediaServers.passwordLabel": "Slaptažodis",
 	"settings.mediaServers.subsonicHint": "Naudokite paskyrą, kuri gali pradėti bibliotekos skenavimą. Atėjus naujai muzikai HolyArrs paprašo viso skenavimo. Slaptažodis saugomas užšifruotas; palikite tuščią, kad jis liktų.",

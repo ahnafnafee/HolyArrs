@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "이름에 에피소드 번호가 없어요",
 	"discover.leftovers.reason.whole_season": "이름이 시즌 전체를 가리켜요",
 	"discover.leftovers.reason.episode_not_listed": "그 에피소드가 에피소드 목록에 없어요",
+	"discover.leftovers.reason.name_disagrees": "에피소드 이름이 다른 에피소드의 이름입니다",
+	"discover.leftovers.reason.season_numbered_otherwise": "같은 시즌의 다른 파일은 번호가 다르게 매겨져 있습니다",
 	"discover.leftovers.reason.season_not_listed": "시즌 {n}에 있었지만 이제 목록에 없어요",
 	"discover.leftovers.reason.bigger_file_same_episode": "더 큰 파일에 같은 에피소드가 있어요",
 	"discover.leftovers.reason.episode_has_file": "그 에피소드에 이미 파일이 있어요",

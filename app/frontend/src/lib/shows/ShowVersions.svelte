@@ -27,6 +27,7 @@
 	let vRules = $state(0);
 	let vFolder = $state(0);
 	let vKeep = $state(true);
+	let vNew = $state<VersionView['new_episodes']>('follow');
 	let vError = $state('');
 	let vBusy = $state(false);
 
@@ -46,6 +47,7 @@
 			vRules = sv.pick_rules_id;
 			vFolder = sv.library_folder_id || showFolders[0]?.id || 0;
 			vKeep = true;
+			vNew = 'follow';
 			vAudio = '';
 		} catch (e) {
 			vError = message(e);
@@ -59,6 +61,7 @@
 		vLabel = v.label;
 		vRules = v.pick_rules_id;
 		vKeep = v.keep_up_to_date;
+		vNew = v.new_episodes ?? 'follow';
 		vAudio = v.audio_languages?.join(', ') ?? '';
 		try {
 			await choices();
@@ -75,10 +78,10 @@
 		const label = vLabel.trim();
 		try {
 			if (editing) {
-				await api.put(`/titles/${title.id}/versions/${editing.id}`, { label, pick_rules_id: vRules, keep_up_to_date: vKeep, audio_languages: vAudio.split(/[,\s]+/).filter(Boolean) });
+				await api.put(`/titles/${title.id}/versions/${editing.id}`, { label, pick_rules_id: vRules, keep_up_to_date: vKeep, new_episodes: vNew, audio_languages: vAudio.split(/[,\s]+/).filter(Boolean) });
 				toasts.push(t('shows.versions.saved', { label }), 'ok');
 			} else {
-				await api.post(`/titles/${title.id}/versions`, { label, pick_rules_id: vRules, library_folder_id: vFolder, keep_up_to_date: vKeep, audio_languages: vAudio.split(/[,\s]+/).filter(Boolean) });
+				await api.post(`/titles/${title.id}/versions`, { label, pick_rules_id: vRules, library_folder_id: vFolder, keep_up_to_date: vKeep, new_episodes: vNew, audio_languages: vAudio.split(/[,\s]+/).filter(Boolean) });
 				all = true;
 			}
 			dialog?.close();
@@ -179,6 +182,15 @@
 			<input type="checkbox" bind:checked={vKeep} />
 			<span><b>{t('shows.versions.keep')}</b><br /><span class="hint">{t('shows.versions.keepHint')}</span></span>
 		</label>
+		<div class="field">
+			<label for="sv-new">{t('shows.versions.newEpisodes')}</label>
+			<select id="sv-new" class="input" bind:value={vNew}>
+				<option value="follow">{t('shows.versions.newEpisodesFollow')}</option>
+				<option value="want">{t('shows.versions.newEpisodesWant')}</option>
+				<option value="skip">{t('shows.versions.newEpisodesSkip')}</option>
+			</select>
+			<span class="hint">{t('shows.versions.newEpisodesHint')}</span>
+		</div>
 		{#if vError}<p class="form-error" role="alert">{vError}</p>{/if}
 		<div class="row modal-actions">
 			<Button variant="plain" onclick={() => dialog?.close()}>{t('shows.versions.cancel')}</Button>

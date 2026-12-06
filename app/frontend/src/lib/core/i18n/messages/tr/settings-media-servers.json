@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "API anahtarı",
 	"settings.mediaServers.plexTokenHint": "Plex sunucunun token'ı. Şifreli saklanır ve bir daha gösterilmez; kayıtlı olanı korumak için boş bırak. Yeni bir adres için tekrar yazılması gerekir.",
 	"settings.mediaServers.apiKeyHint": "Sunucuda bir tane oluştur: Dashboard, API keys. Şifreli saklanır ve bir daha gösterilmez; kayıtlı olanı korumak için boş bırak. Yeni bir adres için tekrar yazılması gerekir.",
+	"settings.mediaServers.siloHint": "Silo'da kapsamı sınırlı değil, tam erişimli bir API anahtarı oluşturun: HolyArrs taramaları başlatır ve Silo'da bunun için bir kapsam yoktur. Silo'yu açtığınız adresi kullanın, Jellyfin bağlantı noktasını değil. Önizleme: Silo'nun henüz kararlı bir sürümü yok, bu yüzden bir Silo güncellemesi bunu bozabilir. Şifreli saklanır; kayıtlı olanı korumak için boş bırakın.",
 	"settings.mediaServers.userLabel": "Kullanıcı adı",
 	"settings.mediaServers.passwordLabel": "Parola",
 	"settings.mediaServers.subsonicHint": "Kitaplık taraması başlatabilen bir hesap kullanın. Yeni müzik geldiğinde HolyArrs tam tarama ister. Parola şifreli saklanır; korumak için boş bırakın.",

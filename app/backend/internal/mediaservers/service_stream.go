@@ -65,6 +65,9 @@ func (l *Linker) doStream(ctx context.Context, m domain.MediaServer, method, pat
 		req.Header.Set("Accept", "application/xml")
 	} else if m.Kind == "jellyfin" {
 		req.Header.Set("Authorization", fmt.Sprintf(`MediaBrowser Client="HolyArrs", Device="HolyArrs", DeviceId="holyarrs", Version="1", Token=%q`, tok))
+	} else if m.Kind == "silo" {
+		// Silo's own API reads only a bearer key.
+		req.Header.Set("Authorization", "Bearer "+tok)
 	} else if m.Kind == "kodi" {
 		user, pw, _ := strings.Cut(tok, "\n")
 		req.SetBasicAuth(user, pw)

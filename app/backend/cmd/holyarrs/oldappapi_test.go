@@ -47,6 +47,7 @@ type oldAppFix struct {
 	base                  string // the URL base, "" for none
 	art                   *library.ArtworkCache
 	vault                 *secrets.Vault // keeps the keys of the Sources Prowlarr writes
+	lib                   *library.Service
 }
 
 func (f *oldAppFix) call(c *http.Client, csrf, method, path, body string, hdr ...string) (int, http.Header, string) {
@@ -126,7 +127,7 @@ func newOldAppFix(t *testing.T, base ...string) *oldAppFix {
 	}
 	h := buildHandlers(services{Store: s, Queue: q, Library: lib, Metadata: metadata.Lab(), Version: "test",
 		Auth: accounts.New(s, accounts.Options{}), Parts: pc, Secrets: vault}).Handler()
-	f := &oldAppFix{t: t, s: s, pc: pc, showDir: t.TempDir(), movieDir: t.TempDir(), art: art, vault: vault}
+	f := &oldAppFix{t: t, s: s, pc: pc, showDir: t.TempDir(), movieDir: t.TempDir(), art: art, vault: vault, lib: lib}
 	if len(base) > 0 {
 		h, f.base = webserver.UnderURLBase(base[0], h), base[0]
 	}

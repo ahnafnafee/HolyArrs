@@ -15,7 +15,7 @@ export function onSignedOut(fn: () => void): () => void {
 export type SessionState = 'unknown' | 'signed_out' | 'needs_setup' | 'signed_in';
 export type Role = 'owner' | 'admin' | 'member';
 export type Perm = 'ask' | 'ask_four_k' | 'auto_approve' | 'auto_approve_four_k' | 'approve' | 'manage_library' | 'settings' | 'save_files';
-export type Way = 'password' | 'plex' | 'jellyfin' | 'emby' | 'oidc' | 'forward_auth';
+export type Way = 'password' | 'plex' | 'jellyfin' | 'emby' | 'silo' | 'oidc' | 'forward_auth';
 export type AuthMethod = string;
 import { asOpensOn, type OpensOn } from './opens-on.ts';
 export type { OpensOn };
@@ -274,7 +274,7 @@ export function createSession(client: Client = defaultClient, views: Pick<typeof
 		return finish(await client.post<SignInAnswer>('/auth/login/two-factor', { ticket, code }));
 	}
 
-	async function mediaServer(kind: 'jellyfin' | 'emby', name: string, password: string): Promise<SignInResult> {
+	async function mediaServer(kind: 'jellyfin' | 'emby' | 'silo', name: string, password: string): Promise<SignInResult> {
 		return finish(await client.post<SignInAnswer>(`/auth/media-server/${kind}`, { name, password }));
 	}
 

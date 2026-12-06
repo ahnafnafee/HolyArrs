@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Nainstalované",
 	"plugins.noneInTab": "V této skupině zatím nejsou žádné pluginy.",
 	"plugins.openDetails": "Otevřít {name}",
+	"plugins.openPage": "Otevřít",
 	"plugins.by": "Od",
 	"plugins.secAbout": "O pluginu",
 	"plugins.secDetails": "Podrobnosti",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Testovací verze nejde změnit",
 	"plugins.warn.import-check": "Může zastavit importy: může dokončené stahování podržet nebo odmítnout",
 	"plugins.importCheckHold": "Podržet stahování, když je nemůže zkontrolovat",
-	"plugins.importCheckHoldHelp": "Pokud je zastavený nebo neodpoví do 10 minut, stahování čeká v sekci Zkontrolovat, místo aby prošlo bez kontroly."
+	"plugins.importCheckHoldHelp": "Pokud je zastavený nebo neodpoví do 10 minut, stahování čeká v sekci Zkontrolovat, místo aby prošlo bez kontroly.",
+	"plugins.opensOutside": "(otevře {host} mimo HolyArrs)"
 }

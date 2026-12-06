@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "Προσθέστε φωτογραφία",
 	"welcome.bar.account": "Λογαριασμός",
 	"welcome.link.title": "Συνδέστε τους διακομιστές πολυμέσων σας",
-	"welcome.link.lead": "Συνδέσου στο Plex, το Jellyfin ή το Emby για να μπαίνεις και από εκεί και να συνδέσεις τις βιβλιοθήκες του.",
+	"welcome.link.lead": "Συνδέσου στο Plex, το Jellyfin, το Emby ή το Silo για να μπαίνεις και από εκεί και να συνδέσεις τις βιβλιοθήκες του.",
 	"welcome.link.link": "Σύνδεση",
 	"welcome.link.unlink": "Αποσύνδεση",
 	"welcome.link.linkedAs": "Συνδεδεμένο ως {name}",

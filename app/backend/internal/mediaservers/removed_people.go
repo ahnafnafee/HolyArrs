@@ -19,8 +19,8 @@ func (l *Linker) CheckPeopleAndHistory(ctx context.Context) error {
 	return errors.Join(l.CheckRemovedPeople(ctx), l.ReadWatchHistory(ctx))
 }
 
-// CheckRemovedPeople turns off the people here linked to a Jellyfin or Emby
-// account that is no longer on the sign-in server. That server's user list is
+// CheckRemovedPeople turns off the people here linked to a Jellyfin, Emby or
+// Silo account that is no longer on the sign-in server. That server's user list is
 // read with the key of the library server connected at the same address;
 // with no such server, or when the list cannot be read, nothing changes.
 func (l *Linker) CheckRemovedPeople(ctx context.Context) error {
@@ -28,7 +28,7 @@ func (l *Linker) CheckRemovedPeople(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	for _, kind := range []string{"jellyfin", "emby"} {
+	for _, kind := range []string{"jellyfin", "emby", "silo"} {
 		addr := accounts.SignInServer(ctx, l.Store.Read(), kind)
 		read := false
 		for _, m := range ms {
@@ -70,6 +70,16 @@ const (
 // an error: a server always has at least its admin.
 func (l *Linker) userIDs(ctx context.Context, m domain.MediaServer) (map[string]bool, error) {
 	out := map[string]bool{}
+	if m.Kind == "silo" {
+		as, err := l.siloAccounts(ctx, m)
+		if err != nil {
+			return nil, err
+		}
+		for _, a := range as {
+			out[a.ID] = true
+		}
+		return out, nil
+	}
 	notList := errors.New("the server's answer was not a user list")
 	var bad error
 	err := l.doStream(ctx, m, http.MethodGet, "/Users", nil, maxUserBytes, func(r io.Reader) error {

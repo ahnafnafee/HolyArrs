@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs lasa tikai TMDB sarakstus un publiskus Trakt sarakstus; šis saraksts paliek Sonarr",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs lasa Trakt sarakstus un vēlmju sarakstus; noskatīto vai kolekcijas sarakstu paliek Sonarr",
 	"server.mediaservers.send-keys-scan-true": "sūti {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "par savām var skaitīt tikai Plex, Jellyfin un Emby bibliotēkas",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "par savām var skaitīt tikai Plex, Jellyfin, Emby un Silo bibliotēkas",
 	"server.mediaservers.send-keys": "sūti {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "valodu pakotnes šajā versijā nav iestatītas",
 	"server.plugins.language-packs-can-t-be-installed": "valodu pakotnes nevar instalēt: šai versijai trūkst parakstīšanas atslēgas",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} atteicās noņemt lejupielādi: {why}. HolyArrs vairs nelūdz: noņemiet to vēlreiz, paturot failus, vai atceliet noņemšanu",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Noņemšana atcelta; lejupielāde paliek {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} albumu izvēles šeit vēl nav, tāpēc tās izlaistas: {names}. Kad tās parādās, iestati tās izpildītāja lapā",
-	"server.subtitles.put-back-the-timing-of-from": "Atjaunots laiks pirms sinhronizācijas labojuma: {rel}"
+	"server.subtitles.put-back-the-timing-of-from": "Atjaunots laiks pirms sinhronizācijas labojuma: {rel}",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Uzturēt aktuālas tikai epizodes, kas jums ir"
 }

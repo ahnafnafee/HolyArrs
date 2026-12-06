@@ -70,10 +70,10 @@ func roleOfUser(ctx context.Context, q conn, id int64) (string, error) {
 }
 
 // realNameRows lists every member name and every "<kind>:<name>" of a
-// Jellyfin or Emby account linked to a member.
+// Jellyfin, Emby or Silo account linked to a member.
 func realNameRows(ctx context.Context, q conn) (*sql.Rows, error) {
 	return q.QueryContext(ctx, `SELECT name FROM users UNION
-			SELECT provider || ':' || external_name FROM user_links WHERE provider IN ('jellyfin', 'emby') AND external_name != ''`)
+			SELECT provider || ':' || external_name FROM user_links WHERE provider IN ('jellyfin', 'emby', 'silo') AND external_name != ''`)
 }
 
 // stateOfUser is the state (active or turned off) of a person.
@@ -114,7 +114,7 @@ func setPasswordHash(ctx context.Context, q conn, hash, now string, id int64) er
 func listUserViews(ctx context.Context, q conn) ([]UserView, error) {
 	rows, err := q.QueryContext(ctx, `SELECT u.id, u.name, u.role, u.state, u.perms, u.totp_secret_id IS NOT NULL,
 		u.password_hash != '', u.created_at, (SELECT max(last_seen_at) FROM sessions WHERE user_id = u.id), u.max_rating, u.rating_country,
-		CASE WHEN u.state = 'disabled' AND u.off_reason IN ('jellyfin', 'emby') THEN u.off_reason ELSE '' END,
+		CASE WHEN u.state = 'disabled' AND u.off_reason IN ('jellyfin', 'emby', 'silo') THEN u.off_reason ELSE '' END,
 		(SELECT etag FROM user_avatars WHERE user_id = u.id)
 		FROM users u WHERE u.removed_at = '' ORDER BY CASE u.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, u.name`)
 	if err != nil {
@@ -151,7 +151,7 @@ func userForEdit(ctx context.Context, q conn, id int64) (role, state, perms, max
 
 // updateUserRow sets a person's role, permissions, state and Kid limit.
 func updateUserRow(ctx context.Context, q conn, role, perms, state, maxRating, country, now, by string, id int64) error {
-	_, err := q.ExecContext(ctx, `UPDATE users SET role = ?, perms = ?, state = ?, off_reason = CASE WHEN ? = 'active' AND off_reason IN ('jellyfin', 'emby') THEN 'kept:' || off_reason ELSE off_reason END,
+	_, err := q.ExecContext(ctx, `UPDATE users SET role = ?, perms = ?, state = ?, off_reason = CASE WHEN ? = 'active' AND off_reason IN ('jellyfin', 'emby', 'silo') THEN 'kept:' || off_reason ELSE off_reason END,
 		max_rating = ?, rating_country = ?, updated_at = ?, updated_by = ? WHERE id = ? AND removed_at = ''`,
 		role, perms, state, state, maxRating, country, now, by, id)
 	return err

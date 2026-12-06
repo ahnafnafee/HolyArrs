@@ -92,6 +92,31 @@ func keyHeldHandler(err error, configDir string) http.Handler {
 	return m
 }
 
+// holdForKey keeps the key page up until the key file can be read (a late
+// share mount, an owner fixed on the host), then returns err so the
+// restart policy starts the app with it.
+func holdForKey(ctx context.Context, swap *swapHandler, c config, named string, err error) error {
+	log.Printf("holyarrs: not started: %v", err)
+	swap.set(webserver.UnderURLBase(c.URLBase, keyHeldHandler(err, c.ConfigDir)))
+	p := named
+	if p == "" {
+		p = filepath.Join(c.ConfigDir, secrets.KeyFile)
+	}
+	t := time.NewTicker(keyRecheck)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return err
+		case <-t.C:
+			if _, rerr := secrets.LoadKey("", p); rerr == nil {
+				log.Printf("holyarrs: the master key file %s can be read now; exiting so the app starts again with it", p)
+				return err
+			}
+		}
+	}
+}
+
 // publicReason says what went wrong without paths or other details, since
 // the page is open to anyone; the log keeps the full error.
 func publicReason(err error) string {

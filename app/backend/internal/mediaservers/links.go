@@ -88,7 +88,7 @@ func (l *Linker) WatchLinks(ctx context.Context, titleID int64) ([]WatchLink, er
 		if m.Kind != "plex" {
 			m.WebURL = browserAddress(m)
 		}
-		if m.TokenSecretID == nil || (m.Kind != "plex" && m.WebURL == "") || (m.Kind != "plex" && m.Kind != "jellyfin" && m.Kind != "emby") {
+		if m.TokenSecretID == nil || (m.Kind != "plex" && m.WebURL == "") || (m.Kind != "plex" && m.Kind != "jellyfin" && m.Kind != "emby" && m.Kind != "silo") {
 			continue
 		}
 		item, sid, err := l.findItem(ctx, m, t.Kind, ids)
@@ -125,6 +125,12 @@ func (l *Linker) findItem(ctx context.Context, m domain.MediaServer, kind string
 		if err == nil {
 			sid, err = l.plexMachineID(ctx, m)
 		}
+	} else if m.Kind == "silo" {
+		typ := "movie"
+		if kind == "show" {
+			typ = "series"
+		}
+		items, err = l.siloItems(ctx, m, typ)
 	} else {
 		itemType := "Movie"
 		if kind == "show" {
@@ -286,8 +292,11 @@ func (l *Linker) plexMachineID(ctx context.Context, m domain.MediaServer) (strin
 
 // watchURL is item's page in the server's web app: Plex's details page
 // (at app.plex.tv, or the server's own web app when it has a browser
-// address), Jellyfin's details page or Emby's item page.
+// address), Jellyfin's details page, Emby's item page or Silo's item page.
 func watchURL(m domain.MediaServer, item, serverID string) string {
+	if m.Kind == "silo" {
+		return m.WebURL + "/item/" + url.PathEscape(item)
+	}
 	if m.Kind == "plex" {
 		web := "https://app.plex.tv/desktop"
 		if m.WebURL != "" {
@@ -302,7 +311,7 @@ func watchURL(m domain.MediaServer, item, serverID string) string {
 	return m.WebURL + "/web/#/details?" + q
 }
 
-// browserAddress is where browsers open a Jellyfin or Emby server: its
+// browserAddress is where browsers open a Jellyfin, Emby or Silo server: its
 // browser address, else its connection address when a browser elsewhere can
 // reach that too (an IP that is not loopback, or a dotted name). Docker-only
 // names like http://jellyfin:8096 and localhost give none, so no button.

@@ -1,6 +1,6 @@
 import { toOwn } from '#lib/core/paths.ts';
 
-export type RecentWay = 'password' | 'plex' | 'jellyfin' | 'emby' | 'oidc';
+export type RecentWay = 'password' | 'plex' | 'jellyfin' | 'emby' | 'silo' | 'oidc';
 
 // `login` is the name typed for a Jellyfin or Emby account, when it differs; `pic` a small JPEG of their profile picture, as a data: address, and `picFrom` the picture address it was copied from (it changes with the picture).
 export type RecentPerson = { name: string; way: RecentWay; login?: string; pic?: string; picFrom?: string };
@@ -10,7 +10,7 @@ const KEY = 'holyarrs.recent-people';
 
 const MAX = 6;
 
-const WAYS: readonly string[] = ['password', 'plex', 'jellyfin', 'emby', 'oidc'];
+const WAYS: readonly string[] = ['password', 'plex', 'jellyfin', 'emby', 'silo', 'oidc'];
 
 export function recentPeople(): RecentPerson[] {
 	try {

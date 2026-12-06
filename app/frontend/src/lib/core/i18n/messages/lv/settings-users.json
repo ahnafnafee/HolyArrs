@@ -120,6 +120,7 @@
 	"settings.users.days": "Dienas, cik saite darbojas",
 	"settings.users.makeInvite": "Izveidot ielūguma saiti",
 	"settings.users.permAuto4k": "4K pieprasījumi apstiprināti bez gaidīšanas",
+	"settings.users.needs": "Nepieciešams: {what}",
 	"settings.users.serverAccount": "Servera konts",
 	"settings.users.pickAccount": "Izvēlieties kontu multivides serverī",
 	"settings.users.accountLinked": "Sasaistīts ar {name}",

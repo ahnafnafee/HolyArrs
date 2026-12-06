@@ -227,28 +227,7 @@ func serve(ctx context.Context, c config, o runOpts) error {
 		if !keyNeedsPerson(err) {
 			return err
 		}
-		// Hold the page until the key file can be read (a late share
-		// mount, an owner fixed on the host), then exit so the restart
-		// policy starts the app with it.
-		log.Printf("holyarrs: not started: %v", err)
-		swap.set(webserver.UnderURLBase(c.URLBase, keyHeldHandler(err, c.ConfigDir)))
-		p := named
-		if p == "" {
-			p = filepath.Join(c.ConfigDir, secrets.KeyFile)
-		}
-		t := time.NewTicker(keyRecheck)
-		defer t.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return err
-			case <-t.C:
-				if _, rerr := secrets.LoadKey("", p); rerr == nil {
-					log.Printf("holyarrs: the master key file %s can be read now; exiting so the app starts again with it", p)
-					return err
-				}
-			}
-		}
+		return holdForKey(ctx, swap, c, named, err)
 	}
 	vault, err := openVault(ctx, s, key)
 	if err != nil {
@@ -664,7 +643,14 @@ func serve(ctx context.Context, c config, o runOpts) error {
 	readyCheck.Store(requestsSvc)
 	optional(jobs.Loop{Name: "wishlist", Label: "Requests ready check", Every: 30 * time.Second, Run: func(ctx context.Context) error {
 		requestsSvc.FillAskDetailsLater() // imported asks' names, until found
-		if _, err := requestsSvc.CheckReady(ctx); err != nil {
+		_, err := requestsSvc.CheckReady(ctx)
+		return err
+	}})
+	// Follows go with the title's part, so their notices run on their own and
+	// keep going while the Requests are off. A followed movie may also be told
+	// by the ready check above; each follower still hears it once.
+	optional(jobs.Loop{Name: "follow_notices", Label: "Follow notices", Every: 30 * time.Second, Run: func(ctx context.Context) error {
+		if _, err := requestsSvc.TellMovieFollows(ctx); err != nil {
 			return err
 		}
 		if _, err := requestsSvc.SendEpisodeNotices(ctx); err != nil {

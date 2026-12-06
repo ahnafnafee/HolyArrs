@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Název neuvádí čísla epizod",
 	"discover.leftovers.reason.whole_season": "Název pokrývá celou řadu",
 	"discover.leftovers.reason.episode_not_listed": "Epizoda není v seznamu epizod",
+	"discover.leftovers.reason.name_disagrees": "Název epizody patří jiné epizodě",
+	"discover.leftovers.reason.season_numbered_otherwise": "Ostatní soubory řady jsou číslovány jinak",
 	"discover.leftovers.reason.season_not_listed": "Byla v řadě {n}, v seznamu už není",
 	"discover.leftovers.reason.bigger_file_same_episode": "Větší soubor má stejnou epizodu",
 	"discover.leftovers.reason.episode_has_file": "Epizoda už má soubor",

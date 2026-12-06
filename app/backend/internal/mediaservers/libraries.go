@@ -50,6 +50,9 @@ func (l *Linker) countLibraries(ctx context.Context, m domain.MediaServer, libs 
 }
 
 func (l *Linker) libraryCount(ctx context.Context, m domain.MediaServer, lib Library) (int, bool) {
+	if m.Kind == "silo" {
+		return 0, false // Silo's library list gives no count
+	}
 	if m.Kind == "plex" {
 		b, err := l.do(ctx, m, http.MethodGet, "/library/sections/"+url.PathEscape(lib.Key)+"/all?X-Plex-Container-Start=0&X-Plex-Container-Size=0", nil)
 		if err != nil {
@@ -130,6 +133,8 @@ func (l *Linker) Libraries(ctx context.Context, m domain.MediaServer) ([]Library
 			}
 			out = append(out, Library{Key: f.ItemID, Title: f.Name, Kind: kind, Paths: paths})
 		}
+	case "silo":
+		return l.siloLibraries(ctx, m)
 	default:
 		return nil, errors.New("this kind of server has no libraries to pick")
 	}
@@ -138,6 +143,9 @@ func (l *Linker) Libraries(ctx context.Context, m domain.MediaServer) ([]Library
 
 // Scan asks the server to look through the given libraries again.
 func (l *Linker) Scan(ctx context.Context, m domain.MediaServer, keys []string) error {
+	if m.Kind == "silo" {
+		return l.siloScan(ctx, m, keys)
+	}
 	for _, k := range keys {
 		var err error
 		if m.Kind == "plex" {

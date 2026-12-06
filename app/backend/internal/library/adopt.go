@@ -499,52 +499,6 @@ func PlanAdoptFrom(ctx context.Context, db Reader, md metadata.Provider, folderI
 	return p, nil
 }
 
-// ScanWants says whether a scan reads the Library folder entry e: a
-// folder, not hidden or kept by a NAS, sorting after after.
-func ScanWants(e os.DirEntry, after string) bool {
-	return e.IsDir() && !strings.HasPrefix(e.Name(), ".") && !NasSystemDir(e.Name()) && (after == "" || e.Name() > after)
-}
-
-// ScanTotal is how many folders one scan reads: those it wants, at most limit.
-func ScanTotal(ents []os.DirEntry, after string, limit int) int {
-	n := 0
-	for _, e := range ents {
-		if ScanWants(e, after) {
-			n++
-		}
-	}
-	return min(n, limit)
-}
-
-// ScanPlace is how many folders a scan from the start reads in all, and
-// how many of them sort at or before after.
-func ScanPlace(ents []os.DirEntry, after string) (before, total int) {
-	for _, e := range ents {
-		if ScanWants(e, "") {
-			total++
-			if after != "" && e.Name() <= after {
-				before++
-			}
-		}
-	}
-	return before, total
-}
-
-type scanProgressKey struct{}
-
-// WithScanProgress makes the folder scans run under ctx tell f how many
-// folders are read so far out of how many, so a long scan shows progress.
-func WithScanProgress(ctx context.Context, f func(done, total int)) context.Context {
-	return context.WithValue(ctx, scanProgressKey{}, f)
-}
-
-// ReportScan tells the scan's progress hook, if any, how far it is.
-func ReportScan(ctx context.Context, done, total int) {
-	if f, ok := ctx.Value(scanProgressKey{}).(func(done, total int)); ok {
-		f(done, total)
-	}
-}
-
 // AdoptChoice is a movie folder or an individual video in a collection.
 type AdoptChoice struct {
 	Folder string `json:"folder"`
@@ -556,6 +510,12 @@ type AdoptChoice struct {
 	ReleaseGate              string `json:"release_gate,omitempty"`
 	GateDelayDays            *int   `json:"gate_delay_days,omitempty"`
 	EpisodeOrder, NewSeasons string `json:"-"` // a show's, from Sonarr by the move ("": this server's defaults)
+	// Seasons is the season choice a show folder is added with: which of
+	// its episodes are kept up to date, so searched while missing ("" is
+	// the show settings' choice). The import page sends future by default:
+	// a show brought in from disk wants what airs from now on, not every
+	// past episode it lacks.
+	Seasons string `json:"seasons,omitempty"`
 	// SeasonsDiffer leaves every file of a show folder for the person to
 	// place: the old app numbers the show's seasons differently.
 	SeasonsDiffer bool `json:"-"`
@@ -772,7 +732,7 @@ func (s *Service) AdoptLater(ctx context.Context, folderID int64, choices []Adop
 	}
 	raw := make([]any, 0, len(choices))
 	for _, c := range choices {
-		raw = append(raw, map[string]any{"folder": c.Folder, "tmdb_id": c.TMDB, "id": c.ID})
+		raw = append(raw, map[string]any{"folder": c.Folder, "tmdb_id": c.TMDB, "id": c.ID, "seasons": c.Seasons})
 	}
 	id, _, err := s.Queue.Enqueue(ctx, KindAdopt, &domain.Subject{Type: "library_folder", ID: folderID}, map[string]any{"choices": raw, "follow": follow}, "", by)
 	return id, err

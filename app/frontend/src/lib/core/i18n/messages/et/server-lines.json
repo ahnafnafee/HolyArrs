@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs loeb ainult TMDB nimekirju ja avalikke Trakti nimekirju; see nimekiri jääb Sonarri",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs loeb Trakti nimekirju ja vaatamisnimekirju; vaadatud või kollektsiooni nimekiri jääb Sonarri",
 	"server.mediaservers.send-keys-scan-true": "saada {\"keys\": [\"...\"], \"scan\": true}",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "omatuks saab lugeda ainult Plexi, Jellyfini ja Emby teeke",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "omatuks saab lugeda ainult Plexi, Jellyfini, Emby ja Silo teeke",
 	"server.mediaservers.send-keys": "saada {\"keys\": [\"...\"]}",
 	"server.plugins.language-packs-are-not-set-up": "keelepakette pole selles versioonis seadistatud",
 	"server.plugins.language-packs-can-t-be-installed": "keelepakette ei saa paigaldada: sellel versioonil puudub allkirjavõti",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "Allalaadija {name} keeldus allalaadimist eemaldamast: {why}. HolyArrs lõpetab küsimise: eemalda see uuesti faile alles jättes või tühista eemaldamine",
 	"server.downloads.removal-cancelled-the-download-stays-in": "Eemaldamine tühistati; allalaadimine jääb allalaadijasse {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} albumivalikut pole veel siin, seega jäeti need vahele: {names}. Kui need ilmuvad, määra need esitaja lehel",
-	"server.subtitles.put-back-the-timing-of-from": "Taastati ajastus enne sünkroonimise parandust: {rel}"
+	"server.subtitles.put-back-the-timing-of-from": "Taastati ajastus enne sünkroonimise parandust: {rel}",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: hoia ajakohasena ainult episoodid, mis sul on"
 }

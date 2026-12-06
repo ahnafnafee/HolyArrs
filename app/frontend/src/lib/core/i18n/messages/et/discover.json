@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Nimi ei anna osade numbreid",
 	"discover.leftovers.reason.whole_season": "Nimi hõlmab terve hooaja",
 	"discover.leftovers.reason.episode_not_listed": "Osa pole osade loendis",
+	"discover.leftovers.reason.name_disagrees": "Osa nimi kuulub teisele osale",
+	"discover.leftovers.reason.season_numbered_otherwise": "Hooaja teised failid on teisiti nummerdatud",
 	"discover.leftovers.reason.season_not_listed": "Oli hooajal {n}, enam loendis pole",
 	"discover.leftovers.reason.bigger_file_same_episode": "Suuremal failil on sama osa",
 	"discover.leftovers.reason.episode_has_file": "Osal on juba fail",

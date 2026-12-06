@@ -55,7 +55,7 @@ You should see the pack on **Downloads** with a line like "Season pack: episodes
 More episodes come from the same pack in two ways:
 
 - Press **Get the next 2 episodes** in the season's **Season tools**. HolyArrs takes that many more.
-- Every 15 minutes HolyArrs asks your Plex and Jellyfin servers which episodes are watched, by anyone on that server. It then takes enough new episodes to keep your number unwatched ahead.
+- Every 15 minutes HolyArrs asks your Plex, Jellyfin, Emby and Silo servers which episodes are watched, by anyone on that server. It then takes enough new episodes to keep your number unwatched ahead.
 
 Good to know:
 
@@ -166,7 +166,7 @@ The same page sets the free space an import must leave (default and minimum 100 
 3. It starts the torrent. If any step fails, the torrent is removed without its data and the next release is tried.
 4. **Get the next episodes** and a watched episode switch on the next files in episode order. The torrent is never added again. Only aired episodes that **Keep up to date** covers are switched on.
 
-The window is the number of switched-on episodes nobody has watched yet. Plex is read with the owner's account, so it counts what the owner watched. Jellyfin and Emby count every user. Packs with several seasons are never taken this way. **A season pack is taken when** and **Season pack or single episodes** on **Settings > Search** do not apply to these shows: a single episode always comes first. If the torrent is removed from qBittorrent, the episodes not yet in your Library go back to looking.
+The window is the number of switched-on episodes nobody has watched yet. Plex is read with the owner's account, so it counts what the owner watched. Jellyfin and Emby count every user. Silo counts every episode anyone played to the end. Packs with several seasons are never taken this way. **A season pack is taken when** and **Season pack or single episodes** on **Settings > Search** do not apply to these shows: a single episode always comes first. If the torrent is removed from qBittorrent, the episodes not yet in your Library go back to looking.
 
 </details>
 

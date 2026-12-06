@@ -509,5 +509,7 @@
 	"library.deleted.deleteYes": "حذف نهائيًا",
 	"library.deleted.deletedOne": "تم حذف ملف واحد",
 	"library.deleted.deletedMany": "تم حذف {n} ملفات",
-	"library.deleted.deleteFailed": "تعذّر حذف الملفات"
+	"library.deleted.deleteFailed": "تعذّر حذف الملفات",
+	"library.import.seasonsHave": "الحلقات الموجودة لدي، والقادمة",
+	"library.import.seasonsHaveHelp": "الحلقات الموجودة لديك تستمر في الحصول على نسخ أفضل، مع كل ما يُعرض من اليوم. لا يُبحث عن الحلقات السابقة المفقودة."
 }

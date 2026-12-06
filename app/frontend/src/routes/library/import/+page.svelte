@@ -8,6 +8,7 @@
 	import ProgressBar from '#lib/ui/ProgressBar.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
+	import Field from '#lib/ui/Field.svelte';
 	import type { MenuItem } from '#lib/ui/Menu.svelte';
 	import { densityLabels, loadDensity, loadPosterSize, posterLabels, saveDensity, savePosterSize, type Density, type PosterSize } from '#lib/ui/library-art.ts';
 	import { reaskWhileFilling } from '#lib/music/index.ts';
@@ -26,6 +27,7 @@
 	import { unit } from '#lib/mediafiles/index.ts';
 	import type { LookupShow } from '#lib/core/types.ts';
 	import { appLocale, ltr, t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { seasonChoices } from '#lib/shows/index.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 
 	let folders = $state<LibraryFolder[]>([]);
@@ -44,6 +46,8 @@
 	let adopting = $state(false);
 	// Follow what is brought in: it goes on my calendar (ticked by default).
 	let followAll = $state(true);
+	// The episodes a show brought in searches while missing: by default only what airs from now on.
+	let seasonsAll = $state('future');
 	let results = $state<PartResult[] | null>(null);
 	// A large selection goes in parts: how many folders are through so far.
 	let sent = $state<{ done: number; total: number } | null>(null);
@@ -149,6 +153,12 @@
 
 	/** The kind of the picked Library folder: movies, shows or music. */
 	const kind = $derived<'movie' | 'show' | 'music'>(plan?.kind ?? folderKind(folders.find((f) => f.id === folderId)?.kind));
+	// The import page adds one choice of its own after Future: the episodes on disk keep getting better copies too.
+	const importSeasons: [string, string, string][] = $derived(
+		seasonChoices.flatMap((c) => (c[0] === 'future' ? [c, ['have', t('library.import.seasonsHave'), t('library.import.seasonsHaveHelp')] as [string, string, string]] : [c]))
+	);
+	// A look-only folder is never searched, so it has no season choice to make.
+	const lookOnly = $derived(!!folders.find((f) => f.id === (plan?.library_folder_id ?? folderId))?.look_only);
 	const word = $derived(kind === 'show' ? 'show' : kind === 'music' ? 'artist' : 'movie');
 	/** The picked Library folder keeps movies as files right in it. */
 	const flat = $derived(plan ? itemsAreFiles(plan) : kind === 'movie' && !!folders.find((f) => f.id === folderId)?.flat);
@@ -469,7 +479,7 @@
 			const all = await adoptInParts(
 				picks,
 				async (part) => {
-					const r = await answered(api.post<{ job_id: number }>(`/library-folders/${lf}/adopt`, { folders: part, follow: followAll }));
+					const r = await answered(api.post<{ job_id: number }>(`/library-folders/${lf}/adopt`, { folders: kind === 'show' && !lookOnly ? part.map((c) => ({ ...c, seasons: seasonsAll })) : part, follow: followAll }));
 					if (track) noteCut({ ...track, jobs: [...track.jobs, r.job_id] }, track.why === 'closed');
 					// The server took the part: from here a lost answer means "not known", never "not sent".
 					return async () => {
@@ -645,6 +655,13 @@
 				</div>
 			{/if}
 			<div class="row end">
+				{#if kind === 'show' && !lookOnly}
+					<Field id="import-seasons" style="flex: 1 1 100%" label={t('requests.addShow.seasons')} hint={importSeasons.find(([v]) => v === seasonsAll)?.[2]}>
+						<select id="import-seasons" class="input" bind:value={seasonsAll} disabled={adopting} aria-describedby="import-seasons-hint" data-testid="import-seasons">
+							{#each importSeasons as [v, l] (v)}<option value={v}>{l}</option>{/each}
+						</select>
+					</Field>
+				{/if}
 				<label class="checkline follow-all" data-testid="follow-box">
 					<input type="checkbox" bind:checked={followAll} disabled={adopting} />
 					<span><b>{t('library.import.follow')}</b><br /><span class="hint">{t('library.import.followHint')}</span></span>

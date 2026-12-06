@@ -385,21 +385,30 @@ func (g EpisodeGroup) seasonAt(order int) GroupSeason {
 // ShowTMDBID finds the tmdb id for a "tvdb:<id>" or "imdb:<tt id>" show
 // through TMDB's find, without loading the show itself.
 func (t *TMDB) ShowTMDBID(ctx context.Context, id string) (string, error) {
+	found, _, err := t.ShowTMDBMatch(ctx, id)
+	return found, err
+}
+
+// ShowTMDBMatch is ShowTMDBID plus the show's wide picture from the same
+// find answer ("" when TMDB has none), so a search answer from another
+// source can show the wide card art.
+func (t *TMDB) ShowTMDBMatch(ctx context.Context, id string) (tmdbID, backdrop string, err error) {
 	kind, v, ok := splitID(id)
 	if !ok || (kind != "tvdb" && kind != "imdb") {
-		return "", ErrShowNotFound
+		return "", "", ErrShowNotFound
 	}
 	b, err := t.get(ctx, "/find/"+url.PathEscape(v), url.Values{"external_source": {kind + "_id"}})
 	if err != nil {
-		return "", notFoundShow(err)
+		return "", "", notFoundShow(err)
 	}
 	var res struct {
 		TV []struct {
-			ID int64 `json:"id"`
+			ID           int64  `json:"id"`
+			BackdropPath string `json:"backdrop_path"`
 		} `json:"tv_results"`
 	}
 	if err := json.Unmarshal(b, &res); err != nil {
-		return "", ErrShowNotFound
+		return "", "", ErrShowNotFound
 	}
 	ids := make([]int64, len(res.TV))
 	for i, x := range res.TV {
@@ -407,9 +416,14 @@ func (t *TMDB) ShowTMDBID(ctx context.Context, id string) (string, error) {
 	}
 	found, ok := foundTV(kind, v, ids)
 	if !ok {
-		return "", ErrShowNotFound
+		return "", "", ErrShowNotFound
 	}
-	return found, nil
+	for _, x := range res.TV {
+		if strconv.FormatInt(x.ID, 10) == found && x.BackdropPath != "" {
+			backdrop = t.images() + "/w1280" + x.BackdropPath
+		}
+	}
+	return found, backdrop, nil
 }
 
 // foundTV is the first show TMDB's find gave for a TVDB or IMDb id. A TMDB

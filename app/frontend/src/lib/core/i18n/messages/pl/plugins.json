@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Zainstalowane",
 	"plugins.noneInTab": "W tej grupie nie ma jeszcze wtyczek.",
 	"plugins.openDetails": "Otwórz {name}",
+	"plugins.openPage": "Otwórz",
 	"plugins.by": "Autor",
 	"plugins.secAbout": "Opis",
 	"plugins.secDetails": "Szczegóły",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Nie udało się zmienić wersji testowych",
 	"plugins.warn.import-check": "Może zatrzymywać importy: może wstrzymać ukończone pobranie lub je odrzucić",
 	"plugins.importCheckHold": "Wstrzymuj pobrania, gdy nie może ich sprawdzić",
-	"plugins.importCheckHoldHelp": "Jeśli jest zatrzymana lub nie odpowie w ciągu 10 minut, pobranie czeka w sekcji Do przejrzenia, zamiast wejść bez sprawdzenia."
+	"plugins.importCheckHoldHelp": "Jeśli jest zatrzymana lub nie odpowie w ciągu 10 minut, pobranie czeka w sekcji Do przejrzenia, zamiast wejść bez sprawdzenia.",
+	"plugins.opensOutside": "(otwiera {host} poza HolyArrs)"
 }

@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "ชื่อไม่มีเลขตอน",
 	"discover.leftovers.reason.whole_season": "ชื่อครอบคลุมทั้งซีซัน",
 	"discover.leftovers.reason.episode_not_listed": "ตอนของไฟล์ไม่อยู่ในรายการตอน",
+	"discover.leftovers.reason.name_disagrees": "ชื่อตอนเป็นชื่อของตอนอื่น",
+	"discover.leftovers.reason.season_numbered_otherwise": "ไฟล์อื่นในซีซันนี้ใช้การเรียงเลขแบบอื่น",
 	"discover.leftovers.reason.season_not_listed": "เคยอยู่ซีซัน {n} ตอนนี้ไม่อยู่ในรายการแล้ว",
 	"discover.leftovers.reason.bigger_file_same_episode": "ไฟล์ที่ใหญ่กว่ามีตอนเดียวกัน",
 	"discover.leftovers.reason.episode_has_file": "ตอนนี้มีไฟล์อยู่แล้ว",

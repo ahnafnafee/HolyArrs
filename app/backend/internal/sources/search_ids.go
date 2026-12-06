@@ -1,6 +1,7 @@
 package sources
 
 import (
+	"cmp"
 	"context"
 	"net/url"
 	"sort"
@@ -57,7 +58,7 @@ func (c *Client) search(ctx context.Context, q Query) ([]Item, bool, error) {
 	}
 	verdict := idAnswer(items, asked)
 	if verdict == idsMatch || verdict == idsUnknown && namesTitle(q, items) {
-		return items, true, nil
+		return c.withWords(ctx, q, *caps, items), true, nil
 	}
 	wrong := verdict == idsOther
 	if wv, _, werr := searchValues(q, *caps, false); werr == nil {
@@ -80,6 +81,42 @@ func (c *Client) search(ctx context.Context, q Query) ([]Item, bool, error) {
 		return nil, true, nil
 	}
 	return items, true, nil
+}
+
+// withWords tops up a good id answer for a person's search: a site often
+// tags only some releases with the id, and a person expects to see every
+// release the site lists. What the search by words finds is added when it is
+// not in the id answer already; the judge says which are not the title. A
+// failing or rate-limited extra search keeps the id answer.
+func (c *Client) withWords(ctx context.Context, q Query, caps Caps, items []Item) []Item {
+	if !q.hand || !c.hasRoom() {
+		return items
+	}
+	wv, _, err := searchValues(q, caps, false)
+	if err != nil {
+		return items
+	}
+	more, err := c.searchWith(ctx, q, caps, wv)
+	if err != nil {
+		return items
+	}
+	have := map[string]bool{}
+	key := func(it Item) string {
+		if it.InfoHash != "" {
+			return "h:" + it.InfoHash
+		}
+		return "l:" + cmp.Or(strings.TrimSpace(it.GUID), strings.TrimSpace(it.Link))
+	}
+	for _, it := range items {
+		have[key(it)] = true
+	}
+	for _, it := range more {
+		if k := key(it); !have[k] {
+			have[k] = true
+			items = append(items, it)
+		}
+	}
+	return items
 }
 
 // idVerdict is what the ids on an id search's answers say.

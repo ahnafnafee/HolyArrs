@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "新增照片",
 	"welcome.bar.account": "帳號",
 	"welcome.link.title": "連接你的媒體伺服器",
-	"welcome.link.lead": "登入 Plex、Jellyfin 或 Emby，作為另一種登入方式並連接其媒體庫。",
+	"welcome.link.lead": "登入 Plex、Jellyfin、Emby 或 Silo，作為另一種登入方式並連接其媒體庫。",
 	"welcome.link.link": "連結",
 	"welcome.link.unlink": "取消連結",
 	"welcome.link.linkedAs": "已連結為 {name}",

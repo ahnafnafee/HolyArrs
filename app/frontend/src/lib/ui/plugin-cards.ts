@@ -21,10 +21,33 @@ export interface PluginPageEntry {
 	title: string;
 }
 
-// A row's link goes only to a page inside HolyArrs: one leading slash, no scheme, no host, no climbing.
-export function cardLink(link: string | undefined): string | undefined {
-	if (!link || !/^\/[a-z0-9][a-z0-9/_\-?=&.]*$/.test(link) || link.includes('..') || link.startsWith('//') || link.startsWith('/api/') || link === '/api') return undefined;
-	return link;
+// A row's link: a page inside HolyArrs, or a website the owner approved for the plugin.
+export interface CardLink {
+	href: string;
+	/** True when the link leaves HolyArrs. */
+	external: boolean;
+	/** The website's name, for external links. */
+	host?: string;
+}
+
+// Internal links keep today's rules: one leading slash, no scheme, no host, no climbing.
+// External links: the server already checked the host against the websites the owner approved
+// for the plugin; this is defense in depth, so it checks the shape only: a plain http(s)
+// address with no username or password.
+export function cardLink(link: string | undefined): CardLink | undefined {
+	if (!link) return undefined;
+	if (/^\/[a-z0-9][a-z0-9/_\-?=&.]*$/.test(link) && !link.includes('..') && !link.startsWith('//') && !link.startsWith('/api/') && link !== '/api') {
+		return { href: link, external: false };
+	}
+	if (!/^https?:\/\//i.test(link)) return undefined;
+	let u: URL;
+	try {
+		u = new URL(link);
+	} catch {
+		return undefined;
+	}
+	if (u.username || u.password) return undefined;
+	return { href: link, external: true, host: u.hostname };
 }
 
 export async function homeCards(): Promise<PluginCard[]> {
@@ -63,20 +86,6 @@ export function bridgeCall(e: { source: unknown; origin: string; data: unknown }
 	// Streams and the player are the app's own: a page never asks for a link or the player's route.
 	if (/^\/api\/v1\/(plugin-stream\/|plugin-hooks\/stream|plugin-pages\/)/.test(d.path)) return null;
 	return { id: d.id, method: d.method as BridgeCall['method'], path: d.path, body: d.body };
-}
-
-export interface SidebarPluginPage {
-	plugin: string;
-	name: string;
-	id: string;
-	title: string;
-}
-
-/** The plugin pages for the sidebar, each with its plugin's shown name (owner only). */
-export async function sidebarPluginPages(): Promise<SidebarPluginPage[]> {
-	const [pages, ov] = await Promise.all([pluginPages(), api.get<{ plugins?: { id: string; name?: string }[] }>('/plugins').catch(() => null)]);
-	const names = new Map((ov?.plugins ?? []).map((p) => [p.id, p.name || p.id]));
-	return pages.map((p) => ({ plugin: p.plugin, name: names.get(p.plugin) ?? p.plugin, id: p.id, title: p.title }));
 }
 
 // One message a page may send to the app's player: play a file by id, pause, resume, seek or close.

@@ -159,7 +159,7 @@
 	"welcome.account.pictureHint": "Magdagdag ng larawan",
 	"welcome.bar.account": "Account",
 	"welcome.link.title": "Ikonekta ang iyong mga media server",
-	"welcome.link.lead": "Mag-sign in sa Plex, Jellyfin o Emby para magamit itong isa pang paraan ng pagpasok at maikonekta ang mga library nito.",
+	"welcome.link.lead": "Mag-sign in sa Plex, Jellyfin, Emby o Silo para magamit itong isa pang paraan ng pagpasok at maikonekta ang mga library nito.",
 	"welcome.link.link": "I-link",
 	"welcome.link.unlink": "I-unlink",
 	"welcome.link.linkedAs": "Naka-link bilang {name}",

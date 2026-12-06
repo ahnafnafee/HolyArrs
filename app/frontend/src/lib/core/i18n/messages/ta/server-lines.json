@@ -2432,7 +2432,7 @@
 	"server.migrate.holyarrs-reads-tmdb-lists-and-public-3": "HolyArrs TMDB பட்டியல்களையும் பொது Trakt பட்டியல்களையும் மட்டுமே படிக்கும்; இந்தப் பட்டியல் Sonarr இலேயே இருக்கும்",
 	"server.migrate.holyarrs-reads-trakt-lists-and-watchlists-2": "HolyArrs Trakt பட்டியல்களையும் பார்வைப்பட்டியல்களையும் படிக்கும்; பார்த்த அல்லது சேகரிப்புப் பட்டியல் Sonarr இலேயே இருக்கும்",
 	"server.mediaservers.send-keys-scan-true": "{\"keys\": [\"...\"], \"scan\": true} அனுப்புங்கள்",
-	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "Plex, Jellyfin, Emby நூலகங்கள் மட்டுமே உங்களுடையதாகக் கணக்கிடப்படும்",
+	"server.mediaservers.only-plex-jellyfin-and-emby-libraries": "Plex, Jellyfin, Emby, Silo நூலகங்கள் மட்டுமே உங்களுடையதாகக் கணக்கிடப்படும்",
 	"server.mediaservers.send-keys": "{\"keys\": [\"...\"]} அனுப்புங்கள்",
 	"server.plugins.language-packs-are-not-set-up": "இந்தப் பதிப்பில் மொழிப் பொதிகள் அமைக்கப்படவில்லை",
 	"server.plugins.language-packs-can-t-be-installed": "மொழிப் பொதிகளை நிறுவ முடியாது: இந்தப் பதிப்பில் கையொப்ப விசை இல்லை",
@@ -2506,5 +2506,6 @@
 	"server.downloads.refused-to-remove-the-download-holyarrs": "{name} பதிவிறக்கத்தை நீக்க மறுத்தது: {why}. HolyArrs இனி கேட்காது: கோப்புகளை வைத்து மீண்டும் நீக்கவும், அல்லது நீக்கத்தை ரத்து செய்யவும்",
 	"server.downloads.removal-cancelled-the-download-stays-in": "நீக்கம் ரத்து செய்யப்பட்டது; பதிவிறக்கம் {name} இல் இருக்கும்",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} ஆல்பம் தேர்வுகள் இன்னும் இங்கே இல்லை, எனவே தவிர்க்கப்பட்டன: {names}. அவை தோன்றியதும், கலைஞர் பக்கத்தில் அமைக்கவும்",
-	"server.subtitles.put-back-the-timing-of-from": "ஒத்திசைவுத் திருத்தத்திற்கு முந்தைய நேரத்திற்கு {rel} ஐத் திருப்பியது"
+	"server.subtitles.put-back-the-timing-of-from": "ஒத்திசைவுத் திருத்தத்திற்கு முந்தைய நேரத்திற்கு {rel} ஐத் திருப்பியது",
+	"server.shows.keep-up-to-date-only-episodes": "{name}: உங்களிடம் உள்ள எபிசோட்களை மட்டும் புதுப்பித்தபடி வை"
 }

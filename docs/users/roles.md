@@ -37,7 +37,7 @@ Anyone who has a shared link can make an account until you revoke it. Share it o
 
 ### Make their Jellyfin or Emby account too
 
-The owner can have a member link make each person's account on a connected Jellyfin or Emby server, so they can watch straight away.
+The owner can have a member link make each person's account on a connected Jellyfin or Emby server, so they can watch straight away. Silo is not offered: people join Silo on Silo itself.
 
 1. Connect the server under **Settings > Media servers** with an API key, and switch it on.
 2. Start a **Member** invite and open **More options**.

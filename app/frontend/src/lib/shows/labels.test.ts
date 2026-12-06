@@ -152,8 +152,8 @@ describe('chosenWhy', () => {
 
 describe('slotKept', () => {
 	const versions = [
-		{ id: 1, label: 'Main', main: true, pick_rules_id: 1, pick_rules_name: 'Standard', library_folder_id: 1, folder_path: '/tv/A', keep_up_to_date: true },
-		{ id: 2, label: 'es', main: false, pick_rules_id: 1, pick_rules_name: 'Standard', library_folder_id: 1, folder_path: '/tv/A [es]', keep_up_to_date: false },
+		{ id: 1, label: 'Main', main: true, pick_rules_id: 1, pick_rules_name: 'Standard', library_folder_id: 1, folder_path: '/tv/A', keep_up_to_date: true, new_episodes: 'follow' as const },
+		{ id: 2, label: 'es', main: false, pick_rules_id: 1, pick_rules_name: 'Standard', library_folder_id: 1, folder_path: '/tv/A [es]', keep_up_to_date: false, new_episodes: 'follow' as const },
 	];
 	const slot = (version_id: number, keep?: boolean) => ({ id: version_id, version: version_id === 1 ? 'Main' : 'es', version_id, state: 'wanted', state_label: '', keep_up_to_date: keep });
 	const ep = (keep: boolean) => ({ id: 1, season: 1, episode: 2, keep_up_to_date: keep, ids: {}, slots: [] }) as EpisodeView;

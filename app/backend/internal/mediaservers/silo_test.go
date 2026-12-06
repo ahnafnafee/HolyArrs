@@ -1,0 +1,181 @@
+package mediaservers
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/doctor"
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+)
+
+func addSilo(t *testing.T, w *world, url, key string) (*Linker, domain.MediaServer) {
+	t.Helper()
+	if _, err := Add(context.Background(), w.s, w.v, Input{Name: "Silo", Kind: "silo", URL: url, Token: key, PathFrom: w.lib, PathTo: "/data/movies"}, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	return &Linker{Store: w.s, Vault: w.v, Delay: time.Hour}, mustGet(t, w, 1)
+}
+
+func scanPaths(t *testing.T, cs []call) []string {
+	t.Helper()
+	var out []string
+	for _, c := range cs {
+		if c.path != "/api/v2/scan" {
+			continue
+		}
+		if c.method != http.MethodPost || c.token != tok {
+			t.Fatalf("scan call %+v", c)
+		}
+		var body struct {
+			Path      string `json:"path"`
+			LibraryID string `json:"library_id"`
+		}
+		_ = json.Unmarshal([]byte(c.body), &body)
+		out = append(out, body.Path+body.LibraryID)
+	}
+	return out
+}
+
+// An import scans the movie folder, mapped to Silo's own path, with the
+// bearer key; a delete scans the folder that held it.
+func TestSiloScansChangedFolders(t *testing.T) {
+	w := newWorld(t)
+	srv, calls := fakeServer(t, "silo", "")
+	l, _ := addSilo(t, w, srv.URL, tok)
+	ctx := context.Background()
+	l.Watch(ctx)
+	w.emit(t, "import_done", nil)
+	waitPending(t, l, w.folder(), Created)
+	l.Flush(ctx)
+	if got := scanPaths(t, calls()); !reflect.DeepEqual(got, []string{"/data/movies/Arrival (2016)"}) {
+		t.Fatalf("import scans %v", got)
+	}
+	w.emit(t, domain.EventTitleRemoved, map[string]any{"delete_files": true})
+	waitPending(t, l, w.folder(), Deleted)
+	l.Flush(ctx)
+	if got := scanPaths(t, calls()); len(got) != 2 || got[1] != "/data/movies" {
+		t.Fatalf("delete scans %v", got)
+	}
+	if strings.Contains(calls()[0].path, "/Library/") {
+		t.Fatal("Silo got a Jellyfin-style call")
+	}
+}
+
+// One refused folder does not stop the others; its refusal is kept.
+func TestSiloTellKeepsGoingAfterARefusal(t *testing.T) {
+	w := newWorld(t)
+	srv, calls := fakeServer(t, "silo", "")
+	l, m := addSilo(t, w, srv.URL, tok)
+	err := l.Tell(context.Background(), m, []Update{
+		{Path: "/elsewhere/Heat (1995)", Change: Created},
+		{Path: "/data/movies/Heat (1995)", Change: Created},
+		{Path: "/data/movies/Heat (1995)", Change: Modified},
+	})
+	if err == nil {
+		t.Fatal("refusal lost")
+	}
+	if got := scanPaths(t, calls()); !reflect.DeepEqual(got, []string{"/elsewhere/Heat (1995)", "/data/movies/Heat (1995)"}) {
+		t.Fatalf("scans %v", got)
+	}
+}
+
+func TestSiloTestNamesSilo(t *testing.T) {
+	w := newWorld(t)
+	srv, _ := fakeServer(t, "silo", "")
+	l, m := addSilo(t, w, srv.URL, tok)
+	res, err := l.Test(context.Background(), m)
+	if err != nil || res != "Silo 0.9.0" {
+		t.Fatalf("test %q %v", res, err)
+	}
+}
+
+// Jellyfin, or Silo's own Jellyfin-style port, has no /api/v2.
+func TestSiloTestRefusesJellyfin(t *testing.T) {
+	w := newWorld(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/System/Info" {
+			_, _ = io.WriteString(w, `{"ServerName":"Real Jellyfin","Version":"10.11.0"}`)
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	t.Cleanup(srv.Close)
+	l, m := addSilo(t, w, srv.URL, tok)
+	if _, err := l.Test(context.Background(), m); doctor.Of(err) != doctor.WrongApp {
+		t.Fatalf("want wrong app, got %v", err)
+	}
+}
+
+// A key that is not a full-access admin key is refused, in the usual words.
+func TestSiloTestWrongKey(t *testing.T) {
+	w := newWorld(t)
+	srv, _ := fakeServer(t, "silo", "")
+	l, m := addSilo(t, w, srv.URL, "sa_scoped")
+	if _, err := l.Test(context.Background(), m); doctor.Of(err) != doctor.Auth {
+		t.Fatalf("want auth, got %v", err)
+	}
+}
+
+func TestSiloUnreachable(t *testing.T) {
+	w := newWorld(t)
+	srv, _ := fakeServer(t, "silo", "")
+	l, m := addSilo(t, w, srv.URL, tok)
+	srv.Close()
+	if _, err := l.Test(context.Background(), m); doctor.Of(err) != doctor.Refused {
+		t.Fatalf("want refused, got %v", err)
+	}
+}
+
+// Silo lists its switched-on film and show libraries; mixed, disabled and
+// book libraries are left out. A library scan names the library.
+func TestSiloLibrariesAndScan(t *testing.T) {
+	w := newWorld(t)
+	srv, calls := fakeServer(t, "silo", "/films")
+	l, m := addSilo(t, w, srv.URL, tok)
+	ctx := context.Background()
+	libs, err := l.Libraries(ctx, m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, lib := range libs {
+		got = append(got, lib.Key+":"+lib.Kind+":"+strings.Join(lib.Paths, ","))
+	}
+	if want := []string{"1:movie:/films", "2:show:/tv,/tv2"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("libraries %v", got)
+	}
+	if err := l.Scan(ctx, m, []string{"2"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := scanPaths(t, calls()); !reflect.DeepEqual(got, []string{"2"}) {
+		t.Fatalf("library scans %v", got)
+	}
+}
+
+func TestSiloIsVideoOnly(t *testing.T) {
+	if !isVideoOnly(domain.MediaServer{Kind: "silo"}) || isVideoOnly(domain.MediaServer{Kind: "jellyfin"}) {
+		t.Fatal("video-only kinds")
+	}
+}
+
+// A deleted folder ending in a slash still scans its parent, and a deleted
+// folder at the top of a drive never asks Silo to scan the whole drive.
+func TestSiloTellDeletedEdges(t *testing.T) {
+	w := newWorld(t)
+	srv, calls := fakeServer(t, "silo", "")
+	l, m := addSilo(t, w, srv.URL, tok)
+	_ = l.Tell(context.Background(), m, []Update{
+		{Path: `D:\Movies`, Change: Deleted},
+		{Path: "/data/movies/Heat (1995)/", Change: Deleted},
+	})
+	if got := scanPaths(t, calls()); !reflect.DeepEqual(got, []string{"/data/movies"}) {
+		t.Fatalf("scans %v", got)
+	}
+}

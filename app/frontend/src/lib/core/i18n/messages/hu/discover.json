@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "A név nem ad epizódszámot",
 	"discover.leftovers.reason.whole_season": "A név egy egész évadot fed le",
 	"discover.leftovers.reason.episode_not_listed": "Az epizódja nincs az epizódlistán",
+	"discover.leftovers.reason.name_disagrees": "Az epizód neve egy másik epizódé",
+	"discover.leftovers.reason.season_numbered_otherwise": "Az évad többi fájlja másként van számozva",
 	"discover.leftovers.reason.season_not_listed": "A(z) {n}. évadban volt, már nincs a listán",
 	"discover.leftovers.reason.bigger_file_same_episode": "Egy nagyobb fájlban ugyanez az epizód van",
 	"discover.leftovers.reason.episode_has_file": "Az epizódnak már van fájlja",

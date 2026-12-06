@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "השם לא מציין מספרי פרקים",
 	"discover.leftovers.reason.whole_season": "השם מכסה עונה שלמה",
 	"discover.leftovers.reason.episode_not_listed": "הפרק שלו לא ברשימת הפרקים",
+	"discover.leftovers.reason.name_disagrees": "שם הפרק שייך לפרק אחר",
+	"discover.leftovers.reason.season_numbered_otherwise": "קבצים אחרים בעונה ממוספרים אחרת",
 	"discover.leftovers.reason.season_not_listed": "היה בעונה {n}, כבר לא ברשימה",
 	"discover.leftovers.reason.bigger_file_same_episode": "בקובץ גדול יותר יש אותו פרק",
 	"discover.leftovers.reason.episode_has_file": "לפרק כבר יש קובץ",

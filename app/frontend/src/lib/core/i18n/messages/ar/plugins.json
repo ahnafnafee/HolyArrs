@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "المثبتة",
 	"plugins.noneInTab": "لا توجد إضافات في هذه المجموعة بعد.",
 	"plugins.openDetails": "فتح {name}",
+	"plugins.openPage": "فتح",
 	"plugins.by": "من",
 	"plugins.secAbout": "نبذة",
 	"plugins.secDetails": "التفاصيل",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "تعذّر تغيير الإصدارات التجريبية",
 	"plugins.warn.import-check": "قد يوقف الاستيراد: يمكنه حجز تنزيل مكتمل أو رفضه",
 	"plugins.importCheckHold": "احجز التنزيلات عندما يتعذّر فحصها",
-	"plugins.importCheckHoldHelp": "إذا كانت متوقفة أو لم تُجب خلال 10 دقائق، ينتظر التنزيل في «مراجعة» بدل أن يدخل دون فحص."
+	"plugins.importCheckHoldHelp": "إذا كانت متوقفة أو لم تُجب خلال 10 دقائق، ينتظر التنزيل في «مراجعة» بدل أن يدخل دون فحص.",
+	"plugins.opensOutside": "(يفتح {host} خارج HolyArrs)"
 }

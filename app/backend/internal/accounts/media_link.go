@@ -83,7 +83,7 @@ func (a *Auth) linkServers(ctx context.Context) ([]LinkServer, error) {
 	ms, err := a.media.Servers(ctx)
 	out := ms[:0:0]
 	for _, m := range ms {
-		if m.Kind == ProviderJellyfin || m.Kind == ProviderEmby {
+		if serverWay(m.Kind) {
 			out = append(out, m)
 		}
 	}
@@ -318,7 +318,7 @@ func (a *Auth) myMediaUnlink(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *Auth) unlinkMedia(w http.ResponseWriter, r *http.Request, userID int64, kind string, self bool) {
-	if kind != ProviderJellyfin && kind != ProviderEmby {
+	if !serverWay(kind) {
 		fail(w, http.StatusNotFound, "no such linked sign-in")
 		return
 	}

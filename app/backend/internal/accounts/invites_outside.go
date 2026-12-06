@@ -43,7 +43,7 @@ func inviteOutsidePath(path string) bool {
 		return false
 	}
 	switch way {
-	case "plex/start", "plex/finish", "media-server/" + ProviderJellyfin, "media-server/" + ProviderEmby:
+	case "plex/start", "plex/finish", "media-server/" + ProviderJellyfin, "media-server/" + ProviderEmby, "media-server/" + ProviderSilo:
 		return true
 	}
 	return false

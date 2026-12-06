@@ -92,6 +92,7 @@ func (s *Searcher) askAll(ctx context.Context, r *jobs.Run, q Query, hand, tv bo
 		if err == nil {
 			own := &dropTally{}
 			qq.drops = own
+			qq.hand = hand
 			items, slowed, err = cl.searchNamed(ctx, qq, qq.other.n)
 			q.drops.add(src.Name, own.take())
 		}

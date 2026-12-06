@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Geïnstalleerd",
 	"plugins.noneInTab": "Nog geen plugins in deze groep.",
 	"plugins.openDetails": "{name} openen",
+	"plugins.openPage": "Openen",
 	"plugins.by": "Door",
 	"plugins.secAbout": "Over",
 	"plugins.secDetails": "Details",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Kon testversies niet wijzigen",
 	"plugins.warn.import-check": "Kan imports stoppen: kan een voltooide download vasthouden of weigeren",
 	"plugins.importCheckHold": "Downloads vasthouden als het ze niet kan controleren",
-	"plugins.importCheckHoldHelp": "Als het gestopt is of niet binnen 10 minuten antwoordt, wacht de download bij Beoordelen in plaats van ongecontroleerd binnen te komen."
+	"plugins.importCheckHoldHelp": "Als het gestopt is of niet binnen 10 minuten antwoordt, wacht de download bij Beoordelen in plaats van ongecontroleerd binnen te komen.",
+	"plugins.opensOutside": "(opent {host} buiten HolyArrs)"
 }

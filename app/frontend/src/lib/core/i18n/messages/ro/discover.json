@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "Numele nu dă numere de episod",
 	"discover.leftovers.reason.whole_season": "Numele acoperă un sezon întreg",
 	"discover.leftovers.reason.episode_not_listed": "Episodul nu e în lista de episoade",
+	"discover.leftovers.reason.name_disagrees": "Numele episodului este al altui episod",
+	"discover.leftovers.reason.season_numbered_otherwise": "Alte fișiere din sezon sunt numerotate altfel",
 	"discover.leftovers.reason.season_not_listed": "Era în sezonul {n}, nu mai e în listă",
 	"discover.leftovers.reason.bigger_file_same_episode": "Un fișier mai mare are același episod",
 	"discover.leftovers.reason.episode_has_file": "Episodul are deja fișier",

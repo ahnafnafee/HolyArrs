@@ -54,6 +54,7 @@ export { kindWords } from './downloaders.ts';
 export { languages } from './pick-rules.ts';
 export { maxPoints } from './pick-rules.ts';
 export { manyWords } from './downloaders.ts';
+export { mayRemove } from './rowmenu.ts';
 export { mergeClient } from './dl-store.ts';
 export { neverChoices } from './pick-rules.ts';
 export { orderChoices } from './pick-rules.ts';

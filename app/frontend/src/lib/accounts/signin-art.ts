@@ -20,7 +20,7 @@ export type ArtPick = {
 	position: string;
 };
 
-export type Way = 'password' | 'plex' | 'jellyfin' | 'emby' | 'oidc' | 'forward_auth';
+export type Way = 'password' | 'plex' | 'jellyfin' | 'emby' | 'silo' | 'oidc' | 'forward_auth';
 
 /** One slide, ready to show: backdrop and logo of the same title, both loaded. */
 export type ReadySlide = { shot: ArtShot; pick: ArtPick; logo: string | null };
@@ -86,6 +86,7 @@ const LABELS: Record<Way, string> = {
 	plex: 'Continue with Plex',
 	jellyfin: 'Continue with Jellyfin',
 	emby: 'Continue with Emby',
+	silo: 'Continue with Silo',
 	oidc: 'Continue with single sign-on',
 	forward_auth: 'Continue through the trusted proxy',
 	password: 'Use a HolyArrs account'
@@ -102,16 +103,16 @@ export async function prepareSlide(
 	return { shot: entry.shot, pick: entry.pick, logo: logo ? logoUrl : null };
 }
 
-const nameOf = (way: Exclude<Way, 'password'>): string => (way === 'oidc' ? t('accounts.tiles.sso') : way === 'forward_auth' ? t('accounts.tiles.proxy') : way === 'plex' ? 'Plex' : way === 'jellyfin' ? 'Jellyfin' : 'Emby');
+const nameOf = (way: Exclude<Way, 'password'>): string => (way === 'oidc' ? t('accounts.tiles.sso') : way === 'forward_auth' ? t('accounts.tiles.proxy') : way === 'plex' ? 'Plex' : way === 'jellyfin' ? 'Jellyfin' : way === 'silo' ? 'Silo' : 'Emby');
 
 /** The tile row: only the outside ways the owner turned on, in a fixed order. */
 export function providerTiles(ways: readonly Way[]): ProviderTile[] {
-	const order = ['plex', 'jellyfin', 'emby', 'oidc', 'forward_auth'] as const;
+	const order = ['plex', 'jellyfin', 'emby', 'silo', 'oidc', 'forward_auth'] as const;
 	const on = order.filter((w) => ways.includes(w));
 	return on.map((way) => ({ way, name: nameOf(way), label: on.length > 1 ? nameOf(way) : t('accounts.tiles.continueWith', { name: nameOf(way) }) }));
 }
 
-/** The invite page's tiles: the media-server ways only (single sign-on and the proxy make no new people from an invite). */
+/** The invite page's tiles: the media-server ways only (single sign-on and the proxy make no new people from an invite; people join Silo on Silo itself). */
 export function inviteTiles(ways: readonly Way[]): ProviderTile[] {
 	return providerTiles(ways.filter((w) => w === 'plex' || w === 'jellyfin' || w === 'emby'));
 }

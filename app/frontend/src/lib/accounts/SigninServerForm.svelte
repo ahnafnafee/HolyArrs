@@ -8,7 +8,7 @@
 	import { untrack, type Snippet } from 'svelte';
 
 	type Props = {
-		kind: 'jellyfin' | 'emby';
+		kind: 'jellyfin' | 'emby' | 'silo';
 		address: string;
 		name: string;
 		pw: string;
@@ -19,7 +19,7 @@
 		waiting: number;
 		busy: boolean;
 		failN: number;
-		wayWord: Record<'jellyfin' | 'emby', string>;
+		wayWord: Record<'jellyfin' | 'emby' | 'silo', string>;
 		submitServer: (e: SubmitEvent) => void;
 		focusStep: () => void;
 		onrefresh?: () => void;
@@ -38,8 +38,8 @@
 	let schemePicked = false;
 	// A saved address (setup's server screen) opens filled.
 	let rest = $state(untrack(() => address.replace(/^https?:\/\//, '').replace(/:\d+\/?$/, '').replace(/\/+$/, '')));
-	// Port: its own small box beside the address; 8096 unless the server or the person says otherwise.
-	let port = $state(untrack(() => /:(\d+)\/?$/.exec(address)?.[1] ?? '8096'));
+	// Port: its own small box beside the address; 8096 (Silo 8090) unless the server or the person says otherwise.
+	let port = $state(untrack(() => /:(\d+)\/?$/.exec(address)?.[1] ?? (kind === 'silo' ? '8090' : '8096')));
 	const portOf = (a: string) => /:(\d+)$/.exec(a.replace(/\/+$/, ''))?.[1] ?? '';
 	const hostOf = (a: string) => a.replace(/^https?:\/\//, '').replace(/:\d+$/, '').replace(/\/+$/, '');
 	const shownPort = $derived(typing || !foundHere.length ? port : portOf(address));

@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Встановлені",
 	"plugins.noneInTab": "У цій групі ще немає плагінів.",
 	"plugins.openDetails": "Відкрити {name}",
+	"plugins.openPage": "Відкрити",
 	"plugins.by": "Автор",
 	"plugins.secAbout": "Опис",
 	"plugins.secDetails": "Подробиці",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Не вдалося змінити тестові версії",
 	"plugins.warn.import-check": "Може зупиняти імпорт: може затримати завершене завантаження або відхилити його",
 	"plugins.importCheckHold": "Затримувати завантаження, якщо не може їх перевірити",
-	"plugins.importCheckHoldHelp": "Якщо він зупинений або не відповів за 10 хвилин, завантаження чекає в «Перегляді», а не потрапляє без перевірки."
+	"plugins.importCheckHoldHelp": "Якщо він зупинений або не відповів за 10 хвилин, завантаження чекає в «Перегляді», а не потрапляє без перевірки.",
+	"plugins.opensOutside": "(відкриває {host} поза HolyArrs)"
 }

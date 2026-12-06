@@ -115,6 +115,7 @@
 	"plugins.tabInstalled": "Nainštalované",
 	"plugins.noneInTab": "V tejto skupine zatiaľ nie sú žiadne pluginy.",
 	"plugins.openDetails": "Otvoriť {name}",
+	"plugins.openPage": "Otvoriť",
 	"plugins.by": "Od",
 	"plugins.secAbout": "O plugine",
 	"plugins.secDetails": "Podrobnosti",
@@ -382,5 +383,6 @@
 	"plugins.testFailed": "Testovacie verzie nejde zmeniť",
 	"plugins.warn.import-check": "Môže zastaviť importy: môže dokončené sťahovanie podržať alebo odmietnuť",
 	"plugins.importCheckHold": "Podržať sťahovania, keď ich nemôže skontrolovať",
-	"plugins.importCheckHoldHelp": "Ak je zastavený alebo neodpovie do 10 minút, sťahovanie čaká v sekcii Na kontrolu namiesto toho, aby prešlo bez kontroly."
+	"plugins.importCheckHoldHelp": "Ak je zastavený alebo neodpovie do 10 minút, sťahovanie čaká v sekcii Na kontrolu namiesto toho, aby prešlo bez kontroly.",
+	"plugins.opensOutside": "(otvorí {host} mimo HolyArrs)"
 }

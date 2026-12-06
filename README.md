@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.24: 9 fixes for importing from Sonarr and Lidarr, subtitles, Pick rules and plugin wording.** 1.3.23 added better music copies, Calendar filters and Telegram topics. [See what's new](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.3.28: Silo as a media server (preview), pick which imported seasons stay up to date, and 16 fixes.** 1.3.27 added Library stats file lists and undo for subtitle Sync. [See what's new](https://holyarrs.com/whats-new/)
 
 > Every poster, trailer and score in your HolyArrs comes from a server I run and pay for myself, so it stays free for everyone. If HolyArrs made movie night a little better, a sponsor keeps the lights on for all of us 💛
 >

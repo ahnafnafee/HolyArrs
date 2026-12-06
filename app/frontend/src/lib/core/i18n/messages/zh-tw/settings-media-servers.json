@@ -19,6 +19,7 @@
 	"settings.mediaServers.apiKeyLabel": "API 金鑰",
 	"settings.mediaServers.plexTokenHint": "你的 Plex 伺服器的權杖。加密儲存，不會再次顯示；留空則保留已儲存的權杖。更換位址後需要重新輸入。",
 	"settings.mediaServers.apiKeyHint": "在伺服器中建立：控制台，API 金鑰。加密儲存，不會再次顯示；留空則保留已儲存的金鑰。更換位址後需要重新輸入。",
+	"settings.mediaServers.siloHint": "在 Silo 中建立一把完整存取權限的 API 金鑰,而非限定範圍的金鑰:HolyArrs 會發起掃描,而 Silo 沒有對應的範圍。請使用你開啟 Silo 的位址,而不是它的 Jellyfin 連接埠。預覽:Silo 還沒有穩定版本,因此 Silo 更新後這裡可能失效。加密保存;留空則保留已存的金鑰。",
 	"settings.mediaServers.userLabel": "使用者名稱",
 	"settings.mediaServers.passwordLabel": "密碼",
 	"settings.mediaServers.subsonicHint": "請使用可以啟動媒體庫掃描的帳號。有新音樂時，HolyArrs 會要求一次完整掃描。密碼會加密儲存；留空即保留原密碼。",

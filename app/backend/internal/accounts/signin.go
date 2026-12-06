@@ -155,7 +155,7 @@ func (a *Auth) startSessionAs(w http.ResponseWriter, r *http.Request, userID int
 // password, coming back through a media server before the wizard is finished.
 func (a *Auth) setupOwnerOutside(ctx context.Context, userID int64, method string) bool {
 	switch method {
-	case ProviderPlex, ProviderJellyfin, ProviderEmby:
+	case ProviderPlex, ProviderJellyfin, ProviderEmby, ProviderSilo:
 	default:
 		return false
 	}
@@ -225,7 +225,7 @@ func (a *Auth) session(w http.ResponseWriter, r *http.Request) (webserver.Caller
 	localMethod := who.AuthMethod == AuthMethodLocalPassword || who.AuthMethod == AuthMethodLocalSetup
 	who.LocalRecent = localMethod && !localAt.IsZero() && !localAt.After(now) && now.Sub(localAt) < localRecentFor
 	switch who.AuthMethod {
-	case ProviderPlex, ProviderJellyfin, ProviderEmby:
+	case ProviderPlex, ProviderJellyfin, ProviderEmby, ProviderSilo:
 		at := parseTime(created)
 		who.OutsideRecent = !at.IsZero() && !at.After(now) && now.Sub(at) < localRecentFor
 	case "oidc":

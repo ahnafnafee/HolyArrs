@@ -773,6 +773,8 @@
 	"discover.leftovers.reason.no_episode_numbers": "В имени нет номеров серий",
 	"discover.leftovers.reason.whole_season": "Имя охватывает целый сезон",
 	"discover.leftovers.reason.episode_not_listed": "Этой серии нет в списке серий",
+	"discover.leftovers.reason.name_disagrees": "Название эпизода принадлежит другому эпизоду",
+	"discover.leftovers.reason.season_numbered_otherwise": "Другие файлы сезона пронумерованы иначе",
 	"discover.leftovers.reason.season_not_listed": "Был в сезоне {n}, больше нет в списке",
 	"discover.leftovers.reason.bigger_file_same_episode": "Файл побольше содержит ту же серию",
 	"discover.leftovers.reason.episode_has_file": "У этой серии уже есть файл",

@@ -1229,3 +1229,49 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
 		await page.context().close();
 	});
 }
+
+// #1453: a running plugin's page opens from its card (the sidebar never lists plugin pages), and the
+// button follows install, stop and start without a reload.
+for (const [width, height] of [[1280, 800], [390, 844]]) {
+	test(`plugins: a running plugin's page opens from its card at ${width}`, async ({ browser }) => {
+		test.setTimeout(120_000);
+		const page = await (await browser.newContext({ viewport: { width, height } })).newPage();
+		await signIn(page, owner());
+		const calls: string[] = [];
+		await withFake(page, calls);
+		let running = false;
+		page.on('request', (r) => {
+			const u = new URL(r.url()).pathname;
+			if (r.method() === 'POST' && u.endsWith('/tailscale/install')) running = true;
+			if (r.method() === 'POST' && u.endsWith('/tailscale/stop')) running = false;
+			if (r.method() === 'POST' && u.endsWith('/tailscale/start')) running = true;
+		});
+		await page.route('**/api/v1/plugin-pages', (route) => route.fulfill({ json: { pages: running ? [{ plugin: 'tailscale', id: 'status', title: 'Status' }] : [] } }));
+		await page.goto('/plugins');
+		const row = page.locator('[data-testid="plugin-row"][data-id="tailscale"]');
+		const open = row.getByTestId('plugin-card-open');
+		await expect(open).toHaveCount(0);
+		await row.getByTestId('plugin-card-install').click();
+		await page.getByTestId('plugin-detail').getByTestId('plugin-main-install').click();
+		await expect(open).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByTestId('plugin-detail')).toBeHidden();
+		// Open and Stop sit side by side in the card's corner, inside the card.
+		const [o, st, c] = await Promise.all([open.boundingBox(), row.getByTestId('plugin-card-stop').boundingBox(), row.boundingBox()]);
+		expect(Math.abs(o!.y - st!.y)).toBeLessThanOrEqual(1);
+		expect(o!.x).toBeGreaterThanOrEqual(c!.x);
+		await noSidewaysScroll(page);
+		await page.screenshot({ path: test.info().outputPath(`open-${width}.png`) });
+		await row.getByTestId('plugin-card-stop').click();
+		await expect(open).toHaveCount(0);
+		await row.getByTestId('plugin-card-start').click();
+		await expect(open).toBeVisible();
+		// The sidebar never gets the page.
+		await expect(page.locator('a[href$="/plugins/tailscale/status"]').and(page.locator('[aria-label="Sidebar"] a'))).toHaveCount(0);
+		await open.click();
+		await expect(page).toHaveURL(/\/plugins\/tailscale\/status$/);
+		await expect(page.getByTestId('plugin-page')).toBeVisible();
+		await page.screenshot({ path: test.info().outputPath(`page-${width}.png`) });
+		await page.context().close();
+	});
+}
