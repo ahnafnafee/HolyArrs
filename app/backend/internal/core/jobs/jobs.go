@@ -188,11 +188,17 @@ func (q *Queue) Enqueue(ctx context.Context, kind string, subject *database.Subj
 	return q.EnqueueAt(ctx, kind, subject, params, dedupeKey, by, time.Time{})
 }
 
+// EnqueueNow puts work requested directly by a person ahead of queued work.
+// If the same work is already queued, the existing job is brought forward.
+func (q *Queue) EnqueueNow(ctx context.Context, kind string, subject *database.Subject, params map[string]any, dedupeKey string, by database.Actor) (id int64, created bool, err error) {
+	return q.enqueueAt(ctx, kind, subject, params, dedupeKey, by, time.Time{}, "now", nil)
+}
+
 // EnqueueAt is Enqueue for a Job that may not start before runAfter (zero
 // means now). The time is part of the one insert, so no worker can claim
 // the Job before it is set.
 func (q *Queue) EnqueueAt(ctx context.Context, kind string, subject *database.Subject, params map[string]any, dedupeKey string, by database.Actor, runAfter time.Time) (id int64, created bool, err error) {
-	return q.enqueueAt(ctx, kind, subject, params, dedupeKey, by, runAfter, nil)
+	return q.enqueueAt(ctx, kind, subject, params, dedupeKey, by, runAfter, "normal", nil)
 }
 
 // Start puts Jobs left running by a crash back in the queue and starts the
@@ -340,14 +346,14 @@ func (q *Queue) activeGate() Gate {
 	return q.gate
 }
 
-func (q *Queue) enqueueAt(ctx context.Context, kind string, subject *database.Subject, params map[string]any, dedupeKey string, by database.Actor, runAfter time.Time, prepared any) (id int64, created bool, err error) {
+func (q *Queue) enqueueAt(ctx context.Context, kind string, subject *database.Subject, params map[string]any, dedupeKey string, by database.Actor, runAfter time.Time, priority string, prepared any) (id int64, created bool, err error) {
 	if params == nil {
 		params = map[string]any{}
 	}
 	if runAfter.IsZero() {
 		runAfter = time.Now()
 	}
-	j := &Job{Kind: kind, Subject: subject, Params: params, Priority: "normal", State: "queued",
+	j := &Job{Kind: kind, Subject: subject, Params: params, Priority: priority, State: "queued",
 		MaxAttempts: q.opt.MaxAttempts, RunAfter: runAfter.UTC(), AskedBy: by}
 	if dedupeKey != "" {
 		j.DedupeKey = &dedupeKey
@@ -356,7 +362,11 @@ func (q *Queue) enqueueAt(ctx context.Context, kind string, subject *database.Su
 		if dedupeKey != "" {
 			err := tx.QueryRow("SELECT id FROM jobs WHERE dedupe_key = ? AND state IN ('queued', 'running')", dedupeKey).Scan(&id)
 			if err == nil {
-				return nil
+				if priority == "now" {
+					at := database.FormatTime(runAfter)
+					_, err = tx.Exec(`UPDATE jobs SET priority = 'now', run_after = min(run_after, ?), updated_at = ? WHERE id = ? AND state = 'queued'`, at, at, id)
+				}
+				return err
 			}
 			if !errors.Is(err, sql.ErrNoRows) {
 				return err
@@ -378,6 +388,8 @@ func (q *Queue) enqueueAt(ctx context.Context, kind string, subject *database.Su
 	}
 	if created {
 		q.notify(*j)
+	}
+	if created || priority == "now" {
 		q.poke()
 	}
 	return id, created, nil

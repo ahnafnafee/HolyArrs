@@ -85,7 +85,7 @@ func (h *SearchHandlers) Search(w http.ResponseWriter, r *http.Request, t mediaf
 		key = sources.AddReleaseQuery(params, key, in.Query)
 		maps.Copy(params, words)
 		key += wordsKey
-		id, _, err := h.Queue.Enqueue(ctx, jobs.KindSearchSlot, &domain.Subject{Type: "slot", ID: slotID}, params, key, by)
+		id, _, err := h.Queue.EnqueueNow(ctx, jobs.KindSearchSlot, &domain.Subject{Type: "slot", ID: slotID}, params, key, by)
 		if err == nil {
 			ids = append(ids, id)
 		}
@@ -103,7 +103,7 @@ func (h *SearchHandlers) Search(w http.ResponseWriter, r *http.Request, t mediaf
 		}
 		maps.Copy(params, words)
 		key += wordsKey
-		id, _, err := h.Queue.Enqueue(ctx, jobs.KindSearchSeason, &domain.Subject{Type: "part", ID: partID}, params, key, by)
+		id, _, err := h.Queue.EnqueueNow(ctx, jobs.KindSearchSeason, &domain.Subject{Type: "part", ID: partID}, params, key, by)
 		if err == nil {
 			ids = append(ids, id)
 		}

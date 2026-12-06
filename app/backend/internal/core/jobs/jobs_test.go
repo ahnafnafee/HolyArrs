@@ -82,6 +82,28 @@ func TestDedupe(t *testing.T) {
 	}
 }
 
+func TestEnqueueNowPromotesQueuedWork(t *testing.T) {
+	s := newStore(t, t.TempDir())
+	defer s.Close()
+	q := New(s, fastOpts())
+	ctx := context.Background()
+	if _, _, err := q.Enqueue(ctx, "search_slot", nil, nil, "earlier", me); err != nil {
+		t.Fatal(err)
+	}
+	deferred, _, err := q.EnqueueAt(ctx, "search_slot", nil, nil, "requested", me, time.Now().Add(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, created, err := q.EnqueueNow(ctx, "search_slot", nil, nil, "requested", me)
+	if err != nil || created || id != deferred {
+		t.Fatalf("promote returned id=%d created=%v err=%v, want existing job %d", id, created, err, deferred)
+	}
+	job, ok, err := q.claim(ctx, PoolIO)
+	if err != nil || !ok || job.ID != deferred || job.Priority != "now" {
+		t.Fatalf("claimed id=%d priority=%q ok=%v err=%v, want promoted job %d", job.ID, job.Priority, ok, err, deferred)
+	}
+}
+
 func TestRetryWithBackoff(t *testing.T) {
 	s := newStore(t, t.TempDir())
 	defer s.Close()
