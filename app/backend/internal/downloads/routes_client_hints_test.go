@@ -55,6 +55,9 @@ func TestSubfolderAndLinkGuards(t *testing.T) {
 			t.Errorf("%q: %v", ok, err)
 		}
 	}
+	if err := checkLink("MAGNET:?xt=urn:btih:" + outHash + "&dn=Test title (Two files) [Demo]&tr=udp://example.test:6969/announce"); err != nil {
+		t.Errorf("magnet with a pasted display name: %v", err)
+	}
 }
 
 func TestClientHintUsenetSteps(t *testing.T) {

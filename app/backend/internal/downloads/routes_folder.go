@@ -175,10 +175,16 @@ func hasControl(s string) bool {
 
 var errLink = errors.New("each line is a magnet link, an http(s) link to a .torrent file, or an info hash")
 
-// checkLink accepts a magnet link, an http(s) link or a 40/64-hex hash, as
-// written: no control characters or spaces inside.
+// checkLink accepts a magnet link, an http(s) link or a 40/64-hex hash.
+// The torrent adder parses magnet parameters and encodes the display name.
 func checkLink(l string) error {
-	if hasControl(l) || strings.ContainsAny(l, " \t") {
+	if hasControl(l) {
+		return errLink
+	}
+	if len(l) > len("magnet:?") && strings.EqualFold(l[:len("magnet:?")], "magnet:?") {
+		return nil
+	}
+	if strings.Contains(l, " ") {
 		return errLink
 	}
 	if isHex(l, 40) || isHex(l, 64) {
@@ -189,11 +195,6 @@ func checkLink(l string) error {
 		return errLink
 	}
 	switch strings.ToLower(u.Scheme) {
-	case "magnet":
-		if u.Opaque == "" && u.RawQuery == "" {
-			return errLink
-		}
-		return nil
 	case "http", "https":
 	default:
 		return errLink

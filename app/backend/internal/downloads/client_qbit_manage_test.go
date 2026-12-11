@@ -42,7 +42,7 @@ func TestQbitReviewTorrentsStopsBeforePayload(t *testing.T) {
 	q := NewQbittorrent(f.start(t), nil)
 	v2 := strings.Repeat("b", 64)
 	batch := AddBatch{
-		Links:    []string{"magnet:?xt=urn:btih:" + hashA + "&xt=urn:btmh:1220" + v2},
+		Links:    []string{"magnet:?xt=urn:btih:" + hashA + "&xt=urn:btmh:1220" + v2 + "&dn=Test title (Two files) [Demo]"},
 		SavePath: "/downloads/custom", ReviewFiles: true,
 	}
 	out, err := q.AddTorrents(context.Background(), batch)
@@ -50,7 +50,7 @@ func TestQbitReviewTorrentsStopsBeforePayload(t *testing.T) {
 		t.Fatalf("magnet review: %+v %v", out, err)
 	}
 	add := f.last("torrents/add")
-	for _, want := range []string{"stopCondition=MetadataReceived", "stopped=false", "savepath=/downloads/custom", "autoTMM=false"} {
+	for _, want := range []string{"stopCondition=MetadataReceived", "stopped=false", "savepath=/downloads/custom", "autoTMM=false", "dn=Test+title+%28Two+files%29+%5BDemo%5D"} {
 		if !strings.Contains(add, want) {
 			t.Fatalf("add call %q lacks %q", add, want)
 		}
