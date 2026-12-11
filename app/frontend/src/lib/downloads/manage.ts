@@ -10,6 +10,7 @@ export interface AddOutcome {
 	bad?: string[];
 	/** Magnet addresses left out because they point at this machine or the local network. */
 	dropped?: number;
+	review_hashes?: string[];
 }
 
 /** Actions the selection bar and row menu send in one call per Downloader. */
@@ -46,7 +47,7 @@ export function splitLinks(text: string): { links: string[]; bad: string[] } {
 	for (const raw of text.split(/\r?\n/)) {
 		const l = raw.trim();
 		if (!l) continue;
-		if (/^magnet:\?/i.test(l) || /^https?:\/\/\S+$/i.test(l) || /^[0-9a-f]{40}$/i.test(l)) links.push(l);
+		if (/^magnet:\?/i.test(l) || /^https?:\/\/\S+$/i.test(l) || /^[0-9a-f]{40}([0-9a-f]{24})?$/i.test(l)) links.push(l);
 		else bad.push(l);
 	}
 	return { links, bad };

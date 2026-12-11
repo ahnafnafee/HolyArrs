@@ -56,6 +56,7 @@ func (a *Web) addTorrents(w http.ResponseWriter, r *http.Request) {
 		b.Category = r.FormValue("category")
 		b.SavePath = r.FormValue("save_path")
 		b.Paused = r.FormValue("paused") == "true"
+		b.ReviewFiles = r.FormValue("review_files") == "true"
 		for _, fh := range r.MultipartForm.File["torrents"] {
 			f, err := fh.Open()
 			if err != nil {
@@ -71,16 +72,18 @@ func (a *Web) addTorrents(w http.ResponseWriter, r *http.Request) {
 			b.Files = append(b.Files, TorrentUpload{Name: fh.Filename, Data: data})
 		}
 	} else {
+		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 		var in struct {
-			Links    []string `json:"links"`
-			Category string   `json:"category"`
-			SavePath string   `json:"save_path"`
-			Paused   bool     `json:"paused"`
+			Links       []string `json:"links"`
+			Category    string   `json:"category"`
+			SavePath    string   `json:"save_path"`
+			Paused      bool     `json:"paused"`
+			ReviewFiles bool     `json:"review_files"`
 		}
 		if !webserver.Decode(w, r, &in, `body is {"links": [magnet or http link...], "category": "", "save_path": "", "paused": false}, or a multipart upload with torrents files`) {
 			return
 		}
-		b = AddBatch{Links: in.Links, Category: in.Category, SavePath: in.SavePath, Paused: in.Paused}
+		b = AddBatch{Links: in.Links, Category: in.Category, SavePath: in.SavePath, Paused: in.Paused, ReviewFiles: in.ReviewFiles}
 	}
 	if len(b.Links)+len(b.Files) > 500 {
 		webserver.Fail(w, http.StatusBadRequest, "add 500 torrents at most at once")
@@ -106,6 +109,9 @@ func (a *Web) addTorrents(w http.ResponseWriter, r *http.Request) {
 		links = append(links, l)
 	}
 	b.Links = links
+	if b.ReviewFiles && !a.itemChangeOK(w, r) {
+		return
+	}
 	b.AllowLocal = dr.AllowLocal
 	// A link typed in by hand may only reach the home network at the address
 	// of a Source that was set up to; the Downloader's setting alone is not enough.
@@ -137,7 +143,7 @@ func (a *Web) addTorrents(w http.ResponseWriter, r *http.Request) {
 		out, err = t.AddTorrents(r.Context(), b)
 		return err
 	})
-	if errors.Is(err, ErrNothingToAdd) {
+	if errors.Is(err, ErrNothingToAdd) || errors.Is(err, errReviewOneTorrent) || errors.Is(err, errReviewVersion) || errors.Is(err, errMagnet) {
 		webserver.Fail(w, http.StatusBadRequest, err.Error())
 		return
 	}

@@ -4,6 +4,8 @@ import (
 	"bufio"
 	"net"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
@@ -19,7 +21,13 @@ const maxBody = 1 << 20
 func limitBodies(h http.Handler) http.Handler {
 	// These handlers set their own, larger limits.
 	ownLimit := func(path string) bool {
-		return path == backups.RestorePath || path == accounts.AvatarUploadPath || path == migrate.ReadPath
+		if path == backups.RestorePath || path == accounts.AvatarUploadPath || path == migrate.ReadPath {
+			return true
+		}
+		rest, ok := strings.CutPrefix(path, "/api/v1/downloaders/")
+		id, torrent := strings.CutSuffix(rest, "/torrents")
+		n, err := strconv.ParseInt(id, 10, 64)
+		return ok && torrent && err == nil && n > 0
 	}
 	return webserver.LimitBodies(maxBody, ownLimit, h)
 }

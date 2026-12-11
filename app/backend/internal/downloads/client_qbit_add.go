@@ -11,6 +11,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
@@ -18,6 +19,9 @@ import (
 
 // ErrNothingToAdd means the batch had no links and no files.
 var ErrNothingToAdd = errors.New("add at least one link or .torrent file")
+
+var errReviewOneTorrent = errors.New("choose files for one torrent at a time")
+var errReviewVersion = errors.New("choosing files before a magnet starts requires qBittorrent 5 or newer")
 
 // TorrentUpload is a .torrent file the user picked.
 type TorrentUpload struct {
@@ -27,12 +31,13 @@ type TorrentUpload struct {
 
 // AddBatch is what the user adds by hand from the Downloads screen.
 type AddBatch struct {
-	Links      []string
-	Files      []TorrentUpload
-	Category   string
-	SavePath   string
-	Paused     bool
-	AllowLocal bool
+	Links       []string
+	Files       []TorrentUpload
+	Category    string
+	SavePath    string
+	Paused      bool
+	ReviewFiles bool
+	AllowLocal  bool
 	// LocalHosts are the host:port pairs of Sources that may reach the local
 	// network; a link on the home network is read only at one of those.
 	LocalHosts map[string]bool
@@ -40,12 +45,13 @@ type AddBatch struct {
 
 // AddOutcome counts what happened to each item of a batch. Bad names the items that could not be read; Dropped counts tracker addresses removed from magnets as unsafe.
 type AddOutcome struct {
-	Added      int      `json:"added"`
-	Failed     int      `json:"failed"`
-	Pending    int      `json:"pending"`
-	Duplicates int      `json:"duplicates"`
-	Bad        []string `json:"bad,omitempty"`
-	Dropped    int      `json:"dropped,omitempty"`
+	Added        int      `json:"added"`
+	Failed       int      `json:"failed"`
+	Pending      int      `json:"pending"`
+	Duplicates   int      `json:"duplicates"`
+	Bad          []string `json:"bad,omitempty"`
+	Dropped      int      `json:"dropped,omitempty"`
+	ReviewHashes []string `json:"review_hashes,omitempty"`
 }
 
 // TorrentAdder is the optional part of an engine that takes manual adds.
@@ -67,12 +73,18 @@ type TorrentFolders interface {
 // AddTorrents sends a batch to qBittorrent. Items it already holds are skipped by info hash, so a repeat is a duplicate and not an error. Web links are fetched here and uploaded as files, so the client never contacts the Source itself.
 func (q *Qbittorrent) AddTorrents(ctx context.Context, b AddBatch) (AddOutcome, error) {
 	var out AddOutcome
+	if b.ReviewFiles && len(b.Links)+len(b.Files) != 1 {
+		return out, errReviewOneTorrent
+	}
+	var reviewHashes []string
 	// Ids already in the client. If the list call fails the client still dedupes on its own.
 	have := map[string]bool{}
 	if all, err := q.info(ctx, url.Values{}); err == nil {
 		for _, j := range all {
 			have[j.ID] = true
 		}
+	} else if b.ReviewFiles {
+		return out, err
 	}
 	seen := map[string]bool{}
 	var links []string
@@ -102,6 +114,28 @@ func (q *Qbittorrent) AddTorrents(ctx context.Context, b AddBatch) (AddOutcome, 
 			l = clean
 			out.Dropped += n
 		}
+		if b.ReviewFiles {
+			reviewHashes = reviewLinkHashes(l)
+			if len(reviewHashes) == 0 {
+				return out, errMagnet
+			}
+			if slices.ContainsFunc(reviewHashes, func(h string) bool { return have[h] }) {
+				out.Duplicates++
+				continue
+			}
+			ok, err := q.qbitAPIAtLeast(ctx, 2, 11, 0)
+			if err != nil {
+				return out, err
+			}
+			if !ok {
+				return out, errReviewVersion
+			}
+			if isHex(l, 40) {
+				l = "magnet:?xt=urn:btih:" + strings.ToLower(l)
+			} else if isHex(l, 64) {
+				l = "magnet:?xt=urn:btmh:1220" + strings.ToLower(l)
+			}
+		}
 		// Dedupe inside the batch too.
 		if h := linkHash(l); h != "" {
 			if have[h] || seen[h] {
@@ -120,7 +154,10 @@ func (q *Qbittorrent) AddTorrents(ctx context.Context, b AddBatch) (AddOutcome, 
 			out.Failed++
 			continue
 		}
-		if have[h] || seen[h] {
+		if b.ReviewFiles {
+			reviewHashes = reviewFileHashes(f.Data, h)
+		}
+		if have[h] || seen[h] || b.ReviewFiles && slices.ContainsFunc(reviewHashes, func(h string) bool { return have[h] }) {
 			out.Duplicates++
 			continue
 		}
@@ -156,8 +193,14 @@ func (q *Qbittorrent) AddTorrents(ctx context.Context, b AddBatch) (AddOutcome, 
 	}
 	if b.SavePath != "" {
 		field("savepath", b.SavePath)
+		field("autoTMM", "false")
 	}
-	if b.Paused {
+	if b.ReviewFiles && len(links) > 0 {
+		// Run only the metadata exchange. An ordinary stopped magnet has no file list.
+		field("stopCondition", "MetadataReceived")
+		field("stopped", "false")
+		field("paused", "false")
+	} else if b.Paused || b.ReviewFiles {
 		field("stopped", "true")
 		field("paused", "true")
 	}
@@ -199,7 +242,31 @@ func (q *Qbittorrent) AddTorrents(ctx context.Context, b AddBatch) (AddOutcome, 
 		out.Failed += c.Failure
 		out.Pending += c.Pending
 	}
+	if b.ReviewFiles && out.Added+out.Pending == 1 && out.Failed == 0 {
+		out.ReviewHashes = reviewHashes
+	}
 	return out, nil
+}
+
+// reviewLinkHashes returns the possible qBittorrent IDs for the link.
+// Newer clients can use the truncated v2 hash for a hybrid magnet.
+func reviewLinkHashes(link string) []string {
+	if isHex(link, 64) {
+		return []string{strings.ToLower(link[:40])}
+	}
+	var hashes []string
+	if h := linkHash(link); h != "" {
+		hashes = append(hashes, h)
+	}
+	u, err := url.Parse(link)
+	if err == nil && strings.EqualFold(u.Scheme, "magnet") {
+		for _, xt := range u.Query()["xt"] {
+			if h, ok := strings.CutPrefix(strings.ToLower(xt), "urn:btmh:"); ok && btmh.MatchString(h) && !slices.Contains(hashes, h[4:44]) {
+				hashes = append(hashes, h[4:44])
+			}
+		}
+	}
+	return hashes
 }
 
 // SaveBase reads the default and per-category save folders.

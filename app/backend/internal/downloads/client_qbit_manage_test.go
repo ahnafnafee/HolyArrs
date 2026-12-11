@@ -37,6 +37,35 @@ func TestLinkHash(t *testing.T) {
 	}
 }
 
+func TestQbitReviewTorrentsStopsBeforePayload(t *testing.T) {
+	f := &manageFake{answers: map[string]string{"torrents/info": `[]`, "torrents/add": "Ok.", "app/webapiVersion": "2.11.0"}}
+	q := NewQbittorrent(f.start(t), nil)
+	v2 := strings.Repeat("b", 64)
+	batch := AddBatch{
+		Links:    []string{"magnet:?xt=urn:btih:" + hashA + "&xt=urn:btmh:1220" + v2},
+		SavePath: "/downloads/custom", ReviewFiles: true,
+	}
+	out, err := q.AddTorrents(context.Background(), batch)
+	if err != nil || len(out.ReviewHashes) != 2 || out.ReviewHashes[0] != hashA || out.ReviewHashes[1] != v2[:40] {
+		t.Fatalf("magnet review: %+v %v", out, err)
+	}
+	add := f.last("torrents/add")
+	for _, want := range []string{"stopCondition=MetadataReceived", "stopped=false", "savepath=/downloads/custom", "autoTMM=false"} {
+		if !strings.Contains(add, want) {
+			t.Fatalf("add call %q lacks %q", add, want)
+		}
+	}
+	f.answers["torrents/info"] = `[{"hash":"` + v2[:40] + `","state":"stoppedDL"}]`
+	out, err = q.AddTorrents(context.Background(), batch)
+	if err != nil || out.Duplicates != 1 || len(out.ReviewHashes) != 0 || f.count("torrents/add") != 1 {
+		t.Fatalf("duplicate hybrid: %+v %v", out, err)
+	}
+	out, err = q.AddTorrents(context.Background(), AddBatch{ReviewFiles: true, Files: []TorrentUpload{{Name: "a.torrent", Data: []byte(tinyTorrent)}}})
+	if err != nil || len(out.ReviewHashes) == 0 || !strings.Contains(f.last("torrents/add"), "stopped=true") {
+		t.Fatalf("file review: %+v %v", out, err)
+	}
+}
+
 func TestQbitAddTorrentsOldServer(t *testing.T) {
 	f := &manageFake{answers: map[string]string{"torrents/info": `[]`, "torrents/add": "Ok."}}
 	q := NewQbittorrent(f.start(t), nil)

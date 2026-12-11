@@ -3,15 +3,36 @@ package downloads
 import (
 	"bytes"
 	"crypto/sha1"
+	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"strconv"
 )
 
 func torrentFileHash(b []byte) (string, error) {
+	info, err := torrentFileInfo(b)
+	if err != nil {
+		return "", err
+	}
+	h := sha1.Sum(info)
+	return hex.EncodeToString(h[:]), nil
+}
+
+// reviewFileHashes lets the picker find both legacy torrent IDs and the
+// truncated SHA-256 IDs qBittorrent uses for v2 and hybrid torrents.
+func reviewFileHashes(b []byte, v1 string) []string {
+	info, err := torrentFileInfo(b)
+	if err != nil {
+		return []string{v1}
+	}
+	h := sha256.Sum256(info)
+	return []string{v1, hex.EncodeToString(h[:sha1.Size])}
+}
+
+func torrentFileInfo(b []byte) ([]byte, error) {
 	bad := errors.New("the Source did not return a valid torrent file")
 	if len(b) < 2 || b[0] != 'd' {
-		return "", bad
+		return nil, bad
 	}
 	var value func(int, int) (int, error)
 	str := func(pos int) (int, int, error) {
@@ -78,27 +99,26 @@ func torrentFileHash(b []byte) (string, error) {
 	for pos < len(b) && b[pos] != 'e' {
 		start, end, err := str(pos)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 		key := b[start:end]
 		pos = end
 		end, err = value(pos, 1)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 		if bytes.Equal(key, []byte("info")) {
 			if info != nil || b[pos] != 'd' {
-				return "", bad
+				return nil, bad
 			}
 			info = b[pos:end]
 		}
 		pos = end
 	}
 	if pos != len(b)-1 || b[pos] != 'e' || len(info) == 0 {
-		return "", bad
+		return nil, bad
 	}
-	h := sha1.Sum(info)
-	return hex.EncodeToString(h[:]), nil
+	return info, nil
 }
 
 // torrentPrivate reports a torrent whose info dictionary says private=1.

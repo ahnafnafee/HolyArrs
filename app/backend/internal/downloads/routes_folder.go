@@ -71,7 +71,15 @@ func (a *Web) ClientFolder(ctx context.Context, downloaderID int64, category, fo
 	if hasControl(category) || hasControl(folder) {
 		return "", "", ErrFolder
 	}
-	if a.mayPickAnyFolder(ctx) || (folder == "" && (!checkCategory || category == "")) {
+	anyFolder := a.mayPickAnyFolder(ctx)
+	if folder == "" && (anyFolder || !checkCategory || category == "") {
+		return category, "", nil
+	}
+	// Windows drive and UNC paths are meaningful when qBittorrent itself
+	// runs on Windows; a relative path has the same base for every caller.
+	absolute := path.IsAbs(strings.ReplaceAll(folder, `\`, "/")) ||
+		(len(folder) >= 3 && folder[1] == ':' && strings.ContainsAny(folder[2:3], `/\`))
+	if anyFolder && absolute {
 		return category, folder, nil
 	}
 	var dr domain.Downloader
@@ -91,7 +99,7 @@ func (a *Web) ClientFolder(ctx context.Context, downloaderID int64, category, fo
 	if err != nil {
 		return "", "", err
 	}
-	if checkCategory && category != "" {
+	if !anyFolder && checkCategory && category != "" {
 		if _, ok := base.Categories[category]; !ok && category != dr.Category {
 			return "", "", ErrPickCategory
 		}
