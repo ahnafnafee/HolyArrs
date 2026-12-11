@@ -112,6 +112,16 @@ func (a *Web) addTorrents(w http.ResponseWriter, r *http.Request) {
 	if b.ReviewFiles && !a.itemChangeOK(w, r) {
 		return
 	}
+	if b.ReviewFiles && dr.OwnOnly {
+		b.Category = strings.TrimSpace(b.Category)
+		if b.Category == "" {
+			b.Category = dr.Category
+		}
+		if !ownCategory(dr.Categories(), b.Category) {
+			folderError(w, ErrPickCategory)
+			return
+		}
+	}
 	b.AllowLocal = dr.AllowLocal
 	// A link typed in by hand may only reach the home network at the address
 	// of a Source that was set up to; the Downloader's setting alone is not enough.
