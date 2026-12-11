@@ -432,6 +432,9 @@ func (a *Web) itemDetail(w http.ResponseWriter, r *http.Request) {
 		return asInspector(e, func(t TorrentInspector) error {
 			p, err := t.Properties(r.Context(), id)
 			if err == nil {
+				if a.mayPickAnyFolder(r.Context()) {
+					p.HostSavePath = displayWindowsDownloadPath(p.SavePath)
+				}
 				out.Torrent = &p
 			}
 			return err

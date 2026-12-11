@@ -3,8 +3,10 @@ package downloads
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
+	"os"
 	"path"
 	"strings"
 	"unicode"
@@ -31,6 +33,45 @@ func (a *Web) mayPickAnyFolder(ctx context.Context) bool {
 
 var ErrFolder = errors.New("the folder is a subfolder name inside the Downloader's own folder (no full paths, drive letters or ..)")
 var ErrPickCategory = errors.New("pick one of the Downloader's own categories")
+var errWindowsDownloadFolder = errors.New("choose a folder inside the Windows downloads folder mounted in Docker")
+
+func windowsDownloadMount() (host, target string) {
+	host, target, _ = strings.Cut(os.Getenv("HOLYARRS_WINDOWS_DOWNLOADS_MOUNT"), "|")
+	host = strings.TrimRight(strings.ReplaceAll(host, `\`, "/"), "/")
+	if len(host) < 2 || host[1] != ':' || !path.IsAbs(target) {
+		return "", ""
+	}
+	return host, path.Clean(target)
+}
+
+func windowsDownloadPath(folder string) (string, error) {
+	host, target := windowsDownloadMount()
+	p := strings.TrimRight(strings.ReplaceAll(folder, `\`, "/"), "/")
+	if host == "" || !(len(p) >= 2 && p[1] == ':' || strings.HasPrefix(p, "//")) {
+		return folder, nil
+	}
+	if strings.EqualFold(p, host) {
+		return target, nil
+	}
+	if len(p) > len(host) && strings.EqualFold(p[:len(host)+1], host+"/") {
+		suffix := p[len(host)+1:]
+		sub, err := subfolder(suffix)
+		if err == nil && !strings.ContainsAny(suffix, `*?"<>|`) && !strings.HasSuffix(suffix, ".") &&
+			!strings.Contains(suffix, "./") && !strings.Contains(suffix, " /") {
+			return path.Join(target, sub), nil
+		}
+	}
+	return "", fmt.Errorf("%w: %s", errWindowsDownloadFolder, strings.ReplaceAll(host, "/", `\`))
+}
+
+func displayWindowsDownloadPath(folder string) string {
+	host, target := windowsDownloadMount()
+	folder = strings.TrimRight(folder, "/")
+	if host == "" || !(folder == target || strings.HasPrefix(folder, target+"/")) {
+		return ""
+	}
+	return strings.ReplaceAll(host+strings.TrimPrefix(folder, target), "/", `\`)
+}
 
 // subfolder checks a relative subfolder: no absolute path, drive letter,
 // UNC path, .. part or control character.
@@ -72,6 +113,13 @@ func (a *Web) ClientFolder(ctx context.Context, downloaderID int64, category, fo
 		return "", "", ErrFolder
 	}
 	anyFolder := a.mayPickAnyFolder(ctx)
+	if anyFolder && checkCategory {
+		var err error
+		folder, err = windowsDownloadPath(folder)
+		if err != nil {
+			return "", "", err
+		}
+	}
 	if folder == "" && (anyFolder || !checkCategory || category == "") {
 		return category, "", nil
 	}
@@ -173,7 +221,7 @@ func isHex(s string, n int) bool {
 // folderError answers a refused folder, category or link.
 func folderError(w http.ResponseWriter, err error) bool {
 	switch {
-	case errors.Is(err, ErrFolder), errors.Is(err, ErrPickCategory), errors.Is(err, errLink):
+	case errors.Is(err, ErrFolder), errors.Is(err, ErrPickCategory), errors.Is(err, errLink), errors.Is(err, errWindowsDownloadFolder):
 		webserver.Fail(w, http.StatusBadRequest, err.Error())
 		return true
 	}

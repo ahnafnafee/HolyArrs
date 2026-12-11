@@ -11,7 +11,7 @@
 
 	type Client = { id: number; name: string; category: string };
 	type TorrentFile = { index: number; name: string; size: number; priority: number };
-	type Draft = { clientId: number; hashes: string[]; savePath: string };
+	type Draft = { clientId: number; hashes: string[]; category: string };
 	const folderKey = 'holyarrs:torrent-save-folder';
 	let { open = $bindable(false), clients, ondone }: { open?: boolean; clients: Client[]; ondone?: () => void } = $props();
 
@@ -31,6 +31,8 @@
 	let timedOut = $state(false);
 	let reviewHash = $state('');
 	let actualPath = $state('');
+	let reviewFolder = $state('');
+	let folderEdited = $state(false);
 	let torrentFiles = $state<TorrentFile[]>([]);
 	let picked = $state<Record<number, boolean>>({});
 	let filter = $state('');
@@ -59,13 +61,15 @@
 			torrentFiles = [];
 			reviewHash = '';
 			actualPath = '';
+			reviewFolder = '';
+			folderEdited = false;
 			reviewing = false;
 			timedOut = false;
 			filter = '';
 			showCount = 200;
 			const saved = rememberedFolder();
 			savePath = saved;
-			remember = !!saved;
+			remember = true;
 			clientId = clients[0]?.id ?? 0;
 			category = clients[0]?.category ?? '';
 		}
@@ -79,9 +83,9 @@
 		try { return localStorage.getItem(folderKey) ?? ''; }
 		catch { return ''; }
 	}
-	function saveFolder() {
+	function saveFolder(folder: string) {
 		try {
-			if (remember && savePath.trim()) localStorage.setItem(folderKey, savePath.trim());
+			if (remember && folder.trim()) localStorage.setItem(folderKey, folder.trim());
 			else localStorage.removeItem(folderKey);
 		} catch {}
 	}
@@ -124,11 +128,12 @@
 			for (const f of files) fd.append('torrents', f, f.name);
 			const out = await api.request<AddOutcome>(`/downloaders/${client.id}/torrents`, { method: 'POST', raw: fd });
 			const w = addWords(out);
-			if (w.tone !== 'fail') saveFolder();
+			if (w.tone !== 'fail') saveFolder(savePath);
 			if (review && out.review_hashes?.length) {
 				ondone?.();
 				if (epoch !== opening || !open) return;
-				draft = { clientId: client.id, hashes: out.review_hashes, savePath: savePath.trim() };
+				draft = { clientId: client.id, hashes: out.review_hashes, category: category.trim() || client.category };
+				actualPath = reviewFolder = savePath.trim();
 				void waitForFiles(draft);
 				return;
 			}
@@ -178,8 +183,11 @@
 					torrentFiles = found.files;
 					picked = Object.fromEntries(found.files.map((f) => [f.index, f.priority > 0]));
 					reviewHash = found.hash;
-					void api.get<{ torrent?: { save_path?: string } }>(itemURL(item.clientId, found.hash) + '/detail', request.signal)
-						.then((d) => { if (!request.signal.aborted) actualPath = d.torrent?.save_path ?? ''; })
+					void api.get<{ torrent?: { save_path?: string; host_save_path?: string } }>(itemURL(item.clientId, found.hash) + '/detail', request.signal)
+						.then((d) => {
+							if (request.signal.aborted || busy || folderEdited) return;
+							actualPath = reviewFolder = d.torrent?.host_save_path || d.torrent?.save_path || actualPath;
+						})
 						.catch(() => {});
 					return;
 				}
@@ -197,12 +205,42 @@
 		for (const file of matching) picked[file.index] = on;
 	}
 
+	async function updateReviewFolder() {
+		if (!draft || !reviewHash || !folderEdited) return;
+		const folder = reviewFolder.trim();
+		if (!folder) throw new Error(t('downloads.at.enterFolder'));
+		if (folder !== actualPath) {
+			const result = await api.post<{ folder: string; host_folder?: string }>(`/downloaders/${draft.clientId}/location`, {
+				hashes: [reviewHash], category: draft.category, folder
+			});
+			actualPath = result.host_folder || result.folder;
+		}
+		reviewFolder = actualPath;
+		folderEdited = false;
+		saveFolder(actualPath);
+	}
+
+	async function applyReviewFolder() {
+		if (busy || !folderEdited) return;
+		error = '';
+		busy = true;
+		try {
+			await updateReviewFolder();
+			toasts.push(t('downloads.at.folderSaved'), 'ok');
+		} catch (err) {
+			error = message(err);
+		} finally {
+			busy = false;
+		}
+	}
+
 	async function startSelected() {
 		if (busy || !draft || !reviewHash || !selected.length) return;
 		busy = true;
 		error = '';
 		const base = itemURL(draft.clientId, reviewHash);
 		try {
+			await updateReviewFolder();
 			// Apply both groups so retrying after a partial update restores the
 			// current selection before the torrent is started.
 			for (const priority of [0, 1]) {
@@ -227,8 +265,14 @@
 	{#if draft}
 		<div class="af" data-testid="dl-add-review">
 			<div class="destination">
-				<span class="lb">{t('downloads.at.saveIn')}</span>
-				<span dir="ltr">{actualPath || draft.savePath || t('downloads.at.defaultFolder')}</span>
+				<div class="folder-row">
+					<label class="fl">
+						<span class="lb">{t('downloads.at.saveIn')}</span>
+						<input type="text" dir="ltr" bind:value={reviewFolder} oninput={() => (folderEdited = true)} placeholder={t('downloads.at.defaultFolder')} disabled={busy || !reviewHash} spellcheck="false" data-testid="dl-review-path" />
+					</label>
+					<Button variant="plain" onclick={applyReviewFolder} disabled={busy || !folderEdited || !reviewFolder.trim()}>{t('downloads.at.applyFolder')}</Button>
+				</div>
+				<label class="ck"><input type="checkbox" checked={remember} disabled={busy} onchange={(e) => { remember = e.currentTarget.checked; saveFolder(actualPath); }} /><span>{t('downloads.at.rememberFolder')}</span></label>
 			</div>
 			{#if reviewing}
 				<p class="note" role="status">{t('downloads.at.waitFiles')}</p>
@@ -335,7 +379,8 @@
 	.lk:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 4px; }
 	.ck { display: flex; gap: 10px; align-items: center; font: var(--t-callout); cursor: pointer; }
 	.ck input { width: 20px; height: 20px; accent-color: var(--accent); }
-	.destination { display: grid; gap: 4px; padding: 10px 12px; background: var(--surface-2); border-radius: 10px; overflow-wrap: anywhere; }
+	.destination { display: grid; gap: 8px; }
+	.folder-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 	.note { margin: 0; color: var(--text-muted); font: var(--t-callout); }
 	.selection { display: grid; gap: 10px; }
 	.selection-tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }

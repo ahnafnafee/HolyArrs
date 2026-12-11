@@ -116,22 +116,23 @@ type TorrentController interface {
 // TorrentDetail is what a torrent client reports about one torrent. Sizes are
 // bytes, speeds bytes per second, ETA seconds (0 unknown).
 type TorrentDetail struct {
-	Size       int64      `json:"size"`
-	Downloaded int64      `json:"downloaded"`
-	Uploaded   int64      `json:"uploaded"`
-	Wasted     int64      `json:"wasted"`
-	Speed      int64      `json:"speed"`
-	UpSpeed    int64      `json:"up_speed"`
-	ETA        int64      `json:"eta"`
-	Ratio      float64    `json:"ratio"`
-	Seeds      int        `json:"seeds"`
-	SeedsTotal int        `json:"seeds_total"`
-	Peers      int        `json:"peers"`
-	PeersTotal int        `json:"peers_total"`
-	AddedAt    *time.Time `json:"added_at,omitempty"`
-	DoneAt     *time.Time `json:"done_at,omitempty"`
-	SavePath   string     `json:"save_path"`
-	Private    *bool      `json:"private,omitempty"`
+	Size         int64      `json:"size"`
+	Downloaded   int64      `json:"downloaded"`
+	Uploaded     int64      `json:"uploaded"`
+	Wasted       int64      `json:"wasted"`
+	Speed        int64      `json:"speed"`
+	UpSpeed      int64      `json:"up_speed"`
+	ETA          int64      `json:"eta"`
+	Ratio        float64    `json:"ratio"`
+	Seeds        int        `json:"seeds"`
+	SeedsTotal   int        `json:"seeds_total"`
+	Peers        int        `json:"peers"`
+	PeersTotal   int        `json:"peers_total"`
+	AddedAt      *time.Time `json:"added_at,omitempty"`
+	DoneAt       *time.Time `json:"done_at,omitempty"`
+	SavePath     string     `json:"save_path"`
+	HostSavePath string     `json:"host_save_path,omitempty"`
+	Private      *bool      `json:"private,omitempty"`
 	// SeedingTime and TimeActive are seconds (0 unknown). LastSeen is when a full
 	// copy was last seen; LastActivity is when a piece last moved.
 	SeedingTime  int64      `json:"seeding_time,omitempty"`

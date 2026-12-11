@@ -582,7 +582,11 @@ func (a *Web) SetLocation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.manyChangedEvent(r, id, in.Hashes, "move", "moved the files of", map[string]any{"folder": folder})
-	webserver.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "count": len(in.Hashes), "folder": folder})
+	out := map[string]any{"ok": true, "count": len(in.Hashes), "folder": folder}
+	if a.mayPickAnyFolder(r.Context()) {
+		out["host_folder"] = displayWindowsDownloadPath(folder)
+	}
+	webserver.WriteJSON(w, http.StatusOK, out)
 }
 
 // torrentLimits caps many torrents' download and upload speeds.
