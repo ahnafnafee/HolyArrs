@@ -59,6 +59,10 @@ func (s *Searcher) ProbeFeed(ctx context.Context, now time.Time) (bool, any, err
 		return true, nil, err
 	}
 	// A paused Source the feed does not read is tried again by the real check.
+	early, err := s.earlyEpisodeSlots(ctx, now.UTC(), srcs)
+	if err != nil || len(early) > 0 {
+		return true, nil, err
+	}
 	if slices.ContainsFunc(srcs, restingOffFeed) {
 		return true, nil, nil
 	}

@@ -78,6 +78,7 @@ type showSet struct {
 	packed map[int64]bool
 	// listing is a search that only lists Releases for a person to pick from.
 	listing bool
+	early   bool // narrowly allow a matching episode during an early search
 	// seasonNames are the show's real season names by season number, which
 	// Releases may use instead of "S02".
 	seasonNames map[int]string
@@ -487,6 +488,11 @@ func (set showSet) lines(ss *mediafiles.SlotSet, rel mediafiles.ReleaseFacts, re
 			Detail: "the name also lists " + past + ", which the show does not have; the rest is matched"})
 	}
 	pack := mediafiles.IsPack(p)
+	if set.early && (p.Kind.Value != releasename.KindEpisode && p.Kind.Value != releasename.KindDaily ||
+		len(found) != 1 || mediafiles.ByName(p, found[0])) {
+		ss.MatchReasons = append(ss.MatchReasons, matchFail("episode", "an early search needs a single release matching the episode number or air date"))
+		return
+	}
 	if !set.listing && set.ti.SeasonChoice != nil && *set.ti.SeasonChoice == "pilot" && (pack || len(found) > 1) && !allKept(covered) {
 		ss.MatchReasons = append(ss.MatchReasons, matchFail("pilot_only", "only the pilot is selected; takes a single episode release"))
 		return
@@ -537,7 +543,10 @@ func (set showSet) lines(ss *mediafiles.SlotSet, rel mediafiles.ReleaseFacts, re
 		ss.Current = e.cur
 		ss.TurnedDown = turnedFor(e.sl.ID)
 		ss.Out = !set.notOut[e.sl.ID]
-		if ss.Out {
+		if set.early {
+			ss.Out = true
+			ss.GateDetail = e.ref.Label() + " matched an early release"
+		} else if ss.Out {
 			ss.GateDetail = e.ref.Label() + " has aired"
 		} else {
 			ss.GateDetail = e.ref.Label() + " has not aired yet"

@@ -103,6 +103,9 @@ func (s *Searcher) HandleFeed(ctx context.Context, r *jobs.Run) error {
 	if err != nil {
 		return err
 	}
+	if err := s.queueEarlyEpisodes(ctx, now, srcs); err != nil {
+		return err
+	}
 	var all []found
 	var failures []string
 	read := 0

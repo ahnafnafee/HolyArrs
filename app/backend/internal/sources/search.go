@@ -290,6 +290,9 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 		s.OnSubtitleSearch(ctx, subtitles.ReleaseSearchScope{SlotID: slotID, DueOnly: !handSearch})
 	}
 	skipGate, _ := r.Job.Params["skip_gate"].(bool)
+	earlyJob, _ := r.Job.Params["early_episode"].(bool)
+	early := earlyJob && c.ti.Kind == "show" && c.sl.State == mediafiles.SlotNotOutYet &&
+		c.it.AirDate != nil && !c.it.AirDate.After(time.Now().UTC().Add(Checks(ctx, s.Store.Read()).Grace))
 	show := false
 	if v, ok := r.Job.Params["choose"].(bool); ok && !v {
 		show = true
@@ -309,10 +312,13 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 			return nil
 		}
 	}
+	if early {
+		s.touchSearched(ctx, c.it.ID)
+	}
 	from := c.sl.State
 	// Only an automatic search about to look for an empty episode is held.
 	if !handSearch && !show && (from == mediafiles.SlotWanted || from == mediafiles.SlotStalled || from == mediafiles.SlotFailed ||
-		from == mediafiles.SlotRejected || from == mediafiles.SlotNotOutYet && skipGate) {
+		from == mediafiles.SlotRejected || from == mediafiles.SlotNotOutYet && (skipGate || early)) {
 		if held, err := s.leftoverHolds(ctx, c); err != nil {
 			return err
 		} else if held != "" {
@@ -340,7 +346,7 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 			return err
 		}
 		s.publish("slot", map[string]any{"id": slotID, "state": mediafiles.SlotSearching})
-	case from == mediafiles.SlotNotOutYet && (handSearch || skipGate),
+	case from == mediafiles.SlotNotOutYet && (handSearch || skipGate || early),
 		from == mediafiles.SlotWanted, from == mediafiles.SlotBetterWanted, from == mediafiles.SlotStalled, from == mediafiles.SlotFailed, from == mediafiles.SlotRejected:
 		if err := mediafiles.MoveSlot(ctx, s.Store, slotID, mediafiles.SlotSearching, "searching", by); err != nil {
 			return err
@@ -397,6 +403,9 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 	if isShow {
 		if shows, ep, err = s.episodeSet(ctx, c, out); err != nil {
 			return err
+		}
+		if early {
+			shows.early, shows.window = true, 0
 		}
 		q = showQuery(ti, ep.ref.Season, ep)
 	}

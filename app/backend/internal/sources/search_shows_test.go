@@ -184,6 +184,47 @@ func (f showFix) state(t *testing.T, label string) mediafiles.SlotState {
 	return mediafiles.SlotState(st)
 }
 
+func TestEarlyEpisodeSearch(t *testing.T) {
+	for _, tc := range []struct {
+		name, release string
+		until         time.Duration
+		want          mediafiles.SlotState
+	}{
+		{"near air time", "Copper.Valley.S02E02.1080p.WEB-DL.H.264-QUILL", 3 * time.Hour, mediafiles.SlotChosen},
+		{"outside the window", "Copper.Valley.S02E02.1080p.WEB-DL.H.264-QUILL", 48 * time.Hour, mediafiles.SlotNotOutYet},
+		{"season pack", "Copper.Valley.S02.1080p.WEB-DL.H.264-QUILL", 3 * time.Hour, mediafiles.SlotNotOutYet},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ts := &tvServer{answer: func(url.Values) []string { return []string{tc.release} }}
+			f := seedShow(t, ts.start(t), nil)
+			ctx := context.Background()
+			now := time.Now().UTC()
+			if err := f.s.Write(ctx, func(tx *sql.Tx) error {
+				_, err := tx.Exec("UPDATE items SET air_date = ?, air_timed = 1 WHERE id = ?", database.FormatTime(now.Add(tc.until)), f.items["S02E02"])
+				return err
+			}); err != nil {
+				t.Fatal(err)
+			}
+			s := &Searcher{Store: f.s, Queue: jobs.New(f.s, jobs.Options{})}
+			var src domain.Source
+			if err := database.Get(ctx, f.s.Read(), "sources", f.srcID, &src); err != nil {
+				t.Fatal(err)
+			}
+			ids, err := s.earlyEpisodeSlots(ctx, now, []domain.Source{src})
+			if (tc.until < 24*time.Hour) != slices.Contains(ids, f.slots["S02E02"]) || err != nil {
+				t.Fatalf("early slots = %v, %v", ids, err)
+			}
+			j := runKind(t, f.fixture, s, jobs.KindSearchSlot, &domain.Subject{Type: "slot", ID: f.slots["S02E02"]}, map[string]any{"early_episode": true})
+			if st := f.state(t, "S02E02"); st != tc.want {
+				t.Fatalf("episode state = %s, want %s; job %+v", st, tc.want, j.Result)
+			}
+			if ids, err = s.earlyEpisodeSlots(ctx, now, []domain.Source{src}); len(ids) != 0 || err != nil {
+				t.Fatalf("early search was immediately due again: %v, %v", ids, err)
+			}
+		})
+	}
+}
+
 func reasonCodes(rel domain.Release) []string {
 	var out []string
 	rs, _ := rel.Verdict["reasons"].([]any)
