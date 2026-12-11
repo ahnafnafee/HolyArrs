@@ -44,9 +44,18 @@ func (h *Handlers) byHandImporter() *Importer {
 func (h *Handlers) scanByHand(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Path string `json:"path"`
+		Link string `json:"link"`
 	}
-	const want = `send {"path": "<the full path of a folder or file>"}`
+	const want = `send {"path": "<the full path of a folder or file>"} or {"link": "<a MEGA file link>"}`
 	if !webserver.Decode(w, r, &body, want) {
+		return
+	}
+	if body.Link != "" {
+		if body.Path != "" {
+			webserver.Fail(w, http.StatusBadRequest, want)
+			return
+		}
+		h.scanLink(w, r, body.Link)
 		return
 	}
 	if !h.pluginMay(w, r, body.Path) {
@@ -133,7 +142,10 @@ func (h *Handlers) getImportFolders(w http.ResponseWriter, r *http.Request) {
 		webserver.Internal(w, "api", err)
 		return
 	}
-	webserver.WriteJSON(w, http.StatusOK, ps)
+	webserver.WriteJSON(w, http.StatusOK, struct {
+		ByHandPlaces
+		LinkImport bool `json:"link_import"`
+	}{ps, h.linkImportURL() != "" && webserver.Strong(r.Context())})
 }
 
 // putImportFolders saves the extra import folders: the owner or an admin,

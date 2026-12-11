@@ -17,7 +17,7 @@
 	import { pressingLabel, type PressingView, type TrackView } from '#lib/music/index.ts';
 	import { appLocale, ltr, t as tr } from '#lib/core/i18n/i18n.svelte.ts';
 	import { page } from '$app/state';
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 
 	let path = $state('');
 	let scanning = $state(false);
@@ -30,6 +30,11 @@
 	let error = $state('');
 	let picking = $state(false);
 	let mode = $state<ImportMode>('copy');
+	let input = $state('path');
+	let linkAvailable = $state(false);
+	let link = $state('');
+	let downloading = $state(false);
+	let linkRequest: AbortController | undefined;
 
 	// The match editor: one file at a time.
 	let editFor = $state<string | null>(null);
@@ -60,6 +65,14 @@
 	const discs = $derived(Math.max(1, ...tracks.map((x) => x.disc)));
 
 	// Review's Import files by hand sends ?path= (the download's folder): look in it straight away.
+	$effect(() => {
+		if (session.can('settings')) {
+			void api.get<{ link_import?: boolean }>('/settings/import-folders')
+				.then((settings) => { linkAvailable = settings.link_import === true; })
+				.catch(() => {});
+		}
+	});
+	onDestroy(() => linkRequest?.abort());
 	onMount(() => {
 		const asked = page.url.searchParams.get('path')?.trim();
 		if (asked) {
@@ -77,21 +90,53 @@
 		editFor = null;
 		try {
 			const s = await api.post<ByHandScan>('/manual-import/scan', { path: path.trim() });
-			const p: Record<string, Pick | null> = {};
-			const t: Record<string, boolean> = {};
-			for (const f of s.files) {
-				p[f.path] = startPick(f);
-				t[f.path] = startTicked(f, p[f.path]);
-			}
-			held = oneTickPerTrack(s.files, p, t);
-			picks = p;
-			ticked = t;
-			scan = s;
+			showScan(s);
 		} catch (err) {
 			error = message(err);
 			scan = null;
 		} finally {
 			scanning = false;
+		}
+	}
+
+	function showScan(s: ByHandScan) {
+		const p: Record<string, Pick | null> = {};
+		const t: Record<string, boolean> = {};
+		for (const f of s.files) {
+			p[f.path] = startPick(f);
+			t[f.path] = startTicked(f, p[f.path]);
+		}
+		held = oneTickPerTrack(s.files, p, t);
+		picks = p;
+		ticked = t;
+		scan = s;
+	}
+
+	async function downloadLink(e: SubmitEvent) {
+		e.preventDefault();
+		if (downloading || !link.trim()) return;
+		const controller = new AbortController();
+		linkRequest = controller;
+		downloading = true;
+		error = '';
+		scan = null;
+		results = {};
+		editFor = null;
+		try {
+			const result = await api.request<ByHandScan>('/manual-import/scan', {
+				method: 'POST',
+				body: { link: link.trim() },
+				signal: controller.signal
+			});
+			showScan(result);
+			path = result.path;
+			mode = 'move';
+			link = '';
+		} catch (err) {
+			if (!controller.signal.aborted) error = message(err);
+		} finally {
+			linkRequest = undefined;
+			downloading = false;
 		}
 	}
 
@@ -292,15 +337,35 @@
 
 	<section class="tp-sheet tp-pad" aria-labelledby="h-path">
 		<h2 id="h-path" class="h2">{tr('library.byHand.step1')}</h2>
+		{#if linkAvailable}
+			<div class="import-source"><SegmentedControl label={tr('library.byHand.inputMethod')} bind:value={input} options={[
+				{ value: 'path', label: tr('library.byHand.serverFile'), disabled: downloading },
+				{ value: 'link', label: tr('library.byHand.megaLink'), disabled: scanning || importing }
+			]} /></div>
+		{/if}
+		{#if input === 'link' && linkAvailable}
+			<form class="row pick" onsubmit={downloadLink}>
+				<div class="field grow">
+					<label for="mi-link">{tr('library.byHand.megaLink')}</label>
+					<input id="mi-link" class="input" type="url" bind:value={link} placeholder="https://mega.nz/file/…" autocomplete="off" spellcheck="false" disabled={downloading || importing} />
+				</div>
+				<Button type="submit" variant="primary" icon="download" busy={downloading} disabled={importing || scanning || !link.trim()}>{tr('library.byHand.downloadAndMatch')}</Button>
+				{#if downloading}<Button onclick={() => linkRequest?.abort()}>{tr('mediafiles.dialogs.cancel')}</Button>{/if}
+			</form>
+			{#if downloading}
+				<p class="xs muted where" role="status">{tr('library.byHand.downloadingLink')}</p>
+			{/if}
+		{:else}
 		<form class="row pick" onsubmit={doScan}>
 			<div class="field grow">
 				<label for="mi-path">{tr('library.byHand.folderOrFile')}</label>
 				<input id="mi-path" class="input mono" bind:value={path} placeholder="/downloads/complete/Some.Show.S01" autocomplete="off" spellcheck="false" aria-describedby="mi-where" />
 			</div>
-			{#if session.can('users')}<Button icon="folder" onclick={() => (picking = true)} disabled={importing}>{tr('library.byHand.browse')}</Button>{/if}
-			<Button type="submit" variant="primary" icon="search" busy={scanning} disabled={importing || switching || !path.trim()}>{tr('library.byHand.scan')}</Button>
+			{#if session.can('users')}<Button icon="folder" onclick={() => (picking = true)} disabled={importing || downloading}>{tr('library.byHand.browse')}</Button>{/if}
+			<Button type="submit" variant="primary" icon="search" busy={scanning} disabled={importing || switching || downloading || !path.trim()}>{tr('library.byHand.scan')}</Button>
 		</form>
 		<p class="xs muted where" id="mi-where">{tr('library.byHand.where')} <a href={to('/settings/library-folders#import-folders')}>{tr('library.byHand.whereLink')}</a> {tr('library.byHand.whereEnd')}</p>
+		{/if}
 		{#if error}<p class="form-error" role="alert">{error}</p>{/if}
 	</section>
 
@@ -448,6 +513,7 @@
 <style>
 	:global(.tp) .h2 { margin: 0 0 12px; font: var(--t-title3); }
 	.notice { display: flex; gap: 10px; align-items: flex-start; margin: var(--s-2) 0 0; padding: 12px 14px; border-radius: var(--r-btn); background: var(--surface-2); color: var(--text); font: var(--t-callout); }
+	.import-source { margin-block: var(--s-2) var(--s-3); }
 	.pick { align-items: flex-end; gap: var(--s-3); flex-wrap: wrap; padding: var(--s-3); border-radius: var(--r-btn); background: var(--surface-2); }
 	.grow { flex: 1 1 260px; margin-bottom: 0; min-width: 0; }
 	.where { margin: var(--s-2) 0 0; overflow-wrap: anywhere; }
