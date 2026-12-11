@@ -5,16 +5,14 @@ const src = readFileSync(new URL('./TitlePage.svelte', import.meta.url), 'utf8')
 const sheet = readFileSync(new URL('./CheckReleasesSheet.svelte', import.meta.url), 'utf8');
 
 describe('Check releases on the title page', () => {
-	it('shows its words on phones, where a round icon has no hover label', () => {
-		const line = src.split('\n').find((l) => l.includes('data-testid="hero-choose-release"')) ?? '';
-		expect(line).toContain("label={t('discover.titleOwned.checkReleases')}");
-		// Desktop keeps the round icon with its hover label; phones (no hover) get the words.
-		expect(line).toContain('pill={phone}');
-		// The full words do not fit next to Follow at 390 px, so phones read the short one.
-		expect(line).toContain("caption={phone ? t('library.title.releases')");
+	const menu = src.slice(src.indexOf('const checkItem'), src.indexOf('const notOwnedMenu'));
+	it('sits in More with its words, not as a round icon in the hero (#456)', () => {
+		expect(src).not.toContain('data-testid="hero-choose-release"');
+		expect(menu).toContain("label: t('discover.titleOwned.checkReleases'), icon: 'list'");
+		expect(src).toContain('items={notOwnedMenu}');
 	});
 	it('opens the check sheet and adds nothing until a release is picked', () => {
-		const line = src.split('\n').find((l) => l.includes('data-testid="hero-choose-release"')) ?? '';
+		const line = menu.split('\n').find((l) => l.includes("d.kind === 'movie'")) ?? '';
 		expect(line).toContain('checkOpen = true');
 		expect(line).not.toContain('addMovie');
 	});
@@ -37,7 +35,7 @@ describe('Check releases on the title page', () => {
 		expect(reset.slice(0, reset.indexOf('untrack('))).not.toContain('rulesId');
 	});
 	it('gives shows Check releases too: add without searching, then their seasons to choose from (#934)', () => {
-		const line = src.split('\n').find((l) => l.includes('data-testid="hero-choose-release-show"')) ?? '';
+		const line = menu.split('\n').find((l) => l.includes("d.kind === 'show'")) ?? '';
 		expect(line).toContain('addShow?.open(d.show as LookupShow, { choose: true })');
 		expect(line).not.toContain('disabled');
 		expect(src).toContain('onadded={(_s, t, choose) => void added(t, choose)}');

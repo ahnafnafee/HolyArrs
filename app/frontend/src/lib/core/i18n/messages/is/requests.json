@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Velja allt",
 	"requests.addShow.clearAll": "Hreinsa allt",
 	"requests.addShow.asked": "Beðið um",
-	"requests.addShow.pickOne": "Veldu þáttaröð"
+	"requests.addShow.pickOne": "Veldu þáttaröð",
+	"requests.add.autoFolder": "Sjálfvirkt (geymsluhópar)",
+	"requests.add.mainFolder": "Sama mappa og aðalafritið",
+	"requests.add.pickInGroup": "Geymsluhópurinn {group} er stilltur á handvirkt: veldu eina af möppum hans.",
+	"requests.add.autoGoes": "Fer í {folder} ({group}).",
+	"requests.add.autoNone": "Enginn geymsluhópur er með möppu með plássi núna."
 }

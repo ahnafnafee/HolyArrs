@@ -345,7 +345,7 @@
 		const word = owned?.other_folder ? '' : searchWord(mainSlot(ep)?.state);
 		const items: MenuItem[] = [];
 		if (word) items.push({ label: word, icon: 'search', onselect: () => searchEpisode(ep), disabled: searching === `e${ep.id}` });
-		if (mainSlot(ep)) items.push({ label: t('shows.page.chooseRelease'), icon: 'grid', onselect: () => searchEpisode(ep, true), disabled: searching === `e${ep.id}l` });
+		if (mainSlot(ep)) items.push({ label: t('shows.page.chooseRelease'), icon: 'list', onselect: () => searchEpisode(ep, true), disabled: searching === `e${ep.id}l` });
 		if (ep.slots.some((x) => x.file_id)) items.push({ label: t('shows.sheet.subtitles'), icon: 'subtitle', onselect: () => openSubtitles(ep) });
 		items.push({ label: t('shows.tools.history'), icon: 'clock', href: to(`/downloads/history?title=${title.id}&episode=${ep.id}`) });
 		items.push({ label: t('shows.page.keepNamed', { name: code }), checked: ep.keep_up_to_date, disabled: busy === `e${ep.id}`, onselect: () => setEpisode(ep, !ep.keep_up_to_date) });
@@ -496,7 +496,7 @@
 		}));
 	const seasonMenu = (n: number, keep: boolean): MenuItem[] => [
 		{ label: t('shows.page.searchSeason'), icon: 'search', onselect: () => searchSeason(n), disabled: searching === `s${n}` },
-		{ label: t('shows.page.chooseRelease'), icon: 'grid', onselect: () => searchSeason(n, true), disabled: searching === `s${n}l` },
+		{ label: t('shows.page.chooseRelease'), icon: 'list', onselect: () => searchSeason(n, true), disabled: searching === `s${n}l` },
 		{ label: t('shows.page.keepNamed', { name: seasonName(n) }), checked: keep, disabled: busy === `s${n}`, onselect: () => setSeason(n, !keep) },
 		{ kind: 'separator' },
 		{ label: t('shows.tools.delete', { season: seasonName(n) }), icon: 'trash', destructive: true, onselect: () => deleter?.open({ season: n, label: seasonName(n) }) }

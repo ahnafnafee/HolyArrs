@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "Dni sú od 0 do 36500.",
 	"downloads.pr.err.goodEnough": "Dostatočná musí byť zapnutý stupeň.",
 	"downloads.pr.err.inNever": "v Nikdy",
+	"downloads.pr.err.inKeep": "v Zachovať",
 	"downloads.pr.err.kindOnce": "Každý druh sa dá vybrať iba raz.",
 	"downloads.pr.err.kinds": "Vyberte filmy, seriály alebo hudbu.",
 	"downloads.pr.err.langOnce": "Každý jazyk sa dá vybrať iba raz.",

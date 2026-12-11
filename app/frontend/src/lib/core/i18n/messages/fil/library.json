@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Protektadong kopya",
 	"library.collection.review": "Suriin ang pag-alis",
 	"library.collection.moveFiles": "Ilipat ang mga file na pinamamahalaan ng HolyArrs sa holding folder",
+	"library.collection.deleteForGood": "Tuluyang burahin ang mga file na pinamamahalaan ng HolyArrs",
 	"library.collection.neverAdd": "Ilagay ang mga inalis na pelikula sa Huwag Idagdag",
 	"library.collection.understand": "Naiintindihan kong aalisin din ang mga protektadong kopya sa mga napiling title",
 	"library.collection.outsideList": "Maaaring idagdag ulit ng panlabas na listahan ang mga pelikulang ito sa susunod.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have} sa {total} track ang nandito",
 	"library.album.followEdition": "I-follow ang edisyong ito?",
 	"library.album.followNote": "Aalisin ang mga track na wala sa edisyong ito. Ililipat ang kanilang mga pinamamahalaang file sa holding folder.",
+	"library.album.followForGood": "Inaalis ang mga track na wala sa edisyong ito. Tuluyang binubura ang mga file nilang pinamamahalaan.",
 	"library.album.useEdition": "Gamitin ang edisyong ito",
 	"library.album.keepBoth": "Panatilihin pareho",
 	"library.album.keepBothNote": "O panatilihin pareho: may sariling album, mga track at folder ang edisyong ito.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "{n} file ang natanggal",
 	"library.deleted.deleteFailed": "Hindi natanggal ang mga file",
 	"library.import.seasonsHave": "Mga episode na meron ako, at ang mga susunod",
-	"library.import.seasonsHaveHelp": "Patuloy na makakakuha ng mas magandang kopya ang mga episode na meron ka na, pati lahat ng ipapalabas simula ngayon. Hindi hinahanap ang mga lumang episode na kulang."
+	"library.import.seasonsHaveHelp": "Patuloy na makakakuha ng mas magandang kopya ang mga episode na meron ka na, pati lahat ng ipapalabas simula ngayon. Hindi hinahanap ang mga lumang episode na kulang.",
+	"library.import.keepOff": "Papasok ang mga ito nang naka-off ang \"Panatilihing napapanahon\", gaya ng nakatakda sa <a>Mga default ng Pelikula at TV</a>."
 }

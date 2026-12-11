@@ -18,6 +18,7 @@ export { decisions } from './decisions.svelte.ts';
 export { default as AddTorrents } from './AddTorrents.svelte';
 export { default as AppTiles } from './AppTiles.svelte';
 export { default as ConfirmMatch } from './ConfirmMatch.svelte';
+export { default as FailedNothingField } from './FailedNothingField.svelte';
 export { default as FilePoints } from './FilePoints.svelte';
 export { default as DlFind } from './DlFind.svelte';
 export { default as DlSections } from './DlSections.svelte';

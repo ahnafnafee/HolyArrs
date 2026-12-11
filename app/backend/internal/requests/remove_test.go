@@ -408,8 +408,8 @@ func TestAskListCarriesTheTotals(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]int{"pending": 1, "processing": 2, "done": 1, "failed": 2}
-	if len(got.Asks) != 1 || got.Total != 4 || len(got.Counts) != 4 {
+	want := map[string]int{"pending": 1, "processing": 2, "done": 1, "failed": 2, "turned_down": 0}
+	if len(got.Asks) != 1 || got.Total != 4 || len(got.Counts) != 5 {
 		t.Fatalf("list %d total %d counts %v", len(got.Asks), got.Total, got.Counts)
 	}
 	for k, v := range want {

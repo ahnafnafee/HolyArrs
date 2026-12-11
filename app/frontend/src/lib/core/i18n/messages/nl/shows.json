@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "In dit seizoen is nog niets gebeurd.",
 	"shows.tools.delete": "{season} verwijderen",
 	"shows.versions.saved": "{label} opgeslagen",
-	"shows.versions.stopConfirm": "Stoppen met het bijhouden van de variant {label} van deze serie? Bestanden op schijf blijven staan.",
+	"shows.versions.stopConfirm": "De variant {label} van deze serie verwijderen? Bestanden op schijf blijven staan.",
 	"shows.versions.removeFailed": "Variant verwijderen mislukt",
 	"shows.versions.title": "Varianten",
 	"shows.versions.showLess": "Minder tonen",

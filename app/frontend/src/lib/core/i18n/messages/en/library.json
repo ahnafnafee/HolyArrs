@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Protected copy",
 	"library.collection.review": "Review removal",
 	"library.collection.moveFiles": "Move HolyArrs-managed files to the holding folder",
+	"library.collection.deleteForGood": "Delete HolyArrs-managed files for good",
 	"library.collection.neverAdd": "Put removed movies on Never-add",
 	"library.collection.understand": "I understand protected copies in the selected titles will also be removed",
 	"library.collection.outsideList": "An outside list may add these movies again later.",
@@ -358,6 +359,7 @@
 	"library.album.tracksHere": "{have} of {total} tracks here",
 	"library.album.followEdition": "Follow this edition?",
 	"library.album.followNote": "Tracks absent from this edition are removed. Their managed files move to the holding folder.",
+	"library.album.followForGood": "Tracks absent from this edition are removed. Their managed files are deleted for good.",
 	"library.album.useEdition": "Use this edition",
 	"library.album.keepBoth": "Keep both",
 	"library.album.keepBothNote": "Or keep both: this edition gets its own album, tracks and folder.",
@@ -516,5 +518,6 @@
 	"library.deleted.deletedMany": "{n} files deleted",
 	"library.deleted.deleteFailed": "Couldn't delete the files",
 	"library.import.seasonsHave": "Episodes I have, plus future ones",
-	"library.import.seasonsHaveHelp": "Episodes you already have keep getting better copies, plus everything airing from today on. Missing past episodes are not searched."
+	"library.import.seasonsHaveHelp": "Episodes you already have keep getting better copies, plus everything airing from today on. Missing past episodes are not searched.",
+	"library.import.keepOff": "They come in with Keep up to date off, as set in <a>Movies and TV defaults</a>."
 }

@@ -139,6 +139,8 @@
 	"core.settings.health.about": "Mis töötab ja mis mitte",
 	"core.settings.backups.label": "Varukoopiad",
 	"core.settings.backups.about": "Salvesta ja taasta HolyArrs",
+	"core.settings.storage.label": "Salvestusruum",
+	"core.settings.storage.about": "Mis kettaruumi võtab, piirangud ja puhastus",
 	"core.settings.logs.label": "Logid",
 	"core.settings.logs.about": "Loe ja laadi alla rakenduse logi",
 	"core.settings.thisApp.label": "See rakendus",

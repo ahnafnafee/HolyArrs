@@ -139,6 +139,8 @@
 	"core.settings.health.about": "எது வேலை செய்கிறது, எது செய்யவில்லை",
 	"core.settings.backups.label": "காப்புப்பிரதிகள்",
 	"core.settings.backups.about": "HolyArrs ஐச் சேமி, மீட்டெடு",
+	"core.settings.storage.label": "சேமிப்பகம்",
+	"core.settings.storage.about": "இடம் எடுப்பவை, வரம்புகள் மற்றும் சுத்தம் செய்தல்",
 	"core.settings.logs.label": "பதிவுகள்",
 	"core.settings.logs.about": "ஆப் பதிவைப் படி, பதிவிறக்கு",
 	"core.settings.thisApp.label": "இந்த ஆப்",

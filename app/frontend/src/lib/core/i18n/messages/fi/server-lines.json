@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "API-avain {label} muutettu",
 	"server.accounts.only-the-owner-and-admins-may-2": "vain sisäänkirjautunut omistaja ja ylläpitäjät voivat muuttaa avainta",
 	"server.metadata.your-router-or-vpn-is-sending": "Reitittimesi tai VPN ohjaa HolyArrsin väärennettyyn osoitteeseen (198.18.x.x). Syy on yleensä Clash tai Surge. Lisää {host} sen suorien yhteyksien listaan.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Reitittimesi tai VPN ohjaa HolyArrsin väärennettyyn osoitteeseen (198.18.x.x). Syy on yleensä Clash tai Surge. Lisää {host} sen suorien yhteyksien listaan. Jos se ei auta, aseta HOLYARRS_ALLOW_FAKEIP=1 ja käynnistä HolyArrs uudelleen.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "lähetä {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "ota ensin käyttöön Merkitse pyydetyt nimikkeet tunnisteella",
 	"server.mediaservers.a-label-needs-1-to-64": "tunnisteessa on oltava 1–64 merkkiä",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Poisto peruttiin; lataus jää kohteeseen {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} albumivalintaa ei ole vielä täällä, joten ne ohitettiin: {names}. Kun ne ilmestyvät, aseta ne artistin sivulla",
 	"server.subtitles.put-back-the-timing-of-from": "Palautettu ajoitus ennen synkronoinnin korjausta: {rel}",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: Pidä ajan tasalla vain jaksot, jotka sinulla on"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Pidä ajan tasalla vain jaksot, jotka sinulla on",
+	"server.library.deleted-for-good": "{path} poistettiin pysyvästi",
+	"server.library.send-kind-movie-show-or-music": "lähetä ?kind=movie, show tai music",
+	"server.library.this-version-s-file-is-back": "tämän version tiedosto on taas levyllä; skannaa nimike ensin uudelleen",
+	"server.library.version-library-folder-unread": "tämän version kirjastokansiota ei voi lukea tai se on tyhjä; tarkista, että sen asema on kytketty"
 }

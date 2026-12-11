@@ -171,7 +171,7 @@ Press **Mark failed** to end a download you do not want. HolyArrs then:
 
 rTorrent cannot delete files over XML-RPC, so HolyArrs deletes them itself where its save folder or path pairs reach them. Otherwise the files stay on the rTorrent machine. The same goes for aria2, which never deletes files.
 
-If nothing else passes your rules, the title shows **Needs a decision**.
+If nothing else passes your rules and no copy is in place, the title shows **Needs a decision**. With **When a download fails and nothing else passes** set to **Keep waiting**, it is looked for again instead: the feed check and the nightly search send the next Release that passes when one appears.
 
 ## Row states
 
@@ -269,6 +269,7 @@ These settings sit under **When downloads go wrong** on **Settings > Downloaders
 | Setting | Default | Change it when |
 |---|---|---|
 | Remove failed downloads from the Downloader | on | You want to inspect failures (off). On also deletes their files |
+| When a download fails and nothing else passes | Ask me | You want HolyArrs to keep looking on its own (**Keep waiting**). Only when no copy is in place |
 | Add matched titles to your Library | off | You want a sure match already in a Downloader added without searching |
 | When you remove a download: **Delete its files** | on | You want the files kept |
 | When you remove a download: **Turn down its Release** | off | You never want that Release picked again for the title |

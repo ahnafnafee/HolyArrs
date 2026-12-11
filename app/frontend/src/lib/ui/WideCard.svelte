@@ -133,17 +133,19 @@
 	// A dialog that opens takes focus, so an open preview shuts with it.
 	$effect(() => {
 		if (!open) return;
-		const off = () => modalOpen() && shut();
+		const off = () => blocked() && shut();
 		window.addEventListener('focusin', off, true);
 		return () => window.removeEventListener('focusin', off, true);
 	});
 
+	// Only the grow preview can sit inside a dialog; the small preview would end up under it.
+	const blocked = () => modalOpen(cover ? root : null);
 	// A drag on the row must not open previews under the pointer.
 	const dragging = () => !!root?.closest('.dragging');
 	// svelte-ignore state_referenced_locally
 	const hoverWait = previewDelay(cover ? GROW_DELAY : HOVER_DELAY);
 	const opener = dwell(hoverWait ?? 0, () => {
-		if (dragging() || scrollHold() || modalOpen()) return;
+		if (dragging() || scrollHold() || blocked()) return;
 		leaving = false;
 		open = true;
 	});
@@ -151,7 +153,7 @@
 	const closer = dwell(cover ? 60 : 140, () => (cover ? (leaving = true) : (open = false)));
 	const near = shelfNear();
 	function enter() {
-		if (!preview || !finePointer() || dragging() || scrollHold() || modalOpen()) return;
+		if (!preview || !finePointer() || dragging() || scrollHold() || blocked()) return;
 		closer.cancel();
 		if (open && leaving) leaving = false;
 		if (!open) {

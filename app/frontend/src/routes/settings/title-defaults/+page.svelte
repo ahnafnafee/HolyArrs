@@ -7,7 +7,7 @@
 	import SettingsCard from '#lib/ui/SettingsCard.svelte';
 	import SaveBar from '#lib/ui/SaveBar.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
-	import { savedDefaults, changedParts, foldersFor, gateChoices, rulesFor } from '#lib/mediafiles/index.ts';
+	import { savedDefaults, changedParts, foldersFor, gateChoices, grouped, rulesFor } from '#lib/mediafiles/index.ts';
 	import { detailsSources, episodeOrders, seasonChoices } from '#lib/shows/index.ts';
 	import type { GateDefaults, TitleDefaults } from '#lib/mediafiles/index.ts';
 	import type { ShowSettings } from '#lib/shows/index.ts';
@@ -118,7 +118,8 @@
 		<SettingsCard id="movie-defaults" icon="film" title={t('settings.titleDefaults.movies')}>
 			<Field id="td-movie-folder" label={t('settings.titleDefaults.folder')}>
 				<select id="td-movie-folder" class="input" bind:value={form.defaults.movie.library_folder_id}>
-					<option value={0}>{t('settings.titleDefaults.firstMovie')}</option>
+					<!-- 0 lets the storage groups pick when they hold a movie folder, else it is the first movie folder. -->
+					<option value={0}>{grouped(folders, 'movie') ? t('requests.add.autoFolder') : t('settings.titleDefaults.firstMovie')}</option>
 					{#each movieFolders as f (f.id)}<option value={f.id}>{f.label || f.path} ({f.path})</option>{/each}
 				</select>
 			</Field>
@@ -151,7 +152,7 @@
 		<SettingsCard id="show-defaults" icon="tv" title={t('settings.titleDefaults.shows')}>
 			<Field id="td-show-folder" label={t('settings.titleDefaults.folder')}>
 				<select id="td-show-folder" class="input" bind:value={form.defaults.show.library_folder_id}>
-					<option value={0}>{t('settings.titleDefaults.firstShow')}</option>
+					<option value={0}>{grouped(folders, 'show') ? t('requests.add.autoFolder') : t('settings.titleDefaults.firstShow')}</option>
 					{#each showFolders as f (f.id)}<option value={f.id}>{f.label || f.path} ({f.path})</option>{/each}
 				</select>
 			</Field>

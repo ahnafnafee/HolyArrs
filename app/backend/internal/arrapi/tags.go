@@ -107,6 +107,22 @@ func (h *handler) languageProfiles(w http.ResponseWriter, _ *http.Request) {
 		"languages": []map[string]any{{"language": english, "allowed": true}}}})
 }
 
+// languages lists the side's languages by id, as the old apps' language
+// list does. Recyclarr reads it before it syncs profiles.
+func (h *handler) languages(w http.ResponseWriter, _ *http.Request) {
+	ids := make([]int64, 0, len(sideLanguages[h.side]))
+	for id := range sideLanguages[h.side] {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	out := make([]map[string]any, 0, len(ids))
+	for _, id := range ids {
+		n := sideLanguages[h.side][id]
+		out = append(out, map[string]any{"id": id, "name": n, "nameLower": strings.ToLower(n)})
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
 type tag struct {
 	ID    int64  `json:"id"`
 	Label string `json:"label"`

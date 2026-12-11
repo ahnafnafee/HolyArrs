@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Selecionar tudo",
 	"requests.addShow.clearAll": "Limpar tudo",
 	"requests.addShow.asked": "Pedida",
-	"requests.addShow.pickOne": "Escolha uma temporada"
+	"requests.addShow.pickOne": "Escolha uma temporada",
+	"requests.add.autoFolder": "Automático (grupos de armazenamento)",
+	"requests.add.mainFolder": "A mesma pasta da cópia principal",
+	"requests.add.pickInGroup": "O grupo de armazenamento {group} está em Manual: escolha uma das suas pastas.",
+	"requests.add.autoGoes": "Vai para {folder} ({group}).",
+	"requests.add.autoNone": "Nenhum grupo de armazenamento tem agora uma pasta com espaço."
 }

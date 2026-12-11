@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.28: Silo as a media server (preview), pick which imported seasons stay up to date, and 16 fixes.** 1.3.27 added Library stats file lists and undo for subtitle Sync. [See what's new](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.3.32: a desktop Tags menu, 6 fixes and 3 security fixes.** 1.3.31 added Nyaa as a built-in site, Telegram poster photos, delete at once, and 7 more changes. [See what's new](https://holyarrs.com/whats-new/)
 
 > Every poster, trailer and score in your HolyArrs comes from a server I run and pay for myself, so it stays free for everyone. If HolyArrs made movie night a little better, a sponsor keeps the lights on for all of us 💛
 >
@@ -44,7 +44,7 @@
 
 <p align="center"><b>HolyArrs</b> is one self-hosted app for your shows, movies and music.<br>Browse like a streaming app, ask for what you want, and it handles the rest.</p>
 
-<p align="center"><b>About 16.1 MB to download · about 95 MiB of RAM idle on a fresh install · amd64, arm64, armv7</b><br><sub>The six apps it replaces download 685.0 MB together.</sub></p>
+<p align="center"><b>About 16.1 MB to download · about 93 MiB of RAM idle on a fresh install · amd64, arm64, armv7</b><br><sub>The six apps it replaces download 685.0 MB together.</sub></p>
 
 <p align="center"><a href="#quick-start">Quick start</a> · <a href="#why">Why</a> · <a href="#what-it-does">What it does</a> · <a href="#moving">Moving from other apps</a> · <a href="#manual">The manual</a> · <a href="#help">Help</a></p>
 
@@ -99,18 +99,12 @@ I wanted one app. One login, one port, one place to look.
 
 So I built it.
 
-| App | Download (amd64) | Idle RAM | Logins | Web ports |
-|---|---|---|---|---|
-| Sonarr | 83.8 MB | | 1 | 1 |
-| Radarr | 86.7 MB | | 1 | 1 |
-| Lidarr | 115.7 MB | | 1 | 1 |
-| Prowlarr | 77.1 MB | | 1 | 1 |
-| Bazarr | 149.2 MB | | 1 | 1 |
-| Overseerr | 172.4 MB | | 1 | 1 |
-| **Six together** | **685.0 MB** | | **6** | **6** |
-| **HolyArrs** | **16.1 MB** | **~140 MiB** | **1** | **1 (6262)** |
+| App | Download (amd64) | Idle RAM | Ready in |
+|---|---|---|---|
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr and Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>About 43 times smaller. Compressed size as shown on Docker Hub, linuxserver.io images, amd64, measured 2026-11-13 (HolyArrs 1.1.3). Idle RAM measured 2026-11-08 with 10,000 titles and 55,000 movies and episodes.</sub>
+<sub>About 43 times smaller, 8.5 times less RAM, and ready in half a second. Download size as shown on Docker Hub (linuxserver.io images, amd64), measured 2026-11-13. RAM and start-up measured 2026-12-06 on fresh installs, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 

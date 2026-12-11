@@ -84,7 +84,7 @@ func musicSource(s *database.Store, version string) *metadata.MusicBrainz {
 	client := func(allow func(net.IP) bool) *http.Client {
 		t := http.DefaultTransport.(*http.Transport).Clone()
 		t.Proxy = nil // the policy must see the real address
-		t.DialContext = outbound.PolicyDialer(allow).DialContext
+		t.DialContext = outbound.BuiltinDialer(allow)
 		return &http.Client{Transport: t}
 	}
 	public, local := client(outbound.PublicOnly), client(outbound.NotMetadata)

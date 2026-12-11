@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "В този сезон още не се е случило нищо.",
 	"shows.tools.delete": "Изтриване на {season}",
 	"shows.versions.saved": "{label} е запазен",
-	"shows.versions.stopConfirm": "Да се спре ли поддържането на варианта „{label}“ на този сериал? Файловете на диска не се пипат.",
+	"shows.versions.stopConfirm": "Да се премахне ли вариантът „{label}“ на този сериал? Файловете на диска не се пипат.",
 	"shows.versions.removeFailed": "Вариантът не можа да се премахне",
 	"shows.versions.title": "Варианти",
 	"shows.versions.showLess": "Покажи по-малко",

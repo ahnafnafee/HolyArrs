@@ -4,5 +4,5 @@
 	"metadata.health.downTitle": "Metadatos sin conexión",
 	"metadata.health.down": "La búsqueda y las nuevas carátulas se pausan hasta que vuelva. Tu Biblioteca sigue funcionando.",
 	"metadata.health.back": "Metadatos de nuevo en línea",
-	"metadata.health.fakeIp": "Tu router o VPN está enviando HolyArrs a una dirección falsa (198.18.x.x). Suele venir de Clash o Surge. Añade {host} a su lista directa."
+	"metadata.health.fakeIp": "Tu router o VPN está enviando HolyArrs a una dirección falsa (198.18.x.x). Suele venir de Clash o Surge. Añade {host} a su lista directa. Si eso no funciona, define HOLYARRS_ALLOW_FAKEIP=1 y reinicia HolyArrs."
 }

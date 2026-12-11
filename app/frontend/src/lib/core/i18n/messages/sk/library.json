@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Chránená kópia",
 	"library.collection.review": "Skontrolovať odstránenie",
 	"library.collection.moveFiles": "Presunúť súbory spravované HolyArrs do priečinka na uchovanie",
+	"library.collection.deleteForGood": "Natrvalo zmazať súbory spravované HolyArrs",
 	"library.collection.neverAdd": "Dať odstránené filmy do Nikdy nepridávať",
 	"library.collection.understand": "Rozumiem, že chránené kópie vo vybraných tituloch sa tiež odstránia",
 	"library.collection.outsideList": "Externý zoznam môže tieto filmy neskôr pridať znova.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have} z {total} skladieb je tu",
 	"library.album.followEdition": "Sledovať túto edíciu?",
 	"library.album.followNote": "Skladby, ktoré v tomto vydaní chýbajú, sa odstránia. Ich spravované súbory sa presunú do záchytného priečinka.",
+	"library.album.followForGood": "Skladby, ktoré v tomto vydaní chýbajú, sa odoberú. Ich spravované súbory sa zmažú natrvalo.",
 	"library.album.useEdition": "Použiť túto edíciu",
 	"library.album.keepBoth": "Ponechať obe",
 	"library.album.keepBothNote": "Alebo ponechajte obe: toto vydanie dostane vlastný album, skladby a priečinok.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "Zmazané súbory: {n}",
 	"library.deleted.deleteFailed": "Súbory sa nepodarilo zmazať",
 	"library.import.seasonsHave": "Diely, ktoré mám, a budúce",
-	"library.import.seasonsHaveHelp": "Diely, ktoré už máte, naďalej dostávajú lepšie kópie, plus všetko, čo sa vysiela od dnes. Chýbajúce staršie diely sa nehľadajú."
+	"library.import.seasonsHaveHelp": "Diely, ktoré už máte, naďalej dostávajú lepšie kópie, plus všetko, čo sa vysiela od dnes. Chýbajúce staršie diely sa nehľadajú.",
+	"library.import.keepOff": "Pridajú sa s vypnutým „Udržiavať aktuálne“, ako je nastavené v <a>Predvolené pre filmy a seriály</a>."
 }

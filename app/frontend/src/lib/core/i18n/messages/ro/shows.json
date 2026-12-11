@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "Încă nu s-a întâmplat nimic în acest sezon.",
 	"shows.tools.delete": "Șterge {season}",
 	"shows.versions.saved": "{label} salvat",
-	"shows.versions.stopConfirm": "Nu mai ții la zi Versiunea {label} a acestui serial? Fișierele de pe disc nu sunt atinse.",
+	"shows.versions.stopConfirm": "Elimini Versiunea {label} a acestui serial? Fișierele de pe disc nu sunt atinse.",
 	"shows.versions.removeFailed": "Nu s-a putut elimina Versiunea",
 	"shows.versions.title": "Versiuni",
 	"shows.versions.showLess": "Arată mai puține",

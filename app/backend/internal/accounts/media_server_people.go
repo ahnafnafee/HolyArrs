@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
@@ -371,7 +370,7 @@ func (a *Auth) plexPeople(w http.ResponseWriter, r *http.Request) ([]importPerso
 		} `xml:"User"`
 	}
 	if err == nil && code/100 == 2 {
-		err = xml.Unmarshal(raw, &list)
+		err = outbound.UnmarshalXML(raw, &list)
 	}
 	log.Printf("auth: plex people: /api/users answered %d (%d people): %v", code, len(list.Users), err)
 	switch {

@@ -47,6 +47,8 @@
 	let askedMovie: ((tmdb: string, news: { ask?: Ask; titleId?: number }) => void) | undefined;
 	/** Which card the sheet is for, so the card updates once it is asked or added. */
 	let current: ExploreCard | null = null;
+	/** Told what changed for a show opened by openShow (it has no Explore card). */
+	let showDone: ((change: Partial<LookupShow>) => void) | undefined;
 
 	/** The card as it stands after anything asked or added here. */
 	export function live(c: ExploreCard): ExploreCard {
@@ -87,6 +89,7 @@
 		const tmdb = cardTmdb(c);
 		if (!tmdb || asking) return;
 		current = c;
+		showDone = undefined;
 		if (act === 'ask' && c.kind === 'movie') return askMovie?.open({ tmdb, name: c.name, year: c.year, ask: c.ask });
 		// Folders or Pick rules that failed or never came are asked for again, so the sheet is not stuck saying there are none.
 		if (act === 'add' && manage && (choicesFailed || !foldersLoaded || !rules.length)) loadAddChoices();
@@ -105,6 +108,16 @@
 		}
 	}
 
+	/** Opens Add or Ask straight from a looked-up show that has no TMDB id (so no title page), by its own TVDB or TVmaze id; done hears the Library id or the ask. */
+	export function openShow(s: LookupShow, act: 'add' | 'ask', done?: (change: Partial<LookupShow>) => void) {
+		if (asking) return;
+		current = null;
+		showDone = done;
+		if (act === 'add' && manage && (choicesFailed || !foldersLoaded || !rules.length)) loadAddChoices();
+		if (act === 'add') addShow?.open(s);
+		else askShow?.open(s);
+	}
+
 	/** One tap asks for the whole title (every season of a show) with no sheet; the card then reads as asked. A person who may pick from more than one quality gets the request sheet instead, so the tap never picks the quality for them. */
 	export async function askNow(c: ExploreCard) {
 		const tmdb = cardTmdb(c);
@@ -115,6 +128,7 @@
 			return open(c, 'ask');
 		}
 		current = c;
+		showDone = undefined;
 		try {
 			const r = await api.post<{ ask: Ask; joined: boolean; already: boolean }>('/asks', c.kind === 'movie' ? { id: `tmdb:${tmdb}`, follow: true } : { kind: 'show', id: `tmdb:${tmdb}`, seasons: [], follow: true });
 			asked(r, c.name);
@@ -138,6 +152,7 @@
 
 	function asked(r: { ask: Ask; joined: boolean }, what: string) {
 		if (current) askedHere = new Map([...askedHere, [current.key, { ask: r.ask.state }]]);
+		showDone?.({ ask: { id: r.ask.id, state: r.ask.state, state_label: r.ask.state_label, mine: true, people: r.ask.people.length, seasons: r.ask.seasons } });
 		if (r.ask.state === 'approved') toasts.push(t('requests.quick.approved', { what }), 'ok', { body: t('requests.quick.searching') });
 		else if (r.joined) toasts.push(t('requests.quick.already', { what }), 'ok', { body: t('requests.quick.onIt') });
 		else toasts.push(t('requests.quick.requested', { what }), 'ok', { body: t('requests.quick.waiting') });
@@ -147,10 +162,12 @@
 	/** The server says the title is in the Library already (409), so the card says so. */
 	function refused(body: Record<string, unknown>) {
 		if (current && typeof body.title_id === 'number') askedHere = new Map([...askedHere, [current.key, { titleId: body.title_id }]]);
+		if (typeof body.title_id === 'number') showDone?.({ title_id: body.title_id });
 	}
 
 	function added(title: TitleView) {
 		if (current) askedHere = new Map([...askedHere, [current.key, { titleId: title.id }]]);
+		showDone?.({ title_id: title.id });
 		toasts.push(t('requests.quick.added', { name: title.name }), 'ok', { href: `/library/${title.id}` });
 		onadded?.(title);
 	}

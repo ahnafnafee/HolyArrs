@@ -57,6 +57,9 @@ type signinSeedState struct {
 // art or its thumbnails are not ready yet (then their build starts in the
 // background and the page is served without waiting).
 func (s *Signin) signinSeedJSON(ctx context.Context) []byte {
+	if s.discreet(ctx) {
+		return []byte(`{"discreet":true}`)
+	}
 	if s.Store == nil {
 		return nil
 	}
@@ -159,7 +162,7 @@ func (s *Signin) makeSigninThumb(original string, size int) (signinThumb, error)
 var smallClient = func() *http.Client {
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.Proxy = nil
-	t.DialContext = outbound.PolicyDialer(outbound.PublicOnly).DialContext
+	t.DialContext = outbound.BuiltinDialer(outbound.PublicOnly)
 	return &http.Client{Transport: t}
 }()
 

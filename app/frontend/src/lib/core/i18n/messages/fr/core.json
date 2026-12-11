@@ -141,6 +141,8 @@
 	"core.settings.health.about": "Ce qui marche et ce qui ne marche pas",
 	"core.settings.backups.label": "Sauvegardes",
 	"core.settings.backups.about": "Sauvegarder et restaurer HolyArrs",
+	"core.settings.storage.label": "Stockage",
+	"core.settings.storage.about": "Ce qui prend de la place, limites et nettoyage",
 	"core.settings.logs.label": "Journaux",
 	"core.settings.logs.about": "Lire et télécharger le journal de l'application",
 	"core.settings.thisApp.label": "Cette application",

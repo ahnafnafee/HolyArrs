@@ -60,7 +60,7 @@ test('Search now on the season fills each Version with its own pack; History nam
 	await openShow(page);
 	const s1 = await openSeason(page);
 	await s1.getByRole('button', { name: 'Get the missing episodes of season 1' }).click();
-	await expect(page.getByRole('status')).toContainText('Searching for season 1');
+	await expect(page.getByRole('status')).toContainText('Searching for Tidal Atlas Season 1');
 	// The season rows are read when opened: reload until the first episode is no longer missing.
 	await expect(async () => {
 		await page.reload();
@@ -70,7 +70,10 @@ test('Search now on the season fills each Version with its own pack; History nam
 	// The Library tab's History shows what happened.
 	await expect(page.getByTestId('lib-pane').getByTestId('history-row').first()).toBeVisible({ timeout: 20_000 });
 	await page.goto('/downloads/history');
-	await expect(page.getByTestId('history-version').filter({ hasText: '4K' }).first()).toBeVisible();
+	await expect(async () => {
+		await page.reload();
+		await expect(page.getByTestId('history-version').filter({ hasText: '4K' }).first()).toBeVisible({ timeout: 2000 });
+	}).toPass({ timeout: 60_000 });
 	// A download's steps fold into one row; picking it shows each step in the details panel.
 	await page.locator('[data-testid="history-row"][data-steps]').first().click();
 	const pane = page.getByTestId('look-pane');
@@ -99,10 +102,14 @@ test('change, add and remove Versions; a busy Version stays', async () => {
 	await expect(card.getByTestId('version')).toHaveCount(3);
 	await card.getByRole('button', { name: 'Version actions for Small' }).click();
 	await page.getByRole('menuitem', { name: 'Remove Small' }).click();
+	await expect(page.getByText('Remove the Small Version of this show? Files on disk are not touched.')).toBeVisible();
 	await page.getByTestId('ask-yes').click();
 	await expect(card.getByTestId('version')).toHaveCount(2);
 	await expect(card.getByRole('button', { name: 'Remove Main' })).toHaveCount(0);
-	await expect(card.getByRole('button', { name: /^Version actions for Main/ })).toHaveCount(0);
+	// Main keeps its menu (relink) but never offers Remove.
+	await card.getByRole('button', { name: /^Version actions for Main/ }).click();
+	await expect(page.getByRole('menuitem', { name: /^Remove/ })).toHaveCount(0);
+	await page.keyboard.press('Escape');
 
 	// The 4K pack is downloading or placed: the Version is not removed.
 	await card.getByRole('button', { name: 'Version actions for 4K' }).click();

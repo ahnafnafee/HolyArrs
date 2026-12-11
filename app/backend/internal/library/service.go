@@ -50,8 +50,9 @@ type Service struct {
 	// ArtistImages reads Deezer's artist profiles (top songs, explicit
 	// marks) and Wikipedia bios; nil reads none.
 	ArtistImages *metadata.ArtistImages
-	// ImageServer is the metadata server's picture store (<base>/v1/img):
-	// the only source of artist photos, wide backgrounds and logos.
+	// OwnArt reads linked artist photos and release-group covers in own keys mode.
+	OwnArt OwnMusicArt
+	// ImageServer is the metadata server's picture store (<base>/v1/img).
 	ImageServer string
 	// SavePath is the Downloader save folder named at start, for health checks.
 	SavePath string

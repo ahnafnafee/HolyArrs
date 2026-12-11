@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "จำนวนวันตั้งแต่ 0 ถึง 36500",
 	"downloads.pr.err.goodEnough": "ดีพอต้องเป็นขั้นที่เปิดอยู่",
 	"downloads.pr.err.inNever": "ในรายการห้าม",
+	"downloads.pr.err.inKeep": "ในรายการเก็บไว้",
 	"downloads.pr.err.kindOnce": "แต่ละประเภทเลือกได้ครั้งเดียว",
 	"downloads.pr.err.kinds": "เลือกภาพยนตร์ ซีรีส์ หรือเพลง",
 	"downloads.pr.err.langOnce": "แต่ละภาษาเลือกได้ครั้งเดียว",

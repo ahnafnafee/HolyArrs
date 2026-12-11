@@ -1,6 +1,11 @@
 package requests
 
-// Statements of steps.go. The text is the exact SQL the server runs.
+import (
+	"context"
+	"database/sql"
+)
+
+// Statements of steps.go and download_progress.go. The text is the exact SQL the server runs.
 const (
 	stepOfSQL = `SELECT s.id, s.state, COALESCE(s.last_reason, ''), COALESCE(i.part_id, 0), i.last_searched_at
 		FROM slots s JOIN items i ON i.id = s.item_id JOIN versions v ON v.id = s.version_id JOIN titles t ON t.id = i.title_id
@@ -26,4 +31,27 @@ const (
 	searchQueuedSQL = `SELECT count(*) FROM jobs WHERE state IN ('queued', 'running') AND (
 		dedupe_key IN (?, ?)
 		OR (kind IN ('refresh_title', 'scan_title') AND json_extract(subject, '$.type') = 'title' AND json_extract(subject, '$.id') = ? AND params LIKE '%search%')`
+	busyTitlesSQL = `SELECT DISTINCT i.title_id FROM slots s JOIN items i ON i.id = s.item_id WHERE s.active_download_id IS NOT NULL`
+	askSlotsSQL   = `SELECT DISTINCT s.active_download_id
+		FROM slots s JOIN items i ON i.id = s.item_id JOIN versions v ON v.id = s.version_id
+		LEFT JOIN parts p ON p.id = i.part_id
+		WHERE i.title_id = ? AND s.active_download_id IS NOT NULL AND i.dropped_at IS NULL`
 )
+
+// askDownloadIDs reads the downloads the Slots of an ask's part wait on.
+func askDownloadIDs(ctx context.Context, db *sql.DB, part string, args []any) ([]int64, error) {
+	rows, err := db.QueryContext(ctx, askSlotsSQL+part, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}

@@ -150,9 +150,12 @@ export function finePointer(): boolean {
 	return typeof window !== 'undefined' && (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches ?? false);
 }
 
-// While a dialog is open the page behind it gets no hover cards, and cards inside it get none either (the card would sit under the dialog).
-export function modalOpen(): boolean {
-	return typeof document !== 'undefined' && !!document.querySelector('dialog[open]');
+// While a dialog is open only cards inside it may grow; the page behind it stays quiet. Without `el`, any open dialog counts.
+export function modalOpen(el?: Node | null): boolean {
+	// A card in a dialog that is closing or closed must not grow, or it is still there on the next open.
+	const own = (el as Element | null | undefined)?.closest?.('dialog');
+	if (own && (!own.open || own.classList.contains('closing'))) return true;
+	return typeof document !== 'undefined' && [...document.querySelectorAll('dialog[open]')].some((d) => !el || !d.contains(el));
 }
 
 // A card under a resting pointer must not grow because the page scrolled under it:

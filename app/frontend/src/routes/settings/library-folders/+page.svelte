@@ -17,7 +17,7 @@
 	import { api, ApiError } from '#lib/core/api.ts';
 	import { recheckSettingsStatus } from '#lib/alerts/index.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
-	import { CleanupRules } from '#lib/mediafiles/index.ts';
+	import { CleanupRules, StorageGroups } from '#lib/mediafiles/index.ts';
 	import { folderMissing, qualityFor, qualityBody, qualityValue, qualityChoices, defaultChoice, savedDefaults } from '#lib/mediafiles/index.ts';
 	import type { TitleDefaults } from '#lib/mediafiles/index.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
@@ -584,6 +584,14 @@
 				<ul class="fl" data-view="3">{#each g.items as f (f.id)}{@render row(f)}{/each}</ul>
 			</section>
 		{/each}
+	</div>
+{/if}
+
+{#if folders.length}
+	<div class="sc-form extra">
+		<SettingsCard id="storage-groups" title={t('mediafiles.storage.title')} description={t('mediafiles.storage.desc')}>
+			<StorageGroups {folders} {canEdit} />
+		</SettingsCard>
 	</div>
 {/if}
 

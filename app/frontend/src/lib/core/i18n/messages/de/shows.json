@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "In dieser Staffel ist noch nichts passiert.",
 	"shows.tools.delete": "{season} löschen",
 	"shows.versions.saved": "{label} gespeichert",
-	"shows.versions.stopConfirm": "Die Variante {label} dieser Serie nicht mehr aktuell halten? Dateien auf dem Datenträger bleiben unberührt.",
+	"shows.versions.stopConfirm": "Die Variante {label} dieser Serie entfernen? Dateien auf dem Datenträger bleiben unberührt.",
 	"shows.versions.removeFailed": "Variante konnte nicht entfernt werden",
 	"shows.versions.title": "Varianten",
 	"shows.versions.showLess": "Weniger anzeigen",

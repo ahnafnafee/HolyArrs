@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Korumalı kopya",
 	"library.collection.review": "Kaldırmayı gözden geçir",
 	"library.collection.moveFiles": "HolyArrs'ın yönettiği dosyaları bekletme klasörüne taşı",
+	"library.collection.deleteForGood": "HolyArrs'ın yönettiği dosyaları kalıcı olarak sil",
 	"library.collection.neverAdd": "Kaldırılan filmleri Asla ekleme listesine koy",
 	"library.collection.understand": "Seçili başlıklardaki korumalı kopyaların da kaldırılacağını anlıyorum",
 	"library.collection.outsideList": "Bir dış liste bu filmleri sonra yeniden ekleyebilir.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{total} parçanın {have} tanesi burada",
 	"library.album.followEdition": "Bu baskı izlensin mi?",
 	"library.album.followNote": "Bu sürümde bulunmayan parçalar kaldırılır. Yönetilen dosyaları saklama klasörüne taşınır.",
+	"library.album.followForGood": "Bu sürümde olmayan parçalar kaldırılır. Yönetilen dosyaları kalıcı olarak silinir.",
 	"library.album.useEdition": "Bu baskıyı kullan",
 	"library.album.keepBoth": "İkisini de tut",
 	"library.album.keepBothNote": "Ya da ikisini de tut: bu baskının kendi albümü, parçaları ve klasörü olur.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "{n} dosya silindi",
 	"library.deleted.deleteFailed": "Dosyalar silinemedi",
 	"library.import.seasonsHave": "Elimdeki bölümler, artı gelecekler",
-	"library.import.seasonsHaveHelp": "Elinizdeki bölümler daha iyi kopyalar almaya devam eder, artı bugünden itibaren yayınlanan her şey. Eksik eski bölümler aranmaz."
+	"library.import.seasonsHaveHelp": "Elinizdeki bölümler daha iyi kopyalar almaya devam eder, artı bugünden itibaren yayınlanan her şey. Eksik eski bölümler aranmaz.",
+	"library.import.keepOff": "<a>Film ve dizi varsayılanları</a> ayarına göre “Güncel tut” kapalı olarak eklenirler."
 }

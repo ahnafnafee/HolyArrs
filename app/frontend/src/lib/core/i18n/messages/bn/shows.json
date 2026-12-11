@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "এই সিজনে এখনো কিছু ঘটেনি।",
 	"shows.tools.delete": "{season} মুছুন",
 	"shows.versions.saved": "{label} সেভ হয়েছে",
-	"shows.versions.stopConfirm": "এই শোয়ের {label} ভার্সন আর রাখবেন না? ডিস্কের ফাইলে হাত দেওয়া হবে না।",
+	"shows.versions.stopConfirm": "এই শোয়ের {label} ভার্সন সরাবেন? ডিস্কের ফাইলে হাত দেওয়া হবে না।",
 	"shows.versions.removeFailed": "ভার্সন সরানো যায়নি",
 	"shows.versions.title": "ভার্সন",
 	"shows.versions.showLess": "কম দেখান",

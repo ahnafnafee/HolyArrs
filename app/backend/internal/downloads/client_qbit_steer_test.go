@@ -217,6 +217,7 @@ func TestTrackerProblem(t *testing.T) {
 		{qbitTorrent{TrackerErr: true, TrackerWarn: true}, "error"},
 		{qbitTorrent{TrackerWarn: true}, "warning"},
 		{qbitTorrent{OtherErr: true}, "announce"},
+		{qbitTorrent{OtherErr: true, Tracker: "https://t.example/a"}, "announce"},
 		{qbitTorrent{State: "stalledDL", Trackers: 2}, "announce"},
 		{qbitTorrent{State: "stoppedDL", Trackers: 2}, ""},
 		{qbitTorrent{State: "uploading", Trackers: 2, Tracker: "https://t.example/a"}, ""},

@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "Berhenti mengekalkan Versi {label} bagi filem ini? Fail pada cakera tidak disentuh.",
+	"movies.versions.stopConfirm": "Alih keluar Versi {label} bagi filem ini? Fail pada cakera tidak disentuh.",
 	"movies.versions.removeFailed": "Tidak dapat membuang Versi",
 	"movies.versions.deleteFile": "Padam fail",
 	"movies.versions.deleteFileConfirm": "Padam {name}? Fail ini akan ke Dipadam baru-baru ini, di mana anda boleh memulihkannya.",
+	"movies.versions.deleteForGoodConfirm": "Padam {name} secara kekal? Ini tidak boleh dibuat asal.",
 	"movies.versions.deleteFileFailed": "Fail tidak dapat dipadam",
 	"movies.versions.title": "Versi",
 	"movies.versions.showLess": "Tunjuk kurang",
@@ -21,7 +22,7 @@
 	"movies.versions.fromRelease": "Daripada keluaran {name}",
 	"movies.versions.folder": "Folder: {path}",
 	"movies.versions.actionsFor": "Tindakan Versi untuk {label}",
-	"movies.versions.remove": "Buang {label}",
+	"movies.versions.remove": "Alih keluar {label}",
 	"movies.versions.addOf": "Tambah Versi {name}",
 	"movies.versions.addIntro": "Satu lagi salinan, seperti 4K, dengan Peraturan pilihan dan folder sendiri.",
 	"movies.versions.name": "Nama Versi",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "Buang perlindungan daripada {label}? Salinan yang lebih baik boleh menggantikannya semula.",
 	"movies.versions.editionChars": "Tidak dibenarkan:",
 	"movies.versions.editionInvalid": "Edisi itu tidak boleh digunakan. Ringkaskan (huruf beraksen dan bukan Latin memerlukan lebih ruang), jangan guna aksara yang disenaraikan di atas, dan jangan akhiri dengan titik.",
-	"movies.versions.editionDevice": "Windows menyimpan nama {name} untuk peranti, jadi ia tidak boleh digunakan. Taip nama lain."
+	"movies.versions.editionDevice": "Windows menyimpan nama {name} untuk peranti, jadi ia tidak boleh digunakan. Taip nama lain.",
+	"movies.versions.becomesMain": "{next} menjadi Versi utama."
 }

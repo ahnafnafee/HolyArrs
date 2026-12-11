@@ -42,6 +42,7 @@
 	import { inbox } from '#lib/core/inbox.svelte.ts';
 	import type { DownloadRow } from '#lib/core/types.ts';
 	import type { Ask, LibraryFolder } from '#lib/core/types.ts';
+	import type { Counts } from '#lib/requests/index.ts';
 
 	// Home is "my stuff": the server sends the row order per person (GET /home); every row hides when it has nothing.
 	let loaded = $state(false);
@@ -54,7 +55,10 @@
 	let folders = $state<LibraryFolder[]>([]);
 	let downloads = $state<DownloadRow[]>([]);
 	let asks = $state<Ask[]>([]);
-	// Before setup: fill the Explore rows from the metadata server.
+	let askCounts = $state<Counts | null>(null);
+	let toApprove = $state<Ask[]>([]);
+	let waitingTotal = $state(0);
+	// Before setup: Explore's first picture rows (from the metadata server, no setup needed), read before Home shows.
 	let picks = $state<(ExploreRow & { wide: boolean; type: string })[]>([]);
 	// Art for the New & Popular and Calendar tiles, from New & Popular's first page (the same Kid-limited answer that page reads): its first new backdrop and the next releases' posters.
 	// building: New & Popular's first list is still being fetched (true until the first answer says otherwise).
@@ -93,12 +97,11 @@
 		get uncheckedHealth() { return uncheckedHealth; },
 		get home() { return home; },
 		get asks() { return asks; },
+		get askCounts() { return askCounts; },
+		get toApprove() { return toApprove; },
+		get waitingTotal() { return waitingTotal; },
 	};
 	const attentionView = createHomeAttention(attentionCtx);
-	// A turned-down ask is not open: it is counted apart.
-	const mineOpen = $derived(attentionView.mine.filter((a) => a.state !== 'turned_down').length);
-	const mineDeclined = $derived(attentionView.mine.length - mineOpen);
-	const asksLine = $derived([mineOpen ? t('home.stillOpen', { n: n(mineOpen) }) : '', mineDeclined ? t('home.turnedDown', { n: n(mineDeclined) }) : ''].filter(Boolean).join(' · '));
 	const canAsk = $derived((session.can('ask') || approver) && !partOff('wishlist'));
 	// A person who joined sees how to find and ask until they close it; the owner has the setup steps instead.
 	const joinedOn = $derived(loaded && session.s.id !== undefined && showJoinedWelcome({ role: session.s.role, setupOpen: session.s.setupOpen, seen: views.get('welcome.seen') }));
@@ -111,7 +114,7 @@
 	// The top of Home: a greeting that shows on the first frame, and a short note beside the switch once the data has answered.
 	const kid = $derived(home?.kid ?? session.kid);
 	const greeting = $derived(homeGreeting({ name: session.s.name, displayName: profile.displayName, now }));
-	const news = $derived(settled ? homeNews({ now, kid, facts: homeFacts({ home, asks, downloads, approver, manager, kid, now }) }) : '');
+	const news = $derived(settled ? homeNews({ now, kid, facts: homeFacts({ home, asks, waiting: waitingTotal, downloads, approver, manager, kid, now }) }) : '');
 
 	// Bento: the Home grid (pictures and counts) and, for people who manage the Library, a System grid of the same size.
 	const overviewCtx = {
@@ -179,24 +182,26 @@
 		// Keep secondary requests out of the sign-in transition.
 		await afterHandoff();
 		const signal = AbortSignal.timeout(10000);
-		const [fo, dl, he, ch, as] = await Promise.allSettled([
+		const [fo, dl, he, ch, as, wa] = await Promise.allSettled([
 			manager ? api.get<{ library_folders: LibraryFolder[] }>('/library-folders', signal) : Promise.resolve(null),
 			// Members may only read the Library and their own asks; the rest needs manage_library.
 			manager ? api.get<{ downloads: DownloadRow[] }>(homeDownloadsURL, signal) : Promise.resolve(null),
 			manager ? api.get<Health>('/health', signal) : Promise.resolve(null),
 			// The checks need manage_library only; people without Settings get Status links instead of Fix.
 			manager ? api.get<HealthChecks>('/health/checks', signal) : Promise.resolve(null),
-			canAsk ? api.get<{ asks: Ask[] }>('/asks', signal) : Promise.resolve(null)
+			canAsk ? api.get<{ asks: Ask[]; counts: Counts }>('/asks?mine=1', signal) : Promise.resolve(null),
+			canAsk && approver && !session.kid ? api.get<{ asks: Ask[]; total: number }>('/asks?state=asked&limit=20', signal) : Promise.resolve(null)
 		]);
 		if (fo.status === 'fulfilled' && fo.value) folders = fo.value.library_folders;
 		if (dl.status === 'fulfilled' && dl.value) downloads = dl.value.downloads ?? [];
 		if (he.status === 'fulfilled' && he.value) health = he.value;
 		if (ch.status === 'fulfilled' && ch.value) checks = ch.value;
-		if (as.status === 'fulfilled' && as.value) asks = as.value.asks ?? [];
+		if (as.status === 'fulfilled' && as.value) (asks = as.value.asks ?? []), (askCounts = as.value.counts);
+		if (wa.status === 'fulfilled' && wa.value) (toApprove = wa.value.asks ?? []), (waitingTotal = wa.value.total);
 		uncheckedDl = dl.status === 'rejected';
 		uncheckedHealth = ch.status === 'rejected';
 		uncheckedParts = he.status === 'rejected';
-		uncheckedAsks = as.status === 'rejected';
+		uncheckedAsks = as.status === 'rejected' || wa.status === 'rejected';
 		uncheckedFolders = fo.status === 'rejected';
 		await homeRead;
 		now = new Date();
@@ -296,7 +301,7 @@
 		if (!manager && lastMsg !== undefined && top !== undefined && top !== lastMsg) void loadAll();
 		lastMsg = top;
 	});
-	const waitingCopy = $derived(!manager && !busy && attentionView.mine.some((a) => a.state === 'approved'));
+	const waitingCopy = $derived(!manager && !busy && attentionView.mineApproved > 0);
 	$effect(() => {
 		if (!waitingCopy) return;
 		const t = setInterval(() => {
@@ -451,7 +456,7 @@
 		<PageLoader loading={!loaded} label={t('home.loadingHome')} onretry={retry}>
 		{#if joinedOn}<JoinedWelcome name={profile.displayName || session.s.name} kinds={joinedKinds} />{/if}
 		{#if welcomeOn && (owner || !joinedOn)}{@render welcomeCard()}{/if}
-		<HomeOverview {overview} {disk} {admin} {settled} {attentionView} {uncheckedParts} {retrying} {retry} {approver} {kid} {uncheckedAsks} {downloading} {mineOpen} {mineDeclined} {fetchingAll} {home} {uncheckedDl} {now} {uncheckedHealth} {health} {picTile} {tileArt} />
+		<HomeOverview {overview} {disk} {admin} {settled} {attentionView} {uncheckedParts} {retrying} {retry} {approver} {kid} {uncheckedAsks} {downloading} {fetchingAll} {home} {uncheckedDl} {now} {uncheckedHealth} {health} {picTile} {tileArt} />
 		<PluginCards cards={pluginCards} testid="home-plugin-cards" />
 		{#if welcomeOn}{#each picks as r (r.id)}{@render pickRow(r)}{/each}{/if}
 		{#each rows as row (row)}

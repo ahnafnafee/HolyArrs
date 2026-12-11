@@ -431,37 +431,65 @@ func (h *handler) getMovie(w http.ResponseWriter, r *http.Request) {
 // lookupMovies finds movies by tmdb: or imdb: id, or by name. A movie in
 // the Library comes back as stored, with its id. Any other has no id.
 func (h *handler) lookupMovies(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	term := strings.TrimSpace(query(r, "term"))
+	out, err := h.findMovies(r.Context(), query(r, "term"))
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// lookupMovieByID is Radarr's /movie/lookup/tmdb and /imdb: the same
+// lookup, answered as one movie, or a 404 when the id finds nothing.
+func (h *handler) lookupMovieByID(kind string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		out, err := h.findMovies(r.Context(), kind+":"+query(r, kind+"Id"))
+		switch {
+		case err != nil:
+			internalError(w, err)
+		case len(out) == 0:
+			notFound(w)
+		default:
+			writeJSON(w, http.StatusOK, out[0])
+		}
+	}
+}
+
+// findMovies is the lookup both kinds of route share.
+func (h *handler) findMovies(ctx context.Context, term string) ([]movie, error) {
+	term = strings.TrimSpace(term)
 	out := []movie{}
 	var ms []metadata.Movie
-	low := strings.ToLower(term)
+	// Radarr takes tmdb:, tmdbid:, imdb: and imdbid:, in any case.
+	kind, v, hasKind := strings.Cut(term, ":")
+	kind = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(kind)), "id")
 	switch {
 	case term == "":
-	case strings.HasPrefix(low, "tmdb:") || strings.HasPrefix(low, "imdb:"):
-		v := strings.TrimSpace(term[5:])
-		if low[:4] == "tmdb" {
+	case hasKind && (kind == "tmdb" || kind == "imdb"):
+		v = strings.ToLower(strings.TrimSpace(v))
+		if kind == "imdb" && !strings.HasPrefix(v, "tt") {
+			break // not an IMDb id, so it finds nothing
+		}
+		byID := library.TitleByIMDB
+		if kind == "tmdb" {
 			if atoi64(v) <= 0 {
 				break // a malformed id finds nothing
 			}
-			v = strconv.FormatInt(atoi64(v), 10)
-			if id, err := library.TitleByTMDB(ctx, h.Store.Read(), v); err != nil {
-				internalError(w, err)
-				return
-			} else if id != 0 {
-				if m, found, err := h.oneMovie(ctx, id, true); err != nil {
-					internalError(w, err)
-					return
-				} else if found {
-					writeJSON(w, http.StatusOK, []movie{m})
-					return
-				}
+			v, byID = strconv.FormatInt(atoi64(v), 10), library.TitleByTMDB
+		}
+		// The Library first, so a stored movie needs no metadata call.
+		if id, err := byID(ctx, h.Store.Read(), v); err != nil {
+			return nil, err
+		} else if id != 0 {
+			if m, found, err := h.oneMovie(ctx, id, true); err != nil {
+				return nil, err
+			} else if found {
+				return []movie{m}, nil
 			}
 		}
-		m, err := h.Metadata.Movie(ctx, low[:5]+v)
+		m, err := h.Metadata.Movie(ctx, kind+":"+v)
 		if err != nil && !errors.Is(err, metadata.ErrNotFound) {
-			internalError(w, err)
-			return
+			return nil, err
 		}
 		if err == nil {
 			ms = []metadata.Movie{m}
@@ -469,21 +497,18 @@ func (h *handler) lookupMovies(w http.ResponseWriter, r *http.Request) {
 	default:
 		var err error
 		if ms, err = h.Metadata.Search(ctx, term, 0); err != nil {
-			internalError(w, err)
-			return
+			return nil, err
 		}
 	}
 	for _, m := range ms {
 		if tmdb := m.IDs["tmdb"]; tmdb != "" {
 			id, err := library.TitleByTMDB(ctx, h.Store.Read(), tmdb)
 			if err != nil {
-				internalError(w, err)
-				return
+				return nil, err
 			}
 			if id != 0 {
 				if lm, found, err := h.oneMovie(ctx, id, true); err != nil {
-					internalError(w, err)
-					return
+					return nil, err
 				} else if found {
 					out = append(out, lm)
 					continue
@@ -492,7 +517,7 @@ func (h *handler) lookupMovies(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, h.lookupMovieOf(m))
 	}
-	writeJSON(w, http.StatusOK, out)
+	return out, nil
 }
 
 // movieIn is what an app sends to add or change a movie. Ids may come as

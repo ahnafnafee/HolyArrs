@@ -45,8 +45,12 @@ func newOpenSubtitles(c *client) *openSubtitles {
 }
 
 // osStatus reads the site's own error answers. A 406 means no downloads are
-// left today and carries the time the count resets.
+// left today and carries the time the count resets. The sign-in answers a wrong
+// username or password with 400, not 401 (#1586).
 func osStatus(resp *http.Response, body []byte) error {
+	if resp.StatusCode == http.StatusBadRequest && resp.Request != nil && strings.HasSuffix(resp.Request.URL.Path, "/login") {
+		return &Error{Kind: KindLoginRefused, Msg: resp.Status}
+	}
 	if resp.StatusCode != http.StatusNotAcceptable {
 		return nil
 	}
@@ -292,6 +296,9 @@ func (o *openSubtitles) signIn(ctx context.Context, fresh bool) (string, error) 
 	if err != nil {
 		var se *Error
 		if errors.As(err, &se) && se.Kind == KindLoginRefused {
+			if strings.Contains(o.c.cfg.Username, "@") {
+				return "", &Error{Kind: KindLoginRefused, Msg: "the site refused the sign-in: use your OpenSubtitles.com username, not your email"}
+			}
 			return "", &Error{Kind: KindLoginRefused, Msg: "the site refused the username, password or API key"}
 		}
 		return "", err
@@ -310,6 +317,13 @@ func (o *openSubtitles) signIn(ctx context.Context, fresh bool) (string, error) 
 	}
 	o.token, o.tokenAt, o.vip = res.Token, time.Now(), res.User.VIP
 	return o.token, nil
+}
+
+// CheckSignIn signs in, or reuses a recent sign-in, so a site test can show a
+// wrong username or password that a search alone never uses.
+func (o *openSubtitles) CheckSignIn(ctx context.Context) error {
+	_, err := o.signIn(ctx, false)
+	return err
 }
 
 func (o *openSubtitles) Download(ctx context.Context, c Candidate) ([]byte, error) {

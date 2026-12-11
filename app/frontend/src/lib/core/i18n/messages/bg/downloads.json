@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "Дните са от 0 до 36500.",
 	"downloads.pr.err.goodEnough": "„Достатъчно добро“ трябва да е включена стъпка.",
 	"downloads.pr.err.inNever": "в „Никога“",
+	"downloads.pr.err.inKeep": "в „Запази“",
 	"downloads.pr.err.kindOnce": "Всеки вид може да се избере веднъж.",
 	"downloads.pr.err.kinds": "Изберете филми, сериали или музика.",
 	"downloads.pr.err.langOnce": "Всеки език може да се избере веднъж.",

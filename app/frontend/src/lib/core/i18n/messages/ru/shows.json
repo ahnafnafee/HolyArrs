@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "В этом сезоне пока ничего не происходило.",
 	"shows.tools.delete": "Удалить: {season}",
 	"shows.versions.saved": "{label}: сохранено",
-	"shows.versions.stopConfirm": "Перестать держать вариант «{label}» этого сериала? Файлы на диске не затрагиваются.",
+	"shows.versions.stopConfirm": "Удалить вариант «{label}» этого сериала? Файлы на диске не затрагиваются.",
 	"shows.versions.removeFailed": "Не удалось удалить вариант",
 	"shows.versions.title": "Варианты",
 	"shows.versions.showLess": "Свернуть",

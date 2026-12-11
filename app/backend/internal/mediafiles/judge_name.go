@@ -11,10 +11,11 @@ var inspectedRes = regexp.MustCompile(`^\d{3,4}p$`)
 
 // JudgeName is the name a File's quality is judged by: its release name,
 // plus the quality the old app recorded for it when the name gives no
-// source, plus the resolution the file inspection read when there is still
-// none. Files moved over from the old apps are often named without quality
-// ("Show - S01E02 - Title"); without this they always looked below good
-// enough and a better copy was sought for each.
+// source, plus the HDR, the audio codec of a video file and the resolution
+// the file inspection read when the name gives none. Files moved over from
+// the old apps are often named without quality ("Show - S01E02 - Title");
+// without this they always looked below good enough and a better copy was
+// sought for each.
 func JudgeName(name string, mediaInfo map[string]any) string {
 	if tn, _ := mediaInfo["torrent_name"].(string); tn != "" {
 		name = RemuxName(name, tn)
@@ -34,11 +35,41 @@ func JudgeName(name string, mediaInfo map[string]any) string {
 		// a file renamed without "HDR" is still HDR, not 4K SDR.
 		name += " " + strings.ReplaceAll(h, "+", " ")
 	}
-	r, _ := mediaInfo["resolution"].(string)
-	if !inspectedRes.MatchString(r) || p.Resolution.Value > 0 {
+	if r, _ := mediaInfo["resolution"].(string); inspectedRes.MatchString(r) && p.Resolution.Value == 0 {
+		name += " " + r
+	}
+	// Last, so a name that gave no quality at all has the resolution in it:
+	// the parser only reads an audio word after one.
+	return withInspectedAudio(name, mediaInfo)
+}
+
+// withInspectedAudio is name with the audio codec of a video file's first
+// track, when the name gives none, so it still counts as TrueHD or DTS for
+// the audio traits. The word is added only when the parser reads it back as
+// the audio and still finds the same group.
+func withInspectedAudio(name string, mediaInfo map[string]any) string {
+	ac, _ := mediaInfo["audio_codec"].(string)
+	if ac == "" || !isVideoInfo(mediaInfo) {
 		return name
 	}
-	return name + " " + r
+	p := releasename.Parse(name, releasename.Hints{})
+	if p.Audio.Format != "" {
+		return name
+	}
+	q := name + " " + AudioLabel(ac)
+	if qp := releasename.Parse(q, releasename.Hints{}); qp.Audio.Format == "" || qp.Group.Value != p.Group.Value {
+		return name
+	}
+	return q
+}
+
+// isVideoInfo says the inspection read a video track. A music file's media
+// info has an audio codec and no video, and its name is judged as an album,
+// where an added codec word would change the step.
+func isVideoInfo(mediaInfo map[string]any) bool {
+	vc, _ := mediaInfo["video_codec"].(string)
+	r, _ := mediaInfo["resolution"].(string)
+	return vc != "" || inspectedRes.MatchString(r)
 }
 
 // OwnedQuality is the quality a File's release name and inspected facts give:

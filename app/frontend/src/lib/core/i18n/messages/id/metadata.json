@@ -4,5 +4,5 @@
 	"metadata.health.downTitle": "Metadata offline",
 	"metadata.health.down": "Pencarian dan gambar baru dijeda sampai metadata kembali. Pustaka kamu tetap berfungsi.",
 	"metadata.health.back": "Metadata kembali online",
-	"metadata.health.fakeIp": "Router atau VPN kamu mengirim HolyArrs ke alamat palsu (198.18.x.x). Biasanya ini dari Clash atau Surge. Tambahkan {host} ke daftar direct-nya."
+	"metadata.health.fakeIp": "Router atau VPN kamu mengirim HolyArrs ke alamat palsu (198.18.x.x). Biasanya ini dari Clash atau Surge. Tambahkan {host} ke daftar direct-nya. Jika itu tidak membantu, atur HOLYARRS_ALLOW_FAKEIP=1 lalu mulai ulang HolyArrs."
 }

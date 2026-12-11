@@ -139,6 +139,8 @@
 	"core.settings.health.about": "מה עובד ומה לא",
 	"core.settings.backups.label": "גיבויים",
 	"core.settings.backups.about": "שמירה ושחזור של HolyArrs",
+	"core.settings.storage.label": "אחסון",
+	"core.settings.storage.about": "מה תופס מקום בדיסק, מגבלות וניקוי",
 	"core.settings.logs.label": "יומנים",
 	"core.settings.logs.about": "קריאה והורדה של יומן האפליקציה",
 	"core.settings.thisApp.label": "האפליקציה",

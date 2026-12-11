@@ -48,8 +48,13 @@ func TestDownLoggedOnceAndBackOnce(t *testing.T) {
 	if n := strings.Count(buf.String(), "downloaders: Quiet"); n != 1 {
 		t.Fatalf("5 failed checks logged %d lines:\n%s", n, buf.String())
 	}
+	told := 0
+	m.OnAnswering = func(context.Context) { told++ }
 	m.downloaderOK(ctx, w.downloader(t, id))
 	m.downloaderOK(ctx, w.downloader(t, id))
+	if told != 1 {
+		t.Fatalf("recovery told %d times", told)
+	}
 	if n := strings.Count(buf.String(), "answering again"); n != 1 {
 		t.Fatalf("recovery logged %d times", n)
 	}

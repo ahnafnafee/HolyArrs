@@ -519,6 +519,9 @@ type AdoptChoice struct {
 	// SeasonsDiffer leaves every file of a show folder for the person to
 	// place: the old app numbers the show's seasons differently.
 	SeasonsDiffer bool `json:"-"`
+	// FromMove marks a folder the move from Sonarr or Radarr brings in: it
+	// sets Keep up to date itself, so the saved default is left out.
+	FromMove bool `json:"-"`
 	// File names the movie's video in Folder that an old app recorded, by
 	// its path there with forward slashes (RecordedMovieVideo); it becomes
 	// the File instead of the biggest video when it is there. Only the move
@@ -693,7 +696,11 @@ func (s *Service) adoptLoose(ctx context.Context, lf mediafiles.LibraryFolder, c
 
 // adoptAs adds the movie m with the found files a, and stores its poster.
 func (s *Service) adoptAs(ctx context.Context, lf mediafiles.LibraryFolder, c AdoptChoice, m metadata.Movie, a *Adoption, by domain.Actor) (int64, string, error) {
-	id, err := AddMovie(ctx, s.Store, m, AddOptions{LibraryFolderID: lf.ID, WhyAdded: "import", Adopt: a,
+	keep, err := AdoptKeep(ctx, s.Store.Read(), "movie", c)
+	if err != nil {
+		return 0, "", err
+	}
+	id, err := AddMovie(ctx, s.Store, m, AddOptions{LibraryFolderID: lf.ID, WhyAdded: "import", Adopt: a, KeepUpToDate: keep,
 		ReleaseGate: c.ReleaseGate, GateDelayDays: c.GateDelayDays}, s.DownloadFolders(ctx), s.now(), by)
 	if err != nil {
 		return 0, "", err

@@ -60,6 +60,8 @@ export async function runCheck<T>(path: string, body: unknown, signal: AbortSign
 }
 
 export function createMovePlan(ctx: { extra: PathRule[]; skip: string[]; [key: string]: any }) {
+	// Rules for one app suggested once: one the owner removes stays removed.
+	const offered = new Set<string>();
 	function replan(wait: boolean) {
 		clearTimeout(ctx.planTimer);
 		if (wait) ctx.planTimer = setTimeout(() => void makePlan(), 400);
@@ -85,8 +87,17 @@ export function createMovePlan(ctx: { extra: PathRule[]; skip: string[]; [key: s
 			ctx.seenFolders = r.seen_folders ?? [];
 			ctx.hereFolders = r.here_folders ?? [];
 			const sug: Record<string, string> = {};
-			for (const s of r.suggested_path_rules ?? []) sug[s.from] = s.to;
+			const forApp: PathRule[] = [];
+			for (const s of r.suggested_path_rules ?? []) {
+				if (!s.app) sug[s.from] = s.to;
+				else if (!offered.has(`${s.app} ${s.from}`)) {
+					offered.add(`${s.app} ${s.from}`);
+					if (!ctx.extra.some((x) => x.app === s.app && x.from.trim() === s.from)) forApp.push(s);
+				}
+			}
 			ctx.suggested = sug;
+			// A 4K app whose folder has the other app's name: its own folder, found by its files.
+			if (forApp.length > 0) ctx.extra = [...ctx.extra, ...forApp];
 			// A suggestion fills a folder nobody set yet; the plan then runs with it.
 			const next = { ...ctx.picks };
 			let added = false;
@@ -96,7 +107,7 @@ export function createMovePlan(ctx: { extra: PathRule[]; skip: string[]; [key: s
 					added = true;
 				}
 			}
-			if (added) {
+			if (added || forApp.length > 0) {
 				ctx.picks = next;
 				ctx.changed();
 				void makePlan();

@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Piliin lahat",
 	"requests.addShow.clearAll": "I-clear lahat",
 	"requests.addShow.asked": "Hiniling",
-	"requests.addShow.pickOne": "Pumili ng isang season"
+	"requests.addShow.pickOne": "Pumili ng isang season",
+	"requests.add.autoFolder": "Awtomatiko (mga storage group)",
+	"requests.add.mainFolder": "Parehong folder ng pangunahing kopya",
+	"requests.add.pickInGroup": "Naka-Manual ang storage group na {group}: pumili ng isa sa mga folder nito.",
+	"requests.add.autoGoes": "Mapupunta sa {folder} ({group}).",
+	"requests.add.autoNone": "Walang storage group na may folder na may espasyo ngayon."
 }

@@ -5,7 +5,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import TagInput from '#lib/ui/TagInput.svelte';
 	import { MetadataNotice } from '#lib/metadata/index.ts';
-	import { needsFolder, secondVersion, builtInDefaults, startChoices, savedDefaults, saveSearchChoice } from '../mediafiles/index.ts';
+	import { needsFolder, secondVersion, builtInDefaults, startChoices, savedDefaults, saveSearchChoice, autoFolder, folderToSend, grouped, offersAuto, placeFromConflict, placeOf, followPlace, sendPlaced, chooseAfterConflict, PlaceNote, type PlaceView } from '../mediafiles/index.ts';
 	import { detailsSources, episodeOrders, seasonChoices, seasonName, seasonWords } from '../shows/index.ts';
 	import { seasonRows, selectAll } from './season-list.ts';
 	import { askInfo, wantDetails } from './details.svelte.ts';
@@ -45,6 +45,12 @@
 	// Follow puts it on my calendar (ticked by default).
 	let follow = $state(true);
 	let folderId = $state(0);
+	// Where the storage groups would put the show: shown under the folder, and a manual group's folders to pick from.
+	let place = $state<PlaceView | null>(null);
+	// True while the folder is one the storage groups chose (a manual group's first), so a new answer may change it.
+	let byPlace = false;
+	// Counts place questions, so only the newest answer counts.
+	let asks = 0;
 	let rulesId = $state(0);
 	let seasons = $state('all');
 	let newSeasons = $state('all');
@@ -96,6 +102,9 @@
 		tags = [];
 		picked = s;
 		error = '';
+		place = null;
+		byPlace = false;
+		asks++;
 		ready = false;
 		sheetOpen = true;
 		const d = await savedDefaults.load();
@@ -118,6 +127,28 @@
 		moreRules = sv.pick_rules_id;
 		moreFolder = sv.library_folder_id;
 		ready = true;
+		void loadPlace();
+	}
+
+	// Asks the storage groups where the show would go under the chosen Pick rules; a manual group starts the choice on its
+	// first folder. Only the newest answer counts, and it never changes the Pick rules.
+	async function loadPlace() {
+		const mine = ++asks;
+		if (!grouped(folders, 'show')) return;
+		const p = await placeOf('show', rulesId);
+		if (mine !== asks || !sheetOpen) return;
+		showPlace(p);
+	}
+
+	function showPlace(p: PlaceView | null) {
+		if (p) place = p;
+		({ folderId, byPlace } = followPlace(p, folderId, byPlace));
+	}
+
+	function chooseFolder() {
+		byPlace = false;
+		chooseRules(folderId);
+		void loadPlace();
 	}
 
 	// Folders that answer after the sheet opened: start from the usual folder and Pick rules then.
@@ -150,11 +181,12 @@
 		adding = true;
 		error = '';
 		const pick = seasons === 'pick';
+		const id = idOf(picked);
 		try {
-			const r = await api.post<{ title: TitleView }>('/shows', {
-				id: idOf(picked),
+			const r = await sendPlaced((fid) => api.post<{ title: TitleView }>('/shows', {
+				id,
 				follow,
-				library_folder_id: folderId,
+				library_folder_id: folderToSend(fid),
 				pick_rules_id: rulesId,
 				keep_up_to_date: keep,
 				search_on_add: choose ? false : searchOnAdd,
@@ -162,14 +194,21 @@
 				new_seasons: seasons === 'pilot' ? 'none' : seasons === 'future' ? 'all' : newSeasons,
 				episode_order: order,
 				details_source: source,
-				more_versions: more ? [{ label: moreLabel.trim(), pick_rules_id: moreRules, library_folder_id: moreFolder }] : [],
+				more_versions: more ? [{ label: moreLabel.trim(), pick_rules_id: moreRules, library_folder_id: folderToSend(moreFolder) }] : [],
 				tags
-			});
+			}), folderId, byPlace);
 			if (!choose) void saveSearchChoice('show', searchOnAdd);
 			(sheetOpen = false);
 			onadded(picked, r.title, choose);
 		} catch (err) {
-			error = message(err);
+			// A manual storage group leaves the pick to the person: show its folders instead of an error.
+			const p = placeFromConflict(err);
+			if (p) {
+				// The groups answered now: show their folders and let the person pick and add again.
+				place = p;
+				folderId = chooseAfterConflict(p, folderId);
+				byPlace = false;
+			} else error = message(err);
 		} finally {
 			adding = false;
 		}
@@ -194,15 +233,17 @@
 			{:else}
 				{#if showFolders.length}<div class="field">
 					<label for="show-folder">{t('requests.add.folder')}</label>
-					<select id="show-folder" class="input" bind:value={folderId} onchange={() => chooseRules(folderId)}>
+					<select id="show-folder" class="input" bind:value={folderId} onchange={chooseFolder}>
+						{#if offersAuto(folders, 'show', place)}<option value={autoFolder}>{t('requests.add.autoFolder')}</option>{/if}
 						{#each showFolders as f (f.id)}
 							<option value={f.id}>{f.label || f.path} ({f.path})</option>
 						{/each}
 					</select>
+					<PlaceNote {place} {folderId} />
 				</div>{:else}<p class="hint" data-testid="hands-off-hint">{t('requests.add.handsOff')}</p>{/if}
 				<div class="field">
 					<label for="show-rules">{t('requests.add.rules')}</label>
-					<select id="show-rules" class="input" bind:value={rulesId}>
+					<select id="show-rules" class="input" bind:value={rulesId} onchange={() => void loadPlace()}>
 						{#each showRules as r (r.id)}
 							<option value={r.id}>{r.name}</option>
 						{/each}
@@ -286,9 +327,10 @@
 						{#if showFolders.length}<div class="field">
 							<label for="show-more-folder">{t('requests.add.moreFolder')}</label>
 							<select id="show-more-folder" class="input" bind:value={moreFolder}>
+								{#if grouped(folders, 'show')}<option value={autoFolder}>{t('requests.add.mainFolder')}</option>{/if}
 								{#each showFolders as f (f.id)}<option value={f.id}>{f.label || f.path} ({f.path})</option>{/each}
 							</select>
-							{#if moreFolder === folderId}<span class="hint">{t('requests.addShow.sameFolder', { label: moreLabel.trim() || '4K' })}</span>{/if}
+							{#if moreFolder === folderId || moreFolder === autoFolder}<span class="hint">{t('requests.addShow.sameFolder', { label: moreLabel.trim() || '4K' })}</span>{/if}
 						</div>{/if}
 					</fieldset>
 				{/if}

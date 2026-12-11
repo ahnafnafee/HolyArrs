@@ -186,7 +186,29 @@ func TestRequestedByAgreesInListAndPane(t *testing.T) {
 		t.Fatalf("title owner: list %q pane %q", list, pane)
 	}
 	exec41(t, x.s, `INSERT INTO users(id, created_at, created_by, updated_at, updated_by, name, role, password_hash) VALUES (3, 't', '{}', 't', '{}', 'bo', 'member', 'x')`)
+	exec41(t, x.s, `UPDATE downloads SET state = 'finished', created_at = '2026-01-02T00:00:00Z'`)
+	exec41(t, x.s, `INSERT INTO asks (id, created_at, created_by, updated_at, updated_by, kind, tmdb_id, name, state, title_id, asked_by, asked_at, decided_by, decided_at, available_at)
+		SELECT 1, 't', '{}', 't', '{}', 'movie', '1', name, 'available', id, 3, '2026-01-01T00:00:00Z', 2, '2026-01-01T01:00:00Z', '2026-01-03T00:00:00Z' FROM titles`)
+	if list, pane := both(); list != "bo" || pane != "bo" {
+		t.Fatalf("completed request: list %q pane %q, want bo in both", list, pane)
+	}
+	exec41(t, x.s, `UPDATE titles SET kind = 'show'`)
+	exec41(t, x.s, `UPDATE items SET kind = 'episode', numbers = '{"season":2,"episode":1}'`)
+	exec41(t, x.s, `UPDATE asks SET kind = 'show', seasons = '[1]'`)
+	if list, pane := both(); list != "ana" || pane != "ana" {
+		t.Fatalf("different season: list %q pane %q, want ana in both", list, pane)
+	}
+	exec41(t, x.s, `UPDATE asks SET seasons = '[1,2]'`)
+	if list, pane := both(); list != "bo" || pane != "bo" {
+		t.Fatalf("matching season: list %q pane %q, want bo in both", list, pane)
+	}
+	exec41(t, x.s, `UPDATE downloads SET created_at = '2026-01-04T00:00:00Z'`)
+	if list, pane := both(); list != "ana" || pane != "ana" {
+		t.Fatalf("download after fulfillment: list %q pane %q, want ana in both", list, pane)
+	}
+	exec41(t, x.s, `UPDATE downloads SET created_at = '2026-01-02T00:00:00Z'`)
 	exec41(t, x.s, `UPDATE downloads SET started_by = '{"kind":"user","id":3}'`)
+	exec41(t, x.s, `UPDATE asks SET asked_by = 2`)
 	if list, pane := both(); list != "bo" || pane != "bo" {
 		t.Fatalf("person who picked it: list %q pane %q", list, pane)
 	}

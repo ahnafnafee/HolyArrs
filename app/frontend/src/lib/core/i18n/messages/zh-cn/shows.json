@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "这一季还没有任何动静。",
 	"shows.tools.delete": "删除{season}",
 	"shows.versions.saved": "{label} 已保存",
-	"shows.versions.stopConfirm": "不再维护这部剧集的 {label} 版本吗？磁盘上的文件不会被改动。",
+	"shows.versions.stopConfirm": "移除这部剧集的 {label} 版本吗？磁盘上的文件不会被改动。",
 	"shows.versions.removeFailed": "无法移除版本",
 	"shows.versions.title": "版本",
 	"shows.versions.showLess": "收起",

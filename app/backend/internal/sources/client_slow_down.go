@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 )
 
 // maxRetryAfter caps a Source's Retry-After, in seconds (one day).
@@ -45,7 +47,7 @@ func slowReason(body []byte) string {
 		XMLName     xml.Name
 		Description string `xml:"description,attr"`
 	}
-	if xml.Unmarshal(body, &x) != nil || !strings.EqualFold(x.XMLName.Local, "error") {
+	if outbound.UnmarshalNamesXML(body, &x) != nil || !strings.EqualFold(x.XMLName.Local, "error") {
 		return ""
 	}
 	d := strings.Join(strings.FieldsFunc(x.Description, func(r rune) bool { return r < ' ' || r == ' ' || r == 0x7f }), " ")

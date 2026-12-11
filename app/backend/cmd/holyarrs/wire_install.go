@@ -34,7 +34,7 @@ func newUpdateChecker(s *database.Store) *updates.Checker {
 		}
 		t := http.DefaultTransport.(*http.Transport).Clone()
 		t.Proxy = nil
-		t.DialContext = outbound.WatchFakeIP(outbound.PolicyDialer(allow).DialContext)
+		t.DialContext = outbound.BuiltinDialer(allow)
 		return &http.Client{Transport: t, Timeout: 15 * time.Second}
 	}
 	uc.ListURL = updates.LabListURL()

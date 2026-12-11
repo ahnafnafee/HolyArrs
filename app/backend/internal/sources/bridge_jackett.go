@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 )
 
 // BridgeJackett is a client for a Jackett the person runs. Its key alone lists
@@ -67,7 +69,7 @@ func (j *BridgeJackett) Sites(ctx context.Context) ([]BridgeSite, error) {
 		return nil, err
 	}
 	var l jackettList
-	if xml.Unmarshal(b, &l) != nil {
+	if outbound.UnmarshalNamesXML(b, &l) != nil {
 		if status == http.StatusNotFound || status == http.StatusOK {
 			return nil, fail("That address answers, but not like Jackett. Check the address (and its base path, if Jackett has one).")
 		}

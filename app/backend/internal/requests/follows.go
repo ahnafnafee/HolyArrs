@@ -255,7 +255,7 @@ func (s *Service) SendAlbumNotices(ctx context.Context) (int, error) {
 			continue
 		}
 		told++
-		m := alerts.Message{Moment: alerts.MomentNewAlbums, Subject: text, Text: text + " is in the Library and ready to play."}
+		m := alerts.Message{Moment: alerts.MomentNewAlbums, Subject: text, Text: text + " is in the Library and ready to play.", TitleID: a.id}
 		if a.n > 1 {
 			m.Text = text + " are in the Library and ready to play."
 		}

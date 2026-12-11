@@ -44,6 +44,7 @@
 		canAct,
 		busy,
 		oncheck,
+		oncopies,
 		labelOf,
 		reader,
 		failed = [],
@@ -57,6 +58,7 @@
 		canAct: boolean;
 		busy: (key: string) => boolean;
 		oncheck: (r: StatusRow) => void;
+		oncopies: (r: StatusRow) => void;
 		labelOf: (r: StatusRow) => string;
 		reader: HealthCheck | undefined;
 		failed?: string[];
@@ -207,6 +209,7 @@
 								<span class="hacts">
 									{#if r.check}<Button variant="secondary" disabled={busy(r.key)} onclick={() => oncheck(r)}>{r.group === 'jobs' ? t('health.sections.runNow') : t('health.rows.check')}</Button>{/if}
 									{#if r.fix}<Button variant="secondary" href={to(r.fix)}>{t('health.rows.fix')}</Button>{/if}
+									{#if r.copies}<Button variant="secondary" disabled={busy(r.key)} onclick={() => oncopies(r)}>{t('settings.libraryFolders.copiesExpected')}</Button>{/if}
 								</span>
 							{/if}
 						</li>
@@ -246,7 +249,7 @@
 								<i style:width="{p ?? 0}%"></i>
 							</div>
 							<div class="dfoot"><span class="mono" title={d.path}>{d.path}</span>{#if p !== null}<span>{t('health.sections.pctUsed', { pct: p })}</span>{/if}</div>
-							{#if w?.reason}<p class="dwhy">{serverWords(w.reason)}{#if canAct && w.fix} <Button variant="secondary" href={to(w.fix)}>{t('health.rows.fix')}</Button>{/if}</p>{/if}
+							{#if w?.reason}<p class="dwhy">{serverWords(w.reason)} <span class="dacts">{#if canAct && w.fix}<Button variant="secondary" href={to(w.fix)}>{t('health.rows.fix')}</Button>{/if}{#if canAct && w.copies} <Button variant="secondary" disabled={busy(w.key)} onclick={() => oncopies(w)}>{t('settings.libraryFolders.copiesExpected')}</Button>{/if}</span></p>{/if}
 						</li>
 					{/each}
 				</ul>
@@ -390,7 +393,8 @@
 	.hk { color: var(--text-muted); }
 	.hr { display: block; font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
 	.hat { font-size: 12.5px; color: var(--text-muted); white-space: nowrap; }
-	.hacts { display: flex; gap: 4px; }
+	.hacts { display: flex; flex-wrap: wrap; gap: 4px; }
+	.dacts { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 	.ok-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 0; font-size: 14.5px; color: var(--text-muted); }
 	.dload { max-width: 420px; }
 

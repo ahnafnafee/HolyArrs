@@ -45,6 +45,17 @@ func TitleLookOnly(ctx context.Context, q database.Querier, titleID int64) bool 
 	return n > 0
 }
 
+// SearchLookOnly says whether every copy a title search asks for lives in a
+// look-only Library folder: the Version versionID, the copy the Slot slotID
+// belongs to, or every copy of the Title when both are nil.
+func SearchLookOnly(ctx context.Context, q database.Querier, titleID int64, versionID, slotID *int64) bool {
+	var all bool
+	_ = q.QueryRowContext(ctx, `SELECT count(*) > 0 AND count(*) = sum(`+LookOnlySQL+`) FROM versions v
+		WHERE v.title_id = ?1 AND (?2 IS NULL OR v.id = ?2) AND (?3 IS NULL OR v.id = (SELECT version_id FROM slots WHERE id = ?3))`,
+		titleID, versionID, slotID).Scan(&all)
+	return all
+}
+
 // FolderFlat says whether the Library folder id keeps its movies as files
 // directly in it, no folder per movie. An unknown folder is not.
 func FolderFlat(ctx context.Context, q database.Querier, id int64) bool {

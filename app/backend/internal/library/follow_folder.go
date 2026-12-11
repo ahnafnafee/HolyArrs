@@ -50,6 +50,9 @@ func (s *Service) FollowFolderAfterImport(ctx context.Context, downloadID int64)
 	}
 	var files []int64
 	for _, st := range plan {
+		if st.restyle {
+			continue // an own folder name changes only through Rename files
+		}
 		if st.FolderKept != "" {
 			log.Printf("movie folder after import, %s: %s", st.TitleName, st.FolderKept)
 		} else if st.Skip != "" {

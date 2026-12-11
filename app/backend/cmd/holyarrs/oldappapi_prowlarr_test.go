@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -292,6 +293,41 @@ func TestOldAppProwlarrRules(t *testing.T) {
 	rid := num(got["id"])
 	if got["name"] != "Both (Prowlarr)" || f.mustSource(rid).Name != "Both (Prowlarr) (movies)" {
 		t.Errorf("second side: %v %q", got["name"], f.mustSource(rid).Name)
+	}
+	// The same name again on one side is refused, as the old apps do, never
+	// kept beside the first as "(shows)": Prowlarr sends a site twice when
+	// two of its runs overlap (#1689). Pushes at the same moment too.
+	if st, _, b := f.arr(f.sonarrKey, "POST", "/sonarr/api/v3/indexer?forceSave=true", jsonOf(son)); st != 400 || !strings.Contains(b, "Name") {
+		t.Errorf("same name twice on one side: %d %s", st, b)
+	}
+	twice := fillIndexer(t, tmpl(f.sonarrKey, "sonarr", "Torznab"), "Twice (Prowlarr)", feed.URL+"/6/", nil)
+	var wg sync.WaitGroup
+	var made atomic.Int32
+	for range 6 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if st, _, _ := f.arr(f.sonarrKey, "POST", "/sonarr/api/v3/indexer?forceSave=true", jsonOf(twice)); st == 201 {
+				made.Add(1)
+			}
+		}()
+	}
+	wg.Wait()
+	if made.Load() != 1 {
+		t.Errorf("6 pushes of one site at once made %d Sources", made.Load())
+	}
+	for _, x := range arrList(t, "sonarr indexers", f.arrOK(f.sonarrKey, "GET", "/sonarr/api/v3/indexer", "", 200), 2) {
+		if x.(map[string]any)["name"] == "Twice (Prowlarr)" {
+			f.arrOK(f.sonarrKey, "DELETE", "/sonarr/api/v3/indexer/"+arrItoa(num(x.(map[string]any)["id"])), "", 200)
+		}
+	}
+	if st, _, b := f.arr(f.sonarrKey, "DELETE", "/sonarr/api/v3/indexer/"+arrItoa(sid), ""); st != 200 {
+		t.Fatalf("delete: %d %s", st, b)
+	}
+	// Once it is gone, the site comes back under its own name.
+	sid = num(f.arrOK(f.sonarrKey, "POST", "/sonarr/api/v3/indexer", jsonOf(son), 201).(map[string]any)["id"])
+	if f.mustSource(sid).Name != "Both (Prowlarr)" {
+		t.Errorf("came back as %q", f.mustSource(sid).Name)
 	}
 	for _, c := range []struct{ method, path string }{{"GET", "indexer/"}, {"PUT", "indexer/"}, {"DELETE", "indexer/"}} {
 		if st, _, b := f.arr(f.radarrKey, c.method, "/radarr/api/v3/"+c.path+arrItoa(sid), jsonOf(rad)); st != 404 {

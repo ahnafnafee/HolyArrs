@@ -32,7 +32,7 @@ Seerr stores keys in plain text in its settings file. That is why **Let these ap
 | **Answer Seerr and Overseerr** | Turns `/sonarr` and `/radarr` on or off together. | Off |
 | **Make key** / **New key** | Makes the key for that side. A new key stops the old one at once. | |
 | **Remove key** | Deletes that side's key. Apps using it are refused. | |
-| **Let these apps delete files** | When off, removing a title in an app leaves the files. When on, files go to the holding folder first, like every HolyArrs delete. | Off |
+| **Let these apps delete files** | When off, removing a title in an app leaves the files, and deleting one episode or movie file is refused. When on, files go to the holding folder first, like every HolyArrs delete. | Off |
 
 For each key the card shows its last 4 characters, who made it and when it was last used.
 

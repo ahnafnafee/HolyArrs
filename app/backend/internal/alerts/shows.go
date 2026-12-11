@@ -166,7 +166,13 @@ func episodesOf(ctx context.Context, db database.Querier, slotIDs []int64) []Epi
 
 // episodesFromLabels reads "S01E02" labels an Event lists.
 func episodesFromLabels(e domain.Event) []Episode {
+	// Stored events read back as []any; a live one still holds []string.
 	raw, _ := e.Data["episodes"].([]any)
+	if labels, ok := e.Data["episodes"].([]string); ok {
+		for _, l := range labels {
+			raw = append(raw, l)
+		}
+	}
 	var out []Episode
 	for _, x := range raw {
 		s, _ := x.(string)

@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> est une application auto-hébergée pour vos séries, vos films et votre musique.<br>Parcourez le catalogue comme sur une application de streaming, demandez ce que vous voulez, et elle s'occupe du reste.</p>
 
-<p align="center"><b>Environ 16.1 MB à télécharger · environ 95 MiB de RAM au repos sur une installation neuve · amd64, arm64, armv7</b><br><sub>Les six applications qu'elle remplace pèsent 685.0 MB au total.</sub></p>
+<p align="center"><b>Environ 16.1 MB à télécharger · environ 93 MiB de RAM au repos sur une installation neuve · amd64, arm64, armv7</b><br><sub>Les six applications qu'elle remplace pèsent 685.0 MB au total.</sub></p>
 
 <p align="center"><a href="#quick-start">Démarrage rapide</a> · <a href="#why">Pourquoi</a> · <a href="#what-it-does">Ce qu'elle fait</a> · <a href="#moving">Venir d'autres applications</a> · <a href="#manual">Le manuel</a> · <a href="#help">Aide</a></p>
 
@@ -98,18 +98,12 @@ Je voulais une seule application. Une connexion, un port, un seul endroit où re
 
 Alors je l'ai créée.
 
-| Application | Téléchargement (amd64) | RAM au repos | Connexions | Ports web |
-|---|---|---|---|---|
-| Sonarr | 83.8 MB | | 1 | 1 |
-| Radarr | 86.7 MB | | 1 | 1 |
-| Lidarr | 115.7 MB | | 1 | 1 |
-| Prowlarr | 77.1 MB | | 1 | 1 |
-| Bazarr | 149.2 MB | | 1 | 1 |
-| Overseerr | 172.4 MB | | 1 | 1 |
-| **Les six ensemble** | **685.0 MB** | | **6** | **6** |
-| **HolyArrs** | **16.1 MB** | **~140 MiB** | **1** | **1 (6262)** |
+| Application | Téléchargement (amd64) | RAM au repos | Prête en |
+|---|---|---|---|
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr et Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Environ 43 fois plus petite. Téléchargement compressé depuis le registre, images linuxserver.io, amd64, mesuré le 2026-11-13. La RAM au repos a été mesurée avec 10,000 titres et 55,000 films et épisodes. (HolyArrs 1.1.3: 2026-11-13)</sub>
+<sub>Environ 43 fois plus petite, 8.5 fois moins de RAM et prête en une demi-seconde. Taille de téléchargement indiquée sur Docker Hub (images linuxserver.io, amd64), mesurée le 2026-11-13. RAM et démarrage mesurés le 2026-12-06 sur des installations neuves, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 

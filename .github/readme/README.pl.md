@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> to jedna samodzielnie hostowana aplikacja do twoich seriali, filmów i muzyki.<br>Przeglądaj jak w aplikacji streamingowej, poproś o to, co chcesz, a resztą zajmie się ona sama.</p>
 
-<p align="center"><b>Około 16.1 MB do pobrania · około 95 MiB RAM-u w stanie bezczynności na świeżej instalacji · amd64, arm64, armv7</b><br><sub>Sześć aplikacji, które zastępuje, waży razem 685.0 MB.</sub></p>
+<p align="center"><b>Około 16.1 MB do pobrania · około 93 MiB RAM-u w stanie bezczynności na świeżej instalacji · amd64, arm64, armv7</b><br><sub>Sześć aplikacji, które zastępuje, waży razem 685.0 MB.</sub></p>
 
 <p align="center"><a href="#quick-start">Szybki start</a> · <a href="#why">Dlaczego</a> · <a href="#what-it-does">Co potrafi</a> · <a href="#moving">Przejście z innych aplikacji</a> · <a href="#manual">Instrukcja</a> · <a href="#help">Pomoc</a></p>
 
@@ -98,18 +98,12 @@ Chciałem jednej aplikacji. Jeden login, jeden port, jedno miejsce do sprawdzani
 
 Więc ją zbudowałem.
 
-| Aplikacja | Pobieranie (amd64) | RAM w bezczynności | Loginy | Porty webowe |
-|---|---|---|---|---|
-| Sonarr | 83.8 MB | | 1 | 1 |
-| Radarr | 86.7 MB | | 1 | 1 |
-| Lidarr | 115.7 MB | | 1 | 1 |
-| Prowlarr | 77.1 MB | | 1 | 1 |
-| Bazarr | 149.2 MB | | 1 | 1 |
-| Overseerr | 172.4 MB | | 1 | 1 |
-| **Wszystkie sześć razem** | **685.0 MB** | | **6** | **6** |
-| **HolyArrs** | **16.1 MB** | **~140 MiB** | **1** | **1 (6262)** |
+| Aplikacja | Pobieranie (amd64) | RAM w bezczynności | Gotowa w |
+|---|---|---|---|
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr i Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Około 43 razy mniejsza. Skompresowane pobieranie z rejestru, image'e z linuxserver.io, amd64, zmierzone 2026-11-13. RAM w bezczynności zmierzony przy 10,000 tytułów i 55,000 filmów i odcinków. (HolyArrs 1.1.3: 2026-11-13)</sub>
+<sub>Około 43 razy mniejsza, 8.5 raza mniej RAM i gotowa w pół sekundy. Rozmiar pobierania według Docker Hub (image'e z linuxserver.io, amd64), zmierzony 2026-11-13. RAM i uruchomienie zmierzone 2026-12-06 na świeżych instalacjach, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 

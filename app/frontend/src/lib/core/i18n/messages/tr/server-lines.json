@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "{label} API anahtarı değiştirildi",
 	"server.accounts.only-the-owner-and-admins-may-2": "bir anahtarı yalnızca oturum açmış sahip ve yöneticiler değiştirebilir",
 	"server.metadata.your-router-or-vpn-is-sending": "Yönlendiriciniz veya VPN'iniz HolyArrs'ı sahte bir adrese (198.18.x.x) gönderiyor. Bu genelde Clash veya Surge'den gelir. {host} adresini onun doğrudan bağlantı listesine ekleyin.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Yönlendiriciniz veya VPN'iniz HolyArrs'ı sahte bir adrese (198.18.x.x) gönderiyor. Bu genelde Clash veya Surge'den gelir. {host} adresini onun doğrudan bağlantı listesine ekleyin. Bu işe yaramazsa HOLYARRS_ALLOW_FAKEIP=1 ayarlayın ve HolyArrs'ı yeniden başlatın.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "{\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false} gönderin",
 	"server.mediaservers.turn-on-label-requested-titles-first": "önce İstenen yapımları etiketle seçeneğini açın",
 	"server.mediaservers.a-label-needs-1-to-64": "etiket 1 ile 64 karakter arasında olmalı",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Kaldırma iptal edildi; indirme {name} içinde kalıyor",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} albüm seçimi henüz burada değil, bu yüzden atlandı: {names}. Göründüklerinde sanatçı sayfasından ayarla",
 	"server.subtitles.put-back-the-timing-of-from": "{rel} zamanlaması senkron düzeltmeden önceki haline döndürüldü",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: Yalnızca sahip olduğun bölümleri güncel tut"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Yalnızca sahip olduğun bölümleri güncel tut",
+	"server.library.deleted-for-good": "{path} kalıcı olarak silindi",
+	"server.library.send-kind-movie-show-or-music": "?kind=movie, show veya music gönderin",
+	"server.library.this-version-s-file-is-back": "bu versiyonun dosyası yeniden diskte; önce başlığı tekrar tarayın",
+	"server.library.version-library-folder-unread": "bu versiyonun kitaplık klasörü okunamıyor veya boş; sürücüsünün bağlı olduğunu kontrol edin"
 }

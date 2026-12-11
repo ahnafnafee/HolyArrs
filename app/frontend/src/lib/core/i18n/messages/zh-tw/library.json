@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "受保護的副本",
 	"library.collection.review": "確認移除",
 	"library.collection.moveFiles": "把 HolyArrs 管理的檔案移到暫存資料夾",
+	"library.collection.deleteForGood": "永久刪除 HolyArrs 管理的檔案",
 	"library.collection.neverAdd": "把移除的電影放入永不新增清單",
 	"library.collection.understand": "我明白所選項目中受保護的副本也會被移除",
 	"library.collection.outsideList": "外部清單之後可能會再次新增這些電影。",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "這裡有 {total} 首曲目中的 {have} 首",
 	"library.album.followEdition": "跟隨這個版次？",
 	"library.album.followNote": "此版本中沒有的曲目將被移除。其受管理的檔案將移至暫存資料夾。",
+	"library.album.followForGood": "此版本中沒有的曲目會被移除,其受管檔案將永久刪除。",
 	"library.album.useEdition": "使用這個版次",
 	"library.album.keepBoth": "兩個都保留",
 	"library.album.keepBothNote": "或兩個都保留：此版本會有自己的專輯、曲目和資料夾。",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "已刪除 {n} 個檔案",
 	"library.deleted.deleteFailed": "無法刪除這些檔案",
 	"library.import.seasonsHave": "我已有的集數，加上之後的",
-	"library.import.seasonsHaveHelp": "已有的集數會繼續取得更好的版本，再加上從今天起播出的全部內容。缺少的舊集數不會搜尋。"
+	"library.import.seasonsHaveHelp": "已有的集數會繼續取得更好的版本，再加上從今天起播出的全部內容。缺少的舊集數不會搜尋。",
+	"library.import.keepOff": "依照<a>電影和影集預設設定</a>中的設定，它們加入時「持續追蹤」為關閉。"
 }

@@ -31,6 +31,12 @@ var standInFiles = map[string]bool{
 	// The host list per mode for firewalls (Settings > Metadata); it makes
 	// no request.
 	"internal/metadata/mode_table.go": true,
+	// The names a fake-IP proxy may answer for (HOLYARRS_ALLOW_FAKEIP); it
+	// makes no request.
+	"internal/core/outbound/fakeip_hosts.go": true,
+	// Writes MusicBrainz page links as Telegram buttons the user taps; it
+	// never fetches them.
+	"internal/alerts/telegram.go": true,
 }
 
 // serverOnlyHosts are the sources only the metadata server ever asks, in

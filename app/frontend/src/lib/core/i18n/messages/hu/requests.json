@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Összes kijelölése",
 	"requests.addShow.clearAll": "Összes törlése",
 	"requests.addShow.asked": "Kérve",
-	"requests.addShow.pickOne": "Válassz évadot"
+	"requests.addShow.pickOne": "Válassz évadot",
+	"requests.add.autoFolder": "Automatikus (tárolócsoportok)",
+	"requests.add.mainFolder": "Ugyanaz a mappa, mint a fő példányé",
+	"requests.add.pickInGroup": "A(z) {group} tárolócsoport kézire van állítva: válaszd ki az egyik mappáját.",
+	"requests.add.autoGoes": "Ide kerül: {folder} ({group}).",
+	"requests.add.autoNone": "Most egyik tárolócsoportnak sincs mappája szabad hellyel."
 }

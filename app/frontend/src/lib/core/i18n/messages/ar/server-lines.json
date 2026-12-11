@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "تم تغيير مفتاح API ‏{label}",
 	"server.accounts.only-the-owner-and-admins-may-2": "المالك والمشرفون فقط يستطيعون تغيير مفتاح، بعد تسجيل الدخول",
 	"server.metadata.your-router-or-vpn-is-sending": "جهاز التوجيه أو الـ VPN لديك يرسل HolyArrs إلى عنوان وهمي (198.18.x.x). يحدث هذا غالبًا بسبب Clash أو Surge. أضف {host} إلى قائمة الاتصال المباشر فيه.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "جهاز التوجيه أو الـ VPN لديك يرسل HolyArrs إلى عنوان وهمي (198.18.x.x). يحدث هذا غالبًا بسبب Clash أو Surge. أضف {host} إلى قائمة الاتصال المباشر فيه. إذا لم ينفع ذلك، اضبط HOLYARRS_ALLOW_FAKEIP=1 وأعد تشغيل HolyArrs.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "أرسل {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "شغّل تسمية العناوين المطلوبة أولًا",
 	"server.mediaservers.a-label-needs-1-to-64": "تحتاج التسمية إلى 1 إلى 64 حرفًا",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "أُلغيت الإزالة؛ يبقى التنزيل في {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}؛ {n} من اختيارات الألبومات غير موجودة هنا بعد، لذا تم تخطيها: {names}. عندما تظهر، اضبطها من صفحة الفنان",
 	"server.subtitles.put-back-the-timing-of-from": "أُعيد توقيت {rel} إلى ما كان عليه قبل إصلاح التزامن",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: مواكبة الجديد للحلقات الموجودة لديك فقط"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: مواكبة الجديد للحلقات الموجودة لديك فقط",
+	"server.library.deleted-for-good": "حُذف {path} نهائيًا",
+	"server.library.send-kind-movie-show-or-music": "أرسل ?kind=movie أو show أو music",
+	"server.library.this-version-s-file-is-back": "ملف هذه النسخة موجود على القرص من جديد؛ أعد فحص العنوان أولًا",
+	"server.library.version-library-folder-unread": "تعذرت قراءة مجلد المكتبة لهذه النسخة أو أنه فارغ؛ تأكد من توصيل قرصه"
 }

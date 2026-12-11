@@ -15,6 +15,12 @@ import (
 // DeezerBase is Deezer's public API, which needs no key.
 const DeezerBase = "https://api.deezer.com"
 
+const (
+	DeezerImages    = "https://cdn-images.dzcdn.net"
+	CoverArtArchive = "https://coverartarchive.org"
+	ArchiveImages   = "https://archive.org"
+)
+
 // ArtistImages reads Deezer's public artist profiles (top songs, explicit
 // marks, album labels) and Wikipedia bios; it never fetches pictures. It is
 // optional: a nil *ArtistImages finds nothing. Answers are kept for TTL (24

@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "API-nøkkelen {label} endret",
 	"server.accounts.only-the-owner-and-admins-may-2": "bare eieren og admin kan endre en nøkkel, når de er logget inn",
 	"server.metadata.your-router-or-vpn-is-sending": "Ruteren eller VPN-en din sender HolyArrs til en falsk adresse (198.18.x.x). Dette kommer som regel fra Clash eller Surge. Legg {host} til i den direkte listen.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Ruteren eller VPN-en din sender HolyArrs til en falsk adresse (198.18.x.x). Dette kommer som regel fra Clash eller Surge. Legg {host} til i den direkte listen. Hvis det ikke hjelper, sett HOLYARRS_ALLOW_FAKEIP=1 og start HolyArrs på nytt.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "send {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "slå på Merk ønskede titler med etikett først",
 	"server.mediaservers.a-label-needs-1-to-64": "en etikett må ha 1 til 64 tegn",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Fjerningen er avbrutt; nedlastingen blir værende i {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} albumvalg er ikke her ennå, så de ble hoppet over: {names}. Når de dukker opp, angir du dem på artistsiden",
 	"server.subtitles.put-back-the-timing-of-from": "Satte timingen til {rel} tilbake til før synkfiksen",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: Hold oppdatert bare episodene du har"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Hold oppdatert bare episodene du har",
+	"server.library.deleted-for-good": "{path} ble slettet permanent",
+	"server.library.send-kind-movie-show-or-music": "send ?kind=movie, show eller music",
+	"server.library.this-version-s-file-is-back": "filen til denne Versjonen ligger på disken igjen; skann tittelen på nytt først",
+	"server.library.version-library-folder-unread": "biblioteksmappen til denne Versjonen kan ikke leses eller er tom; sjekk at stasjonen er koblet til"
 }

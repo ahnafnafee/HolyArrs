@@ -12,6 +12,7 @@ import (
 	neturl "net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -37,6 +38,8 @@ type ArtworkCache struct {
 	// Allowed lists URL prefixes pictures may come from (the TMDB image
 	// host); anything else is refused.
 	Allowed []string
+	// OwnMusic allows direct music artwork addresses while own keys mode is active.
+	OwnMusic func() bool
 	// HTTP is the client to fetch with (tests); nil means ArtworkClient.
 	// Redirects are checked against Allowed either way.
 	HTTP *http.Client
@@ -66,11 +69,28 @@ type ArtworkCache struct {
 // come from TVmaze); matched as an exact https prefix.
 const TVMazeImages = "https://static.tvmaze.com/"
 
+// TVDBImages is TheTVDB's picture host (posters for shows whose details
+// come from TheTVDB, #1488); matched as an exact https prefix.
+const TVDBImages = "https://artworks.thetvdb.com/"
+
+// tvdbPicturePath is a TheTVDB picture path under TVDBImages: banners/,
+// plain path parts, a picture file name.
+var tvdbPicturePath = regexp.MustCompile(`^banners/(?:[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*/)*[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:jpe?g|png|webp)$`)
+
+// TVDBArtworkURL is TheTVDB's picture for a path taken from
+// /api/v1/artwork/tvdb?p=; ok is false for anything that is not one.
+func TVDBArtworkURL(p string) (string, bool) {
+	if len(p) > 200 || !tvdbPicturePath.MatchString(p) {
+		return "", false
+	}
+	return TVDBImages + p, true
+}
+
 // PictureSources is the app's ArtworkCache.Allowed list for the metadata
 // server at server: TMDB, the server's own pictures, its older picture
-// address and TVmaze.
+// address, TVmaze and TheTVDB.
 func PictureSources(server string) []string {
-	return []string{metadata.ImageBase + "/", server + "/v1/img/", metadata.OldPictures(server), TVMazeImages}
+	return []string{metadata.ImageBase + "/", server + "/v1/img/", metadata.OldPictures(server), TVMazeImages, TVDBImages}
 }
 
 // ErrArtworkURL means a picture URL is not from an allowed place.
@@ -397,6 +417,9 @@ func (c *ArtworkCache) fallback(url string) string {
 // get asks url once. Every redirect must stay on an allowed place, and no
 // Referer is ever sent (TMDB's rule; Go adds one on a redirect).
 func (c *ArtworkCache) get(ctx context.Context, url, etag string, follow bool) (*http.Response, error) {
+	if !c.allowed(url) {
+		return nil, ErrArtworkURL
+	}
 	base := c.HTTP
 	if base == nil {
 		base = ArtworkClient()
@@ -638,8 +661,7 @@ func (c *ArtworkCache) trim() {
 // only, no proxy, HTTP/2 with connections kept between pictures (a row's
 // posters share one connection to TMDB's picture host).
 func ArtworkClient() *http.Client {
-	d := outbound.PolicyDialer(outbound.PublicOnly)
-	return &http.Client{Timeout: 20 * time.Second, Transport: &http.Transport{Proxy: nil, DialContext: outbound.WatchFakeIP(d.DialContext), ForceAttemptHTTP2: true,
+	return &http.Client{Timeout: 20 * time.Second, Transport: &http.Transport{Proxy: nil, DialContext: outbound.BuiltinDialer(outbound.PublicOnly), ForceAttemptHTTP2: true,
 		MaxIdleConns: 32, MaxIdleConnsPerHost: 8, IdleConnTimeout: 90 * time.Second,
 		TLSHandshakeTimeout: 10 * time.Second, ResponseHeaderTimeout: 20 * time.Second}}
 }
@@ -653,6 +675,11 @@ func (c *ArtworkCache) allowed(url string) bool {
 		if strings.HasPrefix(url, p) || wildHost(url, p) {
 			return true
 		}
+	}
+	if c.OwnMusic != nil && c.OwnMusic() {
+		return strings.HasPrefix(url, metadata.DeezerImages+"/") ||
+			strings.HasPrefix(url, metadata.CoverArtArchive+"/release-group/") ||
+			strings.HasPrefix(url, metadata.ArchiveImages+"/download/") || archiveCoverHost(url)
 	}
 	return false
 }

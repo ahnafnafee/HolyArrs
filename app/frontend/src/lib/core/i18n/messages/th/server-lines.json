@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "เปลี่ยนคีย์ API {label} แล้ว",
 	"server.accounts.only-the-owner-and-admins-may-2": "เฉพาะเจ้าของและผู้ดูแลที่ลงชื่อเข้าใช้แล้วที่เปลี่ยนคีย์ได้",
 	"server.metadata.your-router-or-vpn-is-sending": "เราเตอร์หรือ VPN ของคุณกำลังส่ง HolyArrs ไปยังที่อยู่ปลอม (198.18.x.x) ส่วนใหญ่มาจาก Clash หรือ Surge ให้เพิ่ม {host} ในรายการเชื่อมต่อตรงของมัน",
+	"server.metadata.your-router-or-vpn-is-sending-2": "เราเตอร์หรือ VPN ของคุณกำลังส่ง HolyArrs ไปยังที่อยู่ปลอม (198.18.x.x) ส่วนใหญ่มาจาก Clash หรือ Surge ให้เพิ่ม {host} ในรายการเชื่อมต่อตรงของมัน หากยังไม่ได้ผล ให้ตั้งค่า HOLYARRS_ALLOW_FAKEIP=1 แล้วรีสตาร์ท HolyArrs",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "ส่ง {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "เปิด ติดป้ายกำกับเรื่องที่ขอ ก่อน",
 	"server.mediaservers.a-label-needs-1-to-64": "ป้ายกำกับต้องมี 1 ถึง 64 ตัวอักษร",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "ยกเลิกการลบแล้ว การดาวน์โหลดยังอยู่ใน {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; ตัวเลือกอัลบั้ม {n} รายการยังไม่อยู่ที่นี่ จึงข้ามไป: {names} เมื่อปรากฏแล้ว ให้ตั้งค่าในหน้าศิลปิน",
 	"server.subtitles.put-back-the-timing-of-from": "คืนเวลาของ {rel} กลับไปเป็นก่อนการแก้การซิงก์แล้ว",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: อัปเดตให้ทันสมัยเฉพาะตอนที่คุณมี"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: อัปเดตให้ทันสมัยเฉพาะตอนที่คุณมี",
+	"server.library.deleted-for-good": "ลบ {path} ถาวรแล้ว",
+	"server.library.send-kind-movie-show-or-music": "ส่ง ?kind=movie, show หรือ music",
+	"server.library.this-version-s-file-is-back": "ไฟล์ของเวอร์ชันนี้กลับมาอยู่บนดิสก์แล้ว ให้สแกนเรื่องนี้ใหม่ก่อน",
+	"server.library.version-library-folder-unread": "อ่านโฟลเดอร์คลังของเวอร์ชันนี้ไม่ได้หรือโฟลเดอร์ว่างเปล่า ตรวจสอบว่าไดรฟ์เชื่อมต่ออยู่"
 }

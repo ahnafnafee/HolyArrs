@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "Przestać śledzić Odmianę {label} tego filmu? Pliki na dysku zostaną nietknięte.",
+	"movies.versions.stopConfirm": "Usunąć Odmianę {label} tego filmu? Pliki na dysku pozostaną nietknięte.",
 	"movies.versions.removeFailed": "Nie udało się usunąć Odmiany",
 	"movies.versions.deleteFile": "Usuń plik",
 	"movies.versions.deleteFileConfirm": "Usunąć {name}? Plik trafi do Ostatnio usuniętych, skąd możesz go przywrócić.",
+	"movies.versions.deleteForGoodConfirm": "Usunąć {name} na zawsze? Tego nie można cofnąć.",
 	"movies.versions.deleteFileFailed": "Nie udało się usunąć pliku",
 	"movies.versions.title": "Odmiany",
 	"movies.versions.showLess": "Pokaż mniej",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "Usunąć ochronę z {label}? Lepsza kopia znów będzie mogła ją zastąpić.",
 	"movies.versions.editionChars": "Niedozwolone:",
 	"movies.versions.editionInvalid": "Tego wydania nie można użyć. Niech będzie krótkie (litery z akcentami i nielacińskie zajmują więcej miejsca), pomiń znaki wymienione wyżej i nie kończ kropką.",
-	"movies.versions.editionDevice": "Windows rezerwuje nazwę {name} dla urządzeń, więc nie można jej użyć. Wpisz inną."
+	"movies.versions.editionDevice": "Windows rezerwuje nazwę {name} dla urządzeń, więc nie można jej użyć. Wpisz inną.",
+	"movies.versions.becomesMain": "Główną Odmianą stanie się {next}."
 }

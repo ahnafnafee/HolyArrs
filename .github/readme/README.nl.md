@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> is één zelfgehoste app voor je series, films en muziek.<br>Blader als in een streamingapp, vraag aan wat je wilt, en de rest regelt de app.</p>
 
-<p align="center"><b>Ongeveer 16.1 MB downloaden · ongeveer 95 MiB RAM in rust bij een verse installatie · amd64, arm64, armv7</b><br><sub>De zes apps die ze vervangt, zijn samen 685.0 MB groot.</sub></p>
+<p align="center"><b>Ongeveer 16.1 MB downloaden · ongeveer 93 MiB RAM in rust bij een verse installatie · amd64, arm64, armv7</b><br><sub>De zes apps die ze vervangt, zijn samen 685.0 MB groot.</sub></p>
 
 <p align="center"><a href="#quick-start">Snelstart</a> · <a href="#why">Waarom</a> · <a href="#what-it-does">Wat het doet</a> · <a href="#moving">Overstappen van andere apps</a> · <a href="#manual">De handleiding</a> · <a href="#help">Hulp</a></p>
 
@@ -98,18 +98,12 @@ Ik wilde één app. Eén login, één poort, één plek om te kijken.
 
 Dus heb ik hem gebouwd.
 
-| App | Download (amd64) | RAM in rust | Logins | Webpoorten |
-|---|---|---|---|---|
-| Sonarr | 83.8 MB | | 1 | 1 |
-| Radarr | 86.7 MB | | 1 | 1 |
-| Lidarr | 115.7 MB | | 1 | 1 |
-| Prowlarr | 77.1 MB | | 1 | 1 |
-| Bazarr | 149.2 MB | | 1 | 1 |
-| Overseerr | 172.4 MB | | 1 | 1 |
-| **Alle zes samen** | **685.0 MB** | | **6** | **6** |
-| **HolyArrs** | **16.1 MB** | **~140 MiB** | **1** | **1 (6262)** |
+| App | Download (amd64) | RAM in rust | Klaar in |
+|---|---|---|---|
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr en Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Ongeveer 43 keer kleiner. Gecomprimeerde registry-download, images van linuxserver.io, amd64, gemeten op 2026-11-13. RAM in rust gemeten met 10,000 titels en 55,000 films en afleveringen. (HolyArrs 1.1.3: 2026-11-13)</sub>
+<sub>Ongeveer 43 keer kleiner, 8.5 keer minder RAM en klaar in een halve seconde. Downloadgrootte zoals Docker Hub die toont (images van linuxserver.io, amd64), gemeten op 2026-11-13. RAM en opstarttijd gemeten op 2026-12-06 op nieuwe installaties, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 

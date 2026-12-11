@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "لم يحدث شيء في هذا الموسم بعد.",
 	"shows.tools.delete": "احذف {season}",
 	"shows.versions.saved": "تم حفظ {label}",
-	"shows.versions.stopConfirm": "إيقاف إبقاء النسخة {label} من هذا المسلسل؟ لا تُمس الملفات على القرص.",
+	"shows.versions.stopConfirm": "إزالة النسخة {label} من هذا المسلسل؟ لا تُمس الملفات على القرص.",
 	"shows.versions.removeFailed": "تعذّرت إزالة النسخة",
 	"shows.versions.title": "النسخ",
 	"shows.versions.showLess": "عرض أقل",

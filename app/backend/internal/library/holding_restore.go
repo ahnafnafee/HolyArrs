@@ -331,7 +331,7 @@ func (s *Service) restoreFile(ctx context.Context, h *heldRow, how string, by do
 	if h.TitleDeleted {
 		var other int64
 		_ = s.Store.Read().QueryRowContext(ctx, `SELECT o.id FROM titles o JOIN titles t ON t.id = ? WHERE o.id != t.id AND o.kind = t.kind
-			AND o.state != 'removed' AND EXISTS (SELECT 1 FROM json_each(t.source_ids) a JOIN json_each(o.source_ids) b ON a.key = b.key AND a.value = b.value)`,
+			AND o.state != 'removed' AND EXISTS (SELECT 1 FROM json_each(t.source_ids) a JOIN json_each(o.source_ids) b ON a.key = b.key AND a.value = b.value AND a.key != 'musicbrainz_was')`,
 			h.TitleID).Scan(&other)
 		if other != 0 {
 			return "it was added to the Library again; restore it by hand", nil, nil

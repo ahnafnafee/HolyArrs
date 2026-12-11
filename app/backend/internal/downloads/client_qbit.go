@@ -54,6 +54,9 @@ type Qbittorrent struct {
 	// cats are the Downloader's own categories; Pause all and Resume all
 	// touch only torrents in them.
 	cats []string
+	// annMu guards ann, the last per-torrent answer of trackerWorks (see settleAnnounce).
+	annMu sync.Mutex
+	ann   map[string]announceSeen
 }
 
 // qbitTorrent is one row of torrents/info. Pointer fields are the ones older clients leave out.
@@ -347,9 +350,6 @@ func rootedFileNames(files []File, save, content string) []File {
 	for _, f := range files {
 		rooted = rooted || strings.HasPrefix(strings.ReplaceAll(f.Name, `\`, "/"), "/")
 	}
-	if !rooted && !folder {
-		return files
-	}
 	s, c := path.Clean(strings.ReplaceAll(save, `\`, "/")), path.Clean(raw)
 	prefix := ""
 	switch {
@@ -357,6 +357,19 @@ func rootedFileNames(files []File, save, content string) []File {
 	case strings.HasPrefix(c, strings.TrimSuffix(s, "/")+"/"):
 		prefix = strings.TrimPrefix(c, strings.TrimSuffix(s, "/")+"/")
 	default:
+		return files
+	}
+	// Several files below a content path that none of them starts with: that
+	// path is their folder even without a trailing separator (rdt-client, #1544).
+	if !rooted && !folder && len(files) > 1 && prefix != "" {
+		folder = true
+		for _, f := range files {
+			if strings.HasPrefix(strings.ReplaceAll(f.Name, `\`, "/"), prefix+"/") {
+				folder = false
+			}
+		}
+	}
+	if !rooted && !folder {
 		return files
 	}
 	if !folder {
@@ -646,6 +659,7 @@ func (t qbitTorrent) avail() *float64 {
 }
 
 // problem names the tracker trouble, if any. An active torrent that has trackers but none answering counts as an announce problem.
+// OtherErr is set when any one announce address failed; settleAnnounce clears it when another tracker still works.
 func (t qbitTorrent) problem() string {
 	switch {
 	case t.TrackerErr:
@@ -721,5 +735,6 @@ func (q *Qbittorrent) info(ctx context.Context, f url.Values) ([]Job, error) {
 	for i, t := range ts {
 		out[i] = jobFromTorrent(t)
 	}
+	q.settleAnnounce(ctx, ts, out)
 	return out, nil
 }

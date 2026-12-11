@@ -605,7 +605,7 @@ func (s *Service) ask(ctx context.Context, p Person, tmdbID string, q QualityLin
 			log.Printf("asks: auto-approve %s: %v", a.Name, err)
 		}
 	}
-	s.tellStaff(ctx, a, p)
+	s.tellStaff(ctx, a, p, m.Overview)
 	s.changed(ctx, a.ID)
 	return Result{Ask: a}, nil
 }

@@ -108,6 +108,8 @@ type Client struct {
 	caps *Caps
 	// pass is, per host, what a bot-check solver's browser got past the check with.
 	pass map[string]*clearance
+	// nyaaRecent holds Nyaa's latest search answers, by address.
+	nyaaRecent map[string]nyaaAnswer
 }
 
 // New makes a Client from cfg, filling in the defaults.
@@ -437,7 +439,7 @@ func (c *Client) Caps(ctx context.Context) (Caps, error) {
 		return Caps{}, err
 	}
 	var x capsXML
-	if err := xml.Unmarshal(body, &x); err != nil {
+	if err := outbound.UnmarshalNamesXML(body, &x); err != nil {
 		return Caps{}, &Error{Kind: KindBroken, Msg: "caps are not valid XML: " + err.Error()}
 	}
 	if strings.EqualFold(x.XMLName.Local, "html") {
@@ -490,6 +492,9 @@ type Query struct {
 	Album  string
 	// feed asks a built-in site for its newest releases.
 	feed bool
+	// running is the running number the title ends in, for the second search
+	// of an episode in absolute order.
+	running int
 	// hand is a person's search: an id answer is topped up by a search by
 	// words, so a release the site did not tag with the id is still listed.
 	hand bool
@@ -722,7 +727,7 @@ func (c *Client) Test(ctx context.Context) (int, error) {
 
 func parseItems(body []byte, protocol string) ([]Item, error) {
 	var x rssXML
-	if err := xml.Unmarshal(body, &x); err != nil {
+	if err := outbound.UnmarshalNamesXML(body, &x); err != nil {
 		return nil, &Error{Kind: KindBroken, Msg: "results are not valid XML: " + err.Error()}
 	}
 	out := make([]Item, 0, len(x.Items))

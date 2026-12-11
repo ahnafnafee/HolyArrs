@@ -32,6 +32,18 @@ describe('infoGroups / usenetGroups', () => {
 		expect(nzb.find((f) => f.k === 'Status')?.v).toContain(why);
 		expect(infoGroups(row, undefined).flatMap((x) => x.rows).some((f) => f.k === 'Status')).toBe(false);
 	});
+	it('a failed download, replaced or not, shows no speed or time left: nothing is moving', () => {
+		for (const f of [{ phase: 'failed' }, { phase: 'failed', replaced: true }, { phase: 'vanished', replaced: true }]) {
+			const r = { ...row, ...f, speed: 2048, up_speed: 2048, eta: 90 } as unknown as DownloadRow;
+			for (const g of [infoGroups(r, undefined), usenetGroups(r, undefined, undefined)]) {
+				const keys = g.flatMap((x) => x.rows).map((x) => x.k);
+				expect(keys).not.toContain('Down');
+				expect(keys).not.toContain('Up');
+				expect(keys).not.toContain('Time left');
+				expect(keys).toContain('Status');
+			}
+		}
+	});
 	it('usenet Folder is where the import put the files, never one file', () => {
 		const im = (...t: string[]) => ({ ID: 1, DownloadID: 1, State: 'done', CreatedAt: '', Plan: t.map((x, i) => ({ source_file: `s${i}`, target_path: x })) });
 		const folder = (i: ReturnType<typeof im> | undefined, r: DownloadRow = { ...row, path: '/dl/job' } as DownloadRow) => usenetGroups(r, undefined, i).flatMap((x) => x.rows).find((f) => f.k === 'Folder')?.v;

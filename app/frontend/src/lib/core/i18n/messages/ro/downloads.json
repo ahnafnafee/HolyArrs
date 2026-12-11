@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "Zilele merg de la 0 la 36500.",
 	"downloads.pr.err.goodEnough": "Suficient de bun trebuie să fie un pas care e pornit.",
 	"downloads.pr.err.inNever": "în Niciodată",
+	"downloads.pr.err.inKeep": "în Păstrează",
 	"downloads.pr.err.kindOnce": "Fiecare tip poate fi ales o singură dată.",
 	"downloads.pr.err.kinds": "Alege filme, seriale sau muzică.",
 	"downloads.pr.err.langOnce": "Fiecare limbă poate fi aleasă o singură dată.",

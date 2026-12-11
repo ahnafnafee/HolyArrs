@@ -67,6 +67,20 @@ export const searchQueued = (res: unknown) => {
 	return !!answer?.subtitle_searches || ids === undefined || (Array.isArray(ids) && ids.length > 0);
 };
 
+type SeasonCount = { number?: number; keep_up_to_date: boolean; in_library: number; episodes: number; not_out_yet?: number };
+const missesAired = (s: SeasonCount) => s.number !== 0 && s.in_library < s.episodes - (s.not_out_yet ?? 0);
+
+/** The words to show when a title's search started nothing, '' when a search or an import started. Only a show gets a hint:
+ * an off show needs turning on, and an on show whose missing episodes are all in off seasons needs those seasons on (specials left out). */
+export const emptySearchKey = (res: unknown, title?: { kind: string; keep_up_to_date?: boolean; show?: { seasons?: SeasonCount[] } }) => {
+	if (searchQueued(res) || (res as { imports_again?: number }).imports_again) return '';
+	if (title?.kind !== 'show' || !title.keep_up_to_date) return nothingQueuedKey(title?.kind !== 'show' || !!title.keep_up_to_date);
+	const seasons = title.show?.seasons ?? [];
+	return seasons.some((s) => !s.keep_up_to_date && missesAired(s)) && !seasons.some((s) => s.keep_up_to_date && missesAired(s))
+		? 'discover.titleLibrary.turnSeasonsOnHint'
+		: 'shows.page.nothingToSearch';
+};
+
 // Up to six language codes from a file's media info (a list or a slash-separated string).
 export const fileLangs = (v: unknown) => (Array.isArray(v) ? v : typeof v === 'string' && v ? v.split(/[\/,]/) : []).map((s) => String(s).trim().toUpperCase()).filter(Boolean).slice(0, 6);
 // The day a file was added: month and day this year, else with its year.

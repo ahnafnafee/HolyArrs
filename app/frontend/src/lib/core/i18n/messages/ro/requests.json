@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Selectează tot",
 	"requests.addShow.clearAll": "Golește tot",
 	"requests.addShow.asked": "Cerut",
-	"requests.addShow.pickOne": "Alege un sezon"
+	"requests.addShow.pickOne": "Alege un sezon",
+	"requests.add.autoFolder": "Automat (grupuri de stocare)",
+	"requests.add.mainFolder": "Același dosar ca și copia principală",
+	"requests.add.pickInGroup": "Grupul de stocare {group} este pe Manual: alege unul dintre dosarele lui.",
+	"requests.add.autoGoes": "Merge în {folder} ({group}).",
+	"requests.add.autoNone": "Acum niciun grup de stocare nu are un dosar cu loc."
 }

@@ -22,7 +22,9 @@
 	let busy = $state(false);
 	let error = $state('');
 
+	let atOnce = $state(false);
 	onMount(load);
+	onMount(() => void api.get<{ delete_at_once: boolean }>('/settings/files').then((r) => (atOnce = r.delete_at_once), () => {}));
 	async function load(preserveError = false) {
 		try {
 			detail = await api.get<CollectionDetail>(`/collections/${id}`);
@@ -85,7 +87,7 @@
 	{#if session.can('manage_library') && !review?.applied}
 		<section class="card choices" aria-labelledby="remove-heading">
 			<h2 id="remove-heading">{tr('library.collection.review')}</h2>
-			<label><input type="checkbox" bind:checked={choice.delete_files} onchange={fileChoiceChanged} /> {tr('library.collection.moveFiles')}</label>
+			<label><input type="checkbox" bind:checked={choice.delete_files} onchange={fileChoiceChanged} /> {tr(atOnce ? 'library.collection.deleteForGood' : 'library.collection.moveFiles')}</label>
 			<label><input type="checkbox" bind:checked={choice.never_add} onchange={() => review = null} /> {tr('library.collection.neverAdd')}</label>
 			{#if choice.delete_files && detail.titles.some((t) => selected.includes(t.id) && t.protected)}
 				<label class="danger"><input type="checkbox" bind:checked={choice.acknowledge_protection} onchange={() => review = null} /> {tr('library.collection.understand')}</label>

@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "Престати са одржавањем Верзије {label} овог филма? Датотеке на диску се не дирају.",
+	"movies.versions.stopConfirm": "Уклонити Верзију {label} овог филма? Датотеке на диску се не дирају.",
 	"movies.versions.removeFailed": "Верзија није уклоњена",
 	"movies.versions.deleteFile": "Обриши датотеку",
 	"movies.versions.deleteFileConfirm": "Обрисати {name}? Иде у Недавно обрисано, одакле је можете вратити.",
+	"movies.versions.deleteForGoodConfirm": "Трајно обрисати {name}? То се не може опозвати.",
 	"movies.versions.deleteFileFailed": "Датотеку није могуће обрисати",
 	"movies.versions.title": "Верзије",
 	"movies.versions.showLess": "Прикажи мање",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "Уклонити заштиту са {label}? Боља копија ће моћи поново да је замени.",
 	"movies.versions.editionChars": "Није дозвољено:",
 	"movies.versions.editionInvalid": "Ово издање се не може користити. Нека буде кратко (слова са дијакритицима и нелатинична слова заузимају више места), изоставите знакове наведене изнад и не завршавајте тачком.",
-	"movies.versions.editionDevice": "Windows чува назив {name} за уређаје, па се не може користити. Унесите неки други."
+	"movies.versions.editionDevice": "Windows чува назив {name} за уређаје, па се не може користити. Унесите неки други.",
+	"movies.versions.becomesMain": "{next} постаје главна Верзија."
 }

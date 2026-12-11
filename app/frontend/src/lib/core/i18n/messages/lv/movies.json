@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "Pārtraukt turēt šīs filmas versiju „{label}”? Faili diskā netiek aiztikti.",
+	"movies.versions.stopConfirm": "Noņemt šīs filmas versiju „{label}”? Faili diskā netiek aiztikti.",
 	"movies.versions.removeFailed": "Neizdevās noņemt Versiju",
 	"movies.versions.deleteFile": "Dzēst failu",
 	"movies.versions.deleteFileConfirm": "Dzēst {name}? Tas tiks pārvietots uz Nesen dzēstie, no kurienes to var atjaunot.",
+	"movies.versions.deleteForGoodConfirm": "Dzēst {name} neatgriezeniski? To nevar atsaukt.",
 	"movies.versions.deleteFileFailed": "Neizdevās izdzēst failu",
 	"movies.versions.title": "Versijas",
 	"movies.versions.showLess": "Rādīt mazāk",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "Vai noņemt {label} aizsardzību? Labāka kopija atkal varēs to aizstāt.",
 	"movies.versions.editionChars": "Nav atļauts:",
 	"movies.versions.editionInvalid": "Šo izdevumu nevar izmantot. Veidojiet to īsu (burti ar diakritiskajām zīmēm un nelatīņu burti aizņem vairāk vietas), neizmantojiet iepriekš uzskaitītās rakstzīmes un nebeidziet ar punktu.",
-	"movies.versions.editionDevice": "Windows nosaukumu {name} patur ierīcēm, tāpēc to nevar izmantot. Ierakstiet citu."
+	"movies.versions.editionDevice": "Windows nosaukumu {name} patur ierīcēm, tāpēc to nevar izmantot. Ierakstiet citu.",
+	"movies.versions.becomesMain": "Par galveno Versiju kļūs „{next}”."
 }

@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "Stop keeping the {label} Version of this movie? Files on disk are not touched.",
+	"movies.versions.stopConfirm": "Remove the {label} Version of this movie? Files on disk are not touched.",
 	"movies.versions.removeFailed": "Couldn't remove Version",
 	"movies.versions.deleteFile": "Delete file",
 	"movies.versions.deleteFileConfirm": "Delete {name}? It goes to Recently deleted, where you can restore it.",
+	"movies.versions.deleteForGoodConfirm": "Delete {name} for good? You can't undo this.",
 	"movies.versions.deleteFileFailed": "Couldn't delete the file",
 	"movies.versions.title": "Versions",
 	"movies.versions.showLess": "Show less",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "Remove protection from {label}? A better copy can replace it again.",
 	"movies.versions.editionChars": "Not allowed:",
 	"movies.versions.editionInvalid": "That edition can't be used. Keep it short (accented and non-Latin letters take more room), leave out the characters listed above, and don't end it with a dot.",
-	"movies.versions.editionDevice": "{name} is a name Windows keeps for devices, so it can't be used. Type a different one."
+	"movies.versions.editionDevice": "{name} is a name Windows keeps for devices, so it can't be used. Type a different one.",
+	"movies.versions.becomesMain": "{next} becomes the main Version."
 }

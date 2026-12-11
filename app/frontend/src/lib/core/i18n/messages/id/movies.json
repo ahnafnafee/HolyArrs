@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "Berhenti menyimpan Versi {label} dari film ini? File di disk tidak disentuh.",
+	"movies.versions.stopConfirm": "Hapus Versi {label} dari film ini? File di disk tidak disentuh.",
 	"movies.versions.removeFailed": "Tidak bisa menghapus Versi",
 	"movies.versions.deleteFile": "Hapus file",
 	"movies.versions.deleteFileConfirm": "Hapus {name}? File akan masuk ke Baru dihapus, tempat Anda dapat memulihkannya.",
+	"movies.versions.deleteForGoodConfirm": "Hapus {name} secara permanen? Ini tidak bisa diurungkan.",
 	"movies.versions.deleteFileFailed": "File tidak dapat dihapus",
 	"movies.versions.title": "Versi",
 	"movies.versions.showLess": "Tampilkan lebih sedikit",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "Hapus perlindungan dari {label}? Salinan yang lebih baik dapat menggantikannya lagi.",
 	"movies.versions.editionChars": "Tidak boleh:",
 	"movies.versions.editionInvalid": "Edisi itu tidak dapat dipakai. Buat singkat (huruf beraksen dan non-Latin memakan lebih banyak ruang), jangan pakai karakter yang tercantum di atas, dan jangan akhiri dengan titik.",
-	"movies.versions.editionDevice": "Windows memakai nama {name} untuk perangkat, jadi tidak dapat dipakai. Ketik nama lain."
+	"movies.versions.editionDevice": "Windows memakai nama {name} untuk perangkat, jadi tidak dapat dipakai. Ketik nama lain.",
+	"movies.versions.becomesMain": "{next} menjadi Versi utama."
 }

@@ -73,6 +73,14 @@ describe('search look rows', () => {
 		expect(rowStep(dl(ev('download_downloading'), ev('download_sent'))).label).toBe('Downloading');
 		const f = rowStep(dl(ev('download_failed'), ev('download_sent')));
 		expect(f).toEqual({ label: 'Failed', icon: 'x', failed: true });
+		// #1554: a warning (a newer release out, low space) reads Warning as on the Health page, never Failed; an error still fails.
+		const update = one(ev('health_broken', { Data: { check: 'update', state: 'warning', subject: 'HolyArrs 1.3.23', message: 'HolyArrs 1.3.27 is out (this is 1.3.23)' } }));
+		expect(rowStep(update)).toEqual({ label: 'Warning', icon: 'alert', failed: false });
+		expect(rowStep(one(ev('free_space_low', { Data: { reason: 'Only 900 MB are free on Movies' } })))).toEqual({ label: 'Warning', icon: 'alert', failed: false });
+		expect(rowStep(one(ev('health_broken', { Data: { state: 'error' } })))).toEqual({ label: 'Failed', icon: 'x', failed: true });
+		expect(rowStep(one(ev('health_broken')))).toEqual({ label: 'Failed', icon: 'x', failed: true });
+		// The list, the panel and the day's tally read the same word.
+		expect(filterVerb(update, { word: 'Warning', icon: 'alert', tone: 'wait' })).toEqual({ word: 'Warning', icon: 'alert', tone: 'wait' });
 		expect(isProblem('library_folder_gone')).toBe(true);
 		expect(isProblem('import_done')).toBe(false);
 	});

@@ -81,6 +81,32 @@ func ReadTitleDefaults(ctx context.Context, db database.Lister) (TitleDefaults, 
 	return d, saved, rows.Err()
 }
 
+// SavedKeep is the saved Keep up to date default for kind ("movie" or
+// "show"), or nil when none was saved, so an add that takes it leaves the
+// built-in choice to the add.
+func SavedKeep(ctx context.Context, db database.Lister, kind string) (*bool, error) {
+	d, saved, err := ReadTitleDefaults(ctx, db)
+	if err != nil || !saved[kind+"_keep_up_to_date"] {
+		return nil, err
+	}
+	keep := d.Movie.KeepUpToDate
+	if kind == "show" {
+		keep = d.Show.KeepUpToDate
+	}
+	return &keep, nil
+}
+
+// AdoptKeep is the Keep up to date an import adds a folder with: the saved
+// default for kind, or nil (the add's own choice) when none was saved, when
+// the move from Sonarr or Radarr brings the folder, or when the person chose
+// "Episodes I have, plus future ones", which only means something kept.
+func AdoptKeep(ctx context.Context, db database.Lister, kind string, c AdoptChoice) (*bool, error) {
+	if c.FromMove || c.Seasons == SeasonsHave {
+		return nil, nil
+	}
+	return SavedKeep(ctx, db, kind)
+}
+
 func checkKindDefaults(tx *sql.Tx, kind string, kd KindDefaults) error {
 	if kd.LibraryFolderID != 0 {
 		var k string

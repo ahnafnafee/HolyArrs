@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Vybrať všetko",
 	"requests.addShow.clearAll": "Zrušiť všetko",
 	"requests.addShow.asked": "Vyžiadané",
-	"requests.addShow.pickOne": "Vyber sériu"
+	"requests.addShow.pickOne": "Vyber sériu",
+	"requests.add.autoFolder": "Automaticky (skupiny úložísk)",
+	"requests.add.mainFolder": "Rovnaký priečinok ako hlavná kópia",
+	"requests.add.pickInGroup": "Skupina úložísk {group} je nastavená na ručný výber: vyberte jeden z jej priečinkov.",
+	"requests.add.autoGoes": "Pôjde do {folder} ({group}).",
+	"requests.add.autoNone": "Žiadna skupina úložísk teraz nemá priečinok s miestom."
 }

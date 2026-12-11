@@ -947,6 +947,7 @@
 	"downloads.pr.err.days": "Days go from 0 to 36500.",
 	"downloads.pr.err.goodEnough": "Good enough must be a step that is on.",
 	"downloads.pr.err.inNever": "in Never",
+	"downloads.pr.err.inKeep": "in Keep",
 	"downloads.pr.err.kindOnce": "Each kind can be picked once.",
 	"downloads.pr.err.kinds": "Pick movies, shows or music.",
 	"downloads.pr.err.langOnce": "Each language can be picked once.",

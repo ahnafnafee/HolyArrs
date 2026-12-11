@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"encoding/xml"
 	"errors"
 	"fmt"
 	"log"
@@ -16,6 +15,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -233,7 +233,7 @@ func parsePlexParts(langs TrackLanguages, b []byte) ([]plexPart, error) {
 			} `xml:"Media"`
 		} `xml:"Video"`
 	}
-	if err := xml.Unmarshal(b, &mc); err != nil {
+	if err := outbound.UnmarshalXML(b, &mc); err != nil {
 		return nil, errors.New("the server's answer was not a Plex item")
 	}
 	var out []plexPart
@@ -280,7 +280,7 @@ func (l *Linker) plexLeaves(ctx context.Context, m domain.MediaServer, showKey s
 				RatingKey string `xml:"ratingKey,attr"`
 			} `xml:"Video"`
 		}
-		if err := xml.Unmarshal(b, &mc); err != nil {
+		if err := outbound.UnmarshalXML(b, &mc); err != nil {
 			return nil, errors.New("the server's answer was not a Plex episode list")
 		}
 		for _, v := range mc.Videos {

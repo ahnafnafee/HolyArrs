@@ -2,7 +2,7 @@
 	// Sheet that shows what deleting a show or artist (or part of it) will do, then applies it.
 	import Button from '#lib/ui/Button.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
-	import { deleteBody, deleteSummary, unit, wholeScope, type DeleteScope, type RemovePlan } from './organise.ts';
+	import { deleteBody, deleteSummary, unit, wholeScope, type DeleteScope, type RemovePlan, deletedFilesNote } from './organise.ts';
 	import { api, ApiError, message } from '../core/api.ts';
 	import { toasts } from '../core/toasts.svelte.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
@@ -71,7 +71,7 @@
 				return;
 			}
 			isOpen = false;
-			const kept = p.held.length ? (p.holding_days ? t('mediafiles.delete.keptDays', { n: p.holding_days }) : t('mediafiles.delete.keptFolder')) : t('mediafiles.delete.stay');
+			const kept = deletedFilesNote(p);
 			toasts.push(t('mediafiles.delete.deleted', { name: what }), 'ok', { body: kept });
 			ondone(p);
 		} catch (e) {
@@ -93,7 +93,7 @@
 		{#if !plan?.applied}<div class="sd-rows">
 			<!-- Hands-off mode never deletes files, so the choice is not offered. -->
 			{#if session.s.handsOff}<p class="sd-note" data-testid="hands-off-kept">{t('mediafiles.delete.handsOffKept')}</p>{:else}<button type="button" class="sd-row" role="switch" aria-checked={files} onclick={() => flip('files')}>
-				<span><b>{t(whole ? 'mediafiles.showDelete.alsoIts' : 'mediafiles.showDelete.alsoTheir')}</b><small>{t('mediafiles.delete.alsoFilesHint')}</small></span>
+				<span><b>{t(whole ? 'mediafiles.showDelete.alsoIts' : 'mediafiles.showDelete.alsoTheir')}</b><small>{t(plan?.delete_at_once ? 'mediafiles.delete.goneForGood' : 'mediafiles.delete.alsoFilesHint')}</small></span>
 				<span class="sd-switch" class:on={files} aria-hidden="true"></span>
 			</button>{/if}
 			{#if whole}
@@ -110,7 +110,7 @@
 			{:else}
 				<ul>{#each deleteSummary(plan, kind) as line (line)}<li>{line}</li>{/each}</ul>
 				{#if plan.held.length}
-					<details class="sd-files"><summary>{t('mediafiles.delete.held', { files: unit('file', plan.held.length) })}</summary>
+					<details class="sd-files"><summary>{t(plan.delete_at_once ? 'mediafiles.delete.forGood' : 'mediafiles.delete.held', { files: unit('file', plan.held.length) })}</summary>
 						<ul>{#each plan.held as f (f.file_id)}<li class="mono">{f.path}</li>{/each}</ul>
 					</details>
 				{/if}

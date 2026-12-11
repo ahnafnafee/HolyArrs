@@ -77,6 +77,35 @@ func rank(rels []ReleaseFacts, vs []Verdict, rules PickRulesBody, packsFirst boo
 		}
 		keys = append([]key{{"language", lang, lang, true}}, keys...)
 	}
+	// A release policy's preferred releases come ahead of every other
+	// eligible one; the stock keys only break ties.
+	for i := range rels {
+		if rels[i].PolicyPrefer {
+			prefer := func(i int) int {
+				if rels[i].PolicyPrefer {
+					return 1
+				}
+				return 0
+			}
+			keys = append([]key{{"release policy preference", prefer, prefer, true}}, keys...)
+			break
+		}
+	}
+	// A Release a release policy holds from automatic picks ranks after every
+	// other passing one, ahead of any other key: it waits for the Slots nothing
+	// else takes.
+	for i := range vs {
+		if vs[i].Passed && vs[i].PolicyHold {
+			open := func(i int) int {
+				if vs[i].PolicyHold {
+					return 0
+				}
+				return 1
+			}
+			keys = append([]key{{"release policy hold", open, open, true}}, keys...)
+			break
+		}
+	}
 	middle := func(i int) int { return -int(vs[i].sizeOff >> 20) }
 	cmp := func(a, b int) (int, string) {
 		pa, pb := rels[a].Parse, rels[b].Parse
@@ -293,7 +322,7 @@ func currentWithTitle(cur *Current, rel releasename.Result, rules PickRulesBody)
 		p.TitleYear = rel.TitleYear
 	}
 	c := *cur
-	c.Points = sumPoints(p, rules)
+	c.Points, c.parse = sumPoints(p, rules), &p
 	return &c
 }
 

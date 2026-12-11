@@ -168,7 +168,8 @@
 	});
 	$effect(() => {
 		if (oldRows.some((p) => !needFolders.includes(p) && (folderProblem(p, picks[p] ?? '', others[p]) !== '' || goneFor(p) || shared[p]))) open = true;
-		if (extraErrors.some((e) => e !== '')) {
+		// A rule for one app (a 4K app's own folder, found by its files) is shown, not hidden.
+		if (extraErrors.some((e) => e !== '') || extra.some((r) => !!r.app)) {
 			open = true;
 			advOpen = true;
 		}
@@ -298,6 +299,7 @@
 			<span class="arrow" aria-hidden="true">→</span>
 			<label class="sr-only" for="move-rule-to-{i}">{t('migrate.pathHere')}</label>
 			<input id="move-rule-to-{i}" dir="ltr" class="input mono half" value={r.to} placeholder="/data/movies" aria-invalid={err ? 'true' : undefined} aria-describedby={err ? `move-rule-${i}-err` : undefined} oninput={(e) => onextra(extra.map((x, j) => (j === i ? { ...x, to: e.currentTarget.value } : x)))} onblur={oncommit} onkeydown={keyDone} />
+			{#if r.app}<span class="mono rule-app" dir="ltr">{r.app}</span>{/if}
 			<IconButton icon="x" label={t('migrate.removePathRule', { n: i + 1 })} onclick={() => (onextra(extra.filter((_, j) => j !== i)), oncommit())} />
 			{#if err}<div class="below"><p class="form-error" id="move-rule-{i}-err">{err}</p></div>{/if}
 		</li>
@@ -536,6 +538,7 @@
 	.count { color: var(--text-muted); margin-left: 8px; }
 	.path { font-size: 13px; color: var(--text); }
 	.arrow { flex: none; color: var(--text-muted); }
+	.rule-app { flex: 1 1 100%; order: 9; color: var(--text-muted); font-size: var(--text-sm, 0.8125rem); overflow-wrap: anywhere; }
 	.sw-word { color: var(--text-muted); font: var(--t-footnote); white-space: nowrap; }
 	.switch { flex: none; }
 	.pick { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }

@@ -40,32 +40,38 @@
 		{ value: 'system', label: t('settings.appearance.automatic'), icon: 'settings' }
 	]);
 
-	// App-wide looks (settings people only): trailers that play by themselves and the sign-in page art.
+	// App-wide looks (settings people only): trailers and the sign-in page.
+	type AppLooks = { autoplay_trailers: boolean; signin_library_art?: boolean; discreet_signin?: boolean };
 	let autoplay = $state<boolean | null>(null);
 	let signinArt = $state(false);
+	let discreetSignin = $state(false);
 	let busy = $state(false);
 	let appError = $state('');
 	async function loadApp() {
 		try {
-			const s = await api.get<{ autoplay_trailers: boolean; signin_library_art?: boolean }>('/settings/ui');
+			const s = await api.get<AppLooks>('/settings/ui');
 			autoplay = s.autoplay_trailers;
 			signinArt = s.signin_library_art === true;
+			discreetSignin = s.discreet_signin === true;
 		} catch {
 			autoplay = null;
 		}
 	}
-	async function saveApp(field: 'autoplay_trailers' | 'signin_library_art', on: boolean, box: HTMLInputElement) {
+	async function saveApp(field: keyof AppLooks, on: boolean, box: HTMLInputElement) {
 		busy = true;
 		appError = '';
 		try {
-			const s = await api.put<{ autoplay_trailers?: boolean; signin_library_art?: boolean }>('/settings/ui', { [field]: on });
+			const s = await api.put<AppLooks>('/settings/ui', { [field]: on });
 			if (field === 'autoplay_trailers') {
 				autoplay = s.autoplay_trailers ?? on;
 				setAutoplaySetting(autoplay);
 				toasts.push(autoplay ? t('settings.appearance.autoplayOn') : t('settings.appearance.autoplayOff'), 'ok');
-			} else {
+			} else if (field === 'signin_library_art') {
 				signinArt = s.signin_library_art ?? on;
 				toasts.push(signinArt ? t('settings.appearance.artLibrary') : t('settings.appearance.artTrending'), 'ok');
+			} else {
+				discreetSignin = s.discreet_signin ?? on;
+				toasts.push(t('settings.appearance.discreetSigninSaved'), 'ok');
 			}
 		} catch (e) {
 			// Put the box back and say why next to it, so a failed save is never silent.
@@ -183,8 +189,12 @@
 				<span><b>{t('settings.appearance.autoplay')}</b><br /><span class="hint">{t('settings.appearance.autoplayHint')}</span></span>
 			</label>
 			<label class="checkline" data-testid="signin-art-setting">
-				<input id="signin-art" type="checkbox" checked={signinArt} disabled={busy} onchange={(e) => saveApp('signin_library_art', e.currentTarget.checked, e.currentTarget)} />
+				<input id="signin-art" type="checkbox" checked={signinArt} disabled={busy || discreetSignin} onchange={(e) => saveApp('signin_library_art', e.currentTarget.checked, e.currentTarget)} />
 				<span><b>{t('settings.appearance.signinArt')}</b><br /><span class="hint">{t('settings.appearance.signinArtHint')}</span></span>
+			</label>
+			<label class="checkline">
+				<input id="discreet-signin" type="checkbox" checked={discreetSignin} disabled={busy} onchange={(e) => saveApp('discreet_signin', e.currentTarget.checked, e.currentTarget)} />
+				<span><b>{t('settings.appearance.discreetSignin')}</b><br /><span class="hint">{t('settings.appearance.discreetSigninHint')}</span></span>
 			</label>
 			{#if appError}<p class="app-error" role="alert" data-testid="autoplay-error">{appError}</p>{/if}
 		</div>

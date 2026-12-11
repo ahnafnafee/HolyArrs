@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Bản sao được bảo vệ",
 	"library.collection.review": "Xem lại việc xóa",
 	"library.collection.moveFiles": "Chuyển các tệp do HolyArrs quản lý sang thư mục lưu giữ",
+	"library.collection.deleteForGood": "Xóa vĩnh viễn các tệp do HolyArrs quản lý",
 	"library.collection.neverAdd": "Đưa các phim đã xóa vào Danh sách không bao giờ thêm",
 	"library.collection.understand": "Tôi hiểu rằng các bản sao được bảo vệ trong những tựa đã chọn cũng sẽ bị xóa",
 	"library.collection.outsideList": "Một danh sách ngoài có thể thêm lại các phim này sau.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have} trên {total} bài ở đây",
 	"library.album.followEdition": "Theo ấn bản này?",
 	"library.album.followNote": "Các bản nhạc không có trong phiên bản này sẽ bị xóa. Các tệp được quản lý của chúng được chuyển vào thư mục lưu giữ.",
+	"library.album.followForGood": "Các bài không có trong ấn bản này sẽ bị gỡ. Tệp được quản lý của chúng bị xóa vĩnh viễn.",
 	"library.album.useEdition": "Dùng ấn bản này",
 	"library.album.keepBoth": "Giữ cả hai",
 	"library.album.keepBothNote": "Hoặc giữ cả hai: phiên bản này có album, bài hát và thư mục riêng.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "Đã xóa {n} tệp",
 	"library.deleted.deleteFailed": "Không thể xóa các tệp",
 	"library.import.seasonsHave": "Các tập tôi có, cùng các tập sắp tới",
-	"library.import.seasonsHaveHelp": "Các tập bạn đã có tiếp tục được bản tốt hơn, cùng mọi thứ phát sóng từ hôm nay. Các tập cũ bị thiếu sẽ không được tìm."
+	"library.import.seasonsHaveHelp": "Các tập bạn đã có tiếp tục được bản tốt hơn, cùng mọi thứ phát sóng từ hôm nay. Các tập cũ bị thiếu sẽ không được tìm.",
+	"library.import.keepOff": "Chúng được thêm vào với \"Luôn cập nhật\" tắt, như đã đặt trong <a>Mặc định cho phim và phim bộ</a>."
 }

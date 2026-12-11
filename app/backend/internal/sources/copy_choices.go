@@ -13,6 +13,11 @@ import (
 )
 
 // protectedChoiceErr is the error for choosing a Release into a Slot whose copy is protected. It wraps ErrBusy so callers treat it as a lost race.
+// lookOnlyChoiceErr refuses a choice for a Slot whose Library folder is look-only: nothing is ever downloaded into it.
+func lookOnlyChoiceErr() error {
+	return fmt.Errorf("%w: %w", ErrBusy, mediafiles.ErrLookOnly)
+}
+
 func protectedChoiceErr() error {
 	return fmt.Errorf("%w: the copy in this Slot is protected", ErrBusy)
 }
@@ -28,6 +33,10 @@ func choiceStateTx(tx *sql.Tx, slotID int64) (mediafiles.SlotState, error) {
 	}
 	if protected {
 		return mediafiles.SlotState(slotState), protectedChoiceErr()
+	}
+	// A look-only Library folder never takes a download, so nothing is ever chosen for it.
+	if mediafiles.SlotLookOnly(context.Background(), tx, slotID) {
+		return mediafiles.SlotState(slotState), lookOnlyChoiceErr()
 	}
 	return mediafiles.SlotState(slotState), nil
 }

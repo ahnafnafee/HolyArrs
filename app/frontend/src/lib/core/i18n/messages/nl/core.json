@@ -141,6 +141,8 @@
 	"core.settings.health.about": "Wat werkt en wat niet",
 	"core.settings.backups.label": "Backups",
 	"core.settings.backups.about": "HolyArrs opslaan en terugzetten",
+	"core.settings.storage.label": "Opslag",
+	"core.settings.storage.about": "Wat schijfruimte inneemt, limieten en opruimen",
 	"core.settings.logs.label": "Logs",
 	"core.settings.logs.about": "De log van de app lezen en downloaden",
 	"core.settings.thisApp.label": "Deze app",

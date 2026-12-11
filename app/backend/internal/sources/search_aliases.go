@@ -5,6 +5,7 @@ import (
 	"errors"
 	"hash/fnv"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -136,6 +137,70 @@ func withWanted(q *Query, wanted []string, english bool) {
 	if english {
 		q.other.n = max(q.other.n, q.other.wanted-1) + 1
 		return
+	}
+	q.other.n = max(q.other.n, q.other.wanted)
+}
+
+// addNames puts the names a search of the title asks first into q: the
+// wanted-language names and the original name.
+func (s *Searcher) addNames(ctx context.Context, q *Query, ti mediafiles.Title, langs []string) {
+	wanted, english := wantedNames(ti, langs, s.titleLanguage(ctx))
+	withWanted(q, wanted, english)
+	withOriginalName(q, originalName(ti), english)
+}
+
+// originalName is the title's name in its original language ("" when that is
+// English or not known, or the name is the title's own).
+func originalName(ti mediafiles.Title) string {
+	tmdb := ti.SourceIDs["tmdb"]
+	if mediafiles.TitleNamer == nil || tmdb == "" || ti.OriginalLanguage == nil || (ti.Kind != "movie" && ti.Kind != "show") {
+		return ""
+	}
+	lang := strings.ToLower(*ti.OriginalLanguage)
+	switch lang {
+	case "", "en", "und":
+		return ""
+	case "pt":
+		lang = "pt-pt"
+	case "zh", "cn":
+		lang = "zh-cn"
+	case "no":
+		lang = "nb"
+	}
+	// Texts kept before they held the original name have it under its
+	// language.
+	for _, key := range []string{"original", lang} {
+		if n := strings.TrimSpace(mediafiles.TitleNamer(ti.Kind, tmdb, key)); n != "" {
+			if strings.EqualFold(n, ti.Name) {
+				return ""
+			}
+			return n
+		}
+	}
+	return ""
+}
+
+// withOriginalName asks the original name too, as written, after the English
+// one. The older movie app sends it with every search. It takes no wanted
+// language's place.
+func withOriginalName(q *Query, name string, english bool) {
+	if name == "" || q.other.script[strings.ToLower(name)] {
+		return
+	}
+	at := 0
+	if english {
+		at = 1
+	}
+	q.Aliases = slices.Insert(slices.Clone(q.Aliases), at, name)
+	if q.other.script == nil {
+		q.other.script = map[string]bool{}
+	}
+	q.other.script[strings.ToLower(name)] = true
+	q.other.wanted++
+	// A name in plain Latin letters was already among the names asked; one in
+	// another script was left out, so it is asked on top.
+	if plainName(name) == "" {
+		q.other.n++
 	}
 	q.other.n = max(q.other.n, q.other.wanted)
 }

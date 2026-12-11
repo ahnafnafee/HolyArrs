@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "Kunci API {label} ditukar",
 	"server.accounts.only-the-owner-and-admins-may-2": "hanya pemilik dan pentadbir yang log masuk boleh menukar kunci",
 	"server.metadata.your-router-or-vpn-is-sending": "Penghala atau VPN anda menghantar HolyArrs ke alamat palsu (198.18.x.x). Biasanya ini daripada Clash atau Surge. Tambah {host} ke senarai direct-nya.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Penghala atau VPN anda menghantar HolyArrs ke alamat palsu (198.18.x.x). Biasanya ini daripada Clash atau Surge. Tambah {host} ke senarai direct-nya. Jika itu tidak membantu, tetapkan HOLYARRS_ALLOW_FAKEIP=1 dan mulakan semula HolyArrs.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "hantar {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "hidupkan Labelkan tajuk yang diminta dahulu",
 	"server.mediaservers.a-label-needs-1-to-64": "label perlu 1 hingga 64 aksara",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Pembuangan dibatalkan; muat turun kekal dalam {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} pilihan album belum ada di sini, jadi dilangkau: {names}. Apabila ia muncul, tetapkannya di halaman artis",
 	"server.subtitles.put-back-the-timing-of-from": "Masa {rel} dikembalikan seperti sebelum pembetulan penyegerakan",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: Kekalkan terkini hanya episod yang anda ada"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Kekalkan terkini hanya episod yang anda ada",
+	"server.library.deleted-for-good": "{path} dipadam secara kekal",
+	"server.library.send-kind-movie-show-or-music": "hantar ?kind=movie, show atau music",
+	"server.library.this-version-s-file-is-back": "fail Versi ini ada pada cakera semula; imbas semula tajuk dahulu",
+	"server.library.version-library-folder-unread": "folder pustaka Versi ini tidak boleh dibaca atau kosong; pastikan pemacunya disambungkan"
 }

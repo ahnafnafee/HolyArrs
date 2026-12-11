@@ -4,8 +4,8 @@ import type { Ask, TitleView } from '../core/types.ts';
 import { cardTmdb, type ExploreCard } from '../ui/title-cards.ts';
 
 export type AskAllState = 'todo' | 'requested' | 'skipped';
-/** Why a movie was skipped: already in the Library, already asked for by this person, the weekly limit, or the server's own plain reason (age rating, ...). */
-export type AskAllWhy = 'library' | 'owned' | 'mine' | 'limit' | 'server';
+/** Why a movie was skipped: already in the Library, already asked for by this person, the weekly limit, the server's own plain reason (age rating, ...), or a storage group that leaves the folder to the person (pick). */
+export type AskAllWhy = 'library' | 'owned' | 'mine' | 'limit' | 'server' | 'pick';
 
 export interface AskAllLine {
 	card: ExploreCard;
@@ -16,6 +16,8 @@ export interface AskAllLine {
 	ask?: Ask;
 	/** The Library title, when the movie was added instead of requested. */
 	title?: TitleView;
+	/** For why 'pick': the Library folders the storage group offers. */
+	choices?: number[];
 }
 
 export type AskAllPost = (body: Record<string, unknown>) => Promise<{ ask?: Ask; title?: TitleView; joined?: boolean; already?: boolean }>;
@@ -61,7 +63,10 @@ export async function runAskAll(lines: AskAllLine[], post: AskAllPost, onLine: (
 			const r = await post({ id: `tmdb:${cardTmdb(line.card)}`, follow: true });
 			out[i] = r.already ? { ...line, state: 'skipped', why: 'mine', ask: r.ask } : { ...line, state: 'requested', ask: r.ask, title: r.title };
 		} catch (err) {
-			if (err instanceof ApiError && err.status === 409 && typeof err.body.server === 'string' && err.body.server) out[i] = { ...line, state: 'skipped', why: 'owned', reason: err.body.server };
+			if (err instanceof ApiError && err.status === 409 && Array.isArray(err.body.choices)) {
+				const choices = (err.body.choices as { id?: unknown }[]).map((c) => Number(c?.id)).filter((id) => id > 0);
+				out[i] = { ...line, state: 'skipped', why: 'pick', reason: message(err), choices };
+			} else if (err instanceof ApiError && err.status === 409 && typeof err.body.server === 'string' && err.body.server) out[i] = { ...line, state: 'skipped', why: 'owned', reason: err.body.server };
 			else if (err instanceof ApiError && err.status === 409 && typeof err.body.title_id === 'number') out[i] = { ...line, state: 'skipped', why: 'library', card: { ...line.card, titleId: err.body.title_id } };
 			else {
 				const reason = message(err);
@@ -73,6 +78,11 @@ export async function runAskAll(lines: AskAllLine[], post: AskAllPost, onLine: (
 		onLine(out[i], i);
 	}
 	return out;
+}
+
+/** Movies a storage group left the folder pick for go back on the list, to be sent again with a folder the person picks. */
+export function backToPick(lines: AskAllLine[]): AskAllLine[] {
+	return lines.map((l) => (l.why === 'pick' ? { card: l.card, state: 'todo' } : l));
 }
 
 /** The server's own words about the weekly limit, once, for the summary. */

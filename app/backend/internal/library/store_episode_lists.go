@@ -146,13 +146,14 @@ type SlotItem struct {
 	TitleID  int64
 	ItemKind string
 	Season   *int
-	HasFile  bool // the Slot holds a file already (an upgrade is on its way)
+	HasFile  bool  // the Slot holds a file already (an upgrade is on its way)
+	PartID   int64 // the season or album, 0 when the item has none
 }
 
 // SlotItems reads the items of the given Slots, leaving out those of removed
 // titles.
 func SlotItems(ctx context.Context, q database.Lister, slotIDs []int64) ([]SlotItem, error) {
-	rows, err := q.QueryContext(ctx, `SELECT s.id, s.state, i.id, i.title_id, i.kind, json_extract(i.numbers, '$.season'), s.file_id IS NOT NULL FROM slots s
+	rows, err := q.QueryContext(ctx, `SELECT s.id, s.state, i.id, i.title_id, i.kind, json_extract(i.numbers, '$.season'), s.file_id IS NOT NULL, COALESCE(i.part_id, 0) FROM slots s
 		JOIN items i ON i.id = s.item_id JOIN titles t ON t.id = i.title_id WHERE t.state != 'removed' AND s.id IN `+idTuple(slotIDs))
 	if err != nil {
 		return nil, err
@@ -161,7 +162,7 @@ func SlotItems(ctx context.Context, q database.Lister, slotIDs []int64) ([]SlotI
 	var out []SlotItem
 	for rows.Next() {
 		var s SlotItem
-		if err := rows.Scan(&s.SlotID, &s.State, &s.ItemID, &s.TitleID, &s.ItemKind, &s.Season, &s.HasFile); err != nil {
+		if err := rows.Scan(&s.SlotID, &s.State, &s.ItemID, &s.TitleID, &s.ItemKind, &s.Season, &s.HasFile, &s.PartID); err != nil {
 			return nil, err
 		}
 		out = append(out, s)
@@ -354,4 +355,67 @@ func folderOwners(ctx context.Context, db Reader, libraryFolderID int64, folder 
 		out = append(out, o)
 	}
 	return out, rows.Err()
+}
+
+// ArrArtists returns the Library artists exposed by the Lidarr adapter.
+func ArrArtists(ctx context.Context, q database.Lister) ([]mediafiles.Title, error) {
+	return database.Select[mediafiles.Title](ctx, q, "titles",
+		"kind = 'artist' AND state != 'removed' ORDER BY sort_name, id")
+}
+
+// MissingAlbum is an included album with at least one missing track.
+type MissingAlbum struct {
+	ID, ArtistID          int64
+	Title, ForeignAlbumID string
+	ReleaseDate           *string
+	Monitored             bool
+}
+
+// MissingAlbumSorts are the orders the missing album list may take.
+var MissingAlbumSorts = map[string]string{"release": "p.release_date", "title": "p.name COLLATE NOCASE"}
+
+// MissingAlbums returns a page of included albums with released tracks that
+// have no file in the main Version. Count each album once, even for a pack.
+// sort is a key of MissingAlbumSorts; anything else sorts by release date.
+func MissingAlbums(ctx context.Context, q MissingReader, kept bool, sort string, descending bool, page, size int) ([]MissingAlbum, int, error) {
+	const monitored = "(t.keep_up_to_date = 1 AND p.keep_up_to_date = 1)"
+	const from = ` FROM parts p JOIN titles t ON t.id = p.title_id
+		WHERE p.kind = 'album' AND p.included = 1 AND p.dropped_at IS NULL
+		AND t.kind = 'artist' AND t.state != 'removed' AND ` + monitored + ` = ?
+		AND EXISTS (
+			SELECT 1 FROM items i JOIN slots s ON s.item_id = i.id
+			WHERE i.part_id = p.id AND i.kind = 'track' AND i.dropped_at IS NULL
+			AND s.version_id = (SELECT id FROM versions WHERE title_id = t.id ORDER BY is_main DESC, id LIMIT 1)
+			AND s.file_id IS NULL AND s.state NOT IN ('removed', 'not_out_yet')
+			AND (i.keep_up_to_date = 1 OR NOT ` + monitored + `))`
+	var total int
+	if err := q.QueryRowContext(ctx, "SELECT count(*)"+from, kept).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	out := []MissingAlbum{}
+	if page-1 > total/size {
+		return out, total, nil
+	}
+	column, ok := MissingAlbumSorts[sort]
+	if !ok {
+		column = MissingAlbumSorts["release"]
+	}
+	direction := " ASC"
+	if descending {
+		direction = " DESC"
+	}
+	rows, err := q.QueryContext(ctx, `SELECT p.id, t.id, p.name, COALESCE(json_extract(p.source_ids, '$.musicbrainz'), ''), p.release_date, `+
+		monitored+from+" ORDER BY p.release_date IS NULL, "+column+direction+", p.id"+direction+" LIMIT ? OFFSET ?", kept, size, (page-1)*size)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var album MissingAlbum
+		if err := rows.Scan(&album.ID, &album.ArtistID, &album.Title, &album.ForeignAlbumID, &album.ReleaseDate, &album.Monitored); err != nil {
+			return nil, 0, err
+		}
+		out = append(out, album)
+	}
+	return out, total, rows.Err()
 }

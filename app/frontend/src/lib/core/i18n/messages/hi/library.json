@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "सुरक्षित कॉपी",
 	"library.collection.review": "हटाने की समीक्षा करें",
 	"library.collection.moveFiles": "HolyArrs की संभाली फ़ाइलें होल्डिंग फ़ोल्डर में ले जाएं",
+	"library.collection.deleteForGood": "HolyArrs की प्रबंधित फ़ाइलें हमेशा के लिए मिटाएँ",
 	"library.collection.neverAdd": "हटाई गई फ़िल्में कभी-न-जोड़ें सूची में डालें",
 	"library.collection.understand": "मैं समझता हूँ कि चुने हुए टाइटल की सुरक्षित कॉपियाँ भी हट जाएँगी",
 	"library.collection.outsideList": "कोई बाहरी सूची ये फ़िल्में बाद में फिर जोड़ सकती है।",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{total} में से {have} ट्रैक यहाँ",
 	"library.album.followEdition": "इस एडिशन को अपनाएं?",
 	"library.album.followNote": "इस संस्करण में अनुपस्थित ट्रैक हटाए जाते हैं। उनकी प्रबंधित फ़ाइलें होल्डिंग फ़ोल्डर में ले जाई जाती हैं।",
+	"library.album.followForGood": "इस संस्करण में न होने वाले ट्रैक हटाए जाते हैं। उनकी प्रबंधित फ़ाइलें हमेशा के लिए मिटा दी जाती हैं।",
 	"library.album.useEdition": "यह एडिशन लें",
 	"library.album.keepBoth": "दोनों रखें",
 	"library.album.keepBothNote": "या दोनों रखें: इस संस्करण को अपना एल्बम, ट्रैक और फ़ोल्डर मिलेगा।",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "{n} फ़ाइलें हटाई गईं",
 	"library.deleted.deleteFailed": "फ़ाइलें हटाई नहीं जा सकीं",
 	"library.import.seasonsHave": "मेरे पास मौजूद एपिसोड, और आगे के",
-	"library.import.seasonsHaveHelp": "आपके पास पहले से मौजूद एपिसोड को बेहतर कॉपी मिलती रहेंगी, साथ में आज से प्रसारित होने वाला सब कुछ। छूटे हुए पुराने एपिसोड नहीं खोजे जाते।"
+	"library.import.seasonsHaveHelp": "आपके पास पहले से मौजूद एपिसोड को बेहतर कॉपी मिलती रहेंगी, साथ में आज से प्रसारित होने वाला सब कुछ। छूटे हुए पुराने एपिसोड नहीं खोजे जाते।",
+	"library.import.keepOff": "ये «अप-टू-डेट रखना» बंद के साथ जुड़ते हैं, जैसा <a>फ़िल्म और टीवी डिफ़ॉल्ट</a> में सेट है।"
 }

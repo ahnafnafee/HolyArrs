@@ -24,9 +24,9 @@ func (s *Searcher) settlePicks(ctx context.Context, by domain.Actor, jobID *int6
 		name := all[pk.idx].item.Title
 		var err error
 		if pk.held {
-			err = s.settleHeldMany(ctx, pk.slots, ids[pk.idx], name, *vs[pk.idx].HoldUntil, by)
+			err = s.settleHeldFor(ctx, pk.slots, ids[pk.idx], name, vs[pk.idx], by)
 		} else {
-			err = s.settleChosenMany(ctx, pk.slots, ids[pk.idx], name, by)
+			err = s.settleChosenMany(guarded(ctx, vs[pk.idx]), pk.slots, ids[pk.idx], name, by)
 		}
 		if errors.Is(err, ErrBusy) || err != nil {
 			continue
@@ -72,6 +72,9 @@ func (s *Searcher) settleChosenMany(ctx context.Context, slotIDs []int64, releas
 		return s.settleChosen(ctx, slotIDs[0], releaseID, name, by)
 	}
 	err := s.Store.Write(ctx, func(tx *sql.Tx) error {
+		if err := s.policyTx(ctx, tx, slotIDs); err != nil {
+			return err
+		}
 		for _, id := range slotIDs {
 			from, err := choiceStateTx(tx, id)
 			if err != nil {
@@ -91,9 +94,7 @@ func (s *Searcher) settleChosenMany(ctx context.Context, slotIDs []int64, releas
 		}
 		return pickReleaseTx(tx, releaseID, "chosen", nil, slotIDs, by)
 	})
-	if errors.Is(err, ErrBusy) {
-		s.lostRace(ctx, releaseID, by)
-	}
+	s.settleLost(ctx, err, releaseID, by)
 	return err
 }
 
@@ -103,6 +104,9 @@ func (s *Searcher) settleHeldMany(ctx context.Context, slotIDs []int64, releaseI
 		return s.settleHeld(ctx, slotIDs[0], releaseID, name, until, by)
 	}
 	err := s.Store.Write(ctx, func(tx *sql.Tx) error {
+		if err := s.policyTx(ctx, tx, slotIDs); err != nil {
+			return err
+		}
 		for _, id := range slotIDs {
 			from, err := choiceStateTx(tx, id)
 			if err != nil {
@@ -125,9 +129,7 @@ func (s *Searcher) settleHeldMany(ctx context.Context, slotIDs []int64, releaseI
 		}
 		return pickReleaseTx(tx, releaseID, "held", &until, slotIDs, by)
 	})
-	if errors.Is(err, ErrBusy) {
-		s.lostRace(ctx, releaseID, by)
-	}
+	s.settleLost(ctx, err, releaseID, by)
 	return err
 }
 
@@ -136,7 +138,11 @@ func (s *Searcher) settleHeldMany(ctx context.Context, slotIDs []int64, releaseI
 // Slots of another Version picked for the same release stay listed, and the
 // Download keeps to one Version and the Slots still chosen for it.
 func pickReleaseTx(tx *sql.Tx, releaseID int64, state string, until *time.Time, slotIDs []int64, by domain.Actor) error {
-	return markPickedTx(tx, releaseID, state, until, slotIDs, by)
+	if err := markPickedTx(tx, releaseID, state, until, slotIDs, by); err != nil {
+		return err
+	}
+	// Whatever policy hold these Slots had on the Release is over; a policy hold sets it again after.
+	return clearPolicyHoldsTx(tx, releaseID, slotIDs...)
 }
 
 // PickSlots lists the Slots a release was chosen or held for when it fills

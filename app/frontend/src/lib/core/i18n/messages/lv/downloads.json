@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "Dienas ir no 0 līdz 36500.",
 	"downloads.pr.err.goodEnough": "Pietiekami labam jābūt ieslēgtai pakāpei.",
 	"downloads.pr.err.inNever": "sadaļā Nekad",
+	"downloads.pr.err.inKeep": "sadaļā Paturēt",
 	"downloads.pr.err.kindOnce": "Katru veidu var izvēlēties vienreiz.",
 	"downloads.pr.err.kinds": "Izvēlies filmas, seriālus vai mūziku.",
 	"downloads.pr.err.langOnce": "Katru valodu var izvēlēties vienreiz.",

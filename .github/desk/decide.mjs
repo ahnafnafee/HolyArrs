@@ -9,14 +9,14 @@ export const DESK_OPTIONS = {
   Bugs: 'IFSSO_kgDOBU5jPw',
   Planned: 'IFSSO_kgDOBU5jQA',
   Voting: 'IFSSO_kgDOBU5jQQ',
-  Fixing: 'IFSSO_kgDOBU5jQg',
+  Scheduled: 'IFSSO_kgDOBU5jQg',
   Waiting: 'IFSSO_kgDOBU5jQw',
 };
 
 // Public Roadmap field: the stage only, without who answers next.
 export const ROADMAP_FIELD = 'IFSS_kgDOAwfbSA';
 export const ROADMAP_OPTIONS = {
-  Fixing: 'IFSSO_kgDOBU6cng',
+  Scheduled: 'IFSSO_kgDOBU6cng',
   Bugs: 'IFSSO_kgDOBU6cnw',
   Planned: 'IFSSO_kgDOBU6coA',
   Voting: 'IFSSO_kgDOBU6coQ',
@@ -86,7 +86,7 @@ function openDesk(issue, labels) {
 function stageColumn(issue, labels) {
   const has = (l) => labels.includes(l);
   const ms = issue.milestone;
-  if (has(FIXING) || has(TESTING) || has(BUILDING) || has(DONE) || (ms && ms !== 'Later')) return 'Fixing'; // rows 5, 22
+  if (has(FIXING) || has(TESTING) || has(BUILDING) || has(DONE) || (ms && ms !== 'Later')) return 'Scheduled'; // rows 5, 22 (was Fixing; a release holds features too)
   if (has(VOTING)) return 'Voting'; // row 6
   if (issue.type === 'Bug') return 'Bugs'; // row 7
   return 'Planned'; // row 8
@@ -114,6 +114,10 @@ export function decide(issue, now = new Date()) {
     // so the sweep never relabels old history in bulk.
     if (now.getTime() - Date.parse(issue.closedAt) > 30 * DAY) want = have;
     out.desk = fresh && someoneElseWaiting(issue) ? 'Reply' : null; // rows 11, 12
+    // Row 18 for closed issues: CoderLuii set the Desk by hand after closing; keep it
+    // until the next comment (ours or theirs), same as open issues.
+    if (!issue.force && issue.lastManualDeskAt && issue.closedAt && issue.lastManualDeskAt > issue.closedAt
+      && (!c || issue.lastManualDeskAt > c.createdAt)) out.desk = undefined;
     out.roadmap = null;
   } else {
     want = openStageLabels(issue);
@@ -124,11 +128,13 @@ export function decide(issue, now = new Date()) {
     }
     const labels = issue.labels.filter((l) => !STAGES.has(l)).concat(want);
     out.desk = openDesk(issue, labels);
-    out.roadmap = stageColumn(issue, labels); // never held by a hand move
     // Row 18: CoderLuii moved the card after the last comment; keep it.
     const last = issue.lastComment?.createdAt;
     // A linked PR opening (force) still moves it.
     if (!issue.force && issue.lastManualDeskAt && (!last || issue.lastManualDeskAt > last)) out.desk = undefined;
+    // Not triaged yet: no public stage; the Roadmap shows it under New.
+    // Judged on the Desk value that stays, so a hand move to or from New counts.
+    out.roadmap = (out.desk ?? issue.currentDesk) === 'New' ? null : stageColumn(issue, labels);
   }
   out.add = want.filter((l) => !have.includes(l));
   out.remove = have.filter((l) => !want.includes(l));

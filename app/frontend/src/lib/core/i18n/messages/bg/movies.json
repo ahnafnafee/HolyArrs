@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "Да се спре ли поддържането на варианта „{label}“ на този филм? Файловете на диска не се пипат.",
+	"movies.versions.stopConfirm": "Да се премахне ли вариантът „{label}“ на този филм? Файловете на диска не се пипат.",
 	"movies.versions.removeFailed": "Вариантът не можа да се премахне",
 	"movies.versions.deleteFile": "Изтриване на файла",
 	"movies.versions.deleteFileConfirm": "Да се изтрие ли {name}? Отива в „Наскоро изтрити“, откъдето можете да го възстановите.",
+	"movies.versions.deleteForGoodConfirm": "Да се изтрие ли {name} завинаги? Това не може да се върне.",
 	"movies.versions.deleteFileFailed": "Файлът не можа да бъде изтрит",
 	"movies.versions.title": "Варианти",
 	"movies.versions.showLess": "Покажи по-малко",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "Да се премахне ли защитата от {label}? По-добро копие отново ще може да го замени.",
 	"movies.versions.editionChars": "Не се допускат:",
 	"movies.versions.editionInvalid": "Това издание не може да се използва. Направете го кратко (буквите с диакритици и нелатинските букви заемат повече място), без знаците, изброени по-горе, и без точка накрая.",
-	"movies.versions.editionDevice": "Windows пази името {name} за устройства, затова не може да се използва. Въведете друго."
+	"movies.versions.editionDevice": "Windows пази името {name} за устройства, затова не може да се използва. Въведете друго.",
+	"movies.versions.becomesMain": "„{next}“ става основният вариант."
 }

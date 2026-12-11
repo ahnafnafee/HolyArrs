@@ -1,8 +1,9 @@
 {
-"movies.versions.stopConfirm": "Prestať udržiavať Verziu {label} tohto filmu? Súbory na disku sa nezmenia.",
+"movies.versions.stopConfirm": "Odstrániť Verziu {label} tohto filmu? Súbory na disku sa nezmenia.",
 "movies.versions.removeFailed": "Verziu sa nepodarilo odstrániť",
 	"movies.versions.deleteFile": "Odstrániť súbor",
 	"movies.versions.deleteFileConfirm": "Odstrániť {name}? Presunie sa do Nedávno odstránených, odkiaľ ho môžete obnoviť.",
+	"movies.versions.deleteForGoodConfirm": "Zmazať {name} natrvalo? Nedá sa to vrátiť.",
 	"movies.versions.deleteFileFailed": "Súbor sa nepodarilo odstrániť",
 "movies.versions.title": "Verzie",
 "movies.versions.showLess": "Zobraziť menej",
@@ -42,5 +43,6 @@
 "movies.versions.unprotectConfirm": "Odstrániť ochranu z {label}? Lepšia kópia ju bude môcť znova nahradiť.",
 "movies.versions.editionChars": "Nepovolené:",
 "movies.versions.editionInvalid": "Túto edíciu nemožno použiť. Nech je krátka (písmená s diakritikou a nelatinské písmená zaberajú viac miesta), vynechajte znaky uvedené vyššie a nekončite bodkou.",
-"movies.versions.editionDevice": "Názov {name} si Windows vyhradzuje pre zariadenia, takže ho nemožno použiť. Zadajte iný."
+"movies.versions.editionDevice": "Názov {name} si Windows vyhradzuje pre zariadenia, takže ho nemožno použiť. Zadajte iný.",
+	"movies.versions.becomesMain": "Hlavnou Verziou sa stane {next}."
 }

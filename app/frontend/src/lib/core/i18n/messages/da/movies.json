@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "Stop med at beholde Versionen {label} af denne film? Filer på disken berøres ikke.",
+	"movies.versions.stopConfirm": "Fjern Versionen {label} af denne film? Filer på disken berøres ikke.",
 	"movies.versions.removeFailed": "Kunne ikke fjerne Version",
 	"movies.versions.deleteFile": "Slet fil",
 	"movies.versions.deleteFileConfirm": "Slet {name}? Den flyttes til Senest slettet, hvor du kan gendanne den.",
+	"movies.versions.deleteForGoodConfirm": "Slet {name} permanent? Det kan ikke fortrydes.",
 	"movies.versions.deleteFileFailed": "Filen kunne ikke slettes",
 	"movies.versions.title": "Versioner",
 	"movies.versions.showLess": "Vis færre",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "Fjern beskyttelsen fra {label}? En bedre kopi kan så erstatte den igen.",
 	"movies.versions.editionChars": "Ikke tilladt:",
 	"movies.versions.editionInvalid": "Den udgave kan ikke bruges. Hold den kort (bogstaver med accent og ikke-latinske bogstaver fylder mere), udelad tegnene nævnt ovenfor, og afslut ikke med punktum.",
-	"movies.versions.editionDevice": "Windows reserverer navnet {name} til enheder, så det kan ikke bruges. Skriv et andet."
+	"movies.versions.editionDevice": "Windows reserverer navnet {name} til enheder, så det kan ikke bruges. Skriv et andet.",
+	"movies.versions.becomesMain": "{next} bliver hovedversionen."
 }

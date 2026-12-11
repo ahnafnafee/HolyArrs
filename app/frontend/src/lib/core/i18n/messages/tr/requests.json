@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Tümünü seç",
 	"requests.addShow.clearAll": "Tümünü temizle",
 	"requests.addShow.asked": "İstendi",
-	"requests.addShow.pickOne": "Bir sezon seç"
+	"requests.addShow.pickOne": "Bir sezon seç",
+	"requests.add.autoFolder": "Otomatik (depolama grupları)",
+	"requests.add.mainFolder": "Ana kopyayla aynı klasör",
+	"requests.add.pickInGroup": "{group} depolama grubu Elle olarak ayarlı: klasörlerinden birini seçin.",
+	"requests.add.autoGoes": "{folder} klasörüne gider ({group}).",
+	"requests.add.autoNone": "Şu anda hiçbir depolama grubunda yeri olan klasör yok."
 }

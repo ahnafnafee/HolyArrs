@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "Clé API {label} modifiée",
 	"server.accounts.only-the-owner-and-admins-may-2": "seuls le propriétaire et les administrateurs connectés peuvent modifier une clé",
 	"server.metadata.your-router-or-vpn-is-sending": "Votre routeur ou VPN envoie HolyArrs vers une fausse adresse (198.18.x.x). Cela vient souvent de Clash ou Surge. Ajoutez {host} à sa liste directe.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Votre routeur ou VPN envoie HolyArrs vers une fausse adresse (198.18.x.x). Cela vient souvent de Clash ou Surge. Ajoutez {host} à sa liste directe. Si cela ne suffit pas, définissez HOLYARRS_ALLOW_FAKEIP=1 et redémarrez HolyArrs.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "envoyez {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "activez d'abord Étiqueter les titres demandés",
 	"server.mediaservers.a-label-needs-1-to-64": "un libellé doit faire de 1 à 64 caractères",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Retrait annulé ; le téléchargement reste dans {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d} ; {n} choix d'albums ne sont pas encore ici, ils ont donc été ignorés : {names}. Quand ils apparaissent, réglez-les sur la page de l'artiste",
 	"server.subtitles.put-back-the-timing-of-from": "Minutage de {rel} rétabli tel qu'avant la correction de synchronisation",
-	"server.shows.keep-up-to-date-only-episodes": "{name} : Tenir à jour seulement les épisodes que vous avez"
+	"server.shows.keep-up-to-date-only-episodes": "{name} : Tenir à jour seulement les épisodes que vous avez",
+	"server.library.deleted-for-good": "{path} supprimé définitivement",
+	"server.library.send-kind-movie-show-or-music": "envoyez ?kind=movie, show ou music",
+	"server.library.this-version-s-file-is-back": "le fichier de cette version est de nouveau sur le disque ; analysez d'abord à nouveau le titre",
+	"server.library.version-library-folder-unread": "le dossier de bibliothèque de cette version est illisible ou vide ; vérifiez que son disque est connecté"
 }

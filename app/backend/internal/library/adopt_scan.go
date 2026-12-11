@@ -290,6 +290,9 @@ func (s *Service) rescanFolder(ctx context.Context, lf mediafiles.LibraryFolder,
 			if err := s.unkeepDeleted(ctx, lf, c.f, by); err != nil {
 				return err
 			}
+			if err := s.lookAgainDeleted(ctx, lf, c.f, by); err != nil {
+				return err
+			}
 		}
 	}
 	n, err := s.recordFound(ctx, lf, titleID, knownPaths, by)

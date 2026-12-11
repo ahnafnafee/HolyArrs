@@ -17,6 +17,7 @@ var RouteScopes = map[string]string{
 	"GET /api/v1/library/cleanup-rules/{id}/preview":    webserver.ScopeAdmin,
 	"GET /api/v1/plugin-hooks/botcheck":                 webserver.ScopeAdmin,
 	"GET /api/v1/plugin-hooks/metadata":                 webserver.ScopeAdmin,
+	"GET /api/v1/plugin-hooks/release-policy":           webserver.ScopeAdmin,
 	"GET /api/v1/plugin-hooks/subtitles":                webserver.ScopeAdmin,
 	"GET /api/v1/plugins/{id}/activity":                 webserver.ScopeAdmin,
 	"GET /api/v1/plugins/{id}/remote/status":            webserver.ScopeAdmin,
@@ -274,13 +275,13 @@ func init() {
 
 		"GET /", "GET /login", "GET /plex-done", "GET /live",
 		"GET /api/v1/albums/{id}", "GET /api/v1/albums/{id}/tracks", "GET /api/v1/albums/{id}/cover", "GET /api/v1/alerts",
-		"GET /api/v1/artists/lookup", "GET /api/v1/artwork/{name}", "GET /api/v1/artwork/tmdb/{size}/{file}", "GET /api/v1/artwork/img/{kind}/{id}/{file}", "GET /api/v1/asks",
+		"GET /api/v1/artists/lookup", "GET /api/v1/artwork/{name}", "GET /api/v1/artwork/tmdb/{size}/{file}", "GET /api/v1/artwork/tvdb", "GET /api/v1/artwork/img/{kind}/{id}/{file}", "GET /api/v1/asks",
 		"GET /api/v1/asks/limit", "GET /api/v1/asks/{id}", "GET /api/v1/asks/{id}/parts", "GET /api/v1/auth/me", "GET /api/v1/auth/sso/links", "GET /api/v1/auth/plex/my-link", "GET /api/v1/auth/media-link",
 		"GET /api/v1/calendar", "GET /api/v1/downloaders", "GET /api/v1/tags",
 		"GET /api/v1/downloads", "GET /api/v1/downloads/view", "GET /api/v1/downloads/matches", "GET /api/v1/downloads/clients", "GET /api/v1/events",
 		"GET /api/v1/health", "GET /api/v1/health/checks", "GET /api/v1/health/disks", "GET /api/v1/app/about",
 		"GET /api/v1/held", "GET /api/v1/releases/check/{id}", "GET /api/v1/holding", "GET /api/v1/imports", "GET /api/v1/jobs", "GET /api/v1/jobs/{id}", "GET /api/v1/jobs/active",
-		"GET /api/v1/library-folders", "GET /api/v1/library-folders/{id}/tidy", "GET /api/v1/home", "GET /api/v1/media-servers", "GET /api/v1/media-servers/watch-links", "GET /api/v1/messages",
+		"GET /api/v1/library-folders", "GET /api/v1/library-folders/{id}/tidy", "GET /api/v1/storage-groups", "GET /api/v1/storage-groups/place", "GET /api/v1/home", "GET /api/v1/media-servers", "GET /api/v1/media-servers/watch-links", "GET /api/v1/messages",
 		"GET /api/v1/metadata/search", "GET /api/v1/metadata/health", "GET /api/v1/metadata/{kind}/{tmdb_id}", "GET /api/v1/metadata/{kind}/{tmdb_id}/more-from", "GET /api/v1/metadata/{kind}/{tmdb_id}/reviews", "GET /api/v1/metadata/{kind}/{tmdb_id}/anime", "GET /api/v1/extras/{kind}/{id}", "GET /api/v1/metadata/show/{tmdb_id}/seasons/{number}", "GET /api/v1/trailer/{kind}/{tmdb_id}", "GET /api/v1/trailer/batch", "GET /api/v1/trailer/stream/{id}/manifest.m3u8", "GET /api/v1/trailer/stream/{id}/seg/{n}", "GET /api/v1/settings/ui", "GET /api/v1/discover", "GET /api/v1/watch-services", "GET /api/v1/explore/head", "GET /api/v1/explore/tail", "GET /api/v1/explore/top", "GET /api/v1/explore/service-top", "GET /api/v1/explore/genre", "GET /api/v1/explore/genre-row", "GET /api/v1/explore/new", "GET /api/v1/explore/new/services", "GET /api/v1/explore/new/service", "GET /api/v1/explore/new/music", "GET /api/v1/metadata/album/{mbid}/follow", "GET /api/v1/explore/browse", "GET /api/v1/explore/browse/section", "GET /api/v1/explore/browse/category", "GET /api/v1/explore/strip", "GET /api/v1/music-trending", "GET /api/v1/music-trending/art/{kind}/{mbid}", "GET /api/v1/music/genre/{slug}", "GET /api/v1/music/browse/{kind}/{slug}", "GET /api/v1/music/browse-tiles", "GET /api/v1/music/genre-art/{slug}", "GET /api/v1/music/artists/{mbid}", "GET /api/v1/music/albums/{mbid}", "GET /api/v1/explore/music", "GET /api/v1/explore/music/rising", "GET /api/v1/my/alerts", "GET /api/v1/my/plex-watchlist", "GET /api/v1/asked-by", "GET /api/v1/my/profile", "GET /api/v1/my/views", "GET /api/v1/my/follows", "GET /api/v1/my/watched", "GET /api/v1/titles/{id}/follow", "GET /api/v1/metadata/show/{tmdb_id}/follow", "GET /api/v1/metadata/movie/{tmdb_id}/follow", "GET /api/v1/needs-decision",
 		"GET /api/v1/never-add", "GET /api/v1/openapi.json", "GET /api/v1/outside-lists",
 		"GET /api/v1/parts", "GET /api/v1/pick-rules", "GET /api/v1/pick-rules/{id}", "GET /api/v1/own-traits", "GET /api/v1/rename", "GET /api/v1/searches",
@@ -296,5 +297,22 @@ func init() {
 		"GET /api/v1/turned-down", "GET /api/v1/users/{id}/avatar", "GET /api/v1/schedules", "GET /api/v1/app/update",
 	} {
 		ReadRoutes[r] = true
+	}
+}
+
+// The TheTVDB picture relay, and storage groups: reading them is Library work, changing them is Settings,
+// like the Library folders they hold. Kept apart from RoutePerms, which is at
+// its size cap.
+func init() {
+	for r, p := range map[string]webserver.Perm{
+		"GET /api/v1/artwork/tvdb":           webserver.NeedSignedIn,
+		"GET /api/v1/storage-groups":         webserver.PermManageLibrary,
+		"GET /api/v1/storage-groups/place":   webserver.PermManageLibrary,
+		"POST /api/v1/storage-groups":        webserver.PermSettings,
+		"PUT /api/v1/storage-groups":         webserver.PermSettings,
+		"PUT /api/v1/storage-groups/{id}":    webserver.PermSettings,
+		"DELETE /api/v1/storage-groups/{id}": webserver.PermSettings,
+	} {
+		RoutePerms[r] = p
 	}
 }

@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Valitse kaikki",
 	"requests.addShow.clearAll": "Tyhjennä kaikki",
 	"requests.addShow.asked": "Pyydetty",
-	"requests.addShow.pickOne": "Valitse kausi"
+	"requests.addShow.pickOne": "Valitse kausi",
+	"requests.add.autoFolder": "Automaattinen (tallennusryhmät)",
+	"requests.add.mainFolder": "Sama kansio kuin pääkopiolla",
+	"requests.add.pickInGroup": "Tallennusryhmä {group} on asetettu manuaaliseksi: valitse jokin sen kansioista.",
+	"requests.add.autoGoes": "Menee kansioon {folder} ({group}).",
+	"requests.add.autoNone": "Millään tallennusryhmällä ei nyt ole kansiota, jossa on tilaa."
 }

@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "सब चुनें",
 	"requests.addShow.clearAll": "सब हटाएँ",
 	"requests.addShow.asked": "माँगा गया",
-	"requests.addShow.pickOne": "एक सीज़न चुनें"
+	"requests.addShow.pickOne": "एक सीज़न चुनें",
+	"requests.add.autoFolder": "स्वचालित (स्टोरेज समूह)",
+	"requests.add.mainFolder": "मुख्य कॉपी वाला ही फ़ोल्डर",
+	"requests.add.pickInGroup": "स्टोरेज समूह {group} मैनुअल पर है: इसके फ़ोल्डरों में से एक चुनें।",
+	"requests.add.autoGoes": "{folder} में जाएगा ({group})।",
+	"requests.add.autoNone": "अभी किसी स्टोरेज समूह में जगह वाला फ़ोल्डर नहीं है।"
 }

@@ -141,6 +141,8 @@
 	"core.settings.health.about": "작동하는 것과 그렇지 않은 것",
 	"core.settings.backups.label": "백업",
 	"core.settings.backups.about": "HolyArrs 저장 및 복원",
+	"core.settings.storage.label": "저장 공간",
+	"core.settings.storage.about": "디스크를 쓰는 항목, 제한과 정리",
 	"core.settings.logs.label": "로그",
 	"core.settings.logs.about": "앱 로그 읽기 및 다운로드",
 	"core.settings.thisApp.label": "이 앱",

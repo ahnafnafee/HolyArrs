@@ -4,5 +4,5 @@
 	"metadata.health.downTitle": "मेटाडेटा ऑफ़लाइन है",
 	"metadata.health.down": "मेटाडेटा वापस आने तक खोज और नई आर्टवर्क रुकी रहेंगी। आपकी लाइब्रेरी पहले की तरह चलती है।",
 	"metadata.health.back": "मेटाडेटा फिर ऑनलाइन है",
-	"metadata.health.fakeIp": "आपका राउटर या VPN HolyArrs को एक नकली पते (198.18.x.x) पर भेज रहा है। यह आमतौर पर Clash या Surge से होता है। {host} को उसकी डायरेक्ट सूची में जोड़ें।"
+	"metadata.health.fakeIp": "आपका राउटर या VPN HolyArrs को एक नकली पते (198.18.x.x) पर भेज रहा है। यह आमतौर पर Clash या Surge से होता है। {host} को उसकी डायरेक्ट सूची में जोड़ें। अगर इससे मदद न मिले, तो HOLYARRS_ALLOW_FAKEIP=1 सेट करें और HolyArrs को फिर से शुरू करें।"
 }

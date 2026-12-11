@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Zaznacz wszystko",
 	"requests.addShow.clearAll": "Wyczyść wszystko",
 	"requests.addShow.asked": "Zgłoszono",
-	"requests.addShow.pickOne": "Wybierz sezon"
+	"requests.addShow.pickOne": "Wybierz sezon",
+	"requests.add.autoFolder": "Automatycznie (grupy przechowywania)",
+	"requests.add.mainFolder": "Ten sam folder co kopia główna",
+	"requests.add.pickInGroup": "Grupa magazynu {group} jest ustawiona na wybór ręczny: wybierz jeden z jej folderów.",
+	"requests.add.autoGoes": "Trafi do {folder} ({group}).",
+	"requests.add.autoNone": "Żadna grupa magazynu nie ma teraz folderu z miejscem."
 }

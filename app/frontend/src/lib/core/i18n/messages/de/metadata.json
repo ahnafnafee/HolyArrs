@@ -4,5 +4,5 @@
 	"metadata.health.downTitle": "Metadaten offline",
 	"metadata.health.down": "Suche und neue Bilder pausieren, bis der Server wieder da ist. Deine Bibliothek funktioniert weiter.",
 	"metadata.health.back": "Metadaten wieder online",
-	"metadata.health.fakeIp": "Dein Router oder VPN schickt HolyArrs an eine falsche Adresse (198.18.x.x). Das kommt meist von Clash oder Surge. Trage {host} in dessen Direkt-Liste ein."
+	"metadata.health.fakeIp": "Dein Router oder VPN schickt HolyArrs an eine falsche Adresse (198.18.x.x). Das kommt meist von Clash oder Surge. Trage {host} in dessen Direkt-Liste ein. Wenn das nicht hilft, setze HOLYARRS_ALLOW_FAKEIP=1 und starte HolyArrs neu."
 }

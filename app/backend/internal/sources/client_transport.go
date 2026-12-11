@@ -195,7 +195,7 @@ func feedError(body []byte) error {
 		Code        int    `xml:"code,attr"`
 		Description string `xml:"description,attr"`
 	}
-	if xml.Unmarshal(body, &e) != nil || e.XMLName.Local != "error" {
+	if outbound.UnmarshalNamesXML(body, &e) != nil || e.XMLName.Local != "error" {
 		return nil
 	}
 	kind := KindBroken

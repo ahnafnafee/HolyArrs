@@ -170,12 +170,9 @@ func (a *Web) downloadDetail(w http.ResponseWriter, r *http.Request) {
 	if database.Get(ctx, db, "downloaders", d.DownloaderID, &dr) == nil {
 		out.Downloader = dr.Name
 	}
-	if d.StartedBy.Kind == "user" {
-		_ = db.QueryRowContext(ctx, "SELECT name FROM users WHERE id = ?", d.StartedBy.ID).Scan(&out.RequestedBy)
-		out.RequestedBy = webserver.NameFor(ctx, out.RequestedBy)
-	}
+	_ = db.QueryRowContext(ctx, `SELECT u.name FROM downloads d JOIN users u ON u.id = `+downloadRequesterSQL+` WHERE d.id = ?`, id).Scan(&out.RequestedBy)
+	out.RequestedBy = webserver.NameFor(ctx, out.RequestedBy)
 	if out.RequestedBy == "" && len(d.SlotIDs) > 0 {
-		// No person picked it: name the person who added the Library title, if a person did.
 		var titleID int64
 		_ = db.QueryRowContext(ctx, "SELECT i.title_id FROM slots s JOIN items i ON i.id = s.item_id WHERE s.id = ?", d.SlotIDs[0]).Scan(&titleID)
 		out.RequestedBy = a.titleOwner(ctx, titleID)

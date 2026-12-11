@@ -77,6 +77,7 @@ interface AuthState {
 	// "Forgot password?" is shown; _env: HOLYARRS_RESET_OWNER printed a code at start-up.
 	owner_reset?: boolean;
 	owner_reset_env?: boolean;
+	discreet_signin?: boolean;
 }
 // One session store per client; the default one is exported below. The person's saved page views ride along with the session.
 export function createSession(client: Client = defaultClient, views: Pick<typeof accountViews, 'take' | 'forget'> = accountViews) {
@@ -113,6 +114,7 @@ export function createSession(client: Client = defaultClient, views: Pick<typeof
 		minPassword: number;
 		ownerReset: boolean;
 		ownerResetEnv: boolean;
+		discreetSignin: boolean;
 	}>({
 		state: 'unknown',
 		id: undefined,
@@ -141,7 +143,8 @@ export function createSession(client: Client = defaultClient, views: Pick<typeof
 		hostRefused: '',
 		minPassword: 8,
 		ownerReset: false,
-		ownerResetEnv: false
+		ownerResetEnv: false,
+		discreetSignin: typeof document !== 'undefined' && document.documentElement?.dataset?.signinDiscreet === 'true'
 	});
 
 	// Applies the public auth settings the server shares before and after sign-in.
@@ -156,6 +159,7 @@ export function createSession(client: Client = defaultClient, views: Pick<typeof
 		s.hostRefused = st.host_refused ?? '';
 		s.ownerReset = !!st.owner_reset;
 		s.ownerResetEnv = !!st.owner_reset_env;
+		s.discreetSignin = !!st.discreet_signin;
 	}
 
 	// Failure keeps the last value; the server checks the length again.

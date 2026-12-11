@@ -22,7 +22,7 @@ import (
 // Library judges and names a file by it later. A pack keeps each file's own
 // name, because the pack's name does not say which episode a file holds.
 func (t ShowTarget) episodeName(source string, p releasename.Result) (string, releasename.Result) {
-	name := strings.TrimSuffix(filepath.Base(source), filepath.Ext(source))
+	name := releaseStem(source)
 	if t.ReleaseName == "" {
 		return name, p
 	}
@@ -42,7 +42,7 @@ func (t ShowTarget) episodeName(source string, p releasename.Result) (string, re
 // name, as Radarr keeps the scene name. With more videos the file keeps its
 // own name: the release's may name a collection.
 func (t Target) movieName(source string, p releasename.Result) (string, releasename.Result) {
-	name := strings.TrimSuffix(filepath.Base(source), filepath.Ext(source))
+	name := releaseStem(source)
 	if t.ReleaseName == "" {
 		return name, p
 	}

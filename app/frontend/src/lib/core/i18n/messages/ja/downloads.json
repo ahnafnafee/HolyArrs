@@ -903,6 +903,7 @@
 	"downloads.pr.err.days": "日数は 0 ~ 36500 です。",
 	"downloads.pr.err.goodEnough": "十分な品質は、オンのステップにしてください。",
 	"downloads.pr.err.inNever": "除外",
+	"downloads.pr.err.inKeep": "維持",
 	"downloads.pr.err.kindOnce": "各種類は 1 回だけ選べます。",
 	"downloads.pr.err.kinds": "映画、番組、音楽のいずれかを選んでください。",
 	"downloads.pr.err.langOnce": "各言語は 1 回だけ選べます。",

@@ -29,6 +29,7 @@
 	import { appLocale, ltr, t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { seasonChoices } from '#lib/shows/index.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
+	import { savedDefaults, type TitleDefaults } from '#lib/mediafiles/index.ts';
 
 	let folders = $state<LibraryFolder[]>([]);
 	let loaded = $state(false);
@@ -159,6 +160,9 @@
 	);
 	// A look-only folder is never searched, so it has no season choice to make.
 	const lookOnly = $derived(!!folders.find((f) => f.id === (plan?.library_folder_id ?? folderId))?.look_only);
+	// The saved Movies and TV default: with Keep up to date off, imported titles come in off, and the page says so.
+	let titleDefaults = $state<TitleDefaults | null>(null);
+	const keepOff = $derived(!lookOnly && (kind === 'movie' || (kind === 'show' && seasonsAll !== 'have')) && titleDefaults?.[kind].keep_up_to_date === false);
 	const word = $derived(kind === 'show' ? 'show' : kind === 'music' ? 'artist' : 'movie');
 	/** The picked Library folder keeps movies as files right in it. */
 	const flat = $derived(plan ? itemsAreFiles(plan) : kind === 'movie' && !!folders.find((f) => f.id === folderId)?.flat);
@@ -238,6 +242,7 @@
 		}
 	}
 	onMount(async () => {
+		void savedDefaults.load().then((d) => (titleDefaults = d), () => {});
 		let was: Cut | null = null;
 		let sc: { lf: number; job: number; from?: string } | null = null;
 		let scKey = '';
@@ -661,6 +666,9 @@
 							{#each importSeasons as [v, l] (v)}<option value={v}>{l}</option>{/each}
 						</select>
 					</Field>
+				{/if}
+				{#if keepOff}
+					<p class="small muted" style="flex: 1 1 100%; margin: 0" data-testid="import-keep-off"><Words key="library.import.keepOff" links={{ a: to('/settings/title-defaults') }} /></p>
 				{/if}
 				<label class="checkline follow-all" data-testid="follow-box">
 					<input type="checkbox" bind:checked={followAll} disabled={adopting} />

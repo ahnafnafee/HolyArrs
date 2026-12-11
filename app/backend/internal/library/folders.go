@@ -652,7 +652,11 @@ func DeleteFolder(ctx context.Context, s *database.Store, id int64) error {
 		if k, _ := res.RowsAffected(); k == 0 {
 			return database.ErrNotFound
 		}
-		return nil
+		// Out of its storage group too, so a later folder given the same id
+		// never joins that group by itself.
+		_, err = tx.Exec(`UPDATE storage_groups SET folder_ids = (SELECT json_group_array(value) FROM json_each(folder_ids) WHERE value != ?)
+			WHERE EXISTS (SELECT 1 FROM json_each(folder_ids) WHERE value = ?)`, id, id)
+		return err
 	})
 }
 

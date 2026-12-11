@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
@@ -27,7 +26,6 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/doctor"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
-
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
 )
 
@@ -633,10 +631,10 @@ func (l *Linker) do(ctx context.Context, m domain.MediaServer, method, path stri
 
 // Tell asks the server to look at each folder again. Plex scans the movie,
 // TV or music library that holds the folder, only that folder; with no
-// library holding it, every library of the title's type is scanned. Jellyfin and Emby get one media
-// updated call with every folder and its change. Silo scans each folder. Jellyfin then gets one full
-// library refresh for the batch because Jellyfin 12.2 accepts the path report
-// without reliably indexing a newly created folder.
+// library holding it, every library of the title's type is scanned. Emby gets one media updated
+// call with every folder and its change. Silo scans each folder. Jellyfin refreshes the show or album
+// at each folder, or the library holding it (see jellyfinRefresh), and gets no path report: it acts on
+// one only after a minute, misses new albums, and repeats the work of the refresh.
 func (l *Linker) Tell(ctx context.Context, m domain.MediaServer, us []Update) error {
 	if len(us) == 0 {
 		return nil
@@ -683,6 +681,9 @@ func (l *Linker) Tell(ctx context.Context, m domain.MediaServer, us []Update) er
 		}
 		return nil
 	}
+	if m.Kind == "jellyfin" {
+		return l.jellyfinRefresh(ctx, m, us)
+	}
 	type upd struct {
 		Path       string `json:"Path"`
 		UpdateType string `json:"UpdateType"`
@@ -694,14 +695,8 @@ func (l *Linker) Tell(ctx context.Context, m domain.MediaServer, us []Update) er
 		body.Updates = append(body.Updates, upd{Path: u.Path, UpdateType: u.Change})
 	}
 	b, _ := json.Marshal(body)
-	if _, err := l.do(ctx, m, http.MethodPost, "/Library/Media/Updated", b); err != nil {
-		return err
-	}
-	if m.Kind == "jellyfin" {
-		_, err := l.do(ctx, m, http.MethodPost, "/Library/Refresh", nil)
-		return err
-	}
-	return nil
+	_, err := l.do(ctx, m, http.MethodPost, "/Library/Media/Updated", b)
+	return err
 }
 
 // held is a Test line said while calls are held back; it unwraps to
@@ -739,7 +734,7 @@ func (l *Linker) Test(ctx context.Context, m domain.MediaServer) (string, error)
 					Name    string `xml:"friendlyName,attr"`
 					Version string `xml:"version,attr"`
 				}
-				if xml.Unmarshal(b, &root) == nil && root.Name != "" {
+				if outbound.UnmarshalXML(b, &root) == nil && root.Name != "" {
 					res = strings.TrimSpace(root.Name + " " + strings.SplitN(root.Version, "-", 2)[0])
 				}
 			}

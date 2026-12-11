@@ -14,7 +14,7 @@ function node(over = {}) {
     issueType: { name: 'Bug' }, assignees: { nodes: [{ login: 'CoderLuii' }] },
     labels: { nodes: [{ name: '🔧 Fixing' }] }, milestone: null,
     comments: { pageInfo: { hasPreviousPage: false, startCursor: null }, nodes: [] },
-    issueFieldValues: { nodes: [{ name: 'Fixing', field: { id: DESK_FIELD } }] },
+    issueFieldValues: { nodes: [{ name: 'Scheduled', field: { id: DESK_FIELD } }] },
     ...over,
   };
 }
@@ -149,7 +149,7 @@ test('Desk and Roadmap go in one mutation, only when they differ', async () => {
   await syncIssue(gh, 'HolyArrs', 'HolyArrs', 7, { log: quiet, now: NOW });
   assert.deepEqual(gh.calls, [['field', [{ fieldId: DESK_FIELD, singleSelectOptionId: 'IFSSO_kgDOBU5jQg' }, { fieldId: ROADMAP_FIELD, singleSelectOptionId: 'IFSSO_kgDOBU6cng' }]]]);
   const n2 = node({ state: 'OPEN', stateReason: null, closedAt: null, milestone: { title: '1.3.30' },
-    issueFieldValues: { nodes: [{ name: 'Fixing', field: { id: DESK_FIELD } }, { name: 'Fixing', field: { id: ROADMAP_FIELD } }] } });
+    issueFieldValues: { nodes: [{ name: 'Scheduled', field: { id: DESK_FIELD } }, { name: 'Scheduled', field: { id: ROADMAP_FIELD } }] } });
   const gh2 = fake(n2);
   assert.equal((await syncIssue(gh2, 'HolyArrs', 'HolyArrs', 7, { log: quiet, now: NOW })).changed, false);
   assert.deepEqual(gh2.calls, []);
@@ -157,7 +157,7 @@ test('Desk and Roadmap go in one mutation, only when they differ', async () => {
 
 test('closed issue clears Roadmap', async () => {
   const { ROADMAP_FIELD } = await import('./decide.mjs');
-  const gh = fake(node({ labels: { nodes: [{ name: '✅ Done' }] }, issueFieldValues: { nodes: [{ name: 'Fixing', field: { id: ROADMAP_FIELD } }] } }));
+  const gh = fake(node({ labels: { nodes: [{ name: '✅ Done' }] }, issueFieldValues: { nodes: [{ name: 'Scheduled', field: { id: ROADMAP_FIELD } }] } }));
   await syncIssue(gh, 'HolyArrs', 'HolyArrs', 7, { log: quiet, now: NOW });
   assert.deepEqual(gh.calls, [['field', [{ fieldId: ROADMAP_FIELD, delete: true }]]]);
 });

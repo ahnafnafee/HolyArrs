@@ -139,6 +139,8 @@
 	"core.settings.health.about": "El que funciona i el que no",
 	"core.settings.backups.label": "Còpies de seguretat",
 	"core.settings.backups.about": "Desa i restaura HolyArrs",
+	"core.settings.storage.label": "Emmagatzematge",
+	"core.settings.storage.about": "Què ocupa espai, límits i neteja",
 	"core.settings.logs.label": "Registres",
 	"core.settings.logs.about": "Llegeix i baixa el registre de l'app",
 	"core.settings.thisApp.label": "Aquesta app",

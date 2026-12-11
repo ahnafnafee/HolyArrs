@@ -269,6 +269,15 @@
 	});
 	// Check releases: the release picked before the movie was added; it is sent once the add sheet has added it.
 	let checkOpen = $state(false);
+	// Not in the Library yet: the release list sits in More, next to Hide, so the hero keeps two buttons.
+	const checkItem = $derived.by((): MenuItem | null => {
+		const d = details;
+		if (!manage || !d || d.neverAdd) return null;
+		if (d.kind === 'movie' && d.movie) return { label: t('discover.titleOwned.checkReleases'), icon: 'list', onselect: () => (checkOpen = true) };
+		if (d.kind === 'show' && d.show) return { label: t('discover.titleOwned.checkReleases'), icon: 'list', onselect: () => addShow?.open(d.show as LookupShow, { choose: true }) };
+		return null;
+	});
+	const notOwnedMenu = $derived<MenuItem[]>([...(checkItem ? [checkItem] : []), ...(checkItem && mayHide ? [{ kind: 'separator' as const }] : []), ...(mayHide ? [hideItem] : [])]);
 	let checked: { checkId: number; release: ReleaseView } | null = null;
 	function checkPicked(r: ReleaseView, rulesId: number, checkId: number) {
 		checked = { checkId, release: r };
@@ -545,10 +554,8 @@
 				{:else if manage && !d.neverAdd}
 					{#if d.kind === 'movie' && d.movie}
 						<ActionButton icon="plus" label={t('discover.titlePage.addToTheLibrary', { name: d.name })} caption={t('discover.titlePage.addToLibrary')} primary onclick={() => addMovie?.open(d.movie as LookupMovie)} />
-						<ActionButton icon="grid" pill={phone} label={t('discover.titleOwned.checkReleases')} caption={phone ? t('library.title.releases') : t('discover.titleOwned.checkReleases')} onclick={() => (checkOpen = true)} data-testid="hero-choose-release" />
 					{:else if d.kind === 'show' && d.show}
 						<ActionButton icon="plus" label={t('discover.titlePage.addToTheLibrary', { name: d.name })} caption={t('discover.titlePage.addToLibrary')} primary onclick={() => addShow?.open(d.show as LookupShow)} />
-						<ActionButton icon="grid" pill={phone} label={t('discover.titleOwned.checkReleases')} caption={phone ? t('library.title.releases') : t('discover.titleOwned.checkReleases')} onclick={() => addShow?.open(d.show as LookupShow, { choose: true })} data-testid="hero-choose-release-show" />
 					{/if}
 				{:else if manage && d.neverAdd && (d.kind === 'movie' || d.kind === 'show')}
 					<ActionButton icon="check" label={t('discover.titlePage.allowAgainLabel', { name: d.name })} caption={t('discover.titlePage.allowAgain')} primary disabled={allowing} onclick={() => allowAgain(d)} data-testid="hero-allow-again" />
@@ -561,7 +568,7 @@
 					{/if}
 				{/if}
 				{#if d.kind === 'show' || d.kind === 'movie'}<FollowButton titleId={owned?.id} tmdb={d.tmdb} kind={d.kind} />{/if}
-				{#if mayHide && !owned}<ActionMenu label={t('discover.titlePage.moreActions')} caption={t('discover.titlePage.more')} icon="more" items={[hideItem]} />{/if}
+				{#if !owned && notOwnedMenu.length}<ActionMenu label={t('discover.titlePage.moreActions')} caption={t('discover.titlePage.more')} icon="more" items={notOwnedMenu} />{/if}
 			{/snippet}
 		</TitleHero>
 

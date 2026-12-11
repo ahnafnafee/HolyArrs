@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:nyaa="https://nyaa.si/xmlns/nyaa" version="2.0">
+	<channel>
+		<title>Nyaa - "Copper Valley 05" - Torrent File RSS</title>
+		<description>RSS Feed for "Copper Valley 05"</description>
+		<link>https://nyaa.si/</link>
+		<atom:link href="https://nyaa.si/?page=rss" rel="self" type="application/rss+xml" />
+		<item>
+			<title>[SubGrp] Copper Valley - 05 (1080p) [ABCD1234].mkv</title>
+			<link>https://nyaa.si/download/1900001.torrent</link>
+			<guid isPermaLink="true">https://nyaa.si/view/1900001</guid>
+			<pubDate>Thu, 03 Dec 2026 18:30:00 -0000</pubDate>
+			<nyaa:seeders>42</nyaa:seeders>
+			<nyaa:leechers>3</nyaa:leechers>
+			<nyaa:downloads>910</nyaa:downloads>
+			<nyaa:infoHash>0123456789abcdef0123456789abcdef01234567</nyaa:infoHash>
+			<nyaa:categoryId>1_2</nyaa:categoryId>
+			<nyaa:category>Anime - English-translated</nyaa:category>
+			<nyaa:size>1.4 GiB</nyaa:size>
+			<nyaa:comments>0</nyaa:comments>
+			<nyaa:trusted>Yes</nyaa:trusted>
+			<nyaa:remake>No</nyaa:remake>
+			<description><![CDATA[<a href="https://nyaa.si/view/1900001">#1900001 | [SubGrp] Copper Valley - 05 (1080p) [ABCD1234].mkv</a> | 1.4 GiB | Anime - English-translated | 0123456789ABCDEF0123456789ABCDEF01234567]]></description>
+		</item>
+		<item>
+			<title>[Lab Fansub] Copper Valley S2 - 05 [720p] VOSTFR</title>
+			<link>https://nyaa.si/download/1900002.torrent</link>
+			<guid isPermaLink="true">https://nyaa.si/view/1900002</guid>
+			<pubDate>Wed, 02 Dec 2026 09:00:00 -0000</pubDate>
+			<nyaa:seeders>0</nyaa:seeders>
+			<nyaa:leechers>0</nyaa:leechers>
+			<nyaa:downloads>12</nyaa:downloads>
+			<nyaa:infoHash>89ABCDEF0123456789ABCDEF0123456789ABCDEF</nyaa:infoHash>
+			<nyaa:categoryId>1_3</nyaa:categoryId>
+			<nyaa:category>Anime - Non-English-translated</nyaa:category>
+			<nyaa:size>350.2 MiB</nyaa:size>
+			<nyaa:comments>1</nyaa:comments>
+			<nyaa:trusted>No</nyaa:trusted>
+			<nyaa:remake>No</nyaa:remake>
+			<description><![CDATA[<a href="https://nyaa.si/view/1900002">#1900002 | [Lab Fansub] Copper Valley S2 - 05 [720p] VOSTFR</a> | 350.2 MiB | Anime - Non-English-translated | 89ABCDEF0123456789ABCDEF0123456789ABCDEF]]></description>
+		</item>
+		<item>
+			<title>Copper Valley AMV - Rivers</title>
+			<link>https://nyaa.si/download/1900003.torrent</link>
+			<guid isPermaLink="true">https://nyaa.si/view/1900003</guid>
+			<pubDate>Tue, 01 Dec 2026 12:00:00 -0000</pubDate>
+			<nyaa:seeders>5</nyaa:seeders>
+			<nyaa:leechers>0</nyaa:leechers>
+			<nyaa:downloads>40</nyaa:downloads>
+			<nyaa:infoHash>fedcba9876543210fedcba9876543210fedcba98</nyaa:infoHash>
+			<nyaa:categoryId>1_1</nyaa:categoryId>
+			<nyaa:category>Anime - Anime Music Video</nyaa:category>
+			<nyaa:size>95.0 MiB</nyaa:size>
+			<nyaa:comments>0</nyaa:comments>
+			<nyaa:trusted>No</nyaa:trusted>
+			<nyaa:remake>No</nyaa:remake>
+			<description><![CDATA[<a href="https://nyaa.si/view/1900003">#1900003 | Copper Valley AMV - Rivers</a> | 95.0 MiB | Anime - Anime Music Video | FEDCBA9876543210FEDCBA9876543210FEDCBA98]]></description>
+		</item>
+		<item>
+			<title>[SubGrp] Copper Valley (01-12) (1080p) [Batch]</title>
+			<link>https://nyaa.si/download/1900004.torrent</link>
+			<guid isPermaLink="true">https://nyaa.si/view/1900004</guid>
+			<pubDate>Mon, 30 Nov 2026 20:15:00 -0000</pubDate>
+			<nyaa:seeders>120</nyaa:seeders>
+			<nyaa:leechers>8</nyaa:leechers>
+			<nyaa:downloads>3204</nyaa:downloads>
+			<nyaa:infoHash>not-a-hash</nyaa:infoHash>
+			<nyaa:categoryId>1_2</nyaa:categoryId>
+			<nyaa:category>Anime - English-translated</nyaa:category>
+			<nyaa:size>16.8 GiB</nyaa:size>
+			<nyaa:comments>4</nyaa:comments>
+			<nyaa:trusted>Yes</nyaa:trusted>
+			<nyaa:remake>No</nyaa:remake>
+			<description><![CDATA[<a href="https://nyaa.si/view/1900004">#1900004 | [SubGrp] Copper Valley (01-12) (1080p) [Batch]</a> | 16.8 GiB | Anime - English-translated | not-a-hash]]></description>
+		</item>
+	</channel>
+</rss>

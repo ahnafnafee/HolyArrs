@@ -183,10 +183,11 @@ func (s *Service) AddShow(ctx context.Context, id string, opt ShowAddOptions, by
 	// up to date: nothing is searched while its files wait to be placed.
 	keep := (opt.KeepUpToDate == nil || *opt.KeepUpToDate) && !opt.SeasonsDiffer
 
-	lf, hands, err := library.TitleFolder(ctx, s.Store, opt.LibraryFolderID, "show", by)
+	lf, hands, turn, err := library.TitleFolder(ctx, s.Store, opt.LibraryFolderID, "show", opt.PickRulesID, s.DownloadFolders(ctx), opt.WhyAdded != "by_hand", by)
 	if err != nil {
 		return 0, 0, err
 	}
+	defer library.DropTurn(turn)
 	if h := library.CheckUse(lf, s.DownloadFolders(ctx)); !hands && !h.Usable() {
 		return 0, 0, &library.FolderError{Health: h}
 	}
@@ -364,6 +365,7 @@ func (s *Service) AddShow(ctx context.Context, id string, opt ShowAddOptions, by
 	if err != nil {
 		return 0, 0, err
 	}
+	library.KeepTurn(ctx, s.Store, turn)
 	s.CachePoster(ctx, t.ID, sh.Poster, by)
 	added := map[string]any{"why_added": t.WhyAdded, "seasons": opt.Seasons, "new_seasons": opt.NewSeasons, "episode_order": opt.EpisodeOrder,
 		"details_source": opt.Source, "episodes": sync.EpisodesAdded, "wanted": countWanted(ctx, s.Store.Read(), t.ID)}

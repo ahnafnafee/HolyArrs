@@ -155,3 +155,14 @@ func TestPlaceSideFiles(t *testing.T) {
 		t.Fatalf("linked %d", linked)
 	}
 }
+
+// #1615: subtitles named after "x" still go with "x.mkv.ts" in a pack.
+func TestSideFilesInnerExtension1615(t *testing.T) {
+	dir := "/dl/Movie.2020"
+	got := sideFilesFor(dir+"/Movie.2020.mkv.ts", "/lib/Movie (2020)/Movie (2020).mkv", []string{
+		dir + "/Movie.2020.en.srt", dir + "/Movie.2020.mkv.fr.srt", dir + "/Other.srt",
+	}, false, false, []string{"srt"})
+	if targetsOf(got) != "Movie (2020).en.srt,Movie (2020).fr.srt" {
+		t.Fatalf("got %s", targetsOf(got))
+	}
+}

@@ -439,8 +439,11 @@ func (h *Handlers) addBridge(w http.ResponseWriter, r *http.Request) {
 		h.bridgeAddError(w, err)
 		return
 	}
-	syncErr := p.Sync(ctx)
-	svc.RecordProwlarr(ctx, b, syncErr)
+	// No sync is asked for here: Prowlarr fills an app by itself when it is
+	// added or changed, as when someone adds it in Prowlarr. A sync at the
+	// same time is a second run over the same sites, and both add them
+	// (#1689). Check now on the connection asks for a full sync.
+	svc.RecordProwlarr(ctx, b, nil)
 	b, _ = svc.Get(ctx, b.ID)
 	v := h.bridgeView(ctx, b)
 	// A key made here is shown once: an app that used the one it replaced

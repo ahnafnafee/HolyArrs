@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "Der er ikke sket noget i denne sæson endnu.",
 	"shows.tools.delete": "Slet {season}",
 	"shows.versions.saved": "{label} gemt",
-	"shows.versions.stopConfirm": "Stop med at holde Versionen {label} af denne serie opdateret? Filer på disken berøres ikke.",
+	"shows.versions.stopConfirm": "Fjern Versionen {label} af denne serie? Filer på disken berøres ikke.",
 	"shows.versions.removeFailed": "Kunne ikke fjerne Version",
 	"shows.versions.title": "Versioner",
 	"shows.versions.showLess": "Vis færre",

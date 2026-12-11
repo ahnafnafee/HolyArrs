@@ -81,6 +81,7 @@ For installs made by a tool, with nobody to open the wizard. HolyArrs reads thes
 | `HOLYARRS_CONFIG_IN_MEMORY` | Allow `/config` on a memory-backed folder. For test boxes; data is lost on restart. | off | `yes` |
 | `HOLYARRS_ALLOW_DESKTOP_FOLDER` | Start with `/config` in a Docker Desktop shared folder on a Mac, after you check file locks work there. HolyArrs warns on every start. | off | `1` |
 | `HOLYARRS_ALLOW_FUSE_FOLDER` | Start with `/config` on a FUSE folder that is refused, such as mergerfs. The database can be damaged there, so HolyArrs warns on every start. An Unraid user share under `/mnt/user` needs no setting: HolyArrs starts there in a slower, safer database mode with a warning. NFS and SMB stay refused. Status shows a warning while it is set. | off | `1` |
+| `HOLYARRS_ALLOW_FAKEIP` | For a router or VPN in fake-IP mode (Clash, Surge) when you cannot put the addresses on its direct list. Lets HolyArrs use 198.18.x.x for its built-in detail, picture and update addresses over HTTPS only. See [Fake-IP proxies](../run/outside-hosts.md#fake-ip-proxies). | off | `1` |
 | `HOLYARRS_READONLY_DOWNLOADERS` | Downloaders HolyArrs must never change, by id or address, comma separated. | none | `3,http://qbit:8080` |
 | `HOLYARRS_HEALTH_URL` | Address the container health check calls. | `http://127.0.0.1:` and the port from `HOLYARRS_ADDR` or `HOLYARRS_PORT`, else `6262` | `http://127.0.0.1:6262/holyarrs` |
 

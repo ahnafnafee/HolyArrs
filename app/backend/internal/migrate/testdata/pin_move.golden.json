@@ -9,7 +9,8 @@
     "path_rules": [
       {
         "from": "s",
-        "to": "s"
+        "to": "s",
+        "app": "s"
       }
     ],
     "skip": [

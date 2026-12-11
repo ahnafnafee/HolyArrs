@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "هنوز در این فصل اتفاقی نیفتاده.",
 	"shows.tools.delete": "حذف {season}",
 	"shows.versions.saved": "{label} ذخیره شد",
-	"shows.versions.stopConfirm": "نگه داشتن نسخه {label} این سریال متوقف شود؟ فایل‌های روی دیسک دست نمی‌خورند.",
+	"shows.versions.stopConfirm": "نسخه {label} این سریال حذف شود؟ فایل‌های روی دیسک دست نمی‌خورند.",
 	"shows.versions.removeFailed": "نسخه حذف نشد",
 	"shows.versions.title": "نسخه‌ها",
 	"shows.versions.showLess": "نمایش کمتر",

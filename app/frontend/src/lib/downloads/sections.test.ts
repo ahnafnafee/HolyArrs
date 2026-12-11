@@ -14,6 +14,8 @@ describe('sections', () => {
 	});
 	it('colours bars by state', () => {
 		expect(['downloading', 'waiting', 'paused', 'stalled', 'needs_a_decision'].map((p) => barTone(row({ phase: p })))).toEqual(['go', 'queued', 'held', 'held', 'bad']);
+		// A finished row, seeding or not, never shares the colour of one still on its way.
+		expect([row({ phase: 'done', progress: 1 }), row({ phase: 'done', progress: 1, seeding: true }), row({ phase: 'seeding', progress: 1 }), row({ phase: 'importing', progress: 1 })].map((r) => barTone(r))).toEqual(['done', 'done', 'done', 'go']);
 	});
 });
 
@@ -89,6 +91,17 @@ describe('history', () => {
 	it('reads Done, or Failed with its reason', () => {
 		expect(historyStatus(row({ phase: 'done' }), undefined)).toEqual({ text: 'Done', bad: false });
 		expect(historyStatus(row({ phase: 'vanished' }), undefined)).toEqual({ text: 'Failed: removed outside HolyArrs', bad: true });
+	});
+	it('keeps Failed on a replaced failure under Done, without the problem look', () => {
+		const failed = row({ phase: 'failed', replaced: true, progress: 0.34, size: 99, finished_at: new Date(2026, 9, 27).toISOString() });
+		expect(inHistory(failed)).toBe(true);
+		expect(historyStatus(failed, undefined)).toEqual({ text: 'Failed', bad: false, quiet: true });
+		expect(historyStatus(row({ phase: 'vanished', replaced: true }), undefined)).toEqual({ text: 'Failed: removed outside HolyArrs', bad: false, quiet: true });
+		expect(historyStatus(failed, { ID: 1, State: 'failed', CreatedAt: '', Result: [{ error: 'disk full' }] } as never).text).toBe('Failed: disk full');
+		// The Usenet reason it had under Problems stays with it (#1591: missing articles).
+		expect(historyStatus(row({ phase: 'failed', replaced: true, protocol: 'usenet', text: 'Download failed: 37 articles were missing' }), undefined).text).toBe('Failed: Missing articles');
+		// Nothing came in, so it does not count as finished today.
+		expect(historyTotals([failed], new Date(2026, 9, 27, 12))).toEqual({ today: 0, month: 0 });
 	});
 	it('says an imported download is still in its Downloader while its clear waits', () => {
 		const waiting = row({ phase: 'done', clear_waiting: { next_try: '2026-11-11T03:05:00Z', tries: 2, reason: 'busy' } });

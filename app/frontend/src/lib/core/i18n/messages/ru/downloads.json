@@ -903,6 +903,7 @@
 	"downloads.pr.err.days": "Дни от 0 до 36500.",
 	"downloads.pr.err.goodEnough": "«Достаточно» должна быть включённой ступенью.",
 	"downloads.pr.err.inNever": "в «Никогда»",
+	"downloads.pr.err.inKeep": "в «Сохранять»",
 	"downloads.pr.err.kindOnce": "Каждый вид можно выбрать один раз.",
 	"downloads.pr.err.kinds": "Выберите фильмы, сериалы или музыку.",
 	"downloads.pr.err.langOnce": "Каждый язык можно выбрать один раз.",

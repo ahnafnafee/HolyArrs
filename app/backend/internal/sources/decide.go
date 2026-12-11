@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -175,6 +174,9 @@ func (s *Searcher) judgeAll(ctx context.Context, c slotCtx, all []found, out, ha
 	body := withVersionAudio(c.pr.Body, c.ver.AudioLanguages)
 	rels := make([]mediafiles.ReleaseFacts, len(all))
 	vs := make([]mediafiles.Verdict, len(all))
+	ms := make([]mediafiles.Match, len(all))
+	byIDs := make([]bool, len(all))
+	var asks []policyAsk
 	for i, f := range all {
 		p := parseItem(f.item, releasename.Hints{Size: f.item.Size, MultiLanguages: f.src.MultiLanguages, NoLanguage: f.src.NoLanguageLanguages})
 		rels[i] = mediafiles.ReleaseFacts{Name: f.item.Title, Parse: p, Size: f.item.Size, Protocol: f.item.Protocol, Seeders: f.item.Seeders, ClaimedSeeders: f.item.ClaimedSeeders,
@@ -185,6 +187,21 @@ func (s *Searcher) judgeAll(ctx context.Context, c slotCtx, all []found, out, ha
 		byID := m.Title == nil && outSince != nil && (f.byID || sameMovieID(c.ti, f.item))
 		if byID {
 			m = mediafiles.Match{Title: &ref, Conf: releasename.Sure, Detail: ref.Name + " by the id the Source gives"}
+		}
+		ms[i], byIDs[i] = m, byID
+		if m.Title != nil && body.ReleasePolicy != "" {
+			asks = append(asks, policyAsk{idx: i, slots: []int64{c.sl.ID}})
+		}
+	}
+	var pv *policyView
+	if len(asks) > 0 {
+		pv = s.policyEvaluate(ctx, body.ReleasePolicy, all, asks, map[int64]string{c.sl.ID: s.currentName(ctx, c)})
+	}
+	for i, f := range all {
+		m, byID := ms[i], byIDs[i]
+		pv.prepare(i, &rels[i])
+		if up := pv.upgradesOf(i)[c.sl.ID]; up != "" {
+			rels[i].PolicyUpgrade = up
 		}
 		set := mediafiles.SlotSet{Match: m, RuntimeMinutes: ref.Runtime, Out: out, MinSeeders: f.src.MinSeeders, TurnedDown: turned,
 			HandSearch: hand, Listing: c.listing, SkipGate: skipGate, Current: c.cur, OutSince: outSince, Checks: checks}
@@ -197,8 +214,19 @@ func (s *Searcher) judgeAll(ctx context.Context, c slotCtx, all []found, out, ha
 		vs[i] = copyChoiceVerdict(c.ti, c.ver, rels[i], mediafiles.Judge(rels[i], set, body))
 	}
 	s.holdStalled(ctx, rels, vs, hand, time.Now())
+	for i := range vs {
+		pv.finish(i, &vs[i])
+	}
 	mediafiles.Rank(rels, vs, body)
 	return rels, vs, nil
+}
+
+// currentName is the stored release name of the Slot's copy, read only when its profile asks a release policy.
+func (s *Searcher) currentName(ctx context.Context, c slotCtx) string {
+	if c.cur == nil {
+		return ""
+	}
+	return s.currentReleaseName(ctx, c.sl)
 }
 
 // sameMovieID says the TMDb or IMDb id a Source gives for a release is this movie's.
@@ -256,7 +284,9 @@ func (s *Searcher) pickWinner(ctx context.Context, all []found, vs []mediafiles.
 		}
 		if pos > 0 {
 			vs[i].Outcome = "chosen"
-			if vs[i].HoldUntil != nil && now.Before(*vs[i].HoldUntil) {
+			if vs[i].PolicyHold {
+				vs[i].Outcome, vs[i].HoldUntil = "held", nil
+			} else if vs[i].HoldUntil != nil && now.Before(*vs[i].HoldUntil) {
 				vs[i].Outcome = "held"
 			} else {
 				vs[i].HoldUntil = nil
@@ -297,7 +327,16 @@ func (s *Searcher) storeAll(ctx context.Context, by domain.Actor, jobID *int64, 
 			}
 			if f.relID > 0 {
 				ids[i] = f.relID
-				if err := updateJudgedTx(tx, f.relID, state, hold, v, bySlot, by); err != nil {
+				// A judgement made again drops an earlier release-policy refusal for these Slots; a refusal still advised comes back as a failed reason.
+				fresh := map[string]any{}
+				for k, m := range bySlot {
+					upd := map[string]any{"policy_refused": nil}
+					for kk, vv := range m.(map[string]any) {
+						upd[kk] = vv
+					}
+					fresh[k] = upd
+				}
+				if err := updateJudgedTx(tx, f.relID, state, hold, v, fresh, by); err != nil {
 					return err
 				}
 				// A Release judged again keeps the counts it was judged with.
@@ -395,6 +434,9 @@ func moveSlotTx(tx *sql.Tx, slotID int64, to mediafiles.SlotState, reason string
 // settleChosen makes the Release the Slot's pick. It fails with ErrBusy when the Slot, its Title or its copy no longer allows it, and then the Release is marked passed over.
 func (s *Searcher) settleChosen(ctx context.Context, slotID, releaseID int64, name string, by domain.Actor) error {
 	err := s.Store.Write(ctx, func(tx *sql.Tx) error {
+		if err := s.policyTx(ctx, tx, []int64{slotID}); err != nil {
+			return err
+		}
 		from, err := choiceStateTx(tx, slotID)
 		if err != nil {
 			return err
@@ -410,15 +452,16 @@ func (s *Searcher) settleChosen(ctx context.Context, slotID, releaseID int64, na
 		}
 		return pickReleaseTx(tx, releaseID, "chosen", nil, []int64{slotID}, by)
 	})
-	if errors.Is(err, ErrBusy) {
-		s.lostRace(ctx, releaseID, by)
-	}
+	s.settleLost(ctx, err, releaseID, by)
 	return err
 }
 
 // settleHeld holds the Release for the Slot until the given time. It fails with ErrBusy when the Slot no longer allows it.
 func (s *Searcher) settleHeld(ctx context.Context, slotID, releaseID int64, name string, until time.Time, by domain.Actor) error {
 	err := s.Store.Write(ctx, func(tx *sql.Tx) error {
+		if err := s.policyTx(ctx, tx, []int64{slotID}); err != nil {
+			return err
+		}
 		from, err := choiceStateTx(tx, slotID)
 		if err != nil {
 			return err
@@ -437,9 +480,7 @@ func (s *Searcher) settleHeld(ctx context.Context, slotID, releaseID int64, name
 		}
 		return pickReleaseTx(tx, releaseID, "held", &until, []int64{slotID}, by)
 	})
-	if errors.Is(err, ErrBusy) {
-		s.lostRace(ctx, releaseID, by)
-	}
+	s.settleLost(ctx, err, releaseID, by)
 	return err
 }
 
@@ -456,6 +497,11 @@ func passOverHeldTx(tx *sql.Tx, slotID, keep int64, by domain.Actor) error {
 	if err != nil {
 		return err
 	}
+	if held.Valid {
+		if err := clearPolicyHoldsTx(tx, held.Int64, slotID); err != nil {
+			return err
+		}
+	}
 	if held.Valid && held.Int64 != keep {
 		if err := passOverHeldReleaseTx(tx, held.Int64, by); err != nil {
 			return err
@@ -469,6 +515,10 @@ func restState(c slotCtx, from mediafiles.SlotState) mediafiles.SlotState {
 	switch {
 	case from == mediafiles.SlotNotOutYet:
 		return mediafiles.SlotNotOutYet
+	// A hand search for a copy gone from disk that chose nothing leaves it
+	// in the library, so automatic searches still do not take it up.
+	case from == mediafiles.SlotInLibrary:
+		return mediafiles.SlotInLibrary
 	case c.cur != nil || from == mediafiles.SlotBetterWanted:
 		return mediafiles.SlotBetterWanted
 	}

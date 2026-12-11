@@ -31,3 +31,14 @@ func ReadsLanguage(code string) bool {
 	}
 	return false
 }
+
+// isLangWord says t (any case) is a language word or code.
+func isLangWord(t string) bool {
+	if _, ok := upperLangCodes[t]; ok {
+		return true
+	}
+	t = strings.ToLower(t)
+	_, a := langWords[t]
+	_, b := moreLangWords[t]
+	return a || b
+}

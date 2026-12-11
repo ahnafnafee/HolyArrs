@@ -37,7 +37,9 @@ var slotMoves = map[SlotState][]SlotState{
 	// was skipped by hand).
 	// searching -> needs_a_decision: a search after a failed Download found
 	// nothing else that passes (stage 4.0.3).
-	SlotSearching: {SlotChosen, SlotHeld, SlotWanted, SlotBetterWanted, SlotNotOutYet, SlotNeedsADecision},
+	// searching -> in_library: a hand search for a copy whose file is gone
+	// from disk found nothing, so the Slot goes back to where it was.
+	SlotSearching: {SlotChosen, SlotHeld, SlotWanted, SlotBetterWanted, SlotNotOutYet, SlotNeedsADecision, SlotInLibrary},
 	// held -> searching: a hand search or hand choice; held -> wanted or
 	// better_wanted: the Held Release was removed by hand.
 	SlotHeld: {SlotChosen, SlotSearching, SlotWanted, SlotBetterWanted},

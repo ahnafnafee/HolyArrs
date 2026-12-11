@@ -28,6 +28,15 @@ type ReleaseFacts struct {
 	// Dangerous: a Download of this Release (by info hash or name) failed
 	// before because its files were a program.
 	Dangerous bool
+	// PolicyPrefer is a release policy's preference: an extra priority
+	// when ranking, ahead of quality and points among passing Releases.
+	PolicyPrefer bool
+	// PolicyReject refuses the Release; the text is the attribution shown.
+	PolicyReject string
+	// PolicyUpgrade makes the Release a same-or-higher improvement over the
+	// current File (the text is the attribution shown). It counts only when
+	// the current step is known and no hard check or veto failed.
+	PolicyUpgrade string
 }
 
 // TitleRef is a library Title as the matcher sees it.
@@ -152,6 +161,13 @@ type Verdict struct {
 	HoldUntil  *time.Time `json:"hold_until"`
 	Rank       int        `json:"rank"`
 	Reasons    []Reason   `json:"reasons"`
+	// PolicyProvider and PolicyBadge say which release policy touched this
+	// verdict and how it is shown; PolicyHold marks a hold the policy owns.
+	PolicyProvider string `json:"policy_provider,omitempty"`
+	PolicyBadge    string `json:"policy_badge,omitempty"`
+	PolicyHold     bool   `json:"-"`
+	// PolicyBatch is the provider whose answer to the same batch could have shaped this verdict's rank or rivals, even with no advice on it. Never stored; settlement checks it.
+	PolicyBatch string `json:"-"`
 
 	sizeOff int64 // distance from the middle of the size band, for ranking
 	// originalOnly: the language step passed only on the original language
@@ -623,6 +639,9 @@ func Judge(rel ReleaseFacts, set SlotSet, rules PickRulesBody) Verdict {
 		v.add("hard", "turned_down", "fail", "this Release was turned down for this Slot before", 0)
 	} else {
 		v.add("hard", "turned_down", "pass", "not turned down before", 0)
+	}
+	if rel.PolicyReject != "" {
+		v.add("hard", "policy_reject", "fail", rel.PolicyReject, 0)
 	}
 
 	// 3. Step on the ladder.

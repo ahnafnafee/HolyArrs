@@ -49,6 +49,18 @@ func TMDBArtwork(w http.ResponseWriter, r *http.Request, c *library.ArtworkCache
 	ServeRemoteArtwork(w, r, c, misses, src, library.ServeArtwork)
 }
 
+// TVDBArtwork serves a TheTVDB picture (show search and import matches
+// when TheTVDB gives show details) through the artwork cache, like
+// TMDBArtwork, so the browser never calls TheTVDB itself (#1488).
+func TVDBArtwork(w http.ResponseWriter, r *http.Request, c *library.ArtworkCache, misses *ArtworkBudget) {
+	src, ok := library.TVDBArtworkURL(r.URL.Query().Get("p"))
+	if c == nil || !ok {
+		http.NotFound(w, r)
+		return
+	}
+	ServeRemoteArtwork(w, r, c, misses, src, library.ServeArtwork)
+}
+
 // ServeRemoteArtwork sends the picture at src from the artwork cache with
 // send, fetching it once on a miss (within the person's miss budget).
 func ServeRemoteArtwork(w http.ResponseWriter, r *http.Request, c *library.ArtworkCache, misses *ArtworkBudget, src string, send func(http.ResponseWriter, *http.Request, string, string)) {

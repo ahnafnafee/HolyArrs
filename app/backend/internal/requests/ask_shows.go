@@ -247,7 +247,7 @@ func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []in
 			log.Printf("asks: auto-approve %s: %v", a.Name, err)
 		}
 	}
-	s.tellStaff(ctx, a, p)
+	s.tellStaff(ctx, a, p, sh.Overview)
 	s.changed(ctx, a.ID)
 	return Result{Ask: a}, nil
 }

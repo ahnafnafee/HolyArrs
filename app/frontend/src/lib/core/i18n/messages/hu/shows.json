@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "Ebben az évadban még nem történt semmi.",
 	"shows.tools.delete": "{season} törlése",
 	"shows.versions.saved": "{label} mentve",
-	"shows.versions.stopConfirm": "Leállítja a sorozat {label} Változatának naprakészen tartását? A lemezen lévő fájlokhoz nem nyúl.",
+	"shows.versions.stopConfirm": "Eltávolítja a sorozat {label} Változatát? A lemezen lévő fájlokhoz nem nyúl.",
 	"shows.versions.removeFailed": "A Változatot nem sikerült eltávolítani",
 	"shows.versions.title": "Változatok",
 	"shows.versions.showLess": "Kevesebb",

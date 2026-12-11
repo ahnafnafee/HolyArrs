@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "Wala pang nangyari sa season na ito.",
 	"shows.tools.delete": "I-delete ang {season}",
 	"shows.versions.saved": "Na-save ang {label}",
-	"shows.versions.stopConfirm": "Ihinto ang pagpapanatili ng Bersyong {label} ng show na ito? Hindi gagalawin ang mga file sa disk.",
+	"shows.versions.stopConfirm": "Alisin ang Bersyong {label} ng show na ito? Hindi gagalawin ang mga file sa disk.",
 	"shows.versions.removeFailed": "Hindi naalis ang Bersyon",
 	"shows.versions.title": "Mga Bersyon",
 	"shows.versions.showLess": "Ipakita nang mas kaunti",

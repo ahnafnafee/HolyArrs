@@ -374,6 +374,8 @@ export interface LibraryFolder {
 	id: number;
 	path: string;
 	kind: string;
+	// The turned-on storage group the folder is in; empty or missing for none.
+	storage_group?: string;
 	label: string;
 	default_pick_rules_id: number | null;
 	free_space: number;

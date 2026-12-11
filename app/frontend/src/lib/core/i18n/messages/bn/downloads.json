@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "দিন ০ থেকে ৩৬৫০০ পর্যন্ত।",
 	"downloads.pr.err.goodEnough": "যথেষ্ট ভালো এমন একটি ধাপ হতে হবে যা চালু আছে।",
 	"downloads.pr.err.inNever": "কখনো নয়-তে",
+	"downloads.pr.err.inKeep": "রেখে দিন-এ",
 	"downloads.pr.err.kindOnce": "প্রতিটি ধরন একবারই বাছা যায়।",
 	"downloads.pr.err.kinds": "সিনেমা, শো বা মিউজিক বাছুন।",
 	"downloads.pr.err.langOnce": "প্রতিটি ভাষা একবারই বাছা যায়।",

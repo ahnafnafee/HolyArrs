@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> er én selvhostet app for seriene, filmene og musikken din.<br>Bla som i en strømmeapp, be om det du vil ha, så tar den seg av resten.</p>
 
-<p align="center"><b>Omtrent 16.1 MB å laste ned · omtrent 95 MiB RAM i hvile på en ny installasjon · amd64, arm64, armv7</b><br><sub>De seks appene den erstatter er til sammen 685.0 MB å laste ned.</sub></p>
+<p align="center"><b>Omtrent 16.1 MB å laste ned · omtrent 93 MiB RAM i hvile på en ny installasjon · amd64, arm64, armv7</b><br><sub>De seks appene den erstatter er til sammen 685.0 MB å laste ned.</sub></p>
 
 <p align="center"><a href="#quick-start">Hurtigstart</a> · <a href="#why">Hvorfor</a> · <a href="#what-it-does">Hva den gjør</a> · <a href="#moving">Bytte fra andre apper</a> · <a href="#manual">Manualen</a> · <a href="#help">Hjelp</a></p>
 
@@ -98,18 +98,12 @@ Jeg ville ha én app. Én innlogging, én port, ett sted å se etter.
 
 Så jeg bygde den.
 
-| App | Nedlasting (amd64) | RAM i hvile | Innlogginger | Webporter |
-|---|---|---|---|---|
-| Sonarr | 83.8 MB | | 1 | 1 |
-| Radarr | 86.7 MB | | 1 | 1 |
-| Lidarr | 115.7 MB | | 1 | 1 |
-| Prowlarr | 77.1 MB | | 1 | 1 |
-| Bazarr | 149.2 MB | | 1 | 1 |
-| Overseerr | 172.4 MB | | 1 | 1 |
-| **Alle seks til sammen** | **685.0 MB** | | **6** | **6** |
-| **HolyArrs** | **16.1 MB** | **~140 MiB** | **1** | **1 (6262)** |
+| App | Nedlasting (amd64) | RAM i hvile | Klar på |
+|---|---|---|---|
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr og Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Omtrent 43 ganger mindre. Komprimert nedlasting fra registry, images fra linuxserver.io, amd64, målt 2026-11-13. RAM i hvile målt med 10,000 titler og 55,000 filmer og episoder. (HolyArrs 1.1.3: 2026-11-13)</sub>
+<sub>Omtrent 43 ganger mindre, 8.5 ganger mindre RAM og klar på et halvt sekund. Nedlastingsstørrelse slik Docker Hub viser den (images fra linuxserver.io, amd64), målt 2026-11-13. RAM og oppstart målt 2026-12-06 på nye installasjoner, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 

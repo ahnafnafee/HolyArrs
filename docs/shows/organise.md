@@ -42,6 +42,8 @@ Only files HolyArrs imported or adopted are renamed. A file holding two episodes
 
 :::caution
 **Also delete the files** moves files to the holding folder. They are removed for good after the holding days (7 by default).
+
+With **Settings > Naming and files > Delete files at once** on, deleted and replaced files skip the holding folder and are removed for good, with no way to take them back. It is off by default.
 :::
 
 1. Open the show. Press **Delete show** for the whole show, **Delete Season 1** (or whichever season) on a season, or **Delete episode** on an episode.
@@ -82,7 +84,7 @@ Cause: a drive or share is not mounted. HolyArrs says so when it knows files in 
 Fix: mount it and scan again.
 
 **An episode shows as missing.**
-Cause: the daily disk check found its file gone. History names it. If a whole Library folder is gone, HolyArrs warns you and marks nothing missing. HolyArrs does not download it again by itself, but can still replace it with a better copy. To stop that, turn on **Stop looking for deleted episodes** under **Settings > Naming and files**: the episode then gets **Keep up to date** turned off, like Sonarr's "Unmonitor deleted episodes". The import from Sonarr carries your choice over.
+Cause: the daily disk check found its file gone. History names it. If a whole Library folder is gone, HolyArrs warns you and marks nothing missing. By default HolyArrs does not download it again by itself, but can still replace it with a better copy. **Deleted episodes** under **Settings > Naming and files** changes that. With **Stop looking for them**, the episode gets **Keep up to date** turned off, like Sonarr's "Unmonitor deleted episodes"; the import from Sonarr carries your choice over. With **Look for them again**, the episode is wanted again, as in Sonarr with that switch off; the missing file stays listed, so it can come back. A protected copy is never looked for again. Whichever you pick, **Look for it now** on the episode looks for a new copy, unless the copy is protected: remove its protection first.
 Fix: put the file back. It is marked present again.
 
 **A new file in a show folder is not used.**

@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "এই সিনেমার {label} ভার্সন আর রাখবেন না? ডিস্কের ফাইলে হাত দেওয়া হবে না।",
+	"movies.versions.stopConfirm": "এই সিনেমার {label} ভার্সন সরাবেন? ডিস্কের ফাইলে হাত দেওয়া হবে না।",
 	"movies.versions.removeFailed": "ভার্সন সরানো যায়নি",
 	"movies.versions.deleteFile": "ফাইল মুছুন",
 	"movies.versions.deleteFileConfirm": "{name} মুছবেন? এটি সম্প্রতি মোছা-তে যাবে, সেখান থেকে আপনি এটি ফিরিয়ে আনতে পারবেন।",
+	"movies.versions.deleteForGoodConfirm": "{name} স্থায়ীভাবে মুছবেন? এটি ফেরানো যাবে না।",
 	"movies.versions.deleteFileFailed": "ফাইলটি মোছা যায়নি",
 	"movies.versions.title": "ভার্সন",
 	"movies.versions.showLess": "কম দেখান",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "{label} থেকে সুরক্ষা সরাবেন? একটি ভালো কপি আবার এটির জায়গা নিতে পারবে।",
 	"movies.versions.editionChars": "অনুমোদিত নয়:",
 	"movies.versions.editionInvalid": "এই এডিশনটি ব্যবহার করা যাবে না। এটি ছোট রাখুন (অ্যাকসেন্টযুক্ত ও ল্যাটিন নয় এমন অক্ষর বেশি জায়গা নেয়), ওপরে তালিকাভুক্ত অক্ষরগুলো বাদ দিন এবং শেষে ডট দেবেন না।",
-	"movies.versions.editionDevice": "Windows {name} নামটি ডিভাইসের জন্য রেখে দেয়, তাই এটি ব্যবহার করা যাবে না। অন্য একটি নাম লিখুন।"
+	"movies.versions.editionDevice": "Windows {name} নামটি ডিভাইসের জন্য রেখে দেয়, তাই এটি ব্যবহার করা যাবে না। অন্য একটি নাম লিখুন।",
+	"movies.versions.becomesMain": "{next} প্রধান ভার্সন হয়ে যাবে।"
 }

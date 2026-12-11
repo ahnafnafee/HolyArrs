@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> ist eine selbst gehostete App für deine Serien, Filme und Musik.<br>Stöbere wie in einer Streaming-App, wünsch dir, was du willst, und den Rest erledigt sie.</p>
 
-<p align="center"><b>Etwa 16.1 MB Download · etwa 95 MiB RAM im Leerlauf bei einer frischen Installation · amd64, arm64, armv7</b><br><sub>Die sechs Apps, die sie ersetzt, sind zusammen 685.0 MB groß.</sub></p>
+<p align="center"><b>Etwa 16.1 MB Download · etwa 93 MiB RAM im Leerlauf bei einer frischen Installation · amd64, arm64, armv7</b><br><sub>Die sechs Apps, die sie ersetzt, sind zusammen 685.0 MB groß.</sub></p>
 
 <p align="center"><a href="#quick-start">Schnellstart</a> · <a href="#why">Warum</a> · <a href="#what-it-does">Was sie kann</a> · <a href="#moving">Von anderen Apps wechseln</a> · <a href="#manual">Das Handbuch</a> · <a href="#help">Hilfe</a></p>
 
@@ -98,18 +98,12 @@ Ich wollte eine App. Ein Login, ein Port, eine Stelle zum Nachschauen.
 
 Also habe ich sie gebaut.
 
-| App | Download (amd64) | RAM im Leerlauf | Logins | Web-Ports |
-|---|---|---|---|---|
-| Sonarr | 83.8 MB | | 1 | 1 |
-| Radarr | 86.7 MB | | 1 | 1 |
-| Lidarr | 115.7 MB | | 1 | 1 |
-| Prowlarr | 77.1 MB | | 1 | 1 |
-| Bazarr | 149.2 MB | | 1 | 1 |
-| Overseerr | 172.4 MB | | 1 | 1 |
-| **Alle sechs zusammen** | **685.0 MB** | | **6** | **6** |
-| **HolyArrs** | **16.1 MB** | **~140 MiB** | **1** | **1 (6262)** |
+| App | Download (amd64) | RAM im Leerlauf | Bereit in |
+|---|---|---|---|
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr und Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Etwa 43-mal kleiner. Komprimierter Registry-Download, Images von linuxserver.io, amd64, gemessen am 2026-11-13. RAM im Leerlauf gemessen mit 10,000 Titeln und 55,000 Filmen und Episoden. (HolyArrs 1.1.3: 2026-11-13)</sub>
+<sub>Etwa 43-mal kleiner, 8.5-mal weniger RAM und in einer halben Sekunde bereit. Downloadgröße laut Docker Hub (Images von linuxserver.io, amd64), gemessen am 2026-11-13. RAM und Startzeit gemessen am 2026-12-06 auf frischen Installationen, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 

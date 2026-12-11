@@ -303,12 +303,12 @@ type TitleCopy struct {
 }
 
 // TitleCopies reads every movie's main file (the main Version first) in one query.
-func TitleCopies(ctx context.Context, db database.Lister) (map[int64]TitleCopy, error) {
+func TitleCopies(ctx context.Context, db database.Lister, selection TitleSelection) (map[int64]TitleCopy, error) {
 	where, _, _ := libraryCopyWhere("")
 	rows, err := db.QueryContext(ctx, `SELECT t.id, f.id, v.id, `+libraryCopyCodecSQL+`,
 		coalesce(json_extract(f.media_info, '$.container'), ''), coalesce(json_extract(f.media_info, '$.audio_languages'), '[]'), f.protected
-		FROM files f JOIN versions v ON v.id=f.version_id JOIN titles t ON t.id=v.title_id WHERE `+where+`
-		ORDER BY t.id, v.is_main DESC, v.id, f.id`)
+		FROM files f JOIN versions v ON v.id=f.version_id JOIN titles t ON t.id=v.title_id WHERE `+where+selection.And("t.id")+`
+		ORDER BY t.id, v.is_main DESC, v.id, f.id`, selection.Args()...)
 	if err != nil {
 		return nil, err
 	}

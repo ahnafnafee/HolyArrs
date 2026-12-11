@@ -166,6 +166,7 @@ func buildHandlers(s services) *handlers {
 		return a.s.Library.Artwork
 	}
 	a.signin.LibraryArtOn = func(ctx context.Context) bool { return health.SigninLibraryArtOn(ctx, a.s.Store) }
+	a.signin.Discreet = func(ctx context.Context) bool { return health.DiscreetSigninOn(ctx, a.s.Store) }
 	if s.Auth != nil {
 		a.signin.ClientKey = s.Auth.ClientKey
 	}

@@ -142,6 +142,9 @@ func (s *Searcher) Choose(ctx context.Context, releaseID, slotID int64, force bo
 	if err != nil {
 		return Choice{}, ErrNoSlot
 	}
+	if mediafiles.SlotLookOnly(ctx, db, slotID) {
+		return Choice{}, lookOnlyChoiceErr()
+	}
 	if !canTakePick(c.sl.State) && !StuckChoice(c.sl, time.Now()) && s.settleGone(ctx, c.sl) {
 		if c, err = s.loadSlot(ctx, slotID); err != nil {
 			return Choice{}, ErrNoSlot
@@ -158,12 +161,17 @@ func (s *Searcher) Choose(ctx context.Context, releaseID, slotID int64, force bo
 		overridden = append(overridden, dangerousWhy)
 	}
 
+	if why := policyRefusedFor(rel.Verdict, slotID); why != "" {
+		refused = true
+		overridden = append(overridden, why)
+	}
+
 	// A music Slot that already has a copy as good is treated as refused, not silently replaced.
 	if c.cur != nil && mediafiles.IsMusicRules(c.pr.Body) {
 		jr := mediafiles.ReleaseFacts{Name: rel.Name, Parse: releasename.Parse(rel.Name, releasename.Hints{Size: rel.Size, Music: true}), Size: rel.Size, Protocol: rel.Protocol}
-		if !mediafiles.Gains(jr, c.pr.Body, c.cur) {
+		if why := mediafiles.GainsWhy(jr, c.pr.Body, c.cur); why != "" {
 			refused = true
-			overridden = append(overridden, trackName(c.it)+" already has a copy as good")
+			overridden = append(overridden, trackName(c.it)+" "+why)
 		}
 	}
 	if refused {
@@ -526,6 +534,7 @@ func (s *Searcher) packSlots(ctx context.Context, rel domain.Release) (out []int
 		return nil, nil, kind
 	}
 	jr := mediafiles.ReleaseFacts{Name: rel.Name, Parse: releasename.Parse(rel.Name, releasename.Hints{Size: rel.Size, Show: kind == "show", Music: kind == "artist"}), Size: rel.Size, Protocol: rel.Protocol}
+	ups := s.policyUpgrades(ctx, rel.Name, rel.MatchedSlotIDs)
 	for _, id := range rel.MatchedSlotIDs {
 		if !s.takesPick(ctx, id) || turnedDownFor(rel, id) {
 			continue
@@ -540,12 +549,16 @@ func (s *Searcher) packSlots(ctx context.Context, rel domain.Release) (out []int
 			}
 			continue
 		}
-		if c, err := s.loadSlot(ctx, id); err == nil && c.cur != nil && !mediafiles.Gains(jr, c.pr.Body, c.cur) {
+		if c, err := s.loadSlot(ctx, id); err == nil && c.cur != nil && !gainsAdvised(jr, c, ups[id]) {
+			why := mediafiles.GainsWhy(jr, c.pr.Body, c.cur)
+			if why == "" {
+				why = "already has a copy as good"
+			}
 			what := episodeLabel(c.it)
 			if kind == "artist" {
 				what = trackName(c.it)
 			}
-			skipped = append(skipped, what+" already has a copy as good")
+			skipped = append(skipped, what+" "+why)
 			continue
 		}
 		out = append(out, id)
@@ -690,6 +703,12 @@ func (s *Searcher) chooseMany(ctx context.Context, rel domain.Release, slots []i
 	}
 	const notAired = "the Release gate is skipped: some episodes have not aired yet"
 	var took []int64
+	db := s.Store.Read()
+	slots = slices.DeleteFunc(slices.Clone(slots), func(id int64) bool { return mediafiles.SlotLookOnly(ctx, db, id) })
+	if len(slots) == 0 {
+		return Choice{}, lookOnlyChoiceErr()
+	}
+	ch.SlotID = slots[0]
 	err := s.Store.Write(ctx, func(tx *sql.Tx) error {
 		for _, id := range slots {
 			if _, err := freeStuckChoiceTx(ctx, tx, id, by); err != nil {

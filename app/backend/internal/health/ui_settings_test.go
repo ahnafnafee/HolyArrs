@@ -68,6 +68,40 @@ func TestUISettingsOldUpdateSwitchIgnored(t *testing.T) {
 	}
 }
 
+func TestDiscreetSigninSetting(t *testing.T) {
+	t.Parallel()
+	st, err := database.Open(t.TempDir(), database.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	h := &UIHandlers{Store: st, Actor: func(*http.Request) domain.Actor { return domain.System }}
+	if DiscreetSigninOn(t.Context(), st) {
+		t.Fatal("discreet sign-in should be opt-in")
+	}
+	for _, step := range []struct {
+		body string
+		want bool
+	}{
+		{`{"discreet_signin":true}`, true},
+		{`{"signin_library_art":true}`, true},
+		{`{"discreet_signin":false}`, false},
+	} {
+		w := httptest.NewRecorder()
+		h.put(w, httptest.NewRequest("PUT", "/api/v1/settings/ui", strings.NewReader(step.body)))
+		var got UISettings
+		if err := json.Unmarshal(w.Body.Bytes(), &got); w.Code != http.StatusOK || err != nil || got.DiscreetSignin != step.want {
+			t.Fatalf("PUT %s returned %d %s, want discreet_signin=%t", step.body, w.Code, w.Body, step.want)
+		}
+		if DiscreetSigninOn(t.Context(), st) != step.want {
+			t.Fatalf("PUT %s did not persist discreet_signin=%t", step.body, step.want)
+		}
+	}
+	if !SigninLibraryArtOn(t.Context(), st) {
+		t.Fatal("discreet sign-in changed the stored artwork preference")
+	}
+}
+
 // route: PUT /api/v1/settings/ui
 // The log level saves for the owner as one of error, warn, info or verbose,
 // answers back as that word and is put in force; anything else is refused

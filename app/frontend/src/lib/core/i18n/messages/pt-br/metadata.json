@@ -4,5 +4,5 @@
 	"metadata.health.downTitle": "Metadados fora do ar",
 	"metadata.health.down": "A busca e as novas imagens ficam em pausa até voltar. Sua Biblioteca continua funcionando.",
 	"metadata.health.back": "Metadados de volta ao ar",
-	"metadata.health.fakeIp": "Seu roteador ou VPN está mandando o HolyArrs para um endereço falso (198.18.x.x). Isso costuma vir do Clash ou do Surge. Adicione {host} à lista direta dele."
+	"metadata.health.fakeIp": "Seu roteador ou VPN está mandando o HolyArrs para um endereço falso (198.18.x.x). Isso costuma vir do Clash ou do Surge. Adicione {host} à lista direta dele. Se isso não resolver, defina HOLYARRS_ALLOW_FAKEIP=1 e reinicie o HolyArrs."
 }

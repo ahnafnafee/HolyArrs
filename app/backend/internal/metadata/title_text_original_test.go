@@ -19,6 +19,7 @@ func TestWithOriginal(t *testing.T) {
 		{"both portuguese", map[string]TitleText{}, "pt", "Cidade de Deus", "Cidade de Deus", "", "pt-br"},
 		{"norwegian nb", map[string]TitleText{}, "no", "Trolljegeren", "Trolljegeren", "", "nb"},
 		{"empty original", map[string]TitleText{}, "de", "  ", "", "", "de"},
+		{"original kept as written", map[string]TitleText{}, "ml", "ദൃശ്യം", "ദൃശ്യം", "", "original"},
 		{"other language untouched", map[string]TitleText{}, "de", "Elser", "", "", "fr"},
 	} {
 		got := withOriginal(c.texts, c.lang, c.orig)

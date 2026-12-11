@@ -426,3 +426,23 @@ func min64(a, b int64) int64 {
 	}
 	return b
 }
+
+// SniffedExt is ".mkv" or ".mp4" when the file opens like Matroska or MP4,
+// and "" otherwise or when it cannot be read.
+func SniffedExt(path string) string {
+	f, err := os.Open(path)
+	if err != nil {
+		return ""
+	}
+	defer f.Close()
+	prefix, err := readAt(f, 0, 8)
+	switch {
+	case err != nil || len(prefix) < 8:
+		return ""
+	case string(prefix[:4]) == "\x1a\x45\xdf\xa3":
+		return ".mkv"
+	case looksLikeMP4(prefix):
+		return ".mp4"
+	}
+	return ""
+}

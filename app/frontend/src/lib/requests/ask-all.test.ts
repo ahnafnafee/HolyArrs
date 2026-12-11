@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../core/api.ts';
 import type { Ask } from '../core/types.ts';
 import { liveCard, liveCards, type ExploreCard } from '../ui/title-cards.ts';
-import { countOf, freshPath, loadChoices, joins, limitReason, lineNews, lineWords, planAskAll, runAskAll, toSend, type AskAllPost } from './ask-all.ts';
+import { backToPick, countOf, freshPath, loadChoices, joins, limitReason, lineNews, lineWords, planAskAll, runAskAll, toSend, type AskAllPost } from './ask-all.ts';
 import en from '../core/i18n/messages/en/requests.json' with { type: 'json' };
 
 const card = (n: number, extra: Partial<ExploreCard> = {}): ExploreCard => ({ key: `c-${n}`, kind: 'movie', name: `Film ${n}`, year: 2000 + n, ref: `tmdb:${n}`, badges: [], ...extra });
@@ -70,6 +70,19 @@ describe('Request all run', () => {
 			['requested', undefined, undefined]
 		]);
 		expect(out[2].card.titleId).toBe(77);
+	});
+
+	it('keeps a movie a manual storage group leaves to the person, to be sent again alone with a folder', async () => {
+		const post = vi.fn<AskAllPost>(async (b) => {
+			if (b.id === 'tmdb:2') throw new ApiError('Pick a folder in "Fast disks".', 409, { storage_group: 'Fast disks', choices: [{ id: 4 }, { id: 6 }] });
+			return ok(1);
+		});
+		const out = await runAskAll(planAskAll([card(1), card(2)], true), post);
+		expect(out.map((l) => [l.state, l.why, l.choices])).toEqual([['requested', undefined, undefined], ['skipped', 'pick', [4, 6]]]);
+		expect(lineWords(out[1], true, false)).toBeNull();
+		const again = backToPick(out);
+		expect(again.map((l) => l.state)).toEqual(['requested', 'todo']);
+		expect(toSend(again)).toBe(1);
 	});
 
 	it('stops sending at the weekly limit and skips the rest with the same reason', async () => {

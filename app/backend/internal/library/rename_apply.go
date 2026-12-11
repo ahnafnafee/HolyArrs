@@ -354,7 +354,9 @@ func (s *Service) finishRename(ctx context.Context, stepID, fileID int64, from, 
 		}
 		// The movie's whole folder moved (Group by genre, or a new folder
 		// name from the pattern): the Version's folder follows it.
-		if od, nd := path.Dir(f.RelativePath), path.Dir(toRel); od != nd && (path.Base(od) == path.Base(nd) || path.Dir(od) == path.Dir(nd)) {
+		// A folder renamed and grouped in one go leaves a top folder for a
+		// grouped one; a season folder made inside a show's is neither.
+		if od, nd := path.Dir(f.RelativePath), path.Dir(toRel); od != nd && (path.Base(od) == path.Base(nd) || path.Dir(od) == path.Dir(nd) || path.Dir(od) == "." && !strings.HasPrefix(nd, od+"/")) {
 			if _, err := tx.Exec("UPDATE versions SET folder_name = ? WHERE id = ? AND folder_name = ?", nd, f.VersionID, od); err != nil {
 				return err
 			}
@@ -604,23 +606,46 @@ func (s *Service) emptyOldMovieFolder(ctx context.Context, d, nd, toRel string, 
 		return
 	}
 	rel = filepath.ToSlash(rel)
+	// A file a scan only noted (found, tied to nothing: an extra video in
+	// an Extras folder) is no reason to stay: it moves with the folder and
+	// its row follows.
 	tracked := map[string]bool{}
+	notes := map[int64]string{}
 	esc := strings.NewReplacer(`!`, `!!`, "%", `!%`, "_", `!_`).Replace(rel)
-	rows, err := s.Store.Read().QueryContext(ctx, `SELECT f.relative_path FROM files f JOIN versions v ON v.id = f.version_id
+	rows, err := s.Store.Read().QueryContext(ctx, `SELECT f.id, f.relative_path, f.origin = 'found' AND f.slot_ids = '[]' FROM files f JOIN versions v ON v.id = f.version_id
 		WHERE v.library_folder_id = ? AND lower(f.relative_path) LIKE lower(?) ESCAPE '!'`, lfID, esc+"/%")
 	if err != nil {
 		return
 	}
 	for rows.Next() {
+		var id int64
 		var p string
-		if rows.Scan(&p) == nil {
-			if top, _, _ := strings.Cut(strings.TrimPrefix(p, rel+"/"), "/"); top != "" {
+		var note bool
+		if rows.Scan(&id, &p, &note) == nil {
+			if note {
+				notes[id] = p
+			} else if top, _, _ := strings.Cut(strings.TrimPrefix(p, rel+"/"), "/"); top != "" {
 				tracked[strings.ToLower(top)] = true
 			}
 		}
 	}
 	rows.Close()
 	moveSidecars(d, nd, tracked)
+	if nrel, err := filepath.Rel(root, nd); err == nil && len(notes) > 0 {
+		nrel = filepath.ToSlash(nrel)
+		_ = s.Store.Write(ctx, func(tx *sql.Tx) error {
+			for id, p := range notes {
+				np := nrel + p[len(rel):]
+				if _, err := os.Lstat(filepath.Join(root, filepath.FromSlash(np))); err != nil {
+					continue // it stayed (its name was taken in the new folder)
+				}
+				if _, err := tx.Exec("UPDATE files SET relative_path = ? WHERE id = ?", np, id); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+	}
 	removeIDFiles(d)
 	_ = os.Remove(d) // only when empty
 }

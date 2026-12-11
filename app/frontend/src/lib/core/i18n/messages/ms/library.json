@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Salinan dilindungi",
 	"library.collection.review": "Semak pembuangan",
 	"library.collection.moveFiles": "Alihkan fail yang diuruskan HolyArrs ke folder penahan",
+	"library.collection.deleteForGood": "Padam kekal fail yang diurus HolyArrs",
 	"library.collection.neverAdd": "Letakkan filem yang dibuang pada Senarai jangan tambah",
 	"library.collection.understand": "Saya faham salinan dilindungi dalam tajuk yang dipilih juga akan dibuang",
 	"library.collection.outsideList": "Senarai luar mungkin menambah filem ini semula kemudian.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have} daripada {total} lagu di sini",
 	"library.album.followEdition": "Ikut edisi ini?",
 	"library.album.followNote": "Trek yang tiada dalam edisi ini dialih keluar. Fail terurusnya dipindahkan ke folder simpanan.",
+	"library.album.followForGood": "Trek yang tiada dalam edisi ini dibuang. Fail terurusnya dipadam secara kekal.",
 	"library.album.useEdition": "Guna edisi ini",
 	"library.album.keepBoth": "Simpan kedua-duanya",
 	"library.album.keepBothNote": "Atau simpan kedua-duanya: edisi ini mendapat album, lagu dan foldernya sendiri.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "{n} fail dipadam",
 	"library.deleted.deleteFailed": "Fail tidak dapat dipadam",
 	"library.import.seasonsHave": "Episod yang saya ada, serta yang akan datang",
-	"library.import.seasonsHaveHelp": "Episod yang anda sudah ada terus mendapat salinan lebih baik, serta semua yang ditayangkan mulai hari ini. Episod lama yang tiada tidak dicari."
+	"library.import.seasonsHaveHelp": "Episod yang anda sudah ada terus mendapat salinan lebih baik, serta semua yang ditayangkan mulai hari ini. Episod lama yang tiada tidak dicari.",
+	"library.import.keepOff": "Semuanya masuk dengan \"Kekalkan terkini\" dimatikan, seperti yang ditetapkan dalam <a>Lalai filem dan TV</a>."
 }

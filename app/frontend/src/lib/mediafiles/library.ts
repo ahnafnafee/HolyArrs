@@ -71,45 +71,38 @@ export function ofKind(t: Pick<TitleView, 'kind'>, k: Kind): boolean {
 }
 
 // Shows and artists use their totals; movies read their slots.
-export function matches(t: TitleView, f: Filter): boolean {
+export function filterStatuses(t: TitleView): Record<Filter, boolean> {
+	const status = { all: true, missing: false, file_missing: false, not_out_yet: false, better: false, have: false };
 	if (t.kind === 'show' || t.kind === 'artist') {
-		const s = t.kind === 'show' ? t.show : t.artist;
-		if (!s) return f === 'all';
-		switch (f) {
-			case 'all':
-				return true;
-			case 'have':
-				return s.in_library > 0;
-			case 'better':
-				return s.better_wanted > 0;
-			case 'not_out_yet':
-				return s.not_out_yet > 0;
-			case 'missing':
-				return s.missing > 0;
-			case 'file_missing':
-				return false;
+		const totals = t.kind === 'show' ? t.show : t.artist;
+		if (totals) {
+			status.have = totals.in_library > 0;
+			status.better = totals.better_wanted > 0;
+			status.not_out_yet = totals.not_out_yet > 0;
+			status.missing = totals.missing > 0;
 		}
+		return status;
 	}
-	const states = t.slots.map((s) => s.state);
-	switch (f) {
-		case 'all':
-			return true;
-		case 'have':
-			return states.some((s) => haveStates.includes(s));
-		case 'better':
-			return states.includes('better_wanted');
-		case 'not_out_yet':
-			return states.includes('not_out_yet');
-		case 'missing':
-			return states.some((s) => s === 'wanted' || busyStates.includes(s));
-		case 'file_missing':
-			return t.slots.some((s) => s.file?.State === 'missing');
+	for (const slot of t.slots) {
+		status.have ||= haveStates.includes(slot.state);
+		status.better ||= slot.state === 'better_wanted';
+		status.not_out_yet ||= slot.state === 'not_out_yet';
+		status.missing ||= slot.state === 'wanted' || busyStates.includes(slot.state);
+		status.file_missing ||= slot.file?.State === 'missing';
 	}
+	return status;
+}
+
+export function matches(t: TitleView, f: Filter): boolean {
+	return f === 'all' || filterStatuses(t)[f];
 }
 
 export function counts(ts: TitleView[]): Record<Filter, number> {
-	const out = { all: 0, missing: 0, file_missing: 0, not_out_yet: 0, better: 0, have: 0 } as Record<Filter, number>;
-	for (const t of ts) for (const [f] of filters) if (matches(t, f)) out[f]++;
+	const out = { all: 0, missing: 0, file_missing: 0, not_out_yet: 0, better: 0, have: 0 };
+	for (const t of ts) {
+		const status = filterStatuses(t);
+		for (const [f] of filters) if (status[f]) out[f]++;
+	}
 	return out;
 }
 

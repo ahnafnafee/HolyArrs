@@ -139,6 +139,8 @@
 	"core.settings.health.about": "Hvað virkar og hvað ekki",
 	"core.settings.backups.label": "Afrit",
 	"core.settings.backups.about": "Vista og endurheimta HolyArrs",
+	"core.settings.storage.label": "Geymsla",
+	"core.settings.storage.about": "Hvað tekur diskpláss, takmörk og hreinsun",
 	"core.settings.logs.label": "Annálar",
 	"core.settings.logs.about": "Lesa og sækja forritsannálinn",
 	"core.settings.thisApp.label": "Þetta forrit",

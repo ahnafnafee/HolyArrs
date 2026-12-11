@@ -139,6 +139,8 @@
 	"core.settings.health.about": "อะไรทำงานอยู่และอะไรไม่ทำงาน",
 	"core.settings.backups.label": "ข้อมูลสำรอง",
 	"core.settings.backups.about": "บันทึกและกู้คืน HolyArrs",
+	"core.settings.storage.label": "พื้นที่จัดเก็บ",
+	"core.settings.storage.about": "สิ่งที่ใช้พื้นที่ดิสก์ ขีดจำกัด และการล้าง",
 	"core.settings.logs.label": "บันทึก",
 	"core.settings.logs.about": "อ่านและดาวน์โหลดบันทึกของแอป",
 	"core.settings.thisApp.label": "แอปนี้",

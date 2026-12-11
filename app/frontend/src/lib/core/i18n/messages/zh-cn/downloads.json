@@ -903,6 +903,7 @@
 	"downloads.pr.err.days": "天数范围为 0 到 36500。",
 	"downloads.pr.err.goodEnough": "“达标”必须是已开启的档位。",
 	"downloads.pr.err.inNever": "绝不包含",
+	"downloads.pr.err.inKeep": "保留",
 	"downloads.pr.err.kindOnce": "每种类型只能选一次。",
 	"downloads.pr.err.kinds": "请选择电影、剧集或音乐。",
 	"downloads.pr.err.langOnce": "每种语言只能选一次。",

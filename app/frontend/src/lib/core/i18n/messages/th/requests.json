@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "เลือกทั้งหมด",
 	"requests.addShow.clearAll": "ล้างทั้งหมด",
 	"requests.addShow.asked": "ขอแล้ว",
-	"requests.addShow.pickOne": "เลือกหนึ่งซีซัน"
+	"requests.addShow.pickOne": "เลือกหนึ่งซีซัน",
+	"requests.add.autoFolder": "อัตโนมัติ (กลุ่มพื้นที่เก็บ)",
+	"requests.add.mainFolder": "โฟลเดอร์เดียวกับสำเนาหลัก",
+	"requests.add.pickInGroup": "กลุ่มพื้นที่จัดเก็บ {group} ตั้งเป็นเลือกเอง: เลือกหนึ่งในโฟลเดอร์ของกลุ่มนี้",
+	"requests.add.autoGoes": "จะไปที่ {folder} ({group})",
+	"requests.add.autoNone": "ตอนนี้ไม่มีกลุ่มพื้นที่จัดเก็บใดมีโฟลเดอร์ที่มีที่ว่าง"
 }

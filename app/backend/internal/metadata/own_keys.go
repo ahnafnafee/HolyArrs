@@ -53,7 +53,7 @@ func publicTransport(standIn bool) *http.Transport {
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.Proxy = nil
 	if !standIn {
-		t.DialContext = outbound.PolicyDialer(outbound.PublicOnly).DialContext
+		t.DialContext = outbound.BuiltinDialer(outbound.PublicOnly)
 	}
 	return t
 }

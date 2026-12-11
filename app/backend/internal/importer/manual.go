@@ -218,6 +218,9 @@ func episodeRef(it mediafiles.Item) mediafiles.EpisodeRef {
 	if it.AirDay != nil {
 		r.AirDay = *it.AirDay
 	}
+	if it.Name != nil {
+		r.Name = *it.Name
+	}
 	return r
 }
 
@@ -360,7 +363,7 @@ func (im *Importer) guessByHand(ctx context.Context, db *sql.DB, cache map[int64
 			order = *bt.t.EpisodeOrder
 		}
 		sp := releasename.Parse(filepath.Base(f.Path), releasename.Hints{Size: f.Size, Show: true})
-		found, why := mediafiles.MatchEpisodes(sp, order, bt.refs)
+		found, _, why := mediafiles.MatchRun(sp, order, bt.refs)
 		if len(found) == 0 {
 			f.Guess.Detail = why
 			return nil
@@ -666,7 +669,7 @@ func (im *Importer) recordByHand(ctx context.Context, r *ByHandResult, src, targ
 	for k, v := range facts {
 		info[k] = v
 	}
-	release := strings.TrimSuffix(filepath.Base(src), filepath.Ext(src))
+	release := releaseStem(src)
 	if item.Kind == "track" {
 		// A track's file name carries no format, so add it the way adopted music does.
 		ext := strings.ToLower(filepath.Ext(src))
@@ -777,10 +780,10 @@ func (im *Importer) recordByHand(ctx context.Context, r *ByHandResult, src, targ
 	}
 	if rec.old != nil {
 		path := filepath.Base(rec.old.RelativePath)
-		replaced := &domain.Event{Actor: by, Kind: "file_replaced", TitleID: &titleID, SlotID: &slotID,
-			Summary:  "Replaced " + path + " by hand",
+		replaced := &domain.Event{Actor: by, Kind: "file_replaced", TitleID: &titleID, SlotID: &slotID, Summary: "Replaced " + path + " by hand",
 			Data:     map[string]any{"old_file_id": rec.old.ID, "new_file_id": r.FileID, "moved_to": rec.held, "by_hand": true, "from": rec.old.RelativePath},
 			GroupKey: "slot:" + strconv.FormatInt(slotID, 10)}
+		dropReplaced(ctx, im.Store, rec.old.ID, replaced.Data, by)
 		if im.Store.AddEvent(ctx, replaced) == nil {
 			im.publish("event", replaced)
 		}
@@ -788,11 +791,7 @@ func (im *Importer) recordByHand(ctx context.Context, r *ByHandResult, src, targ
 			im.OnReplaced(ctx, lf.Path, rec.old.RelativePath)
 		}
 		if rec.held != "" {
-			held := &domain.Event{Actor: by, Kind: domain.EventFileHeld, TitleID: &titleID, Summary: "Moved " + path + " to the holding folder",
-				Data: map[string]any{"file_id": rec.old.ID, "from": rec.old.RelativePath, "to": heldRel}, GroupKey: "title:" + strconv.FormatInt(titleID, 10)}
-			if im.Store.AddEvent(ctx, held) == nil {
-				im.publish("event", held)
-			}
+			im.noteAside(ctx, titleID, rec.old.ID, rec.old.RelativePath, heldRel, replaced.Data["deleted"] == true, by)
 		}
 	}
 	im.publish("import", imp)

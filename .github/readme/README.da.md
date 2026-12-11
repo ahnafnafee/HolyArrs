@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> er én selvhostet app til dine serier, film og musik.<br>Gennemse som i en streaming-app, ønsk det, du vil have, og resten klarer den selv.</p>
 
-<p align="center"><b>Cirka 16.1 MB at downloade · cirka 95 MiB RAM i hvile på en ny installation · amd64, arm64, armv7</b><br><sub>De seks apps, den erstatter, fylder 685.0 MB tilsammen.</sub></p>
+<p align="center"><b>Cirka 16.1 MB at downloade · cirka 93 MiB RAM i hvile på en ny installation · amd64, arm64, armv7</b><br><sub>De seks apps, den erstatter, fylder 685.0 MB tilsammen.</sub></p>
 
 <p align="center"><a href="#quick-start">Hurtig start</a> · <a href="#why">Hvorfor</a> · <a href="#what-it-does">Hvad den kan</a> · <a href="#moving">Skift fra andre apps</a> · <a href="#manual">Manualen</a> · <a href="#help">Hjælp</a></p>
 
@@ -98,18 +98,12 @@ Jeg ville have én app. Ét login, én port, ét sted at kigge.
 
 Så jeg byggede den.
 
-| App | Download (amd64) | RAM i hvile | Logins | Webporte |
-|---|---|---|---|---|
-| Sonarr | 83.8 MB | | 1 | 1 |
-| Radarr | 86.7 MB | | 1 | 1 |
-| Lidarr | 115.7 MB | | 1 | 1 |
-| Prowlarr | 77.1 MB | | 1 | 1 |
-| Bazarr | 149.2 MB | | 1 | 1 |
-| Overseerr | 172.4 MB | | 1 | 1 |
-| **Alle seks tilsammen** | **685.0 MB** | | **6** | **6** |
-| **HolyArrs** | **16.1 MB** | **~140 MiB** | **1** | **1 (6262)** |
+| App | Download (amd64) | RAM i hvile | Klar på |
+|---|---|---|---|
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr og Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Cirka 43 gange mindre. Komprimeret registry-download, images fra linuxserver.io, amd64, målt 2026-11-13. RAM i hvile målt med 10,000 titler og 55,000 film og afsnit. (HolyArrs 1.1.3: 2026-11-13)</sub>
+<sub>Cirka 43 gange mindre, 8.5 gange mindre RAM og klar på et halvt sekund. Downloadstørrelse som vist på Docker Hub (images fra linuxserver.io, amd64), målt 2026-11-13. RAM og opstart målt 2026-12-06 på nye installationer, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 

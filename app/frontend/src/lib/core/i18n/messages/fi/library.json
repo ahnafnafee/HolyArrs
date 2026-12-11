@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Suojattu kopio",
 	"library.collection.review": "Tarkista poisto",
 	"library.collection.moveFiles": "Siirrä HolyArrsin hallitsemat tiedostot säilytyskansioon",
+	"library.collection.deleteForGood": "Poista HolyArrsin hallitsemat tiedostot pysyvästi",
 	"library.collection.neverAdd": "Lisää poistetut elokuvat Älä lisää -listalle",
 	"library.collection.understand": "Ymmärrän, että valittujen nimikkeiden suojatut kopiot poistetaan myös",
 	"library.collection.outsideList": "Ulkoinen lista voi lisätä nämä elokuvat myöhemmin uudelleen.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have}/{total} kappaletta täällä",
 	"library.album.followEdition": "Seurataanko tätä painosta?",
 	"library.album.followNote": "Tästä julkaisusta puuttuvat kappaleet poistetaan. Niiden hallinnoidut tiedostot siirretään säilytyskansioon.",
+	"library.album.followForGood": "Tästä painoksesta puuttuvat kappaleet poistetaan. Niiden hallitut tiedostot poistetaan pysyvästi.",
 	"library.album.useEdition": "Käytä tätä painosta",
 	"library.album.keepBoth": "Pidä molemmat",
 	"library.album.keepBothNote": "Tai pidä molemmat: tämä painos saa oman albumin, kappaleet ja kansion.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "{n} tiedostoa poistettu",
 	"library.deleted.deleteFailed": "Tiedostoja ei voitu poistaa",
 	"library.import.seasonsHave": "Omat jaksot ja tulevat",
-	"library.import.seasonsHaveHelp": "Jo olemassa olevat jaksot saavat yhä parempia kopioita, ja lisäksi kaikki tästä päivästä alkaen esitettävä. Puuttuvia vanhoja jaksoja ei haeta."
+	"library.import.seasonsHaveHelp": "Jo olemassa olevat jaksot saavat yhä parempia kopioita, ja lisäksi kaikki tästä päivästä alkaen esitettävä. Puuttuvia vanhoja jaksoja ei haeta.",
+	"library.import.keepOff": "Ne tuodaan niin, että ”Pidä ajan tasalla” on pois päältä, kuten kohdassa <a>Elokuvien ja sarjojen oletukset</a> on asetettu."
 }

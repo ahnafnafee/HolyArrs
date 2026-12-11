@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "להפסיק לשמור את הגרסה {label} של הסרט הזה? הקבצים בדיסק לא ייגעו.",
+	"movies.versions.stopConfirm": "להסיר את הגרסה {label} של הסרט הזה? לקבצים בדיסק לא נוגעים.",
 	"movies.versions.removeFailed": "לא ניתן להסיר את הגרסה",
 	"movies.versions.deleteFile": "מחיקת הקובץ",
 	"movies.versions.deleteFileConfirm": "למחוק את {name}? הקובץ יעבור אל נמחקו לאחרונה, ושם אפשר לשחזר אותו.",
+	"movies.versions.deleteForGoodConfirm": "למחוק את {name} לצמיתות? אי אפשר לבטל.",
 	"movies.versions.deleteFileFailed": "לא ניתן היה למחוק את הקובץ",
 	"movies.versions.title": "גרסאות",
 	"movies.versions.showLess": "הצג פחות",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "להסיר את ההגנה מ-{label}? עותק טוב יותר יוכל שוב להחליף אותו.",
 	"movies.versions.editionChars": "אסור:",
 	"movies.versions.editionInvalid": "אי אפשר להשתמש במהדורה הזאת. שמרו עליה קצרה (אותיות עם סימנים ואותיות לא לטיניות תופסות יותר מקום), השמיטו את התווים שברשימה למעלה ואל תסיימו בנקודה.",
-	"movies.versions.editionDevice": "השם {name} שמור ב-Windows להתקנים, ולכן אי אפשר להשתמש בו. הקלידו שם אחר."
+	"movies.versions.editionDevice": "השם {name} שמור ב-Windows להתקנים, ולכן אי אפשר להשתמש בו. הקלידו שם אחר.",
+	"movies.versions.becomesMain": "{next} תהפוך לגרסה הראשית."
 }

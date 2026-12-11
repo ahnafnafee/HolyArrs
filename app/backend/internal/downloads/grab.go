@@ -54,6 +54,14 @@ func (m *Manager) HandleGrab(ctx context.Context, r *jobs.Run) error {
 		r.SetResult(map[string]any{"not_sent": nd.Error()})
 		return nil
 	}
+	if errors.Is(err, mediafiles.ErrLookOnly) {
+		// The Slot's Library folder is look-only, so nothing can ever be sent for it.
+		// It goes back to wanted at once with that reason, not after the ten-minute
+		// sweep with a generic one.
+		m.giveUp(ctx, r.Job.Subject.ID, int64(relID), err.Error(), false, domain.Actor{Kind: "job", ID: r.Job.ID})
+		r.SetResult(map[string]any{"not_sent": err.Error()})
+		return nil
+	}
 	var sg staleGrab
 	if errors.As(err, &sg) {
 		// The choice this Job was made for was replaced (or its title deleted): the
@@ -185,7 +193,7 @@ func (m *Manager) Grab(ctx context.Context, slotID, releaseID int64, by domain.A
 		return 0, staleGrab{"the Slot is no longer chosen for this Release"}
 	}
 	if mediafiles.SlotLookOnly(ctx, db, slotID) {
-		return 0, staleGrab{mediafiles.ErrLookOnly.Error()}
+		return 0, mediafiles.ErrLookOnly
 	}
 	all, err := database.Select[domain.Downloader](ctx, db, "downloaders", "protocol = ? AND removed = 0 ORDER BY priority, id", rel.Protocol)
 	if err != nil {
@@ -473,7 +481,9 @@ func (m *Manager) Grab(ctx context.Context, slotID, releaseID int64, by domain.A
 // giveUp frees a Slot whose grab ended without a send: back to wanted, so a
 // search can choose again. turnDown also turns the Release down, since it can
 // never be sent, and searches the Slot again at once. A Slot that moved on
-// meanwhile is left as it is.
+// meanwhile is left as it is. Without turnDown the Release is passed over once
+// no Slot is chosen for it and no Download came of it, so it no longer reads as
+// sent and a search can pick it again.
 func (m *Manager) giveUp(ctx context.Context, slotID, releaseID int64, reason string, turnDown bool, by domain.Actor) {
 	m.giveUpOne(ctx, slotID, releaseID, reason, turnDown, by)
 	// A season pack is one grab for many Slots: the others chosen for the same
@@ -515,6 +525,12 @@ func (m *Manager) giveUpOne(ctx context.Context, slotID, releaseID int64, reason
 				"could not be sent: "+reason, database.FormatTime(m.now()), releaseID); err != nil {
 				return err
 			}
+		} else if _, err := tx.ExecContext(ctx, `UPDATE releases SET state = 'passed_over', hold_until = NULL, updated_at = ?, updated_by = ?
+			WHERE id = ? AND state = 'chosen'
+			AND NOT EXISTS (SELECT 1 FROM slots WHERE chosen_release_id = releases.id)
+			AND NOT EXISTS (SELECT 1 FROM downloads WHERE release_id = releases.id)`,
+			database.FormatTime(m.now()), actorJSONText(by), releaseID); err != nil {
+			return err
 		}
 		freed = true
 		return mediafiles.MoveSlotTx(tx, slotID, mediafiles.SlotWanted, "not sent: "+reason, by)

@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Geschützte Kopie",
 	"library.collection.review": "Entfernung prüfen",
 	"library.collection.moveFiles": "Von HolyArrs verwaltete Dateien in den Ordner für Zurückgehaltenes verschieben",
+	"library.collection.deleteForGood": "Von HolyArrs verwaltete Dateien endgültig löschen",
 	"library.collection.neverAdd": "Entfernte Filme auf die Nie-hinzufügen-Liste setzen",
 	"library.collection.understand": "Ich verstehe, dass geschützte Kopien in den gewählten Titeln ebenfalls entfernt werden",
 	"library.collection.outsideList": "Eine externe Liste kann diese Filme später wieder hinzufügen.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have} von {total} Tracks hier",
 	"library.album.followEdition": "Dieser Edition folgen?",
 	"library.album.followNote": "Titel, die in dieser Ausgabe fehlen, werden entfernt. Ihre verwalteten Dateien werden in den Aufbewahrungsordner verschoben.",
+	"library.album.followForGood": "Titel, die in dieser Ausgabe fehlen, werden entfernt. Ihre verwalteten Dateien werden endgültig gelöscht.",
 	"library.album.useEdition": "Diese Edition nutzen",
 	"library.album.keepBoth": "Beide behalten",
 	"library.album.keepBothNote": "Oder beide behalten: Diese Ausgabe bekommt ein eigenes Album, eigene Titel und einen eigenen Ordner.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "{n} Dateien gelöscht",
 	"library.deleted.deleteFailed": "Die Dateien konnten nicht gelöscht werden",
 	"library.import.seasonsHave": "Vorhandene Folgen, plus künftige",
-	"library.import.seasonsHaveHelp": "Folgen, die du schon hast, bekommen weiter bessere Kopien, dazu alles, was ab heute läuft. Fehlende ältere Folgen werden nicht gesucht."
+	"library.import.seasonsHaveHelp": "Folgen, die du schon hast, bekommen weiter bessere Kopien, dazu alles, was ab heute läuft. Fehlende ältere Folgen werden nicht gesucht.",
+	"library.import.keepOff": "Sie kommen mit „Aktuell halten“ aus herein, wie in <a>Standards für Filme und Serien</a> eingestellt."
 }

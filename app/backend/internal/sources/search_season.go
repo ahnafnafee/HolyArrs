@@ -69,7 +69,7 @@ func absoluteQuery(ti mediafiles.Title, ep *epSlot) (Query, bool) {
 	if name == "" {
 		name = ti.Name
 	}
-	return Query{TV: true, Title: fmt.Sprintf("%s %02d", name, ep.ref.Absolute)}, true
+	return Query{TV: true, Title: fmt.Sprintf("%s %02d", name, ep.ref.Absolute), running: ep.ref.Absolute}, true
 }
 
 // seasonNameQuery is the extra search for a season that has a name of its
@@ -164,6 +164,10 @@ func (s *Searcher) HandleSeason(ctx context.Context, r *jobs.Run) error {
 	show := false
 	if v, ok := r.Job.Params["choose"].(bool); ok && !v {
 		show = true
+	}
+	if !show && mediafiles.VersionLookOnly(ctx, db, ver.ID) {
+		r.SetResult(map[string]any{"skipped": mediafiles.ErrLookOnly.Error(), "version_id": ver.ID})
+		return nil
 	}
 	season := 0
 	if part.Number != nil {
@@ -294,8 +298,7 @@ func (s *Searcher) HandleSeason(ctx context.Context, r *jobs.Run) error {
 
 	sq := showQuery(ti, season, nil)
 	sq.other = s.nameAsk(ctx, ti, hand)
-	wanted, english := wantedNames(ti, ver.AudioLanguages, s.titleLanguage(ctx))
-	withWanted(&sq, wanted, english)
+	s.addNames(ctx, &sq, ti, ver.AudioLanguages)
 	pinWords(&sq, words)
 	found, failures, answered, skipped, note, err := s.askAll(ctx, r, sq, hand, true, ti, ver.ID, set.pr.Body.Tags)
 	if err != nil {

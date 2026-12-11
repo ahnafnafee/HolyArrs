@@ -43,7 +43,7 @@
 
 <p align="center">A <b>HolyArrs</b> egy saját szerveren futtatott app a sorozataidhoz, filmjeidhez és zenéidhez.<br>Böngéssz benne, mint egy streaming appban, kérd, amit szeretnél, a többit pedig elintézi.</p>
 
-<p align="center"><b>Kb. 16.1 MB letöltés · kb. 95 MiB RAM üresjáratban friss telepítésen · amd64, arm64, armv7</b><br><sub>A hat app, amelyet kivált, együtt 685.0 MB.</sub></p>
+<p align="center"><b>Kb. 16.1 MB letöltés · kb. 93 MiB RAM üresjáratban friss telepítésen · amd64, arm64, armv7</b><br><sub>A hat app, amelyet kivált, együtt 685.0 MB.</sub></p>
 
 <p align="center"><a href="#quick-start">Gyors indítás</a> · <a href="#why">Miért</a> · <a href="#what-it-does">Mit tud</a> · <a href="#moving">Átállás más appokról</a> · <a href="#manual">A kézikönyv</a> · <a href="#help">Segítség</a></p>
 
@@ -98,18 +98,12 @@ Egy appot akartam. Egy bejelentkezést, egy portot, egy helyet, ahol körülnéz
 
 Úgyhogy megépítettem.
 
-| App | Letöltés (amd64) | RAM üresjáratban | Bejelentkezések | Webes portok |
-|---|---|---|---|---|
-| Sonarr | 83.8 MB | | 1 | 1 |
-| Radarr | 86.7 MB | | 1 | 1 |
-| Lidarr | 115.7 MB | | 1 | 1 |
-| Prowlarr | 77.1 MB | | 1 | 1 |
-| Bazarr | 149.2 MB | | 1 | 1 |
-| Overseerr | 172.4 MB | | 1 | 1 |
-| **Mind a hat együtt** | **685.0 MB** | | **6** | **6** |
-| **HolyArrs** | **16.1 MB** | **~140 MiB** | **1** | **1 (6262)** |
+| App | Letöltés (amd64) | RAM üresjáratban | Kész ennyi idő alatt |
+|---|---|---|---|
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr és Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Kb. 43-szor kisebb. Tömörített registry-letöltés, linuxserver.io image-ek, amd64, mérve 2026-11-13-án. A RAM üresjáratban 10,000 címmel, valamint 55,000 filmmel és epizóddal mérve. (HolyArrs 1.1.3: 2026-11-13)</sub>
+<sub>Kb. 43-szor kisebb, 8.5-ször kevesebb RAM, és fél másodperc alatt kész. Letöltési méret a Docker Hub szerint (linuxserver.io image-ek, amd64), mérve 2026-11-13-án. RAM és indulás mérve 2026-12-06-án friss telepítéseken, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 

@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "이 영화의 {label} 버전 유지를 중단할까요? 디스크의 파일은 건드리지 않습니다.",
+	"movies.versions.stopConfirm": "이 영화의 {label} 버전을 제거할까요? 디스크의 파일은 건드리지 않습니다.",
 	"movies.versions.removeFailed": "버전을 삭제할 수 없습니다",
 	"movies.versions.deleteFile": "파일 삭제",
 	"movies.versions.deleteFileConfirm": "{name}을(를) 삭제할까요? 최근 삭제된 항목으로 이동하며, 그곳에서 복원할 수 있습니다.",
+	"movies.versions.deleteForGoodConfirm": "{name}을(를) 영구 삭제할까요? 되돌릴 수 없습니다.",
 	"movies.versions.deleteFileFailed": "파일을 삭제할 수 없습니다",
 	"movies.versions.title": "버전",
 	"movies.versions.showLess": "간단히 보기",
@@ -21,7 +22,7 @@
 	"movies.versions.fromRelease": "릴리스 {name}에서 가져옴",
 	"movies.versions.folder": "폴더: {path}",
 	"movies.versions.actionsFor": "{label} 버전 작업",
-	"movies.versions.remove": "{label} 삭제",
+	"movies.versions.remove": "{label} 제거",
 	"movies.versions.addOf": "{name}의 버전 추가",
 	"movies.versions.addIntro": "4K 같은 또 다른 사본입니다. 선택 규칙과 폴더를 따로 가집니다.",
 	"movies.versions.name": "버전 이름",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "{label}의 보호를 해제할까요? 더 좋은 사본이 다시 이 파일을 대체할 수 있습니다.",
 	"movies.versions.editionChars": "사용할 수 없음:",
 	"movies.versions.editionInvalid": "이 에디션은 사용할 수 없습니다. 짧게 줄이고(악센트가 있는 문자와 라틴 문자가 아닌 문자는 공간을 더 차지합니다), 위에 나열된 문자는 빼고, 마침표로 끝내지 마세요.",
-	"movies.versions.editionDevice": "{name}은(는) Windows가 장치용으로 예약한 이름이라 사용할 수 없습니다. 다른 이름을 입력하세요."
+	"movies.versions.editionDevice": "{name}은(는) Windows가 장치용으로 예약한 이름이라 사용할 수 없습니다. 다른 이름을 입력하세요.",
+	"movies.versions.becomesMain": "{next}이(가) 기본 버전이 됩니다."
 }

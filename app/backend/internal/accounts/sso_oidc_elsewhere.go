@@ -42,6 +42,15 @@ const oidcRefusalLogPerMinute = 20
 // logOIDCRefusal says which check refused a callback. why is one of the fixed
 // phrases: never the state, code, cookie, query or address.
 func logOIDCRefusal(now time.Time, why string) {
+	logOIDCCallback(now, "callback refused: "+why)
+}
+
+// logOIDCFailure says why a sign-in that came back from the provider failed.
+func logOIDCFailure(now time.Time, why string) {
+	logOIDCCallback(now, "sign-in failed: "+why)
+}
+
+func logOIDCCallback(now time.Time, line string) {
 	l := &oidcRefusalLog
 	l.Lock()
 	if now.Sub(l.from) >= time.Minute || now.Before(l.from) {
@@ -51,7 +60,7 @@ func logOIDCRefusal(now time.Time, why string) {
 	n := l.n
 	l.Unlock()
 	if n <= oidcRefusalLogPerMinute {
-		log.Printf("auth: single sign-on: callback refused: %s", why)
+		log.Printf("auth: single sign-on: %s", line)
 	}
 }
 

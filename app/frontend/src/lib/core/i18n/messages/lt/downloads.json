@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "Dienos nuo 0 iki 36500.",
 	"downloads.pr.err.goodEnough": "Pakankamai gera turi būti įjungtas žingsnis.",
 	"downloads.pr.err.inNever": "skiltyje Niekada",
+	"downloads.pr.err.inKeep": "skiltyje Išlaikyti",
 	"downloads.pr.err.kindOnce": "Kiekvieną rūšį galima pasirinkti vieną kartą.",
 	"downloads.pr.err.kinds": "Pasirinkite filmus, serialus ar muziką.",
 	"downloads.pr.err.langOnce": "Kiekvieną kalbą galima pasirinkti vieną kartą.",

@@ -3,7 +3,6 @@ package sources
 import (
 	"context"
 	"encoding/json"
-	"encoding/xml"
 	"errors"
 	"fmt"
 	htmlesc "html"
@@ -11,12 +10,12 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 )
 
@@ -60,6 +59,7 @@ var Sites = []Site{
 	{ID: "knaben", Name: "Knaben", URL: "https://api.knaben.org", Kinds: []string{"movie", "tv", "music"}, GapMS: 2000, PerHour: 100, TimeoutMS: 20000},
 	{ID: "torrentscsv", Name: "TorrentsCSV", URL: "https://torrents-csv.com", Kinds: []string{"movie", "tv", "music"}, GapMS: 2000, PerHour: 100, TimeoutMS: 20000},
 	{ID: "subsplease", Name: "SubsPlease", URL: "https://subsplease.org", Kinds: []string{"tv"}, GapMS: 2000, PerHour: 100, TimeoutMS: 20000},
+	{ID: "nyaa", Name: "Nyaa", URL: "https://nyaa.si", Kinds: []string{"movie", "tv"}, GapMS: 5000, PerHour: 200, TimeoutMS: 20000},
 	{ID: "yts", Name: "YTS", URL: "https://movies-api.accel.li", Kinds: []string{"movie"}, GapMS: 2500, PerHour: 100, TimeoutMS: 20000},
 	{ID: "iptorrents", Name: "IPTorrents", URL: "https://iptorrents.com", Private: true, Kinds: []string{"movie", "tv", "music"}, GapMS: 3000, PerHour: 60, TimeoutMS: 30000},
 }
@@ -128,10 +128,16 @@ func (c *Client) siteSearch(ctx context.Context, q Query, observer func(string, 
 	if q.feed {
 		op = "feed"
 	}
+	base := strings.TrimRight(c.cfg.URL, "/")
+	// A repeated Nyaa search is answered before it waits or counts.
+	if c.cfg.Site == "nyaa" && !q.feed && !q.Music {
+		if items, ok := c.nyaaAgain(nyaaAddress(base, q)); ok {
+			return items, nil
+		}
+	}
 	if err := c.wait(ctx); err != nil {
 		return nil, err
 	}
-	base := strings.TrimRight(c.cfg.URL, "/")
 	text := siteText(q)
 	start := time.Now()
 	items, err := c.siteCall(ctx, base, text, q)
@@ -145,6 +151,8 @@ func (c *Client) siteCall(ctx context.Context, base, text string, q Query) ([]It
 	switch c.cfg.Site {
 	case "yts":
 		return c.ytsSearch(ctx, base, q)
+	case "nyaa":
+		return c.nyaaSearch(ctx, base, q)
 	case "knaben":
 		body := map[string]any{"search_type": "100%", "search_field": "title", "query": text, "size": 100,
 			"hide_unsafe": true, "hide_xxx": true, "order_by": "seeders", "order_direction": "desc"}
@@ -345,56 +353,6 @@ func parseTorrentsCSV(raw []byte) ([]Item, error) {
 			it.Published = time.Unix(t.Created, 0).UTC()
 		}
 		out = append(out, it)
-	}
-	return out, nil
-}
-
-func parseSubsPlease(raw []byte) ([]Item, error) {
-	// An empty search answers with an empty list rather than an object.
-	if s := strings.TrimSpace(string(raw)); s == "[]" || s == "" {
-		return nil, nil
-	}
-	var x map[string]struct {
-		Release   string `json:"release_date"`
-		Show      string `json:"show"`
-		Episode   string `json:"episode"`
-		Downloads []struct {
-			Res    string `json:"res"`
-			Magnet string `json:"magnet"`
-		} `json:"downloads"`
-	}
-	if err := json.Unmarshal(raw, &x); err != nil {
-		return nil, &Error{Kind: KindBroken, Msg: "SubsPlease answered with something that is not its release list"}
-	}
-	keys := make([]string, 0, len(x))
-	for k := range x {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	var out []Item
-	for _, k := range keys {
-		e := x[k]
-		var when time.Time
-		if t, err := time.Parse(time.RFC1123Z, e.Release); err == nil {
-			when = t.UTC()
-		}
-		for _, d := range e.Downloads {
-			m, err := url.Parse(d.Magnet)
-			if err != nil || m.Scheme != "magnet" {
-				continue
-			}
-			mq := m.Query()
-			name := strings.TrimSpace(mq.Get("dn"))
-			if name == "" {
-				name = fmt.Sprintf("[SubsPlease] %s - %s (%sp)", e.Show, e.Episode, d.Res)
-			}
-			it := Item{Title: name, GUID: d.Magnet, Link: d.Magnet, Protocol: "torrent", Published: when}
-			it.Size, _ = strconv.ParseInt(mq.Get("xl"), 10, 64)
-			if h := magnetHash(mq.Get("xt")); h != "" {
-				it.InfoHash = h
-			}
-			out = append(out, it)
-		}
 	}
 	return out, nil
 }
@@ -641,7 +599,7 @@ func parseIPTorrentsFeed(raw []byte) ([]Item, error) {
 			Description string `xml:"description"`
 		} `xml:"channel>item"`
 	}
-	if xml.Unmarshal(raw, &x) != nil {
+	if outbound.UnmarshalNamesXML(raw, &x) != nil {
 		return items, nil
 	}
 	said := make(map[string]string, len(x.Items))

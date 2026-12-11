@@ -34,8 +34,11 @@ const notWords = new Set(['dash', 'each', 'range', 'smart', 'remove', 'normal', 
 	"a plugin acts for a person only on requests and follows", "only you can remove your plugin links", "only you can see your plugin links", "send {\"external\": \"<who this is in your service>\"}", "that person may not do this", "this acts for a person: send {pluginforuserheader} for someone who linked this plugin", "plugins may only use folders the owner gave them",
 	"this plugin has too many calls open; try again when one ends", "this plugin does not give remote access",
 	"send {\"subject\": \"...\", \"text\": \"...\"}: up to 100 and 1000 characters, no markup", "the message could not be sent", "this plugin sent too many messages this hour",
+	"send exactly one {\"job\": \"...\", \"data\": ...} or {\"job\": \"...\", \"error\": \"...\"}", "the answer is too large",
 	// migrate errNotChecked: a dry run's own marker, never shown (the page says how many shows are still being checked).
 	'still being checked',
+	// storage/routes.go: a guard for a bad body, the Storage page only sends the choices it offers.
+	'days is 0 (everything) or a whole number up to 3650',
 	// startup/arrnames.go: environment variable names, kept as typed.
 	'HOLYARRS_OWNER_NAME', 'HOLYARRS_PORT', 'HOLYARRS_URL_BASE',
 	// Answers only a program reads (an API key or an AI agent's request), never a person in the app.
@@ -46,6 +49,8 @@ const notWords = new Set(['dash', 'each', 'range', 'smart', 'remove', 'normal', 
 // Lines the scan cannot put together: a control's Event starts with the person's name (setup ControlEvent)
 // and takes its verb from a map; a removal's reason may name who removed it.
 const handLines = { 'Because you have {name}': 'suggest', 
+	// library versions.go: sent as err.Error(), so the scan cannot see them.
+	"this Version's file is on disk again; rescan the title first": 'library', 'the Library folder of this Version cannot be read or is empty; check that its drive is connected': 'library',
 	// suggest rows.go RowTitle/TabTitle, build.go and titles.go fixedSubtitle: the plain row titles and head-row subtitles,
 	// put together from a genre (lower case), a decade or a name. server-words.ts only fills a {genre} with a known genre.
 	...Object.fromEntries(['Top picks for you', 'Trending this week everywhere', 'Because you asked for {name}', 'More from {name}', '{genre} picks for you',

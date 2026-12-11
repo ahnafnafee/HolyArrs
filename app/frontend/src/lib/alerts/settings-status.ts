@@ -7,13 +7,20 @@ export interface ServerStatus {
 	unset: Partial<Record<string, string[]>>;
 	known: string[];
 	metadata_up?: boolean;
+	/** The no-hardlink warnings: item text to Library folder id. */
+	no_hardlink?: Record<string, number>;
 }
+
+/** A warning or an error: something to fix. An info note only explains, so it lights no dot and no bell (#1192, #1536). */
+export const isProblem = (i: { severity: Severity }) => i.severity !== 'info';
 
 export interface Attention {
 	text: string;
 	href: string;
 	group: string;
 	severity: Severity;
+	/** Set on a no-hardlink warning: the folder "Copying is expected" marks. */
+	copiesFolder?: number;
 }
 
 export type GroupState = 'ok' | 'attention' | 'unset' | 'unknown';
@@ -28,7 +35,7 @@ export interface StatusAnswer {
 // null means nothing is known.
 export function fromServer(a: ServerStatus | null): StatusAnswer {
 	return {
-		items: (a?.items ?? []).map((i) => ({ group: i.group, href: i.page, text: i.text, severity: i.severity })),
+		items: (a?.items ?? []).map((i) => ({ group: i.group, href: i.page, text: i.text, severity: i.severity, copiesFolder: a?.no_hardlink?.[i.text] })),
 		unset: { ...(a?.unset ?? {}) },
 		known: new Set(a?.known ?? []),
 		metadataUp: a?.metadata_up !== false

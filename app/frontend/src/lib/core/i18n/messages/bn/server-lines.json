@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "API কী {label} বদলানো হয়েছে",
 	"server.accounts.only-the-owner-and-admins-may-2": "শুধু ওনার ও অ্যাডমিনরা সাইন ইন করে কী বদলাতে পারেন",
 	"server.metadata.your-router-or-vpn-is-sending": "আপনার রাউটার বা VPN HolyArrs-কে একটি ভুয়া ঠিকানায় (198.18.x.x) পাঠাচ্ছে। এটি সাধারণত Clash বা Surge থেকে হয়। {host} এর সরাসরি (direct) তালিকায় যোগ করুন।",
+	"server.metadata.your-router-or-vpn-is-sending-2": "আপনার রাউটার বা VPN HolyArrs-কে একটি ভুয়া ঠিকানায় (198.18.x.x) পাঠাচ্ছে। এটি সাধারণত Clash বা Surge থেকে হয়। {host} এর সরাসরি (direct) তালিকায় যোগ করুন। তাতে কাজ না হলে HOLYARRS_ALLOW_FAKEIP=1 সেট করে HolyArrs আবার চালু করুন।",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "{\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false} পাঠান",
 	"server.mediaservers.turn-on-label-requested-titles-first": "আগে অনুরোধ করা টাইটেলে লেবেল দিন চালু করুন",
 	"server.mediaservers.a-label-needs-1-to-64": "লেবেলে 1 থেকে 64টি অক্ষর লাগবে",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "সরানো বাতিল হয়েছে; ডাউনলোডটি {name}-এ থাকছে",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n}টি অ্যালবাম পছন্দ এখনো এখানে নেই, তাই বাদ দেওয়া হয়েছে: {names}। সেগুলো এলে শিল্পীর পাতায় সেট করুন",
 	"server.subtitles.put-back-the-timing-of-from": "সিঙ্ক ঠিক করার আগের মতো {rel}-এর টাইমিং ফিরিয়ে আনা হয়েছে",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: শুধু আপনার কাছে থাকা এপিসোড আপ-টু-ডেট রাখুন"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: শুধু আপনার কাছে থাকা এপিসোড আপ-টু-ডেট রাখুন",
+	"server.library.deleted-for-good": "{path} স্থায়ীভাবে মোছা হয়েছে",
+	"server.library.send-kind-movie-show-or-music": "?kind=movie, show বা music পাঠান",
+	"server.library.this-version-s-file-is-back": "এই ভার্সনের ফাইল আবার ডিস্কে আছে; আগে টাইটেলটি আবার স্ক্যান করুন",
+	"server.library.version-library-folder-unread": "এই ভার্সনের লাইব্রেরি ফোল্ডার পড়া যাচ্ছে না বা সেটি খালি; এর ড্রাইভ সংযুক্ত আছে কিনা দেখুন"
 }

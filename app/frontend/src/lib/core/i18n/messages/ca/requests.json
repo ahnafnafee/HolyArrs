@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Selecciona-ho tot",
 	"requests.addShow.clearAll": "Esborra-ho tot",
 	"requests.addShow.asked": "Sol·licitada",
-	"requests.addShow.pickOne": "Tria una temporada"
+	"requests.addShow.pickOne": "Tria una temporada",
+	"requests.add.autoFolder": "Automàtic (grups d'emmagatzematge)",
+	"requests.add.mainFolder": "La mateixa carpeta que la còpia principal",
+	"requests.add.pickInGroup": "El grup d'emmagatzematge {group} està en Manual: tria una de les seves carpetes.",
+	"requests.add.autoGoes": "Va a {folder} ({group}).",
+	"requests.add.autoNone": "Ara cap grup d'emmagatzematge té una carpeta amb espai."
 }

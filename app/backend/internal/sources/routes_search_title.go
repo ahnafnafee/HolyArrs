@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -102,6 +103,12 @@ func (h *TitleSearchHandlers) searchTitle(w http.ResponseWriter, r *http.Request
 		webserver.Fail(w, http.StatusBadRequest, "a release query lists results for one movie or episode")
 		return
 	}
+	// Nothing is downloaded into a look-only folder, so a search that may pick
+	// is refused here. A list-only search still shows what Sources have.
+	if (in.Choose == nil || *in.Choose) && mediafiles.SearchLookOnly(r.Context(), h.Store.Read(), t.ID, in.VersionID, in.SlotID) {
+		webserver.Fail(w, http.StatusConflict, mediafiles.ErrLookOnly.Error())
+		return
+	}
 	// A search no Source can take would end as an empty success; say so now.
 	if ok, err := handSearchable(r, h.Store); err != nil {
 		webserver.Internal(w, "sources", err)
@@ -134,6 +141,10 @@ func (h *TitleSearchHandlers) searchTitle(w http.ResponseWriter, r *http.Request
 	params := map[string]any{"by_hand": true}
 	if in.Choose != nil && !*in.Choose {
 		params["choose"] = false
+	} else {
+		// A copy in a look-only folder takes no download: search the others only.
+		db := h.Store.Read()
+		slots = slices.DeleteFunc(slots, func(s mediafiles.Slot) bool { return mediafiles.SlotLookOnly(r.Context(), db, s.ID) })
 	}
 	wordsKey, msg := in.AddWords(params)
 	if msg != "" {

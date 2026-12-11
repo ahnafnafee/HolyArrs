@@ -943,3 +943,28 @@ func TestYearQueryShortName(t *testing.T) {
 		t.Fatal("yearQuery without a year asked")
 	}
 }
+
+// An anime batch with its running numbers in round brackets fills the season
+// with one Download, as the same batch written "- 01-03" does.
+func TestHandleSeason_TakesRoundBracketBatch(t *testing.T) {
+	for _, name := range []string{"[SubGrp] Copper Valley (01-03) (1080p) [Batch]", "[SubGrp] Copper Valley - 01-03 (1080p) [Batch]"} {
+		ts := &tvServer{answer: func(url.Values) []string { return []string{name + "|3600"} }}
+		f := seedShow(t, ts.start(t), nil)
+		setOrder(t, f, "absolute")
+		var grabs int
+		sr := &Searcher{Store: f.s, OnChosen: func(context.Context, int64, int64) { grabs++ }}
+		j := runKind(t, f.fixture, sr, jobs.KindSearchSeason, &domain.Subject{Type: "part", ID: f.parts[1]}, map[string]any{"version_id": f.verID})
+		if j.State != "done" {
+			t.Fatalf("%s: job %s %+v", name, j.State, j.Error)
+		}
+		pack := relByName(t, f.fixture, name)
+		for _, l := range []string{"S01E01", "S01E02", "S01E03"} {
+			if st := f.state(t, l); st != mediafiles.SlotChosen {
+				t.Fatalf("%s: %s is %s (%s %v)", name, l, st, pack.State, reasonCodes(pack))
+			}
+		}
+		if pack.State != "chosen" || len(PickSlots(pack)) != 3 || grabs != 1 {
+			t.Fatalf("%s: pack %s %v, grabs %d", name, pack.State, PickSlots(pack), grabs)
+		}
+	}
+}

@@ -13,6 +13,7 @@
 	import { loaderReady, playHandoff, playSignIn, SIGNIN_HOLD_MS, VEIL_MS } from '#lib/core/loader.ts';
 	import { ApiError, api, message } from '#lib/core/api.ts';
 	import { session, type SignInResult } from '#lib/core/session.svelte.ts';
+	import './discreet.css';
 
 	const MIN_LENGTH = $derived(session.s.minPassword);
 	let name = $state('');
@@ -125,6 +126,7 @@
 	const shown = $derived(recent.filter((p) => session.s.ways.includes(p.way)));
 	// The owner exists but first-run setup is not finished: sign-in stays the setup's Sign in step (step bar, owner only, no account list) until it is.
 	const setupSignin = $derived(mode !== 'setup' && session.s.setupPending);
+	const discreet = $derived(session.s.discreetSignin && mode !== 'setup' && !setupSignin);
 	const setup = createSetupSignin({
 		welcomed: page.url.searchParams.get('out') === '1' || page.url.searchParams.get('setup') === 'account',
 		get mode() { return mode; },
@@ -155,7 +157,7 @@
 	// The owner's picture, picked on the account step; sent once the account exists.
 	let avatarFile = $state<File | null>(null);
 	const acctView = $derived(
-		mode !== 'login' || setupSignin || !shown.length || acct === 'new' ? 'none' : acct === 'list' || (acct === 'auto' && shown.length > 1) ? 'list' : 'person'
+		mode !== 'login' || setupSignin || discreet || !shown.length || acct === 'new' ? 'none' : acct === 'list' || (acct === 'auto' && shown.length > 1) ? 'list' : 'person'
 	);
 	const person = $derived(acctView === 'person' ? (shown[typeof acct === 'number' ? acct : 0] ?? shown[0]) : null);
 	// A chosen person fills the name and way the form signs in with.
@@ -177,7 +179,7 @@
 		if (editAcct) return setup.welcomed ? { label: t('welcome.back'), go: () => { setup.welcomed = false; focusStep(); } } : toLang;
 		if (mode === 'setup') return setup.welcomed ? { label: t('welcome.back'), go: () => { setup.welcomed = false; focusStep(); } } : toLang;
 		if (setupSignin && mode === 'login') return setup.ownerWays ? null : chosen !== 'choose' && outside.length ? { label: t('accounts.login.otherWays'), go: () => pick('choose') } : { label: t('welcome.back'), go: () => ((setup.ownerWays = true), focusStep()) };
-		if (mode !== 'login' || !shown.length) return null;
+		if (mode !== 'login' || discreet || !shown.length) return null;
 		if (acctView === 'list' && shown.length === 1) return { label: t('accounts.login.backTo', { name: shown[0].name }), go: () => openPerson(0) };
 		if ((acctView === 'person' && shown.length > 1) || acct === 'new') return { label: t('accounts.login.allAccounts'), go: showList };
 		return null;
@@ -191,7 +193,7 @@
 		if (session.s.state === 'unknown') return { duration: 0 };
 		if (!firstStep) firstStep = step;
 		// Setup steps swap at once: the press shows only on the button, never as a dissolve over the whole card.
-		return { duration: calm || step === firstStep || mode === 'setup' || setupSignin ? 0 : 300 };
+		return { duration: calm || discreet || step === firstStep || mode === 'setup' || setupSignin ? 0 : 300 };
 	});
 	let leaving = $state(false);
 	let importPaused = $state(false);
@@ -199,19 +201,18 @@
 	let coverEl = $state<HTMLDivElement>();
 	let left = false;
 
-	// The card is there on the first frame; its contents come in as a soft stagger (logo, tiles, "or", fields, button: 70 ms apart, done in about 1 s). Focus goes to the name field at once, so typing never waits.
-	// Back from the setup wizard lands here still signed in (?out=1): it signs out in place, with no entrance, so it reads as the same card going back one step.
+	// Back from setup (?out=1) signs out in place, with no entrance.
 	const fromSetup = page.url.searchParams.get('out') === '1' || page.url.searchParams.get('edit') === '1';
 	let outDone = $state(page.url.searchParams.get('out') !== '1');
 	let intro = $state(!fromSetup);
-	// The stagger waits (paused, at its first frame) while the wallpaper's wave shader compiles: on a first visit the GPU is busy with it for about 100 ms, and a fade caught in that would hitch. SigninBackdrop signals when it is ready.
+	// Wait for SigninBackdrop's shader before playing the entrance.
 	let glWait = $state(!fromSetup);
 	const GL_WAIT_CAP_MS = 450;
 	let staggered = false;
 	$effect(() => {
 		if (staggered || session.s.state === 'unknown' || !panelEl) return;
 		staggered = true;
-		if (fromSetup) return;
+		if (fromSetup || discreet) return;
 		staggerParts(panelEl);
 		// Later step changes use their own rise, not this entrance.
 		setTimeout(() => (intro = false), 1400);
@@ -264,7 +265,7 @@
 				: !tileWay && name.trim() && (via === 'password' || via === 'jellyfin' || via === 'emby' || via === 'silo')
 					? via
 					: '');
-		if (way) {
+		if (way && !discreet) {
 			rememberPerson(session.s.name, way, way === 'jellyfin' || way === 'emby' || way === 'silo' ? name.trim() : undefined);
 			void keepPersonPic(session.s.name, session.s.avatar);
 		}
@@ -424,11 +425,11 @@
 	<title>{t('accounts.login.pageTitle', { what: mode === 'setup' || setupSignin ?t('accounts.login.setUp') : t('accounts.signin.signIn') })}</title>
 </svelte:head>
 
-<main class="wrap" class:leaving data-theme="dark">
-	<SigninBackdrop />
+<main class="wrap" class:leaving data-discreet-signin={discreet ? '' : undefined} data-theme={discreet ? theme.value : 'dark'}>
+	{#if !discreet}<SigninBackdrop />{/if}
 	<div class="cover" bind:this={coverEl} aria-hidden="true"></div>
-	<div class="panel" class:setup={mode === 'setup' || setupSignin} class:welcome-intro={mode === 'setup' && !setup.welcomed} class:intro class:gl-wait={glWait} class:light={theme.value === 'light'} data-theme={theme.value} bind:this={panelEl} data-signin-panel>
-		<SigninBrand />
+	<div class="panel" class:setup={mode === 'setup' || setupSignin} class:welcome-intro={mode === 'setup' && !setup.welcomed} class:intro={intro && !discreet} class:gl-wait={glWait && !discreet} class:light={theme.value === 'light'} data-theme={theme.value} bind:this={panelEl} data-signin-panel>
+		{#if !discreet}<SigninBrand />{/if}
 		{#if mode === 'setup' && session.s.state !== 'unknown'}<SetupBar current={setup.welcomed ? 'signin' : setup.langDone ? 'welcome' : 'language'} phases={phasesFor({ withServer: true })} />{/if}
 		{#if setupSignin && session.s.state !== 'unknown'}<SetupBar current="signin" phases={phasesFor({ withServer: true })} />{/if}
 		{#if backTo && session.s.state !== 'unknown' && !ways.ssoFinishing && !ways.plexWaiting}
@@ -436,8 +437,7 @@
 		{/if}
 
 		{#if session.s.state === 'unknown' || ways.ssoFinishing}
-			<!-- As tall as the usual sign-in form, so the card does not jump when the session answers. -->
-			<div class="sk" class:tall={recent.length > 1} style="border-radius: var(--r-card)"></div>
+			<div class="sk" class:tall={!discreet && recent.length > 1} style="border-radius: var(--r-card)"></div>
 			{#if ways.ssoFinishing}<p class="small muted" role="status">{t('accounts.login.finishing')}</p>{/if}
 		{:else}
 			{#if importPaused}<p class="form-error" role="status" data-testid="import-paused">{t('accounts.login.importPaused')}</p>{/if}
@@ -460,6 +460,8 @@
 						<h1 class="title" class:sr-only={acctView === 'person'}>{acctView === 'list' ? t('accounts.login.who') : t('accounts.signin.signIn')}</h1>
 						{#if acctView === 'list'}
 							<SigninRecent {shown} {editing} {wayName} {dropPerson} {openPerson} {another} />
+							<!-- Single sign-on sent the browser back here (?sso=failed or elsewhere): say so on the list too. -->
+							{#if error}<p class="form-error" role="alert">{error}</p>{/if}
 							<button class="link" type="button" aria-pressed={editing} onclick={() => (editing = !editing)}>{editing ? t('accounts.login.done') : t('accounts.login.editList')}</button>
 						{:else if person}
 							<SigninPerson {person} {name} bind:pw bind:showPw {error} {waiting} {busy} {lastWay} {tileWay} {failN} {wayName} press={ways.press} {submit} />
@@ -515,7 +517,7 @@
 			{/key}
 		{/if}
 	</div>
-	<SigninPortals symbols={mode !== 'setup'} />
+	{#if !discreet}<SigninPortals symbols={mode !== 'setup'} />{/if}
 	<SigninTheme {panelEl} />
 </main>
 

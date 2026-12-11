@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
@@ -48,6 +49,9 @@ func (r *run) fourKDryWords(kind string, fk *FourKPlan) string {
 		return "; its 4K copy will not be brought: the folder " + path.Join(fk.Library, fk.Folder) + " already belongs to a title in the Library"
 	case r.claimed[claimKey(lib, fk.Folder)] != "":
 		return "; its 4K copy will not be brought: the folder " + path.Join(fk.Library, fk.Folder) + " is taken by another title in this import"
+	}
+	if why := fourKLower(kind, lib, fk); why != "" {
+		return "; its 4K copy will not be brought: " + why
 	}
 	// Its file must lie inside the Version's folder and the Library folder,
 	// as adopting it checks; a folder that leads elsewhere takes it back.
@@ -291,6 +295,9 @@ func (r *run) addFourK(titleID int64, fk *FourKPlan) string {
 	if pr == 0 {
 		pr = r.presetID("4K", kind)
 	}
+	if why := fourKLower(kind, lib, fk); why != "" {
+		return "; its 4K copy was not brought: " + why
+	}
 	paths, _ := library.DownloadPaths(r.ctx, r.m.Store.Read(), r.m.Library.SavePath)
 	v, err := library.AddVersion(r.ctx, r.m.Store, titleID, library.VersionInput{Label: "4K", FourK: true,
 		LibraryFolderID: lfID, FolderName: fk.Folder, ExistingFolder: onDisk, PickRulesID: pr, KeepUpToDate: &keep}, paths, r.m.now(), r.by)
@@ -350,16 +357,45 @@ func (r *run) linkFourKEpisodes(titleID, vID int64, fk *FourKPlan) string {
 	return fmt.Sprintf(", with %d episode files", res.Found)
 }
 
+// fourKLower says why a movie's 4K copy cannot be the folder at fk: the
+// file the 4K app recorded is not there, and the only movie in it is named
+// as a smaller picture. That is another copy, as when both apps call their
+// own folders the same. "" lets the copy come over.
+func fourKLower(kind, lib string, fk *FourKPlan) string {
+	if kind != "movie" || recordedFile(lib, fk.Folder, recordedNames(fk.File, fk.Qualities)) != "" {
+		return ""
+	}
+	only := library.MovieFeatures(lib, fk.Folder, 2)
+	if len(only) != 1 {
+		return ""
+	}
+	res := smallerPicture(only[0].Path)
+	if res == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%s holds only %s, a %dp file the 4K app does not list; if its 4K file is in another folder, add that folder as a Library folder and scan it to add the file as another Version", path.Join(fk.Library, fk.Folder), path.Base(only[0].Path), res)
+}
+
+// smallerPicture is the resolution written in a file's name when it is
+// under 4K, else 0. A size only guessed from the source ("Remux" alone)
+// says nothing.
+func smallerPicture(rel string) int {
+	if res := releasename.Parse(path.Base(rel), releasename.Hints{}).Resolution; res.Conf == releasename.Sure && res.Value < 2160 {
+		return res.Value
+	}
+	return 0
+}
+
 // fourKVideo picks the 4K copy's file in its folder: a file the 4K app
 // recorded (names, from recordedNames), or else the folder's only movie
-// video directly in it, never an extra (library.MovieFeatures). Two
-// candidate cuts and no recorded name link none, so an alternate cut is
-// never taken for the 4K copy.
+// video directly in it, never an extra (library.MovieFeatures) and never
+// one named under 4K. Two candidate cuts and no recorded name link none,
+// so an alternate cut is never taken for the 4K copy.
 func fourKVideo(lib, folder string, names []string) string {
 	if rel := recordedFile(lib, folder, names); rel != "" {
 		return rel
 	}
-	if only := library.MovieFeatures(lib, folder, 2); len(only) == 1 {
+	if only := library.MovieFeatures(lib, folder, 2); len(only) == 1 && smallerPicture(only[0].Path) == 0 {
 		return only[0].Path
 	}
 	return ""
@@ -446,7 +482,17 @@ func (r *run) finishMovedTitle(id int64, key string, t *TitlePlan) string {
 	case fourK == 0:
 		d += r.addFourK(id, fk)
 	case fk.Unresolved == "" && !r.versionHasFile(fourK) && isDir(filepath.Join(lib, fk.Folder)):
-		d += r.linkFourK(id, fourK, lib, fk, false)
+		why := fourKLower(mediafiles.TitleKind(r.ctx, r.m.Store.Read(), id), lib, fk)
+		if why == "" {
+			d += r.linkFourK(id, fourK, lib, fk, false)
+			break
+		}
+		// Added before the restart: left empty, a rescan would link that
+		// smaller file to it.
+		if err := library.RemoveVersion(r.ctx, r.m.Store, id, fourK, r.by); err != nil {
+			why += "; the empty 4K Version stays: " + err.Error()
+		}
+		d += "; its 4K copy was not brought: " + why
 	}
 	note, kept := r.keepForFourK(id, t, fk, "")
 	if kept {

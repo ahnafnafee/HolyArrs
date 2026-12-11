@@ -1,17 +1,17 @@
 // The Downloads page in two sections, Queue and History, with the header strip's totals, the speed graph and the facts of a row's details panel. Pure, so it can be tested.
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 import type { ImportRecord } from './types.ts';
-import { stageOf, statusWord } from './status-tabs.ts';
+import { didFail, stageOf, statusWord } from './status-tabs.ts';
 import { failReason, filesGone, placedPath, statusDetail } from './imports.ts';
 import { size } from './size.ts';
-import { waitingForFiles } from './problem.ts';
+import { PROBLEM_KEY, problem, waitingForFiles } from './problem.ts';
 import { quality } from './columns.ts';
 import type { DownloadRow } from '../core/types.ts';
 import { dateTime } from '../core/format.ts';
 
 type Bits = Pick<DownloadRow, 'phase' | 'state' | 'progress'>;
 
-export type BarTone = 'go' | 'queued' | 'held' | 'bad';
+export type BarTone = 'go' | 'done' | 'queued' | 'held' | 'bad';
 
 export interface Totals {
 	/** Bytes per second across every download. */
@@ -35,7 +35,7 @@ export function inHistory(r: Bits): boolean {
 	return s === 'done' || s === 'seeding' || s === 'failed';
 }
 
-/** Colours a Queue bar: green taking in data or importing, blue queued, amber paused or stalled, red a problem. */
+/** Colours a row: blue taking in data, checking or importing, green done or seeding, grey queued, amber paused or stalled, red a problem. */
 export function barTone(r: Bits): BarTone {
 	switch (stageOf(r)) {
 		case 'queued':
@@ -46,6 +46,9 @@ export function barTone(r: Bits): BarTone {
 		case 'decide':
 		case 'failed':
 			return 'bad';
+		case 'done':
+		case 'seeding':
+			return 'done';
 	}
 	return 'go';
 }
@@ -77,7 +80,7 @@ export function historyTotals(rows: Pick<DownloadRow, 'size' | 'finished_at' | '
 	let today = 0;
 	let month = 0;
 	for (const r of rows) {
-		if (stageOf(r) !== 'done' && stageOf(r) !== 'seeding') continue;
+		if (didFail(r) || (stageOf(r) !== 'done' && stageOf(r) !== 'seeding')) continue;
 		const at = new Date(r.finished_at || r.updated_at);
 		if (Number.isNaN(at.getTime()) || at.getFullYear() !== now.getFullYear() || at.getMonth() !== now.getMonth()) continue;
 		month += r.size || 0;
@@ -93,17 +96,20 @@ export function matches(r: Pick<DownloadRow, 'name' | 'title' | 'covers' | 'albu
 	return [r.title, r.name, r.covers, r.album, r.downloader, r.downloader_kind, quality(r.name)].some((v) => v?.toLowerCase().includes(s));
 }
 
-/** A History row's text and whether it reads as a failure. */
-export function historyStatus(r: DownloadRow, im: ImportRecord | undefined): { text: string; bad: boolean; still?: string; held?: boolean } {
+/** A History row's text and whether it reads as a failure. A replaced failure is quiet: it says Failed but is no longer a problem. */
+export function historyStatus(r: DownloadRow, im: ImportRecord | undefined): { text: string; bad: boolean; still?: string; held?: boolean; quiet?: boolean } {
 	const s = stageOf(r);
 	// A client item has no import, so its word is the client's own state.
 	if (r.client_item) {
 		const why = s === 'failed' ? r.text?.trim() : '';
 		return { text: why ? t('downloads.fact.colon', { word: statusWord(r), why }) : statusWord(r), bad: s === 'failed' };
 	}
-	if (s === 'failed') {
-		const why = failReason(im) ?? statusDetail(r, im);
-		return { text: why ? t('downloads.fact.failedWhy', { why }) : t('downloads.fact.failed'), bad: true };
+	if (s === 'failed' || didFail(r)) {
+		// A replaced failure keeps the reason it had under Problems (missing articles, say).
+		const p = s === 'failed' ? null : problem({ ...r, replaced: false });
+		const why = failReason(im) ?? (statusDetail(r, im) || (r.phase === 'vanished' ? t('downloads.detail.removed') : p && PROBLEM_KEY[p.text] ? t(PROBLEM_KEY[p.text]) : ''));
+		const text = why ? t('downloads.fact.failedWhy', { why }) : t('downloads.fact.failed');
+		return s === 'failed' ? { text, bad: true } : { text, bad: false, quiet: true };
 	}
 	// Let go because another app took the files: not done, the title is wanted again.
 	if ((s === 'done' || s === 'seeding') && filesGone(im)) return { text: t('downloads.step.filesGone'), bad: false, held: true };

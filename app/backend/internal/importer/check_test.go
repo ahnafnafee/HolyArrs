@@ -236,3 +236,28 @@ func TestPluginCheckDownloadChangedMeanwhile(t *testing.T) {
 		t.Fatal("placed after the download changed")
 	}
 }
+
+// A plugin is asked about the file inside rdt-client's same-named folder,
+// not the folder itself (#1544).
+func TestPluginCheckSeesFileInSameNamedFolder(t *testing.T) {
+	w := setup(t)
+	flat := filepath.Join(w.dl, relName+".mkv")
+	b, err := os.ReadFile(flat)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(flat); err != nil {
+		t.Fatal(err)
+	}
+	in := filepath.Join(flat, relName+".mkv")
+	write(t, in, len(b))
+	var asked CheckAsk
+	im := &Importer{Store: w.s, Check: func(_ context.Context, a CheckAsk) CheckAnswer { asked = a; return CheckAnswer{Answer: CheckPass} }}
+	imp, err := im.Import(context.Background(), w.dlID, false, domain.System)
+	if err != nil || imp == nil || imp.State != "done" {
+		t.Fatalf("import %+v err %v", imp, err)
+	}
+	if len(asked.Files) != 1 || asked.Files[0] != in {
+		t.Fatalf("plugin was asked %q, want %q", asked.Files, in)
+	}
+}

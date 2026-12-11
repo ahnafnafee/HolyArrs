@@ -16,4 +16,5 @@ export type { CheckGroup } from './settings-status.svelte.ts';
 export { default as FinishAlerts } from './FinishAlerts.svelte';
 export { alertForm, alertMissing, missingWords } from './finish.ts';
 export type { Missing } from './finish.ts';
-export { alertFixes, alertItems, bellBadge } from './attention-alerts.ts';
+export { alertFixes, alertItems, bellBadge, bellUrgent } from './attention-alerts.ts';
+export { markCopiesExpected } from './copies-expected.ts';

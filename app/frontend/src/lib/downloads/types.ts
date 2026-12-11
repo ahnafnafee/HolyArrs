@@ -26,6 +26,8 @@ export interface PickRulesBody {
 	traits: { trait: string; points: number }[];
 	must_have: string[];
 	never: string[];
+	/** Traits a replacement may not lose from the current file. */
+	keep?: string[];
 	/** Release groups never picked, matched by whole name in any case. */
 	blocked_groups?: string[];
 	/** Device families played on: formats they can't play directly cost points. */

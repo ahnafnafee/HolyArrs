@@ -23,6 +23,8 @@ export interface StatusRow {
 	// Settings page that fixes the problem.
 	fix?: string;
 	check?: CheckAction;
+	// The folder of a no-hardlink warning, for "Copying is expected".
+	copies?: number;
 	// Job rows only: when it last ran, when it runs next and how the last run ended.
 	lastRun?: string;
 	nextRun?: string;
@@ -225,7 +227,9 @@ export function buildRows(i: StatusInput): StatusRow[] {
 			reason: c.kind === 'config_folder' && c.state !== 'ok' ? t('health.check.configSteps') : c.kind === 'save_folder' && c.state !== 'ok' ? t('health.check.saveFolderWhy', { app: c.subject }) : c.kind === 'no_downloader' && c.state !== 'ok' ? t(c.subject === 'usenet' ? 'health.check.noUsenetDl' : 'health.check.noTorrentDl') : c.kind === 'same_downloader' && c.state !== 'ok' ? sameDownloaderWhy(c) : c.key === 'backups:key' && c.state === 'ok' && c.message ? keyKitNote(c.message) : c.message,
 			at: c.checked_at || c.since,
 			fix: checkFix[c.kind] || undefined,
-			check: { kind: 'checks' }
+			check: { kind: 'checks' },
+			// A folder check only warns for no hardlinks; its other problems are errors.
+			copies: c.kind === 'library_folder' && c.state === 'warning' ? (linkId(c.key) ?? undefined) : undefined
 		});
 	}
 	for (const l of i.lists ?? []) {

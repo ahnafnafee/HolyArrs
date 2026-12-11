@@ -49,8 +49,10 @@ export default defineConfig({
 		{ name: 'openin', testMatch: '**/mediaservers/open-in.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		{ name: 'a11y', testMatch: 'a11y.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		{ name: 'movies', testMatch: '**/movies/movies.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
-		// Explore owned marks (#1396): a movie with its file reads In your library by genre and on the main page, desktop and phone.
+		// Explore owned marks: a movie with its file reads In your library by genre and on the main page, desktop and phone.
 		{ name: 'ownedmarks', testMatch: '**/discover/explore-owned-marks.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
+		// Calendar with nothing from today on: Today goes to the end of the list, desktop and phone.
+		{ name: 'calendartoday', testMatch: '**/discover/calendar-today.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		{ name: 'lists', testMatch: '**/requests/lists.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		// The Requests page at phone width: a member asks, the owner approves from a phone.
 		{ name: 'requests', testMatch: ['**/requests/asking.spec.ts', '**/requests/decisions.spec.ts'], use: { ...devices['Pixel 7'] }, dependencies: ['setup'] },
@@ -71,6 +73,7 @@ export default defineConfig({
 		{ name: 'watchedanyone', testMatch: '**/mediafiles/watched-anyone.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		{ name: 'organise', testMatch: '**/mediafiles/organise.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		{ name: 'folderextras', testMatch: '**/mediafiles/folder-extras.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
+		{ name: 'folderrestyle', testMatch: '**/mediafiles/folder-restyle.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		// History, health, the calendar and its phone feed, webhook Alerts and media servers; phone width and accessibility.
 		{ name: 'history', testMatch: '**/downloads/history.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['organise'] },
 		// Shows: a show folder, add a show, seasons and episodes on and off, shows in the Library, a member asks for seasons from a phone and the owner approves from a phone.

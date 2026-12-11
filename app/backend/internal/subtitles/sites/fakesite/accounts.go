@@ -53,7 +53,8 @@ func (o *OpenSubs) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		o.Logins++
 		var in struct{ Username, Password string }
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&in); err != nil || in.Username != o.User || in.Password != o.Pass {
-			writeJSON(w, http.StatusUnauthorized, map[string]any{"message": "Error, invalid username/password combination.", "status": 401})
+			// The real site answers a wrong login with 400, not 401 (#1586).
+			writeJSON(w, http.StatusBadRequest, map[string]any{"message": "invalid username/password - remember to use your username and not your email to authenticate", "status": 400})
 			return
 		}
 		o.n++

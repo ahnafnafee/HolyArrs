@@ -274,6 +274,8 @@
 			busy = '';
 		}
 	}
+	let atOnce = $state(false);
+	$effect(() => void api.get<{ delete_at_once: boolean }>('/settings/files').then((r) => (atOnce = r.delete_at_once), () => {}));
 </script>
 
 <svelte:head><title>{album?.name ?? tr('library.album.album')} · HolyArrs</title></svelte:head>
@@ -401,7 +403,7 @@
 				{#if listing}<ShowReleases titleId={artist?.id ?? titleId} {scope} jobs={listJobs} music bare onclose={() => (listing = false)} onchange={load} />{/if}
 			</Sheet>
 			<Sheet bind:open={editionOpen} title={tr('library.album.followEdition')} description={pressings.find((p) => p.id === chosen) ? pressingLabel(pressings.find((p) => p.id === chosen)!) : ''} size="sm">
-				<p class="small muted">{tr('library.album.followNote')}</p>
+				<p class="small muted">{tr(atOnce ? 'library.album.followForGood' : 'library.album.followNote')}</p>
 				<p class="small muted">{tr('library.album.keepBothNote')}</p>
 				<div class="row modal-actions">
 					<Button variant="plain" onclick={() => (editionOpen = false)}>{tr('mediafiles.dialogs.cancel')}</Button>

@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "Nabago ang API key na {label}",
 	"server.accounts.only-the-owner-and-admins-may-2": "ang owner at mga admin lang na naka-sign in ang puwedeng magbago ng key",
 	"server.metadata.your-router-or-vpn-is-sending": "Ipinapadala ng router o VPN mo ang HolyArrs sa isang pekeng address (198.18.x.x). Kadalasan galing ito sa Clash o Surge. Idagdag ang {host} sa direct list nito.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Ipinapadala ng router o VPN mo ang HolyArrs sa isang pekeng address (198.18.x.x). Kadalasan galing ito sa Clash o Surge. Idagdag ang {host} sa direct list nito. Kung hindi ito umubra, itakda ang HOLYARRS_ALLOW_FAKEIP=1 at i-restart ang HolyArrs.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "ipadala ang {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "i-on muna ang Lagyan ng label ang mga hiniling na title",
 	"server.mediaservers.a-label-needs-1-to-64": "kailangan ng label ng 1 hanggang 64 na character",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Kinansela ang pag-alis; mananatili ang download sa {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} pinili sa album ang wala pa rito, kaya nilaktawan: {names}. Kapag lumabas na ang mga ito, itakda sa pahina ng artist",
 	"server.subtitles.put-back-the-timing-of-from": "Ibinalik ang timing ng {rel} mula bago ang ayos ng sync",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: Panatilihing napapanahon lang ang mga episode na mayroon ka"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Panatilihing napapanahon lang ang mga episode na mayroon ka",
+	"server.library.deleted-for-good": "Tuluyang binura ang {path}",
+	"server.library.send-kind-movie-show-or-music": "ipadala ang ?kind=movie, show o music",
+	"server.library.this-version-s-file-is-back": "nasa disk na ulit ang file ng Bersyong ito; i-scan muna ulit ang pamagat",
+	"server.library.version-library-folder-unread": "hindi mabasa o walang laman ang folder ng library ng Bersyong ito; tiyaking nakakonekta ang drive nito"
 }

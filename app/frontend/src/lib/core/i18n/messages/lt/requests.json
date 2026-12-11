@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Pažymėti visus",
 	"requests.addShow.clearAll": "Išvalyti visus",
 	"requests.addShow.asked": "Paprašyta",
-	"requests.addShow.pickOne": "Pasirink sezoną"
+	"requests.addShow.pickOne": "Pasirink sezoną",
+	"requests.add.autoFolder": "Automatiškai (saugyklų grupės)",
+	"requests.add.mainFolder": "Tas pats aplankas kaip pagrindinės kopijos",
+	"requests.add.pickInGroup": "Saugyklų grupė {group} nustatyta rankiniu būdu: pasirinkite vieną jos aplankų.",
+	"requests.add.autoGoes": "Patenka į {folder} ({group}).",
+	"requests.add.autoNone": "Šiuo metu nė viena saugyklų grupė neturi aplanko su vieta."
 }

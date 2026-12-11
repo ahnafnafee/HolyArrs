@@ -172,8 +172,8 @@ test('Tags: two ticked movies get tags added and taken off, keeping their other 
 	expect(own.ok(), await own.text()).toBe(true);
 
 	const bar = await selectTitles(page, titles);
-	await bar.getByRole('button', { name: 'Quality', exact: true }).click();
-	await page.getByRole('menu', { name: 'Quality for the selected titles' }).getByRole('menuitem', { name: 'Add tags', exact: true }).click();
+	await bar.getByRole('button', { name: 'Tags', exact: true }).click();
+	await page.getByRole('menu', { name: 'Tags' }).getByRole('menuitem', { name: 'Add tags', exact: true }).click();
 	const dialog = page.getByTestId('bulk-tags');
 	await expect(dialog).toBeVisible();
 	await expect(dialog.getByTestId('bulk-tags-confirm')).toBeDisabled();
@@ -188,14 +188,54 @@ test('Tags: two ticked movies get tags added and taken off, keeping their other 
 	expect((await titleOf(call, titles[1].id)).tags).toEqual(['toloka', 'ua-dub']);
 
 	await expect(bar).toContainText('2 selected');
-	await bar.getByRole('button', { name: 'Quality', exact: true }).click();
-	await page.getByRole('menu', { name: 'Quality for the selected titles' }).getByRole('menuitem', { name: 'Remove tags', exact: true }).click();
+	await bar.getByRole('button', { name: 'Tags', exact: true }).click();
+	await page.getByRole('menu', { name: 'Tags' }).getByRole('menuitem', { name: 'Remove tags', exact: true }).click();
 	await input.fill('toloka,');
 	await dialog.getByTestId('bulk-tags-confirm').click();
 	await expect(dialog).toBeHidden();
 	await expect(page.getByRole('status').filter({ hasText: 'Tags changed on 2 titles' })).toBeVisible();
 	expect((await titleOf(call, titles[0].id)).tags).toEqual(['kids', 'ua-dub']);
 	expect((await titleOf(call, titles[1].id)).tags).toEqual(['ua-dub']);
+
+	// Replace sets the same tags on every ticked title, and an empty box takes them all off.
+	const replace = async (typed: string) => {
+		await bar.getByRole('button', { name: 'Tags', exact: true }).click();
+		await page.getByRole('menu', { name: 'Tags' }).getByRole('menuitem', { name: 'Replace tags', exact: true }).click();
+		await expect(dialog.getByTestId('bulk-tags-hint')).toBeVisible();
+		if (typed) await input.fill(typed);
+		await expect(dialog.getByTestId('bulk-tags-confirm')).toBeEnabled();
+		await dialog.getByTestId('bulk-tags-confirm').click();
+		await expect(dialog).toBeHidden();
+	};
+	await replace('anime,');
+	await expect.poll(async () => (await titleOf(call, titles[0].id)).tags).toEqual(['anime']);
+	expect((await titleOf(call, titles[1].id)).tags).toEqual(['anime']);
+	await replace('');
+	await expect.poll(async () => (await titleOf(call, titles[0].id)).tags ?? []).toEqual([]);
+	expect((await titleOf(call, titles[1].id)).tags ?? []).toEqual([]);
+});
+
+test('Tags on a phone: the actions open as a bottom sheet, clear of the tab bar, and Replace tags works from it', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await signIn(page, owner());
+	const call = await api(page);
+	const titles = (await freshSet(call, false)).slice(0, 2);
+	const bar = await selectTitles(page, titles);
+	await bar.getByTestId('select-actions').click();
+	const sheet = page.getByRole('dialog', { name: '2 selected' });
+	await expect(sheet).toBeVisible();
+	// Every row is a full touch target.
+	for (const box of await sheet.getByTestId('select-sheet').getByRole('button').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
+	const last = sheet.getByRole('button', { name: 'Replace tags', exact: true });
+	await last.scrollIntoViewIfNeeded();
+	await last.click({ timeout: 5_000 });
+	await expect(sheet).toBeHidden();
+	const dialog = page.getByTestId('bulk-tags');
+	await expect(dialog).toBeVisible();
+	await dialog.getByTestId('bulk-tags-box-input').fill('anime,');
+	await dialog.getByTestId('bulk-tags-confirm').click();
+	await expect(dialog).toBeHidden();
+	for (const t of titles) await expect.poll(async () => (await titleOf(call, t.id)).tags, { message: t.name }).toEqual(['anime']);
 });
 
 test('Search now: a search starts for each ticked movie, and History shows what it found', async ({ page }) => {

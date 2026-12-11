@@ -11,8 +11,7 @@ import (
 )
 
 // albumCoverArt serves a Library album's cover for the title pages (the
-// album hero and the artist's discography cards): the metadata server's
-// stored copy by release group, nothing else. The picture is kept in the artwork cache, like every other
+// album hero and the artist's discography cards). The picture is kept in the artwork cache, like every other
 // picture, so the browser never fetches it from outside. A Kid gets 404
 // (kidGuard). An album with no cover stored (yet) answers 204, like the
 // other picture routes, so the page shows its placeholder without a failed
@@ -37,9 +36,15 @@ func (h *Handlers) albumCoverArt(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	size := CoverSize(r)
+	if lib.OwnArt.On() {
+		if f := h.ownMusicArtFile(r.Context(), lib, "album", mbid, size); f.ok {
+			serveArtworkCached(w, r, f.name, f.path, "private, max-age=86400")
+			return
+		}
+	}
 	// Only the metadata server's stored copy: an album it
 	// has not stored yet is 204 (the page shows its placeholder) until it has.
-	size := CoverSize(r)
 	want := size
 	if size == "250" {
 		want = "500" // 250 is made here from the 500
@@ -54,6 +59,10 @@ func (h *Handlers) albumCoverArt(w http.ResponseWriter, r *http.Request) {
 	if ok {
 		lib.Artwork.Recheck(src, ServerStandIn)
 	} else {
+		if lib.OwnArt.On() {
+			NoPicture(w)
+			return
+		}
 		if _, err := lib.Artwork.FetchStored(r.Context(), src, ServerStandIn); err != nil {
 			NoPicture(w)
 			return

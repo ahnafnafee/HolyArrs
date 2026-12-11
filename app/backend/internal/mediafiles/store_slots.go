@@ -134,3 +134,21 @@ func SlotsOnDownload(ctx context.Context, db *sql.DB, state SlotState) (map[int6
 	}
 	return out, rows.Err()
 }
+
+// ShowVersions lists the Versions of the shows in the Library.
+func ShowVersions(ctx context.Context, q database.Lister) ([]Version, error) {
+	return database.Select[Version](ctx, q, "versions",
+		"title_id IN (SELECT id FROM titles WHERE kind = 'show' AND state != 'removed') ORDER BY title_id")
+}
+
+// ShareFileTx puts the File that from holds on the empty Slot slotID, in
+// the same state: one file holding both episodes.
+func ShareFileTx(tx *sql.Tx, slotID int64, from Slot) error {
+	state := SlotInLibrary
+	if from.State == SlotBetterWanted {
+		state = SlotBetterWanted
+	}
+	_, err := tx.Exec(`UPDATE slots SET file_id = ?, good_enough = ?, state = ?, last_reason = ?, held_release_id = NULL, active_download_id = NULL WHERE id = ?`,
+		from.FileID, from.GoodEnough, string(state), from.LastReason, slotID)
+	return err
+}

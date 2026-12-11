@@ -4,5 +4,5 @@
 	"metadata.health.downTitle": "মেটাডেটা অফলাইন",
 	"metadata.health.down": "ফিরে না আসা পর্যন্ত সার্চ ও নতুন আর্টওয়ার্ক বন্ধ থাকবে। আপনার লাইব্রেরি কাজ করবে।",
 	"metadata.health.back": "মেটাডেটা আবার অনলাইনে",
-	"metadata.health.fakeIp": "আপনার রাউটার বা VPN HolyArrs-কে একটি ভুয়া ঠিকানায় (198.18.x.x) পাঠাচ্ছে। এটি সাধারণত Clash বা Surge থেকে হয়। {host} এর সরাসরি (direct) তালিকায় যোগ করুন।"
+	"metadata.health.fakeIp": "আপনার রাউটার বা VPN HolyArrs-কে একটি ভুয়া ঠিকানায় (198.18.x.x) পাঠাচ্ছে। এটি সাধারণত Clash বা Surge থেকে হয়। {host} এর সরাসরি (direct) তালিকায় যোগ করুন। তাতে কাজ না হলে HOLYARRS_ALLOW_FAKEIP=1 সেট করে HolyArrs আবার চালু করুন।"
 }

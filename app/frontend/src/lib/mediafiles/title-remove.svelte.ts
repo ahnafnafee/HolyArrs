@@ -1,5 +1,5 @@
 // The movie page's rename and delete dialogs.
-import { type RemovePlan } from './organise.ts';
+import { type RemovePlan, deletedFilesNote } from './organise.ts';
 import { crumbFor } from './title-page.ts';
 import { goto } from '$app/navigation';
 import { to } from '#lib/core/paths.ts';
@@ -48,7 +48,7 @@ export function createTitleRemove(ctx: any) {
 		try {
 			const p = await api.post<RemovePlan>(`/titles/${ctx.id}/delete`, { delete_files: delFiles, never_add: delNever, apply: true });
 			deleteDialog?.close();
-			toasts.push(t('mediafiles.delete.deleted', { name: p.name }), 'ok', { body: p.held.length ? (p.holding_days ? t('mediafiles.delete.keptDays', { n: p.holding_days }) : t('mediafiles.delete.keptFolder')) : t('mediafiles.delete.stay') });
+			toasts.push(t('mediafiles.delete.deleted', { name: p.name }), 'ok', { body: deletedFilesNote(p) });
 			await goto(to(crumbFor(ctx.title?.kind ?? 'movie').path));
 		} catch (e) {
 			delError = message(e);

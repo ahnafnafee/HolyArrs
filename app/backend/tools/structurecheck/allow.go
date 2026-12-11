@@ -32,6 +32,7 @@ var layers = map[string]int{
 	"ai":           11,
 	"backups":      11,
 	"health":       10,
+	"storage":      11, // what the config folder holds, limits and clearing
 	"updates":      11,
 	"plugins":      11, // Plugin Engine: manifests, signed lists, install checks
 	"setup":        11,
@@ -40,18 +41,19 @@ var layers = map[string]int{
 // coreRows orders the core packages. A core package imports only core
 // packages on its own row or a lower one.
 var coreRows = map[string]int{
-	"database":    0,
-	"files":       0,
-	"releasename": 0,
-	"outbound":    1,
-	"secrets":     1,
-	"logs":        2,
-	"jobs":        2,
-	"model":       2,
-	"doctor":      2,
-	"webserver":   3,
-	"startup":     3,
-	"parts":       4,
+	"database":      0,
+	"files":         0,
+	"releasename":   0,
+	"releasepolicy": 0,
+	"outbound":      1,
+	"secrets":       1,
+	"logs":          2,
+	"jobs":          2,
+	"model":         2,
+	"doctor":        2,
+	"webserver":     3,
+	"startup":       3,
+	"parts":         4,
 }
 
 // packageHome says where each package under internal/ ends up. A package

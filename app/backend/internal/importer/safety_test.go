@@ -9,6 +9,33 @@ import (
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
 
+// rdt-client names a single file without its same-named torrent folder (#1544).
+func TestCandidatesFileInsideSameNamedFolder(t *testing.T) {
+	root := t.TempDir()
+	in := filepath.Join(root, relName+".mkv", relName+".mkv")
+	if err := os.MkdirAll(filepath.Dir(in), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write(t, in, 10)
+	cands, bad := candidates(root, []domain.SeenFile{{Name: relName + ".mkv", Size: 10}})
+	if len(bad) != 0 || len(cands) != 1 || cands[0].Path != in {
+		t.Fatalf("cands %+v bad %+v", cands, bad)
+	}
+}
+
+// A same-named folder that is a link out of the download folder is refused.
+func TestCandidatesSameNamedFolderLinkOut(t *testing.T) {
+	root, out := t.TempDir(), t.TempDir()
+	write(t, filepath.Join(out, relName+".mkv"), 10)
+	if err := os.Symlink(out, filepath.Join(root, relName+".mkv")); err != nil {
+		t.Skip("no symlinks here:", err)
+	}
+	cands, bad := candidates(root, []domain.SeenFile{{Name: relName + ".mkv", Size: 10}})
+	if len(cands) != 0 || len(bad) != 1 {
+		t.Fatalf("cands %+v bad %+v", cands, bad)
+	}
+}
+
 func TestCandidatesRefuseNamesOutsideTheDownload(t *testing.T) {
 	root := t.TempDir()
 	write(t, filepath.Join(root, relName+".mkv"), 10)

@@ -42,7 +42,8 @@ export function suggestTags(known: string[], chosen: string[], typed: string): s
 }
 
 /** A title's tags once the chosen ones are added (cleaned and capped like typed tags) or taken off; its other tags stay. */
-export function retag(current: string[], chosen: string[], mode: 'add' | 'remove'): string[] {
+export function retag(current: string[], chosen: string[], mode: 'add' | 'remove' | 'replace'): string[] {
+	if (mode === 'replace') return addTags([], chosen.join(','));
 	return mode === 'add' ? addTags(current, chosen.join(',')) : current.filter((t) => !chosen.includes(t));
 }
 

@@ -9,11 +9,11 @@
 	import { api } from '../core/api.ts';
 	import { toasts } from '../core/toasts.svelte.ts';
 	import { refreshInbox } from '../core/inbox.svelte.ts';
-	import { gateChoices, loadChoices, needsFolder, savedDefaults, startChoices } from '../mediafiles/index.ts';
+	import { gateChoices, loadChoices, needsFolder, savedDefaults, startChoices, autoFolder, grouped, folderToSend } from '../mediafiles/index.ts';
 	import { session } from '../core/session.svelte.ts';
 	import type { LibraryFolder, PickRulesView, TitleView } from '../core/types.ts';
 	import type { AskLimit } from './types.ts';
-	import { countOf, joins, limitReason, lineWords, planAskAll, runAskAll, toSend, type AskAllLine, type AskAllPost } from './ask-all.ts';
+	import { backToPick, countOf, joins, limitReason, lineWords, planAskAll, runAskAll, toSend, type AskAllLine, type AskAllPost } from './ask-all.ts';
 
 	let { online, folders = [], rules = [], gateDefault = 'released', loaded = true, failed = false, onretry }: { online?: (l: AskAllLine) => void; folders?: LibraryFolder[]; rules?: PickRulesView[]; gateDefault?: string; /** False until the Library folders have answered, so the sheet does not say there is none while they load. */ loaded?: boolean; /** The Library folders or Pick rules did not load. */ failed?: boolean; onretry?: () => void } = $props();
 
@@ -26,6 +26,8 @@
 	let limit = $state<AskLimit | null>(null);
 	let adding = $state(false);
 	let folderId = $state(0);
+	// A storage group left the folder to the person: the server's words, shown above the folder choice until they add again.
+	let pickNote = $state('');
 	let rulesId = $state(0);
 	let keep = true;
 	let searchOnAdd = true;
@@ -40,7 +42,7 @@
 		return last && gateChoices.some(([g]) => g === last) ? last : gateDefault;
 	};
 	const post: AskAllPost = (body) => adding
-		? api.post<{ title: TitleView }>('/titles', { ...body, library_folder_id: folderId, pick_rules_id: rulesId, release_gate: gateOf(), keep_up_to_date: keep, search_on_add: searchOnAdd, more_versions: [] })
+		? api.post<{ title: TitleView }>('/titles', { ...body, library_folder_id: folderToSend(folderId), pick_rules_id: rulesId, release_gate: gateOf(), keep_up_to_date: keep, search_on_add: searchOnAdd, more_versions: [] })
 		: api.post('/asks', body);
 	const requested = $derived(countOf(lines, 'requested'));
 	const skipped = $derived(countOf(lines, 'skipped'));
@@ -60,6 +62,8 @@
 		adding = add;
 		lines = planAskAll(cards, add);
 		finished = false;
+		// A folder pick a storage group asked for belongs to the last series, not this one.
+		pickNote = '';
 		limit = null;
 		sheetOpen = true;
 		const mine = ++opened;
@@ -88,15 +92,27 @@
 	async function go() {
 		if (reading || busy || finished || !toSend(lines)) return;
 		busy = true;
+		pickNote = '';
+		let picks: AskAllLine[] = [];
 		try {
 			lines = await runAskAll(lines, post, (l, i) => {
 				lines[i] = l;
 				online?.(l);
 			}, noRoom);
+			picks = adding ? lines.filter((l) => l.why === 'pick') : [];
 		} finally {
 			busy = false;
-			finished = true;
+			// Movies that wait for a folder pick keep the sheet open on its folder choice; the others are not sent again.
+			finished = !picks.length;
 			void refreshInbox();
+		}
+		if (picks.length) {
+			pickNote = picks[0].reason ?? '';
+			const first = picks[0].choices?.[0];
+			if (first && movieFolders.some((f) => f.id === first)) folderId = first;
+			else if (folderId === autoFolder) folderId = movieFolders[0]?.id ?? 0;
+			lines = backToPick(lines);
+			return;
 		}
 		// Closed meanwhile: the summary still arrives.
 		if (!sheetOpen) toasts.push(summary, requested ? 'ok' : 'info');
@@ -128,9 +144,12 @@
 				{:else if noFolder}
 					<p class="hint"><Words key="requests.add.noFolder.movie" links={{ a: to('/settings/library-folders') }} linkClass="ul" /></p>
 				{:else}
+					{#if pickNote}<p class="hint" role="alert" data-testid="storage-pick">{pickNote}</p>{/if}
 					{#if movieFolders.length}<div class="field">
 						<label for="all-folder">{t('requests.add.folder')}</label>
 						<select id="all-folder" class="input" bind:value={folderId}>
+							<!-- After a storage group left the pick to the person, only a real folder is offered. -->
+							{#if grouped(folders, 'movie') && !pickNote}<option value={autoFolder}>{t('requests.add.autoFolder')}</option>{/if}
 							{#each movieFolders as f (f.id)}<option value={f.id}>{f.label || f.path} ({f.path})</option>{/each}
 						</select>
 					</div>{:else}<p class="hint" data-testid="hands-off-hint">{t('requests.add.handsOff')}</p>{/if}

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
@@ -27,8 +28,9 @@ type ErrFileKept struct{ Why string }
 
 func (e ErrFileKept) Error() string { return "the file can't be deleted: " + e.Why }
 
-// planRemoveFile works out deleting one file of a movie. Nothing changes.
-func planRemoveFile(ctx context.Context, db Reader, titleID, fileID int64, c RemoveChoice, now time.Time) (RemovePlan, mediafiles.Title, mediafiles.File, error) {
+// planRemoveFile works out deleting one file of a movie, or of a show
+// (kind). Nothing changes.
+func planRemoveFile(ctx context.Context, db Reader, titleID, fileID int64, kind string, c RemoveChoice, now time.Time) (RemovePlan, mediafiles.Title, mediafiles.File, error) {
 	var t mediafiles.Title
 	var f mediafiles.File
 	if err := database.Get(ctx, db, "titles", titleID, &t); err != nil {
@@ -37,7 +39,10 @@ func planRemoveFile(ctx context.Context, db Reader, titleID, fileID int64, c Rem
 	if t.State == "removed" {
 		return RemovePlan{}, t, f, ErrAlreadyRemoved
 	}
-	if t.Kind != "movie" {
+	if t.Kind != kind && kind == "show" {
+		return RemovePlan{}, t, f, ErrNotShow
+	}
+	if t.Kind != kind {
 		return RemovePlan{}, t, f, ErrNotMovieFile
 	}
 	f, ok, err := mediafiles.TitleFile(ctx, db, t.ID, fileID)
@@ -56,7 +61,7 @@ func planRemoveFile(ctx context.Context, db Reader, titleID, fileID int64, c Rem
 	if err != nil {
 		return RemovePlan{}, t, f, err
 	}
-	p := RemovePlan{TitleID: t.ID, Name: t.Name, Scope: "file", Choice: c, Held: []RemoveFile{}, Kept: []RemoveFile{}, HoldingDays: rules.HoldingDays}
+	p := RemovePlan{TitleID: t.ID, Name: t.Name, Scope: "file", Choice: c, Held: []RemoveFile{}, Kept: []RemoveFile{}, HoldingDays: rules.HoldingDays, DeleteAtOnce: rules.DeleteAtOnce}
 	if err := planFile(ctx, db, &p, t, f, c, rules.HoldingDays, now); err != nil {
 		return p, t, f, err
 	}
@@ -78,10 +83,23 @@ func planRemoveFile(ctx context.Context, db Reader, titleID, fileID int64, c Rem
 // and Keep up to date goes off for it when the owner chose that for files
 // deleted from disk.
 func (s *Service) RemoveFileOf(ctx context.Context, titleID, fileID int64, c RemoveChoice, apply bool, by domain.Actor) (RemovePlan, error) {
+	return s.removeOneFile(ctx, "movie", titleID, fileID, c, apply, by)
+}
+
+// RemoveEpisodeFile deletes one file of a show, as the old apps' API does:
+// only that file, never another Version's copy of the same episodes. Like
+// a movie's file it goes to the holding folder, its episodes want a copy
+// again, and Keep up to date goes off for them only when the owner chose
+// that for files deleted from disk. The show stays.
+func (s *Service) RemoveEpisodeFile(ctx context.Context, showID, fileID int64, by domain.Actor) (RemovePlan, error) {
+	return s.removeOneFile(ctx, "show", showID, fileID, RemoveChoice{DeleteFiles: true}, true, by)
+}
+
+func (s *Service) removeOneFile(ctx context.Context, kind string, titleID, fileID int64, c RemoveChoice, apply bool, by domain.Actor) (RemovePlan, error) {
 	c = handsOffChoice(ctx, s.Store.Read(), c)
 	unlock := s.Store.LockFiles()
 	defer unlock()
-	p, t, f, err := planRemoveFile(ctx, s.Store.Read(), titleID, fileID, c, s.now())
+	p, t, f, err := planRemoveFile(ctx, s.Store.Read(), titleID, fileID, kind, c, s.now())
 	if err != nil || !apply {
 		return p, err
 	}
@@ -97,6 +115,13 @@ func (s *Service) RemoveFileOf(ctx context.Context, titleID, fileID int64, c Rem
 	}
 	if err := s.holdFiles(ctx, &p, t.ID, by); err != nil {
 		return p, err
+	}
+	// The episodes the file held, named for hooks, alerts and media
+	// servers, read before its Slots are emptied.
+	var items []int64
+	var labels []string
+	if kind == "show" {
+		items, labels = s.episodesOfFile(ctx, f.ID)
 	}
 	// As when the file is deleted from disk: the owner's switch decides
 	// whether the movie keeps looking for a copy.
@@ -114,8 +139,29 @@ func (s *Service) RemoveFileOf(ctx context.Context, titleID, fileID int64, c Rem
 	}
 	s.removeEmptyFolders(ctx, t.ID, p.Held, false)
 	p.Applied = true
-	s.Emit(ctx, &domain.Event{Actor: by, Kind: domain.EventMovieFileRemoved, TitleID: &t.ID, Summary: "Deleted " + filepath.Base(f.RelativePath) + " of " + t.Name,
-		Data: map[string]any{"file_id": f.ID, "path": f.RelativePath, "delete_files": true, "held": len(p.Held)}, GroupKey: GroupKey(t.ID)})
+	data := map[string]any{"file_id": f.ID, "path": f.RelativePath, "held_path": p.Held[0].To, "delete_files": true, "held": len(p.Held)}
+	ev := &domain.Event{Actor: by, Kind: domain.EventMovieFileRemoved, TitleID: &t.ID, Summary: "Deleted " + filepath.Base(f.RelativePath) + " of " + t.Name,
+		Data: data, GroupKey: GroupKey(t.ID)}
+	if kind == "show" {
+		ev.Kind, ev.Summary = domain.EventEpisodesRemoved, "Deleted "+filepath.Base(f.RelativePath)+" of "+t.Name+" "+strings.Join(labels, ", ")
+		data["episodes"], data["item_ids"], data["kept"] = labels, items, 0
+	}
+	s.Emit(ctx, ev)
 	s.Publish("title", map[string]any{"id": t.ID})
 	return p, nil
+}
+
+// episodesOfFile reads the episodes a show file holds and their labels
+// (S01E02), in episode order.
+func (s *Service) episodesOfFile(ctx context.Context, fileID int64) ([]int64, []string) {
+	db := s.Store.Read()
+	slots, items, err := mediafiles.SlotsOfFile(ctx, db, fileID)
+	if err != nil {
+		return nil, nil
+	}
+	labels := make([]string, 0, len(slots))
+	for _, sid := range slots {
+		labels = append(labels, EpisodeLabel(ctx, db, sid))
+	}
+	return items, labels
 }

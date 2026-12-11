@@ -1,6 +1,7 @@
 package downloads
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
@@ -74,6 +75,8 @@ func (h *Handlers) pickRulesError(w http.ResponseWriter, r *http.Request, id int
 	switch {
 	case errors.As(err, &fe):
 		webserver.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": fe.Text, "field": fe.Field})
+	case errors.Is(err, errReleasePolicyOwner):
+		webserver.Fail(w, http.StatusForbidden, errReleasePolicyOwner.Error())
 	case errors.Is(err, database.ErrNotFound):
 		webserver.Fail(w, http.StatusNotFound, "no such Pick rules")
 	case errors.Is(err, library.ErrPickRulesName):
@@ -112,12 +115,50 @@ func (h *Handlers) getPickRules(w http.ResponseWriter, r *http.Request) {
 	webserver.WriteJSON(w, http.StatusOK, detailOfPickRules(p, u))
 }
 
+var errReleasePolicyOwner = errors.New("only the owner, signed in with a session or an admin API key, can choose or change the release policy provider")
+
+// mayChooseReleasePolicy says whether the request may set, change or clear
+// the release policy provider: the owner by session or API key holding the
+// admin scope. A plugin, the local-network skip and a request with no
+// sign-in never may, whatever their scopes.
+func mayChooseReleasePolicy(r *http.Request) bool {
+	c, ok := webserver.From(r.Context())
+	return ok && c.Role == webserver.RoleOwner && webserver.Strong(r.Context()) && c.HasScope(webserver.ScopeAdmin)
+}
+
+// decodePickRules reads a Pick rules body. It leaves in.ReleasePolicy nil
+// (keep the stored provider) unless body.release_policy is named with a
+// string; a JSON null counts as left out. The caller that checked the owner
+// sets it.
+func decodePickRules(w http.ResponseWriter, r *http.Request, in *library.PickRulesInput) (named *string, ok bool) {
+	keys, ok := webserver.DecodeKeys(w, r, in, pickRulesHelp)
+	if !ok {
+		return nil, false
+	}
+	var body map[string]json.RawMessage
+	if json.Unmarshal(keys["body"], &body) == nil {
+		if v, has := body["release_policy"]; has && string(v) != "null" {
+			s := in.Body.ReleasePolicy
+			named = &s
+		}
+	}
+	return named, true
+}
+
 const pickRulesHelp = `send {"name": "...", "kinds": ["movie"], "body": {...}}`
 
 func (h *Handlers) addPickRules(w http.ResponseWriter, r *http.Request) {
 	var in library.PickRulesInput
-	if !webserver.Decode(w, r, &in, pickRulesHelp) {
+	named, ok := decodePickRules(w, r, &in)
+	if !ok {
 		return
+	}
+	if named != nil && *named != "" {
+		if !mayChooseReleasePolicy(r) {
+			h.pickRulesError(w, r, 0, errReleasePolicyOwner)
+			return
+		}
+		in.ReleasePolicy = named
 	}
 	p, err := library.CreatePickRules(r.Context(), h.Store, in, webserver.ActorOr(r, database.Actor{Kind: "user", ID: 1}))
 	if err != nil {
@@ -133,8 +174,26 @@ func (h *Handlers) editPickRules(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in library.PickRulesInput
-	if !webserver.Decode(w, r, &in, pickRulesHelp) {
+	named, ok := decodePickRules(w, r, &in)
+	if !ok {
 		return
+	}
+	if named != nil {
+		var old mediafiles.PickRules
+		if err := database.Get(r.Context(), h.Store.Read(), "pick_rules", id, &old); err != nil {
+			h.pickRulesError(w, r, id, err)
+			return
+		}
+		// Only a change needs the owner. The library keeps the stored
+		// provider inside its write unless in.ReleasePolicy is set, so a
+		// racing save cannot be overridden by this early read.
+		if *named != old.Body.ReleasePolicy {
+			if !mayChooseReleasePolicy(r) {
+				h.pickRulesError(w, r, id, errReleasePolicyOwner)
+				return
+			}
+			in.ReleasePolicy = named
+		}
 	}
 	p, err := library.UpdatePickRules(r.Context(), h.Store, id, in, webserver.ActorOr(r, database.Actor{Kind: "user", ID: 1}))
 	if err != nil {

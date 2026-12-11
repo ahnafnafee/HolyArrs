@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Cópia protegida",
 	"library.collection.review": "Revisar remoção",
 	"library.collection.moveFiles": "Mover os ficheiros geridos pelo HolyArrs para a pasta de retenção",
+	"library.collection.deleteForGood": "Eliminar definitivamente os ficheiros geridos pelo HolyArrs",
 	"library.collection.neverAdd": "Colocar os filmes removidos em Nunca adicionar",
 	"library.collection.understand": "Compreendo que as cópias protegidas dos títulos selecionados também serão removidas",
 	"library.collection.outsideList": "Uma lista externa pode adicionar estes filmes novamente depois.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have} de {total} faixas aqui",
 	"library.album.followEdition": "Seguir esta edição?",
 	"library.album.followNote": "As faixas ausentes desta edição são removidas. Os seus ficheiros geridos vão para a pasta de retenção.",
+	"library.album.followForGood": "As faixas que não estão nesta edição são removidas. Os respetivos ficheiros geridos são eliminados definitivamente.",
 	"library.album.useEdition": "Usar esta edição",
 	"library.album.keepBoth": "Manter as duas",
 	"library.album.keepBothNote": "Ou mantenha as duas: esta edição fica com álbum, faixas e pasta próprios.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "{n} ficheiros eliminados",
 	"library.deleted.deleteFailed": "Não foi possível eliminar os ficheiros",
 	"library.import.seasonsHave": "Episódios que tenho, mais os futuros",
-	"library.import.seasonsHaveHelp": "Os episódios que já tem continuam a receber cópias melhores, mais tudo o que estrear a partir de hoje. Os episódios antigos em falta não são procurados."
+	"library.import.seasonsHaveHelp": "Os episódios que já tem continuam a receber cópias melhores, mais tudo o que estrear a partir de hoje. Os episódios antigos em falta não são procurados.",
+	"library.import.keepOff": "Entram com «Manter em dia» desligado, como definido em <a>Padrões de filmes e séries</a>."
 }

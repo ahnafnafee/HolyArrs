@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "Sellel hooajal pole veel midagi juhtunud.",
 	"shows.tools.delete": "Kustuta {season}",
 	"shows.versions.saved": "{label} salvestatud",
-	"shows.versions.stopConfirm": "Kas lõpetada selle sarja versiooni {label} hoidmine? Kettal olevaid faile ei puudutata.",
+	"shows.versions.stopConfirm": "Kas eemaldada selle sarja versioon {label}? Kettal olevaid faile ei puudutata.",
 	"shows.versions.removeFailed": "Versiooni eemaldamine ebaõnnestus",
 	"shows.versions.title": "Versioonid",
 	"shows.versions.showLess": "Näita vähem",

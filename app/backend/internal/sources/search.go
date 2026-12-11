@@ -16,6 +16,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasepolicy"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/subtitles"
 )
@@ -49,6 +50,16 @@ type Searcher struct {
 	Scrape ScrapeFunc
 	// LinkHash reads a torrent link and says its info hash and whether it is private. It lets the seeder check learn the hash of a listing that gave none (sources cannot import the code that reads torrent links, so main sets it). Nil: such listings are not checked.
 	LinkHash func(ctx context.Context, link string, src domain.Source) (hash string, private bool, err error)
+	// ReleasePolicy asks a release-policy provider plugin (by plugin id) about one
+	// batch of candidates; active is asked right before each job goes out, and a false stops the lookup. Nil means no provider is wired: every profile
+	// follows the stock picker.
+	ReleasePolicy func(ctx context.Context, provider string, req releasepolicy.Request, active func() bool) (releasepolicy.Answer, error)
+	// ReleasePolicyLive says the provider is still installed, granted and
+	// enabled. Checked just before a pick it shaped settles. Nil means yes.
+	ReleasePolicyLive func(provider string) bool
+
+	// OnRecovered is told when a failing Source answers again. Nil: no one.
+	OnRecovered func(ctx context.Context)
 
 	mu         sync.Mutex
 	clients    map[int64]*Client
@@ -245,6 +256,10 @@ type found struct {
 	byID bool
 }
 
+// searchingGone is the reason a Slot carries while a hand search for a copy
+// gone from disk runs; SweepSearching reads it after a restart.
+const searchingGone = "searching by hand: its file is gone from disk"
+
 // Handle searches every enabled Source for the job's Slot, judges each
 // release with the Version's pick rules, stores them with their verdicts and
 // moves the Slot to chosen, held or back to where it was.
@@ -279,6 +294,11 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 	if v, ok := r.Job.Params["choose"].(bool); ok && !v {
 		show = true
 	}
+	// A look-only Library folder never takes a download: only a search that lists Releases runs for it.
+	if !show && mediafiles.SlotLookOnly(ctx, s.Store.Read(), slotID) {
+		r.SetResult(map[string]any{"skipped": mediafiles.ErrLookOnly.Error()})
+		return nil
+	}
 	if c.ti.Kind == "show" && c.ver.IsMain && c.sl.FileID == nil && !handSearch && !show {
 		covered, err := mediafiles.ShowEpisodeInOtherFolder(ctx, s.Store.Read(), slotID)
 		if err != nil {
@@ -301,8 +321,25 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 			return nil
 		}
 	}
+	// A person's search for a copy whose file is gone from disk looks for a
+	// new one; searches HolyArrs runs on its own still leave it alone. A
+	// protected copy is skipped: no Release may replace it.
+	gone := false
+	if handSearch && !show && from == mediafiles.SlotInLibrary {
+		var protected bool
+		gone, protected = s.copyGone(ctx, c.sl)
+		if gone && protected {
+			r.SetResult(map[string]any{"skipped": "the copy in this Slot is protected"})
+			return nil
+		}
+	}
 	switch {
 	case show:
+	case gone:
+		if err := mediafiles.MoveSlot(ctx, s.Store, slotID, mediafiles.SlotSearching, searchingGone, by); err != nil {
+			return err
+		}
+		s.publish("slot", map[string]any{"id": slotID, "state": mediafiles.SlotSearching})
 	case from == mediafiles.SlotNotOutYet && (handSearch || skipGate),
 		from == mediafiles.SlotWanted, from == mediafiles.SlotBetterWanted, from == mediafiles.SlotStalled, from == mediafiles.SlotFailed, from == mediafiles.SlotRejected:
 		if err := mediafiles.MoveSlot(ctx, s.Store, slotID, mediafiles.SlotSearching, "searching", by); err != nil {
@@ -369,8 +406,7 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 		q = Query{Title: custom, TV: isShow}
 	} else {
 		q.other = s.nameAsk(ctx, ti, handSearch)
-		wanted, english := wantedNames(ti, c.ver.AudioLanguages, s.titleLanguage(ctx))
-		withWanted(&q, wanted, english)
+		s.addNames(ctx, &q, ti, c.ver.AudioLanguages)
 		pinWords(&q, words)
 	}
 	q.drops = &dropTally{}
@@ -510,7 +546,7 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 		r.SetResult(result)
 	case winner >= 0 && vs[winner].Outcome == "chosen":
 		name := all[winner].item.Title
-		if err := s.settleChosenMany(ctx, pickSlots, ids[winner], name, by); errors.Is(err, ErrBusy) {
+		if err := s.settleChosenMany(guarded(ctx, vs[winner]), pickSlots, ids[winner], name, by); errors.Is(err, ErrBusy) {
 			result["skipped"] = err.Error()
 			r.SetResult(result)
 			return nil
@@ -530,7 +566,7 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 		}
 	case winner >= 0 && vs[winner].Outcome == "held":
 		name := all[winner].item.Title
-		if err := s.settleHeldMany(ctx, pickSlots, ids[winner], name, *vs[winner].HoldUntil, by); errors.Is(err, ErrBusy) {
+		if err := s.settleHeldFor(ctx, pickSlots, ids[winner], name, vs[winner], by); errors.Is(err, ErrBusy) {
 			result["skipped"] = err.Error()
 			r.SetResult(result)
 			return nil
@@ -549,10 +585,16 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 		}
 		if from != mediafiles.SlotHeld {
 			to := restState(c, from)
-			// A failed download with no other release and no copy in place goes to a person. With a copy it keeps looking for a better one.
+			// A failed download with no other release and no copy in place goes to a person,
+			// unless the setting says to keep waiting: then it is wanted again and the feed
+			// check and the nightly search keep looking. With a copy it keeps looking for a better one.
 			if from == mediafiles.SlotFailed && c.cur == nil && blocked == "" {
 				to = mediafiles.SlotNeedsADecision
 				reason = "the download failed and no other Release passed the Pick rules (" + strconv.Itoa(len(all)) + " found, " + strconv.Itoa(refused) + " refused)"
+				if Setting(ctx, s.Store.Read(), SettingFailedNothingPasses) == "wait" {
+					to = mediafiles.SlotWanted
+					reason += "; waiting for a new one (setting)"
+				}
 			}
 			if from == mediafiles.SlotNeedsADecision {
 				to = mediafiles.SlotNeedsADecision
@@ -571,6 +613,19 @@ func (s *Searcher) Handle(ctx context.Context, r *jobs.Run) error {
 	return nil
 }
 
+// copyGone reports whether the Slot's File is marked missing from disk, and
+// whether that copy is protected.
+func (s *Searcher) copyGone(ctx context.Context, sl mediafiles.Slot) (gone, protected bool) {
+	if sl.FileID == nil {
+		return false, false
+	}
+	var f mediafiles.File
+	if err := mediafiles.LoadFile(ctx, s.Store.Read(), *sl.FileID, &f); err != nil {
+		return false, false
+	}
+	return f.State == "missing", f.Protected
+}
+
 func jobActor(r *jobs.Run) domain.Actor { return domain.Actor{Kind: "job", ID: r.Job.ID} }
 
 // turnedDown lists names and info hashes turned down for the Slot.
@@ -578,19 +633,14 @@ func (s *Searcher) turnedDown(ctx context.Context, slotID int64) ([]string, erro
 	return turnedDownNames(ctx, s.Store.Read(), slotID)
 }
 
-// pause puts a failing Source on a back-off pause. Only the health columns
-// change, read fresh in the same write, so a key or proxy edited meanwhile
-// stays and a Source the person turned off stays off.
-func (s *Searcher) pause(ctx context.Context, src domain.Source, cause error) {
-	kind, detail := KindDown, ""
+// pauseQuietly puts the Source on its back-off pause without a History line.
+func (s *Searcher) pauseQuietly(ctx context.Context, src domain.Source, cause error) (kind, detail string, n int, until time.Time, paused bool) {
+	kind = KindDown
 	var wait time.Duration
 	var se *Error
 	if errors.As(cause, &se) {
 		kind, wait, detail = se.Kind, se.RetryAfter, se.Detail
 	}
-	var n int
-	var until time.Time
-	paused := false
 	_ = s.Store.Write(ctx, func(tx *sql.Tx) error {
 		var err error
 		n, until, paused, err = pauseSourceTx(tx, ctx, src.ID, kind, detail, wait)
@@ -599,6 +649,14 @@ func (s *Searcher) pause(ctx context.Context, src domain.Source, cause error) {
 		}
 		return err
 	})
+	return kind, detail, n, until, paused
+}
+
+// pause puts a failing Source on a back-off pause. Only the health columns
+// change, read fresh in the same write, so a key or proxy edited meanwhile
+// stays and a Source the person turned off stays off.
+func (s *Searcher) pause(ctx context.Context, src domain.Source, cause error) {
+	kind, detail, n, until, paused := s.pauseQuietly(ctx, src, cause)
 	if !paused {
 		return
 	}
@@ -630,6 +688,9 @@ func (s *Searcher) recovered(ctx context.Context, src domain.Source) {
 	if database.Get(ctx, s.Store.Read(), "sources", src.ID, &x) == nil {
 		s.publish("source", map[string]any{"id": x.ID, "health": HealthOf(x)})
 	}
+	if s.OnRecovered != nil {
+		s.OnRecovered(ctx)
+	}
 }
 
 // SweepSearching puts Slots left searching longer than olderThan back to
@@ -645,8 +706,14 @@ func (s *Searcher) SweepSearching(ctx context.Context, olderThan time.Duration) 
 		if err != nil {
 			continue
 		}
-		to := restState(c, mediafiles.SlotSearching)
-		if mediafiles.MoveSlot(ctx, s.Store, sl.ID, to, "a search was cut off; looking again", domain.System) == nil {
+		from, why := mediafiles.SlotSearching, "a search was cut off; looking again"
+		// A cut-off hand search for a copy gone from disk goes back In library,
+		// so automatic searches still leave it alone.
+		if c.sl.LastReason != nil && *c.sl.LastReason == searchingGone {
+			from, why = mediafiles.SlotInLibrary, "a search was cut off; its file is still gone from disk"
+		}
+		to := restState(c, from)
+		if mediafiles.MoveSlot(ctx, s.Store, sl.ID, to, why, domain.System) == nil {
 			n++
 		}
 	}

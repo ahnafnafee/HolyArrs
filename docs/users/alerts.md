@@ -45,6 +45,8 @@ Messages about a request go to the people who asked, at their account address. E
 
 These four get the same short message as Discord: a title line and the details below it.
 
+Telegram sends it with the title's poster, or the album cover or artist photo for music. Request messages also say who asked and give a short description. Buttons under the message open the title on TMDB and IMDb, or on MusicBrainz for music. A message with no picture, with text too long for a photo caption, or whose photo Telegram refuses, arrives as text.
+
 ### Webhook
 
 Paste your receiver's address into **Webhook link**. Each message is one JSON `POST`; see [What a webhook receives](#for-experts). An optional **Secret** either signs each message or is sent as a bearer token (**What the secret does**). Use it to run your own steps when a download finishes or files land in the Library, for example copying a finished show to another folder.

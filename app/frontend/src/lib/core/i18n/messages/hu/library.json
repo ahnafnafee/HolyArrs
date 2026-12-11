@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Védett másolat",
 	"library.collection.review": "Eltávolítás áttekintése",
 	"library.collection.moveFiles": "A HolyArrs által kezelt fájlok áthelyezése a megőrzési mappába",
+	"library.collection.deleteForGood": "A HolyArrs által kezelt fájlok végleges törlése",
 	"library.collection.neverAdd": "Az eltávolított filmek felvétele a Soha ne add hozzá listára",
 	"library.collection.understand": "Tudomásul veszem, hogy a kijelölt címek védett másolatai is eltávolításra kerülnek",
 	"library.collection.outsideList": "Egy külső lista később újra hozzáadhatja ezeket a filmeket.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have} / {total} szám van itt",
 	"library.album.followEdition": "Követi ezt a kiadást?",
 	"library.album.followNote": "Az ebből a kiadásból hiányzó számok törlődnek. Kezelt fájljaik a megőrzési mappába kerülnek.",
+	"library.album.followForGood": "Az ebből a kiadásból hiányzó számok kikerülnek. Kezelt fájljaik végleg törlődnek.",
 	"library.album.useEdition": "Ezen kiadás használata",
 	"library.album.keepBoth": "Mindkettő megtartása",
 	"library.album.keepBothNote": "Vagy tartsd meg mindkettőt: ez a kiadás saját albumot, számokat és mappát kap.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "{n} fájl törölve",
 	"library.deleted.deleteFailed": "A fájlokat nem sikerült törölni",
 	"library.import.seasonsHave": "Meglévő epizódok, plusz a jövőbeliek",
-	"library.import.seasonsHaveHelp": "A már meglévő epizódok továbbra is jobb példányt kapnak, és minden, ami mától kerül adásba. A hiányzó régi epizódokat nem keresi."
+	"library.import.seasonsHaveHelp": "A már meglévő epizódok továbbra is jobb példányt kapnak, és minden, ami mától kerül adásba. A hiányzó régi epizódokat nem keresi.",
+	"library.import.keepOff": "„Naprakészen tartás” kikapcsolva kerülnek be, ahogy a <a>Filmek és sorozatok alapbeállításai</a> részben be van állítva."
 }

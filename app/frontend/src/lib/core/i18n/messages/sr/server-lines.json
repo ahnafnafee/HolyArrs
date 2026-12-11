@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "API кључ {label} је промењен",
 	"server.accounts.only-the-owner-and-admins-may-2": "само пријављени власник и администратори могу да промене кључ",
 	"server.metadata.your-router-or-vpn-is-sending": "Ваш рутер или VPN шаље HolyArrs на лажну адресу (198.18.x.x). То обично долази од Clash-а или Surge-а. Додајте {host} на његову листу директних веза.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Ваш рутер или VPN шаље HolyArrs на лажну адресу (198.18.x.x). То обично долази од Clash-а или Surge-а. Додајте {host} на његову листу директних веза. Ако то не помогне, подесите HOLYARRS_ALLOW_FAKEIP=1 и поново покрените HolyArrs.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "пошаљите {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "прво укључите Означи тражене наслове",
 	"server.mediaservers.a-label-needs-1-to-64": "ознака мора имати од 1 до 64 знака",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Уклањање отказано; преузимање остаје у {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} избора албума још није овде, па су прескочени: {names}. Када се појаве, подеси их на страници извођача",
 	"server.subtitles.put-back-the-timing-of-from": "Враћено је време за {rel} од пре исправке синхронизације",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: Одржавај ажурним само епизоде које имате"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Одржавај ажурним само епизоде које имате",
+	"server.library.deleted-for-good": "{path} је трајно обрисано",
+	"server.library.send-kind-movie-show-or-music": "пошаљи ?kind=movie, show или music",
+	"server.library.this-version-s-file-is-back": "датотека ове Верзије је поново на диску; прво поново скенирајте наслов",
+	"server.library.version-library-folder-unread": "фасцикла библиотеке ове Верзије не може да се чита или је празна; проверите да ли је њен диск повезан"
 }

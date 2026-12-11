@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Copie protégée",
 	"library.collection.review": "Examiner le retrait",
 	"library.collection.moveFiles": "Déplacer les fichiers gérés par HolyArrs vers le dossier de rétention",
+	"library.collection.deleteForGood": "Supprimer définitivement les fichiers gérés par HolyArrs",
 	"library.collection.neverAdd": "Mettre les films retirés dans « à ne jamais ajouter »",
 	"library.collection.understand": "Je comprends que les copies protégées des titres sélectionnés seront aussi retirées",
 	"library.collection.outsideList": "Une liste externe peut ajouter à nouveau ces films plus tard.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have} pistes sur {total} présentes",
 	"library.album.followEdition": "Suivre cette édition ?",
 	"library.album.followNote": "Les pistes absentes de cette édition sont supprimées. Leurs fichiers gérés sont déplacés vers le dossier de rétention.",
+	"library.album.followForGood": "Les pistes absentes de cette édition sont retirées. Leurs fichiers gérés sont supprimés définitivement.",
 	"library.album.useEdition": "Utiliser cette édition",
 	"library.album.keepBoth": "Garder les deux",
 	"library.album.keepBothNote": "Ou gardez les deux : cette édition aura son propre album, ses pistes et son dossier.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "{n} fichiers supprimés",
 	"library.deleted.deleteFailed": "Impossible de supprimer les fichiers",
 	"library.import.seasonsHave": "Épisodes que j'ai, plus les futurs",
-	"library.import.seasonsHaveHelp": "Les épisodes que vous avez déjà continuent de recevoir de meilleures copies, plus tout ce qui sort à partir d'aujourd'hui. Les anciens épisodes manquants ne sont pas recherchés."
+	"library.import.seasonsHaveHelp": "Les épisodes que vous avez déjà continuent de recevoir de meilleures copies, plus tout ce qui sort à partir d'aujourd'hui. Les anciens épisodes manquants ne sont pas recherchés.",
+	"library.import.keepOff": "Ils arrivent avec « Tenir à jour » désactivé, comme réglé dans <a>Valeurs par défaut des films et séries</a>."
 }

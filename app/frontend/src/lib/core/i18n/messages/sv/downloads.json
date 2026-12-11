@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "Dagar går från 0 till 36500.",
 	"downloads.pr.err.goodEnough": "Tillräckligt bra måste vara ett steg som är på.",
 	"downloads.pr.err.inNever": "i Aldrig",
+	"downloads.pr.err.inKeep": "i Behåll",
 	"downloads.pr.err.kindOnce": "Varje sort kan väljas en gång.",
 	"downloads.pr.err.kinds": "Välj filmer, serier eller musik.",
 	"downloads.pr.err.langOnce": "Varje språk kan väljas en gång.",

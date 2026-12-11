@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "API-nyckeln {label} ändrades",
 	"server.accounts.only-the-owner-and-admins-may-2": "bara ägaren och admins får ändra en nyckel, inloggade",
 	"server.metadata.your-router-or-vpn-is-sending": "Din router eller VPN skickar HolyArrs till en falsk adress (198.18.x.x). Det kommer oftast från Clash eller Surge. Lägg till {host} i dess direktlista.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Din router eller VPN skickar HolyArrs till en falsk adress (198.18.x.x). Det kommer oftast från Clash eller Surge. Lägg till {host} i dess direktlista. Om det inte hjälper, sätt HOLYARRS_ALLOW_FAKEIP=1 och starta om HolyArrs.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "skicka {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "slå på Märk önskade titlar med etikett först",
 	"server.mediaservers.a-label-needs-1-to-64": "en etikett behöver 1 till 64 tecken",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Borttagningen avbröts; nedladdningen stannar i {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} albumval finns inte här än, så de hoppades över: {names}. När de dyker upp kan du ställa in dem på artistsidan",
 	"server.subtitles.put-back-the-timing-of-from": "Återställde tajmingen för {rel} till före synkjusteringen",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: Håll uppdaterad bara de avsnitt du har"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Håll uppdaterad bara de avsnitt du har",
+	"server.library.deleted-for-good": "{path} raderades permanent",
+	"server.library.send-kind-movie-show-or-music": "skicka ?kind=movie, show eller music",
+	"server.library.this-version-s-file-is-back": "filen för den här Versionen finns på disken igen; skanna om titeln först",
+	"server.library.version-library-folder-unread": "biblioteksmappen för den här Versionen går inte att läsa eller är tom; kontrollera att enheten är ansluten"
 }

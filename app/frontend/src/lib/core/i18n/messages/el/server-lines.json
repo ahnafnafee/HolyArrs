@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "Το κλειδί API «{label}» άλλαξε",
 	"server.accounts.only-the-owner-and-admins-may-2": "μόνο ο ιδιοκτήτης και οι διαχειριστές μπορούν να αλλάξουν κλειδί, συνδεδεμένοι",
 	"server.metadata.your-router-or-vpn-is-sending": "Ο δρομολογητής ή το VPN σας στέλνει το HolyArrs σε ψεύτικη διεύθυνση (198.18.x.x). Συνήθως αυτό οφείλεται στο Clash ή στο Surge. Προσθέστε το {host} στη λίστα άμεσης σύνδεσής του.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Ο δρομολογητής ή το VPN σας στέλνει το HolyArrs σε ψεύτικη διεύθυνση (198.18.x.x). Συνήθως αυτό οφείλεται στο Clash ή στο Surge. Προσθέστε το {host} στη λίστα άμεσης σύνδεσής του. Αν αυτό δεν βοηθήσει, ορίστε HOLYARRS_ALLOW_FAKEIP=1 και επανεκκινήστε το HolyArrs.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "στείλτε {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "ενεργοποιήστε πρώτα την Ετικέτα στους τίτλους που ζητήθηκαν",
 	"server.mediaservers.a-label-needs-1-to-64": "η ετικέτα χρειάζεται 1 έως 64 χαρακτήρες",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Η αφαίρεση ακυρώθηκε· η λήψη μένει στο «{name}»",
 	"server.migrate.album-choices-are-not-here-yet": "{d}· {n} επιλογές άλμπουμ δεν υπάρχουν ακόμα εδώ, οπότε παραλείφθηκαν: {names}. Μόλις εμφανιστούν, όρισέ τες στη σελίδα του καλλιτέχνη",
 	"server.subtitles.put-back-the-timing-of-from": "Ο χρονισμός του {rel} επανήλθε όπως ήταν πριν από τη διόρθωση συγχρονισμού",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: Διατήρηση ενημερωμένου μόνο για τα επεισόδια που έχετε"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Διατήρηση ενημερωμένου μόνο για τα επεισόδια που έχετε",
+	"server.library.deleted-for-good": "Το {path} διαγράφηκε οριστικά",
+	"server.library.send-kind-movie-show-or-music": "στείλε ?kind=movie, show ή music",
+	"server.library.this-version-s-file-is-back": "το αρχείο αυτής της παραλλαγής υπάρχει ξανά στον δίσκο· σαρώστε πρώτα ξανά τον τίτλο",
+	"server.library.version-library-folder-unread": "ο φάκελος βιβλιοθήκης αυτής της παραλλαγής δεν διαβάζεται ή είναι άδειος· ελέγξτε ότι ο δίσκος του είναι συνδεδεμένος"
 }

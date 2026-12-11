@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "W tym sezonie nic się jeszcze nie wydarzyło.",
 	"shows.tools.delete": "Usuń: {season}",
 	"shows.versions.saved": "Zapisano: {label}",
-	"shows.versions.stopConfirm": "Przestać śledzić Odmianę {label} tego serialu? Pliki na dysku zostaną nietknięte.",
+	"shows.versions.stopConfirm": "Usunąć Odmianę {label} tego serialu? Pliki na dysku pozostaną nietknięte.",
 	"shows.versions.removeFailed": "Nie udało się usunąć Odmiany",
 	"shows.versions.title": "Odmiany",
 	"shows.versions.showLess": "Pokaż mniej",

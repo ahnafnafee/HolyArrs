@@ -903,6 +903,7 @@
 	"downloads.pr.err.days": "Los días van de 0 a 36500.",
 	"downloads.pr.err.goodEnough": "Suficiente debe ser un paso activado.",
 	"downloads.pr.err.inNever": "en Nunca",
+	"downloads.pr.err.inKeep": "en Conservar",
 	"downloads.pr.err.kindOnce": "Cada tipo se puede elegir una vez.",
 	"downloads.pr.err.kinds": "Elige películas, series o música.",
 	"downloads.pr.err.langOnce": "Cada idioma se puede elegir una vez.",

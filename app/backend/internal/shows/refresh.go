@@ -117,6 +117,9 @@ func (s *Service) refreshShow(ctx context.Context, titleID int64, switchTo strin
 		}
 		applyShow(&t, sh)
 		t.MetadataSource = source
+		if was != source && source != "tmdb" {
+			t.EpisodeGroupID = nil // a chosen episode order is TMDB's own
+		}
 		t.DroppedAt = nil
 		t.RefreshedAt = &now
 		if err := database.Update(tx, "titles", &t, by); err != nil {

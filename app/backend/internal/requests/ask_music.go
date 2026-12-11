@@ -159,7 +159,7 @@ func (s *Service) askArtist(ctx context.Context, p Person, mbid string, albums [
 			log.Printf("asks: auto-approve %s: %v", a.Name, err)
 		}
 	}
-	s.tellStaff(ctx, a, p)
+	s.tellStaff(ctx, a, p, "")
 	s.changed(ctx, a.ID)
 	return Result{Ask: a}, nil
 }

@@ -7,14 +7,14 @@
 	import Button from '#lib/ui/Button.svelte';
 	import SaveBar from '#lib/ui/SaveBar.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
-	import { airDateChoices, colonChoices, episodeExampleRows, multiEpisodeChoices, illegalChoices, musicExampleRows, musicWords, showWords, type EpisodeExamples, type FileRules, type MusicExamples, type NamingSettings, type NamingView } from '#lib/mediafiles/index.ts';
+	import { airDateChoices, colonChoices, deletedChoice, deletedChoices, episodeExampleRows, multiEpisodeChoices, illegalChoices, withDeletedChoice, type DeletedChoice, musicExampleRows, musicWords, showWords, type EpisodeExamples, type FileRules, type MusicExamples, type NamingSettings, type NamingView } from '#lib/mediafiles/index.ts';
 	import { onMount } from 'svelte';
 	import { api } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 
 	let ns = $state<NamingSettings>({ file_pattern: '', folder_pattern: '', colon: 'smart', illegal: 'replace', rename_on_import: true, adopt_scan_limit: 5000, title_language: '' });
-	let fr = $state<FileRules>({ holding_days: 7, min_free_mb: 100, skip_free_space_check: false, unkeep_deleted_movies: false, unkeep_deleted_episodes: false, id_files: 'off' });
+	let fr = $state<FileRules>({ holding_days: 7, delete_at_once: false, min_free_mb: 100, skip_free_space_check: false, unkeep_deleted_movies: false, unkeep_deleted_episodes: false, look_again_deleted_movies: false, look_again_deleted_episodes: false, id_files: 'off' });
 	let words = $state<Record<string, string>>({});
 	let example = $state('');
 	let exampleFolder = $state('');
@@ -139,7 +139,7 @@
 		try {
 			const n = await api.put<NamingView>('/settings/naming', { ...ns, adopt_scan_limit: scanLimit, music_adopt_scan_limit: musicLimit });
 			ns = n.naming;
-			fr = await api.put<FileRules>('/settings/files', { holding_days: days, min_free_mb: floor, skip_free_space_check: fr.skip_free_space_check, unkeep_deleted_movies: fr.unkeep_deleted_movies, unkeep_deleted_episodes: fr.unkeep_deleted_episodes, id_files: fr.id_files });
+			fr = await api.put<FileRules>('/settings/files', { holding_days: days, delete_at_once: fr.delete_at_once, min_free_mb: floor, skip_free_space_check: fr.skip_free_space_check, unkeep_deleted_movies: fr.unkeep_deleted_movies, unkeep_deleted_episodes: fr.unkeep_deleted_episodes, look_again_deleted_movies: fr.look_again_deleted_movies, look_again_deleted_episodes: fr.look_again_deleted_episodes, id_files: fr.id_files });
 			saved = snapshot();
 			toasts.push(t('settings.naming.saved'), 'ok');
 		} catch (err) {
@@ -215,15 +215,21 @@
 				<input id="holding-days" class="input narrow" type="number" min="0" max="3650" bind:value={fr.holding_days} />
 				<span class="hint" title={t('settings.naming.holdingTitle')}>{t('settings.naming.holdingHint')}</span>
 			</Field>
-			<!-- The old apps' "unmonitor deleted" switches: a file deleted by hand is not fetched again. -->
 			<label class="checkline">
-				<input id="unkeep-deleted-movies" type="checkbox" bind:checked={fr.unkeep_deleted_movies} />
-				<span><b>{t('settings.naming.unkeepMovies')}</b><br /><span class="hint">{t('settings.naming.unkeepHint')}</span></span>
+				<input id="delete-at-once" type="checkbox" bind:checked={fr.delete_at_once} />
+				<span><b>{t('settings.naming.deleteAtOnce')}</b><br /><span class="hint">{t('settings.naming.deleteAtOnceHint')}</span></span>
 			</label>
-			<label class="checkline">
-				<input id="unkeep-deleted-episodes" type="checkbox" bind:checked={fr.unkeep_deleted_episodes} />
-				<span><b>{t('settings.naming.unkeepEpisodes')}</b><br /><span class="hint">{t('settings.naming.unkeepHint')}</span></span>
-			</label>
+			<!-- A file deleted outside HolyArrs: leave it, stop looking (the old apps' "unmonitor deleted"), or look for it again. -->
+			<Field id="deleted-movies" label={t('settings.naming.deletedMovies')} hint={t('settings.naming.deletedHint')}>
+				<select id="deleted-movies" class="input" value={deletedChoice(fr, 'movies')} onchange={(e) => (fr = withDeletedChoice(fr, 'movies', e.currentTarget.value as DeletedChoice))}>
+					{#each deletedChoices as [v, label] (v)}<option value={v}>{label}</option>{/each}
+				</select>
+			</Field>
+			<Field id="deleted-episodes" label={t('settings.naming.deletedEpisodes')} hint={t('settings.naming.deletedHint')}>
+				<select id="deleted-episodes" class="input" value={deletedChoice(fr, 'episodes')} onchange={(e) => (fr = withDeletedChoice(fr, 'episodes', e.currentTarget.value as DeletedChoice))}>
+					{#each deletedChoices as [v, label] (v)}<option value={v}>{label}</option>{/each}
+				</select>
+			</Field>
 			<Field id="id-files" label={t('settings.naming.idFiles')} hint={t('settings.naming.idFilesHint')}>
 				<select id="id-files" class="input" bind:value={fr.id_files}>
 					<option value="off">{t('settings.naming.idFilesOff')}</option>

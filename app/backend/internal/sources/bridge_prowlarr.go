@@ -12,8 +12,8 @@ import (
 
 // BridgeProwlarr is a client for a Prowlarr the person runs. HolyArrs adds itself
 // there as an app for each side that is on (the Sonarr kind for TV, the
-// Radarr kind for movies), then asks it to sync. Prowlarr then writes its
-// sites into HolyArrs through the arr API.
+// Radarr kind for movies). Prowlarr then writes its sites into HolyArrs
+// through the arr API, by itself when an app is added or changed.
 type BridgeProwlarr struct {
 	URL  string
 	Key  string

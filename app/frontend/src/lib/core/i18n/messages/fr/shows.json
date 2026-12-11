@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "Rien ne s'est encore passé dans cette saison.",
 	"shows.tools.delete": "Supprimer {season}",
 	"shows.versions.saved": "{label} enregistrée",
-	"shows.versions.stopConfirm": "Arrêter de tenir à jour la version {label} de cette série ? Les fichiers sur le disque ne sont pas touchés.",
+	"shows.versions.stopConfirm": "Retirer la version {label} de cette série ? Les fichiers sur le disque ne sont pas touchés.",
 	"shows.versions.removeFailed": "Impossible de retirer la version",
 	"shows.versions.title": "Versions",
 	"shows.versions.showLess": "Afficher moins",

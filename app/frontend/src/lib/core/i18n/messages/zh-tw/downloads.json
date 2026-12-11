@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "天數範圍為 0 到 36500。",
 	"downloads.pr.err.goodEnough": "「達標」必須是已開啟的檔位。",
 	"downloads.pr.err.inNever": "絕不包含",
+	"downloads.pr.err.inKeep": "保留",
 	"downloads.pr.err.kindOnce": "每種類型只能選一次。",
 	"downloads.pr.err.kinds": "請選擇電影、影集或音樂。",
 	"downloads.pr.err.langOnce": "每種語言只能選一次。",

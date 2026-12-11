@@ -3,10 +3,15 @@ package health
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
+
+// StartQuiet is how long after start an unreachable Source or Downloader
+// sends no Alert, as Sources are retried every minute for that long.
+const StartQuiet = 15 * time.Minute
 
 // keep stores the results and writes an Event for every break or recovery
 // that held for the flap guard's number of runs. With kinds set (a re-run
@@ -40,7 +45,12 @@ func (e *Engine) keep(ctx context.Context, rs []Result, kinds map[string]bool) (
 			}
 			c.Kind, c.Subject, c.State, c.Message, c.CheckedAt = r.Kind, r.Subject, r.State, r.Message, now
 			fixed := kinds != nil && c.State == OK
-			if c.State != c.Confirmed && (c.Streak >= guard || fixed) {
+			// A Source or Downloader not reached yet just after start (a VPN
+			// still connecting) waits: the row shows, the Alert goes out only if
+			// it still fails once the quiet is over.
+			quiet := c.State != OK && c.Confirmed == OK && (c.Kind == "source" || c.Kind == "downloader") &&
+				!e.StartedAt.IsZero() && now.Sub(e.StartedAt) < StartQuiet
+			if c.State != c.Confirmed && (c.Streak >= guard || fixed) && !quiet {
 				ev := &domain.Event{Kind: domain.EventHealthBroken, Summary: c.Message,
 					Data:     map[string]any{"check": c.Key, "kind": c.Kind, "subject": c.Subject, "state": c.State, "message": c.Message, "was": c.Confirmed},
 					GroupKey: "health:" + c.Key}

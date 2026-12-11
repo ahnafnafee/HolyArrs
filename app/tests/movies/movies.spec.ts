@@ -179,6 +179,9 @@ test('add a movie with a second 4K Version; the Movie page shows both and can ad
 	await expect(versions).toHaveCount(3);
 	await page.getByRole('button', { name: 'Version actions for Small' }).click();
 	await page.getByRole('menuitem', { name: 'Remove Small' }).click();
+	// #1630: the question uses the menu's word and says the files stay.
+	await expect(page.getByText('Remove the Small Version of this movie? Files on disk are not touched.')).toBeVisible();
+	await expect(page.getByTestId('ask-yes')).toHaveText('Remove');
 	await page.getByTestId('ask-yes').click();
 	await expect(versions).toHaveCount(2);
 	await expect(page.getByRole('button', { name: 'Remove Main' })).toHaveCount(0);

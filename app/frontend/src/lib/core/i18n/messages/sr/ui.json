@@ -225,7 +225,7 @@
 	"ui.wikiFacts.andMore": "и још {count}",
 	"ui.pageLoader.loading": "Учитавам",
 	"ui.connectHelp.link": "Kako to popraviti",
-	"ui.ask.remove": "Ukloni",
+	"ui.ask.remove": "Уклони",
 	"ui.ask.restore": "Vrati",
 	"ui.ask.stop": "Zaustavi",
 	"ui.ask.revoke": "Opozovi",

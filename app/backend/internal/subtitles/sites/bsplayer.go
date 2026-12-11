@@ -15,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 )
 
 // bsplayer talks to a SOAP API that finds subtitles by the video file's hash
@@ -144,7 +146,7 @@ func (b *bsplayer) call(ctx context.Context, c *client, method string, fields ..
 				} `xml:",any"`
 			} `xml:"Body"`
 		}
-		if err := xml.Unmarshal(body, &env); err == nil {
+		if err := outbound.UnmarshalXML(body, &env); err == nil {
 			return &env.Body.Resp.Return, nil
 		}
 	}

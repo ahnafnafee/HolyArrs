@@ -25,7 +25,7 @@ func TestSameCutNames(t *testing.T) {
 		{"Reunion", "Reunion", true},
 	}
 	for _, c := range cases {
-		if got := formOf(c.file).same(formOf(c.ep)); got != c.want {
+		if got := formOf(c.file).Same(formOf(c.ep)); got != c.want {
 			t.Errorf("same(%q, %q) = %v, want %v", c.file, c.ep, got, c.want)
 		}
 	}

@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Pilih semua",
 	"requests.addShow.clearAll": "Hapus semua",
 	"requests.addShow.asked": "Diminta",
-	"requests.addShow.pickOne": "Pilih satu musim"
+	"requests.addShow.pickOne": "Pilih satu musim",
+	"requests.add.autoFolder": "Otomatis (grup penyimpanan)",
+	"requests.add.mainFolder": "Folder yang sama dengan salinan utama",
+	"requests.add.pickInGroup": "Grup penyimpanan {group} diatur ke Manual: pilih salah satu foldernya.",
+	"requests.add.autoGoes": "Masuk ke {folder} ({group}).",
+	"requests.add.autoNone": "Saat ini tidak ada grup penyimpanan dengan folder yang masih ada ruang."
 }

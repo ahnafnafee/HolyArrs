@@ -8,7 +8,7 @@
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import TitleTags from './TitleTags.svelte';
 	import type { OwnedTitle } from './title-owned.svelte.ts';
-	import { addedOn, airWords, epFile, fileLangs as langs, pathEnd, epQuality, epTone, getAllMissingShown, nothingQueuedKey, searchQueued, showOffHint, qOrder, qHints, subsCodes } from './title-library-words.ts'; import SeasonPacksRow from './SeasonPacksRow.svelte'; import TitleLeftovers from './TitleLeftovers.svelte'; import { SeasonLists } from './season-lists.svelte.ts';
+	import { addedOn, airWords, epFile, fileLangs as langs, pathEnd, epQuality, epTone, getAllMissingShown, emptySearchKey, showOffHint, qOrder, qHints, subsCodes } from './title-library-words.ts'; import SeasonPacksRow from './SeasonPacksRow.svelte'; import DetailsSourceRow from './DetailsSourceRow.svelte'; import TitleLeftovers from './TitleLeftovers.svelte'; import { SeasonLists } from './season-lists.svelte.ts';
 	import { ShowVersions, SeasonToolsSheet, EpisodeSheet, chosenWhy, type SheetEpisode } from '#lib/shows/index.ts';
 	import { HistoryLine as CompactRow, isRoutine, groupDownloads, downloadTone, FilePoints } from '#lib/downloads/index.ts';
 	import { leftInDownloader, partlyKept, qualityBadges, saveHref, ShowDeleteDialog, standInFolder, splitSteps, TitleHeldCopies, followJob, type JobView, type RenameStep } from '#lib/mediafiles/index.ts';
@@ -96,9 +96,9 @@
 		own.busyAction = key;
 		try {
 			const res = await api.post<{ job_ids: number[]; subtitle_searches?: number }>(`/titles/${o.id}/search`, body);
+			const none = emptySearchKey(res, o);
 			if (res.subtitle_searches && !res.job_ids.length) toasts.push(t('discover.titleLibrary.searchingSubtitles'), 'info');
-			else if (searchQueued(res)) toasts.push(done, 'info', { body: more.body, href: `/library/${o.id}${more.season != null ? `?season=${more.season}` : ''}` });
-			else toasts.push(t(nothingQueuedKey(!!o.keep_up_to_date)), 'info');
+			else if (none) toasts.push(t(none), 'info'); else toasts.push(done, 'info', { body: more.body, href: `/library/${o.id}${more.season != null ? `?season=${more.season}` : ''}` });
 		} catch (e) {
 			toasts.push(t('discover.titleLibrary.couldntStartSearch'), 'fail', { body: message(e) });
 		} finally {
@@ -143,6 +143,7 @@
 			own.owned = r.title;
 			if (done) toasts.push(done, 'ok');
 			if ('episode_group_id' in body) afterGroupChange(o.id, r.rename_suggested === true);
+			if ('details_source' in body) afterSourceChange(o.id);
 		} catch (e) {
 			toasts.push(t('discover.titleLibrary.couldntSave'), 'fail', { body: message(e) });
 		} finally {
@@ -229,6 +230,14 @@
 		eo.reload();
 		for (const n of sl.open) void sl.load(id, n);
 		if (rename) toasts.push(t('discover.titleLibrary.orderChanged'), 'ok', { body: t('discover.titleLibrary.orderChangedBody'), action: { label: t('discover.titleLibrary.previewRename'), run: () => (own.renameOpen = true) } });
+	}
+
+	// Another source brings its own episodes, names and episode orders; files may now be named differently.
+	function afterSourceChange(id: number) {
+		sl.eps = {};
+		eo.reload(true);
+		for (const n of sl.open) void sl.load(id, n);
+		sourceChanges++;
 	}
 
 	// An active download can be marked failed from the Library tab.
@@ -360,11 +369,13 @@
 
 	// The Rename row says up front how many files would get a new name, from the same read the preview uses.
 	let renameCount = $state<number | null>(null);
+	let sourceChanges = $state(0);
 
 	$effect(() => {
 		const id = owned?.id, files = owned?.slots?.length ?? 0;
 		if (!id || !manage || ownTab !== 'library' || own.renameOpen) return;
 		void files;
+		void sourceChanges;
 		void api.get<{ steps: RenameStep[] }>(`/titles/${id}/rename`).then((r) => (renameCount = splitSteps(r.steps).change.length), () => (renameCount = null));
 	});
 </script>
@@ -538,6 +549,7 @@
 							<span><b>{t('discover.titleLibrary.episodeOrder')}</b>{#if eo.hint}<small class="wrap">{eo.hint}</small>{/if}</span>
 							<div class="lib-pick"><Menu label={t('discover.titleLibrary.episodeOrder')} variant="button" items={eo.menu} width={eo.groupList?.groups.length ? 300 : 200}>{#snippet trigger()}<span>{busyAction === 'order' ? t('discover.titleLibrary.saving') : orderLabel(chosenGroup, orders.find(([v]) => v === o.show?.episode_order)?.[1] ?? t('discover.titleLibrary.orderAired'), t('discover.titleLibrary.orderUnavailable'))}</span><Icon name="chevronDown" size={14} />{/snippet}</Menu></div>
 						</div><SeasonPacksRow value={o.show?.pack_window ?? 0} busy={busyAction === 'pack'} onpick={(n) => void putTitle({ pack_window: n }, 'pack')} />
+						<DetailsSourceRow value={o.show.details_source} busy={busyAction === 'source'} onpick={(v) => void putTitle({ details_source: v }, 'source')} />
 					{/if}
 					<!-- Only when there is another folder of this kind to move to. -->
 					{#if kindFolders.length > 1}

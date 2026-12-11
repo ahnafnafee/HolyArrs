@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "모두 선택",
 	"requests.addShow.clearAll": "모두 해제",
 	"requests.addShow.asked": "요청됨",
-	"requests.addShow.pickOne": "시즌을 선택하세요"
+	"requests.addShow.pickOne": "시즌을 선택하세요",
+	"requests.add.autoFolder": "자동(저장소 그룹)",
+	"requests.add.mainFolder": "기본 사본과 같은 폴더",
+	"requests.add.pickInGroup": "저장소 그룹 {group}은(는) 수동 선택입니다. 그룹의 폴더 중 하나를 고르세요.",
+	"requests.add.autoGoes": "{folder}(으)로 갑니다 ({group}).",
+	"requests.add.autoNone": "지금은 공간이 있는 폴더를 가진 저장소 그룹이 없습니다."
 }

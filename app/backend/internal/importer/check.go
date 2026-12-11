@@ -60,7 +60,7 @@ func (im *Importer) askCheck(ctx context.Context, sl mediafiles.Slot, d domain.D
 	}
 	var files []string
 	for _, f := range d.FilesSeen {
-		files = append(files, filepath.Join(root, filepath.FromSlash(strings.ReplaceAll(f.Name, `\`, "/"))))
+		files = append(files, inSameNamedFolder(filepath.Join(root, filepath.FromSlash(strings.ReplaceAll(f.Name, `\`, "/")))))
 	}
 	ask := CheckAsk{Download: d, Protocol: dr.Protocol, Kind: kind, Title: title, Root: root, Files: files}
 	if kind == "album" {

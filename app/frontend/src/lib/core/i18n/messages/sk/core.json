@@ -139,6 +139,8 @@
 	"core.settings.health.about": "Čo funguje a čo nie",
 	"core.settings.backups.label": "Zálohy",
 	"core.settings.backups.about": "Uložiť a obnoviť HolyArrs",
+	"core.settings.storage.label": "Úložisko",
+	"core.settings.storage.about": "Čo zaberá miesto, limity a čistenie",
 	"core.settings.logs.label": "Záznamy",
 	"core.settings.logs.about": "Čítať a stiahnuť záznam aplikácie",
 	"core.settings.thisApp.label": "Táto aplikácia",

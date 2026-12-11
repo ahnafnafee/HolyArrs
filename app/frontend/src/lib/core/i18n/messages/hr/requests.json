@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Odaberi sve",
 	"requests.addShow.clearAll": "Očisti sve",
 	"requests.addShow.asked": "Zatraženo",
-	"requests.addShow.pickOne": "Odaberi sezonu"
+	"requests.addShow.pickOne": "Odaberi sezonu",
+	"requests.add.autoFolder": "Automatski (grupe pohrane)",
+	"requests.add.mainFolder": "Ista mapa kao glavna kopija",
+	"requests.add.pickInGroup": "Grupa pohrane {group} postavljena je na ručni odabir: odaberi jednu od njezinih mapa.",
+	"requests.add.autoGoes": "Ide u {folder} ({group}).",
+	"requests.add.autoNone": "Trenutačno nijedna grupa pohrane nema mapu s mjestom."
 }

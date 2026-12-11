@@ -234,3 +234,52 @@ func TestRescanShowFolder(t *testing.T) {
 		t.Errorf("warning %q", p.Warning)
 	}
 }
+
+// A show brought in from files already on disk follows the saved Shows
+// Keep up to date default; a saved Movies default does not reach it, and
+// with nothing saved it is kept up to date. The import page's "Episodes I
+// have" choice and the move from Sonarr win over a saved off.
+func TestAdoptShowUsesTheSavedKeepDefault(t *testing.T) {
+	cases := []struct {
+		name    string
+		keys    []string
+		seasons string
+		move    bool
+		want    bool
+	}{
+		{"saved off", []string{"show_keep_up_to_date"}, "", false, false},
+		{"saved off, import page's Future", []string{"show_keep_up_to_date"}, library.SeasonsFuture, false, false},
+		{"saved off, Episodes I have", []string{"show_keep_up_to_date"}, library.SeasonsHave, false, true},
+		{"saved off, brought by the move", []string{"show_keep_up_to_date"}, "", true, true},
+		{"only the Movies default saved off", []string{"movie_keep_up_to_date"}, "", false, true},
+		{"nothing saved", nil, "", false, true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			svc, s, _, _ := addShowService(t)
+			ctx := context.Background()
+			if c.keys != nil {
+				if err := library.SetTitleDefaults(ctx, s, library.TitleDefaults{}, c.keys, domain.System); err != nil {
+					t.Fatal(err)
+				}
+			}
+			lf := addShowFolder(t, s)
+			showTree(t, lf.Path)
+			res, err := svc.Adopt(ctx, lf.ID, []library.AdoptChoice{{Folder: "Lab Show (2025)", ID: "tmdb:100", Seasons: c.seasons, FromMove: c.move}}, domain.System)
+			if err != nil || len(res) != 1 || res[0].Error != "" || res[0].TitleID == 0 {
+				t.Fatalf("adopt %+v %v", res, err)
+			}
+			var title mediafiles.Title
+			if err := database.Get(ctx, s.Read(), "titles", res[0].TitleID, &title); err != nil {
+				t.Fatal(err)
+			}
+			vs, err := database.Select[mediafiles.Version](ctx, s.Read(), "versions", "title_id = ?", title.ID)
+			if err != nil || len(vs) != 1 {
+				t.Fatalf("versions %+v %v", vs, err)
+			}
+			if title.KeepUpToDate != c.want || vs[0].KeepUpToDate != c.want {
+				t.Fatalf("title %v version %v, want %v", title.KeepUpToDate, vs[0].KeepUpToDate, c.want)
+			}
+		})
+	}
+}

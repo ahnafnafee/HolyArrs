@@ -656,7 +656,7 @@
 			<input type="checkbox" bind:checked={removeFlow.delFiles} onchange={removeFlow.planDelete} />
 			<span
 				><b>{tr('mediafiles.showDelete.alsoIts')}</b><br /><span class="hint"
-					>{tr('library.title.deleteFilesHint')}</span
+					>{tr(removeFlow.delPlan?.delete_at_once ? 'mediafiles.delete.goneForGood' : 'library.title.deleteFilesHint')}</span
 				></span
 			>
 		</label>
@@ -675,7 +675,7 @@
 					{#each deleteSummary(removeFlow.delPlan) as line (line)}<li>{line}</li>{/each}
 				</ul>
 				{#if removeFlow.delPlan.held.length}
-					<p class="xs muted">{tr('library.title.toHolding')}</p>
+					<p class="xs muted">{tr(removeFlow.delPlan.delete_at_once ? 'mediafiles.delete.goneForGood' : 'library.title.toHolding')}</p>
 					<ul class="files">
 						{#each removeFlow.delPlan.held as f (f.file_id)}<li class="mono xs path">{f.path}</li>{/each}
 					</ul>

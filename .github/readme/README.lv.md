@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> ir viena paštīklotā lietotne taviem seriāliem, filmām un mūzikai.<br>Pārlūko kā straumēšanas lietotnē, pieprasi, ko vēlies, un pārējo tā izdara pati.</p>
 
-<p align="center"><b>Aptuveni 16.1 MB lejupielādes · aptuveni 95 MiB RAM dīkstāvē jaunā instalācijā · amd64, arm64, armv7</b><br><sub>Sešas lietotnes, ko tā aizstāj, kopā lejupielādē 685.0 MB.</sub></p>
+<p align="center"><b>Aptuveni 16.1 MB lejupielādes · aptuveni 93 MiB RAM dīkstāvē jaunā instalācijā · amd64, arm64, armv7</b><br><sub>Sešas lietotnes, ko tā aizstāj, kopā lejupielādē 685.0 MB.</sub></p>
 
 <p align="center"><a href="#quick-start">Ātrā sākšana</a> · <a href="#why">Kāpēc</a> · <a href="#what-it-does">Ko tā dara</a> · <a href="#moving">Pāreja no citām lietotnēm</a> · <a href="#manual">Rokasgrāmata</a> · <a href="#help">Palīdzība</a></p>
 
@@ -98,18 +98,12 @@ Es gribēju vienu lietotni. Viena pieteikšanās, viens ports, viena vieta, kur 
 
 Tāpēc es to uzbūvēju.
 
-| Lietotne | Lejupielāde (amd64) | RAM dīkstāvē | Pieteikšanās | Web porti |
-|---|---|---|---|---|
-| Sonarr | 83.8 MB | | 1 | 1 |
-| Radarr | 86.7 MB | | 1 | 1 |
-| Lidarr | 115.7 MB | | 1 | 1 |
-| Prowlarr | 77.1 MB | | 1 | 1 |
-| Bazarr | 149.2 MB | | 1 | 1 |
-| Overseerr | 172.4 MB | | 1 | 1 |
-| **Visas sešas kopā** | **685.0 MB** | | **6** | **6** |
-| **HolyArrs** | **16.1 MB** | **~140 MiB** | **1** | **1 (6262)** |
+| Lietotne | Lejupielāde (amd64) | RAM dīkstāvē | Gatavs |
+|---|---|---|---|
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr un Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Aptuveni 43 reizes mazāk. Saspiesta lejupielāde no reģistra, linuxserver.io attēli, amd64, izmērīts 2026-11-13. RAM dīkstāvē izmērīts ar 10,000 nosaukumiem un 55,000 filmu un epizožu. (HolyArrs 1.1.3: 2026-11-13)</sub>
+<sub>Aptuveni 43 reizes mazāk, 8.5 reizes mazāk RAM un gatavs pussekundē. Lejupielādes izmērs pēc Docker Hub (linuxserver.io attēli, amd64), izmērīts 2026-11-13. RAM un palaišana izmērīta 2026-12-06 jaunās instalācijās, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 

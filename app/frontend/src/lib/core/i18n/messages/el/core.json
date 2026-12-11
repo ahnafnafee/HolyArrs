@@ -139,6 +139,8 @@
 	"core.settings.health.about": "Τι λειτουργεί και τι όχι",
 	"core.settings.backups.label": "Αντίγραφα ασφαλείας",
 	"core.settings.backups.about": "Αποθήκευση και επαναφορά του HolyArrs",
+	"core.settings.storage.label": "Αποθηκευτικός χώρος",
+	"core.settings.storage.about": "Τι πιάνει χώρο στον δίσκο, όρια και καθαρισμός",
 	"core.settings.logs.label": "Αρχεία καταγραφής",
 	"core.settings.logs.about": "Ανάγνωση και λήψη του αρχείου καταγραφής της εφαρμογής",
 	"core.settings.thisApp.label": "Αυτή η εφαρμογή",

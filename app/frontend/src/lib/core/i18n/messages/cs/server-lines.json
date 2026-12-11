@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "Klíč API {label} změněn",
 	"server.accounts.only-the-owner-and-admins-may-2": "klíč smí změnit jen vlastník a správci, po přihlášení",
 	"server.metadata.your-router-or-vpn-is-sending": "Váš router nebo VPN posílá HolyArrs na falešnou adresu (198.18.x.x). Obvykle to způsobuje Clash nebo Surge. Přidejte {host} do jeho seznamu přímých připojení.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Váš router nebo VPN posílá HolyArrs na falešnou adresu (198.18.x.x). Obvykle to způsobuje Clash nebo Surge. Přidejte {host} do jeho seznamu přímých připojení. Pokud to nepomůže, nastavte HOLYARRS_ALLOW_FAKEIP=1 a restartujte HolyArrs.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "pošlete {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "nejprve zapněte Označit požadované tituly štítkem",
 	"server.mediaservers.a-label-needs-1-to-64": "štítek musí mít 1 až 64 znaků",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Odebrání zrušeno; stahování zůstává v {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} voleb alb tu zatím není, proto byly přeskočeny: {names}. Až se objeví, nastav je na stránce interpreta",
 	"server.subtitles.put-back-the-timing-of-from": "Vráceno časování z doby před opravou synchronizace: {rel}",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: Udržovat aktuální jen epizody, které máte"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Udržovat aktuální jen epizody, které máte",
+	"server.library.deleted-for-good": "{path} bylo smazáno natrvalo",
+	"server.library.send-kind-movie-show-or-music": "pošli ?kind=movie, show nebo music",
+	"server.library.this-version-s-file-is-back": "soubor této Verze je znovu na disku; nejdřív titul znovu prohledejte",
+	"server.library.version-library-folder-unread": "složku knihovny této Verze nelze přečíst nebo je prázdná; zkontrolujte, že je její disk připojený"
 }

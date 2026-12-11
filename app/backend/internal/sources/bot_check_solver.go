@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 )
 
 // A bot-check solver is a plugin (hook "botcheck", scope sources.botcheck),
@@ -293,7 +294,7 @@ func unwrapPre(b []byte) []byte {
 		start := loc[2] - 1
 		if end := bytes.LastIndex(b, []byte("</"+root+">")); end > start {
 			inner := b[start : end+len(root)+3]
-			if wellFormedXML(inner) {
+			if wellFormedXML(outbound.CleanXML(inner, "")) {
 				return append([]byte(xml.Header), inner...)
 			}
 		}

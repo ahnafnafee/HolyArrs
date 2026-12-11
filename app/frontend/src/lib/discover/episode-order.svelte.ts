@@ -66,7 +66,8 @@ export class EpisodeOrder {
 	});
 
 	// Drops the left-out list so it loads again for the new order.
-	reload() {
+	reload(orders = false) {
+		if (orders) this.#groupsFor = 0; // the show's own orders are read again too
 		this.outside = null;
 		this.#outsideFor = 0;
 	}

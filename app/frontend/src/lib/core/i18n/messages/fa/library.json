@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "کپی محافظت‌شده",
 	"library.collection.review": "بررسی حذف",
 	"library.collection.moveFiles": "انتقال فایل‌های مدیریت‌شده HolyArrs به پوشه نگه‌داری",
+	"library.collection.deleteForGood": "حذف همیشگی فایل‌های تحت مدیریت HolyArrs",
 	"library.collection.neverAdd": "فیلم‌های حذف‌شده در فهرست «هرگز اضافه نشود» بروند",
 	"library.collection.understand": "می‌دانم کپی‌های محافظت‌شده در عنوان‌های انتخاب‌شده هم حذف می‌شوند",
 	"library.collection.outsideList": "یک فهرست بیرونی ممکن است بعداً این فیلم‌ها را دوباره اضافه کند.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have} از {total} آهنگ اینجاست",
 	"library.album.followEdition": "از این ویرایش پیروی شود؟",
 	"library.album.followNote": "قطعه‌هایی که در این نسخه نیستند حذف می‌شوند. فایل‌های مدیریت‌شدهٔ آن‌ها به پوشهٔ نگهداری منتقل می‌شوند.",
+	"library.album.followForGood": "آهنگ‌هایی که در این نسخه نیستند برداشته می‌شوند. فایل‌های مدیریت‌شده آن‌ها برای همیشه حذف می‌شوند.",
 	"library.album.useEdition": "استفاده از این ویرایش",
 	"library.album.keepBoth": "هر دو را نگه دار",
 	"library.album.keepBothNote": "یا هر دو را نگه دار: این نسخه آلبوم، قطعه‌ها و پوشهٔ خودش را می‌گیرد.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "{n} فایل حذف شد",
 	"library.deleted.deleteFailed": "حذف فایل‌ها ممکن نشد",
 	"library.import.seasonsHave": "قسمت‌هایی که دارم، به‌علاوه قسمت‌های آینده",
-	"library.import.seasonsHaveHelp": "قسمت‌هایی که از قبل دارید نسخه‌های بهتر می‌گیرند، به‌علاوه هر چه از امروز پخش شود. قسمت‌های قدیمی گمشده جستجو نمی‌شوند."
+	"library.import.seasonsHaveHelp": "قسمت‌هایی که از قبل دارید نسخه‌های بهتر می‌گیرند، به‌علاوه هر چه از امروز پخش شود. قسمت‌های قدیمی گمشده جستجو نمی‌شوند.",
+	"library.import.keepOff": "با «به‌روز نگه داشتن» خاموش اضافه می‌شوند، همان‌طور که در <a>پیش‌فرض‌های فیلم و سریال</a> تنظیم شده است."
 }

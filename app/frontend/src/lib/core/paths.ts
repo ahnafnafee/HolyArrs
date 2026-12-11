@@ -17,7 +17,12 @@ export function to(p: string): string {
 }
 
 // Prefixes the app's own /api/ addresses (pictures the server names without the base), once: an address that already carries the base stays as it is.
+// TheTVDB pictures (show search and import matches) are fetched by the server, so the browser never calls TheTVDB.
+const tvdb = /^https:\/\/artworks\.thetvdb\.com\/(banners\/[A-Za-z0-9_./-]{1,190})$/;
+
 export function toOwn(p: string): string {
+	const tv = tvdb.exec(p);
+	if (tv && !tv[1].includes('..')) return `${base}/api/v1/artwork/tvdb?p=${encodeURIComponent(tv[1])}`;
 	if (!base || !p.startsWith('/api/') || p.startsWith(base + '/api/')) return p;
 	return base + p;
 }

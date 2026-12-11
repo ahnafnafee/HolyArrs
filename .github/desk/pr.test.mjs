@@ -13,7 +13,7 @@ const link = (over = {}) => ({ number: 10, open: true, isPR: false, labels: ['�
 test('test_pr_row_P1 opened with a linked issue', () => {
   assert.deepEqual(decidePR(pr(), [link()]), {
     pr: { assign: ['CoderLuii'], add: ['🧪 Testing', '📺 Shows'], remove: [], milestone: '1.3.25' },
-    issues: [{ number: 10, add: ['🔧 Fixing'], remove: ['👍 Confirmed'], desk: 'Fixing' }],
+    issues: [{ number: 10, add: ['🔧 Fixing'], remove: ['👍 Confirmed'], desk: 'Scheduled' }],
   });
 });
 
@@ -53,7 +53,7 @@ test('test_pr_row_P6 reopened', () => {
   const d = decidePR(pr({ action: 'reopened', assignees: ['CoderLuii'], milestone: '1.3.25', labels: ['📺 Shows'] }), [link()]);
   assert.deepEqual(d, {
     pr: { assign: [], add: ['🧪 Testing'], remove: [], milestone: undefined },
-    issues: [{ number: 10, add: ['🔧 Fixing'], remove: ['👍 Confirmed'], desk: 'Fixing' }],
+    issues: [{ number: 10, add: ['🔧 Fixing'], remove: ['👍 Confirmed'], desk: 'Scheduled' }],
   });
 });
 
@@ -65,7 +65,7 @@ test('test_pr_row_P8 edited: new links as P1, dropped links as P3', () => {
   const d = decidePR(pr({ action: 'edited', assignees: ['CoderLuii'], labels: ['🧪 Testing', '📺 Shows'], milestone: '1.3.25' }),
     [link({ number: 11 })], [link({ number: 12, labels: ['🔧 Fixing'] })]);
   assert.deepEqual(d.issues, [
-    { number: 11, add: ['🔧 Fixing'], remove: ['👍 Confirmed'], desk: 'Fixing' },
+    { number: 11, add: ['🔧 Fixing'], remove: ['👍 Confirmed'], desk: 'Scheduled' },
     { number: 12, add: ['👍 Confirmed'], remove: ['🔧 Fixing'], desk: null },
   ]);
   assert.deepEqual(d.pr, { assign: [], add: [], remove: [], milestone: undefined });
@@ -123,7 +123,7 @@ test('test_pr_outsider_does_not_touch_issues', () => {
   for (const assoc of ['CONTRIBUTOR', 'FIRST_TIME_CONTRIBUTOR', 'NONE']) {
     const d = decidePR(pr({ authorAssociation: assoc }), [link()]);
     assert.deepEqual(d.issues, [], assoc);
-    assert.deepEqual(d.pr, { assign: ['CoderLuii'], add: ['🧪 Testing', '📺 Shows'], remove: [], milestone: '1.3.25' });
+    assert.deepEqual(d.pr, { assign: ['CoderLuii'], add: ['🧪 Testing', '📺 Shows'], remove: [], milestone: undefined }); // outside PRs never pick up a release milestone
     const c = decidePR(pr({ authorAssociation: assoc, action: 'closed', state: 'CLOSED', labels: ['🧪 Testing'] }), [link({ labels: ['🔧 Fixing'] })]);
     assert.deepEqual(c.issues, []);
     assert.deepEqual(c.pr.remove, ['🧪 Testing']);

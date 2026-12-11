@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Còpia protegida",
 	"library.collection.review": "Revisa l'eliminació",
 	"library.collection.moveFiles": "Mou els fitxers gestionats per HolyArrs a la carpeta de retenció",
+	"library.collection.deleteForGood": "Suprimeix definitivament els fitxers gestionats per HolyArrs",
 	"library.collection.neverAdd": "Posa les pel·lícules eliminades a No afegir mai",
 	"library.collection.understand": "Entenc que les còpies protegides dels títols seleccionats també s'eliminaran",
 	"library.collection.outsideList": "Una llista externa pot tornar a afegir aquestes pel·lícules més endavant.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have} de {total} pistes aquí",
 	"library.album.followEdition": "Seguir aquesta edició?",
 	"library.album.followNote": "Les pistes absents d’aquesta edició s’eliminen. Els seus fitxers gestionats es mouen a la carpeta de retenció.",
+	"library.album.followForGood": "Les pistes que no són en aquesta edició s'eliminen. Els seus fitxers gestionats se suprimeixen definitivament.",
 	"library.album.useEdition": "Fes servir aquesta edició",
 	"library.album.keepBoth": "Conserva tots dos",
 	"library.album.keepBothNote": "O conserva tots dos: aquesta edició té el seu àlbum, pistes i carpeta.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "S'han suprimit {n} fitxers",
 	"library.deleted.deleteFailed": "No s'han pogut suprimir els fitxers",
 	"library.import.seasonsHave": "Els episodis que tinc, i els futurs",
-	"library.import.seasonsHaveHelp": "Els episodis que ja tens continuen rebent còpies millors, i tot el que s'emeti a partir d'avui. Els episodis antics que falten no es busquen."
+	"library.import.seasonsHaveHelp": "Els episodis que ja tens continuen rebent còpies millors, i tot el que s'emeti a partir d'avui. Els episodis antics que falten no es busquen.",
+	"library.import.keepOff": "Entren amb «Mantén al dia» desactivat, tal com està definit a <a>Valors per defecte de pel·lícules i sèries</a>."
 }

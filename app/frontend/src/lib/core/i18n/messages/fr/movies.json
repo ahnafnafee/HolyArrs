@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "Arrêter de tenir à jour la version {label} de ce film ? Les fichiers sur le disque ne sont pas touchés.",
+	"movies.versions.stopConfirm": "Retirer la version {label} de ce film ? Les fichiers sur le disque ne sont pas touchés.",
 	"movies.versions.removeFailed": "Impossible de retirer la version",
 	"movies.versions.deleteFile": "Supprimer le fichier",
 	"movies.versions.deleteFileConfirm": "Supprimer {name} ? Il va dans Supprimés récemment, d'où vous pouvez le restaurer.",
+	"movies.versions.deleteForGoodConfirm": "Supprimer {name} définitivement ? C'est irréversible.",
 	"movies.versions.deleteFileFailed": "Impossible de supprimer le fichier",
 	"movies.versions.title": "Versions",
 	"movies.versions.showLess": "Afficher moins",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "Retirer la protection de {label} ? Une meilleure copie pourra de nouveau la remplacer.",
 	"movies.versions.editionChars": "Interdit :",
 	"movies.versions.editionInvalid": "Cette édition ne peut pas être utilisée. Gardez-la courte (les lettres accentuées et non latines prennent plus de place), évitez les caractères listés ci-dessus et ne terminez pas par un point.",
-	"movies.versions.editionDevice": "Windows réserve le nom {name} aux périphériques, il ne peut donc pas être utilisé. Saisissez-en un autre."
+	"movies.versions.editionDevice": "Windows réserve le nom {name} aux périphériques, il ne peut donc pas être utilisé. Saisissez-en un autre.",
+	"movies.versions.becomesMain": "{next} devient la version principale."
 }

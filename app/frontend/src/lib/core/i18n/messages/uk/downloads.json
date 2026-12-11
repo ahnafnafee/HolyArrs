@@ -903,6 +903,7 @@
 	"downloads.pr.err.days": "Дні — від 0 до 36500.",
 	"downloads.pr.err.goodEnough": "«Достатньо» має бути увімкненим кроком.",
 	"downloads.pr.err.inNever": "у «Ніколи»",
+	"downloads.pr.err.inKeep": "у «Зберігати»",
 	"downloads.pr.err.kindOnce": "Кожен тип можна обрати один раз.",
 	"downloads.pr.err.kinds": "Обери фільми, серіали або музику.",
 	"downloads.pr.err.langOnce": "Кожну мову можна обрати один раз.",

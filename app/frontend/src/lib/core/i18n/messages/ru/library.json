@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Защищённая копия",
 	"library.collection.review": "Проверить удаление",
 	"library.collection.moveFiles": "Переместить файлы, которыми управляет HolyArrs, в папку отложенных",
+	"library.collection.deleteForGood": "Удалить навсегда файлы, которыми управляет HolyArrs",
 	"library.collection.neverAdd": "Добавить удалённые фильмы в «Никогда не добавлять»",
 	"library.collection.understand": "Я понимаю, что защищённые копии в выбранных тайтлах тоже будут удалены",
 	"library.collection.outsideList": "Внешний список может добавить эти фильмы снова позже.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "Здесь {have} из {total} треков",
 	"library.album.followEdition": "Следовать этому изданию?",
 	"library.album.followNote": "Треки, отсутствующие в этом издании, удаляются. Их управляемые файлы перемещаются в папку хранения.",
+	"library.album.followForGood": "Треки, которых нет в этом издании, убираются. Их управляемые файлы удаляются навсегда.",
 	"library.album.useEdition": "Использовать это издание",
 	"library.album.keepBoth": "Оставить оба",
 	"library.album.keepBothNote": "Или оставьте оба: у этого издания будут свой альбом, треки и папка.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "Удалено файлов: {n}",
 	"library.deleted.deleteFailed": "Не удалось удалить файлы",
 	"library.import.seasonsHave": "Мои эпизоды и будущие",
-	"library.import.seasonsHaveHelp": "Эпизоды, которые у вас уже есть, продолжают получать лучшие копии, плюс всё, что выходит с сегодняшнего дня. Недостающие старые эпизоды не ищутся."
+	"library.import.seasonsHaveHelp": "Эпизоды, которые у вас уже есть, продолжают получать лучшие копии, плюс всё, что выходит с сегодняшнего дня. Недостающие старые эпизоды не ищутся.",
+	"library.import.keepOff": "Они добавляются с выключенным «Держать актуальным», как задано в <a>Фильмы и сериалы: по умолчанию</a>."
 }

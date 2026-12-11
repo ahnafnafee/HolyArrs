@@ -3,7 +3,6 @@ package mediaservers
 import (
 	"context"
 	"encoding/json"
-	"encoding/xml"
 	"errors"
 	"fmt"
 	"log"
@@ -16,6 +15,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -222,7 +222,7 @@ func (l *Linker) plexWatchPass(ctx context.Context, m domain.MediaServer, keys m
 			Name string `xml:"name,attr"`
 		} `xml:"Account"`
 	}
-	if err := xml.Unmarshal(b, &ac); err != nil {
+	if err := outbound.UnmarshalXML(b, &ac); err != nil {
 		return nil, errors.New("the server's answer was not a Plex account list")
 	}
 	for _, a := range ac.Accounts {
@@ -249,7 +249,7 @@ func (l *Linker) plexWatchPass(ctx context.Context, m domain.MediaServer, keys m
 				ViewedAt  int64  `xml:"viewedAt,attr"`
 			} `xml:"Video"`
 		}
-		if err := xml.Unmarshal(b, &mc); err != nil {
+		if err := outbound.UnmarshalXML(b, &mc); err != nil {
 			return nil, errors.New("the server's answer was not a Plex watch history")
 		}
 		for _, v := range mc.Videos {

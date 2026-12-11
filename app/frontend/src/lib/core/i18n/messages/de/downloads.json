@@ -903,6 +903,7 @@
 	"downloads.pr.err.days": "Tage gehen von 0 bis 36500.",
 	"downloads.pr.err.goodEnough": "Gut genug muss eine aktive Stufe sein.",
 	"downloads.pr.err.inNever": "in „Nie“",
+	"downloads.pr.err.inKeep": "in „Behalten“",
 	"downloads.pr.err.kindOnce": "Jede Art lässt sich nur einmal wählen.",
 	"downloads.pr.err.kinds": "Wähle Filme, Serien oder Musik.",
 	"downloads.pr.err.langOnce": "Jede Sprache lässt sich nur einmal wählen.",

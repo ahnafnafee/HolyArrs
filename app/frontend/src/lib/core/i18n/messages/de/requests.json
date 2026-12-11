@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Alle wählen",
 	"requests.addShow.clearAll": "Alle abwählen",
 	"requests.addShow.asked": "Angefragt",
-	"requests.addShow.pickOne": "Wähle eine Staffel"
+	"requests.addShow.pickOne": "Wähle eine Staffel",
+	"requests.add.autoFolder": "Automatisch (Speichergruppen)",
+	"requests.add.mainFolder": "Gleicher Ordner wie die Hauptkopie",
+	"requests.add.pickInGroup": "Die Speichergruppe {group} ist auf Manuell gestellt: Wähle einen ihrer Ordner.",
+	"requests.add.autoGoes": "Kommt nach {folder} ({group}).",
+	"requests.add.autoNone": "Gerade hat keine Speichergruppe einen Ordner mit Platz."
 }

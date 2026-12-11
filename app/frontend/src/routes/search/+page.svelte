@@ -12,11 +12,8 @@
 <script lang="ts">
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
-	import { createSearchEntry } from '#lib/discover/index.ts';
+	import { createSearchEntry, createSearchArtists, createSearchRecent, createSearchBrowse, SearchShowCard } from '#lib/discover/index.ts';
 	import { artistCard, inLibrary, movieCard, personCard, showCard, type Card, type LibraryAnswer } from '#lib/discover/index.ts';
-	import { createSearchArtists } from '#lib/discover/index.ts';
-	import { createSearchRecent } from '#lib/discover/index.ts';
-	import { createSearchBrowse } from '#lib/discover/index.ts';
 	import SearchScopes, { standardSearchScopes } from '#lib/discover/SearchScopes.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
@@ -435,6 +432,8 @@
 				{:else}<Button variant="primary" icon="wish" onclick={() => askArtist?.open(a)}>{a.ask ? t('discover.search.askToo') : t('discover.search.ask')}</Button>{/if}
 			{/snippet}
 		</WideCard>
+	{:else if c.show && !c.show.title_id && !c.show.never_add && (manage || (session.can('ask') && !c.show.ask?.mine))}
+		<SearchShowCard {c} show={c.show} list={groups.show} {manage} typed={scope === 'all'} open={(act, done) => flow?.openShow(c.show!, act, done)} />
 	{:else}
 		{@const e = c.ec && flow ? flow.live(c.ec) : c.ec}
 		{@const act = e ? (flow?.action(e) ?? null) : null}

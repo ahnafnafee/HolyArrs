@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "ימים הם בין 0 ל־36500.",
 	"downloads.pr.err.goodEnough": "\"מספיק טוב\" חייב להיות שלב שפועל.",
 	"downloads.pr.err.inNever": "ב\"אף פעם\"",
+	"downloads.pr.err.inKeep": "ב\"לשמור\"",
 	"downloads.pr.err.kindOnce": "אפשר לבחור כל סוג פעם אחת.",
 	"downloads.pr.err.kinds": "בחר סרטים, סדרות או מוזיקה.",
 	"downloads.pr.err.langOnce": "אפשר לבחור כל שפה פעם אחת.",

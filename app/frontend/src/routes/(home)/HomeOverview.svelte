@@ -35,8 +35,6 @@
 		kid: boolean;
 		uncheckedAsks: boolean;
 		downloading: ReturnType<typeof createHomeDownloads>;
-		mineOpen: number;
-		mineDeclined: number;
 		fetchingAll: DownloadRow[];
 		home: HomeAnswer | null;
 		uncheckedDl: boolean;
@@ -46,7 +44,7 @@
 		picTile: Snippet<[{ c: HomeCard; label: string }, string, boolean]>;
 		tileArt: { pop: string[]; soon: string[]; week: { count: number; posters: string[] }; building: boolean };
 	};
-	let { overview, disk, admin, settled, attentionView, uncheckedParts, retrying, retry, approver, kid, uncheckedAsks, downloading, mineOpen, mineDeclined, fetchingAll, home, uncheckedDl, now, uncheckedHealth, health, picTile, tileArt }: Props = $props();
+	let { overview, disk, admin, settled, attentionView, uncheckedParts, retrying, retry, approver, kid, uncheckedAsks, downloading, fetchingAll, home, uncheckedDl, now, uncheckedHealth, health, picTile, tileArt }: Props = $props();
 	// Tile art: a picture that cannot load drops out and the next takes its place; with none left the tile keeps its plain sheet.
 	const badArt = new SvelteSet<string>();
 	const popArt = $derived(tileArt.pop.find((b) => !badArt.has(b)));
@@ -148,25 +146,25 @@
 					{/if}
 				</a>
 			{:else if key === 'ask'}
-				{@const approving = approver && !kid && attentionView.waiting.length > 0}
+				{@const approving = approver && !kid && attentionView.waitingCount > 0}
 				<a class="tile stat {cls}" href={to('/requests')}>
-					{@render head('requests', 'orange', approving ? t('home.toApprove') : attentionView.mine.length ? t('home.yourAsks') : t('home.requests'))}
+					{@render head('requests', 'orange', approving ? t('home.toApprove') : attentionView.mineOpen || attentionView.mineDeclined ? t('home.yourAsks') : t('home.requests'))}
 					{#if !settled}
 						{@render wait()}
 					{:else if uncheckedAsks}
 						<span class="word">{t('home.couldNotRead')}</span>
 						<span class="sm">{t('home.homeCouldNotRead2')}</span>
 					{:else if approving && downloading.waitingPics.length}
-						<span class="ask-stack" aria-hidden="true">{#each downloading.waitingPics as w (w.a.id + w.pic)}<img src={sized(w.pic, 'poster', 80)} alt="" decoding="async" use:artGone={() => overview.artFailed(w.a, w.pic)} />{/each}{#if attentionView.waiting.length > downloading.waitingPics.length}<b>+{n(attentionView.waiting.length - downloading.waitingPics.length)}</b>{/if}</span>
-						<span class="sm">{t(attentionView.waiting.length === 1 ? 'home.askToLookAt' : 'home.asksToLookAt', { n: n(attentionView.waiting.length) })}</span>
+						<span class="ask-stack" aria-hidden="true">{#each downloading.waitingPics as w (w.a.id + w.pic)}<img src={sized(w.pic, 'poster', 80)} alt="" decoding="async" use:artGone={() => overview.artFailed(w.a, w.pic)} />{/each}{#if attentionView.waitingCount > downloading.waitingPics.length}<b>+{n(attentionView.waitingCount - downloading.waitingPics.length)}</b>{/if}</span>
+						<span class="sm">{t(attentionView.waitingCount === 1 ? 'home.askToLookAt' : 'home.asksToLookAt', { n: n(attentionView.waitingCount) })}</span>
 					{:else if approving}
-						<span class="num">{n(attentionView.waiting.length)}</span>
-						<span class="sm">{t(attentionView.waiting.length === 1 ? 'home.askToLookAt2' : 'home.asksToLookAt2')}</span>
-					{:else if mineOpen}
-						<span class="num">{n(mineOpen)}</span>
-						<span class="sm">{t('home.stillOpen2')}{mineDeclined ? ` · ${t('home.turnedDown', { n: n(mineDeclined) })}` : ''}</span>
-					{:else if mineDeclined}
-						<span class="num">{n(mineDeclined)}</span>
+						<span class="num">{n(attentionView.waitingCount)}</span>
+						<span class="sm">{t(attentionView.waitingCount === 1 ? 'home.askToLookAt2' : 'home.asksToLookAt2')}</span>
+					{:else if attentionView.mineOpen}
+						<span class="num">{n(attentionView.mineOpen)}</span>
+						<span class="sm">{t('home.stillOpen2')}{attentionView.mineDeclined ? ` · ${t('home.turnedDown', { n: n(attentionView.mineDeclined) })}` : ''}</span>
+					{:else if attentionView.mineDeclined}
+						<span class="num">{n(attentionView.mineDeclined)}</span>
 						<span class="sm">{t('home.turnedDown2')}</span>
 					{:else}
 						<span class="word">{t('home.nothingWaiting')}</span>

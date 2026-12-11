@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "עדיין שום דבר לא קרה בעונה הזו.",
 	"shows.tools.delete": "מחיקת {season}",
 	"shows.versions.saved": "{label} נשמר",
-	"shows.versions.stopConfirm": "להפסיק לשמור את גרסת {label} של הסדרה הזו? לקבצים בדיסק לא נוגעים.",
+	"shows.versions.stopConfirm": "להסיר את הגרסה {label} של הסדרה הזו? לקבצים בדיסק לא נוגעים.",
 	"shows.versions.removeFailed": "לא ניתן להסיר את הגרסה",
 	"shows.versions.title": "גרסאות",
 	"shows.versions.showLess": "הצגת פחות",

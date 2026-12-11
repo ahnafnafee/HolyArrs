@@ -139,6 +139,8 @@
 	"core.settings.health.about": "Mi működik és mi nem",
 	"core.settings.backups.label": "Biztonsági mentések",
 	"core.settings.backups.about": "A HolyArrs mentése és visszaállítása",
+	"core.settings.storage.label": "Tárhely",
+	"core.settings.storage.about": "Mi foglal lemezhelyet, korlátok és takarítás",
 	"core.settings.logs.label": "Naplók",
 	"core.settings.logs.about": "Az alkalmazásnapló olvasása és letöltése",
 	"core.settings.thisApp.label": "Ez az alkalmazás",

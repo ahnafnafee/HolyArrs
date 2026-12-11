@@ -22,8 +22,9 @@ import (
 const sourceCaps = `<?xml version="1.0"?><caps><limits max="50"/><searching><search available="yes" supportedParams="q"/>
 <movie-search available="yes" supportedParams="q,imdbid"/></searching><categories><category id="2000"/></categories></caps>`
 
-// fakeProwlarrApps keeps the apps written to it and, on a sync, does what
-// Prowlarr does: writes one site into each app through its arr API.
+// fakeProwlarrApps keeps the apps written to it and does what Prowlarr does:
+// writes one site into each app through its arr API, by itself when the app
+// is added or changed, and on a sync, into an app that does not have it yet.
 type fakeProwlarrApps struct {
 	*httptest.Server
 	mu           sync.Mutex
@@ -68,6 +69,7 @@ func newFakeProwlarrApps(t *testing.T, feedURL string) *fakeProwlarrApps {
 			}
 			a["id"] = len(p.apps) + 1
 			p.apps = append(p.apps, a)
+			p.pushed[appField(a, "baseUrl")] = pushIndexer(t, appField(a, "baseUrl"), appField(a, "apiKey"), appField(a, "prowlarrUrl"))
 			_ = json.NewEncoder(w).Encode(a)
 		case strings.HasPrefix(r.URL.Path, "/api/v1/applications/") && r.Method == http.MethodDelete:
 			id := strings.TrimPrefix(r.URL.Path, "/api/v1/applications/")
@@ -78,12 +80,19 @@ func newFakeProwlarrApps(t *testing.T, feedURL string) *fakeProwlarrApps {
 				}
 			}
 		case strings.HasPrefix(r.URL.Path, "/api/v1/applications/") && r.Method == http.MethodPut:
+			var a map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&a)
+			if base := appField(a, "baseUrl"); p.pushed[base] == 0 {
+				p.pushed[base] = pushIndexer(t, base, appField(a, "apiKey"), appField(a, "prowlarrUrl"))
+			}
 			_, _ = w.Write([]byte("{}"))
 		case r.URL.Path == "/api/v1/command":
 			p.syncs++
 			for _, a := range p.apps {
 				base, key := appField(a, "baseUrl"), appField(a, "apiKey")
-				p.pushed[base] += pushIndexer(t, base, key, appField(a, "prowlarrUrl"))
+				if p.pushed[base] == 0 {
+					p.pushed[base] = pushIndexer(t, base, key, appField(a, "prowlarrUrl"))
+				}
 			}
 			_, _ = w.Write([]byte(`{"id":1}`))
 		default:
@@ -212,7 +221,8 @@ func TestBridgeProwlarrConnectUsesTheOldAppSync(t *testing.T) {
 	// The setup session inside its hour connects with no fresh password proof.
 	exec("UPDATE sessions SET created_at = ? WHERE family LIKE 'setup.%'", database.FormatTime(time.Now().Add(-50*time.Minute)))
 	// Connect: the arr API turns on, a key is made per side, HolyArrs is
-	// added to Prowlarr on both sides, and Prowlarr's sync writes the Sources.
+	// added to Prowlarr on each side, and Prowlarr writes the Sources. No sync
+	// is asked for on top: two runs at once write each site twice.
 	st, out = f.session("POST", "/api/v1/bridges", body)
 	if st != 201 {
 		t.Fatalf("connect %d %s", st, out)
@@ -226,7 +236,7 @@ func TestBridgeProwlarrConnectUsesTheOldAppSync(t *testing.T) {
 		t.Fatalf("arr API not on: %s", body)
 	}
 	p.mu.Lock()
-	if len(p.apps) != 3 || p.syncs != 1 || p.pushed[f.srv.URL+"/sonarr"] != 1 || p.pushed[f.srv.URL+"/radarr"] != 1 || p.pushed[f.srv.URL+"/lidarr"] != 1 {
+	if len(p.apps) != 3 || p.syncs != 0 || p.pushed[f.srv.URL+"/sonarr"] != 1 || p.pushed[f.srv.URL+"/radarr"] != 1 || p.pushed[f.srv.URL+"/lidarr"] != 1 {
 		t.Fatalf("prowlarr apps %d syncs %d pushed %v", len(p.apps), p.syncs, p.pushed)
 	}
 	for _, a := range p.apps {
@@ -239,6 +249,17 @@ func TestBridgeProwlarrConnectUsesTheOldAppSync(t *testing.T) {
 	if st, out := f.session("POST", "/api/v1/bridges", body); st != 409 || !strings.Contains(out, `"need":"keys"`) {
 		t.Fatalf("second connect %d %s", st, out)
 	}
+	// Prowlarr has the apps already: changing them makes it fill them, and
+	// no sync is asked for on top.
+	again := strings.Replace(body, "{", `{"new_keys":true,`, 1)
+	if st, out := f.session("POST", "/api/v1/bridges", again); st != 201 {
+		t.Fatalf("connect again %d %s", st, out)
+	}
+	p.mu.Lock()
+	if len(p.apps) != 3 || p.syncs != 0 {
+		t.Fatalf("connect again: apps %d syncs %d", len(p.apps), p.syncs)
+	}
+	p.mu.Unlock()
 	// Disconnect: HolyArrs leaves Prowlarr's apps, and the Sources Prowlarr
 	// wrote go here (Prowlarr does not remove them when an app goes).
 	if st, out := f.session("DELETE", fmt.Sprintf("/api/v1/bridges/%d", v.ID), ""); st != 200 || !strings.Contains(out, `"sources":3`) {

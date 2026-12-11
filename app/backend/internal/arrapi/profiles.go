@@ -292,6 +292,34 @@ func (h *handler) qualityProfile(w http.ResponseWriter, r *http.Request) {
 	notFound(w)
 }
 
+// profileSchema answers the template the old apps hand out for a new
+// profile: every quality of the side, worst first and none allowed, a zero
+// score for every format of the side, and no format points needed.
+// Recyclarr builds the profiles it creates on top of it, so they keep the
+// same quality ids as the list. The Radarr side asks for no language (Any),
+// so a sync that sets none adds no language limit to the Pick rules.
+func (h *handler) profileSchema(w http.ResponseWriter, r *http.Request) {
+	formats, err := listFormatRows(r.Context(), h.Store.Read(), h.side)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	qs := slices.Clone(sideQualities[h.side])
+	rank := func(name string) int { return slices.Index(mediafiles.Ladder, library.QualityStep(name)) }
+	sort.SliceStable(qs, func(i, j int) bool { return rank(qs[i].Name) < rank(qs[j].Name) })
+	items := make([]map[string]any, 0, len(qs))
+	for _, q := range qs {
+		items = append(items, map[string]any{"quality": q, "items": []any{}, "allowed": false})
+	}
+	m := map[string]any{"id": 0, "name": "", "upgradeAllowed": false, "cutoff": 0, "items": items,
+		"minFormatScore": 0, "cutoffFormatScore": 0, "minUpgradeFormatScore": 1,
+		"formatItems": formatItems(formats, func(pushedFormat) int { return 0 })}
+	if h.side == "radarr" {
+		m["language"] = map[string]any{"id": -1, "name": "Any"}
+	}
+	writeJSON(w, http.StatusOK, m)
+}
+
 // profileShape is a sent profile as listed: as sent, under its Pick rules
 // id, with a raw score for every format this side has (0 when it gave none).
 func profileShape(id int64, pp pushedProfile, formats []pushedFormat) map[string]any {

@@ -133,6 +133,13 @@ describe('filter counts', () => {
 		expect(Object.fromEntries(c.askers)).toEqual({ 5: 2, 6: 1 });
 		expect(Object.fromEntries(c.series)).toEqual({ 40: 1 });
 	});
+	it('counts the other groups only among titles of the picked status', () => {
+		const c = filterCounts(ts, { ...noFilter, status: 'missing' }, ctx);
+		expect(c.kept).toEqual({ any: 2, on: 1, off: 1 });
+		expect(Object.fromEntries(c.askers)).toEqual({ 5: 1 });
+		expect(Object.fromEntries(c.series)).toEqual({});
+		expect(c.status).toEqual({ all: 4, missing: 2, file_missing: 0, not_out_yet: 0, better: 0, have: 2 });
+	});
 	it('counts each group under the other choices already made', () => {
 		const f = { ...noFilter, kept: 'on' as const };
 		const c = filterCounts(ts, f, ctx);

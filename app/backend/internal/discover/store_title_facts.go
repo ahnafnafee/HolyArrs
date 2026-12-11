@@ -22,10 +22,10 @@ type titleFacts struct {
 
 type titleFactsKey struct{}
 
-// WithTitleFacts reads the facts for all Titles and keeps them on ctx for View.
-func WithTitleFacts(ctx context.Context, db database.Lister) (context.Context, error) {
+// WithTitleFacts reads the facts for the selected Titles and keeps them on ctx for View.
+func WithTitleFacts(ctx context.Context, db database.Lister, selection mediafiles.TitleSelection) (context.Context, error) {
 	f := &titleFacts{sizes: map[int64]int64{}, activity: map[int64]time.Time{}, versions: map[int64][]mediafiles.Version{}}
-	rows, err := db.QueryContext(ctx, `SELECT v.title_id, COALESCE(SUM(f.size), 0) FROM files f JOIN versions v ON v.id = f.version_id WHERE f.state = 'present' GROUP BY v.title_id`)
+	rows, err := db.QueryContext(ctx, `SELECT v.title_id, COALESCE(SUM(f.size), 0) FROM files f JOIN versions v ON v.id = f.version_id WHERE f.state = 'present'`+selection.And("v.title_id")+` GROUP BY v.title_id`, selection.Args()...)
 	if err != nil {
 		return ctx, err
 	}
@@ -42,11 +42,11 @@ func WithTitleFacts(ctx context.Context, db database.Lister) (context.Context, e
 		return ctx, err
 	}
 	rows, err = db.QueryContext(ctx, `SELECT title_id, max(at) FROM (
-		SELECT v.title_id, max(f.added_at) AS at FROM files f JOIN versions v ON v.id = f.version_id GROUP BY v.title_id
+		SELECT v.title_id, max(f.added_at) AS at FROM files f JOIN versions v ON v.id = f.version_id WHERE 1=1`+selection.And("v.title_id")+` GROUP BY v.title_id
 		UNION ALL
 		SELECT v.title_id, max(d.created_at) FROM downloads d, json_each(d.slot_ids) j JOIN slots s ON s.id = j.value
-			JOIN versions v ON v.id = s.version_id GROUP BY v.title_id)
-		GROUP BY title_id`)
+			JOIN versions v ON v.id = s.version_id WHERE 1=1`+selection.And("v.title_id")+` GROUP BY v.title_id)
+		GROUP BY title_id`, selection.Args()...)
 	if err != nil {
 		return ctx, err
 	}
@@ -65,14 +65,14 @@ func WithTitleFacts(ctx context.Context, db database.Lister) (context.Context, e
 	if err := rows.Err(); err != nil {
 		return ctx, err
 	}
-	vs, err := database.Select[mediafiles.Version](ctx, db, "versions", "1 = 1 ORDER BY title_id, is_main DESC, id")
+	vs, err := database.Select[mediafiles.Version](ctx, db, "versions", "1 = 1"+selection.And("title_id")+" ORDER BY title_id, is_main DESC, id", selection.Args()...)
 	if err != nil {
 		return ctx, err
 	}
 	for _, v := range vs {
 		f.versions[v.TitleID] = append(f.versions[v.TitleID], v)
 	}
-	if f.copies, err = mediafiles.TitleCopies(ctx, db); err != nil {
+	if f.copies, err = mediafiles.TitleCopies(ctx, db, selection); err != nil {
 		return ctx, err
 	}
 	return context.WithValue(ctx, titleFactsKey{}, f), nil

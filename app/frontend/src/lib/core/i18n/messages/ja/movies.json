@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "この映画の {label} バージョンを最新に保つのをやめますか?ディスク上のファイルには手を加えません。",
+	"movies.versions.stopConfirm": "この映画の {label} バージョンを削除しますか?ディスク上のファイルには手を加えません。",
 	"movies.versions.removeFailed": "バージョンを削除できませんでした",
 	"movies.versions.deleteFile": "ファイルを削除",
 	"movies.versions.deleteFileConfirm": "{name} を削除しますか?最近削除した項目に移動し、そこから復元できます。",
+	"movies.versions.deleteForGoodConfirm": "{name} を完全に削除しますか?元に戻せません。",
 	"movies.versions.deleteFileFailed": "ファイルを削除できませんでした",
 	"movies.versions.title": "バージョン",
 	"movies.versions.showLess": "表示を減らす",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "{label} の保護を解除しますか？ より良いコピーで再び置き換えられるようになります。",
 	"movies.versions.editionChars": "使えない文字:",
 	"movies.versions.editionInvalid": "この版は使えません。短くし（アクセント付きの文字やラテン文字以外は長く数えられます）、上に挙げた文字は使わず、末尾にドットを付けないでください。",
-	"movies.versions.editionDevice": "{name} は Windows がデバイス用に予約している名前のため使えません。別の名前を入力してください。"
+	"movies.versions.editionDevice": "{name} は Windows がデバイス用に予約している名前のため使えません。別の名前を入力してください。",
+	"movies.versions.becomesMain": "{next} がメインのバージョンになります。"
 }

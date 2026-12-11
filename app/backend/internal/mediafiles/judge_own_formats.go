@@ -179,7 +179,7 @@ func (s ownSpec) language(p releasename.Result) (hit, known bool) {
 		want = p.OriginalLanguage
 	}
 	for _, l := range langs {
-		if s.except && !strings.EqualFold(l, want) || !s.except && strings.EqualFold(l, want) {
+		if SameLanguage(l, want) != s.except {
 			return true, true
 		}
 	}

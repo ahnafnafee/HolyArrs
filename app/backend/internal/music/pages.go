@@ -469,6 +469,8 @@ func pageState(al library.AlbumSummary, busy bool) string {
 		return "complete"
 	case "partial", "missing", "not_out_yet", "not_included":
 		return al.State
+	case "downloading", "failed": // wanted and not here yet
+		return "missing"
 	}
 	return "not_included"
 }

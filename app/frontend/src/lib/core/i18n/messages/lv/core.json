@@ -139,6 +139,8 @@
 	"core.settings.health.about": "Kas darbojas un kas ne",
 	"core.settings.backups.label": "Dublējumi",
 	"core.settings.backups.about": "Saglabā un atjauno HolyArrs",
+	"core.settings.storage.label": "Krātuve",
+	"core.settings.storage.about": "Kas aizņem vietu diskā, ierobežojumi un tīrīšana",
 	"core.settings.logs.label": "Žurnāli",
 	"core.settings.logs.about": "Lasi un lejupielādē lietotnes žurnālu",
 	"core.settings.thisApp.label": "Šī lietotne",

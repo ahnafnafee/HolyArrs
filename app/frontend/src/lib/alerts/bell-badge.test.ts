@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { alertFixes, alertItems, bellBadge, type PinnedAlert } from './attention-alerts.ts';
+import { alertFixes, alertItems, bellBadge, bellUrgent, type PinnedAlert } from './attention-alerts.ts';
+import { dotReasons } from './dot-reasons.ts';
 import type { Attention, StatusAnswer } from './settings-status.ts';
 
 const pages = [{ href: '/settings/this-app', label: 'This app' }, { href: '/settings/backups', label: 'Backups' }];
@@ -16,8 +17,9 @@ const backupNote: Attention = { text: 'Backups: No backup in the last 7 days', h
 const rows = (a: StatusAnswer | null, maySee: boolean, before: PinnedAlert[] = [], after: PinnedAlert[] = []) => alertFixes(alertItems(a, maySee), pages, before, after);
 
 describe('alertItems', () => {
-	it('keeps a note, which the panel lists', () => {
-		expect(alertItems(answer([updateNote]), true)).toHaveLength(1);
+	it('leaves out an info note, which needs no attention (#1536)', () => {
+		const ownKeys: Attention = { text: 'Details come from your own keys; some rows are off on this install', href: '/settings/tmdb', group: 'library', severity: 'info' };
+		expect(alertItems(answer([updateNote, ownKeys, backupNote]), true)).toEqual([updateNote, backupNote]);
 	});
 	it('lists nothing without the Settings right', () => {
 		expect(alertItems(answer([backupNote]), false)).toEqual([]);
@@ -54,4 +56,33 @@ describe('the bell badge', () => {
 	it('shows only the pinned rows someone without the Settings right sees', () => {
 		expect(bellBadge(rows(answer([backupNote]), false, [update]), 0)).toBe(1);
 	});
+});
+
+describe('bell and dot agree on notes (#1536)', () => {
+	const ownKeys: Attention = { text: 'Details come from your own keys; some rows are off on this install', href: '/settings/tmdb', group: 'library', severity: 'info' };
+	const broken: Attention = { text: 'Library folders: /media cannot be reached', href: '/settings/library-folders', group: 'library', severity: 'error' };
+	for (const items of [[], [ownKeys], [ownKeys, updateNote], [backupNote], [ownKeys, backupNote, broken]]) {
+		it(`same Settings rows on the bell and the dot: ${items.map((i) => i.severity).join(',') || 'none'}`, () => {
+			// The new-version note is the one bell-only row (see alertItems).
+			const bell = alertItems(answer(items), true).filter((i) => i !== updateNote).map((i) => `${i.href}|${i.text}`).sort();
+			const dot = dotReasons({ settings: items, decisions: 0, waiting: 0, unseen: 0, manager: true }).map((r) => r.key).sort();
+			expect(bell).toEqual(dot);
+		});
+	}
+});
+
+describe('new version without the update feed (Settings but not Manage library)', () => {
+	it('keeps the new-version note when no update row is pinned', () => expect(alertFixes(alertItems(answer([updateNote]), true), pages).map((f) => f.title)).toEqual(['A newer HolyArrs is out']));
+	it('shows it once when the update row is pinned', () => expect(alertFixes(alertItems(answer([updateNote]), true), pages, [update]).map((f) => f.key)).toEqual(['update']));
+	it('keeps the new-version note grey', () => expect(bellUrgent(alertFixes(alertItems(answer([updateNote]), true), pages), false)).toBe(false));
+});
+
+describe('bellUrgent', () => {
+	it('stays grey for an info row alone, like a new version', () => expect(bellUrgent([update], false)).toBe(false));
+	it('turns red for a warning row or a new failure', () => {
+		expect(bellUrgent([update, clear], false)).toBe(true);
+		expect(bellUrgent([], true)).toBe(true);
+	});
+	it('stays grey with nothing', () => expect(bellUrgent([], false)).toBe(false));
+	it('turns red for a Settings warning', () => expect(bellUrgent(alertFixes(alertItems(answer([backupNote]), true), pages), false)).toBe(true));
 });

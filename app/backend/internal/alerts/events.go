@@ -330,6 +330,40 @@ func factText(key string, v any) string {
 	return fmt.Sprintf("%.0f MB", n/(1<<20))
 }
 
+// fillTitle gives a message that only names its title (a request or follow
+// message) the picture and description the Library or MusicBrainz has.
+func (s *Sender) fillTitle(ctx context.Context, m *Message) {
+	if m.TitleID != 0 {
+		var kind, poster, about, mbid, tmdb, imdb string
+		err := s.Store.Read().QueryRowContext(ctx, `SELECT coalesce(kind, ''), coalesce(poster_url, ''), coalesce(overview, ''), coalesce(json_extract(source_ids, '$.musicbrainz'), ''),
+			coalesce(json_extract(source_ids, '$.tmdb'), ''), coalesce(json_extract(source_ids, '$.imdb'), '')
+			FROM titles WHERE id = ?`, m.TitleID).Scan(&kind, &poster, &about, &mbid, &tmdb, &imdb)
+		if err == nil && kind != "artist" {
+			m.titleKind, m.titleTMDB, m.titleIMDb = kind, tmdb, imdb
+		}
+		switch {
+		case err != nil:
+		case kind == "artist":
+			if m.ArtistMBID == "" {
+				m.ArtistMBID = mbid
+			}
+		default:
+			if kind == "album" && m.AlbumMBID == "" {
+				m.AlbumMBID = mbid
+			}
+			if m.Poster == "" {
+				m.Poster = poster
+			}
+			if m.About == "" {
+				m.About = about
+			}
+		}
+	}
+	if m.Poster == "" && (m.ArtistMBID != "" || m.AlbumMBID != "") {
+		m.Poster = s.musicPicture(m.ArtistMBID, []Track{{albumMBID: m.AlbumMBID}})
+	}
+}
+
 // musicPicture is the metadata server's public picture for a music
 // message: the album cover when the tracks are all from one album, else
 // the artist photo; "" with no picture address or no MusicBrainz id.

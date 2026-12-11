@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "সব বাছুন",
 	"requests.addShow.clearAll": "সব মুছুন",
 	"requests.addShow.asked": "অনুরোধ করা",
-	"requests.addShow.pickOne": "একটি সিজন বাছুন"
+	"requests.addShow.pickOne": "একটি সিজন বাছুন",
+	"requests.add.autoFolder": "স্বয়ংক্রিয় (স্টোরেজ গ্রুপ)",
+	"requests.add.mainFolder": "মূল কপির একই ফোল্ডার",
+	"requests.add.pickInGroup": "স্টোরেজ গ্রুপ {group} ম্যানুয়ালে সেট করা: এর একটি ফোল্ডার বেছে নিন।",
+	"requests.add.autoGoes": "{folder}-এ যাবে ({group})।",
+	"requests.add.autoNone": "এখন কোনো স্টোরেজ গ্রুপে জায়গা থাকা ফোল্ডার নেই।"
 }

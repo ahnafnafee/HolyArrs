@@ -67,6 +67,8 @@ The rename does exactly what the preview showed. If a pattern or file changed in
 
 :::caution
 Files in the holding folder are removed for good after the holding days, 7 by default. Take them back before then.
+
+With **Settings > Naming and files > Delete files at once** on, deleted and replaced files skip the holding folder and are removed for good, with no way to take them back. It is off by default.
 :::
 
 Empty album and disc folders go with the files. A folder with anything else in it, such as a cover or a booklet, stays.

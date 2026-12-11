@@ -50,3 +50,24 @@ func TestDeadRuleSettingsRoundTrip(t *testing.T) {
 	do(t, "PUT", srv.URL+"/api/v1/settings/downloaders", `{`+base+`,"dead_metadata_minutes":2}`, 400)
 	do(t, "PUT", srv.URL+"/api/v1/settings/downloaders", `{`+base+`,"crawl_hours":500}`, 400)
 }
+
+func TestFailedNothingPassesSetting(t *testing.T) {
+	t.Parallel()
+	srv, _ := dlServer(t)
+	var st DownloaderSettings
+	_ = json.Unmarshal(do(t, "GET", srv.URL+"/api/v1/settings/downloaders", "", 200), &st)
+	if st.FailedNothingPasses == nil || *st.FailedNothingPasses != "ask" {
+		t.Fatalf("not ask by default: %v", st.FailedNothingPasses)
+	}
+	base := `"stalled_after_hours":6,"stalled_act_hours":24,"grab_spacing_seconds":2`
+	_ = json.Unmarshal(do(t, "PUT", srv.URL+"/api/v1/settings/downloaders", `{`+base+`,"failed_nothing_passes":"wait"}`, 200), &st)
+	if *st.FailedNothingPasses != "wait" {
+		t.Fatalf("saved %v", *st.FailedNothingPasses)
+	}
+	// Left out of a save, it stays.
+	_ = json.Unmarshal(do(t, "PUT", srv.URL+"/api/v1/settings/downloaders", `{`+base+`}`, 200), &st)
+	if *st.FailedNothingPasses != "wait" {
+		t.Fatalf("lost %v", *st.FailedNothingPasses)
+	}
+	do(t, "PUT", srv.URL+"/api/v1/settings/downloaders", `{`+base+`,"failed_nothing_passes":"never"}`, 400)
+}

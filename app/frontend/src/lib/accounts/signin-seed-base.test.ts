@@ -16,11 +16,12 @@ const seed = JSON.stringify({
 	seed: { backdrop: { t24: 'data:image/jpeg;base64,AA==', t64: 'data:image/jpeg;base64,AA==' } }
 });
 
-function run(pathname: string) {
+function run(pathname: string, initial = seed, cached: string | null = null) {
 	const links: { href?: string }[] = [];
+	const dataset: Record<string, string> = {};
 	const sandbox: Record<string, unknown> = {
 		location: { pathname, search: '' },
-		localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+		localStorage: { getItem: (key: string) => key === 'holyarrs-signin-art' ? cached : null, setItem() {}, removeItem() {} },
 		navigator: { language: 'en' },
 		matchMedia: () => ({ matches: false }),
 		innerWidth: 1280,
@@ -30,8 +31,8 @@ function run(pathname: string) {
 		JSON,
 		Math,
 		document: {
-			documentElement: { dataset: {}, classList: { add() {} } },
-			getElementById: () => ({ textContent: seed }),
+			documentElement: { dataset, classList: { add() {} } },
+			getElementById: () => ({ textContent: initial }),
 			createElement: () => {
 				const el: { href?: string } = {};
 				links.push(el);
@@ -42,7 +43,7 @@ function run(pathname: string) {
 	};
 	sandbox.window = sandbox;
 	vm.runInNewContext(script, sandbox);
-	return { links, inline: sandbox.__holyarrsSigninInline as { thumb: { url: string } } | undefined };
+	return { links, dataset, inline: sandbox.__holyarrsSigninInline as { thumb: { url: string } } | undefined };
 }
 
 describe('the sign-in first frame', () => {
@@ -54,5 +55,12 @@ describe('the sign-in first frame', () => {
 	it('keeps the plain address without a base', () => {
 		expect(run('/login').links[0]?.href).toBe('/api/v1/public/signin-pic/t/p/original/a.jpg');
 		expect(run('/login/').links[0]?.href).toBe('/api/v1/public/signin-pic/t/p/original/a.jpg');
+	});
+	it('skips even previously saved artwork for discreet sign-in', () => {
+		const cached = JSON.stringify({ first: '/api/v1/public/signin-pic/t/p/w1280/a.jpg' });
+		const { links, inline, dataset } = run('/login', '{"discreet":true}', cached);
+		expect(links).toHaveLength(0);
+		expect(inline).toBeUndefined();
+		expect(dataset.signinDiscreet).toBe('true');
 	});
 });

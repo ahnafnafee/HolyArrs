@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Vali kõik",
 	"requests.addShow.clearAll": "Tühjenda kõik",
 	"requests.addShow.asked": "Soovitud",
-	"requests.addShow.pickOne": "Vali hooaeg"
+	"requests.addShow.pickOne": "Vali hooaeg",
+	"requests.add.autoFolder": "Automaatne (salvestusgrupid)",
+	"requests.add.mainFolder": "Sama kaust mis põhikoopial",
+	"requests.add.pickInGroup": "Salvestusrühm {group} on käsitsi valikul: vali üks selle kaustadest.",
+	"requests.add.autoGoes": "Läheb kausta {folder} ({group}).",
+	"requests.add.autoNone": "Praegu pole ühelgi salvestusrühmal ruumiga kausta."
 }

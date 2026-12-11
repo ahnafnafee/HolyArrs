@@ -112,15 +112,15 @@ var roots = []string{
 	"", "api", "sonarr", "radarr", "lidarr", "mcp", "oauth", ".well-known", "login", "plex-done", "live", "invite", "healthz", "readyz", "ping",
 	// the old-app API, below /sonarr/ and /radarr/
 	"calendar", "command", "config", "customformat", "delayprofile", "episode", "exclusions", "importlistexclusion",
-	"indexer", "languageprofile", "mediacover", "movie", "notification", "qualitydefinition", "qualityprofile",
-	"queue", "rootfolder", "series", "system", "tag", "wanted", "health", "history", "diskspace", "customfilter", "episodefile", "seasonpass",
+	"indexer", "language", "languageprofile", "mediacover", "movie", "notification", "qualitydefinition", "qualityprofile",
+	"artist", "queue", "rootfolder", "series", "system", "tag", "wanted", "health", "history", "diskspace", "customfilter", "episodefile", "seasonpass",
 	"release", "blocklist", "log", "update", "moviefile",
 }
 
 // adminPrefixes cover sign-in, people, keys and the whole app.
 var adminPrefixes = []string{
 	"/api/v1/auth", "/api/v1/users", "/api/v1/backups", "/api/v1/app", "/api/v1/system", "/api/v1/data-packs", "/api/v1/plugins",
-	"/api/v1/plugin-images", "/api/v1/migrate", "/api/v1/logs", "/api/v1/support", "/api/v1/parts", "/api/v1/stages", "/api/v1/links",
+	"/api/v1/plugin-images", "/api/v1/migrate", "/api/v1/logs", "/api/v1/storage", "/api/v1/support", "/api/v1/parts", "/api/v1/stages", "/api/v1/links",
 	"/api/v1/settings/old-app-api/keys", "/api/v1/settings/import-secrets", "/api/v1/settings/url-base",
 	"/oauth", "/.well-known", "/invite", "/login", "/plex-done", "/system", "/health",
 }
@@ -135,7 +135,7 @@ var controlPrefixes = []string{
 // settingsPrefixes cover how the app is set up and each person's own setup.
 var settingsPrefixes = []string{
 	"/api/v1/settings", "/api/v1/downloaders", "/api/v1/sources", "/api/v1/bridges", "/api/v1/media-servers",
-	"/api/v1/library-folders", "/api/v1/subtitle-sites", "/api/v1/pick-rules", "/api/v1/own-traits",
+	"/api/v1/library-folders", "/api/v1/storage-groups", "/api/v1/subtitle-sites", "/api/v1/pick-rules", "/api/v1/own-traits",
 	"/api/v1/schedules", "/api/v1/alerts", "/api/v1/ask-limits", "/api/v1/outside-lists", "/api/v1/my",
 	"/api/v1/account", "/api/v1/health/checks/run", "/api/v1/tags", "/api/v1/watch-services",
 	"/config", "/customformat", "/delayprofile", "/indexer", "/notification", "/qualitydefinition",
@@ -250,9 +250,12 @@ func knownRoot(path string) bool {
 	return slices.Contains(roots, first)
 }
 
+// hasPrefix reports whether path is one of the prefixes or lies under one,
+// by whole path segments: /api/v1/storage covers /api/v1/storage/limits but
+// not /api/v1/storage-groups.
 func hasPrefix(path string, prefixes []string) bool {
 	for _, p := range prefixes {
-		if strings.HasPrefix(path, p) {
+		if rest, ok := strings.CutPrefix(path, p); ok && (rest == "" || strings.HasPrefix(rest, "/") || strings.HasSuffix(p, "/")) {
 			return true
 		}
 	}

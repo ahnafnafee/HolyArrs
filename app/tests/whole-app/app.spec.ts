@@ -223,6 +223,13 @@ test('empty pages say what to do next', async () => {
 	await expect(page.getByRole('combobox', { name: 'Search for a title, an artist or a person' })).toBeVisible();
 });
 
+test('searching Settings for Leaving soon opens Clean-up rules', async () => {
+	await page.goto('/settings?q=leaving+soon');
+	await page.getByTestId('setting-result').filter({ hasText: 'Clean-up rules' }).click();
+	await expect(page).toHaveURL(/\/settings\/library-folders#cleanup$/);
+	await expect(page.locator('#cleanup')).toBeInViewport();
+});
+
 test('settings pages render their forms', async () => {
 	const pages: [string, string][] = [
 		['/settings/library-folders', 'Library folders'],

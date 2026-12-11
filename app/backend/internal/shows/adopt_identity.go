@@ -296,10 +296,10 @@ func (x *episodeIndex) byAirDay(found []mediafiles.EpisodeRef, day string, names
 		}
 		return m
 	}
-	if !names.any() || x.tvdb && slices.ContainsFunc(set, func(i int) bool { return x.names[i].plain == "" }) {
+	if !names.any() || x.tvdb && slices.ContainsFunc(set, func(i int) bool { return x.names[i].Plain == "" }) {
 		return fileMatch{idx: set, check: checkNumber}
 	}
-	if slices.ContainsFunc(set, func(i int) bool { return x.names[i].plain == "" }) {
+	if slices.ContainsFunc(set, func(i int) bool { return x.names[i].Plain == "" }) {
 		// Sources may date an episode a day apart; with no name here to
 		// check the file's against, the day alone places nothing.
 		return fileMatch{why: fmt.Sprintf("%s, name says %q, but the details source gives that day's episode no name to check it by; place it by hand", says, names.text)}
@@ -326,15 +326,15 @@ func (x *episodeIndex) byAirDay(found []mediafiles.EpisodeRef, day string, names
 // an edited title), or like the numbers' own episode ("Tribus" for
 // "Tribes"), says nothing against them.
 func (x *episodeIndex) near(names fileNames, own []int) bool {
-	for _, f := range slices.Concat(names.forCount(1), []nameForm{names.whole}) {
-		if f.cut {
+	for _, f := range slices.Concat(names.forCount(1), []nameForm{names.Whole}) {
+		if f.Cut {
 			return true
 		}
 		for i, e := range x.names {
-			if e.plain == "" || slices.Contains(own, i) {
+			if e.Plain == "" || slices.Contains(own, i) {
 				continue
 			}
-			if f.agrees(e) || len(f.plain) >= minClose && len(e.plain) >= minClose && similarity(f.plain, e.plain) >= closeAt {
+			if f.Agrees(e) || len(f.Plain) >= minClose && len(e.Plain) >= minClose && similarity(f.Plain, e.Plain) >= closeAt {
 				return true
 			}
 		}
@@ -353,11 +353,11 @@ const (
 // verdict compares a file's episode name with the episodes set: one name
 // for each, one name for them all, or the whole name for one episode.
 func (x *episodeIndex) verdict(set []int, names fileNames) verdict {
-	if !names.any() || slices.ContainsFunc(set, func(i int) bool { return x.names[i].plain == "" }) {
+	if !names.any() || slices.ContainsFunc(set, func(i int) bool { return x.names[i].Plain == "" }) {
 		return unchecked
 	}
 	v := x.compare(set, names.forCount(len(set)))
-	if v != agrees && x.compare(set, []nameForm{names.whole}) == agrees {
+	if v != agrees && x.compare(set, []nameForm{names.Whole}) == agrees {
 		return agrees
 	}
 	return v
@@ -495,11 +495,11 @@ func (x *episodeIndex) byTitle(names fileNames, k int) ([]int, bool) {
 		for _, t := range titles {
 			var hits []int
 			for i := range x.names {
-				if t.same(x.names[i]) {
+				if t.Same(x.names[i]) {
 					hits = append(hits, i)
 				}
 			}
-			if t.cut && len(hits) == 1 && x.startsAnother(t, hits[0]) {
+			if t.Cut && len(hits) == 1 && x.startsAnother(t, hits[0]) {
 				return nil, false
 			}
 			switch {
@@ -518,7 +518,7 @@ func (x *episodeIndex) byTitle(names fileNames, k int) ([]int, bool) {
 	}
 	out, many := try(names.forCount(k))
 	if out == nil && !many && len(names.parts) > 1 && len(names.parts) <= k {
-		out, many = try([]nameForm{names.whole})
+		out, many = try([]nameForm{names.Whole})
 	}
 	return out, many
 }

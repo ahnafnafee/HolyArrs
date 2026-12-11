@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "Chiave API {label} modificata",
 	"server.accounts.only-the-owner-and-admins-may-2": "solo il proprietario e gli amministratori, con accesso eseguito, possono cambiare una chiave",
 	"server.metadata.your-router-or-vpn-is-sending": "Il tuo router o la VPN sta mandando HolyArrs a un indirizzo falso (198.18.x.x). Di solito dipende da Clash o Surge. Aggiungi {host} alla sua lista diretta.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Il tuo router o la VPN sta mandando HolyArrs a un indirizzo falso (198.18.x.x). Di solito dipende da Clash o Surge. Aggiungi {host} alla sua lista diretta. Se non basta, imposta HOLYARRS_ALLOW_FAKEIP=1 e riavvia HolyArrs.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "invia {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "attiva prima Etichetta i titoli richiesti",
 	"server.mediaservers.a-label-needs-1-to-64": "un'etichetta deve avere da 1 a 64 caratteri",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Rimozione annullata; il download resta in {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} scelte di album non sono ancora qui, quindi sono state saltate: {names}. Quando compaiono, impostale nella pagina dell'artista",
 	"server.subtitles.put-back-the-timing-of-from": "Ripristinata la sincronia di {rel} da prima della correzione della sincronia",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: Tieni aggiornato solo gli episodi che hai"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Tieni aggiornato solo gli episodi che hai",
+	"server.library.deleted-for-good": "{path} eliminato per sempre",
+	"server.library.send-kind-movie-show-or-music": "invia ?kind=movie, show o music",
+	"server.library.this-version-s-file-is-back": "il file di questa Versione è di nuovo sul disco; prima scansiona di nuovo il titolo",
+	"server.library.version-library-folder-unread": "la cartella della libreria di questa Versione non si può leggere o è vuota; controlla che l'unità sia collegata"
 }

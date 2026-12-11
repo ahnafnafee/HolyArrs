@@ -18,6 +18,11 @@ describe('library filters', () => {
 		expect(ts.filter((t) => matches(t, 'better')).map((t) => t.name)).toEqual(['Harbour']);
 		expect(ts.filter((t) => matches(t, 'have')).map((t) => t.name)).toEqual(['Harbour', 'Kept']);
 	});
+	it('counts a movie once in each matching status even with duplicate slots', () => {
+		const movie = title('Several copies', 'better_wanted', 'better_wanted', 'downloading', 'not_out_yet');
+		movie.slots[0].file = { State: 'missing' } as never;
+		expect(counts([movie])).toEqual({ all: 1, missing: 1, file_missing: 1, not_out_yet: 1, better: 1, have: 1 });
+	});
 	it('counts each filter', () => {
 		expect(counts(ts)).toEqual({ all: 5, missing: 2, file_missing: 0, not_out_yet: 1, better: 1, have: 2 });
 	});

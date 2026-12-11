@@ -444,6 +444,11 @@ describe('devices', () => {
 });
 
 describe('moveTrait', () => {
+	it('keeps Never and Keep apart, and leaves Must have beside Keep', () => {
+		expect(moveTrait({ must_have: [], never: ['atmos'], keep: [] }, 'keep', 'atmos')).toEqual({ must_have: [], never: [], keep: ['atmos'] });
+		expect(moveTrait({ must_have: ['atmos'], never: [], keep: ['atmos'] }, 'never', 'atmos')).toEqual({ must_have: [], never: ['atmos'], keep: [] });
+		expect(moveTrait({ must_have: ['atmos'], never: [] }, 'keep', 'atmos')).toEqual({ must_have: ['atmos'], never: [], keep: ['atmos'] });
+	});
 	it('moves a trait out of Never when it is added to Must have', () => {
 		expect(moveTrait({ must_have: [], never: ['sample', '3d'] }, 'must_have', '3d')).toEqual({ must_have: ['3d'], never: ['sample'] });
 	});

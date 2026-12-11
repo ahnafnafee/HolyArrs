@@ -31,7 +31,7 @@
 	import { onMount, untrack } from 'svelte';
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
 	import ArtPlaceholder from '#lib/ui/ArtPlaceholder.svelte';
-	import { whenLoaded } from '#lib/ui/lazy-art.ts';
+	import { releaseImg, whenLoaded } from '#lib/ui/lazy-art.ts';
 	import { boxWidth } from '#lib/ui/box-width.ts';
 	import { tiltFor, type BarTone, type PosterDetail } from './poster.ts';
 	import type { LibState } from './library-state.ts';
@@ -152,7 +152,7 @@
 				<ArtPlaceholder name={title} shape={kind === 'artist' ? 'square' : 'poster'} loading={shown && !!image && !failed && !loaded} />
 			{/if}
 			{#if image && !failed}
-				<img src={pic} class:in={loaded} alt="" loading="lazy" decoding="async" use:whenLoaded={() => (loaded = true)} onerror={() => (failed = true)} />
+				<img src={pic} class:in={loaded} alt="" loading="lazy" decoding="async" use:whenLoaded={() => (loaded = true)} use:releaseImg onerror={() => (failed = true)} />
 			{/if}
 			{#if attention && ls}
 				<span class="badge {bar.tone}" aria-hidden="true"><Icon name={ls.icon} size={12} stroke={2.25} />{#if ls.percent !== undefined && bar.tone === 'busy'}<b>{ls.percent}%</b>{/if}</span>

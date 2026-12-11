@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "Parar de manter a Versão {label} deste filme? Os ficheiros no disco não são tocados.",
+	"movies.versions.stopConfirm": "Remover a Versão {label} deste filme? Os ficheiros no disco não são tocados.",
 	"movies.versions.removeFailed": "Não foi possível remover a Versão",
 	"movies.versions.deleteFile": "Eliminar ficheiro",
 	"movies.versions.deleteFileConfirm": "Eliminar {name}? Vai para Eliminados recentemente, onde o pode restaurar.",
+	"movies.versions.deleteForGoodConfirm": "Eliminar {name} definitivamente? Não é possível anular.",
 	"movies.versions.deleteFileFailed": "Não foi possível eliminar o ficheiro",
 	"movies.versions.title": "Versões",
 	"movies.versions.showLess": "Mostrar menos",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "Remover a proteção de {label}? Uma cópia melhor poderá voltar a substituí-la.",
 	"movies.versions.editionChars": "Não permitido:",
 	"movies.versions.editionInvalid": "Essa edição não pode ser usada. Mantenha-a curta (as letras acentuadas e não latinas ocupam mais espaço), deixe de fora os carateres indicados acima e não termine com um ponto.",
-	"movies.versions.editionDevice": "O Windows reserva o nome {name} para dispositivos, por isso não pode ser usado. Escreva outro."
+	"movies.versions.editionDevice": "O Windows reserva o nome {name} para dispositivos, por isso não pode ser usado. Escreva outro.",
+	"movies.versions.becomesMain": "{next} passa a ser a Versão principal."
 }

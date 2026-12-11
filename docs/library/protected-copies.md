@@ -24,6 +24,10 @@ Use this for a second copy beside this one, such as 4K next to HD.
 
 Both happen in one step. If it fails, nothing changes. It does not start a download or copy the file into the new Version.
 
+## Keep only some things
+
+To allow upgrades but not lose something, such as Atmos or Dolby Vision, add it to **Keep** in Settings, Pick rules. A file that has it is only replaced by a release that has it too. You can still pick another release by hand.
+
 ## Remove protection
 
 1. In the copy's group, tick the confirm box.

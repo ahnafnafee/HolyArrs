@@ -141,6 +141,8 @@
 	"core.settings.health.about": "ما يعمل وما لا يعمل",
 	"core.settings.backups.label": "النسخ الاحتياطية",
 	"core.settings.backups.about": "احفظ HolyArrs واستعده",
+	"core.settings.storage.label": "التخزين",
+	"core.settings.storage.about": "ما الذي يشغل مساحة القرص، والحدود والتنظيف",
 	"core.settings.logs.label": "السجلات",
 	"core.settings.logs.about": "اقرأ سجل التطبيق ونزّله",
 	"core.settings.thisApp.label": "هذا التطبيق",

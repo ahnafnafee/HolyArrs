@@ -30,6 +30,19 @@ type PickRulesInput struct {
 	Name  string                   `json:"name"`
 	Kinds []string                 `json:"kinds"`
 	Body  mediafiles.PickRulesBody `json:"body"`
+	// ReleasePolicy is an authorized choice of the release policy provider
+	// (empty clears it); only a caller that checked the owner sets it. Left
+	// nil, an update keeps the stored provider and a new rule has none,
+	// whatever Body.ReleasePolicy says.
+	ReleasePolicy *string `json:"-"`
+}
+
+// explicitPolicy is the provider a change authorized, or "".
+func (in PickRulesInput) explicitPolicy() string {
+	if in.ReleasePolicy == nil {
+		return ""
+	}
+	return *in.ReleasePolicy
 }
 
 // Use counts what uses one Pick rule. Requests counts the ask settings and
@@ -154,6 +167,7 @@ func nameTaken(tx *sql.Tx, name string, not int64) error {
 // CreatePickRules checks and stores new Pick rules.
 func CreatePickRules(ctx context.Context, st *database.Store, in PickRulesInput, by domain.Actor) (mediafiles.PickRules, error) {
 	in.Name = strings.TrimSpace(in.Name)
+	in.Body.ReleasePolicy = in.explicitPolicy()
 	p := mediafiles.PickRules{Name: in.Name, Kinds: in.Kinds, Revision: 1, Body: in.Body}
 	if err := mediafiles.CheckPickRules(in.Name, in.Kinds, in.Body); err != nil {
 		return p, err
@@ -178,12 +192,16 @@ func CreatePickRules(ctx context.Context, st *database.Store, in PickRulesInput,
 func UpdatePickRules(ctx context.Context, st *database.Store, id int64, in PickRulesInput, by domain.Actor, then ...func(tx *sql.Tx) error) (mediafiles.PickRules, error) {
 	in.Name = strings.TrimSpace(in.Name)
 	var p mediafiles.PickRules
+	in.Body.ReleasePolicy = in.explicitPolicy()
 	if err := mediafiles.CheckPickRules(in.Name, in.Kinds, in.Body); err != nil {
 		return p, err
 	}
 	err := st.Write(ctx, func(tx *sql.Tx) error {
 		if err := database.Get(ctx, tx, "pick_rules", id, &p); err != nil {
 			return err
+		}
+		if in.ReleasePolicy == nil {
+			in.Body.ReleasePolicy = p.Body.ReleasePolicy
 		}
 		if p.Preset && (in.Name != p.Name || !sameKinds(in.Kinds, p.Kinds)) {
 			return ErrPresetLocked

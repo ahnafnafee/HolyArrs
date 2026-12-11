@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "V této sezóně se zatím nic nestalo.",
 	"shows.tools.delete": "Smazat {season}",
 	"shows.versions.saved": "{label} uloženo",
-	"shows.versions.stopConfirm": "Přestat udržovat Verzi {label} tohoto seriálu? Soubory na disku zůstanou nedotčeny.",
+	"shows.versions.stopConfirm": "Odebrat Verzi {label} tohoto seriálu? Soubory na disku se nezmění.",
 	"shows.versions.removeFailed": "Verzi se nepodařilo odebrat",
 	"shows.versions.title": "Verze",
 	"shows.versions.showLess": "Zobrazit méně",

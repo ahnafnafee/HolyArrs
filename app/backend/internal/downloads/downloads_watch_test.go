@@ -90,6 +90,68 @@ func TestDownloadsViewOwnAsksOnly(t *testing.T) {
 	}
 }
 
+// Auto-grabbed downloads from approved asks show the requester, not the
+// title creator or approver. When a member asks for a title, an admin
+// approves it, and HolyArrs auto-grabs the release, the download's
+// "Requested by" must be the member who asked, not the admin who created
+// the title or approved the ask.
+func TestDownloadsViewAutoGrabRequestedBy(t *testing.T) {
+	t.Parallel()
+	x := seed41(t, mediafiles.SlotDownloading, "downloading")
+	// User 1 (owner) creates the title and approves the ask.
+	// User 2 (member) requests the title.
+	exec41(t, x.s, `INSERT INTO users(id, created_at, created_by, updated_at, updated_by, name, role, password_hash) VALUES
+		(1, 't', '{}', 't', '{}', 'owner', 'owner', 'x'), (2, 't', '{}', 't', '{}', 'ana', 'member', 'x')`)
+	// Title created by owner (user 1).
+	exec41(t, x.s, `UPDATE titles SET created_by = '{"id":1,"kind":"user"}', updated_by = '{"id":1,"kind":"user"}'`)
+	// Member 2 asks for the title; owner 1 approves it.
+	exec41(t, x.s, `INSERT INTO asks (id, created_at, created_by, updated_at, updated_by, kind, tmdb_id, name, state, title_id, asked_by, asked_at, decided_by, decided_at)
+		SELECT 1, 't', '{}', 't', '{}', 'movie', '1', 'Salt Choir', 'approved', t.id, 2, '2020-01-01T00:00:00Z', 1, '2020-01-02T00:00:00Z' FROM titles t LIMIT 1`)
+	exec41(t, x.s, `INSERT INTO ask_people (ask_id, user_id, asked_at) VALUES (1, 2, 't')`)
+	// Download started by system (auto-grab), not by a user.
+	exec41(t, x.s, `UPDATE downloads SET started_by = '{"id":-1,"kind":"system"}'`)
+
+	owner := webserver.Caller{UserID: 1, Role: webserver.RoleOwner, Perms: []webserver.Perm{webserver.PermManageLibrary}, Via: "session"}
+	rows := viewAs(t, x, owner)
+	if len(rows) != 1 {
+		t.Fatalf("expected 1 row, got %d", len(rows))
+	}
+	// The bug: RequestedBy shows "owner" (title creator/approver) instead of "ana" (requester).
+	if rows[0].RequestedBy != "ana" {
+		t.Fatalf("RequestedBy = %q, want %q", rows[0].RequestedBy, "ana")
+	}
+}
+
+// An extra-copy request must not take credit for the main download. Two
+// different requesters for the same copy are not enough to attribute it.
+func TestDownloadsViewAutoGrabRequestedByMultipleAsks(t *testing.T) {
+	t.Parallel()
+	x := seed41(t, mediafiles.SlotDownloading, "downloading")
+	exec41(t, x.s, `INSERT INTO users(id, created_at, created_by, updated_at, updated_by, name, role, password_hash) VALUES
+		(1, 't', '{}', 't', '{}', 'owner', 'owner', 'x'), (2, 't', '{}', 't', '{}', 'ana', 'member', 'x'), (3, 't', '{}', 't', '{}', 'bo', 'member', 'x')`)
+	exec41(t, x.s, `UPDATE titles SET created_by = '{"id":1,"kind":"user"}', updated_by = '{"id":1,"kind":"user"}'`)
+	// Ana asks first (asked_at earlier), Bo asks second with different quality.
+	exec41(t, x.s, `INSERT INTO asks (id, created_at, created_by, updated_at, updated_by, kind, tmdb_id, name, state, title_id, asked_by, asked_at, decided_by, decided_at, quality, quality_name, quality_rules_id, quality_extra)
+		SELECT 1, 't', '{}', 't', '{}', 'movie', '1', 'Salt Choir', 'approved', t.id, 2, '2020-01-01T00:00:00Z', 1, '2020-01-02T00:00:00Z', 'standard', 'Standard', 0, 0 FROM titles t LIMIT 1`)
+	exec41(t, x.s, `INSERT INTO asks (id, created_at, created_by, updated_at, updated_by, kind, tmdb_id, name, state, title_id, asked_by, asked_at, decided_by, decided_at, quality, quality_name, quality_rules_id, quality_extra, four_k)
+		SELECT 2, 't', '{}', 't', '{}', 'movie', '1', 'Salt Choir', 'approved', t.id, 3, '2020-01-03T00:00:00Z', 1, '2020-01-04T00:00:00Z', '4k', '4K', 0, 1, 1 FROM titles t LIMIT 1`)
+	exec41(t, x.s, `INSERT INTO ask_people (ask_id, user_id, asked_at) VALUES (1, 2, '2020-01-01T00:00:00Z'), (2, 3, '2020-01-03T00:00:00Z')`)
+	exec41(t, x.s, `UPDATE downloads SET started_by = '{"id":-1,"kind":"system"}'`)
+
+	owner := webserver.Caller{UserID: 1, Role: webserver.RoleOwner, Perms: []webserver.Perm{webserver.PermManageLibrary}, Via: "session"}
+	rows := viewAs(t, x, owner)
+	if len(rows) != 1 {
+		t.Fatalf("expected 1 row, got %d", len(rows))
+	}
+	if rows[0].RequestedBy != "ana" {
+		t.Fatalf("main copy: RequestedBy = %q, want ana", rows[0].RequestedBy)
+	}
+	exec41(t, x.s, `UPDATE asks SET quality = 'hd', quality_name = 'HD', quality_extra = 0, four_k = 0 WHERE id = 2`)
+	if rows := viewAs(t, x, owner); len(rows) != 1 || rows[0].RequestedBy != "owner" {
+		t.Fatalf("ambiguous requester should retain title-creator fallback: %+v", rows)
+	}
+}
+
 // A failed copy whose Slot moved on (searching again, or another copy on
 // its way) is no problem any more; one with nothing left still is.
 func TestDownloadsViewFailedReplaced(t *testing.T) {

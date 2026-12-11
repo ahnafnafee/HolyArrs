@@ -215,10 +215,11 @@
 		form.body.blocked_groups = addBlockedGroup(form.body.blocked_groups, el.value);
 		el.value = '';
 	}
-	function addTo(list: 'must_have' | 'never', trait: string) {
+	function addTo(list: 'must_have' | 'never' | 'keep', trait: string) {
 		const next = moveTrait(form.body, list, trait);
 		form.body.must_have = next.must_have;
 		form.body.never = next.never;
+		form.body.keep = next.keep;
 	}
 
 	function toggleLanguage(code: string) {
@@ -264,6 +265,7 @@
 		traits: 'pr-traits',
 		must_have: 'pr-must-add',
 		never: 'pr-never-add',
+		keep: 'pr-keep-add',
 		size_limits: 'pr-size-min',
 		prefer: 'pr-prefer',
 		wait_minutes_torrent: 'pr-wait-torrent',
@@ -532,6 +534,19 @@
 					{@render options(neverChoices(form.kinds, mine).filter((t) => !form.body.never.includes(t)))}
 				</select>
 				{#if errors.never}<span class="field-error" id="pr-never-add-error" role="alert">{errors.never}</span>{/if}
+			</div>
+			<div class="field">
+				<span class="label" id="keep-label">{t('settings.pickRuleEdit.keep')}</span>
+				<div class="chips" role="group" aria-labelledby="keep-label" data-testid="keep">
+					{#each form.body.keep ?? [] as t (t)}<Chip label={label(t)} onremove={() => (form.body.keep = (form.body.keep ?? []).filter((x) => x !== t))} />{:else}<span class="hint">{t('settings.pickRuleEdit.nothingYet')}</span>{/each}
+				</div>
+				<label class="sr-only" for="pr-keep-add">{t('settings.pickRuleEdit.addKeep')}</label>
+				<select id="pr-keep-add" class="input" value="" aria-describedby="pr-keep-hint" onchange={(e) => (addTo('keep', e.currentTarget.value), (e.currentTarget.value = ''))} {...bad('keep')}>
+					<option value="">{t('settings.pickRuleEdit.addKeep')}</option>
+					{@render options(own.filter((t) => !form.body.keep?.includes(t)))}
+				</select>
+				<span class="hint" id="pr-keep-hint">{t('settings.pickRuleEdit.keepHint')}</span>
+				{#if errors.keep}<span class="field-error" id="pr-keep-add-error" role="alert">{errors.keep}</span>{/if}
 			</div>
 			<div class="field">
 				<span class="label" id="groups-label">{t('settings.pickRuleEdit.blockedGroups')}</span>

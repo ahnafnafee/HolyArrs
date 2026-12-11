@@ -89,6 +89,7 @@ Fix: remove it with **Add its Release to Turned down** on.
 | Stalled after (hours) | When a row counts as stalled, 0.1 to 168. Queued or paused time does not count, and neither does time the Downloader was away or checking the torrent. | 6 | Slow, rare releases get flagged too early. |
 | Try the next Release after (hours) | When a stalled download gives way to the next release, counted from the last progress. At least the stalled time, at most 720. | 24 | You prefer to wait longer for rare releases. |
 | Remove failed downloads from the Downloader | Removes failed downloads and their files. | On | You want to inspect failed downloads. |
+| When a download fails and nothing else passes | Ask me sends the movie to Review. Keep waiting looks for it again in the feed check and the nightly search. Only when no copy is in place. | Ask me | You would rather wait for a new release than decide. |
 | Fail downloads that hold programs or fakes | Fails a torrent as soon as its file list shows a program or a fake. | On | Rarely. |
 | Replace downloads removed outside HolyArrs | Off sends those movies to Review. | On | You remove downloads by hand on purpose. |
 | Try the next Downloader | When one Downloader fails, the next of the same kind takes the release. | On | You want one Downloader only. |

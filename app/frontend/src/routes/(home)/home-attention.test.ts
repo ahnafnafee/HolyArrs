@@ -4,7 +4,7 @@ import { session } from '#lib/core/session.svelte.ts';
 import { partsNow, type PartsAnswer } from '#lib/mediafiles/index.ts';
 
 // Home with one Library folder and one working Downloader, no Source, set up and read.
-function home(sources: { name: string; state: string }[] = []) {
+function home(sources: { name: string; state: string }[] = [], asked: object = {}) {
 	return createHomeAttention({
 		checks: { checks: [] },
 		health: { sources, downloaders: [{ name: 'SABnzbd', state: 'working' }] },
@@ -19,7 +19,11 @@ function home(sources: { name: string; state: string }[] = []) {
 		uncheckedDl: false,
 		uncheckedHealth: false,
 		home: null,
-		asks: []
+		asks: [],
+		toApprove: [],
+		askCounts: null,
+		waitingTotal: 0,
+		...asked
 	} as never);
 }
 
@@ -59,5 +63,24 @@ describe('Home and hands-off mode', () => {
 		session.s.handsOff = true;
 		const v = home();
 		expect(v.steps.map((s) => s.href)).not.toContain('/settings/library-folders');
+	});
+});
+
+describe('Home and the asks totals (#1619)', () => {
+	const row = (id: number, state: string) => ({ id, state, mine: true });
+	it('counts your asks from the server totals, not from the page of rows', () => {
+		const v = home([], { asks: [row(1, 'approved')], askCounts: { pending: 4, processing: 366, done: 900, failed: 1, turned_down: 7 } });
+		expect(v.mineOpen).toBe(370);
+		expect(v.mineDeclined).toBe(7);
+		expect(v.mineApproved).toBe(366);
+	});
+	it('counts every ask waiting for approval, past the rows read', () => {
+		const v = home([], { toApprove: [row(1, 'asked')], waitingTotal: 640 });
+		expect(v.waiting).toHaveLength(1);
+		expect(v.waitingCount).toBe(640);
+	});
+	it('says nothing before the totals are read', () => {
+		const v = home();
+		expect([v.mineOpen, v.mineDeclined, v.waitingCount]).toEqual([0, 0, 0]);
 	});
 });

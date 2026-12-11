@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "Kľúč API {label} zmenený",
 	"server.accounts.only-the-owner-and-admins-may-2": "kľúč môžu zmeniť iba prihlásený vlastník a správcovia",
 	"server.metadata.your-router-or-vpn-is-sending": "Váš smerovač alebo VPN posiela HolyArrs na falošnú adresu (198.18.x.x). Zvyčajne to spôsobuje Clash alebo Surge. Pridajte {host} do jeho zoznamu priamych pripojení.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Váš smerovač alebo VPN posiela HolyArrs na falošnú adresu (198.18.x.x). Zvyčajne to spôsobuje Clash alebo Surge. Pridajte {host} do jeho zoznamu priamych pripojení. Ak to nepomôže, nastavte HOLYARRS_ALLOW_FAKEIP=1 a reštartujte HolyArrs.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "pošlite {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "najprv zapnite Označiť požadované tituly štítkom",
 	"server.mediaservers.a-label-needs-1-to-64": "štítok musí mať 1 až 64 znakov",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Odstránenie zrušené; sťahovanie zostáva v {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} volieb albumov tu zatiaľ nie je, preto boli preskočené: {names}. Keď sa objavia, nastav ich na stránke interpreta",
 	"server.subtitles.put-back-the-timing-of-from": "Vrátené časovanie pred opravou synchronizácie: {rel}",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: Udržiavať aktuálne len epizódy, ktoré máte"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Udržiavať aktuálne len epizódy, ktoré máte",
+	"server.library.deleted-for-good": "{path} bolo zmazané natrvalo",
+	"server.library.send-kind-movie-show-or-music": "pošli ?kind=movie, show alebo music",
+	"server.library.this-version-s-file-is-back": "súbor tejto Verzie je znova na disku; najprv titul znova preskenujte",
+	"server.library.version-library-folder-unread": "priečinok knižnice tejto Verzie sa nedá prečítať alebo je prázdny; skontrolujte, či je jeho disk pripojený"
 }

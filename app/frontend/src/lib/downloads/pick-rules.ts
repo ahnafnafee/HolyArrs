@@ -294,6 +294,8 @@ export function checkBody(name: string, kinds: string[], body: PickRulesBody, mi
 	if (must) err.must_have = must;
 	const never = listProblem(body.never, neverChoices(kinds, mine), say('downloads.pr.err.inNever'));
 	if (never) err.never = never;
+	const keep = listProblem(body.keep ?? [], own, say('downloads.pr.err.inKeep'));
+	if (keep) err.keep = keep;
 
 	if (!inPoints(body.min_points)) err.min_points = pointsText();
 	if (!inPoints(body.upgrade_min_points)) err.upgrade_min_points = pointsText();
@@ -344,6 +346,7 @@ export function tidyBody(body: PickRulesBody): PickRulesBody {
 	if (!b.tags?.length) delete b.tags;
 	if (!b.blocked_groups?.length) delete b.blocked_groups;
 	if (!b.devices?.length) delete b.devices;
+	if (!b.keep?.length) delete b.keep;
 	const langWait = whole(b.language.wait_days);
 	if (langWait) b.language.wait_days = langWait;
 	else delete b.language.wait_days;
@@ -463,11 +466,17 @@ function listProblem(values: string[], allowed: string[], what: string): string 
 	return isOwnTrait(bad) ? say('downloads.pr.err.ownRemoved') : say('downloads.pr.err.notTrait', { bad });
 }
 
-/** Adds a trait to Must have or Never and takes it out of the other list, so a set never asks for and blocks the same trait (it would then match nothing). */
-export function moveTrait(lists: { must_have: string[]; never: string[] }, to: 'must_have' | 'never', trait: string): { must_have: string[]; never: string[] } {
-	if (!trait || lists[to].includes(trait)) return lists;
-	const other = to === 'must_have' ? 'never' : 'must_have';
-	return { ...lists, [to]: [...lists[to], trait], [other]: lists[other].filter((x) => x !== trait) } as { must_have: string[]; never: string[] };
+type TraitLists = { must_have: string[]; never: string[]; keep?: string[] };
+
+/** Adds a trait to Must have, Never or Keep. Never and either of the others rule each other out (nothing would match, or the file could never be replaced), so adding to one side takes it off the other. */
+export function moveTrait<L extends TraitLists>(lists: L, to: keyof TraitLists, trait: string): L {
+	if (!trait || lists[to]?.includes(trait)) return lists;
+	const out: TraitLists = { ...lists, [to]: [...(lists[to] ?? []), trait] };
+	for (const other of to === 'never' ? (['must_have', 'keep'] as const) : (['never'] as const)) {
+		const was = out[other];
+		if (was) out[other] = was.filter((x) => x !== trait);
+	}
+	return out as L;
 }
 
 /** Adds a typed release group unless it is empty or already listed in any case. */

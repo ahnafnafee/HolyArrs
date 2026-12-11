@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "Дани иду од 0 до 36500.",
 	"downloads.pr.err.goodEnough": "Довољно добро мора бити корак који је укључен.",
 	"downloads.pr.err.inNever": "у Никад",
+	"downloads.pr.err.inKeep": "у Задржи",
 	"downloads.pr.err.kindOnce": "Свака врста може да се изабере једном.",
 	"downloads.pr.err.kinds": "Изабери филмове, серије или музику.",
 	"downloads.pr.err.langOnce": "Сваки језик може да се изабере једном.",

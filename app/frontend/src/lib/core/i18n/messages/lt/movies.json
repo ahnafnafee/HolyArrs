@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "Nebelaikyti šio filmo versijos „{label}“? Diske esantys failai nelieičiami.",
+	"movies.versions.stopConfirm": "Pašalinti šio filmo versiją „{label}“? Diske esantys failai neliečiami.",
 	"movies.versions.removeFailed": "Nepavyko pašalinti Versijos",
 	"movies.versions.deleteFile": "Ištrinti failą",
 	"movies.versions.deleteFileConfirm": "Ištrinti {name}? Failas bus perkeltas į Neseniai ištrintus, iš kur galėsite jį atkurti.",
+	"movies.versions.deleteForGoodConfirm": "Ištrinti {name} visam laikui? To atšaukti negalima.",
 	"movies.versions.deleteFileFailed": "Nepavyko ištrinti failo",
 	"movies.versions.title": "Versijos",
 	"movies.versions.showLess": "Rodyti mažiau",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "Pašalinti {label} apsaugą? Geresnė kopija vėl galės ją pakeisti.",
 	"movies.versions.editionChars": "Neleidžiama:",
 	"movies.versions.editionInvalid": "Šio leidimo naudoti negalima. Rašykite trumpai (raidės su diakritiniais ženklais ir ne lotyniškos raidės užima daugiau vietos), nenaudokite aukščiau išvardytų simbolių ir nebaikite taškų.",
-	"movies.versions.editionDevice": "„Windows“ pavadinimą {name} skiria įrenginiams, todėl jo naudoti negalima. Įveskite kitą."
+	"movies.versions.editionDevice": "„Windows“ pavadinimą {name} skiria įrenginiams, todėl jo naudoti negalima. Įveskite kitą.",
+	"movies.versions.becomesMain": "Pagrindine Versija taps „{next}“."
 }

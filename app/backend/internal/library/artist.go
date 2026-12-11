@@ -64,10 +64,13 @@ func ArtistMBID(id string) (string, bool) {
 	return strings.ToLower(id), metadata.ValidMBID(id)
 }
 
-// ArtistByMBID finds the artist Title with a MusicBrainz id; 0 when none.
+// ArtistByMBID finds the artist Title with a MusicBrainz id, or the one it
+// had before MusicBrainz merged it; 0 when none.
 func ArtistByMBID(ctx context.Context, db database.Querier, mbid string) (int64, error) {
 	var id int64
-	err := db.QueryRowContext(ctx, "SELECT id FROM titles WHERE kind = 'artist' AND state != 'removed' AND json_extract(source_ids, '$.musicbrainz') = ?", mbid).Scan(&id)
+	err := db.QueryRowContext(ctx, `SELECT id FROM titles WHERE kind = 'artist' AND state != 'removed'
+		AND (json_extract(source_ids, '$.musicbrainz') = ?1 OR `+wasHas("?1")+`)
+		ORDER BY json_extract(source_ids, '$.musicbrainz') = ?1 DESC, id LIMIT 1`, mbid).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, nil
 	}
@@ -218,6 +221,10 @@ func applyArtist(t *mediafiles.Title, a metadata.Artist) {
 	for k, v := range t.SourceIDs {
 		ids[k] = v
 	}
+	// An old app keeps the id from before a merge, so it is remembered.
+	if old := ids["musicbrainz"]; old != "" && old != a.MBID && !slices.Contains(strings.Split(ids["musicbrainz_was"], ","), old) {
+		ids["musicbrainz_was"] = strings.TrimPrefix(ids["musicbrainz_was"]+","+old, ",")
+	}
 	ids["musicbrainz"] = a.MBID
 	t.SourceIDs = ids
 	str := func(v string) *string {
@@ -293,10 +300,11 @@ func (s *Service) AddArtist(ctx context.Context, id string, opt ArtistAddOptions
 	}
 	keep := opt.KeepUpToDate == nil || *opt.KeepUpToDate
 
-	lf, hands, err := TitleFolder(ctx, s.Store, opt.LibraryFolderID, "music", by)
+	lf, hands, turn, err := TitleFolder(ctx, s.Store, opt.LibraryFolderID, "music", opt.PickRulesID, s.DownloadFolders(ctx), opt.WhyAdded != "by_hand", by)
 	if err != nil {
 		return 0, 0, err
 	}
+	defer DropTurn(turn)
 	if h := CheckUse(lf, s.DownloadFolders(ctx)); !hands && !h.Usable() {
 		return 0, 0, &FolderError{Health: h}
 	}
@@ -312,10 +320,12 @@ func (s *Service) AddArtist(ctx context.Context, id string, opt ArtistAddOptions
 	var t mediafiles.Title
 	var sync ArtistSync
 	err = s.Store.Write(ctx, func(tx *sql.Tx) error {
-		if existing, err := ArtistByMBID(ctx, tx, a.MBID); err != nil {
-			return err
-		} else if existing != 0 {
-			return &ArtistAlreadyAddedError{TitleID: existing}
+		for _, id := range []string{a.MBID, mbid} {
+			if existing, err := ArtistByMBID(ctx, tx, id); err != nil {
+				return err
+			} else if existing != 0 {
+				return &ArtistAlreadyAddedError{TitleID: existing}
+			}
 		}
 		if on, err := ArtistOnNeverAdd(ctx, tx, a.MBID); err != nil {
 			return err
@@ -344,19 +354,32 @@ func (s *Service) AddArtist(ctx context.Context, id string, opt ArtistAddOptions
 		if lf.LookOnly {
 			keep = false // look-only: never searched
 		}
-		t = mediafiles.Title{Kind: "artist", Aliases: []string{}, SourceIDs: map[string]string{}, MetadataSource: "musicbrainz", KeepUpToDate: keep,
+		t = mediafiles.Title{Kind: "artist", Aliases: []string{}, SourceIDs: map[string]string{"musicbrainz": mbid}, MetadataSource: "musicbrainz", KeepUpToDate: keep,
 			NewPartsPolicy: policy, ReleaseGate: GateReleased, MusicTypes: opt.AlbumTypes, MusicSecondary: opt.SecondaryTypes,
 			MusicStatuses: opt.ReleaseStatuses, WhyAdded: opt.WhyAdded, Artwork: []string{}, State: "active", GateDriver: "none",
 			AlbumChoice: &choice, RefreshedAt: &now, Tags: TagsFromFolder(lf)}
 		applyArtist(&t, a)
-		if _, err := database.Insert(tx, "titles", &t, by); err != nil {
-			return err
+		var old int64
+		if opt.WhyAdded == "import" {
+			var err error
+			if old, err = deletedArtist(ctx, tx, lf.ID, a.MBID, mbid); err != nil {
+				return err
+			}
+		}
+		if old == 0 {
+			if _, err := database.Insert(tx, "titles", &t, by); err != nil {
+				return err
+			}
 		}
 		v := &mediafiles.Version{TitleID: t.ID, Label: "Main", PickRulesID: prID, LibraryFolderID: lf.ID, FolderName: mediafiles.ArtistFolder(ns, mediafiles.TrackFacts{Artist: t.Name}), KeepUpToDate: keep, IsMain: true}
 		if opt.Adopt != nil && opt.Adopt.FolderName != "" {
 			v.FolderName = opt.Adopt.FolderName
 		}
-		if _, err := database.Insert(tx, "versions", v, by); err != nil {
+		if old != 0 {
+			if err := reviveArtistTx(ctx, tx, old, &t, v, now, by); err != nil {
+				return err
+			}
+		} else if _, err := database.Insert(tx, "versions", v, by); err != nil {
 			return err
 		}
 		var err error
@@ -366,6 +389,7 @@ func (s *Service) AddArtist(ctx context.Context, id string, opt ArtistAddOptions
 	if err != nil {
 		return 0, 0, err
 	}
+	KeepTurn(ctx, s.Store, turn)
 	s.Emit(ctx, &domain.Event{Actor: by, Kind: domain.EventTitleAdded, TitleID: &t.ID, Summary: "Added " + t.Name,
 		Data: map[string]any{"why_added": t.WhyAdded, "albums": opt.Albums, "new_albums": opt.NewAlbums, "album_types": opt.AlbumTypes,
 			"secondary_types": opt.SecondaryTypes, "release_statuses": opt.ReleaseStatuses, "albums_added": sync.AlbumsAdded},
@@ -385,15 +409,95 @@ func (s *Service) AddArtist(ctx context.Context, id string, opt ArtistAddOptions
 	return t.ID, jobID, err
 }
 
+// wasHas is SQL true when a title's earlier MusicBrainz ids (kept
+// comma-separated, oldest first) hold the id in the parameter p.
+func wasHas(p string) string {
+	return "instr(',' || coalesce(json_extract(source_ids, '$.musicbrainz_was'), '') || ',', ',' || " + p + " || ',') > 0"
+}
+
+// deletedArtist finds the newest deleted copy of an artist whose main
+// Version is in the Library folder; 0 when none.
+func deletedArtist(ctx context.Context, tx *sql.Tx, folderID int64, mbid, asked string) (int64, error) {
+	var id int64
+	err := tx.QueryRowContext(ctx, `SELECT t.id FROM titles t JOIN versions v ON v.title_id = t.id AND v.is_main = 1
+		WHERE t.kind = 'artist' AND t.state = 'removed' AND v.library_folder_id = ?1
+		AND (json_extract(t.source_ids, '$.musicbrainz') IN (?2, ?3) OR `+wasHas("?2")+` OR `+wasHas("?3")+`)
+		ORDER BY t.id IN (SELECT dup FROM artist_copy_merges), t.id DESC LIMIT 1`, folderID, mbid, asked).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return id, err
+}
+
+// reviveArtistTx brings a deleted artist's row back with the choices of this
+// add: its albums, tracks and History stay, a Slot whose file is still on
+// disk holds it again and the others are wanted.
+func reviveArtistTx(ctx context.Context, tx *sql.Tx, id int64, t *mediafiles.Title, v *mediafiles.Version, now time.Time, by domain.Actor) error {
+	var was mediafiles.Title
+	if err := database.Get(ctx, tx, "titles", id, &was); err != nil {
+		return err
+	}
+	t.Meta, t.Artwork, t.Tags = was.Meta, was.Artwork, was.Tags
+	// Its other ids stay, and so does every earlier MusicBrainz id.
+	ids := map[string]string{}
+	for k, v := range was.SourceIDs {
+		ids[k] = v
+	}
+	olds := strings.Split(was.SourceIDs["musicbrainz_was"], ",")
+	for _, id := range append(strings.Split(t.SourceIDs["musicbrainz_was"], ","), was.SourceIDs["musicbrainz"]) {
+		if id != "" && id != t.SourceIDs["musicbrainz"] && !slices.Contains(olds, id) {
+			olds = append(olds, id)
+		}
+	}
+	for k, v := range t.SourceIDs {
+		ids[k] = v
+	}
+	ids["musicbrainz_was"] = strings.Trim(strings.Join(olds, ","), ",")
+	if ids["musicbrainz_was"] == "" {
+		delete(ids, "musicbrainz_was")
+	}
+	t.SourceIDs = ids
+	if err := database.Update(tx, "titles", t, by); err != nil {
+		return err
+	}
+	vs, err := database.Select[mediafiles.Version](ctx, tx, "versions", "title_id = ? AND is_main = 1", id)
+	if err != nil {
+		return err
+	}
+	main := vs[0]
+	main.PickRulesID, main.FolderName, main.KeepUpToDate = v.PickRulesID, v.FolderName, v.KeepUpToDate
+	if err := database.Update(tx, "versions", &main, by); err != nil {
+		return err
+	}
+	ts, who := database.FormatTime(now), ActorText(by)
+	// The albums start over as at a fresh add: the refresh that follows
+	// takes in the ones this add's album kinds want.
+	if _, err := tx.Exec(`UPDATE parts SET included = 0, keep_up_to_date = 0, user_included = 0, user_removed = 0, updated_at = ?, updated_by = ?
+		WHERE title_id = ? AND kind = 'album'`, ts, who, id); err != nil {
+		return err
+	}
+	if _, err := tx.Exec("UPDATE items SET keep_up_to_date = 0 WHERE title_id = ?", id); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE slots SET state = 'in_library', last_reason = 'its file is still on disk', updated_at = ?, updated_by = ?
+		WHERE state = 'removed' AND item_id IN (SELECT id FROM items WHERE title_id = ?)
+		AND file_id IN (SELECT id FROM files WHERE state = 'present')`, ts, who, id); err != nil {
+		return err
+	}
+	_, err = tx.Exec(`UPDATE slots SET state = CASE WHEN (SELECT air_date FROM items WHERE items.id = slots.item_id) > ?1 THEN 'not_out_yet' ELSE 'wanted' END,
+		file_id = NULL, last_reason = 'the artist was imported again', updated_at = ?1, updated_by = ?2
+		WHERE state = 'removed' AND item_id IN (SELECT id FROM items WHERE title_id = ?3)`, ts, who, id)
+	return err
+}
+
 // artistPicture finds an artist's picture and keeps it as the artist's
 // artwork. Nothing found, or the picture source down, changes nothing and
 // fails nothing.
 func (s *Service) artistPicture(ctx context.Context, titleID int64, mbid string, by domain.Actor) {
-	if s.Artwork == nil || s.ImageServer == "" || !metadata.ValidMBID(mbid) {
+	if s.Artwork == nil || !metadata.ValidMBID(mbid) {
 		return
 	}
-	// Only the metadata server's stored photo (never Deezer or Wikidata).
-	if name := s.serverPicture(ctx, titleID, "artist", mbid, "500.webp"); name != "" {
+	if name := s.artistPoster(ctx, titleID, mbid); name != "" {
 		s.fillArt(ctx, titleID, name, by)
 	}
 }

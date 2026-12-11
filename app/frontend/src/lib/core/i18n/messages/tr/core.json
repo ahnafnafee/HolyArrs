@@ -141,6 +141,8 @@
 	"core.settings.health.about": "Neler çalışıyor, neler çalışmıyor",
 	"core.settings.backups.label": "Yedekler",
 	"core.settings.backups.about": "HolyArrs'ı yedekle ve geri yükle",
+	"core.settings.storage.label": "Depolama",
+	"core.settings.storage.about": "Disk alanı kullananlar, sınırlar ve temizlik",
 	"core.settings.logs.label": "Günlükler",
 	"core.settings.logs.about": "Uygulama günlüğünü oku ve indir",
 	"core.settings.thisApp.label": "Bu uygulama",

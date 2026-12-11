@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> yra viena savarankiškai talpinama programa tavo serialams, filmams ir muzikai.<br>Naršyk kaip streaming programoje, paprašyk to, ko nori, o visa kita ji padarys pati.</p>
 
-<p align="center"><b>Apie 16.1 MB atsisiuntimas · apie 95 MiB RAM be apkrovos naujame diegime · amd64, arm64, armv7</b><br><sub>Šešios programos, kurias ji pakeičia, kartu atsisiunčiamos 685.0 MB.</sub></p>
+<p align="center"><b>Apie 16.1 MB atsisiuntimas · apie 93 MiB RAM be apkrovos naujame diegime · amd64, arm64, armv7</b><br><sub>Šešios programos, kurias ji pakeičia, kartu atsisiunčiamos 685.0 MB.</sub></p>
 
 <p align="center"><a href="#quick-start">Greitas startas</a> · <a href="#why">Kodėl</a> · <a href="#what-it-does">Ką ji daro</a> · <a href="#moving">Perėjimas iš kitų programų</a> · <a href="#manual">Vadovas</a> · <a href="#help">Pagalba</a></p>
 
@@ -98,18 +98,12 @@ Aš norėjau vienos programos. Vienas prisijungimas, vienas portas, viena vieta,
 
 Taigi ją sukūriau.
 
-| Programa | Atsisiuntimas (amd64) | RAM be apkrovos | Prisijungimai | Žiniatinklio portai |
-|---|---|---|---|---|
-| Sonarr | 83.8 MB | | 1 | 1 |
-| Radarr | 86.7 MB | | 1 | 1 |
-| Lidarr | 115.7 MB | | 1 | 1 |
-| Prowlarr | 77.1 MB | | 1 | 1 |
-| Bazarr | 149.2 MB | | 1 | 1 |
-| Overseerr | 172.4 MB | | 1 | 1 |
-| **Visos šešios kartu** | **685.0 MB** | | **6** | **6** |
-| **HolyArrs** | **16.1 MB** | **~140 MiB** | **1** | **1 (6262)** |
+| Programa | Atsisiuntimas (amd64) | RAM be apkrovos | Paruošta per |
+|---|---|---|---|
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr ir Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Apie 43 kartus mažiau. Suspaustas atsisiuntimas iš registry, linuxserver.io image, amd64, išmatuota 2026-11-13. RAM be apkrovos išmatuota su 10,000 pavadinimų ir 55,000 filmų bei serijų. (HolyArrs 1.1.3: 2026-11-13)</sub>
+<sub>Apie 43 kartus mažiau, 8.5 karto mažiau RAM ir paruošta per pusę sekundės. Atsisiuntimo dydis pagal Docker Hub (linuxserver.io image, amd64), išmatuota 2026-11-13. RAM ir paleidimas išmatuoti 2026-12-06 naujose įdiegtyse, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 

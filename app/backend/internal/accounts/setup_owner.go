@@ -35,6 +35,9 @@ func (a *Auth) state(w http.ResponseWriter, r *http.Request) {
 	_, _, ok := a.owner(r.Context())
 	out := map[string]any{"needs_setup": !ok, "ways": a.ways(r.Context()), "safe_mode": a.safeMode,
 		"min_password_length": MinPasswordLength(r.Context(), a.s.Read())}
+	if a.discreetSignin != nil && a.discreetSignin(r.Context()) {
+		out["discreet_signin"] = true
+	}
 	if a.configUnmapped {
 		out["config_unmapped"] = true
 	}

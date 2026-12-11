@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "Dage går fra 0 til 36500.",
 	"downloads.pr.err.goodEnough": "Godt nok skal være et trin, der er slået til.",
 	"downloads.pr.err.inNever": "i Aldrig",
+	"downloads.pr.err.inKeep": "i Behold",
 	"downloads.pr.err.kindOnce": "Hver type kan kun vælges én gang.",
 	"downloads.pr.err.kinds": "Vælg film, serier eller musik.",
 	"downloads.pr.err.langOnce": "Hvert sprog kan kun vælges én gang.",

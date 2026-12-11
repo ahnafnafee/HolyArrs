@@ -121,6 +121,13 @@ func under(p, base string) bool {
 // wins); without a match the path stays as it is. ok is false when the
 // path is not usable (relative, or climbing out of itself).
 func MapPath(rules []PathRule, p string) (string, bool) {
+	return mapPathFor(rules, "", p)
+}
+
+// mapPathFor maps an old path of the app read at app through the rules
+// for all apps and those for that app alone; for the same From, the one
+// for the app wins. A rule for another app never applies.
+func mapPathFor(rules []PathRule, app, p string) (string, bool) {
 	op := oldPath(p)
 	if op == "" {
 		return "", false
@@ -128,11 +135,15 @@ func MapPath(rules []PathRule, p string) (string, bool) {
 	best, bestLen := -1, -1
 	for i, r := range rules {
 		from := oldPath(r.From)
-		if from == "" || oldPath(r.To) == "" {
+		if from == "" || oldPath(r.To) == "" || r.App != "" && (app == "" || ruleApp(r.App) != app) {
 			continue
 		}
-		if under(op, from) && len(from) > bestLen {
-			best, bestLen = i, len(from)
+		rank := 2 * len(from)
+		if r.App != "" {
+			rank++
+		}
+		if under(op, from) && rank > bestLen {
+			best, bestLen = i, rank
 		}
 	}
 	if best < 0 {
@@ -146,6 +157,11 @@ func MapPath(rules []PathRule, p string) (string, bool) {
 	return path.Clean(to + "/" + strings.TrimPrefix(rest, "/")), true
 }
 
+// ruleApp is an app address as rules and reads compare it.
+func ruleApp(a string) string {
+	return strings.ToLower(strings.TrimRight(strings.TrimSpace(a), "/"))
+}
+
 // ValidRules checks the owner's path rules: both sides absolute paths
 // that never climb out of themselves, at most 100 rules.
 func ValidRules(rules []PathRule) error {
@@ -155,6 +171,9 @@ func ValidRules(rules []PathRule) error {
 	for _, r := range rules {
 		if oldPath(r.From) == "" || oldPath(r.To) == "" {
 			return &RuleError{fmt.Sprintf("path rule %q to %q: both sides must be full paths without ..", clip(r.From, 100), clip(r.To, 100))}
+		}
+		if len(r.App) > maxPath {
+			return &RuleError{"a path rule's app address is too long"}
 		}
 	}
 	return nil
@@ -218,7 +237,7 @@ func BuildPlan(in []Input, ch Choices) *Plan {
 		if x.Snap == nil {
 			continue
 		}
-		b.app, b.snapID, b.label, b.addr = x.Snap.Kind, x.ID, "", strings.ToLower(strings.TrimRight(x.Snap.Address, "/"))
+		b.app, b.snapID, b.label, b.addr = x.Snap.Kind, x.ID, "", ruleApp(x.Snap.Address)
 		if len(copies[x.Snap.Kind]) > 1 {
 			b.label = instanceLabel(x.Snap.Address)
 		}

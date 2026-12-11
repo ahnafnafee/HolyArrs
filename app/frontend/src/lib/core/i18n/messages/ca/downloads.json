@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "Els dies van de 0 a 36500.",
 	"downloads.pr.err.goodEnough": "Suficient ha de ser un pas que estigui activat.",
 	"downloads.pr.err.inNever": "a Mai",
+	"downloads.pr.err.inKeep": "a Conserva",
 	"downloads.pr.err.kindOnce": "Cada tipus es pot triar una sola vegada.",
 	"downloads.pr.err.kinds": "Tria pel·lícules, sèries o música.",
 	"downloads.pr.err.langOnce": "Cada idioma es pot triar una sola vegada.",

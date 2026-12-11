@@ -90,6 +90,8 @@ export interface DownloaderSettings {
 	replace_vanished: boolean;
 	grab_spacing_seconds: number;
 	try_next_downloader: boolean;
+	/** When a download fails, no other Release passes and no copy is in place: ask (Needs a decision, the default) or wait (looked for again). */
+	failed_nothing_passes?: 'ask' | 'wait';
 	remove_delete_files: boolean;
 	remove_turn_down: boolean;
 	remove_search_again: boolean;

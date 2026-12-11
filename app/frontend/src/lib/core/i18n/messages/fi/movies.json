@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "Lopetetaanko tämän elokuvan {label}-version ylläpito? Levyllä olevia tiedostoja ei kosketa.",
+	"movies.versions.stopConfirm": "Poistetaanko tämän elokuvan {label}-versio? Levyllä olevia tiedostoja ei kosketa.",
 	"movies.versions.removeFailed": "Versiota ei voitu poistaa",
 	"movies.versions.deleteFile": "Poista tiedosto",
 	"movies.versions.deleteFileConfirm": "Poistetaanko {name}? Se siirtyy kohtaan Äskettäin poistetut, josta voit palauttaa sen.",
+	"movies.versions.deleteForGoodConfirm": "Poistetaanko {name} pysyvästi? Tätä ei voi kumota.",
 	"movies.versions.deleteFileFailed": "Tiedostoa ei voitu poistaa",
 	"movies.versions.title": "Versiot",
 	"movies.versions.showLess": "Näytä vähemmän",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "Poistetaanko suojaus kohteesta {label}? Parempi kopio voi taas korvata sen.",
 	"movies.versions.editionChars": "Ei sallittu:",
 	"movies.versions.editionInvalid": "Tätä painosta ei voi käyttää. Pidä se lyhyenä (korostetut ja ei-latinalaiset kirjaimet vievät enemmän tilaa), jätä pois yllä luetellut merkit äläkä lopeta pisteeseen.",
-	"movies.versions.editionDevice": "Windows varaa nimen {name} laitteille, joten sitä ei voi käyttää. Kirjoita jokin toinen."
+	"movies.versions.editionDevice": "Windows varaa nimen {name} laitteille, joten sitä ei voi käyttää. Kirjoita jokin toinen.",
+	"movies.versions.becomesMain": "Pääversioksi tulee {next}."
 }

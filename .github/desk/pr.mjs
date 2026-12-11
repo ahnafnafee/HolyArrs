@@ -30,7 +30,7 @@ export function closingRefs(body, owner, repo) {
  * @param linked issues from closingIssuesReferences: [{number, open, isPR, labels, milestone, otherOpenPRs}]
  * @param dropped issues this PR no longer closes (edited only), same shape
  * @returns null when there is nothing to do, else {pr:{assign, add, remove, milestone}, issues:[{number, add, remove, desk}]}
- *   desk: 'Fixing' after P1, null = recompute after P3.
+ *   desk: 'Scheduled' after P1, null = recompute after P3.
  */
 export function decidePR(pr, linked = [], dropped = []) {
   if (pr.headRef?.startsWith('release/') || pr.authorIsBot || isBotLogin(pr.author)) return null;
@@ -43,14 +43,15 @@ export function decidePR(pr, linked = [], dropped = []) {
     const links = linked.filter((i) => i.open !== false && !i.isPR);
     const want = uniq([TESTING, ...links.flatMap((i) => i.labels.filter((l) => !NOT_AREA.has(l)))]);
     out.pr.add = want.filter((l) => !pr.labels.includes(l));
-    const ms = uniq(links.map((i) => i.milestone ?? null));
+    // Only trusted authors pick up a linked issue's milestone (it would show the PR as Scheduled in public).
+    const ms = uniq(valid(links).map((i) => i.milestone ?? null));
     if (!pr.milestone && ms.length === 1 && ms[0]) out.pr.milestone = ms[0];
     for (const i of valid(linked)) {
       const stages = i.labels.filter((l) => STAGES.has(l));
       if (stages.some((l) => AHEAD.has(l))) continue; // P10
       const remove = stages.filter((l) => l !== FIXING);
       const add = stages.includes(FIXING) ? [] : [FIXING];
-      if (add.length || remove.length) out.issues.push({ number: i.number, add, remove, desk: 'Fixing' });
+      if (add.length || remove.length) out.issues.push({ number: i.number, add, remove, desk: 'Scheduled' });
     }
   };
   const stop = (list) => { // P3
@@ -134,8 +135,8 @@ export async function syncPR(github, owner, repo, number, action, { dry = false,
     if (i.add.length) await github.request('POST /repos/{owner}/{repo}/issues/{number}/labels', r({ labels: i.add }));
     for (const name of i.remove) await github.request('DELETE /repos/{owner}/{repo}/issues/{number}/labels/{name}', r({ name })).catch((e) => { if (e.status !== 404) throw e; });
     // The bot's own label edits start no run, so recompute the Desk here. Opening a
-    // PR moves the card to Fixing even after a hand move (force); a close recomputes normally.
-    await syncIssue(github, owner, repo, i.number, { log, force: i.desk === 'Fixing' });
+    // PR moves the card to Scheduled even after a hand move (force); a close recomputes normally.
+    await syncIssue(github, owner, repo, i.number, { log, force: i.desk === 'Scheduled' });
   }
   return d;
 }

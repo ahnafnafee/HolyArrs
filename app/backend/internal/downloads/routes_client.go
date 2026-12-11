@@ -478,9 +478,45 @@ func (a *Web) titleOwner(ctx context.Context, titleID int64) string {
 	return webserver.NameFor(ctx, name)
 }
 
-// rowOwners fills each row's Requested by, in one read: the person who
-// picked the download, else the person who added the title, else "Added in <client>" for an
-// outside item (nobody asked HolyArrs for it).
+// automaticRequesterSQL identifies a requester only when the download's slots
+// fit a request that was active when the download was created. A completed
+// request still counts for its original download, but not for later upgrades.
+// Each request counts only for its own copy, as requests.askTarget picks it
+// (4K, a line kept as its own copy, else the plain main copy) and its own parts (seasons, episodes, episodes airing after a
+// future-only request, albums). If eligible requests name different people,
+// don't guess.
+const automaticRequesterSQL = `(SELECT MIN(a.asked_by)
+	FROM asks a
+	WHERE a.title_id = (SELECT i.title_id FROM slots s JOIN items i ON i.id = s.item_id
+		WHERE s.id = json_extract(d.slot_ids, '$[0]'))
+	AND a.state IN ('approved', 'available')
+	AND julianday(a.decided_at) <= julianday(d.created_at)
+	AND (a.state = 'approved' OR julianday(d.created_at) <= julianday(a.available_at))
+	AND NOT EXISTS (SELECT 1 FROM json_each(d.slot_ids) j
+		LEFT JOIN slots s ON s.id = j.value LEFT JOIN items i ON i.id = s.item_id
+		LEFT JOIN versions v ON v.id = s.version_id
+		WHERE i.title_id IS NOT a.title_id
+			OR NOT COALESCE((a.four_k = 1 AND v.four_k = 1)
+				OR (a.four_k = 0 AND a.quality_extra = 1 AND a.quality LIKE 'own-_%' AND v.four_k = 0 AND v.ask_line = a.quality)
+				OR (a.four_k = 0 AND NOT (a.quality_extra = 1 AND a.quality LIKE 'own-_%') AND v.four_k = 0 AND v.ask_line = '' AND v.is_main = 1), 0)
+			OR NOT COALESCE((
+			(a.kind = 'movie' AND i.kind = 'movie') OR (a.kind = 'artist' AND i.kind = 'track' AND (json_array_length(a.albums) = 0
+				OR EXISTS (SELECT 1 FROM parts p, json_each(a.albums) al WHERE p.id = i.part_id
+					AND json_extract(p.source_ids, '$.musicbrainz') = json_extract(al.value, '$.mbid')))) OR (a.kind = 'show' AND i.kind = 'episode' AND (
+				(a.future_only = 1 AND julianday(i.air_date) > julianday(a.asked_at))
+				OR (a.future_only = 0 AND json_array_length(a.seasons) = 0 AND json_array_length(a.episodes) = 0)
+				OR EXISTS (SELECT 1 FROM json_each(a.seasons) sn WHERE sn.value = json_extract(i.numbers, '$.season'))
+				OR EXISTS (SELECT 1 FROM json_each(a.episodes) en, json_each(en.value, '$.episodes') ep
+					WHERE json_extract(en.value, '$.season') = json_extract(i.numbers, '$.season')
+					AND ep.value = json_extract(i.numbers, '$.episode'))
+			))
+		), 0))
+	HAVING COUNT(DISTINCT a.asked_by) = 1)`
+
+const downloadRequesterSQL = `CASE WHEN json_extract(d.started_by, '$.kind') = 'user' THEN json_extract(d.started_by, '$.id') ELSE ` + automaticRequesterSQL + ` END`
+
+// rowOwners fills Requested by with the picker, otherwise an applicable
+// requester, otherwise the title creator. Outside items never use an ask.
 func (a *Web) rowOwners(ctx context.Context, rows []DownloadRow) {
 	ids := []int64{}
 	for _, r := range rows {
@@ -507,16 +543,16 @@ func (a *Web) rowOwners(ctx context.Context, rows []DownloadRow) {
 			}
 		}
 	})
-	pickers := map[int64]string{}
+	requesters := map[int64]string{}
 	dids := []int64{}
 	for _, r := range rows {
-		if r.ID != 0 {
+		if r.ID != 0 && !r.Outside {
 			dids = append(dids, r.ID)
 		}
 	}
 	inChunks(dids, func(part []any, marks string) {
-		rs, err := a.read().QueryContext(ctx, `SELECT d.id, u.name FROM downloads d JOIN users u ON u.id = json_extract(d.started_by, '$.id')
-			WHERE d.id IN (`+marks+`) AND json_extract(d.started_by, '$.kind') = 'user'`, part...)
+		rs, err := a.read().QueryContext(ctx, `SELECT d.id, u.name FROM downloads d JOIN users u ON u.id = `+downloadRequesterSQL+`
+			WHERE d.id IN (`+marks+`)`, part...)
 		if err != nil {
 			return
 		}
@@ -525,7 +561,7 @@ func (a *Web) rowOwners(ctx context.Context, rows []DownloadRow) {
 			var id int64
 			var name string
 			if rs.Scan(&id, &name) == nil {
-				pickers[id] = webserver.NameFor(ctx, name)
+				requesters[id] = webserver.NameFor(ctx, name)
 			}
 		}
 	})
@@ -534,8 +570,10 @@ func (a *Web) rowOwners(ctx context.Context, rows []DownloadRow) {
 		if r.TitleID == 0 {
 			continue
 		}
-		// The person who picked the release comes first, as in the pane.
-		if r.RequestedBy = pickers[r.ID]; r.RequestedBy == "" {
+		if !r.Outside {
+			r.RequestedBy = requesters[r.ID]
+		}
+		if r.RequestedBy == "" {
 			r.RequestedBy = who[r.TitleID]
 		}
 		if r.RequestedBy == "" && r.Outside {

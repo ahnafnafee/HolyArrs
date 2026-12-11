@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "Δεν έχει συμβεί ακόμη τίποτα σε αυτή τη σεζόν.",
 	"shows.tools.delete": "Διαγραφή: {season}",
 	"shows.versions.saved": "Το «{label}» αποθηκεύτηκε",
-	"shows.versions.stopConfirm": "Να σταματήσει η διατήρηση της παραλλαγής {label} αυτής της σειράς; Τα αρχεία στον δίσκο δεν θίγονται.",
+	"shows.versions.stopConfirm": "Αφαίρεση της παραλλαγής {label} αυτής της σειράς; Τα αρχεία στον δίσκο δεν θίγονται.",
 	"shows.versions.removeFailed": "Δεν ήταν δυνατή η αφαίρεση της παραλλαγής",
 	"shows.versions.title": "Παραλλαγές",
 	"shows.versions.showLess": "Λιγότερα",

@@ -236,6 +236,8 @@ export function createClient(fetchFn: FetchFn = (i, o) => fetch(i, o), early: ()
 	return {
 		request: <T>(path: string, opts: RequestOptions = {}) => ((opts.method ?? 'GET') === 'GET' && opts.raw === undefined && opts.body === undefined ? get<T>(path, opts.signal) : change<T>(path, opts)),
 		get,
+		/** A GET of its own, not shared or kept: aborting it ends the request itself. */
+		alone: <T>(p: string, signal: AbortSignal) => request<T>(p, { signal }),
 		post: <T>(p: string, body?: unknown) => change<T>(p, { method: 'POST', body }),
 		put: <T>(p: string, body?: unknown) => change<T>(p, { method: 'PUT', body }),
 		del: <T = void>(p: string) => change<T>(p, { method: 'DELETE' }),

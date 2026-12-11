@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "Chave de API {label} alterada",
 	"server.accounts.only-the-owner-and-admins-may-2": "só o proprietário e os administradores, com sessão iniciada, podem alterar uma chave",
 	"server.metadata.your-router-or-vpn-is-sending": "O seu router ou VPN está a enviar o HolyArrs para um endereço falso (198.18.x.x). Isto costuma vir do Clash ou do Surge. Adicione {host} à lista direta dele.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "O seu router ou VPN está a enviar o HolyArrs para um endereço falso (198.18.x.x). Isto costuma vir do Clash ou do Surge. Adicione {host} à lista direta dele. Se isso não resolver, defina HOLYARRS_ALLOW_FAKEIP=1 e reinicie o HolyArrs.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "envie {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "ative primeiro Etiquetar títulos pedidos",
 	"server.mediaservers.a-label-needs-1-to-64": "uma etiqueta precisa de 1 a 64 caracteres",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Remoção cancelada; o download continua em {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} escolhas de álbum ainda não estão aqui, por isso foram ignoradas: {names}. Quando aparecerem, defina-as na página do artista",
 	"server.subtitles.put-back-the-timing-of-from": "Tempo de {rel} reposto como antes da correção de sincronia",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: Manter em dia só os episódios que tem"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Manter em dia só os episódios que tem",
+	"server.library.deleted-for-good": "{path} eliminado definitivamente",
+	"server.library.send-kind-movie-show-or-music": "envie ?kind=movie, show ou music",
+	"server.library.this-version-s-file-is-back": "o ficheiro desta Versão está novamente no disco; primeiro volte a analisar o título",
+	"server.library.version-library-folder-unread": "a pasta da biblioteca desta Versão não pode ser lida ou está vazia; verifique se a unidade está ligada"
 }

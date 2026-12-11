@@ -228,6 +228,7 @@ GoodEnoughAt string `json:"good_enough_at"`
 Traits []TraitPoints `json:"traits"`
 MustHave []string `json:"must_have"`
 Never []string `json:"never"`
+Keep []string `json:"keep,omitempty"`
 BlockedGroups []string `json:"blocked_groups,omitempty"`
 MinPoints int `json:"min_points"`
 GoodEnoughPoints *int `json:"good_enough_points,omitempty"`
@@ -242,6 +243,7 @@ Tags []string `json:"tags,omitempty"`
 Synced *SyncedProfile `json:"synced,omitempty"`
 EqualSteps [][]string `json:"equal_steps,omitempty"`
 Devices []string `json:"devices,omitempty"`
+ReleasePolicy string `json:"release_policy,omitempty"`
 == OwnTrait
 Meta Meta ``
 Name string `db:"name"`

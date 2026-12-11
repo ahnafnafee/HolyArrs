@@ -266,3 +266,10 @@ describe('partly imported (#521)', () => {
 		expect(eventText(ev('import_partly_done', { TitleID: 2, Data: {} }), ctx).line).toContain('some files need a look');
 	});
 });
+
+describe('a newer release (#1554)', () => {
+	it('says which one is out, without repeating this version (#1554)', () => {
+		const msg = 'HolyArrs 1.3.27 is out (this is 1.3.23)';
+		expect(eventText(ev('health_broken', { TitleID: undefined, title_name: undefined, Summary: msg, Data: { check: 'update', state: 'warning', subject: 'HolyArrs 1.3.23', message: msg } }), ctx).line).toBe('HolyArrs 1.3.27 is out');
+	});
+});

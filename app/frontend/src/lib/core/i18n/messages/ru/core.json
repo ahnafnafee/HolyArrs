@@ -141,6 +141,8 @@
 	"core.settings.health.about": "Что работает, а что нет",
 	"core.settings.backups.label": "Резервные копии",
 	"core.settings.backups.about": "Сохранение и восстановление HolyArrs",
+	"core.settings.storage.label": "Хранилище",
+	"core.settings.storage.about": "Что занимает место на диске, ограничения и очистка",
 	"core.settings.logs.label": "Журнал",
 	"core.settings.logs.about": "Читайте и скачивайте журнал приложения",
 	"core.settings.thisApp.label": "Это приложение",

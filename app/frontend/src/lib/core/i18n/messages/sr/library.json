@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Заштићена копија",
 	"library.collection.review": "Прегледај уклањање",
 	"library.collection.moveFiles": "Премести датотеке којима управља HolyArrs у фасциклу за задржавање",
+	"library.collection.deleteForGood": "Трајно обриши датотеке којима управља HolyArrs",
 	"library.collection.neverAdd": "Стави уклоњене филмове на листу никад-не-додај",
 	"library.collection.understand": "Разумем да ће и заштићене копије у изабраним насловима бити уклоњене",
 	"library.collection.outsideList": "Спољна листа може поново да дода ове филмове касније.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have} од {total} нумера је овде",
 	"library.album.followEdition": "Пратити ово издање?",
 	"library.album.followNote": "Нумере којих нема у овом издању се уклањају. Њихове управљане датотеке премештају се у фасциклу за чување.",
+	"library.album.followForGood": "Нумере којих нема у овом издању уклањају се. Њихове управљане датотеке трајно се бришу.",
 	"library.album.useEdition": "Користи ово издање",
 	"library.album.keepBoth": "Задржи оба",
 	"library.album.keepBothNote": "Или задржи оба: ово издање добија свој албум, песме и фасциклу.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "Obrisano fajlova: {n}",
 	"library.deleted.deleteFailed": "Fajlove nije bilo moguće obrisati",
 	"library.import.seasonsHave": "Епизоде које имам, плус будуће",
-	"library.import.seasonsHaveHelp": "Епизоде које већ имате и даље добијају боље копије, плус све што се емитује од данас. Старије епизоде које недостају се не траже."
+	"library.import.seasonsHaveHelp": "Епизоде које већ имате и даље добијају боље копије, плус све што се емитује од данас. Старије епизоде које недостају се не траже.",
+	"library.import.keepOff": "Додају се са искљученим „Одржавај ажурним“, како је подешено у <a>Подразумевано за филмове и ТВ</a>."
 }

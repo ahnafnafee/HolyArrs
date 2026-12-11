@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> ialah satu app dihoskan sendiri untuk siri, filem dan muzik anda.<br>Semak imbas seperti app penstriman, minta apa yang anda mahu, dan ia uruskan selebihnya.</p>
 
-<p align="center"><b>Kira-kira 16.1 MB untuk dimuat turun · kira-kira 95 MiB RAM ketika melahu pada pemasangan baharu · amd64, arm64, armv7</b><br><sub>Enam app yang digantikannya bersaiz 685.0 MB apabila digabungkan.</sub></p>
+<p align="center"><b>Kira-kira 16.1 MB untuk dimuat turun · kira-kira 93 MiB RAM ketika melahu pada pemasangan baharu · amd64, arm64, armv7</b><br><sub>Enam app yang digantikannya bersaiz 685.0 MB apabila digabungkan.</sub></p>
 
 <p align="center"><a href="#quick-start">Mula pantas</a> · <a href="#why">Mengapa</a> · <a href="#what-it-does">Fungsinya</a> · <a href="#moving">Berpindah dari app lain</a> · <a href="#manual">Manual</a> · <a href="#help">Bantuan</a></p>
 
@@ -98,18 +98,12 @@ Saya mahukan satu app. Satu log masuk, satu port, satu tempat untuk menyemak.
 
 Jadi saya membinanya.
 
-| App | Muat turun (amd64) | RAM ketika melahu | Log masuk | Port web |
-|---|---|---|---|---|
-| Sonarr | 83.8 MB | | 1 | 1 |
-| Radarr | 86.7 MB | | 1 | 1 |
-| Lidarr | 115.7 MB | | 1 | 1 |
-| Prowlarr | 77.1 MB | | 1 | 1 |
-| Bazarr | 149.2 MB | | 1 | 1 |
-| Overseerr | 172.4 MB | | 1 | 1 |
-| **Enam app digabungkan** | **685.0 MB** | | **6** | **6** |
-| **HolyArrs** | **16.1 MB** | **~140 MiB** | **1** | **1 (6262)** |
+| App | Muat turun (amd64) | RAM ketika melahu | Sedia dalam |
+|---|---|---|---|
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr dan Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Kira-kira 43 kali lebih kecil. Muat turun registri termampat, imej linuxserver.io, amd64, diukur pada 2026-11-13. RAM ketika melahu diukur dengan 10,000 judul dan 55,000 filem dan episod. (HolyArrs 1.1.3: 2026-11-13)</sub>
+<sub>Kira-kira 43 kali lebih kecil, 8.5 kali kurang RAM, dan sedia dalam setengah saat. Saiz muat turun seperti dipaparkan di Docker Hub (imej linuxserver.io, amd64), diukur pada 2026-11-13. RAM dan permulaan diukur pada 2026-12-06 pada pemasangan baharu, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 

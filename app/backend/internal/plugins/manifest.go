@@ -4,6 +4,7 @@ package plugins
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -415,8 +416,7 @@ func validSHA256(s string) bool {
 	return err == nil
 }
 
-// newerVersion compares plain semver cores; a pre-release sorts below its
-// release.
+// newerVersion orders versions as SemVer 2.0.0 section 11 does.
 func newerVersion(a, b string) bool {
 	ca, pa, _ := strings.Cut(a, "-")
 	cb, pb, _ := strings.Cut(b, "-")
@@ -432,5 +432,26 @@ func newerVersion(a, b string) bool {
 	if (pa == "") != (pb == "") {
 		return pa == ""
 	}
-	return pa > pb
+	// A longer pre-release is newer when all the shared parts are equal.
+	return slices.CompareFunc(strings.Split(pa, "."), strings.Split(pb, "."), comparePre) > 0
+}
+
+// comparePre orders one dot-separated part of a pre-release: numbers by
+// value (of any length), and below words.
+func comparePre(a, b string) int {
+	an, bn := allDigits(a), allDigits(b)
+	switch {
+	case an && bn:
+		a, b = strings.TrimLeft(a, "0"), strings.TrimLeft(b, "0")
+		return cmp.Or(cmp.Compare(len(a), len(b)), strings.Compare(a, b))
+	case an:
+		return -1
+	case bn:
+		return 1
+	}
+	return strings.Compare(a, b)
+}
+
+func allDigits(s string) bool {
+	return s != "" && strings.Trim(s, "0123456789") == ""
 }

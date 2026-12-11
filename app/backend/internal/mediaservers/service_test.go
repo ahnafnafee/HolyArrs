@@ -192,9 +192,10 @@ func mustGet(t *testing.T, w *world, id int64) domain.MediaServer {
 	return m
 }
 
-// Jellyfin and Emby get one media-updated call with the folder and change,
-// mapped to the server's own path. Jellyfin 12.2 also needs one full refresh
-// for the whole coalesced batch before new folders reliably appear.
+// Emby gets one media-updated call with the folder and change, mapped to the
+// server's own path. Jellyfin gets no path report: it refreshes what changed,
+// and a server that does not list its libraries gets one full refresh for the
+// batch (the targeted refresh is in jellyfin_refresh_test.go).
 func TestJellyfinAndEmbyMediaUpdated(t *testing.T) {
 	for _, kind := range []string{"jellyfin", "emby"} {
 		t.Run(kind, func(t *testing.T) {
@@ -218,19 +219,18 @@ func TestJellyfinAndEmbyMediaUpdated(t *testing.T) {
 			cs := calls()
 			wantCalls := 1
 			if kind == "jellyfin" {
-				wantCalls = 2
-			}
-			if len(cs) != wantCalls || cs[0].method != "POST" || cs[0].path != "/Library/Media/Updated" || cs[0].token != tok {
+				wantCalls = 2 // the library list (none here), one full refresh
+				if len(cs) != wantCalls || cs[0].path != "/Library/VirtualFolders" || cs[1].method != "POST" || cs[1].path != "/Library/Refresh" || cs[1].body != "" || cs[1].token != tok {
+					t.Fatalf("Jellyfin calls %+v", cs)
+				}
+			} else if len(cs) != wantCalls || cs[0].method != "POST" || cs[0].path != "/Library/Media/Updated" || cs[0].token != tok {
 				t.Fatalf("calls %+v", cs)
-			}
-			if kind == "jellyfin" && (cs[1].method != "POST" || cs[1].path != "/Library/Refresh" || cs[1].body != "") {
-				t.Fatalf("Jellyfin batch refresh %+v", cs[1])
 			}
 			var body struct {
 				Updates []struct{ Path, UpdateType string }
 			}
 			_ = json.Unmarshal([]byte(cs[0].body), &body)
-			if len(body.Updates) != 1 || body.Updates[0].Path != "/data/movies/Arrival (2016)" || body.Updates[0].UpdateType != Created {
+			if kind == "emby" && (len(body.Updates) != 1 || body.Updates[0].Path != "/data/movies/Arrival (2016)" || body.Updates[0].UpdateType != Created) {
 				t.Fatalf("body %s", cs[0].body)
 			}
 			// A delete that kept the files tells nobody; one that deleted them does.
@@ -242,7 +242,7 @@ func TestJellyfinAndEmbyMediaUpdated(t *testing.T) {
 			w.emit(t, domain.EventTitleRemoved, map[string]any{"delete_files": true})
 			waitPending(t, l, w.folder(), Deleted)
 			l.Flush(ctx)
-			if cs := calls(); len(cs) != 2*wantCalls || !strings.Contains(cs[wantCalls].body, `"Deleted"`) {
+			if cs := calls(); len(cs) != 2*wantCalls || (kind == "emby" && !strings.Contains(cs[wantCalls].body, `"Deleted"`)) {
 				t.Fatalf("delete calls %+v", cs)
 			}
 			// Switched off for imports: nothing.

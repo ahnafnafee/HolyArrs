@@ -257,10 +257,10 @@ export function rowStep(row: HistoryRow, fallback = ''): RowStep {
 	// A successful retry settles earlier download/import failures, which remain in the details.
 	const bad = row.events.find((e, i) => isProblem(e.Kind) && !fineCheck(e) &&
 		(imported < 0 || i < imported || !/^(download_(failed|vanished)|import_(failed|rejected)|file_hold_failed|free_space_low|needs_decision)$/.test(e.Kind)))?.Kind;
-	// Low space and a check's warning stay under the Filter's Failed but never take the fail tone.
+	// Low space and a check's warning stay under the Filter's Failed but read Warning, as on the Health page, never Failed (#1554).
 	// A paused subtitle site waits and comes back on its own.
 	if (bad === 'subtitle_site_paused' && row.steps.length === 0) return { label: W('Paused'), icon: 'alert', failed: false };
-	if (bad && row.steps.length === 0 && (bad === 'free_space_low' || (bad === 'health_broken' && row.head.Data?.state === 'warning'))) return { label: W('Failed'), icon: 'alert', failed: false };
+	if (bad && row.steps.length === 0 && (bad === 'free_space_low' || (bad === 'health_broken' && row.head.Data?.state === 'warning'))) return { label: say('downloads.hl.tag.warning'), icon: 'alert', failed: false };
 	if (bad || row.steps.some((s) => s.state === 'failed')) return { label: bad === 'needs_decision' ? W('Needs you') : W('Failed'), icon: bad === 'needs_decision' ? 'alert' : 'x', failed: true };
 	const pick = row.steps.length ? (kinds.includes('file_replaced') ? 'file_replaced' : kinds.find((k) => /^import_/.test(k)) ?? kinds.find((k) => /^download_(finished|seeding)$/.test(k)) ?? row.head.Kind) : row.head.Kind;
 	const hit = kindStep.find(([re]) => re.test(pick));
@@ -417,7 +417,7 @@ export function rowLinks(row: HistoryRow, titleHref?: string): GoLink[] {
 	}
 	if (titleHref) out.push({ key: 'title', get label() { return W('Title page'); }, href: titleHref });
 	// A copy that was replaced or deleted waits in Recently deleted, shown for its title.
-	const held = row.events.find((e) => e.Kind === 'file_replaced' || e.Kind === 'file_held');
+	const held = row.events.find((e) => (e.Kind === 'file_replaced' || e.Kind === 'file_held') && e.Data?.deleted !== true);
 	if (held) out.push({ key: 'deleted', get label() { return W('Recently deleted'); }, href: held.TitleID ? `/library/deleted?title=${held.TitleID}` : '/library/deleted' });
 	const dl = row.events.map((e) => e.DownloadID ?? (typeof e.Data?.download_id === 'number' ? e.Data.download_id : null)).find((v) => v != null);
 	// Only rows about a release or a download lead to Downloads; a sign-in does not.

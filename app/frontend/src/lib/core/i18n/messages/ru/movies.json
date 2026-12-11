@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "Перестать держать вариант «{label}» этого фильма? Файлы на диске не затрагиваются.",
+	"movies.versions.stopConfirm": "Удалить вариант «{label}» этого фильма? Файлы на диске не затрагиваются.",
 	"movies.versions.removeFailed": "Не удалось удалить вариант",
 	"movies.versions.deleteFile": "Удалить файл",
 	"movies.versions.deleteFileConfirm": "Удалить {name}? Файл попадёт в «Недавно удалённые», откуда его можно восстановить.",
+	"movies.versions.deleteForGoodConfirm": "Удалить {name} навсегда? Это нельзя отменить.",
 	"movies.versions.deleteFileFailed": "Не удалось удалить файл",
 	"movies.versions.title": "Варианты",
 	"movies.versions.showLess": "Свернуть",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "Снять защиту с {label}? Копия получше снова сможет её заменить.",
 	"movies.versions.editionChars": "Нельзя использовать:",
 	"movies.versions.editionInvalid": "Эту версию фильма использовать нельзя. Сделайте название короче (буквы с диакритикой и не латинские буквы занимают больше места), уберите символы из списка выше и не ставьте точку в конце.",
-	"movies.versions.editionDevice": "Windows резервирует имя {name} для устройств, поэтому его использовать нельзя. Введите другое."
+	"movies.versions.editionDevice": "Windows резервирует имя {name} для устройств, поэтому его использовать нельзя. Введите другое.",
+	"movies.versions.becomesMain": "Основным станет вариант «{next}»."
 }

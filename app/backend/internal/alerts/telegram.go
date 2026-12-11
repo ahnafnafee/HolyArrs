@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"os"
@@ -15,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
@@ -26,8 +28,13 @@ var (
 	ErrTelegramThread = errors.New("the topic ID is a number; leave it empty for the General topic")
 )
 
-// telegramMax is the most letters Telegram takes in one message.
-const telegramMax = 4096
+// Telegram takes at most 4096 letters in a message and 1024 in a photo's
+// caption; aboutMax keeps a description to a line or two.
+const (
+	telegramMax        = 4096
+	telegramCaptionMax = 1024
+	aboutMax           = 200
+)
 
 var (
 	telegramTokenRe  = regexp.MustCompile(`^[0-9]{3,20}:[A-Za-z0-9_-]{20,100}$`)
@@ -80,9 +87,78 @@ type telegramAnswer struct {
 	} `json:"parameters"`
 }
 
-// telegram posts m as plain text to the Alert's chat. The request path holds
-// the bot token, so neither the address nor the token ever goes into an
-// error.
+// telegramText is the plain text of m: subject, text, who asked and a short
+// description.
+func telegramText(m Message) string {
+	text := strings.TrimSpace(m.Subject + "\n" + m.Text)
+	if len(m.AskedBy) > 0 {
+		text += "\nRequested by " + strings.Join(m.AskedBy, ", ")
+	}
+	if about := strings.Join(strings.Fields(m.About), " "); about != "" {
+		text += "\n\n" + cutRunes(about, aboutMax)
+	}
+	return cutRunes(text, telegramMax)
+}
+
+// telegramPhoto is the address Telegram fetches m's picture from, or "".
+// Our metadata server stores WebP and makes a JPEG of the same picture,
+// which Telegram takes as a photo.
+func (s *Sender) telegramPhoto(m Message) string {
+	if !publicPicture(m.Poster) {
+		return ""
+	}
+	if base := strings.TrimRight(s.Pictures, "/"); base != "" && strings.HasPrefix(m.Poster, base+"/") {
+		if name, ok := strings.CutSuffix(m.Poster, ".webp"); ok {
+			return name + ".jpg"
+		}
+	}
+	return m.Poster
+}
+
+var (
+	tmdbIDRe = regexp.MustCompile(`^[0-9]{1,10}$`)
+	imdbIDRe = regexp.MustCompile(`^tt[0-9]{5,10}$`)
+)
+
+// telegramButtons are link buttons to the title's pages, like the arr apps'
+// metadata links: TMDB and IMDb for movies and shows, MusicBrainz for
+// music. Only well-formed ids get a button, so Telegram never refuses one.
+func telegramButtons(m Message) []map[string]string {
+	kind, tmdb, imdb := m.titleKind, m.titleTMDB, m.titleIMDb
+	switch {
+	case m.Movie != nil:
+		kind, tmdb, imdb = "movie", m.Movie.TMDB, m.Movie.IMDb
+	case m.Show != nil:
+		kind, tmdb, imdb = "show", m.Show.TMDB, m.Show.IMDb
+	}
+	var keys []map[string]string
+	add := func(label, link string) { keys = append(keys, map[string]string{"text": label, "url": link}) }
+	if kind == "movie" || kind == "show" {
+		page := map[string]string{"movie": "movie", "show": "tv"}[kind]
+		if tmdbIDRe.MatchString(tmdb) {
+			add("TMDB", "https://www.themoviedb.org/"+page+"/"+tmdb)
+		}
+		if imdbIDRe.MatchString(imdb) {
+			add("IMDb", "https://www.imdb.com/title/"+imdb+"/")
+		}
+		return keys
+	}
+	artist := m.ArtistMBID
+	if m.Artist != nil && m.Artist.MusicBrainz != "" {
+		artist = m.Artist.MusicBrainz
+	}
+	if validMBID(m.AlbumMBID) {
+		add("MusicBrainz", "https://musicbrainz.org/release-group/"+strings.ToLower(m.AlbumMBID))
+	} else if validMBID(artist) {
+		add("MusicBrainz", "https://musicbrainz.org/artist/"+strings.ToLower(artist))
+	}
+	return keys
+}
+
+// telegram posts m to the Alert's chat: its picture with the text as the
+// caption, or the text alone when there is no picture, the text is too long
+// for a caption or Telegram refuses the photo. The request path holds the
+// bot token, so neither the address nor the token ever goes into an error.
 func (s *Sender) telegram(ctx context.Context, a domain.Alert, m Message) error {
 	token, err := s.secret(ctx, a.PasswordSecretID)
 	if err != nil {
@@ -95,17 +171,41 @@ func (s *Sender) telegram(ctx context.Context, a domain.Alert, m Message) error 
 	if CheckTelegramChat(a.ChatID) != nil {
 		return ErrTelegramChat
 	}
-	text := cutRunes(strings.TrimSpace(m.Subject+"\n"+m.Text), telegramMax)
-	msg := map[string]any{"chat_id": strings.TrimSpace(a.ChatID), "text": text, "disable_web_page_preview": true}
+	text := telegramText(m)
+	msg := map[string]any{"chat_id": strings.TrimSpace(a.ChatID)}
 	// Telegram refuses a topic in a chat without Topics, and refuses the
 	// General topic's own number (1), so only a real topic is sent.
 	if n, err := strconv.ParseInt(strings.TrimSpace(a.ThreadID), 10, 64); err == nil && n > 1 {
 		msg["message_thread_id"] = n
 	}
+	if keys := telegramButtons(m); len(keys) > 0 {
+		msg["reply_markup"] = map[string]any{"inline_keyboard": [][]map[string]string{keys}}
+	}
+	if photo := s.telegramPhoto(m); photo != "" && utf8.RuneCountInString(text) <= telegramCaptionMax {
+		msg["photo"], msg["caption"] = photo, text
+		code, err := telegramCall(ctx, a, token, "sendPhoto", msg)
+		// A refusal sends the text instead, which also tells a wrong chat
+		// apart from a picture Telegram could not take. A busy or silent
+		// Telegram is tried again later, so nothing is posted twice.
+		if code != http.StatusBadRequest && code != http.StatusForbidden {
+			return err
+		}
+		log.Printf("alerts: %s: Telegram refused the photo, sending the text: %v", a.Name, errors.Unwrap(err))
+		delete(msg, "photo")
+		delete(msg, "caption")
+	}
+	msg["text"], msg["disable_web_page_preview"] = text, true
+	_, err = telegramCall(ctx, a, token, "sendMessage", msg)
+	return err
+}
+
+// telegramCall posts one Bot API request; code is Telegram's answer, 0 with
+// none.
+func telegramCall(ctx context.Context, a domain.Alert, token, method string, msg map[string]any) (int, error) {
 	body, _ := json.Marshal(msg)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, telegramBase()+"/bot"+token+"/sendMessage", bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, telegramBase()+"/bot"+token+"/"+method, bytes.NewReader(body))
 	if err != nil {
-		return fail("the Telegram address does not look right", nil)
+		return 0, fail("the Telegram address does not look right", nil)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := client(a).Do(req)
@@ -115,23 +215,28 @@ func (s *Sender) telegram(ctx context.Context, a domain.Alert, m Message) error 
 			err = ue.Err
 		}
 		if errors.Is(err, outbound.ErrMetadataRefused) {
-			return fail("the address is a cloud metadata address, which HolyArrs never connects to", err)
+			return 0, fail("the address is a cloud metadata address, which HolyArrs never connects to", err)
 		}
 		if errors.Is(err, outbound.ErrAddressRefused) {
-			return fail("the Telegram address is on the local network, which this Alert may not reach", err)
+			return 0, fail("the Telegram address is on the local network, which this Alert may not reach", err)
 		}
-		return again("Telegram did not answer", err)
+		return 0, again("Telegram did not answer", err)
 	}
 	raw, readErr := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
 	if closeErr := resp.Body.Close(); readErr == nil {
 		readErr = closeErr
 	}
 	if readErr != nil {
-		return again("Telegram's answer could not be read", readErr)
+		return 0, again("Telegram's answer could not be read", readErr)
 	}
 	if resp.StatusCode/100 == 2 {
-		return nil
+		return resp.StatusCode, nil
 	}
+	return resp.StatusCode, telegramRefusal(resp.StatusCode, raw)
+}
+
+// telegramRefusal says why Telegram did not take a message.
+func telegramRefusal(status int, raw []byte) error {
 	var ans telegramAnswer
 	_ = json.Unmarshal(raw, &ans)
 	// Telegram's own reason is only logged (detail); it never holds the token.
@@ -139,7 +244,7 @@ func (s *Sender) telegram(ctx context.Context, a domain.Alert, m Message) error 
 	if ans.Description != "" {
 		detail = errors.New(ans.Description)
 	}
-	switch code := resp.StatusCode; {
+	switch code := status; {
 	case code == http.StatusTooManyRequests:
 		f := &failure{public: "Telegram asked HolyArrs to slow down", detail: detail, retry: true}
 		if n := ans.Parameters.RetryAfter; n > 0 {
@@ -162,5 +267,5 @@ func (s *Sender) telegram(ctx context.Context, a domain.Alert, m Message) error 
 		}
 		return fail("Telegram refused the message", detail)
 	}
-	return statusFailure("Telegram", resp.StatusCode)
+	return statusFailure("Telegram", status)
 }

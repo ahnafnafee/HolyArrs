@@ -141,6 +141,8 @@
 	"core.settings.health.about": "Що працює, а що ні",
 	"core.settings.backups.label": "Бекапи",
 	"core.settings.backups.about": "Збережи і віднови HolyArrs",
+	"core.settings.storage.label": "Сховище",
+	"core.settings.storage.about": "Що займає місце, обмеження й очищення",
 	"core.settings.logs.label": "Журнали",
 	"core.settings.logs.about": "Читай й завантажуй журнал застосунку",
 	"core.settings.thisApp.label": "Цей застосунок",

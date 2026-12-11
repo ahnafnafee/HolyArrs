@@ -109,7 +109,7 @@ async function decideNode(github, owner, repo, node, now, opts = {}) {
     issue.lastCommentReactedByUs = await reactedByUs(github, comment.id);
     if (issue.lastCommentReactedByUs) d = decide(issue, now);
   }
-  if (issue.state === 'OPEN' && !issue.force && deskChanges(issue, d)) {
+  if (!issue.force && deskChanges(issue, d)) {
     issue.lastManualDeskAt = await lastManualDeskAt(github, owner, repo, node.number);
     if (issue.lastManualDeskAt) d = decide(issue, now);
   }

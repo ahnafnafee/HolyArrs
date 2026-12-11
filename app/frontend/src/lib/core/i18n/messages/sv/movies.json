@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "Sluta hålla versionen {label} av den här filmen uppdaterad? Filer på disken rörs inte.",
+	"movies.versions.stopConfirm": "Ta bort versionen {label} av den här filmen? Filer på disken rörs inte.",
 	"movies.versions.removeFailed": "Det gick inte att ta bort versionen",
 	"movies.versions.deleteFile": "Radera fil",
 	"movies.versions.deleteFileConfirm": "Radera {name}? Den hamnar i Nyligen raderade, där du kan återställa den.",
+	"movies.versions.deleteForGoodConfirm": "Radera {name} permanent? Det går inte att ångra.",
 	"movies.versions.deleteFileFailed": "Det gick inte att radera filen",
 	"movies.versions.title": "Versioner",
 	"movies.versions.showLess": "Visa färre",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "Ta bort skyddet från {label}? En bättre kopia kan då ersätta den igen.",
 	"movies.versions.editionChars": "Inte tillåtet:",
 	"movies.versions.editionInvalid": "Den utgåvan kan inte användas. Håll den kort (bokstäver med accent och icke-latinska bokstäver tar mer plats), utelämna tecknen som anges ovan och avsluta inte med punkt.",
-	"movies.versions.editionDevice": "Windows reserverar namnet {name} för enheter, så det kan inte användas. Skriv ett annat."
+	"movies.versions.editionDevice": "Windows reserverar namnet {name} för enheter, så det kan inte användas. Skriv ett annat.",
+	"movies.versions.becomesMain": "{next} blir huvudversionen."
 }

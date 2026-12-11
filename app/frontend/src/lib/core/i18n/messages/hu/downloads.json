@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "A napok 0 és 36500 között lehetnek.",
 	"downloads.pr.err.goodEnough": "Az Elég jó értéknek bekapcsolt lépcsőnek kell lennie.",
 	"downloads.pr.err.inNever": "a Soha között",
+	"downloads.pr.err.inKeep": "a Megtartandó között",
 	"downloads.pr.err.kindOnce": "Minden fajta egyszer választható.",
 	"downloads.pr.err.kinds": "Válasszon filmeket, sorozatokat vagy zenét.",
 	"downloads.pr.err.langOnce": "Minden nyelv egyszer választható.",

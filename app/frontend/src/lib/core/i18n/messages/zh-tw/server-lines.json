@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "API 金鑰 {label} 已變更",
 	"server.accounts.only-the-owner-and-admins-may-2": "只有已登入的擁有者和管理員可以變更金鑰",
 	"server.metadata.your-router-or-vpn-is-sending": "你的路由器或 VPN 把 HolyArrs 指向了一個假位址（198.18.x.x）。這通常來自 Clash 或 Surge。請把 {host} 加入它的直連清單。",
+	"server.metadata.your-router-or-vpn-is-sending-2": "你的路由器或 VPN 把 HolyArrs 指向了一個假位址（198.18.x.x）。這通常來自 Clash 或 Surge。請把 {host} 加入它的直連清單。如果仍然不行，請設定 HOLYARRS_ALLOW_FAKEIP=1 並重新啟動 HolyArrs。",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "請傳送 {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "請先開啟「為請求的作品加上標籤」",
 	"server.mediaservers.a-label-needs-1-to-64": "標籤需要 1 到 64 個字元",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "已取消移除；下載保留在 {name} 中",
 	"server.migrate.album-choices-are-not-here-yet": "{d}；有 {n} 個專輯選擇暫時不在這裡，已略過：{names}。出現後，請在藝人頁面設定",
 	"server.subtitles.put-back-the-timing-of-from": "已將 {rel} 的時間軸恢復為同步修正之前",
-	"server.shows.keep-up-to-date-only-episodes": "{name}：僅持續追蹤你已有的集"
+	"server.shows.keep-up-to-date-only-episodes": "{name}：僅持續追蹤你已有的集",
+	"server.library.deleted-for-good": "已永久刪除 {path}",
+	"server.library.send-kind-movie-show-or-music": "請傳送 ?kind=movie、show 或 music",
+	"server.library.this-version-s-file-is-back": "這個版本的檔案又回到磁碟上了；請先重新掃描該影片",
+	"server.library.version-library-folder-unread": "無法讀取這個版本的媒體庫資料夾，或它是空的；請檢查它所在的磁碟是否已連接"
 }

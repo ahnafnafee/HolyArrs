@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Apsaugota kopija",
 	"library.collection.review": "Peržiūrėti šalinimą",
 	"library.collection.moveFiles": "Perkelti HolyArrs valdomus failus į laikymo aplanką",
+	"library.collection.deleteForGood": "Visam laikui ištrinti HolyArrs tvarkomus failus",
 	"library.collection.neverAdd": "Pašalintus filmus įtraukti į Nepridėtinų sąrašą",
 	"library.collection.understand": "Suprantu, kad pasirinktų kūrinių apsaugotos kopijos taip pat bus pašalintos",
 	"library.collection.outsideList": "Išorinis sąrašas vėliau gali vėl pridėti šiuos filmus.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "Čia {have} iš {total} takelių",
 	"library.album.followEdition": "Sekti šią laidą?",
 	"library.album.followNote": "Šiame leidime nesantys kūriniai pašalinami. Jų valdomi failai perkeliami į saugojimo aplanką.",
+	"library.album.followForGood": "Šiame leidime nesantys takeliai pašalinami. Jų tvarkomi failai ištrinami visam laikui.",
 	"library.album.useEdition": "Naudoti šią laidą",
 	"library.album.keepBoth": "Palikti abu",
 	"library.album.keepBothNote": "Arba palikite abu: šis leidimas gaus savo albumą, takelius ir aplanką.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "Ištrinta failų: {n}",
 	"library.deleted.deleteFailed": "Nepavyko ištrinti failų",
 	"library.import.seasonsHave": "Turimos serijos ir būsimos",
-	"library.import.seasonsHaveHelp": "Jau turimos serijos toliau gauna geresnes kopijas, taip pat viskas, kas rodoma nuo šiandien. Trūkstamų senų serijų neieškoma."
+	"library.import.seasonsHaveHelp": "Jau turimos serijos toliau gauna geresnes kopijas, taip pat viskas, kas rodoma nuo šiandien. Trūkstamų senų serijų neieškoma.",
+	"library.import.keepOff": "Jie pridedami išjungus „Laikyti naujausią“, kaip nustatyta <a>Filmų ir TV numatytieji</a>."
 }

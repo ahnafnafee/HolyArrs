@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "עותק מוגן",
 	"library.collection.review": "בדיקת ההסרה",
 	"library.collection.moveFiles": "העברת קבצים ש־HolyArrs מנהל לתיקיית ההמתנה",
+	"library.collection.deleteForGood": "מחיקה לצמיתות של קבצים ש-HolyArrs מנהל",
 	"library.collection.neverAdd": "הוספת סרטים שהוסרו לרשימת אי־ההוספה",
 	"library.collection.understand": "אני מבין שגם עותקים מוגנים בכותרים שנבחרו יוסרו",
 	"library.collection.outsideList": "רשימה חיצונית עשויה להוסיף את הסרטים האלה שוב בהמשך.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have} מתוך {total} רצועות כאן",
 	"library.album.followEdition": "לעקוב אחרי המהדורה הזו?",
 	"library.album.followNote": "רצועות שאינן במהדורה זו מוסרות. הקבצים המנוהלים שלהן מועברים לתיקיית השמירה.",
+	"library.album.followForGood": "רצועות שאינן במהדורה זו מוסרות. הקבצים המנוהלים שלהן נמחקים לצמיתות.",
 	"library.album.useEdition": "שימוש במהדורה הזו",
 	"library.album.keepBoth": "שמור את שניהם",
 	"library.album.keepBothNote": "או שמור את שניהם: המהדורה הזו תקבל אלבום, רצועות ותיקייה משלה.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "{n} קבצים נמחקו",
 	"library.deleted.deleteFailed": "לא ניתן היה למחוק את הקבצים",
 	"library.import.seasonsHave": "פרקים שיש לי, ועוד העתידיים",
-	"library.import.seasonsHaveHelp": "פרקים שכבר יש לך ממשיכים לקבל עותקים טובים יותר, ועוד כל מה שישודר מהיום. פרקים ישנים חסרים לא מחפשים."
+	"library.import.seasonsHaveHelp": "פרקים שכבר יש לך ממשיכים לקבל עותקים טובים יותר, ועוד כל מה שישודר מהיום. פרקים ישנים חסרים לא מחפשים.",
+	"library.import.keepOff": "הם נכנסים כש״שמור מעודכן״ כבוי, כפי שהוגדר ב<a>ברירות מחדל לסרטים וסדרות</a>."
 }

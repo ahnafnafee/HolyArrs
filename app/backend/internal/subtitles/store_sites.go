@@ -401,6 +401,11 @@ func (s *Service) TestSite(ctx context.Context, id int64) (TestResult, error) {
 	if err != nil {
 		return TestResult{Message: TestWords(err)}, nil
 	}
+	if sc, ok := site.(sites.SignInChecker); ok {
+		if err := sc.CheckSignIn(ctx); err != nil {
+			return TestResult{Message: TestWords(err)}, nil
+		}
+	}
 	return TestResult{OK: true, Found: len(cs), Message: fmt.Sprintf("The site answered: %d subtitles for a test title.", len(cs))}, nil
 }
 
@@ -412,7 +417,7 @@ func TestWords(err error) string {
 	}
 	switch fe.Kind {
 	case sites.KindLoginRefused:
-		return "The site refused the account details. Check them and save again."
+		return "Check the account details and save again (" + fe.Msg + ")."
 	case sites.KindRateLimited:
 		return "The site asked HolyArrs to slow down. Try again later."
 	case sites.KindDownloadLimit:

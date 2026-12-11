@@ -22,8 +22,12 @@ func (b *builder) folderList(s *Snapshot) {
 			b.not(GroupFolders, from, f.Path, "not a full path to a library folder")
 			continue
 		}
-		np, _ := MapPath(b.rules, op)
+		np, _ := mapPathFor(b.rules, b.addr, op)
 		b.addFolder(op, np, kind, from, "")
+		if all, _ := MapPath(b.rules, op); all != np {
+			// A rule for this app alone: only its titles go here.
+			b.folders[len(b.folders)-1].app = b.addr
+		}
 		keys := make([]string, 0, len(f.Extra))
 		for k := range f.Extra {
 			keys = append(keys, k)
@@ -637,7 +641,10 @@ func (b *builder) titleList(s *Snapshot) {
 			b.not(GroupTitles, from+"."+issue.field, issue.what, issue.why)
 		}
 		tp := &TitlePlan{Kind: kind, ID: id, IDs: ids, Year: t.Year, KeepUpToDate: t.Monitored,
-			Preset: b.presets[b.presetKey(s.Kind, t.ProfileID)], Music: music}
+			Preset: b.presets[b.presetKey(s.Kind, t.ProfileID)], Music: music, app: b.addr}
+		if op := oldPath(t.Path); op != "" {
+			tp.oldRoot = path.Dir(op)
+		}
 		if tp.Preset == "" && kind != "artist" {
 			tp.Preset = "Standard"
 		}

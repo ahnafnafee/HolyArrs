@@ -80,3 +80,23 @@ func TestMarkFoundStaysInRoots(t *testing.T) {
 		})
 	}
 }
+
+// A root that cannot be opened (gone, or not readable) is looked up as no
+// folder, and closing the lookups after it does not fail.
+func TestRootedCloseSkipsUnopenedRoot(t *testing.T) {
+	gone := filepath.ToSlash(filepath.Join(t.TempDir(), "gone"))
+	ok := t.TempDir()
+	if err := os.Mkdir(filepath.Join(ok, "Movies"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ok = filepath.ToSlash(ok)
+	rt := newRooted([]string{gone, ok})
+	if rt.dir(gone + "/books") {
+		t.Fatal("a folder found under a root that is not there")
+	}
+	// The other roots still answer.
+	if !rt.dir(ok + "/Movies") {
+		t.Fatal("a readable root stopped answering")
+	}
+	rt.close()
+}

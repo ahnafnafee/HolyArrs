@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FALLBACK_MS, nearView, whenIdle, whenLoaded } from './lazy-art.ts';
+import { FALLBACK_MS, nearView, releaseImg, whenIdle, whenLoaded } from './lazy-art.ts';
 
 describe('nearView', () => {
 	it('loads at once where there is no IntersectionObserver', () => {
@@ -69,5 +69,19 @@ describe('whenLoaded', () => {
 		expect(done).toHaveBeenCalledOnce();
 		a.destroy?.();
 		expect(remove).toHaveBeenCalled();
+	});
+});
+
+describe('releaseImg', () => {
+	const img = (complete: boolean) => ({ complete, removeAttribute: vi.fn() }) as unknown as HTMLImageElement & { removeAttribute: ReturnType<typeof vi.fn> };
+	it('stops a picture still loading when it goes', () => {
+		const i = img(false);
+		releaseImg(i).destroy();
+		expect(i.removeAttribute).toHaveBeenCalledWith('src');
+	});
+	it('leaves a loaded picture alone', () => {
+		const i = img(true);
+		releaseImg(i).destroy();
+		expect(i.removeAttribute).not.toHaveBeenCalled();
 	});
 });

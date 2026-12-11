@@ -24,7 +24,7 @@ var sourceRules = []sourceRule{
 	{"disc_image", Sure, []string{"iso", "bdmv", "video_ts", "brdisk", "bd25", "bd50", "bd66", "bd100", "bdiso"}},
 	{"remux", Sure, []string{"remux", "bdremux", "uhdremux"}},
 	{"screener", Sure, []string{"dvdscr", "dvdscreener", "bdscr", "screener", "scr"}},
-	{"bluray", Sure, []string{"bluray", "blu-ray", "bdrip", "brrip", "bd", "uhdbd", "uhd-bd", "uhdbdrip", "bdlight",
+	{"bluray", Sure, []string{"bluray", "blu-ray", "bdrip", "brrip", "bd", "uhdbd", "uhd-bd", "uhdbdrip", "uhdrip", "bdlight",
 		"bdmux", "hddvd", "hd-dvd", "hddvdrip"}},
 	{"web_dl", Sure, []string{"web-dl", "webdl", "webhd", "web-hd", "ituneshd", "amazonhd", "amazonsd", "amazonuhd",
 		"netflixhd", "netflixuhd", "disneyhd", "hbomaxhd", "maxdomehd"}},

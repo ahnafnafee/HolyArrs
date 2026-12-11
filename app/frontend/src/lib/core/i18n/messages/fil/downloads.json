@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "Ang mga araw ay mula 0 hanggang 36500.",
 	"downloads.pr.err.goodEnough": "Ang Sapat na ay dapat hakbang na naka-on.",
 	"downloads.pr.err.inNever": "sa Huwag kailanman",
+	"downloads.pr.err.inKeep": "sa Panatilihin",
 	"downloads.pr.err.kindOnce": "Isang beses lang mapipili ang bawat uri.",
 	"downloads.pr.err.kinds": "Pumili ng mga pelikula, show o musika.",
 	"downloads.pr.err.langOnce": "Isang beses lang mapipili ang bawat wika.",

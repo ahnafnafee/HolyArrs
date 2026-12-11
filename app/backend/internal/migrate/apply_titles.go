@@ -46,6 +46,16 @@ func (r *run) titleHere(t *TitlePlan) int64 {
 		}
 	case "artist":
 		id, _ = library.ArtistByMBID(r.ctx, db, strings.TrimPrefix(t.ID, "mbid:"))
+		// An artist already in the old app's own folder is that artist, even
+		// when MusicBrainz merged its id since.
+		if id == 0 && t.Folder != "" {
+			var lf mediafiles.LibraryFolder
+			if lfID := r.folderAt(filepath.Clean(filepath.FromSlash(t.Library))); lfID != 0 && database.Get(r.ctx, db, "library_folders", lfID, &lf) == nil {
+				if o, _ := library.FolderTaken(r.ctx, db, lf, t.Folder); o != 0 {
+					id = r.id("SELECT id FROM titles WHERE id = ? AND kind = 'artist'", o)
+				}
+			}
+		}
 	}
 	return id
 }
@@ -208,9 +218,9 @@ func (r *run) title(it Item) (string, string) {
 		})
 		res = []library.AdoptResult{{TitleID: id}}
 	} else {
-		c := library.AdoptChoice{Folder: t.Folder, ID: t.ID}
+		c := library.AdoptChoice{Folder: t.Folder, ID: t.ID, FromMove: true}
 		if t.Kind == "movie" {
-			c = library.AdoptChoice{Folder: t.Folder, TMDB: strings.TrimPrefix(t.ID, "tmdb:"), ReleaseGate: t.ReleaseGate, GateDelayDays: t.GateDelayDays}
+			c = library.AdoptChoice{Folder: t.Folder, FromMove: true, TMDB: strings.TrimPrefix(t.ID, "tmdb:"), ReleaseGate: t.ReleaseGate, GateDelayDays: t.GateDelayDays}
 			// A merged movie's main copy keeps the file its own app
 			// recorded: the folder may hold the 4K app's bigger file too.
 			if t.FourK != nil {

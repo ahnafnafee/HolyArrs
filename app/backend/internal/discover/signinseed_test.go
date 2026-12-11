@@ -8,6 +8,8 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
+	"net/http"
+	"net/http/httptest"
 	"runtime"
 	"strconv"
 	"strings"
@@ -18,6 +20,23 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
+
+func TestDiscreetSigninSkipsArtwork(t *testing.T) {
+	t.Parallel()
+	s := testSignin(t)
+	s.Discreet = func(context.Context) bool { return true }
+	if got := string(s.signinSeedJSON(t.Context())); got != `{"discreet":true}` {
+		t.Fatalf("discreet login seed: %s", got)
+	}
+	w := httptest.NewRecorder()
+	s.signinArt(w, httptest.NewRequest("GET", "/api/v1/public/signin-art", nil))
+	var out struct {
+		Shots []SigninShot `json:"shots"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &out); w.Code != http.StatusOK || err != nil || out.Shots == nil || len(out.Shots) != 0 {
+		t.Fatalf("discreet login artwork: %d %s", w.Code, w.Body)
+	}
+}
 
 // testSignin is a Signin over an empty database with fake images and a
 // fake trending list (twenty titles of each kind).

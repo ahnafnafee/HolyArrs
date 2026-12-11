@@ -227,6 +227,11 @@ func (r PickRule) validate() error {
 	if err := validID("pick rule", r.ID); err != nil {
 		return err
 	}
+	// A release policy names a plugin of this instance and is the owner's
+	// choice alone, so a portable pack never carries one.
+	if r.Rules.ReleasePolicy != "" {
+		return errors.New("rules.release_policy: a data pack cannot choose a release policy")
+	}
 	if err := mediafiles.CheckPickRules(r.Name, r.Kinds, r.Rules); err != nil {
 		var fe *mediafiles.FieldError
 		if errors.As(err, &fe) {
@@ -235,7 +240,7 @@ func (r PickRule) validate() error {
 		return err
 	}
 	// Your own traits live on one install only; a data pack cannot carry them.
-	keys := append(append([]string{}, r.Rules.MustHave...), r.Rules.Never...)
+	keys := slices.Concat(r.Rules.MustHave, r.Rules.Never, r.Rules.Keep)
 	for _, tp := range r.Rules.Traits {
 		keys = append(keys, tp.Trait)
 	}

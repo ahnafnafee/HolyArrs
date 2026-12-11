@@ -22,6 +22,8 @@ You need the **Change settings** permission. First-run setup adds one folder; ad
 5. Enter a **Name**, or leave it empty to use the last part of the path, such as `movies`.
 6. Select **Add**. You should see the folder in its group with free space and a health state.
 
+To manage which titles appear on **Leaving soon**, search Settings for **Leaving soon** and open **Clean-up rules**.
+
 :::tip
 For instant moves, keep downloads and media under one shared parent folder on one disk, such as `/data/downloads` and `/data/media/movies`. Separate `/movies`, `/tv`, `/music` and `/downloads` mounts make every import a full copy. The layout is in [Folders and hardlinks](../start/folders.md). To switch an existing setup, see [Move to one data folder](move-to-one-folder.md).
 :::
@@ -62,6 +64,36 @@ HolyArrs checks that every file it knows in this folder is at the new path, with
 
 The step-by-step guide for a whole setup is [Move to one data folder](move-to-one-folder.md).
 
+## Spread new titles over several drives
+
+Storage groups put Library folders on different drives together, so new titles fill them for you. They start off. Without them, a new title goes to the first folder of its kind.
+
+1. Open **Settings > Library folders** and find **Storage groups**.
+2. Tick **Use storage groups**. The groups show only while this is on.
+3. Select **Add a group**.
+4. Enter a **Name**, such as `Main storage`.
+5. Under **How a folder is picked**, choose one:
+   - **Most free space**: the folder with the most free bytes.
+   - **Highest free space percentage**: the folder whose drive is the least full.
+   - **Round robin**: the folders in turn, in the group's **Order**.
+   - **Manual: you pick**: HolyArrs asks you to choose one of the group's folders. The add box then starts on the group's first folder and names the group under **Library folder**.
+6. Set **Free space to keep (GB)**. A folder whose drive would have less left is skipped.
+7. Tick the **Folders** that belong to the group, then select **Save**.
+
+A new group is tried after the others. The chip on each group shows its priority: groups are tried from 1 up. Use **Up** and **Down** on a group to change its place. No two groups share a priority.
+
+While a group holds a folder of a kind, the default folder in **Settings > Title defaults** and **Settings > Requests** reads **Automatic (storage groups)** instead of the first folder: new titles and approved requests with no folder of their own are placed by the groups.
+
+With **Automatic (storage groups)** picked, the add box shows under the folder where the title will go.
+
+Under the groups, **Where a new title goes now** names the folder the next movie, show or artist would get.
+
+For example, **Main storage** with priority 1 holds `H:` and `I:` with **Most free space**, and **Secondary storage** with priority 2 holds `K:` and `E:` with **Manual: you pick**. New movies go to `H:` or `I:`, whichever has more room. Once neither keeps enough free space, HolyArrs asks you to pick `K:` or `E:`.
+
+A folder is skipped when it is missing, read-only or look-only, when its drive is short of space after the downloads still running into it, or when it has its own quality and the title asks for another. If no group has a folder left, the add stops and the message names each folder and why.
+
+A folder you pick when you add a title always wins. Titles already in the Library stay where they are: new episodes, upgrades and replacements go to the folder the title already uses. A turned-off group, or one without a folder of the kind, is left out. Untick **Use storage groups** to stop using every group at once: they are kept for later, and new titles go to the first folder of their kind again.
+
 ## Rename or remove a folder
 
 **Rename** changes the name you see. Nothing moves on disk.
@@ -86,6 +118,14 @@ HolyArrs also keeps the folder while deleted files in it can still be restored f
 **Symptom:** **Change path** says a file is not at the new path.
 **Cause:** that file was not moved, was renamed, or was still being copied.
 **Fix:** put the named file at the same place under the new path, then try again. A file with another size is still being copied, or is a different file.
+
+**Symptom:** adding a title says no storage group has a Library folder with room.
+**Cause:** every folder in every turned-on group is skipped. The message names each one and why.
+**Fix:** free space on a drive, lower **Free space to keep**, add a folder to a group, or pick a folder by hand.
+
+**Symptom:** adding a title says the storage group leaves the pick to you.
+**Cause:** the first group with room uses **Manual: you pick**.
+**Fix:** pick one of the folders the message names when you add the title.
 
 **Symptom:** cannot remove a folder.
 **Fix:** move its titles to another folder first. If it says deleted files can still be restored, wait until their holding days are over, or delete the folder's `.holyarrs-replaced` folder on disk. If an outside list adds to it, point that list at another folder.

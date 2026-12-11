@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Aizsargāta kopija",
 	"library.collection.review": "Pārskatīt noņemšanu",
 	"library.collection.moveFiles": "Pārvietot HolyArrs pārvaldītos failus uz aizturēšanas mapi",
+	"library.collection.deleteForGood": "Neatgriezeniski dzēst HolyArrs pārvaldītos failus",
 	"library.collection.neverAdd": "Ielikt noņemtās filmas sarakstā Nekad nepievienot",
 	"library.collection.understand": "Es saprotu, ka atlasītajos nosaukumos tiks noņemtas arī aizsargātās kopijas",
 	"library.collection.outsideList": "Ārējais saraksts vēlāk var šīs filmas pievienot atkal.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "Ieraksti šeit: {have} no {total}",
 	"library.album.followEdition": "Sekot šim izdevumam?",
 	"library.album.followNote": "Šajā izdevumā neiekļautie ieraksti tiek noņemti. To pārvaldītie faili tiek pārvietoti uz glabāšanas mapi.",
+	"library.album.followForGood": "Ieraksti, kuru šajā izdevumā nav, tiek noņemti. To pārvaldītie faili tiek dzēsti neatgriezeniski.",
 	"library.album.useEdition": "Izmantot šo izdevumu",
 	"library.album.keepBoth": "Paturēt abus",
 	"library.album.keepBothNote": "Vai paturiet abus: šis izdevums iegūs savu albumu, dziesmas un mapi.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "Izdzēsti faili: {n}",
 	"library.deleted.deleteFailed": "Failus neizdevās izdzēst",
 	"library.import.seasonsHave": "Manas sērijas un nākamās",
-	"library.import.seasonsHaveHelp": "Jau esošās sērijas turpina saņemt labākas kopijas, kā arī viss, kas tiek rādīts no šodienas. Trūkstošās vecās sērijas netiek meklētas."
+	"library.import.seasonsHaveHelp": "Jau esošās sērijas turpina saņemt labākas kopijas, kā arī viss, kas tiek rādīts no šodienas. Trūkstošās vecās sērijas netiek meklētas.",
+	"library.import.keepOff": "Tie tiek pievienoti ar izslēgtu “Uzturēt aktuālu”, kā iestatīts sadaļā <a>Filmu un TV noklusējumi</a>."
 }

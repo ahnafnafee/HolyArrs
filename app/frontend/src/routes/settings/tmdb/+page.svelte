@@ -111,6 +111,7 @@
 		tvmaze: () => t('settings.tmdb.src.tvmaze'),
 		tvdb: () => t('settings.tmdb.src.tvdb'),
 		music: () => t('settings.tmdb.src.music'),
+		music_art: () => t('settings.tmdb.src.music_art'),
 		trailers: () => t('settings.tmdb.src.trailers'),
 		ratings: () => t('settings.tmdb.src.ratings'),
 		art: () => t('settings.tmdb.src.art'),

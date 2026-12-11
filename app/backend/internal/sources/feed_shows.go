@@ -77,6 +77,7 @@ func (s *Searcher) feedShow(ctx context.Context, by domain.Actor, jobID *int64, 
 			}
 		}
 		heldNow := map[int64]int64{}
+		heldIndefinite := map[int64]bool{}
 		cands := copyTakes(group[0], fs)
 		for _, c := range group {
 			if !kept[c.sl.ID] {
@@ -85,6 +86,7 @@ func (s *Searcher) feedShow(ctx context.Context, by domain.Actor, jobID *int64, 
 			set.target[c.sl.ID] = true
 			if c.sl.State == mediafiles.SlotHeld && c.sl.HeldReleaseID != nil {
 				heldNow[c.sl.ID] = *c.sl.HeldReleaseID
+				heldIndefinite[c.sl.ID] = c.sl.NextTryAt == nil
 				dup := false
 				for _, f := range cands {
 					dup = dup || f.relID == *c.sl.HeldReleaseID
@@ -134,7 +136,8 @@ func (s *Searcher) feedShow(ctx context.Context, by domain.Actor, jobID *int64, 
 		for _, pk := range picks {
 			same := pk.held
 			for _, id := range pk.slots {
-				same = same && heldNow[id] == ids[pk.idx]
+				// The same Release in the same kind of hold (timed or policy) needs no new settlement.
+				same = same && heldNow[id] == ids[pk.idx] && heldIndefinite[id] == vs[pk.idx].PolicyHold
 			}
 			if !same {
 				keep = append(keep, pk)

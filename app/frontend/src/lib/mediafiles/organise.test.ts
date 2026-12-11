@@ -8,6 +8,8 @@ import {
 	canAdopt,
 	choices,
 	deleteSummary,
+	deletedChoice,
+	withDeletedChoice,
 	fileName,
 	finished,
 	followJob,
@@ -18,6 +20,7 @@ import {
 	splitSteps,
 	startPicks,
 	type AdoptCandidate,
+	type FileRules,
 	type JobView,
 	type RemovePlan
 } from './organise.ts';
@@ -180,5 +183,20 @@ describe('waitOf', () => {
 
 	it('a waiting note still counts what is done', () => {
 		expect(scanCount('12/50 wait 600 38')).toEqual({ done: 12, total: 50 });
+	});
+});
+
+describe('deleted file choice', () => {
+	const fr: FileRules = { holding_days: 7, min_free_mb: 100, skip_free_space_check: false, unkeep_deleted_movies: false, unkeep_deleted_episodes: true, look_again_deleted_movies: false, look_again_deleted_episodes: false, id_files: 'off' };
+	it('reads each kind from its two switches', () => {
+		expect(deletedChoice(fr, 'movies')).toBe('leave');
+		expect(deletedChoice(fr, 'episodes')).toBe('stop');
+		expect(deletedChoice({ ...fr, look_again_deleted_movies: true }, 'movies')).toBe('look_again');
+	});
+	it('sets one kind, never both switches on', () => {
+		const next = withDeletedChoice(fr, 'episodes', 'look_again');
+		expect([next.unkeep_deleted_episodes, next.look_again_deleted_episodes]).toEqual([false, true]);
+		expect([next.unkeep_deleted_movies, next.look_again_deleted_movies]).toEqual([false, false]);
+		expect(deletedChoice(withDeletedChoice(next, 'episodes', 'leave'), 'episodes')).toBe('leave');
 	});
 });

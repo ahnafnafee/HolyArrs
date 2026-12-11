@@ -31,12 +31,15 @@ func (b *builder) fileRules(s *Snapshot) {
 		FileRules: &FileRulesPlan{Kind: kind, UnkeepDeleted: true}})
 }
 
-// setUnkeep sets the switch of kind in r.
+// setUnkeep sets the switch of kind in r. Stop looking and look again are
+// one choice, so turning it on turns the other off.
 func setUnkeep(r *importer.FileRules, kind string, on bool) {
 	if kind == "movie" {
 		r.UnkeepDeletedMovies = on
+		r.LookAgainDeletedMovies = r.LookAgainDeletedMovies && !on
 	} else {
 		r.UnkeepDeletedEpisodes = on
+		r.LookAgainDeletedEpisodes = r.LookAgainDeletedEpisodes && !on
 	}
 }
 
@@ -45,6 +48,13 @@ func unkeepOf(r importer.FileRules, kind string) bool {
 		return r.UnkeepDeletedMovies
 	}
 	return r.UnkeepDeletedEpisodes
+}
+
+func lookAgainOf(r importer.FileRules, kind string) bool {
+	if kind == "movie" {
+		return r.LookAgainDeletedMovies
+	}
+	return r.LookAgainDeletedEpisodes
 }
 
 func (r *run) fileRules(it Item) (string, string) {
@@ -59,7 +69,7 @@ func (r *run) fileRules(it Item) (string, string) {
 	if r.dry {
 		return ResChange, it.Detail
 	}
-	before, _ := json.Marshal(FileRulesPlan{Kind: fp.Kind, UnkeepDeleted: unkeepOf(cur, fp.Kind)})
+	before, _ := json.Marshal(FileRulesPlan{Kind: fp.Kind, UnkeepDeleted: unkeepOf(cur, fp.Kind), LookAgain: lookAgainOf(cur, fp.Kind)})
 	after, _ := json.Marshal(fp)
 	next := cur
 	setUnkeep(&next, fp.Kind, fp.UnkeepDeleted)
@@ -83,6 +93,11 @@ func undoFileRules(ctx context.Context, s *database.Store, before, after string,
 		return ResKept, keptChanged
 	}
 	setUnkeep(&cur, old.Kind, old.UnkeepDeleted)
+	if old.Kind == "movie" {
+		cur.LookAgainDeletedMovies = old.LookAgain
+	} else {
+		cur.LookAgainDeletedEpisodes = old.LookAgain
+	}
 	if err := importer.SaveFileRules(ctx, s, cur, by); err != nil {
 		return ResFailed, err.Error()
 	}

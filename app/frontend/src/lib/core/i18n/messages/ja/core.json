@@ -141,6 +141,8 @@
 	"core.settings.health.about": "動いているものと、いないもの",
 	"core.settings.backups.label": "バックアップ",
 	"core.settings.backups.about": "HolyArrs の保存と復元",
+	"core.settings.storage.label": "ストレージ",
+	"core.settings.storage.about": "ディスク使用量、上限、整理",
 	"core.settings.logs.label": "ログ",
 	"core.settings.logs.about": "アプリのログを読む、ダウンロードする",
 	"core.settings.thisApp.label": "このアプリ",

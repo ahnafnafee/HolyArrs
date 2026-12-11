@@ -194,6 +194,11 @@ func withOriginal(texts map[string]TitleText, origLang, origName string) map[str
 	if origName == "" || origLang == "" {
 		return texts
 	}
+	// Searches ask the original name in any language (#1635), also one the
+	// app has no texts in.
+	if !strings.EqualFold(origLang, "en") {
+		texts["original"] = TitleText{Name: origName}
+	}
 	for _, lang := range textLanguages {
 		if code, _ := tmdbParts(lang); lang == "en" || code != strings.ToLower(origLang) {
 			continue

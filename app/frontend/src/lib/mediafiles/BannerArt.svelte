@@ -1,41 +1,17 @@
 <!-- Banner strip for a title: lazy loads extra art and falls back to a backdrop. -->
 <script lang="ts" module>
 	import { api } from '../core/api.ts';
+	import { bannerLoader } from './banner-load.ts';
+	import { releaseImg as release } from '#lib/ui/lazy-art.ts';
 
-	// One request per title, shared by every banner that asks for it.
-	const known = new Map<string, Promise<string>>();
-	const waiting: (() => void)[] = [];
-	// Four at a time so a fast scroll does not flood the server.
-	let running = 0;
-	function slot(): Promise<void> {
-		if (running < 4) {
-			running++;
-			return Promise.resolve();
-		}
-		return new Promise((go) => waiting.push(go));
-	}
-	function done() {
-		const next = waiting.shift();
-		if (next) next();
-		else running--;
-	}
-	// Failures give an empty banner so the fallback art shows instead.
-	export function bannerFor(kind: string, id: string): Promise<string> {
-		const key = `${kind}:${id}`;
-		let p = known.get(key);
-		if (!p) {
-			p = slot()
-				.then(() => api.get<{ banner?: string }>(`/extras/${kind}/${encodeURIComponent(id)}`))
-				.then((r) => r.banner ?? '')
-				.catch(() => '')
-				.finally(done);
-			known.set(key, p);
-		}
-		return p;
-	}
+	// One request per title, shared by every banner that asks for it. Four at a time so a fast scroll does not flood the server.
+	const banners = bannerLoader((path, signal) => api.alone<{ banner?: string }>(path, signal));
+	// Pictures already shown on this page: a view switched back to draws them at once, with no shimmer or fade.
+	const shownBefore = new Set<string>();
 </script>
 
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { TitleView } from '../core/types.ts';
 	import { bannerAspect, bannerSrc, extrasIdOf } from '#lib/ui/library-art.ts';
 	import { boxWidth } from '#lib/ui/box-width.ts';
@@ -44,7 +20,8 @@
 
 	let host = $state<HTMLElement | null>(null);
 	let near = $state(false);
-	let banner = $state<string | null>(null);
+	// Answered before: start with it.
+	let banner = $state<string | null>(untrack(() => banners.peek(title.kind === 'artist' ? 'artist' : title.kind === 'show' ? 'show' : 'movie', extrasIdOf(title))));
 	let loadedSrc = $state('');
 	let broken = $state(false);
 	let cw = $state(0);
@@ -56,7 +33,7 @@
 	const src = $derived(bannerSrc(banner && !broken ? banner : fallback, shown));
 	const logoSrc = $derived(bannerSrc(title.logo ?? '', shown * 0.5));
 	const usingBanner = $derived(!!banner && !broken);
-	const loaded = $derived(!!src && loadedSrc === src);
+	const loaded = $derived(!!src && (loadedSrc === src || shownBefore.has(src)));
 
 	// Wait until the banner is near the viewport before asking for art.
 	$effect(() => {
@@ -78,7 +55,7 @@
 		return () => io.disconnect();
 	});
 
-	// The live flag drops a late answer after the title changed.
+	// A title that changed or left the screen stops wanting its answer.
 	$effect(() => {
 		if (!near) return;
 		const id = extrasId;
@@ -86,23 +63,18 @@
 			banner = '';
 			return;
 		}
-		let live = true;
-		void bannerFor(extrasKind, id).then((b) => {
-			if (live) banner = b;
-		});
-		return () => {
-			live = false;
-		};
+		const kind = extrasKind;
+		return untrack(() => banners.want(kind, id, (b) => (banner = b)));
 	});
 </script>
 
 <span class="banner" class:ready={banner !== null && (loaded || !src)} class:wide={usingBanner} class:music={title.kind === 'artist'} style:--banner-ratio={bannerAspect(title.kind)} bind:this={host} use:boxWidth={(w) => (cw = w)} aria-hidden="true">
 	{#if banner !== null && src}
-		<img {src} alt="" decoding="async" onload={(e) => (loadedSrc = (e.currentTarget as HTMLImageElement).getAttribute('src') ?? '')} onerror={() => (usingBanner ? (broken = true) : (loadedSrc = src))} />
+		<img use:release {src} alt="" decoding="async" onload={(e) => shownBefore.add((loadedSrc = (e.currentTarget as HTMLImageElement).getAttribute('src') ?? ''))} onerror={() => (usingBanner ? (broken = true) : (loadedSrc = src))} />
 	{/if}
 	{#if banner !== null && !usingBanner}
 		<span class="veil"></span>
-		{#if title.logo}<img class="logo" src={logoSrc} alt="" loading="lazy" decoding="async" />{:else}<span class="name">{title.name}</span>{/if}
+		{#if title.logo}<img use:release class="logo" src={logoSrc} alt="" loading="lazy" decoding="async" />{:else}<span class="name">{title.name}</span>{/if}
 	{/if}
 	<span class="sk"></span>
 </span>

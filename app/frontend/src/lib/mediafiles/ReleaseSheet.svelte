@@ -336,7 +336,7 @@
 			<ul class="rs-list">{#each [0, 1, 2, 3] as i (i)}<li class="rs-row skel"></li>{/each}</ul>
 		{:else if !releases.length && !running.length}
 			<div class="rs-empty">
-				<Icon name="grid" size={28} />
+				<Icon name="list" size={28} />
 				{#if last?.failed}
 					<p><b>{t('mediafiles.releaseSheet.searchFailed')}</b></p>
 					<p class="muted" data-testid="release-sheet-last">{t('mediafiles.releaseSheet.searchFailedHint', { when: agoLong(last.at) })}</p>

@@ -79,6 +79,12 @@ type Site interface {
 	Download(ctx context.Context, c Candidate) ([]byte, error)
 }
 
+// SignInChecker is a site whose searches do not need the sign-in its downloads
+// need. A site test calls it so a wrong login shows when the site is saved.
+type SignInChecker interface {
+	CheckSignIn(ctx context.Context) error
+}
+
 // Kind describes one kind of site the app can use.
 type Kind struct {
 	Kind         string `json:"kind"`

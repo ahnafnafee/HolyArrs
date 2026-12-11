@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "Ingenting har skjedd i denne sesongen ennå.",
 	"shows.tools.delete": "Slett {season}",
 	"shows.versions.saved": "{label} lagret",
-	"shows.versions.stopConfirm": "Slutte å holde {label}-versjonen av denne serien oppdatert? Filer på disken berøres ikke.",
+	"shows.versions.stopConfirm": "Fjerne {label}-versjonen av denne serien? Filer på disken berøres ikke.",
 	"shows.versions.removeFailed": "Kunne ikke fjerne versjonen",
 	"shows.versions.title": "Versjoner",
 	"shows.versions.showLess": "Vis færre",

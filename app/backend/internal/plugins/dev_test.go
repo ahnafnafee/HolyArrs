@@ -230,3 +230,31 @@ func TestTestChannel(t *testing.T) {
 		t.Fatalf("installed %v", p)
 	}
 }
+
+// The tenth test build is newer than the ninth, whichever is listed first.
+func TestTestChannelTenthBuild(t *testing.T) {
+	for _, versions := range [][]string{{"1.1.0-test.9", "1.1.0-test.10"}, {"1.1.0-test.10", "1.1.0-test.9"}} {
+		ls, pub := newListServer(t)
+		e, _ := newEngine(t, ls, pub)
+		m := mux(e)
+		var entries []plugins.Entry
+		for _, v := range versions {
+			publishTest(ls, v, []byte("build "+v), 1, plugins.KindTest)
+			entries = append(entries, plugins.Entry{ID: "tailscale", Version: v, SHA256: hashOf(ls.extra[v][1]), ManifestSHA256: hashOf(ls.extra[v][0])})
+		}
+		zero := uint64(0)
+		ls.mu.Lock()
+		ls.testList = ls.sign(plugins.List{Kind: plugins.KindTest, Counter: 2, MinBlocklistCounter: &zero, Entries: entries})
+		ls.mu.Unlock()
+		putOn(t, m, "/api/v1/plugins/tailscale/test-versions", true, http.StatusOK)
+		p := row(t, call(t, m, "GET", "/api/v1/plugins", http.StatusOK), "tailscale")
+		if p["version"] != "1.1.0-test.10" || p["test_version"] != "1.1.0-test.10" {
+			t.Fatalf("%v offers %v", versions, p)
+		}
+		call(t, m, "POST", "/api/v1/plugins/tailscale/install", http.StatusOK)
+		p = row(t, call(t, m, "GET", "/api/v1/plugins", http.StatusOK), "tailscale")
+		if p["installed_version"] != "1.1.0-test.10" {
+			t.Fatalf("%v installed %v", versions, p)
+		}
+	}
+}

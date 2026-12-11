@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Vybrat vše",
 	"requests.addShow.clearAll": "Zrušit vše",
 	"requests.addShow.asked": "Vyžádáno",
-	"requests.addShow.pickOne": "Vyber řadu"
+	"requests.addShow.pickOne": "Vyber řadu",
+	"requests.add.autoFolder": "Automaticky (skupiny úložišť)",
+	"requests.add.mainFolder": "Stejná složka jako hlavní kopie",
+	"requests.add.pickInGroup": "Skupina úložišť {group} je nastavená na ruční výběr: vyberte jednu z jejích složek.",
+	"requests.add.autoGoes": "Půjde do {folder} ({group}).",
+	"requests.add.autoNone": "Žádná skupina úložišť teď nemá složku s místem."
 }

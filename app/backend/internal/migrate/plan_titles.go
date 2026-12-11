@@ -20,7 +20,12 @@ func (b *builder) place(t Title) (lib, folder, why string) {
 	}
 	best, kind := -1, libraryKind(b.app)
 	for i, f := range b.folders {
-		if f.Kind == kind && under(op, f.OldPath) && op != f.OldPath && (best < 0 || len(f.OldPath) > len(b.folders[best].OldPath)) {
+		if !b.mine(f) || f.Kind != kind || !under(op, f.OldPath) || op == f.OldPath {
+			continue
+		}
+		// The longest wins; for the same old folder, the one a rule for
+		// this app alone placed.
+		if best < 0 || len(f.OldPath) > len(b.folders[best].OldPath) || len(f.OldPath) == len(b.folders[best].OldPath) && f.app != "" {
 			best = i
 		}
 	}
@@ -38,6 +43,12 @@ func (b *builder) place(t Title) (lib, folder, why string) {
 	return f.Path, rest, ""
 }
 
+// mine says a planned Library folder can hold the current read's titles:
+// one for all apps, or one a rule for this app alone placed.
+func (b *builder) mine(f FolderPlan) bool {
+	return f.app == "" || f.app == b.addr
+}
+
 // maxOutsideFolders caps the Library folders one plan adds for titles
 // outside every old root folder, so an odd read cannot add thousands.
 const maxOutsideFolders = 50
@@ -51,7 +62,7 @@ const maxOutsideFolders = 50
 func (b *builder) outside(op string) (lib, folder, why string) {
 	none := "its folder " + op + " is in none of the library folders read"
 	kind, oldParent, name := libraryKind(b.app), path.Dir(op), path.Base(op)
-	parent, ok := MapPath(b.rules, oldParent)
+	parent, ok := mapPathFor(b.rules, b.addr, oldParent)
 	if kind == "" || !ok || driveRoot(oldParent) || driveRoot(parent) || name == "" || strings.HasPrefix(name, ".") {
 		return "", "", none
 	}
@@ -108,7 +119,7 @@ func (b *builder) outsideParents(s *Snapshot) {
 	kind := libraryKind(s.Kind)
 	for _, t := range s.Titles {
 		op := oldPath(t.Path)
-		if op == "" || slices.ContainsFunc(b.folders, func(f FolderPlan) bool { return f.Kind == kind && under(op, f.OldPath) && op != f.OldPath }) {
+		if op == "" || slices.ContainsFunc(b.folders, func(f FolderPlan) bool { return b.mine(f) && f.Kind == kind && under(op, f.OldPath) && op != f.OldPath }) {
 			continue
 		}
 		if q := path.Dir(op); !driveRoot(q) && !slices.Contains(b.parents, q) {
@@ -238,7 +249,7 @@ func titleDetail(tp *TitlePlan, monitored bool, gateNote string) string {
 // cannot keep, is not placed: the real run could not add it.
 func fourKPlanOf(main, tp *TitlePlan, from string) *FourKPlan {
 	fk := &FourKPlan{Library: tp.Library, Folder: tp.Folder, Preset: tp.Preset, KeepUpToDate: tp.KeepUpToDate,
-		Qualities: tp.Qualities, Releases: tp.Releases, File: tp.File, Unresolved: tp.Unresolved, From: from}
+		Qualities: tp.Qualities, Releases: tp.Releases, File: tp.File, Unresolved: tp.Unresolved, From: from, app: tp.app, oldRoot: tp.oldRoot}
 	switch {
 	case fk.Unresolved != "":
 	case main.Unresolved == "" && main.Folder != "" && main.Library == fk.Library && foldName(main.Folder) == foldName(fk.Folder):

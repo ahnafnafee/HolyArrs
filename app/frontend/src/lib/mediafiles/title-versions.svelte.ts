@@ -62,7 +62,7 @@ export function createTitleVersions(ctx: { title: TitleView | null; rules: PickR
 	}
 
 	async function removeVersion(v: VersionView) {
-		if (!(await ask(t('movies.versions.stopConfirm', { label: v.label }), { yes: t('ui.ask.stop') }))) return;
+		if (!(await ask(t('movies.versions.stopConfirm', { label: v.label }), { yes: t('ui.ask.remove'), danger: true }))) return;
 		try {
 			await api.del(`/titles/${ctx.id}/versions/${v.id}`);
 			await ctx.load('title');

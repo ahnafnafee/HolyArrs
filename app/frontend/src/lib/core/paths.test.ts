@@ -49,3 +49,14 @@ describe('toOwn', () => {
 		expect(toOwn('/api/v1/artwork/a.jpg')).toBe('/api/v1/artwork/a.jpg');
 	});
 });
+
+describe('toOwn with TheTVDB pictures (#1488)', () => {
+	it('sends them through the server, never straight to TheTVDB', () => {
+		setBase('');
+		expect(toOwn('https://artworks.thetvdb.com/banners/posters/76479-3.jpg')).toBe('/api/v1/artwork/tvdb?p=banners%2Fposters%2F76479-3.jpg');
+		setBase('/holyarrs');
+		expect(toOwn('https://artworks.thetvdb.com/banners/v4/series/1/posters/a.jpg')).toBe('/holyarrs/api/v1/artwork/tvdb?p=banners%2Fv4%2Fseries%2F1%2Fposters%2Fa.jpg');
+		for (const u of ['http://artworks.thetvdb.com/banners/a.jpg', 'https://artworks.thetvdb.com.evil.test/banners/a.jpg', 'https://artworks.thetvdb.com/banners/../a.jpg', 'https://artworks.thetvdb.com/x/a.jpg']) expect(toOwn(u)).toBe(u);
+		setBase('');
+	});
+});

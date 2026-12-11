@@ -181,11 +181,14 @@ func artworkMissing(err error) bool {
 	return errors.As(err, &se) && !se.Temporary()
 }
 
-// serverPhoto stores the metadata server's photo of an artist and answers
+// replacementArtistPhoto stores the configured photo of an artist and answers
 // its cache name. The error says why not (artworkMissing tells "the server
 // has none" from "could not ask"). A stored photo that is itself a stand-in
 // (kept before this check existed) is removed and counts as none.
-func (s *Service) serverPhoto(ctx context.Context, mbid string) (string, error) {
+func (s *Service) replacementArtistPhoto(ctx context.Context, mbid string) (string, error) {
+	if s.OwnArt.On() {
+		return s.OwnMusicPicture(ctx, "artist", mbid)
+	}
 	if s.Artwork == nil || s.ImageServer == "" || !metadata.ValidMBID(mbid) {
 		return "", ErrArtworkURL
 	}
@@ -212,7 +215,7 @@ const (
 )
 
 // healArtistArt looks at one artist's stored artwork and, when an entry is
-// only a stand-in, drops it and puts the server's photo there (or leaves
+// only a stand-in, drops it and puts the source's photo there (or leaves
 // the artwork empty when the server has none or cannot be asked: the
 // ordinary picture pass fills an empty one later). The change is made only
 // if the artwork is still what was read.
@@ -227,12 +230,12 @@ func (s *Service) healArtistArt(ctx context.Context, id int64, name, mbid string
 	out := StandInTrimmed
 	if len(keep) == 0 {
 		out = StandInEmptied
-		if pic, err := s.serverPhoto(ctx, mbid); err == nil {
+		if pic, err := s.replacementArtistPhoto(ctx, mbid); err == nil {
 			keep, out = []string{"poster:" + pic}, StandInReplaced
 		} else if ctx.Err() != nil {
 			return StandInNone, ctx.Err()
 		} else if !artworkMissing(err) {
-			log.Printf("library: stand-in picture of artist %d (%s): server not asked: %v", id, name, err)
+			log.Printf("library: stand-in picture of artist %d (%s): photo lookup: %v", id, name, err)
 		}
 	}
 	oldJSON, _ := json.Marshal(art)

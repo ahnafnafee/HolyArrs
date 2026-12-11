@@ -4,5 +4,5 @@
 	"metadata.health.downTitle": "Metaandmed on võrguühenduseta",
 	"metadata.health.down": "Otsing ja uued kaanepildid on pausil, kuni ühendus taastub. Sinu meediakogu töötab edasi.",
 	"metadata.health.back": "Metaandmed on taas võrgus",
-	"metadata.health.fakeIp": "Sinu ruuter või VPN saadab HolyArrsi võltsaadressile (198.18.x.x). Tavaliselt tuleb see Clashist või Surge'ist. Lisa {host} selle otseühenduse loendisse."
+	"metadata.health.fakeIp": "Sinu ruuter või VPN saadab HolyArrsi võltsaadressile (198.18.x.x). Tavaliselt tuleb see Clashist või Surge'ist. Lisa {host} selle otseühenduse loendisse. Kui see ei aita, määra HOLYARRS_ALLOW_FAKEIP=1 ja käivita HolyArrs uuesti."
 }

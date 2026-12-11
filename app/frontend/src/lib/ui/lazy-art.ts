@@ -62,3 +62,9 @@ export function whenLoaded(img: HTMLImageElement, done: (img?: HTMLImageElement)
 	img.addEventListener('load', on, { once: true });
 	return { destroy: () => img.removeEventListener('load', on) };
 }
+
+// Removing an image does not stop its download; clearing its address does. A picture still on its way is dropped with
+// its element, so it does not hold up the next page's requests.
+export function releaseImg(img: HTMLImageElement) {
+	return { destroy: () => void (img.complete || img.removeAttribute('src')) };
+}

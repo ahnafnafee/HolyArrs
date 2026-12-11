@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "Tällä kaudella ei ole vielä tapahtunut mitään.",
 	"shows.tools.delete": "Poista {season}",
 	"shows.versions.saved": "{label} tallennettu",
-	"shows.versions.stopConfirm": "Lopetetaanko tämän sarjan {label}-version ylläpito? Levyllä olevia tiedostoja ei kosketa.",
+	"shows.versions.stopConfirm": "Poistetaanko tämän sarjan {label}-versio? Levyllä olevia tiedostoja ei kosketa.",
 	"shows.versions.removeFailed": "Version poisto epäonnistui",
 	"shows.versions.title": "Versiot",
 	"shows.versions.showLess": "Näytä vähemmän",

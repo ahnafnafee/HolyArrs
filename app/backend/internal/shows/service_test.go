@@ -284,6 +284,12 @@ func TestSwitchShowSource(t *testing.T) {
 	before := episodes(t, s, ti.ID)
 	svc := showService(s, metadata.ShowSources{"tmdb": tmdb, "tvmaze": maze, "tvdb": &fakeShows{err: metadata.ErrNoTVDBKey}})
 
+	// A TMDB episode order was chosen: it means nothing to another source.
+	group := "g1"
+	if err := library.SetEpisodeGroup(ctx, s, ti.ID, &group, domain.System); err != nil {
+		t.Fatal(err)
+	}
+
 	out, err := svc.SwitchSource(ctx, ti.ID, "tvmaze", domain.System)
 	if err != nil || out.Source != "tvmaze" || out.EpisodesAdded != 1 {
 		t.Fatalf("switch %+v %v", out, err)
@@ -295,6 +301,9 @@ func TestSwitchShowSource(t *testing.T) {
 	_ = database.Get(ctx, s.Read(), "titles", ti.ID, &back)
 	if back.MetadataSource != "tvmaze" || back.SourceIDs["tvmaze"] != "300" || back.SourceIDs["tmdb"] != "100" {
 		t.Fatalf("title after switch %+v", back)
+	}
+	if back.EpisodeGroupID != nil {
+		t.Fatalf("TMDB episode order kept on TVMaze: %q", *back.EpisodeGroupID)
 	}
 	after := episodes(t, s, ti.ID)
 	for k, b := range before {

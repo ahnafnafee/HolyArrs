@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "इस फ़िल्म का {label} वर्ज़न रखना बंद करें? डिस्क की फ़ाइलों को छुआ नहीं जाएगा।",
+	"movies.versions.stopConfirm": "इस फ़िल्म का {label} वर्ज़न हटाएं? डिस्क की फ़ाइलों को छुआ नहीं जाएगा।",
 	"movies.versions.removeFailed": "वर्ज़न हटाया नहीं जा सका",
 	"movies.versions.deleteFile": "फ़ाइल हटाएँ",
 	"movies.versions.deleteFileConfirm": "{name} हटाएँ? यह हाल ही में हटाए गए में जाएगी, जहाँ से आप इसे वापस ला सकते हैं।",
+	"movies.versions.deleteForGoodConfirm": "{name} को हमेशा के लिए मिटाएँ? इसे वापस नहीं लाया जा सकता।",
 	"movies.versions.deleteFileFailed": "फ़ाइल हटाई नहीं जा सकी",
 	"movies.versions.title": "वर्ज़न",
 	"movies.versions.showLess": "कम दिखाएं",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "{label} की सुरक्षा हटाएं? कोई बेहतर कॉपी इसकी जगह फिर से ले सकेगी।",
 	"movies.versions.editionChars": "अनुमति नहीं:",
 	"movies.versions.editionInvalid": "यह एडिशन इस्तेमाल नहीं किया जा सकता। इसे छोटा रखें (उच्चारण चिह्न वाले और गैर-लैटिन अक्षर ज़्यादा जगह लेते हैं), ऊपर सूचीबद्ध वर्ण न रखें और अंत में बिंदु न लगाएँ।",
-	"movies.versions.editionDevice": "Windows {name} नाम को डिवाइस के लिए रखता है, इसलिए इसे इस्तेमाल नहीं किया जा सकता। कोई दूसरा नाम लिखें।"
+	"movies.versions.editionDevice": "Windows {name} नाम को डिवाइस के लिए रखता है, इसलिए इसे इस्तेमाल नहीं किया जा सकता। कोई दूसरा नाम लिखें।",
+	"movies.versions.becomesMain": "{next} मुख्य वर्ज़न बन जाएगा।"
 }

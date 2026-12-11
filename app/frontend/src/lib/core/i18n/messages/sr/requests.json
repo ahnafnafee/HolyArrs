@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Изабери све",
 	"requests.addShow.clearAll": "Очисти све",
 	"requests.addShow.asked": "Затражено",
-	"requests.addShow.pickOne": "Изабери сезону"
+	"requests.addShow.pickOne": "Изабери сезону",
+	"requests.add.autoFolder": "Аутоматски (групе складишта)",
+	"requests.add.mainFolder": "Иста фасцикла као главна копија",
+	"requests.add.pickInGroup": "Група складишта {group} је подешена на ручни избор: изабери једну од њених фасцикли.",
+	"requests.add.autoGoes": "Иде у {folder} ({group}).",
+	"requests.add.autoNone": "Тренутно ниједна група складишта нема фасциклу са местом."
 }

@@ -164,6 +164,10 @@ func TestSourceTableStates(t *testing.T) {
 	if !SourceOn("tmdb", ModeServer, none) || SourceOn("tmdb", ModeOwn, none) || !SourceOn("tmdb", ModeOwn, all) || SourceOn("tmdb", ModeOff, all) {
 		t.Fatal("tmdb")
 	}
+	if !SourceOn("music", ModeOwn, none) || !SourceOn("music_art", ModeOwn, none) ||
+		!SourceOn("music_art", ModeServer, none) || SourceOn("music_art", ModeOff, all) {
+		t.Fatal("music details and artwork are available with own keys")
+	}
 	if SourceOn("charts", ModeOwn, all) || !SourceOn("charts", ModeServer, none) {
 		t.Fatal("charts come only from the server")
 	}
@@ -175,7 +179,7 @@ func TestSourceTableStates(t *testing.T) {
 		t.Fatalf("server hosts: %s", hosts)
 	}
 	own := strings.Join(ModeHosts(ModeOwn, all), " ")
-	if strings.Contains(own, "api.holyarrs.com") || !strings.Contains(own, "api.themoviedb.org") || !strings.Contains(own, "musicbrainz.org") {
+	if strings.Contains(own, "api.holyarrs.com") || !strings.Contains(own, "api.themoviedb.org") || !strings.Contains(own, "musicbrainz.org") || !strings.Contains(own, "coverartarchive.org") || !strings.Contains(own, "cdn-images.dzcdn.net") {
 		t.Fatalf("own hosts: %s", own)
 	}
 	if len(ModeHosts(ModeOff, all)) != 0 {

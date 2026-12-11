@@ -43,6 +43,12 @@ describe('move helpers', () => {
 		expect(ruleProblem({ from: 'movies', to: '/x' })).toMatch(/full paths/);
 		expect(ruleProblem({ from: '/a/../b', to: '/x' })).toMatch(/\.\./);
 		expect(cleanRules([{ from: ' /a ', to: '/b' }, { from: '', to: '' }])).toEqual([{ from: '/a', to: '/b' }]);
+		// A rule for one app keeps its app (#1257: a 4K Radarr that also calls its folder /movies).
+		expect(cleanRules([{ from: '/movies', to: '/movies4k', app: 'http://radarr4k:7878' }])).toEqual([{ from: '/movies', to: '/movies4k', app: 'http://radarr4k:7878' }]);
+		expect(rulesFrom({ '/movies': '/movies' }, {}, [{ from: '/movies', to: '/movies4k', app: 'http://radarr4k:7878' }])).toEqual([
+			{ from: '/movies', to: '/movies' },
+			{ from: '/movies', to: '/movies4k', app: 'http://radarr4k:7878' }
+		]);
 	});
 
 	it('keys folder rows by old path and checks free rules row by row', () => {

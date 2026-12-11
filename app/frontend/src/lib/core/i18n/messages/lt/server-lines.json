@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "API raktas {label} pakeistas",
 	"server.accounts.only-the-owner-and-admins-may-2": "raktą gali keisti tik prisijungę savininkas ir administratoriai",
 	"server.metadata.your-router-or-vpn-is-sending": "Jūsų maršrutizatorius arba VPN siunčia HolyArrs į netikrą adresą (198.18.x.x). Dažniausiai tai daro Clash arba Surge. Įtraukite {host} į jo tiesioginio ryšio sąrašą.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Jūsų maršrutizatorius arba VPN siunčia HolyArrs į netikrą adresą (198.18.x.x). Dažniausiai tai daro Clash arba Surge. Įtraukite {host} į jo tiesioginio ryšio sąrašą. Jei tai nepadeda, nustatykite HOLYARRS_ALLOW_FAKEIP=1 ir paleiskite HolyArrs iš naujo.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "siųskite {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "pirmiausia įjunkite Žymėti užsakytus pavadinimus",
 	"server.mediaservers.a-label-needs-1-to-64": "žymą turi sudaryti nuo 1 iki 64 simbolių",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Šalinimas atšauktas; atsisiuntimas lieka {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} albumų pasirinkimų čia dar nėra, todėl jie praleisti: {names}. Kai jie atsiras, nustatyk juos atlikėjo puslapyje",
 	"server.subtitles.put-back-the-timing-of-from": "{rel} laikas grąžintas į buvusį prieš sinchronizavimo taisymą",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: Laikyti naujausius tik turimus epizodus"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Laikyti naujausius tik turimus epizodus",
+	"server.library.deleted-for-good": "{path} ištrinta visam laikui",
+	"server.library.send-kind-movie-show-or-music": "siųskite ?kind=movie, show arba music",
+	"server.library.this-version-s-file-is-back": "šios Versijos failas vėl yra diske; pirmiausia iš naujo nuskaitykite pavadinimą",
+	"server.library.version-library-folder-unread": "šios Versijos bibliotekos aplanko nepavyksta perskaityti arba jis tuščias; patikrinkite, ar jo diskas prijungtas"
 }

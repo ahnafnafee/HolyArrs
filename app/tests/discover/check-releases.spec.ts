@@ -18,7 +18,8 @@ async function openCheck(page: Page) {
 	await signIn(page, owner());
 	// Iron Lullaby is not in the Library when this runs (see movies.spec).
 	await page.goto('/title/movie/900011');
-	await page.getByTestId('hero-choose-release').click();
+	await page.getByRole('button', { name: 'More actions' }).click();
+	await page.getByRole('menuitem', { name: 'Check releases' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Check releases' });
 	await expect(sheet).toBeVisible();
 	const rules = sheet.getByTestId('check-rules');

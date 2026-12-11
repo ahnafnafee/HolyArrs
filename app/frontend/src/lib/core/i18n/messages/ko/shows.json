@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "이 시즌에는 아직 아무 일도 없었습니다.",
 	"shows.tools.delete": "{season} 삭제",
 	"shows.versions.saved": "{label} 저장됨",
-	"shows.versions.stopConfirm": "이 시리즈의 {label} 버전을 더 이상 유지하지 않을까요? 디스크의 파일은 건드리지 않습니다.",
+	"shows.versions.stopConfirm": "이 시리즈의 {label} 버전을 제거할까요? 디스크의 파일은 건드리지 않습니다.",
 	"shows.versions.removeFailed": "버전을 제거하지 못했습니다",
 	"shows.versions.title": "버전",
 	"shows.versions.showLess": "간단히 보기",

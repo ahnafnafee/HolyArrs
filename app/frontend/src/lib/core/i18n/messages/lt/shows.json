@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "Šiame sezone dar nieko neįvyko.",
 	"shows.tools.delete": "Ištrinti: {season}",
 	"shows.versions.saved": "{label} išsaugota",
-	"shows.versions.stopConfirm": "Nebelaikyti šio serialo versijos „{label}“? Diske esantys failai nelieičiami.",
+	"shows.versions.stopConfirm": "Pašalinti šio serialo versiją „{label}“? Diske esantys failai neliečiami.",
 	"shows.versions.removeFailed": "Nepavyko pašalinti Versijos",
 	"shows.versions.title": "Versijos",
 	"shows.versions.showLess": "Rodyti mažiau",

@@ -4,5 +4,5 @@
 	"metadata.health.downTitle": "元数据服务已离线",
 	"metadata.health.down": "恢复之前，搜索和新海报会暂停。媒体库仍可正常使用。",
 	"metadata.health.back": "元数据服务已恢复在线",
-	"metadata.health.fakeIp": "你的路由器或 VPN 把 HolyArrs 指向了一个假地址（198.18.x.x）。这通常来自 Clash 或 Surge。请把 {host} 加入它的直连列表。"
+	"metadata.health.fakeIp": "你的路由器或 VPN 把 HolyArrs 指向了一个假地址（198.18.x.x）。这通常来自 Clash 或 Surge。请把 {host} 加入它的直连列表。如果仍然不行，请设置 HOLYARRS_ALLOW_FAKEIP=1 并重启 HolyArrs。"
 }

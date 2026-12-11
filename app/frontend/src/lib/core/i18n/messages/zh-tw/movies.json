@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "不再維護這部電影的 {label} 版本嗎？磁碟上的檔案不會被改動。",
+	"movies.versions.stopConfirm": "移除這部電影的 {label} 版本嗎？磁碟上的檔案不會被改動。",
 	"movies.versions.removeFailed": "無法移除版本",
 	"movies.versions.deleteFile": "刪除檔案",
 	"movies.versions.deleteFileConfirm": "刪除 {name}?它會移到「最近刪除」,你可以在那裡還原。",
+	"movies.versions.deleteForGoodConfirm": "永久刪除 {name}?此動作無法復原。",
 	"movies.versions.deleteFileFailed": "無法刪除檔案",
 	"movies.versions.title": "版本",
 	"movies.versions.showLess": "收起",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "要取消 {label} 的保護嗎？更好的副本之後可以再次取代它。",
 	"movies.versions.editionChars": "不能使用：",
 	"movies.versions.editionInvalid": "無法使用這個剪輯版名稱。請寫得短一些（帶重音符號的字母和非拉丁字母佔用更多空間），不要包含上面列出的字元，也不要以句點結尾。",
-	"movies.versions.editionDevice": "{name} 是 Windows 保留給裝置使用的名稱，無法使用。請輸入其他名稱。"
+	"movies.versions.editionDevice": "{name} 是 Windows 保留給裝置使用的名稱，無法使用。請輸入其他名稱。",
+	"movies.versions.becomesMain": "{next} 將成為主版本。"
 }

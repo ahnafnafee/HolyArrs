@@ -903,6 +903,7 @@
 	"downloads.pr.err.days": "الأيام من 0 إلى 36500.",
 	"downloads.pr.err.goodEnough": "يجب أن تكون الجودة الكافية درجة مفعّلة.",
 	"downloads.pr.err.inNever": "في «ممنوع»",
+	"downloads.pr.err.inKeep": "في «احتفاظ»",
 	"downloads.pr.err.kindOnce": "يمكن اختيار كل نوع مرة واحدة.",
 	"downloads.pr.err.kinds": "اختر أفلامًا أو مسلسلات أو موسيقى.",
 	"downloads.pr.err.langOnce": "يمكن اختيار كل لغة مرة واحدة.",

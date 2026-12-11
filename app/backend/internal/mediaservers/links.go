@@ -3,7 +3,6 @@ package mediaservers
 import (
 	"context"
 	"encoding/json"
-	"encoding/xml"
 	"errors"
 	"log"
 	"net"
@@ -15,6 +14,7 @@ import (
 	"time"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -252,7 +252,7 @@ func (l *Linker) plexKeys(ctx context.Context, m domain.MediaServer, kind string
 					} `xml:"Guid"`
 				} `xml:"Video"`
 			}
-			if err := xml.Unmarshal(b, &mc); err != nil {
+			if err := outbound.UnmarshalXML(b, &mc); err != nil {
 				return nil, errors.New("the server's answer was not a Plex movie list")
 			}
 			for _, v := range mc.Videos {
@@ -284,7 +284,7 @@ func (l *Linker) plexMachineID(ctx context.Context, m domain.MediaServer) (strin
 	var mc struct {
 		ID string `xml:"machineIdentifier,attr"`
 	}
-	if err := xml.Unmarshal(b, &mc); err != nil || mc.ID == "" {
+	if err := outbound.UnmarshalXML(b, &mc); err != nil || mc.ID == "" {
 		return "", errors.New("the server's answer was not its Plex identity")
 	}
 	return mc.ID, nil

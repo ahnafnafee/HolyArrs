@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "這一季還沒有任何動靜。",
 	"shows.tools.delete": "刪除{season}",
 	"shows.versions.saved": "{label} 已儲存",
-	"shows.versions.stopConfirm": "不再維護這部影集的 {label} 版本嗎？磁碟上的檔案不會被改動。",
+	"shows.versions.stopConfirm": "移除這部影集的 {label} 版本嗎？磁碟上的檔案不會被改動。",
 	"shows.versions.removeFailed": "無法移除版本",
 	"shows.versions.title": "版本",
 	"shows.versions.showLess": "收起",

@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Beskyttet kopi",
 	"library.collection.review": "Gennemgå fjernelse",
 	"library.collection.moveFiles": "Flyt filer styret af HolyArrs til holdemappen",
+	"library.collection.deleteForGood": "Slet filer, som HolyArrs administrerer, permanent",
 	"library.collection.neverAdd": "Sæt fjernede film på Aldrig-tilføj",
 	"library.collection.understand": "Jeg forstår, at beskyttede kopier i de valgte titler også fjernes",
 	"library.collection.outsideList": "En ekstern liste kan tilføje disse film igen senere.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have} af {total} numre her",
 	"library.album.followEdition": "Følg denne edition?",
 	"library.album.followNote": "Numre, der mangler i denne udgave, fjernes. Deres administrerede filer flyttes til opbevaringsmappen.",
+	"library.album.followForGood": "Numre, der ikke findes i denne udgave, fjernes. Deres administrerede filer slettes permanent.",
 	"library.album.useEdition": "Brug denne edition",
 	"library.album.keepBoth": "Behold begge",
 	"library.album.keepBothNote": "Eller behold begge: denne udgave får sit eget album, numre og mappe.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "{n} filer slettet",
 	"library.deleted.deleteFailed": "Filerne kunne ikke slettes",
 	"library.import.seasonsHave": "Afsnit jeg har, plus kommende",
-	"library.import.seasonsHaveHelp": "Afsnit du allerede har, får fortsat bedre kopier, plus alt der sendes fra i dag. Manglende gamle afsnit søges ikke."
+	"library.import.seasonsHaveHelp": "Afsnit du allerede har, får fortsat bedre kopier, plus alt der sendes fra i dag. Manglende gamle afsnit søges ikke.",
+	"library.import.keepOff": "De kommer ind med „Hold opdateret“ slået fra, som angivet i <a>Standarder for film og tv</a>."
 }

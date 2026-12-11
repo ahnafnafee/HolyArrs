@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "보호된 사본",
 	"library.collection.review": "제거 확인",
 	"library.collection.moveFiles": "HolyArrs가 관리하는 파일을 보관 폴더로 이동",
+	"library.collection.deleteForGood": "HolyArrs가 관리하는 파일 영구 삭제",
 	"library.collection.neverAdd": "제거한 영화를 추가 금지 목록에 넣기",
 	"library.collection.understand": "선택한 작품의 보호된 사본도 함께 제거됨을 이해했습니다",
 	"library.collection.outsideList": "외부 목록이 이 영화를 나중에 다시 추가할 수 있습니다.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "트랙 {total}개 중 {have}개 있음",
 	"library.album.followEdition": "이 에디션을 따를까요?",
 	"library.album.followNote": "이 에디션에 없는 트랙은 제거됩니다. 관리되는 파일은 보관 폴더로 이동됩니다.",
+	"library.album.followForGood": "이 에디션에 없는 트랙은 제거됩니다. 해당 관리 파일은 영구 삭제됩니다.",
 	"library.album.useEdition": "이 에디션 사용",
 	"library.album.keepBoth": "둘 다 유지",
 	"library.album.keepBothNote": "또는 둘 다 유지: 이 에디션은 자체 앨범, 트랙, 폴더를 갖습니다.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "파일 {n}개를 삭제했습니다",
 	"library.deleted.deleteFailed": "파일을 삭제하지 못했습니다",
 	"library.import.seasonsHave": "가진 에피소드와 앞으로 나올 것",
-	"library.import.seasonsHaveHelp": "이미 가진 에피소드는 계속 더 좋은 사본을 받고, 오늘부터 방영되는 모든 것도 받습니다. 빠진 지난 에피소드는 찾지 않습니다."
+	"library.import.seasonsHaveHelp": "이미 가진 에피소드는 계속 더 좋은 사본을 받고, 오늘부터 방영되는 모든 것도 받습니다. 빠진 지난 에피소드는 찾지 않습니다.",
+	"library.import.keepOff": "<a>영화 및 TV 기본값</a>에서 설정한 대로 \"최신 상태 유지\"이(가) 꺼진 상태로 추가됩니다."
 }

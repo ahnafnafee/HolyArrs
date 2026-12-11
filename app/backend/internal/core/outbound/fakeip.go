@@ -3,7 +3,10 @@ package outbound
 import (
 	"context"
 	"errors"
+	"log"
 	"net"
+	"os"
+	"strings"
 	"sync"
 	"time"
 )
@@ -17,15 +20,27 @@ type DialFunc func(ctx context.Context, network, addr string) (net.Conn, error)
 
 // FakeIPError is a dial refused because the name resolved into 198.18.0.0/15,
 // the range Clash and Surge hand out in fake-IP mode. The range stays
-// refused; the error only names the cause.
+// refused unless BuiltinDialer lets it through; the error names the cause.
 type FakeIPError struct{ Host string }
 
 func (e *FakeIPError) Error() string   { return FakeIPMessage(e.Host) }
 func (e *FakeIPError) Is(t error) bool { return t == ErrAddressRefused }
 
-// FakeIPMessage is the plain-words line for a fake-address refusal.
+// FakeIPMessage is the plain-words line for a fake-address refusal. For a
+// built-in host while EnvAllowFakeIP is off it also names that setting.
 func FakeIPMessage(host string) string {
+	if fakeIPHosts[strings.ToLower(host)] && !fakeIPOn() {
+		return "Your router or VPN is sending HolyArrs to a fake address (198.18.x.x). This usually comes from Clash or Surge. Add " + host + " to its direct list. If that doesn't help, set HOLYARRS_ALLOW_FAKEIP=1 and restart HolyArrs."
+	}
 	return "Your router or VPN is sending HolyArrs to a fake address (198.18.x.x). This usually comes from Clash or Surge. Add " + host + " to its direct list."
+}
+
+func fakeIPOn() bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv(EnvAllowFakeIP))) {
+	case "1", "true", "yes", "on":
+		return true
+	}
+	return false
 }
 
 // errFakeIPAddr is what the policy dialer returns for an address in the
@@ -41,6 +56,34 @@ var fakeRange = func() *net.IPNet { _, n, _ := net.ParseCIDR("198.18.0.0/15"); r
 
 // IsFakeIP says ip is in 198.18.0.0/15.
 func IsFakeIP(ip net.IP) bool { return ip != nil && fakeRange.Contains(ip) }
+
+// EnvAllowFakeIP lets the owner of a fake-IP proxy reach fakeIPHosts when
+// their names resolve into 198.18.0.0/15.
+const EnvAllowFakeIP = "HOLYARRS_ALLOW_FAKEIP"
+
+var logFakeIPOnce sync.Once
+
+// BuiltinDialer is the dialer for HolyArrs's own calls to built-in hosts:
+// PolicyDialer(allow) watched by WatchFakeIP. With EnvAllowFakeIP on, a
+// fakeIPHosts name on port 443 may also resolve into 198.18.0.0/15; every
+// other name, port and address is judged by allow alone. It is checked on
+// each dial, so a redirect to another host gets no exception.
+func BuiltinDialer(allow func(net.IP) bool) DialFunc {
+	strict := PolicyDialer(allow).DialContext
+	if !fakeIPOn() {
+		return WatchFakeIP(strict)
+	}
+	logFakeIPOnce.Do(func() {
+		log.Printf("network: %s is on: built-in detail, picture and update hosts may use 198.18.0.0/15", EnvAllowFakeIP)
+	})
+	fake := PolicyDialer(func(ip net.IP) bool { return IsFakeIP(ip) || allow(ip) }).DialContext
+	return WatchFakeIP(func(ctx context.Context, network, addr string) (net.Conn, error) {
+		if host, port, err := net.SplitHostPort(addr); err == nil && port == "443" && fakeIPHosts[strings.ToLower(host)] {
+			return fake(ctx, network, addr)
+		}
+		return strict(ctx, network, addr)
+	})
+}
 
 // fakeSeen keeps when each host was last refused for a fake address.
 var fakeSeen = struct {

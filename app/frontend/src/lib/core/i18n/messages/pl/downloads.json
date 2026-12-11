@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "Dni mogą być od 0 do 36500.",
 	"downloads.pr.err.goodEnough": "Wystarczająco dobra musi być włączonym stopniem.",
 	"downloads.pr.err.inNever": "zakazane",
+	"downloads.pr.err.inKeep": "zachowaj",
 	"downloads.pr.err.kindOnce": "Każdy rodzaj można wybrać raz.",
 	"downloads.pr.err.kinds": "Wybierz filmy, seriale lub muzykę.",
 	"downloads.pr.err.langOnce": "Każdy język można wybrać raz.",

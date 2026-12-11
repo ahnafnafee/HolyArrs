@@ -458,3 +458,36 @@ func ownerOnly(paths ...string) {
 func fileURI(path string) string {
 	return "file:" + strings.NewReplacer("%", "%25", "?", "%3F", "#", "%23").Replace(filepath.ToSlash(path))
 }
+
+// FileBytes is what the two database files and their journals take on disk.
+func (s *Store) FileBytes() (main, events int64) {
+	sum := func(name string) (n int64) {
+		for _, suf := range []string{"", "-wal", "-shm", "-journal"} {
+			if fi, err := os.Stat(filepath.Join(s.dir, name+suf)); err == nil {
+				n += fi.Size()
+			}
+		}
+		return n
+	}
+	return sum(MainFile), sum(EventsFile)
+}
+
+// Compact hands the pages deleted rows left free back to the disk with
+// VACUUM, for the main database or the events one. It needs room for a
+// second copy of the file while it runs, and holds that database's writer
+// for its duration, so callers run it rarely and after a big clean-up.
+func (s *Store) Compact(ctx context.Context, events bool) error {
+	w := s.main
+	if events {
+		w = s.events
+	}
+	if _, err := w.db.ExecContext(ctx, "PRAGMA wal_checkpoint(TRUNCATE)"); err != nil {
+		return fmt.Errorf("compact: %w", err)
+	}
+	if _, err := w.db.ExecContext(ctx, "VACUUM"); err != nil {
+		return fmt.Errorf("compact: %w", err)
+	}
+	// VACUUM writes through the journal: fold it in so its copy leaves the disk.
+	_, _ = w.db.ExecContext(ctx, "PRAGMA wal_checkpoint(TRUNCATE)")
+	return nil
+}

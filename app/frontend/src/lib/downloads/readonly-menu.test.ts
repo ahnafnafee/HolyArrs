@@ -1,4 +1,4 @@
-import { paneExtras, rowItems } from './rowmenu.ts';
+import { opensDownloaders, paneExtras, rowItems, saysCannotChange } from './rowmenu.ts';
 import { describe, expect, it } from 'vitest';
 
 const torrent = { can_act: true, protocol: 'torrent', downloader_kind: 'qbittorrent', downloader_id: 1, hash: 'abc', phase: 'downloading', state: 'downloading' };
@@ -44,5 +44,23 @@ describe("the pane's ⋯ menu", () => {
 		expect(rowItems({ ...finished, can_act: true, client_locked: true, downloader_gone: true, can_import: true })).toEqual(['import', 'library', 'remove']);
 		// Still on a live Downloader: Import again beside Open in Library.
 		expect(rowItems({ ...finished, can_act: false, can_import: true })).toEqual(['import', 'library']);
+	});
+	it('says why a locked row has no Pause or Remove (#1376)', () => {
+		// HolyArrs may act on its own record but not on the read-only Downloader: the menu names that.
+		expect(saysCannotChange({ ...torrent, client_locked: true })).toBe(true);
+		expect(saysCannotChange({ ...torrent, can_act: false })).toBe(true);
+		// A writable row, or one with a way on (Import again, by hand), needs no such line.
+		expect(saysCannotChange(torrent)).toBe(false);
+		expect(saysCannotChange({ ...torrent, client_locked: true, can_import: true })).toBe(false);
+		expect(saysCannotChange({ ...torrent, can_act: false, import_folder: '/x' })).toBe(false);
+	});
+	it('points a person who may change settings to the Downloader switch (#1376)', () => {
+		const locked = { ...torrent, client_locked: true };
+		expect(opensDownloaders(locked, true)).toBe(true);
+		// No settings permission: nothing to open. Writable row: no reason to.
+		expect(opensDownloaders(locked, false)).toBe(false);
+		expect(opensDownloaders({ client_locked: false }, true)).toBe(false);
+		// The Downloader was removed: there is no switch left to turn on.
+		expect(opensDownloaders({ ...locked, downloader_gone: true }, true)).toBe(false);
 	});
 });

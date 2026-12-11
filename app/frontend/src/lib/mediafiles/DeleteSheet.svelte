@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
-	import { deleteSummary, type RemovePlan } from './organise.ts';
+	import { deleteSummary, type RemovePlan, deletedFilesNote } from './organise.ts';
 	import { api, message, ApiError } from '#lib/core/api.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
@@ -48,8 +48,8 @@
 		error = '';
 		try {
 			const p = await api.post<RemovePlan>(`/titles/${titleId}/delete`, { delete_files: files, never_add: never, apply: true });
-			const held = p.held.map((h) => h.file_id);
-			const kept = p.held.length ? (p.holding_days ? t('mediafiles.delete.keptDays', { n: p.holding_days }) : t('mediafiles.delete.keptFolder')) : t('mediafiles.delete.stay');
+			const held = p.held.filter((h) => !h.deleted).map((h) => h.file_id);
+			const kept = deletedFilesNote(p);
 			toasts.push(t('mediafiles.delete.deleted', { name }), 'ok',
 				held.length ? { body: kept, ms: 10000, action: { label: t('mediafiles.delete.undo'), run: () => void api.post<{ results: { result: string }[] }>('/holding/restore', { ids: held }).then((r) => { const bad = r.results.find((x) => x.result !== 'restored'); if (bad) toasts.push(t('mediafiles.delete.restoreFailed'), 'fail', { body: bad.result }); else toasts.push(t('mediafiles.delete.restored', { name }), 'ok'); }, (e) => toasts.push(t('mediafiles.delete.restoreFailed'), 'fail', { body: message(e) })) } } : { body: kept });
 			open = false;
@@ -74,7 +74,7 @@
 		<div class="ds-rows">
 			<!-- Hands-off mode never deletes files, so the choice is not offered. -->
 			{#if session.s.handsOff}<p class="ds-note" data-testid="hands-off-kept">{t('mediafiles.delete.handsOffKept')}</p>{:else}<button type="button" class="ds-row" role="switch" aria-checked={files} onclick={() => flip('files')}>
-				<span><b>{t('mediafiles.delete.alsoFiles')}</b><small>{t('mediafiles.delete.alsoFilesHint')}</small></span>
+				<span><b>{t('mediafiles.delete.alsoFiles')}</b><small>{t(plan?.delete_at_once ? 'mediafiles.delete.goneForGood' : 'mediafiles.delete.alsoFilesHint')}</small></span>
 				<span class="ds-switch" class:on={files} aria-hidden="true"></span>
 			</button>{/if}
 			<button type="button" class="ds-row" role="switch" aria-checked={never} onclick={() => flip('never')}>

@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"encoding/xml"
 	"errors"
 	"log"
 	"net/http"
@@ -15,6 +14,7 @@ import (
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 )
 
 // Plex friends: with "Include Plex friends" on, the watchlists of people
@@ -269,7 +269,7 @@ func (w *Watchlists) fetchFriends(ctx context.Context, tok, server string) (out 
 	if err != nil {
 		return nil, 0, err
 	}
-	if err := xml.Unmarshal(raw, &list); err != nil {
+	if err := outbound.UnmarshalXML(raw, &list); err != nil {
 		return nil, 0, ErrPlexDown
 	}
 	out = map[string]string{}

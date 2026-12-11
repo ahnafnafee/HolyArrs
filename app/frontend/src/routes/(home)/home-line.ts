@@ -83,6 +83,8 @@ export function nearlyDone(d: Progressing): boolean {
 export function homeFacts(i: {
 	home: Pick<HomeAnswer, 'arrived' | 'new_seasons' | 'soon' | 'ask_progress'> | null;
 	asks: Pick<Ask, 'state' | 'mine' | 'name' | 'available_at'>[];
+	/** How many asks wait for approval, the server's total. */
+	waiting?: number;
 	downloads: Progressing[];
 	approver: boolean;
 	manager: boolean;
@@ -98,7 +100,7 @@ export function homeFacts(i: {
 				.map((a) => a.name)
 		)
 	];
-	const waiting = i.approver && !i.kid ? i.asks.filter((a) => a.state === 'asked').length : 0;
+	const waiting = i.approver && !i.kid ? (i.waiting ?? 0) : 0;
 
 	// Something new today: a file that came in today, a season that starts today or an episode that airs today.
 	const fresh = new Map<number, string>();

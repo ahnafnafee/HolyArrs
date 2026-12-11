@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "Bu filmin {label} versiyonu güncel tutulmasın mı? Diskteki dosyalara dokunulmaz.",
+	"movies.versions.stopConfirm": "Bu filmin {label} versiyonu kaldırılsın mı? Diskteki dosyalara dokunulmaz.",
 	"movies.versions.removeFailed": "Versiyon kaldırılamadı",
 	"movies.versions.deleteFile": "Dosyayı sil",
 	"movies.versions.deleteFileConfirm": "{name} silinsin mi? Son silinenler'e taşınır ve oradan geri yükleyebilirsiniz.",
+	"movies.versions.deleteForGoodConfirm": "{name} kalıcı olarak silinsin mi? Geri alınamaz.",
 	"movies.versions.deleteFileFailed": "Dosya silinemedi",
 	"movies.versions.title": "Versiyonlar",
 	"movies.versions.showLess": "Daha az göster",
@@ -21,7 +22,7 @@
 	"movies.versions.fromRelease": "Sürüm adayı: {name}",
 	"movies.versions.folder": "Klasör: {path}",
 	"movies.versions.actionsFor": "{label} için versiyon işlemleri",
-	"movies.versions.remove": "{label} versiyonunu kaldır",
+	"movies.versions.remove": "{label} öğesini kaldır",
 	"movies.versions.addOf": "{name} için versiyon ekle",
 	"movies.versions.addIntro": "4K gibi başka bir kopya; kendi Seçim kuralları ve klasörü olur.",
 	"movies.versions.name": "Versiyon adı",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "{label} koruması kaldırılsın mı? Daha iyi bir kopya onun yerini yeniden alabilir.",
 	"movies.versions.editionChars": "İzin verilmeyenler:",
 	"movies.versions.editionInvalid": "Bu baskı kullanılamaz. Kısa tutun (aksanlı ve Latin olmayan harfler daha çok yer kaplar), yukarıda sıralanan karakterleri kullanmayın ve nokta ile bitirmeyin.",
-	"movies.versions.editionDevice": "Windows {name} adını aygıtlar için ayırır, bu yüzden kullanılamaz. Başka bir ad yazın."
+	"movies.versions.editionDevice": "Windows {name} adını aygıtlar için ayırır, bu yüzden kullanılamaz. Başka bir ad yazın.",
+	"movies.versions.becomesMain": "Ana versiyon {next} olur."
 }

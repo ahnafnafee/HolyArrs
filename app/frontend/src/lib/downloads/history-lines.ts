@@ -72,6 +72,9 @@ const join = (...parts: (string | false | null | undefined)[]) => parts.filter(B
 /** Capitalises the first letter but leaves names like "qBittorrent" and "iPhone" alone. */
 export const cap = (s: string) => (s && !/^[a-z][A-Z]/.test(s) ? s[0].toUpperCase() + s.slice(1) : s);
 
+/** A health check's message. A newer release's drops "(this is 1.3.23)": the row's name already says this version, and phones cut the line before the news (#1554). */
+export const checkMessage = (d: Record<string, unknown>) => (d.check === 'update' ? str(d.message).replace(/\s*\([^)]*\)$/, '') : str(d.message));
+
 const problemWords: Record<string, string> = {
 	get picture() { return say('downloads.hl.problem.picture'); },
 	get sound() { return say('downloads.hl.problem.sound'); },
@@ -267,20 +270,20 @@ export function eventText(e: EventRecord, ctx: LineContext = {}): RowText {
 		case 'import_partly_done': return t({ ...TAG.came, tone: 'wait' }, join(say('downloads.hl.partly'), Array.isArray(d.cleanup_wait) && d.cleanup_wait.length ? cleanupHold(d.cleanup_wait.map(String)) : say('downloads.hl.needLook')));
 		case 'import_failed':
 		case 'import_rejected': return t(TAG.failed, plainWhy(str(d.reason)) || say('downloads.hl.nothingPlaced'));
-		case 'file_replaced': return t(TAG.came, join(say('downloads.hl.better'), say('downloads.hl.oldAside')));
+		case 'file_replaced': return t(TAG.came, join(say('downloads.hl.better'), d.deleted === true ? '' : say('downloads.hl.oldAside')));
 		case 'adopted': {
 			const files = num(d.files), albums = num(d.albums);
 			return t(TAG.came, join(say('downloads.hl.foundFolder'), albums ? say('downloads.hl.inAlbums', { tracks: plural(files, 'track'), albums: plural(albums, 'album') }) : files ? plural(files, 'file') : ''));
 		}
 		case 'file_missing': return t(TAG.failed, missingLine(e));
 		case 'file_back': return t(TAG.fixed, say('downloads.hl.fileBack'));
-		case 'file_held': return t(TAG.changed, say('downloads.hl.fileHeld'));
+		case 'file_held': return t(TAG.changed, say(d.deleted === true ? 'mediafiles.delete.goneForGood' : 'downloads.hl.fileHeld'));
 		case 'file_hold_failed': return t(TAG.failed, say('downloads.hl.holdFailed'));
 		case 'holding_cleaned': return t(TAG.changed, say('downloads.hl.holdingCleaned'));
 		case 'free_space_low': return t(TAG.warning, join(say('downloads.hl.lowSpace'), plainWhy(str(d.reason) || str(d.message)).replace(/\s*\([^)]*\)$/, '')));
 		case 'needs_decision': return t(TAG.needs, plainWhy(str(d.reason)));
 		case 'stopped_looking': return t(TAG.changed, join(say('downloads.hl.stoppedLooking'), plainWhy(str(d.reason))));
-		case 'health_broken': return t(str(d.state) === 'warning' ? TAG.warning : TAG.failed, plainWhy(str(d.message) || withoutTitle(e.Summary, name)));
+		case 'health_broken': return t(str(d.state) === 'warning' ? TAG.warning : TAG.failed, plainWhy(checkMessage(d) || withoutTitle(e.Summary, name)));
 		case 'health_recovered': return t(TAG.fixed, join(say('downloads.hl.workingAgain'), str(d.subject)));
 		// The tag says the step; the line keeps only who and what ("Maya · Every album").
 		case 'ask_made': return named(TAG.asked, who(e, ctx) || mine(e, str(d.asked_by)) || say('downloads.hl.aMember'), cap(str(d.albums) || str(d.seasons)));
@@ -360,7 +363,8 @@ function foldedText(row: HistoryRow, ctx: LineContext): RowText {
 		const why = plainWhy(str(bad?.Data?.reason)) || (failed.key === 'imported' ? say('downloads.hl.nothingPlaced') : say('downloads.hl.dlFailed'));
 		return { ...head, tag: TAG.failed, line: scrub(why, head.name) };
 	}
-	if (row.events.some((e) => e.Kind === 'file_replaced')) return { ...head, tag: TAG.came, line: join(say('downloads.hl.better'), res, size, say('downloads.hl.oldAside')) };
+	const replaced = row.events.filter((e) => e.Kind === 'file_replaced');
+	if (replaced.length) return { ...head, tag: TAG.came, line: join(say('downloads.hl.better'), res, size, replaced.every((e) => e.Data?.deleted === true) ? '' : say('downloads.hl.oldAside')) };
 	if (row.steps.find((s) => s.key === 'imported')?.state === 'done') return { ...head, tag: TAG.came, line: join(res, size) };
 	return head;
 }

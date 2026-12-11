@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Copie protejată",
 	"library.collection.review": "Verifică eliminarea",
 	"library.collection.moveFiles": "Mută fișierele gestionate de HolyArrs în dosarul de păstrare",
+	"library.collection.deleteForGood": "Șterge definitiv fișierele gestionate de HolyArrs",
 	"library.collection.neverAdd": "Pune filmele eliminate pe lista Nu adăuga",
 	"library.collection.understand": "Înțeleg că și copiile protejate din titlurile selectate vor fi eliminate",
 	"library.collection.outsideList": "O listă externă poate adăuga aceste filme din nou mai târziu.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have} din {total} piese sunt aici",
 	"library.album.followEdition": "Urmărești această ediție?",
 	"library.album.followNote": "Piesele absente din această ediție sunt eliminate. Fișierele lor gestionate sunt mutate în dosarul de păstrare.",
+	"library.album.followForGood": "Piesele care lipsesc din această ediție sunt eliminate. Fișierele lor gestionate sunt șterse definitiv.",
 	"library.album.useEdition": "Folosește această ediție",
 	"library.album.keepBoth": "Păstrează-le pe amândouă",
 	"library.album.keepBothNote": "Sau păstrează-le pe amândouă: această ediție primește propriul album, piese și dosar.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "{n} fișiere șterse",
 	"library.deleted.deleteFailed": "Fișierele nu au putut fi șterse",
 	"library.import.seasonsHave": "Episoadele pe care le am, plus cele viitoare",
-	"library.import.seasonsHaveHelp": "Episoadele pe care le ai deja primesc în continuare copii mai bune, plus tot ce apare de azi încolo. Episoadele vechi lipsă nu sunt căutate."
+	"library.import.seasonsHaveHelp": "Episoadele pe care le ai deja primesc în continuare copii mai bune, plus tot ce apare de azi încolo. Episoadele vechi lipsă nu sunt căutate.",
+	"library.import.keepOff": "Intră cu „Menține la zi” oprit, așa cum este setat în <a>Valori implicite pentru filme și seriale</a>."
 }

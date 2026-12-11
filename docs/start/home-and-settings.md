@@ -78,6 +78,8 @@ Open **Settings** from the menu. You see only the screens your account may use, 
 | **Settings > Library folders** | Add and check folders. See [Folders](../folders/) |
 | **Settings > Backups** | Back up, and **Download key kit** |
 
+Turn on **Settings > Appearance > For everyone > Discreet sign-in** for a plain sign-in page. It hides the logo, artwork and remembered accounts on every device. Passwords, enabled sign-in providers such as Plex, and password recovery remain available.
+
 Motion follows your device's Reduce motion setting.
 
 ## If it does not work

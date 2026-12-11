@@ -139,6 +139,8 @@
 	"core.settings.health.about": "Vad som fungerar och vad som inte gör det",
 	"core.settings.backups.label": "Säkerhetskopior",
 	"core.settings.backups.about": "Spara och återställ HolyArrs",
+	"core.settings.storage.label": "Lagring",
+	"core.settings.storage.about": "Vad som tar plats, gränser och rensning",
 	"core.settings.logs.label": "Loggar",
 	"core.settings.logs.about": "Läs och ladda ner applogg",
 	"core.settings.thisApp.label": "Den här appen",

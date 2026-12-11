@@ -95,7 +95,9 @@ const albumStates = (): Record<string, [string, string]> => ({
 	not_out_yet: [t('music.notOutYet'), ''],
 	not_kept: [t('music.notKept'), ''],
 	partial: [t('music.someTracksIn'), 'wait'],
-	missing: [t('music.missing'), 'wait']
+	missing: [t('music.missing'), 'wait'],
+	downloading: [t('music.downloading'), 'wait'],
+	failed: [t('mediafiles.state.failed'), 'wait']
 });
 
 /** An album's state in words and its chip colour. */

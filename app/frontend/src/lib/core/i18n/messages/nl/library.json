@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Beschermde kopie",
 	"library.collection.review": "Verwijdering controleren",
 	"library.collection.moveFiles": "Door HolyArrs beheerde bestanden naar de map voor vastgehouden bestanden verplaatsen",
+	"library.collection.deleteForGood": "Door HolyArrs beheerde bestanden definitief verwijderen",
 	"library.collection.neverAdd": "Verwijderde films op de Nooit-toevoegen-lijst zetten",
 	"library.collection.understand": "Ik begrijp dat beschermde kopieën in de geselecteerde titels ook worden verwijderd",
 	"library.collection.outsideList": "Een externe lijst kan deze films later opnieuw toevoegen.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have} van {total} nummers hier",
 	"library.album.followEdition": "Deze editie volgen?",
 	"library.album.followNote": "Nummers die ontbreken in deze editie worden verwijderd. Hun beheerde bestanden gaan naar de bewaarmap.",
+	"library.album.followForGood": "Nummers die niet in deze editie staan, worden verwijderd. Hun beheerde bestanden worden definitief gewist.",
 	"library.album.useEdition": "Deze editie gebruiken",
 	"library.album.keepBoth": "Beide houden",
 	"library.album.keepBothNote": "Of houd beide: deze editie krijgt een eigen album, nummers en map.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "{n} bestanden verwijderd",
 	"library.deleted.deleteFailed": "De bestanden konden niet worden verwijderd",
 	"library.import.seasonsHave": "Afleveringen die ik heb, plus toekomstige",
-	"library.import.seasonsHaveHelp": "Afleveringen die je al hebt krijgen steeds betere kopieën, plus alles wat vanaf vandaag uitkomt. Ontbrekende oude afleveringen worden niet gezocht."
+	"library.import.seasonsHaveHelp": "Afleveringen die je al hebt krijgen steeds betere kopieën, plus alles wat vanaf vandaag uitkomt. Ontbrekende oude afleveringen worden niet gezocht.",
+	"library.import.keepOff": "Ze komen binnen met ‘Actueel houden’ uit, zoals ingesteld in <a>Standaardinstellingen voor films en series</a>."
 }

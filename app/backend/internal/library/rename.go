@@ -56,6 +56,9 @@ type RenameStep struct {
 	// keeps its old name (#1502); the file itself may still be renamed.
 	FolderKept string `json:"folder_kept,omitempty"`
 	root       string
+	// restyle marks a folder change that no word from the file asks for
+	// (#1633): only a rename the user confirms makes it.
+	restyle bool
 }
 
 // SubtitleMove is one subtitle file that follows its video in a rename.
@@ -407,6 +410,7 @@ func planRename(ctx context.Context, db Reader, ns mediafiles.NamingSettings, ti
 		return nil, err
 	}
 	out := []RenameStep{}
+	claimed := map[string]int64{} // new movie folder -> the Version moving into it
 	for _, t := range titles {
 		files, err := database.Select[mediafiles.File](ctx, db, "files",
 			"state = 'present' AND role = 'main' AND version_id IN (SELECT id FROM versions WHERE title_id = ?) ORDER BY id", t.ID)
@@ -414,7 +418,6 @@ func planRename(ctx context.Context, db Reader, ns mediafiles.NamingSettings, ti
 			return nil, err
 		}
 		taken := map[string]bool{}
-		claimed := map[string]int64{} // new movie folder -> the Version moving into it
 		albums := map[int64]albumFacts{}
 		for _, f := range files {
 			var v mediafiles.Version
@@ -436,14 +439,21 @@ func planRename(ctx context.Context, db Reader, ns mediafiles.NamingSettings, ti
 				to = path.Join(v.FolderName, importer.NameWithEdition(ns, mediafiles.FileName(ns, facts), facts.Edition))
 			}
 			if t.Kind == "movie" {
-				moved, why := movieFolderMove(ns, t, v, lf.Path, f.RelativePath, to, facts)
-				st.FolderKept = why
+				moved, why, restyle := movieFolderMove(ns, t, v, lf.Path, f.RelativePath, to, facts)
+				st.FolderKept, st.restyle = why, restyle
 				if moved != to {
 					// Two Versions never move into one new folder.
 					k := strings.ToLower(lf.Path + "|" + path.Dir(moved))
-					if other, ok := claimed[k]; !ok || other == v.ID {
+					var owner int64 // another Version already holds that folder name, even with no folder on disk
+					_ = db.QueryRowContext(ctx, `SELECT id FROM versions WHERE library_folder_id = ? AND id != ? AND lower(folder_name) = lower(?)
+						AND title_id IN (SELECT id FROM titles WHERE state != 'removed') LIMIT 1`, lf.ID, v.ID, path.Dir(moved)).Scan(&owner)
+					if owner != 0 {
+						st.FolderKept = "the folder keeps its name " + path.Base(v.FolderName) + ": another movie or copy already uses the folder " + path.Base(path.Dir(moved))
+					} else if other, ok := claimed[k]; !ok || other == v.ID {
 						claimed[k] = v.ID
 						to = moved
+					} else {
+						st.FolderKept = "the folder keeps its name " + path.Base(v.FolderName) + ": another movie or copy in this rename gets the folder " + path.Base(path.Dir(moved))
 					}
 				}
 			}
@@ -524,23 +534,30 @@ func (s *Service) ApplyRename(ctx context.Context, plan []RenameStep, jobID int6
 
 // movieFolderMove is where a movie's file goes when its folder moves: into
 // the Group by genre / first letter folder, or to the folder name the
-// folder pattern gives now that the file is known (the pattern holds words
-// from the file, such as {quality}). The folder moves with this video, its
+// folder pattern gives (#1633). The folder moves with this video, its
 // subtitles, HolyArrs' own ID files and everything else in it (.nfo,
 // artwork, an Extras folder, notes; see movesWithMovie). When it cannot
 // move (a folder with that name is already there, or the folder holds
 // another video or a link), it returns to and why, so the preview and the log
-// can say it. A pattern with no file words never renames a folder (an
-// adopted folder keeps its own name).
-func movieFolderMove(ns mediafiles.NamingSettings, t mediafiles.Title, v mediafiles.Version, root, from, to string, facts mediafiles.NameFacts) (string, string) {
+// can say it. restyle is true when the new name needs no word from the file
+// (such as {quality}): an import never makes that change by itself. A
+// folder shared with other movies keeps its name.
+func movieFolderMove(ns mediafiles.NamingSettings, t mediafiles.Title, v mediafiles.Version, root, from, to string, facts mediafiles.NameFacts) (string, string, bool) {
 	dir := v.FolderName
 	if dir == "" {
-		return to, ""
+		return to, "", false
 	}
 	parent, base := path.Dir(dir), path.Base(dir)
 	facts.Genre = firstGenre(t.Genres)
+	restyle := false
 	if nb := mediafiles.Folder(ns, facts); nb != mediafiles.Folder(ns, mediafiles.NameFacts{Title: facts.Title, Year: facts.Year, TMDB: facts.TMDB, TVDB: facts.TVDB, IMDB: facts.IMDB, Genre: facts.Genre}) {
 		base = nb // the pattern holds words from the file
+	} else if !v.SharedFolder {
+		// A second copy keeps the [label] that tells its folder apart.
+		if l := " [" + v.Label + "]"; !v.IsMain && strings.HasSuffix(base, l) {
+			nb += l
+		}
+		restyle, base = nb != base, nb
 	}
 	if parent == "." {
 		if g := mediafiles.MovieGroupFolderFor(ns, facts); g != "" {
@@ -549,20 +566,24 @@ func movieFolderMove(ns mediafiles.NamingSettings, t mediafiles.Title, v mediafi
 	}
 	nd := path.Join(parent, base)
 	if nd == dir {
-		return to, ""
+		return to, "", false
 	}
 	keep := "the folder keeps its name " + path.Base(dir) + ": "
 	if path.Dir(from) != dir || path.Dir(to) != dir {
-		return to, keep + "the file is not straight inside its movie folder"
+		return to, keep + "the file is not straight inside its movie folder", restyle
 	}
 	if other, err := os.Stat(filepath.Join(root, filepath.FromSlash(nd))); err == nil {
 		if self, _ := os.Stat(filepath.Join(root, filepath.FromSlash(dir))); !os.SameFile(self, other) {
-			return to, keep + "a folder named " + path.Base(nd) + " is already there"
+			return to, keep + "a folder named " + path.Base(nd) + " is already there", restyle
+		} else if strings.EqualFold(nd, dir) {
+			// Only the case differs on a disk that ignores case: moving
+			// the file would not change the folder's name.
+			return to, "", false
 		}
 	}
 	ents, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(dir)))
 	if err != nil {
-		return to, keep + "the folder cannot be read"
+		return to, keep + "the folder cannot be read", restyle
 	}
 	stem := strings.TrimSuffix(path.Base(from), path.Ext(from))
 	for _, e := range ents {
@@ -571,10 +592,10 @@ func movieFolderMove(ns mediafiles.NamingSettings, t mediafiles.Title, v mediafi
 			continue
 		}
 		if ok, why := movesWithMovie(filepath.Join(root, filepath.FromSlash(dir)), e); !ok {
-			return to, keep + why
+			return to, keep + why, restyle
 		}
 	}
-	return path.Join(nd, path.Base(to)), ""
+	return path.Join(nd, path.Base(to)), "", restyle
 }
 
 // extraVideoDirs are the extras folders media servers (Plex, Jellyfin,

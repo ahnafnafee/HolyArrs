@@ -2,7 +2,7 @@
 import { t as say, lang, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
 import { asActor, shownPerson } from '#lib/core/plain.ts';
 import { artOf, byWhom, clock, dayKey, titleHref, type Verb } from './history-kinds.ts';
-import { cap, episodeBits, missingLine, folderGone, folderName, plainWhy, removedLine, resolutionOf, rowNote, rowText, withNote, type LineContext } from './history-lines.ts';
+import { cap, episodeBits, missingLine, checkMessage, folderGone, folderName, plainWhy, removedLine, resolutionOf, rowNote, rowText, withNote, type LineContext } from './history-lines.ts';
 import { canFind, filterVerb, rowLinks, type GoLink } from './history-search.ts';
 import type { HistoryRow, StepKey } from './history.ts';
 import { bytes } from '../core/format.ts';
@@ -314,7 +314,7 @@ function lineOf(row: HistoryRow, ctx: PanelContext, failedAt: StepKey | '', fall
 		case 'library_folder_unreachable': return { line: folderGone(e), long: false };
 		case 'health_broken': {
 			// The message without its subject: "Does not answer: ..." under the title "Downloader NZBGet".
-			const msg = plainWhy(str(d.message) || e.Summary);
+			const msg = plainWhy(checkMessage(d) || e.Summary);
 			const sub = subject(e);
 			if (!sub) return { line: '', long: false };
 			const rest = sub && msg.startsWith(sub) ? msg.slice(sub.length).replace(/^[\s:,-]+/, '') : msg;
@@ -329,7 +329,7 @@ function lineOf(row: HistoryRow, ctx: PanelContext, failedAt: StepKey | '', fall
 			const w = rowText(row, ctx).line;
 			return { line: sub && w.startsWith(sub + ' · ') ? w.slice(sub.length + 3) : w, long: false };
 		}
-		case 'file_held': return { line: say('downloads.hp.fileAside'), long: false };
+		case 'file_held': return { line: say(d.deleted === true ? 'mediafiles.delete.goneForGood' : 'downloads.hp.fileAside'), long: false };
 		case 'holding_cleaned': return { line: '', long: false };
 		case 'import_failed':
 		case 'import_rejected': return { line: reason(d.reason) || say('downloads.hl.nothingPlaced'), long: false };

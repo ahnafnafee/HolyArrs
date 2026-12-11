@@ -432,7 +432,7 @@ func backupSpec(kind string, body map[string]any) map[string]any {
 		switch lk := strings.ToLower(k); lk {
 		case "name", "negate", "required":
 			m[lk] = v
-		case "order", "implementationname", "infolink":
+		case "", "order", "implementationname", "infolink":
 		default:
 			fields[strings.ToLower(k[:1])+k[1:]] = v
 		}

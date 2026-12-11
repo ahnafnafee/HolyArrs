@@ -37,7 +37,7 @@ const check = (issue, want) => {
 test('DESK_OPTIONS match the brief', () => {
   assert.deepEqual(DESK_OPTIONS, {
     New: 'IFSSO_kgDOBU5jPQ', Reply: 'IFSSO_kgDOBU5jPg', Bugs: 'IFSSO_kgDOBU5jPw', Planned: 'IFSSO_kgDOBU5jQA',
-    Voting: 'IFSSO_kgDOBU5jQQ', Fixing: 'IFSSO_kgDOBU5jQg', Waiting: 'IFSSO_kgDOBU5jQw',
+    Voting: 'IFSSO_kgDOBU5jQQ', Scheduled: 'IFSSO_kgDOBU5jQg', Waiting: 'IFSSO_kgDOBU5jQw',
   });
 });
 
@@ -58,9 +58,9 @@ test('test_row_4 Needs info is Waiting', () => check(base({ labels: ['❓ Needs 
 test('test_row_4 reporter answers Needs info: Reply, label kept', () =>
   check(base({ labels: ['❓ Needs info'], lastComment: them('Here are the logs from today') }), { desk: 'Reply', add: [], remove: [] }));
 
-test('test_row_5 Fixing label', () => check(base({ labels: ['🔧 Fixing'] }), { desk: 'Fixing', add: [], remove: [] }));
-test('test_row_5 Testing label', () => check(base({ labels: ['🧪 Testing'] }), { desk: 'Fixing', add: [], remove: [] }));
-test('test_row_5 release milestone', () => check(base({ milestone: '1.3.25' }), { desk: 'Fixing', add: [], remove: [] }));
+test('test_row_5 Fixing label', () => check(base({ labels: ['🔧 Fixing'] }), { desk: 'Scheduled', add: [], remove: [] }));
+test('test_row_5 Testing label', () => check(base({ labels: ['🧪 Testing'] }), { desk: 'Scheduled', add: [], remove: [] }));
+test('test_row_5 release milestone', () => check(base({ milestone: '1.3.25' }), { desk: 'Scheduled', add: [], remove: [] }));
 test('test_row_5 Later milestone is not Fixing', () => check(base({ milestone: 'Later' }), { desk: 'Bugs', add: [], remove: [] }));
 
 test('test_row_6 Voting', () => check(base({ type: 'Feature', labels: ['🗳 Voting'] }), { desk: 'Voting', add: [], remove: [] }));
@@ -96,9 +96,9 @@ test('test_row_14 comment edited: recomputed from the real last comment', () =>
   check(base({ lastComment: them('edited: actually it still fails') }), { desk: 'Reply', add: [], remove: [] }));
 
 test('test_row_15 two stage labels keep the most advanced', () =>
-  check(base({ labels: ['👍 Confirmed', '🔧 Fixing', '📺 Shows'] }), { desk: 'Fixing', add: [], remove: ['👍 Confirmed'] }));
+  check(base({ labels: ['👍 Confirmed', '🔧 Fixing', '📺 Shows'] }), { desk: 'Scheduled', add: [], remove: ['👍 Confirmed'] }));
 test('test_row_15 Testing beats Fixing', () =>
-  check(base({ labels: ['🔧 Fixing', '🧪 Testing'] }), { desk: 'Fixing', add: [], remove: ['🔧 Fixing'] }));
+  check(base({ labels: ['🔧 Fixing', '🧪 Testing'] }), { desk: 'Scheduled', add: [], remove: ['🔧 Fixing'] }));
 test('test_row_15 Planned beats Voting', () =>
   check(base({ type: 'Feature', labels: ['🗳 Voting', '🗓 Planned'] }), { desk: 'Planned', add: [], remove: ['🗳 Voting'] }));
 
@@ -121,7 +121,7 @@ test('test_row_19 CoderLuii reacted: answered', () =>
 
 test('test_row_20 open thanks stays in its real column, never closed', () => {
   const got = decide(base({ labels: ['🔧 Fixing'], lastComment: them('works now, thanks') }), NOW);
-  assert.equal(got.desk, 'Fixing');
+  assert.equal(got.desk, 'Scheduled');
   assert.deepEqual(got.add, []);
 });
 
@@ -131,8 +131,8 @@ test('test_row_21 unknown Desk value is untouched and warned', () => {
   assert.match(got.warn, /Someday/);
 });
 
-test('test_row_22 open with Building is Fixing', () => check(base({ labels: ['🔨 Building'] }), { desk: 'Fixing', add: [], remove: [] }));
-test('test_row_22 open with Done is Fixing', () => check(base({ labels: ['✅ Done'] }), { desk: 'Fixing', add: [], remove: [] }));
+test('test_row_22 open with Building is Fixing', () => check(base({ labels: ['🔨 Building'] }), { desk: 'Scheduled', add: [], remove: [] }));
+test('test_row_22 open with Done is Fixing', () => check(base({ labels: ['✅ Done'] }), { desk: 'Scheduled', add: [], remove: [] }));
 
 test('test_row_23 transferred away is untouched', () => check(base({ gone: true, lastComment: them() }), { desk: undefined, add: [], remove: [] }));
 
@@ -141,7 +141,7 @@ test('test_row_24 closed, other comment before closing: cleared', () =>
 
 // Review Focus
 test('test_idempotent_second_pass', () => {
-  const issue = closed('COMPLETED', { labels: ['👍 Confirmed', '🔧 Fixing'], currentDesk: 'Fixing' });
+  const issue = closed('COMPLETED', { labels: ['👍 Confirmed', '🔧 Fixing'], currentDesk: 'Scheduled' });
   const first = decide(issue, NOW);
   const labels = issue.labels.filter((l) => !first.remove.includes(l)).concat(first.add);
   const second = decide({ ...issue, labels, currentDesk: first.desk }, NOW);
@@ -150,7 +150,7 @@ test('test_idempotent_second_pass', () => {
   const open = base({ labels: ['👍 Confirmed', '🧪 Testing'] });
   const a = decide(open, NOW);
   const b = decide({ ...open, labels: open.labels.filter((l) => !a.remove.includes(l)).concat(a.add), currentDesk: a.desk }, NOW);
-  assert.deepEqual([b.add, b.remove, b.desk], [[], [], 'Fixing']);
+  assert.deepEqual([b.add, b.remove, b.desk], [[], [], 'Scheduled']);
 });
 test('test_bot_comment_ignored', () =>
   check(base({ lastComment: them('Please agree to the CLA', daysAgo(1), { author: 'holyarrs-bot[bot]', isBot: true }) }), { desk: 'Bugs', add: [], remove: [] }));
@@ -174,7 +174,7 @@ test('test_bot_field_event_not_manual', () =>
   // A bot write leaves lastManualDeskAt null, so the value is recomputed.
   check(base({ currentDesk: 'Voting', lastComment: them('any update', daysAgo(2)), lastManualDeskAt: null }), { desk: 'Reply', add: [], remove: [] }));
 test('test_manual_then_close_clears', () =>
-  check(closed('COMPLETED', { currentDesk: 'Planned', lastManualDeskAt: daysAgo(4) }), { desk: null, add: ['✅ Done'], remove: ['👍 Confirmed'] }));
+  check(closed('COMPLETED', { currentDesk: 'Planned', lastManualDeskAt: daysAgo(6) }), { desk: null, add: ['✅ Done'], remove: ['👍 Confirmed'] }));
 test('test_works_now_is_thanks', () => {
   assert.equal(isThanksOnly('works now, thanks', false), true);
   assert.equal(isThanksOnly('no, thanks', false), true); // "no" alone is not a problem word
@@ -194,10 +194,10 @@ test('test_row_21_before_row_12 unknown Desk on an old closed reply stays', () =
 });
 test('test_row_13_only_on_reopen_event', () =>
   // stateReason REOPENED without the reopened event (e.g. the sweep): Done stays, row 22.
-  check(base({ stateReason: 'REOPENED', labels: ['✅ Done'] }), { desk: 'Fixing', add: [], remove: [] }));
+  check(base({ stateReason: 'REOPENED', labels: ['✅ Done'] }), { desk: 'Scheduled', add: [], remove: [] }));
 test('test_force_ignores_manual_desk', () =>
   check(base({ labels: ['🔧 Fixing'], currentDesk: 'Planned', lastComment: { author: 'CoderLuii', isBot: false, createdAt: daysAgo(3), body: 'On it.', hasMedia: false }, lastManualDeskAt: daysAgo(2), force: true }),
-    { desk: 'Fixing', add: [], remove: [] }));
+    { desk: 'Scheduled', add: [], remove: [] }));
 test('test_thanks_with_question_words_is_reply', () => {
   assert.equal(isThanksOnly('thanks! any eta for the arm image', false), false);
   for (const w of ['any', 'when', 'how', 'eta', 'also', 'could', 'can you', 'please']) assert.equal(isThanksOnly(`thanks ${w} x`, false), false, w);
@@ -209,17 +209,17 @@ const roadmap = (issue) => decide(issue, NOW).roadmap;
 test('test_roadmap_options_match', async () => {
   const { ROADMAP_OPTIONS, ROADMAP_FIELD } = await import('./decide.mjs');
   assert.equal(ROADMAP_FIELD, 'IFSS_kgDOAwfbSA');
-  assert.deepEqual(ROADMAP_OPTIONS, { Fixing: 'IFSSO_kgDOBU6cng', Bugs: 'IFSSO_kgDOBU6cnw', Planned: 'IFSSO_kgDOBU6coA', Voting: 'IFSSO_kgDOBU6coQ' });
+  assert.deepEqual(ROADMAP_OPTIONS, { Scheduled: 'IFSSO_kgDOBU6cng', Bugs: 'IFSSO_kgDOBU6cnw', Planned: 'IFSSO_kgDOBU6coA', Voting: 'IFSSO_kgDOBU6coQ' });
 });
 test('test_roadmap_reply_on_release_milestone_is_fixing', () => {
   const d = decide(base({ milestone: '1.3.30', lastComment: them() }), NOW);
   assert.equal(d.desk, 'Reply');
-  assert.equal(d.roadmap, 'Fixing');
+  assert.equal(d.roadmap, 'Scheduled');
 });
-test('test_roadmap_new_without_type_is_planned', () => {
+test('test_roadmap_untriaged_has_no_public_stage', () => {
   const d = decide(base({ type: null }), NOW);
   assert.equal(d.desk, 'New');
-  assert.equal(d.roadmap, 'Planned');
+  assert.equal(d.roadmap, null);
 });
 test('test_roadmap_needs_info_bug_is_bugs', () => {
   const d = decide(base({ labels: ['❓ Needs info'] }), NOW);
@@ -229,16 +229,16 @@ test('test_roadmap_needs_info_bug_is_bugs', () => {
 test('test_roadmap_voting_and_planned', () => {
   assert.equal(roadmap(base({ type: 'Feature', labels: ['🗳 Voting'] })), 'Voting');
   assert.equal(roadmap(base({ type: 'Feature', labels: ['🗓 Planned'] })), 'Planned');
-  assert.equal(roadmap(base({ labels: ['🔨 Building'] })), 'Fixing');
+  assert.equal(roadmap(base({ labels: ['🔨 Building'] })), 'Scheduled');
 });
 test('test_roadmap_closed_is_cleared', () => {
-  assert.equal(roadmap(closed('COMPLETED', { currentRoadmap: 'Fixing' })), null);
+  assert.equal(roadmap(closed('COMPLETED', { currentRoadmap: 'Scheduled' })), null);
   assert.equal(roadmap(closed('NOT_PLANNED', { closedAt: daysAgo(40), lastComment: them('x', daysAgo(35)) })), null);
 });
 test('test_roadmap_not_frozen_by_hand_moved_desk', () => {
   const d = decide(base({ labels: ['🔧 Fixing'], currentDesk: 'Planned', currentRoadmap: 'Planned', lastComment: them('ok', daysAgo(3)), lastManualDeskAt: daysAgo(2) }), NOW);
   assert.equal(d.desk, undefined);
-  assert.equal(d.roadmap, 'Fixing');
+  assert.equal(d.roadmap, 'Scheduled');
 });
 test('test_roadmap_unknown_value_untouched', () => {
   const d = decide(base({ currentRoadmap: 'Someday' }), NOW);
@@ -262,4 +262,30 @@ test('test_assign_not_on_pr', () => assert.deepEqual(decide(base({ isPR: true, a
 test('test_assign_still_new_without_type', () => {
   const d = decide(base({ assignees: [], type: null }), NOW);
   assert.deepEqual([d.assign, d.desk], [['CoderLuii'], 'New']);
+});
+
+test('test_row_18_closed hand Desk move after closing is kept', () =>
+  check(closed('COMPLETED', { labels: ['✅ Done'], currentDesk: 'Reply', lastComment: them('still broken', daysAgo(6)), lastManualDeskAt: daysAgo(1) }), { desk: undefined, add: [], remove: [] }));
+test('test_row_18_closed hand move before closing does not hold', () =>
+  check(closed('COMPLETED', { labels: ['✅ Done'], currentDesk: 'Reply', lastComment: them('still broken', daysAgo(6)), lastManualDeskAt: daysAgo(9) }), { desk: null, add: [], remove: [] }));
+
+const us = (body, at) => ({ author: 'CoderLuii', isBot: false, createdAt: at, body, hasMedia: false });
+test('test_row_18_closed our reply after a hand Reply clears the Desk', () =>
+  check(closed('COMPLETED', { labels: ['✅ Done'], currentDesk: 'Reply', lastComment: us('Glad it is sorted.', daysAgo(1)), lastManualDeskAt: daysAgo(2) }), { desk: null, add: [], remove: [] }));
+test('test_row_18_closed their comment after a hand Waiting goes to Reply', () =>
+  check(closed('COMPLETED', { labels: ['✅ Done'], currentDesk: 'Waiting', lastComment: them('still broken', daysAgo(1)), lastManualDeskAt: daysAgo(2) }), { desk: 'Reply', add: [], remove: [] }));
+test('test_row_18_closed thanks after a hand Reply clears the Desk', () =>
+  check(closed('COMPLETED', { labels: ['✅ Done'], currentDesk: 'Reply', lastComment: them('Thanks!', daysAgo(1)), lastManualDeskAt: daysAgo(2) }), { desk: null, add: [], remove: [] }));
+test('test_row_18_closed hand move after the last comment still holds', () =>
+  check(closed('COMPLETED', { labels: ['✅ Done'], currentDesk: 'Waiting', lastComment: us('Shipped.', daysAgo(3)), lastManualDeskAt: daysAgo(2) }), { desk: undefined, add: [], remove: [] }));
+
+test('test_roadmap_follows_hand_held_desk', () => {
+  // Untriaged issue moved to Planned by hand: the held Desk counts, so it gets a public stage.
+  const up = decide(base({ type: null, labels: ['🗳 Voting'], currentDesk: 'Planned', lastComment: them('hi', daysAgo(3)), lastManualDeskAt: daysAgo(1) }), NOW);
+  assert.equal(up.desk, undefined);
+  assert.notEqual(up.roadmap, null);
+  // Triaged issue moved back to New by hand: no public stage.
+  const down = decide(base({ currentDesk: 'New', lastComment: them('hi', daysAgo(3)), lastManualDeskAt: daysAgo(1) }), NOW);
+  assert.equal(down.desk, undefined);
+  assert.equal(down.roadmap, null);
 });

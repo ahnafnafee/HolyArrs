@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "Ekkert hefur gerst í þessari þáttaröð enn.",
 	"shows.tools.delete": "Eyða {season}",
 	"shows.versions.saved": "{label} vistað",
-	"shows.versions.stopConfirm": "Hætta að halda {label}-afbrigði þessa þáttar? Skrár á diski haldast óbreyttar.",
+	"shows.versions.stopConfirm": "Fjarlægja {label}-afbrigði þessa þáttar? Skrár á diski haldast óbreyttar.",
 	"shows.versions.removeFailed": "Ekki tókst að fjarlægja afbrigði",
 	"shows.versions.title": "Afbrigði",
 	"shows.versions.showLess": "Sýna minna",

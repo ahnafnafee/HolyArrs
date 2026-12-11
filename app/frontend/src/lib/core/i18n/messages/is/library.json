@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Varið eintak",
 	"library.collection.review": "Yfirfara fjarlægingu",
 	"library.collection.moveFiles": "Færa skrár sem HolyArrs stjórnar í biðmöppuna",
+	"library.collection.deleteForGood": "Eyða varanlega skrám sem HolyArrs stýrir",
 	"library.collection.neverAdd": "Setja fjarlægðar kvikmyndir á útilokunarlistann",
 	"library.collection.understand": "Ég skil að varin eintök í völdum titlum verða líka fjarlægð",
 	"library.collection.outsideList": "Ytri listi gæti bætt þessum kvikmyndum við aftur síðar.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have} af {total} lögum hér",
 	"library.album.followEdition": "Fylgja þessari útgáfu?",
 	"library.album.followNote": "Lög sem vantar í þessa útgáfu eru fjarlægð. Skrár þeirra sem eru í umsjón kerfisins fara í geymslumöppuna.",
+	"library.album.followForGood": "Lög sem vantar í þessa útgáfu eru fjarlægð. Stýrðum skrám þeirra er eytt varanlega.",
 	"library.album.useEdition": "Nota þessa útgáfu",
 	"library.album.keepBoth": "Halda báðum",
 	"library.album.keepBothNote": "Eða halda báðum: þessi útgáfa fær eigin plötu, lög og möppu.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "{n} skrám eytt",
 	"library.deleted.deleteFailed": "Ekki tókst að eyða skránum",
 	"library.import.seasonsHave": "Þættir sem ég á, auk væntanlegra",
-	"library.import.seasonsHaveHelp": "Þættir sem þú átt þegar fá áfram betri afrit, auk alls sem fer í loftið frá og með deginum í dag. Ekki er leitað að gömlum þáttum sem vantar."
+	"library.import.seasonsHaveHelp": "Þættir sem þú átt þegar fá áfram betri afrit, auk alls sem fer í loftið frá og með deginum í dag. Ekki er leitað að gömlum þáttum sem vantar.",
+	"library.import.keepOff": "Þeir koma inn með „Halda uppfærðu“ af, eins og stillt er í <a>Sjálfgefið fyrir kvikmyndir og þætti</a>."
 }

@@ -97,6 +97,10 @@ func (s *Searcher) HandleAlbum(ctx context.Context, r *jobs.Run) error {
 	if v, ok := r.Job.Params["choose"].(bool); ok && !v {
 		show = true
 	}
+	if !show && mediafiles.VersionLookOnly(ctx, db, ver.ID) {
+		r.SetResult(map[string]any{"skipped": mediafiles.ErrLookOnly.Error(), "version_id": ver.ID})
+		return nil
+	}
 	set, err := s.loadAlbum(ctx, ti, ver, part)
 	if err != nil {
 		return err

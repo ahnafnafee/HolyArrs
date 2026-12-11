@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "API atslēga {label} mainīta",
 	"server.accounts.only-the-owner-and-admins-may-2": "atslēgu drīkst mainīt tikai pierakstījies īpašnieks un admini",
 	"server.metadata.your-router-or-vpn-is-sending": "Jūsu maršrutētājs vai VPN sūta HolyArrs uz viltotu adresi (198.18.x.x). Parasti to dara Clash vai Surge. Pievienojiet {host} tā tiešā savienojuma sarakstam.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Jūsu maršrutētājs vai VPN sūta HolyArrs uz viltotu adresi (198.18.x.x). Parasti to dara Clash vai Surge. Pievienojiet {host} tā tiešā savienojuma sarakstam. Ja tas nepalīdz, iestatiet HOLYARRS_ALLOW_FAKEIP=1 un restartējiet HolyArrs.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "nosūtiet {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "vispirms ieslēdziet Pievienot birku pieprasītajiem nosaukumiem",
 	"server.mediaservers.a-label-needs-1-to-64": "birkai jābūt no 1 līdz 64 rakstzīmēm",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Noņemšana atcelta; lejupielāde paliek {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} albumu izvēles šeit vēl nav, tāpēc tās izlaistas: {names}. Kad tās parādās, iestati tās izpildītāja lapā",
 	"server.subtitles.put-back-the-timing-of-from": "Atjaunots laiks pirms sinhronizācijas labojuma: {rel}",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: Uzturēt aktuālas tikai epizodes, kas jums ir"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Uzturēt aktuālas tikai epizodes, kas jums ir",
+	"server.library.deleted-for-good": "{path} neatgriezeniski dzēsts",
+	"server.library.send-kind-movie-show-or-music": "sūtiet ?kind=movie, show vai music",
+	"server.library.this-version-s-file-is-back": "šīs Versijas fails atkal ir diskā; vispirms vēlreiz skenējiet nosaukumu",
+	"server.library.version-library-folder-unread": "šīs Versijas bibliotēkas mapi nevar nolasīt vai tā ir tukša; pārbaudiet, vai tās disks ir pievienots"
 }

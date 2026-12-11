@@ -23,6 +23,15 @@ func (a *handlers) tmdbArtwork(w http.ResponseWriter, r *http.Request) {
 	discover.TMDBArtwork(w, r, c, &a.artMisses)
 }
 
+// tvdbArtwork serves a TheTVDB picture through the artwork cache (discover.TVDBArtwork).
+func (a *handlers) tvdbArtwork(w http.ResponseWriter, r *http.Request) {
+	var c *library.ArtworkCache
+	if a.s.Library != nil {
+		c = a.s.Library.Artwork
+	}
+	discover.TVDBArtwork(w, r, c, &a.artMisses)
+}
+
 // serveRemoteArtwork is discover.ServeRemoteArtwork on the Library's cache.
 func (a *handlers) serveRemoteArtwork(w http.ResponseWriter, r *http.Request, src string, send func(http.ResponseWriter, *http.Request, string, string)) {
 	discover.ServeRemoteArtwork(w, r, a.s.Library.Artwork, &a.artMisses, src, send)

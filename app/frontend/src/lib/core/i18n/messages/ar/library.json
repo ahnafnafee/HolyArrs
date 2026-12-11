@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "نسخة محمية",
 	"library.collection.review": "راجع الإزالة",
 	"library.collection.moveFiles": "انقل الملفات التي يديرها HolyArrs إلى مجلد الاحتفاظ",
+	"library.collection.deleteForGood": "حذف الملفات التي يديرها HolyArrs نهائيًا",
 	"library.collection.neverAdd": "ضع الأفلام المُزالة في قائمة عدم الإضافة",
 	"library.collection.understand": "أدرك أن النسخ المحمية في الأعمال المحددة ستُزال أيضًا",
 	"library.collection.outsideList": "قد تضيف قائمة خارجية هذه الأفلام مرة أخرى لاحقًا.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have} من {total} مقاطع هنا",
 	"library.album.followEdition": "اتباع هذا الإصدار؟",
 	"library.album.followNote": "تُزال المقاطع غير الموجودة في هذا الإصدار. وتُنقل ملفاتها المُدارة إلى مجلد الاحتفاظ.",
+	"library.album.followForGood": "تُزال المقاطع غير الموجودة في هذا الإصدار، وتُحذف ملفاتها المُدارة نهائيًا.",
 	"library.album.useEdition": "استخدم هذا الإصدار",
 	"library.album.keepBoth": "احتفظ بالاثنين",
 	"library.album.keepBothNote": "أو احتفظ بالاثنين: يحصل هذا الإصدار على ألبوم ومقاطع ومجلد خاص به.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "تم حذف {n} ملفات",
 	"library.deleted.deleteFailed": "تعذّر حذف الملفات",
 	"library.import.seasonsHave": "الحلقات الموجودة لدي، والقادمة",
-	"library.import.seasonsHaveHelp": "الحلقات الموجودة لديك تستمر في الحصول على نسخ أفضل، مع كل ما يُعرض من اليوم. لا يُبحث عن الحلقات السابقة المفقودة."
+	"library.import.seasonsHaveHelp": "الحلقات الموجودة لديك تستمر في الحصول على نسخ أفضل، مع كل ما يُعرض من اليوم. لا يُبحث عن الحلقات السابقة المفقودة.",
+	"library.import.keepOff": "تُضاف مع إيقاف «مواكبة الجديد»، كما هو محدد في <a>الإعدادات الافتراضية للأفلام والمسلسلات</a>."
 }

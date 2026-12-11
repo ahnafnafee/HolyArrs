@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Kaitstud koopia",
 	"library.collection.review": "Vaata eemaldamine üle",
 	"library.collection.moveFiles": "Liiguta HolyArrsi hallatavad failid ooteruumi",
+	"library.collection.deleteForGood": "Kustuta HolyArrsi hallatavad failid jäädavalt",
 	"library.collection.neverAdd": "Pane eemaldatud filmid mitte kunagi lisatavate nimekirja",
 	"library.collection.understand": "Saan aru, et valitud pealkirjade kaitstud koopiad eemaldatakse samuti",
 	"library.collection.outsideList": "Väline nimekiri võib need filmid hiljem uuesti lisada.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have} / {total} lugu siin",
 	"library.album.followEdition": "Kas järgida seda väljaannet?",
 	"library.album.followNote": "Sellest väljaandest puuduvad lood eemaldatakse. Nende hallatavad failid teisaldatakse hoiukausta.",
+	"library.album.followForGood": "Selles väljaandes puuduvad lood eemaldatakse. Nende hallatavad failid kustutatakse jäädavalt.",
 	"library.album.useEdition": "Kasuta seda väljaannet",
 	"library.album.keepBoth": "Hoia mõlemad",
 	"library.album.keepBothNote": "Või hoia mõlemad: see väljaanne saab oma albumi, lood ja kausta.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "{n} faili kustutatud",
 	"library.deleted.deleteFailed": "Faile ei saanud kustutada",
 	"library.import.seasonsHave": "Olemasolevad osad ja tulevased",
-	"library.import.seasonsHaveHelp": "Juba olemasolevad osad saavad edasi paremaid koopiaid, lisaks kõik, mis tänasest eetrisse tuleb. Puuduvaid vanu osi ei otsita."
+	"library.import.seasonsHaveHelp": "Juba olemasolevad osad saavad edasi paremaid koopiaid, lisaks kõik, mis tänasest eetrisse tuleb. Puuduvaid vanu osi ei otsita.",
+	"library.import.keepOff": "Need lisatakse nii, et „Hoia ajakohasena“ on väljas, nagu on määratud jaotises <a>Filmide ja telesarjade vaikeväärtused</a>."
 }

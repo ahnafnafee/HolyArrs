@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "API விசை {label} மாற்றப்பட்டது",
 	"server.accounts.only-the-owner-and-admins-may-2": "உள்நுழைந்த உரிமையாளரும் நிர்வாகிகளும் மட்டுமே விசையை மாற்றலாம்",
 	"server.metadata.your-router-or-vpn-is-sending": "உங்கள் ரூட்டர் அல்லது VPN HolyArrs-ஐ ஒரு போலி முகவரிக்கு (198.18.x.x) அனுப்புகிறது. இது பொதுவாக Clash அல்லது Surge காரணமாக வருகிறது. {host}-ஐ அதன் நேரடி பட்டியலில் சேர்க்கவும்.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "உங்கள் ரூட்டர் அல்லது VPN HolyArrs-ஐ ஒரு போலி முகவரிக்கு (198.18.x.x) அனுப்புகிறது. இது பொதுவாக Clash அல்லது Surge காரணமாக வருகிறது. {host}-ஐ அதன் நேரடி பட்டியலில் சேர்க்கவும். அது உதவவில்லை என்றால், HOLYARRS_ALLOW_FAKEIP=1 என அமைத்து HolyArrs-ஐ மீண்டும் தொடங்குங்கள்.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "{\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false} அனுப்பவும்",
 	"server.mediaservers.turn-on-label-requested-titles-first": "முதலில் கோரப்பட்ட தலைப்புகளுக்கு லேபிள் இடு என்பதை இயக்கவும்",
 	"server.mediaservers.a-label-needs-1-to-64": "லேபிளில் 1 முதல் 64 எழுத்துகள் இருக்க வேண்டும்",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "நீக்கம் ரத்து செய்யப்பட்டது; பதிவிறக்கம் {name} இல் இருக்கும்",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} ஆல்பம் தேர்வுகள் இன்னும் இங்கே இல்லை, எனவே தவிர்க்கப்பட்டன: {names}. அவை தோன்றியதும், கலைஞர் பக்கத்தில் அமைக்கவும்",
 	"server.subtitles.put-back-the-timing-of-from": "ஒத்திசைவுத் திருத்தத்திற்கு முந்தைய நேரத்திற்கு {rel} ஐத் திருப்பியது",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: உங்களிடம் உள்ள எபிசோட்களை மட்டும் புதுப்பித்தபடி வை"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: உங்களிடம் உள்ள எபிசோட்களை மட்டும் புதுப்பித்தபடி வை",
+	"server.library.deleted-for-good": "{path} நிரந்தரமாக நீக்கப்பட்டது",
+	"server.library.send-kind-movie-show-or-music": "?kind=movie, show அல்லது music அனுப்புங்கள்",
+	"server.library.this-version-s-file-is-back": "இந்தப் பதிப்பின் கோப்பு மீண்டும் வட்டில் உள்ளது; முதலில் தலைப்பை மீண்டும் ஸ்கேன் செய்யுங்கள்",
+	"server.library.version-library-folder-unread": "இந்தப் பதிப்பின் நூலகக் கோப்புறையைப் படிக்க முடியவில்லை அல்லது அது காலியாக உள்ளது; அதன் இயக்ககம் இணைக்கப்பட்டுள்ளதா எனப் பாருங்கள்"
 }

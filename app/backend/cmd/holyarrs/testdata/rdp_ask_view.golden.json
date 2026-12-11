@@ -76,6 +76,15 @@
     "searched_at": "2026-10-13T12:00:00Z",
     "next_search": "2026-10-13T12:00:00Z"
   },
+  "download": {
+    "phase": "s",
+    "downloads": 7,
+    "size": 7,
+    "size_left": 7,
+    "size_done": 7,
+    "progress": 1.5,
+    "eta": 7
+  },
   "problem": "s",
   "adding": true,
   "mine": true,

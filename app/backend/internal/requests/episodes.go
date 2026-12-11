@@ -115,7 +115,7 @@ func (s *Service) SendEpisodeNotices(ctx context.Context) (int, error) {
 			continue
 		}
 		told++
-		m := alerts.Message{Moment: alerts.MomentNewEpisodes, Subject: text, Text: text + " are in the Library and ready to watch."}
+		m := alerts.Message{Moment: alerts.MomentNewEpisodes, Subject: text, Text: text + " are in the Library and ready to watch.", TitleID: sh.id}
 		if sh.n == 1 {
 			m.Text = text + " is in the Library and ready to watch."
 		}

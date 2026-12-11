@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"testing"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
@@ -31,6 +32,12 @@ func TestShowSourcesHostedUnlessStandIn(t *testing.T) {
 		}
 		if _, bare := src["tmdb"].(*metadata.TMDB); bare {
 			t.Errorf("TVMAZE_URL=%q: the TMDB source skips anime release numbers", c.url)
+		}
+		// shows.fillTMDBIDs asserts this; a wrapper without it leaves TVDB and TVmaze results with no TMDB id (#1487).
+		if _, ok := src["tmdb"].(interface {
+			ShowTMDBMatch(context.Context, string) (string, string, error)
+		}); !ok {
+			t.Errorf("TVMAZE_URL=%q: the TMDB source can't find TMDB ids for TVDB and TVmaze results", c.url)
 		}
 		if src["tmdb"] == nil || src["tvdb"] == nil {
 			t.Errorf("TVMAZE_URL=%q: want tmdb and tvdb (own key) sources", c.url)

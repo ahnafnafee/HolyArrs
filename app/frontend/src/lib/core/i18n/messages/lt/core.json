@@ -139,6 +139,8 @@
 	"core.settings.health.about": "Kas veikia ir kas ne",
 	"core.settings.backups.label": "Atsarginės kopijos",
 	"core.settings.backups.about": "Išsaugokite ir atkurkite HolyArrs",
+	"core.settings.storage.label": "Saugykla",
+	"core.settings.storage.about": "Kas užima vietą diske, ribos ir valymas",
 	"core.settings.logs.label": "Žurnalai",
 	"core.settings.logs.about": "Skaitykite ir atsisiųskite programos žurnalą",
 	"core.settings.thisApp.label": "Ši programa",

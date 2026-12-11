@@ -60,6 +60,10 @@ const (
 type PathRule struct {
 	From string `json:"from"`
 	To   string `json:"to"`
+	// App, when set, is the address of the one app read the rule is for
+	// (two Radarrs that both call their folder /movies); a rule for an app
+	// wins over one for all apps.
+	App string `json:"app,omitempty"`
 }
 
 // Choices are what the owner changes on the move screen.
@@ -190,6 +194,9 @@ type FolderPlan struct {
 	Label   string `json:"label"`
 	// Left says the owner left this folder out ("Don't bring them").
 	Left bool `json:"left,omitempty"`
+	// app is the address of the app read a rule for one app placed it
+	// for; only that read's titles go in it (never saved or sent).
+	app string
 	// Unseen says this server cannot see OldPath as it is (set for the
 	// folder step only; the plan hash never covers it).
 	Unseen bool `json:"unseen,omitempty"`
@@ -267,6 +274,9 @@ type TitlePlan struct {
 	// hasFiles says the old app had files for it (so its folder should be
 	// on disk); only the folder step's counts read it.
 	hasFiles bool
+	// app and oldRoot are the read's app address and the old folder the
+	// title's folder is in (never saved or sent).
+	app, oldRoot string
 	Kind     string            `json:"kind"` // movie, show, artist
 	ID       string            `json:"id"`   // tmdb:603, tvdb:81189, mbid:<id>
 	IDs      map[string]string `json:"ids"`
@@ -335,6 +345,10 @@ type FourKPlan struct {
 	Unresolved string `json:"unresolved,omitempty"`
 	// From says where the copy came from ("radarr titles[3]").
 	From string `json:"from"`
+	// app and oldRoot are the 4K app's address and its root folder the
+	// copy is in, so a 4K folder found elsewhere can be suggested as a
+	// path rule for that app alone (SuggestRules; never saved or sent).
+	app, oldRoot string
 }
 
 // MusicPolicyPlan is the supported part of an artist's Lidarr monitoring
@@ -370,6 +384,7 @@ func (a MusicAlbumPlan) label() string {
 type FileRulesPlan struct {
 	Kind          string `json:"kind"` // movie or show
 	UnkeepDeleted bool   `json:"unkeep_deleted"`
+	LookAgain     bool   `json:"look_again,omitempty"` // only in what undo puts back
 }
 
 // TurnDownPlan is one release on the old app's blocklist, for the Turned

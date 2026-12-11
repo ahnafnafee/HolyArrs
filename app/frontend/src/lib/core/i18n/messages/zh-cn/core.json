@@ -141,6 +141,8 @@
 	"core.settings.health.about": "哪些正常，哪些有问题",
 	"core.settings.backups.label": "备份",
 	"core.settings.backups.about": "保存和恢复 HolyArrs",
+	"core.settings.storage.label": "存储",
+	"core.settings.storage.about": "占用磁盘空间的内容、上限和清理",
 	"core.settings.logs.label": "日志",
 	"core.settings.logs.about": "查看和下载应用日志",
 	"core.settings.thisApp.label": "此应用",

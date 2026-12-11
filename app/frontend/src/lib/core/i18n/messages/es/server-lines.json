@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "Clave API {label} cambiada",
 	"server.accounts.only-the-owner-and-admins-may-2": "solo el propietario y los administradores pueden cambiar una clave, con la sesión iniciada",
 	"server.metadata.your-router-or-vpn-is-sending": "Tu router o VPN está enviando HolyArrs a una dirección falsa (198.18.x.x). Suele venir de Clash o Surge. Añade {host} a su lista directa.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Tu router o VPN está enviando HolyArrs a una dirección falsa (198.18.x.x). Suele venir de Clash o Surge. Añade {host} a su lista directa. Si eso no funciona, define HOLYARRS_ALLOW_FAKEIP=1 y reinicia HolyArrs.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "envía {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "primero activa Etiquetar títulos solicitados",
 	"server.mediaservers.a-label-needs-1-to-64": "una etiqueta necesita de 1 a 64 caracteres",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Eliminación cancelada; la descarga sigue en {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} opciones de álbum aún no están aquí, así que se omitieron: {names}. Cuando aparezcan, configúralas en la página del artista",
 	"server.subtitles.put-back-the-timing-of-from": "Se restauró la sincronía de {rel} de antes de la corrección de sincronía",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: Mantener al día solo los episodios que tienes"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Mantener al día solo los episodios que tienes",
+	"server.library.deleted-for-good": "{path} se borró para siempre",
+	"server.library.send-kind-movie-show-or-music": "envía ?kind=movie, show o music",
+	"server.library.this-version-s-file-is-back": "el archivo de esta Versión vuelve a estar en el disco; primero vuelve a escanear el título",
+	"server.library.version-library-folder-unread": "la carpeta de biblioteca de esta Versión no se puede leer o está vacía; comprueba que su unidad esté conectada"
 }

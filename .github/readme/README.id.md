@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> adalah satu aplikasi self-hosted untuk serial, film, dan musik kamu.<br>Jelajahi seperti aplikasi streaming, minta apa yang kamu mau, dan sisanya diurus HolyArrs.</p>
 
-<p align="center"><b>Unduhan sekitar 16.1 MB · sekitar 95 MiB RAM saat idle pada instalasi baru · amd64, arm64, armv7</b><br><sub>Enam aplikasi yang digantikannya totalnya 685.0 MB untuk diunduh.</sub></p>
+<p align="center"><b>Unduhan sekitar 16.1 MB · sekitar 93 MiB RAM saat idle pada instalasi baru · amd64, arm64, armv7</b><br><sub>Enam aplikasi yang digantikannya totalnya 685.0 MB untuk diunduh.</sub></p>
 
 <p align="center"><a href="#quick-start">Mulai cepat</a> · <a href="#why">Kenapa</a> · <a href="#what-it-does">Apa yang bisa dilakukan</a> · <a href="#moving">Pindah dari aplikasi lain</a> · <a href="#manual">Manual</a> · <a href="#help">Bantuan</a></p>
 
@@ -98,18 +98,12 @@ Saya ingin satu aplikasi. Satu login, satu port, satu tempat untuk dilihat.
 
 Jadi saya membuatnya.
 
-| Aplikasi | Unduhan (amd64) | RAM saat idle | Login | Port web |
-|---|---|---|---|---|
-| Sonarr | 83.8 MB | | 1 | 1 |
-| Radarr | 86.7 MB | | 1 | 1 |
-| Lidarr | 115.7 MB | | 1 | 1 |
-| Prowlarr | 77.1 MB | | 1 | 1 |
-| Bazarr | 149.2 MB | | 1 | 1 |
-| Overseerr | 172.4 MB | | 1 | 1 |
-| **Keenamnya sekaligus** | **685.0 MB** | | **6** | **6** |
-| **HolyArrs** | **16.1 MB** | **~140 MiB** | **1** | **1 (6262)** |
+| Aplikasi | Unduhan (amd64) | RAM saat idle | Siap dalam |
+|---|---|---|---|
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr dan Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Sekitar 43 kali lebih kecil. Unduhan registry terkompresi, image linuxserver.io, amd64, diukur pada 2026-11-13. RAM saat idle diukur dengan 10,000 judul dan 55,000 film dan episode. (HolyArrs 1.1.3: 2026-11-13)</sub>
+<sub>Sekitar 43 kali lebih kecil, RAM 8.5 kali lebih sedikit, dan siap dalam setengah detik. Ukuran unduhan sesuai Docker Hub (image linuxserver.io, amd64), diukur pada 2026-11-13. RAM dan waktu mulai diukur pada 2026-12-06 di instalasi baru, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 

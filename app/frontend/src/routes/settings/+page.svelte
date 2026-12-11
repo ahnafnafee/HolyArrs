@@ -27,7 +27,7 @@
 	const groupLabel = (href: string) => allGroups.find((g) => g.id === sectionOf(href)?.group)?.label ?? '';
 
 	// Pages are results too, so "subtitles" finds the page as well as its fields.
-	const index = $derived<SettingEntry[]>([...sections.map((s) => ({ label: s.label, href: s.href, anchor: '', words: s.about })), ...settingIndex]);
+	const index = $derived<SettingEntry[]>([...sections.map((s) => ({ label: s.label, href: s.href, anchor: '', words: s.about })), ...settingIndex.filter((entry) => !entry.need || session.can(entry.need))]);
 
 	// The top bar's "Search settings" (or the field below on a phone) hands over ?q= too.
 	const q0 = page.url.searchParams.get('q');

@@ -46,6 +46,11 @@ var (
 	// "[05]", "[01-12]", "Title E112", "Title Episode 112", "- 01~12".
 	reAnimeBare  = regexp.MustCompile(`\s(\d{2,4})(?:v(\d))?\s*(?:[\[(]|$)`)
 	reAnimeBrack = regexp.MustCompile(`\[(\d{2,4})(?:-(\d{2,4}))?\]`)
+	// reAnimeParen is a batch's range in round brackets: "Show (01-12) [Batch]".
+	reAnimeParen = regexp.MustCompile(`\s\((\d{1,4})\s?[-~]\s?(\d{1,4})\)`)
+	// reSeasonBefore is a season named before such a range ("Show S2 (13-24)"),
+	// which makes it a pack of that season instead.
+	reSeasonBefore = regexp.MustCompile(`(?i)\b(?:S\d{1,2}|Season\s?\d{1,2}|\d{1,2}(?:st|nd|rd|th)\s+Season)\b`)
 	// "E02", "Ep02", "Episode 2" with no season.
 	reBareEp = regexp.MustCompile(`(?i)\b(?:E|Ep|Episode` + sep + `?)(\d{1,4})\b`)
 	// "2of6", "2.of.6".
@@ -227,6 +232,13 @@ func findShow(s string, anime, show bool) (showHit, int, int, bool) {
 			}
 			if sp := span(a, b); sp != nil {
 				return showHit{kind: KindAbsolute, n: ShowNumbers{Absolute: sp}}, m[0], m[1], true
+			}
+		}
+		if m := reAnimeParen.FindStringSubmatchIndex(s); m != nil && !isYearNum(s[m[2]:m[3]]) && !isYearNum(s[m[4]:m[5]]) && !reSeasonBefore.MatchString(s[:m[0]]) {
+			if a, b := atoi(s[m[2]:m[3]]), atoi(s[m[4]:m[5]]); b > a {
+				if sp := span(a, b); sp != nil {
+					return showHit{kind: KindAbsolute, n: ShowNumbers{Absolute: sp}}, m[0], m[1], true
+				}
 			}
 		}
 		if m := reBareEp.FindStringSubmatchIndex(s); m != nil {
@@ -459,6 +471,9 @@ func parseShow(r *Result, h showHit, pre, post string, trailing []string, anime 
 	}
 	r.Title = sure(title)
 	r.KanaTitle = kanaReading(toks)
+	if h.kind == KindEpisode {
+		n.Name = episodeName(post)
+	}
 	// " - Episode Title" after the episode number is how the old apps name
 	// Library files. Its words are the episode's title ("Charlotte's Web",
 	// "TS-19"), not tags, unless a resolution says the name ends in quality.
@@ -474,6 +489,24 @@ func parseShow(r *Result, h showHit, pre, post string, trailing []string, anime 
 		// Fan releases with a [group] in front are web copies unless they say otherwise.
 		r.Source = likely("web_dl")
 	}
+}
+
+// episodeName is the episode name in the words after a single episode's
+// numbers: the words before the first tag ("Ultimatum" in
+// ".Ultimatum.1080p.WEB-GRP"); "" when a tag comes first.
+func episodeName(post string) string {
+	var words []string
+	for _, t := range reSeparators.Split(strings.TrimSpace(post), -1) {
+		t = strings.Trim(t, "-")
+		if t == "" {
+			continue
+		}
+		if isTag(t) {
+			break
+		}
+		words = append(words, t)
+	}
+	return strings.Join(words, " ")
 }
 
 // episodeRun reads the episodes after the first one (E03, -E04, -08,

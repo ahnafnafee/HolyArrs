@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "Päivät ovat välillä 0–36500.",
 	"downloads.pr.err.goodEnough": "Riittävän hyvän on oltava käytössä oleva porras.",
 	"downloads.pr.err.inNever": "kohdassa Ei koskaan",
+	"downloads.pr.err.inKeep": "kohdassa Säilytä",
 	"downloads.pr.err.kindOnce": "Jokaisen lajin voi valita kerran.",
 	"downloads.pr.err.kinds": "Valitse elokuvat, sarjat tai musiikki.",
 	"downloads.pr.err.langOnce": "Jokaisen kielen voi valita kerran.",

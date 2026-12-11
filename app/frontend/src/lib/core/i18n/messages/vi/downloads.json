@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "Số ngày từ 0 đến 36500.",
 	"downloads.pr.err.goodEnough": "Đủ tốt phải là một bậc đang bật.",
 	"downloads.pr.err.inNever": "trong Không bao giờ",
+	"downloads.pr.err.inKeep": "trong Giữ lại",
 	"downloads.pr.err.kindOnce": "Mỗi loại chỉ chọn được một lần.",
 	"downloads.pr.err.kinds": "Hãy chọn phim, phim bộ hoặc nhạc.",
 	"downloads.pr.err.langOnce": "Mỗi ngôn ngữ chỉ chọn được một lần.",

@@ -4,5 +4,5 @@
 	"metadata.health.downTitle": "Metadata offline",
 	"metadata.health.down": "Hledání a nové obrázky se pozastaví, dokud se nevrátí. Knihovna funguje dál.",
 	"metadata.health.back": "Metadata opět online",
-	"metadata.health.fakeIp": "Váš router nebo VPN posílá HolyArrs na falešnou adresu (198.18.x.x). Obvykle to způsobuje Clash nebo Surge. Přidejte {host} do jeho seznamu přímých připojení."
+	"metadata.health.fakeIp": "Váš router nebo VPN posílá HolyArrs na falešnou adresu (198.18.x.x). Obvykle to způsobuje Clash nebo Surge. Přidejte {host} do jeho seznamu přímých připojení. Pokud to nepomůže, nastavte HOLYARRS_ALLOW_FAKEIP=1 a restartujte HolyArrs."
 }

@@ -10,6 +10,7 @@ func TestPictureSourcesTVMaze(t *testing.T) {
 		"https://static.tvmaze.com/uploads/images/original_untouched/1/4600.jpg",
 		"https://image.tmdb.org/t/p/w342/x.jpg",
 		"https://api.example.test/v1/img/tmdb/w342/x.jpg",
+		"https://artworks.thetvdb.com/banners/posters/76479-3.jpg",
 	} {
 		if !c.allowed(u) {
 			t.Errorf("refused %s", u)
@@ -22,6 +23,8 @@ func TestPictureSourcesTVMaze(t *testing.T) {
 		"https://evilstatic.tvmaze.com/a.jpg",
 		"https://static.tvmaze.com:8443/a.jpg",
 		"https://static.tvmaze.com/../a.jpg",
+		"http://artworks.thetvdb.com/banners/a.jpg",
+		"https://artworks.thetvdb.com.evil.test/a.jpg",
 	} {
 		if c.allowed(u) {
 			t.Errorf("allowed %s", u)

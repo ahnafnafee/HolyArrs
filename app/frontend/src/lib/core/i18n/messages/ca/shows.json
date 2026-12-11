@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "Encara no ha passat res en aquesta temporada.",
 	"shows.tools.delete": "Suprimeix {season}",
 	"shows.versions.saved": "{label} desat",
-	"shows.versions.stopConfirm": "Vols deixar de mantenir la Versió {label} d'aquesta sèrie? Els fitxers del disc no es toquen.",
+	"shows.versions.stopConfirm": "Vols eliminar la Versió {label} d'aquesta sèrie? Els fitxers del disc no es toquen.",
 	"shows.versions.removeFailed": "No s'ha pogut eliminar la Versió",
 	"shows.versions.title": "Versions",
 	"shows.versions.showLess": "Mostra'n menys",

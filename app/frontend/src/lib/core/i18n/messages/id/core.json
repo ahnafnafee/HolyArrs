@@ -139,6 +139,8 @@
 	"core.settings.health.about": "Apa yang berfungsi dan apa yang tidak",
 	"core.settings.backups.label": "Backup",
 	"core.settings.backups.about": "Simpan dan pulihkan HolyArrs",
+	"core.settings.storage.label": "Penyimpanan",
+	"core.settings.storage.about": "Yang memakai ruang disk, batas, dan pembersihan",
 	"core.settings.logs.label": "Log",
 	"core.settings.logs.about": "Baca dan unduh log aplikasi",
 	"core.settings.thisApp.label": "Aplikasi ini",

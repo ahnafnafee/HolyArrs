@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Skyddad kopia",
 	"library.collection.review": "Granska borttagning",
 	"library.collection.moveFiles": "Flytta filer som HolyArrs hanterar till väntemappen",
+	"library.collection.deleteForGood": "Radera filer som HolyArrs hanterar permanent",
 	"library.collection.neverAdd": "Lägg borttagna filmer på listan Lägg aldrig till",
 	"library.collection.understand": "Jag förstår att skyddade kopior i de valda titlarna också tas bort",
 	"library.collection.outsideList": "En extern lista kan lägga till de här filmerna igen senare.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{have} av {total} spår finns här",
 	"library.album.followEdition": "Följa den här utgåvan?",
 	"library.album.followNote": "Spår som saknas i den här utgåvan tas bort. Deras hanterade filer flyttas till förvaringsmappen.",
+	"library.album.followForGood": "Spår som saknas i den här utgåvan tas bort. Deras hanterade filer raderas permanent.",
 	"library.album.useEdition": "Använd den här utgåvan",
 	"library.album.keepBoth": "Behåll båda",
 	"library.album.keepBothNote": "Eller behåll båda: den här utgåvan får ett eget album, egna spår och en egen mapp.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "{n} filer raderade",
 	"library.deleted.deleteFailed": "Det gick inte att radera filerna",
 	"library.import.seasonsHave": "Avsnitt jag har, plus kommande",
-	"library.import.seasonsHaveHelp": "Avsnitt du redan har fortsätter få bättre kopior, plus allt som sänds från i dag. Saknade gamla avsnitt söks inte."
+	"library.import.seasonsHaveHelp": "Avsnitt du redan har fortsätter få bättre kopior, plus allt som sänds från i dag. Saknade gamla avsnitt söks inte.",
+	"library.import.keepOff": "De läggs till med ”Håll uppdaterad” avstängt, som inställt i <a>Standard för filmer och serier</a>."
 }

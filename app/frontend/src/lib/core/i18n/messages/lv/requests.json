@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Atlasīt visu",
 	"requests.addShow.clearAll": "Notīrīt visu",
 	"requests.addShow.asked": "Pieprasīts",
-	"requests.addShow.pickOne": "Izvēlies sezonu"
+	"requests.addShow.pickOne": "Izvēlies sezonu",
+	"requests.add.autoFolder": "Automātiski (krātuves grupas)",
+	"requests.add.mainFolder": "Tā pati mape kā galvenajai kopijai",
+	"requests.add.pickInGroup": "Krātuves grupa {group} ir iestatīta uz manuālu izvēli: izvēlieties vienu no tās mapēm.",
+	"requests.add.autoGoes": "Nonāk mapē {folder} ({group}).",
+	"requests.add.autoNone": "Pašlaik nevienai krātuves grupai nav mapes ar vietu."
 }

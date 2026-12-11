@@ -13,6 +13,12 @@ Every address below uses HTTPS on port 443. HolyArrs also needs DNS.
 
 HolyArrs connects to these directly. It ignores `HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY`. See [Proxy variables](../reference/env-vars.md#proxy-variables).
 
+## Fake-IP proxies
+
+Clash and Surge in fake-IP mode answer names with 198.18.x.x addresses. HolyArrs refuses those and tells you which address to put on the direct list.
+
+If an address only works through the proxy, set `HOLYARRS_ALLOW_FAKEIP=1` and restart. It covers the built-in detail, picture and update addresses on this page, on port 443. It does not cover trailers, Plex, Trakt, TRaSH Guides, MDBList public links or the services you add yourself.
+
 ## The metadata server
 
 | Address | `api.holyarrs.com` |
@@ -56,8 +62,10 @@ When someone opens a show's season in a language other than English, the season 
 | Where details come from | Addresses lookups reach |
 |---|---|
 | HolyArrs server | `api.holyarrs.com`, `image.tmdb.org`, `www.youtube.com`, plus `api.themoviedb.org` with a saved TMDB key (only while the metadata server is down), `api4.thetvdb.com` and `artworks.thetvdb.com` with a TheTVDB key, and `www.omdbapi.com` with an OMDb key |
-| Your own keys | Never the metadata server. `api.themoviedb.org` and `image.tmdb.org` (with a TMDB token), `api.tvmaze.com`, `static.tvmaze.com`, `musicbrainz.org`, `api.deezer.com`, `en.wikipedia.org`, `www.youtube.com`; `api.mdblist.com` and `webservice.fanart.tv`/`assets.fanart.tv` with those keys; TheTVDB and OMDb with their keys |
+| Your own keys | Never the metadata server. `api.themoviedb.org` and `image.tmdb.org` (with a TMDB token), `api.tvmaze.com`, `static.tvmaze.com`, `musicbrainz.org`, `api.deezer.com`, `cdn-images.dzcdn.net`, `coverartarchive.org`, `archive.org` and its numbered cover hosts (`ia<digits>.us.archive.org` and `dn<digits>.ca.archive.org`), `en.wikipedia.org`, `www.youtube.com`; `api.mdblist.com` and `webservice.fanart.tv`/`assets.fanart.tv` with those keys; TheTVDB and OMDb with their keys |
 | Off | None. Pictures and details already saved keep showing |
+
+With your own keys, artist photos come from Deezer when MusicBrainz links the artist, and album covers come from the Cover Art Archive by MusicBrainz release group.
 
 Music charts, new music rows, streaming Top 10s, Wikipedia facts and anime maps come only from the metadata server, so they are off with your own keys.
 

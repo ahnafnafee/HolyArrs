@@ -1382,6 +1382,7 @@
 	"server.accounts.api-key-changed": "API key {label} changed",
 	"server.accounts.only-the-owner-and-admins-may-2": "only the owner and admins may change a key, signed in",
 	"server.metadata.your-router-or-vpn-is-sending": "Your router or VPN is sending HolyArrs to a fake address (198.18.x.x). This usually comes from Clash or Surge. Add {host} to its direct list.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Your router or VPN is sending HolyArrs to a fake address (198.18.x.x). This usually comes from Clash or Surge. Add {host} to its direct list. If that doesn't help, set HOLYARRS_ALLOW_FAKEIP=1 and restart HolyArrs.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "send {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "turn on Label requested titles first",
 	"server.mediaservers.a-label-needs-1-to-64": "a label needs 1 to 64 characters",
@@ -2498,7 +2499,6 @@
 	"server.migrate.send-the-app-as-kind-and": "send the app as ?kind= and the backup file's name as ?name=",
 	"server.migrate.the-backup-upload-did-not-finish": "the backup upload did not finish",
 	"server.library.edition-kept-as-its-own-album": "{name}: {name2}: edition kept as its own album",
-	"server.library.library-folder-of-files-are-gone-2": "Library folder {label}: {gone} of {known} files are gone at once; is a drive or share not mounted? No file was marked missing",
 	"server.mediaservers.clean-up-rules-are-not-running": "clean-up rules are not running",
 	"server.mediaservers.send-keep-true-or-keep-false": "send {\"keep\": true} or {\"keep\": false}",
 	"server.mediaservers.the-rule-could-not-be-read": "the rule could not be read",
@@ -2508,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Removal cancelled; the download stays in {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; skipped {n} album choices that are not here yet: {names}. Once they appear, set them on the artist page",
 	"server.subtitles.put-back-the-timing-of-from": "Put back the timing of {rel} from before the Sync fix",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: Keep up to date only episodes you have"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Keep up to date only episodes you have",
+	"server.library.deleted-for-good": "Deleted {path} for good",
+	"server.library.send-kind-movie-show-or-music": "send ?kind=movie, show or music",
+	"server.library.this-version-s-file-is-back": "this Version's file is on disk again; rescan the title first",
+	"server.library.version-library-folder-unread": "the Library folder of this Version cannot be read or is empty; check that its drive is connected"
 }

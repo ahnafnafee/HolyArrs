@@ -106,6 +106,7 @@ func TestShowNames(t *testing.T) {
 				t.Errorf("numbers confidence %s, want %s", got.Conf, want.Conf)
 			}
 			got.Conf, want.Conf = "", ""
+			got.Name = "" // the episode name has its own test (episodename_1599_test.go)
 			if !reflect.DeepEqual(got, want) {
 				t.Errorf("numbers %+v, want %+v", got, want)
 			}
@@ -249,6 +250,39 @@ func TestCrossMultiEpisode(t *testing.T) {
 		}
 		if len(want) > 1 && p.Kind.Value != KindMultiEpisode {
 			t.Errorf("%s: kind %s", name, p.Kind)
+		}
+	}
+}
+
+// A batch's range in round brackets is its running numbers, read like
+// "- 01-12"; a range of years is not.
+func TestParenBatchRange(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		title string
+		want  []int
+	}{
+		{"[SubsPlease] Copper Valley (01-12) (1080p) [Batch]", "Copper Valley", span(1, 12)},
+		{"[Group] Copper Valley (01-12) [BD 1080p]", "Copper Valley", span(1, 12)},
+		{"[Group] Copper Valley (1 ~ 26) [1080p][Batch]", "Copper Valley", span(1, 26)},
+		{"[Group] Copper Valley (001-500) [1080p]", "Copper Valley", span(1, 500)},
+	} {
+		for _, h := range []Hints{{}, {Show: true}} {
+			p := Parse(c.name, h)
+			if p.Kind.Value != KindAbsolute || p.Title.Value != c.title || p.Show == nil || !slices.Equal(p.Show.Absolute, c.want) {
+				t.Errorf("%s %+v: kind %q title %q %+v", c.name, h, p.Kind.Value, p.Title.Value, p.Show)
+			}
+		}
+	}
+	// A season named before the range keeps it a pack of that season.
+	for _, n := range []string{"[Grp] Copper Valley S2 (13-24) [1080p]", "[Grp] Copper Valley Season 2 (13-24) [1080p]"} {
+		if p := Parse(n, Hints{Show: true}); p.Kind.Value != KindSeasonPack || p.Title.Value != "Copper Valley" || p.Show == nil || !slices.Equal(p.Show.Seasons, []int{2}) {
+			t.Errorf("%s: kind %q title %q %+v", n, p.Kind.Value, p.Title.Value, p.Show)
+		}
+	}
+	for _, n := range []string{"[Group] Copper Valley (2019-2021) [1080p]", "[Group] Copper Valley (12-01) [1080p]", "[Group] Copper Valley (1-900) [1080p]"} {
+		if p := Parse(n, Hints{Show: true}); p.Show != nil && len(p.Show.Absolute) > 1 {
+			t.Errorf("%s: read as a range %+v", n, p.Show)
 		}
 	}
 }

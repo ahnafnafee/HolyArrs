@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "நாட்கள் 0 முதல் 36500 வரை.",
 	"downloads.pr.err.goodEnough": "போதுமான தரம் என்பது இயக்கத்தில் உள்ள ஒரு படியாக இருக்க வேண்டும்.",
 	"downloads.pr.err.inNever": "‘ஒருபோதும் வேண்டாம்’ இல்",
+	"downloads.pr.err.inKeep": "‘தக்கவை’ இல்",
 	"downloads.pr.err.kindOnce": "ஒவ்வொரு வகையையும் ஒருமுறை மட்டுமே தேர்ந்தெடுக்கலாம்.",
 	"downloads.pr.err.kinds": "திரைப்படங்கள், தொடர்கள் அல்லது இசையைத் தேர்ந்தெடுங்கள்.",
 	"downloads.pr.err.langOnce": "ஒவ்வொரு மொழியையும் ஒருமுறை மட்டுமே தேர்ந்தெடுக்கலாம்.",

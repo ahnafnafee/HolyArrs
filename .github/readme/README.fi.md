@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> on yksi itse isännöitävä sovellus sarjoillesi, elokuvillesi ja musiikillesi.<br>Selaa kuin suoratoistosovellusta, pyydä mitä haluat, niin se hoitaa loput.</p>
 
-<p align="center"><b>Noin 16.1 MB:n lataus · noin 95 MiB RAM-muistia joutilaana uudessa asennuksessa · amd64, arm64, armv7</b><br><sub>Sen korvaamien kuuden sovelluksen lataus on yhteensä 685.0 MB.</sub></p>
+<p align="center"><b>Noin 16.1 MB:n lataus · noin 93 MiB RAM-muistia joutilaana uudessa asennuksessa · amd64, arm64, armv7</b><br><sub>Sen korvaamien kuuden sovelluksen lataus on yhteensä 685.0 MB.</sub></p>
 
 <p align="center"><a href="#quick-start">Pikaopas</a> · <a href="#why">Miksi</a> · <a href="#what-it-does">Mitä se tekee</a> · <a href="#moving">Siirtyminen muista sovelluksista</a> · <a href="#manual">Käyttöopas</a> · <a href="#help">Apua</a></p>
 
@@ -98,18 +98,12 @@ Halusin yhden sovelluksen. Yksi kirjautuminen, yksi portti, yksi paikka katsoa.
 
 Joten tein sen.
 
-| Sovellus | Lataus (amd64) | RAM joutilaana | Kirjautumisia | Web-portteja |
-|---|---|---|---|---|
-| Sonarr | 83.8 MB | | 1 | 1 |
-| Radarr | 86.7 MB | | 1 | 1 |
-| Lidarr | 115.7 MB | | 1 | 1 |
-| Prowlarr | 77.1 MB | | 1 | 1 |
-| Bazarr | 149.2 MB | | 1 | 1 |
-| Overseerr | 172.4 MB | | 1 | 1 |
-| **Kuusi yhteensä** | **685.0 MB** | | **6** | **6** |
-| **HolyArrs** | **16.1 MB** | **~140 MiB** | **1** | **1 (6262)** |
+| Sovellus | Lataus (amd64) | RAM joutilaana | Valmis |
+|---|---|---|---|
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr ja Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Noin 43 kertaa pienempi. Pakattu lataus rekisteristä, linuxserver.io:n imaget, amd64, mitattu 2026-11-13. RAM joutilaana mitattu 10,000 nimikkeellä ja 55,000 elokuvalla ja jaksolla. (HolyArrs 1.1.3: 2026-11-13)</sub>
+<sub>Noin 43 kertaa pienempi, 8.5 kertaa vähemmän RAM-muistia ja valmis puolessa sekunnissa. Latauskoko Docker Hubin mukaan (linuxserver.io:n imaget, amd64), mitattu 2026-11-13. RAM ja käynnistys mitattu 2026-12-06 tuoreilla asennuksilla, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 

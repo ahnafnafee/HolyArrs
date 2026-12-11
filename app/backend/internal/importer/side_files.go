@@ -110,6 +110,7 @@ type sideFile struct{ src, target string }
 func sideFilesFor(video, target string, candidates []string, onlyVideo, show bool, types []string) []sideFile {
 	stem := strings.TrimSuffix(filepath.Base(video), filepath.Ext(video))
 	tstem := strings.TrimSuffix(target, filepath.Ext(target))
+	short := releaseStem(filepath.Base(video))
 	var eps string
 	if show {
 		eps = episodeKey(filepath.Base(video))
@@ -129,6 +130,9 @@ func sideFilesFor(video, target string, candidates []string, onlyVideo, show boo
 		case strings.EqualFold(cstem, stem):
 		case len(cstem) > len(stem) && strings.EqualFold(cstem[:len(stem)+1], stem+"."):
 			tags = cstem[len(stem)+1:]
+		case short != stem && len(cstem) > len(short) && strings.EqualFold(cstem[:len(short)+1], short+"."):
+			// "x.en.srt" beside "x.mkv.ts" (#1615).
+			tags = cstem[len(short)+1:]
 		case filepath.Dir(c) != filepath.Dir(video) && strings.EqualFold(filepath.Base(filepath.Dir(c)), stem):
 			tags = cstem
 		case eps != "" && episodeKey(filepath.Base(c)) == eps:

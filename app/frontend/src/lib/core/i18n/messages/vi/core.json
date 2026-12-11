@@ -139,6 +139,8 @@
 	"core.settings.health.about": "Cái gì đang chạy và cái gì không",
 	"core.settings.backups.label": "Sao lưu",
 	"core.settings.backups.about": "Lưu và khôi phục HolyArrs",
+	"core.settings.storage.label": "Lưu trữ",
+	"core.settings.storage.about": "Những gì chiếm dung lượng, giới hạn và dọn dẹp",
 	"core.settings.logs.label": "Nhật ký",
 	"core.settings.logs.about": "Đọc và tải nhật ký ứng dụng",
 	"core.settings.thisApp.label": "Ứng dụng này",

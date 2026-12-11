@@ -3,6 +3,9 @@ package health
 import (
 	"context"
 	"errors"
+	"slices"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
@@ -29,6 +32,47 @@ var groups = map[string]group{
 	"downloader": {func(e *Engine) []func(context.Context) ([]Result, error) {
 		return []func(context.Context) ([]Result, error){e.downloaders, e.downloaderKinds, e.sameDownloaders, e.saveFolders}
 	}, []string{"downloader", "no_downloader", "same_downloader", "save_folder"}},
+}
+
+// Recovered turns the rows of a Source or Downloader that answers again to OK
+// at once. Only OK results are stored, so one still failing gets no closer to
+// an Alert. It runs beside the caller, as the callers hold up real work.
+func (e *Engine) Recovered(ctx context.Context, name string) {
+	check := e.sources
+	if name == "downloader" {
+		check = e.downloaders
+	}
+	// Twenty Sources answering at once after a VPN comes up need one check,
+	// not twenty: a call while one is waiting to start joins it.
+	e.mu.Lock()
+	if e.pending == nil {
+		e.pending = map[string]bool{}
+	}
+	if e.pending[name] {
+		e.mu.Unlock()
+		return
+	}
+	e.pending[name] = true
+	e.mu.Unlock()
+	e.wg.Add(1)
+	go func() {
+		defer e.wg.Done()
+		// An error here waits for the next scheduled run.
+		jobs.Guard("health", func() {
+			ctx := context.WithoutCancel(ctx)
+			e.run.Lock()
+			defer e.run.Unlock()
+			e.mu.Lock()
+			delete(e.pending, name) // a recovery from here on runs again
+			e.mu.Unlock()
+			rs, err := check(ctx)
+			if err != nil {
+				return
+			}
+			rs = slices.DeleteFunc(rs, func(r Result) bool { return r.State != OK })
+			_, _ = e.keep(ctx, rs, map[string]bool{}) // no kinds: nothing is dropped
+		})
+	}()
 }
 
 // RunOnly runs one group of checks right after the fix for it, so its

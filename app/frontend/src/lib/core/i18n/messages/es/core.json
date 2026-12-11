@@ -141,6 +141,8 @@
 	"core.settings.health.about": "Qué funciona y qué no",
 	"core.settings.backups.label": "Copias de seguridad",
 	"core.settings.backups.about": "Guarda y restaura HolyArrs",
+	"core.settings.storage.label": "Almacenamiento",
+	"core.settings.storage.about": "Qué ocupa espacio, límites y limpieza",
 	"core.settings.logs.label": "Registros",
 	"core.settings.logs.about": "Lee y descarga el registro de la app",
 	"core.settings.thisApp.label": "Esta app",

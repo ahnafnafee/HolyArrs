@@ -3,6 +3,7 @@ package mediafiles
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"strings"
 	"unicode"
@@ -13,6 +14,37 @@ import (
 )
 
 var ErrTitleSearchQuery = errors.New("find by name accepts at most 256 characters and 16 words")
+
+// TitleSelection restricts related batch reads to a search result. Its zero
+// value keeps the ordinary whole-library queries free of an ID predicate.
+type TitleSelection struct {
+	ids string
+}
+
+func SelectTitleIDs(titles []Title) TitleSelection {
+	ids := make([]int64, len(titles))
+	for i, t := range titles {
+		ids[i] = t.ID
+	}
+	data, _ := json.Marshal(ids) // []int64 always encodes.
+	return TitleSelection{ids: string(data)}
+}
+
+// And appends a predicate on a caller-supplied SQL column. One named binding
+// can be reused in both arms of a UNION, even for large result sets.
+func (s TitleSelection) And(column string) string {
+	if s.ids == "" {
+		return ""
+	}
+	return " AND " + column + " IN (SELECT value FROM json_each(:title_ids))"
+}
+
+func (s TitleSelection) Args() []any {
+	if s.ids == "" {
+		return nil
+	}
+	return []any{sql.Named("title_ids", s.ids)}
+}
 
 // SearchTitles matches literal word prefixes in local names, original names, aliases and years.
 func SearchTitles(ctx context.Context, s *database.Store, query string) ([]Title, error) {

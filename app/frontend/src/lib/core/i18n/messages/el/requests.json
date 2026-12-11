@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Επιλογή όλων",
 	"requests.addShow.clearAll": "Εκκαθάριση όλων",
 	"requests.addShow.asked": "Ζητήθηκε",
-	"requests.addShow.pickOne": "Διάλεξε μια σεζόν"
+	"requests.addShow.pickOne": "Διάλεξε μια σεζόν",
+	"requests.add.autoFolder": "Αυτόματα (ομάδες αποθήκευσης)",
+	"requests.add.mainFolder": "Ίδιος φάκελος με το κύριο αντίγραφο",
+	"requests.add.pickInGroup": "Η ομάδα αποθήκευσης {group} είναι σε χειροκίνητη επιλογή: διαλέξτε έναν από τους φακέλους της.",
+	"requests.add.autoGoes": "Πηγαίνει στο {folder} ({group}).",
+	"requests.add.autoNone": "Καμία ομάδα αποθήκευσης δεν έχει φάκελο με χώρο αυτή τη στιγμή."
 }

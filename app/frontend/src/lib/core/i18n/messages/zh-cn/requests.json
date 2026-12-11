@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "全选",
 	"requests.addShow.clearAll": "全部清除",
 	"requests.addShow.asked": "已请求",
-	"requests.addShow.pickOne": "请选择一季"
+	"requests.addShow.pickOne": "请选择一季",
+	"requests.add.autoFolder": "自动（存储组）",
+	"requests.add.mainFolder": "与主副本相同的文件夹",
+	"requests.add.pickInGroup": "存储组 {group} 设为手动：请从其文件夹中选一个。",
+	"requests.add.autoGoes": "将进入 {folder}（{group}）。",
+	"requests.add.autoNone": "目前没有存储组的文件夹还有空间。"
 }

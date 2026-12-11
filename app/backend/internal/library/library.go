@@ -163,6 +163,16 @@ func TitleByTMDB(ctx context.Context, db database.Querier, tmdbID string) (int64
 	return id, err
 }
 
+// TitleByIMDB finds a movie Title by IMDb id; 0 when there is none.
+func TitleByIMDB(ctx context.Context, db database.Querier, imdbID string) (int64, error) {
+	var id int64
+	err := db.QueryRowContext(ctx, "SELECT id FROM titles WHERE kind = 'movie' AND state != 'removed' AND json_extract(source_ids, '$.imdb') = ?", imdbID).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	return id, err
+}
+
 // OnNeverAdd reports whether a TMDB id is on the Never-add list.
 func OnNeverAdd(ctx context.Context, db database.Querier, tmdbID string) (bool, error) {
 	var n int
@@ -209,10 +219,11 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 
 	// Pick the Library folder and check it on disk before taking the writer.
 	db := s.Read()
-	lf, hands, err := TitleFolder(ctx, s, opt.LibraryFolderID, "movie", by)
+	lf, hands, turn, err := TitleFolder(ctx, s, opt.LibraryFolderID, "movie", opt.PickRulesID, downloadPaths, opt.WhyAdded != "by_hand", by)
 	if err != nil {
 		return 0, err
 	}
+	defer DropTurn(turn)
 	if h := CheckUse(lf, downloadPaths); !hands && !h.Usable() {
 		return 0, &FolderError{Health: h}
 	}
@@ -374,6 +385,9 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 		titleID = t.ID
 		return nil
 	})
+	if err == nil {
+		KeepTurn(ctx, s, turn)
+	}
 	return titleID, err
 }
 

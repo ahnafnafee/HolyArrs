@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "Οι ημέρες είναι από 0 έως 36500.",
 	"downloads.pr.err.goodEnough": "Το «Αρκετά καλό» πρέπει να είναι βήμα που είναι ενεργό.",
 	"downloads.pr.err.inNever": "στα Ποτέ",
+	"downloads.pr.err.inKeep": "στη Διατήρηση",
 	"downloads.pr.err.kindOnce": "Κάθε είδος μπορεί να επιλεγεί μία φορά.",
 	"downloads.pr.err.kinds": "Επιλέξτε ταινίες, σειρές ή μουσική.",
 	"downloads.pr.err.langOnce": "Κάθε γλώσσα μπορεί να επιλεγεί μία φορά.",

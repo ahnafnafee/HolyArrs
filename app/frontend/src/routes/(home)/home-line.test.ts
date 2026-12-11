@@ -196,10 +196,9 @@ describe('facts from what Home already loaded', () => {
 		expect(homeFacts({ ...base, asks }).askedArrived).toEqual(['Gladiator']);
 	});
 	it('counts waiting asks for people who approve, never for a Kid', () => {
-		const asks = [{ state: 'asked' as const, mine: false, name: 'A' }, { state: 'asked' as const, mine: false, name: 'B' }, { state: 'approved' as const, mine: false, name: 'C' }];
-		expect(homeFacts({ ...base, asks, approver: true }).waiting).toBe(2);
-		expect(homeFacts({ ...base, asks, approver: false }).waiting).toBe(0);
-		expect(homeFacts({ ...base, asks, approver: true, kid: true }).waiting).toBe(0);
+		expect(homeFacts({ ...base, waiting: 640, approver: true }).waiting).toBe(640);
+		expect(homeFacts({ ...base, waiting: 2, approver: false }).waiting).toBe(0);
+		expect(homeFacts({ ...base, waiting: 2, approver: true, kid: true }).waiting).toBe(0);
 	});
 	it('counts what is new today once per title', () => {
 		const home = {

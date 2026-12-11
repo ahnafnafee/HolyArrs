@@ -10,6 +10,7 @@
 	import { Updates } from '#lib/updates/index.ts';
 	import { HealthSections as Sections, buildRows, groupOrder, groupRows, headline, type StatusInput, type StatusRow } from '#lib/health/index.ts';
 	import { onMount } from 'svelte';
+	import { markCopiesExpected } from '#lib/alerts/index.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { page } from '$app/state';
@@ -157,6 +158,18 @@
 		}
 	}
 
+	async function copies(r: StatusRow) {
+		if (!r.copies || running.has(r.key)) return;
+		running.add(r.key);
+		try {
+			await markCopiesExpected(r.copies, () => load(true));
+			await settle(load(true));
+			checkRuns++;
+		} finally {
+			running.delete(r.key);
+		}
+	}
+
 	async function checkAll() {
 		if (running.has('all')) return;
 		running.add('all');
@@ -215,7 +228,7 @@
 				<div class="body">
 					{#if error}<LoadError hasData message={error} onretry={retry} />
 					{:else if failedText}<LoadError hasData message={failedText} onretry={retry} />{/if}
-					<Sections {groups} {tab} ontab={setTab} {canAct} {busy} oncheck={check} {labelOf} {reader} {failed} {hidden} {checkRuns}>
+					<Sections {groups} {tab} ontab={setTab} {canAct} {busy} oncheck={check} oncopies={copies} {labelOf} {reader} {failed} {hidden} {checkRuns}>
 						{#snippet updates(p)}<Updates {...p} />{/snippet}
 					</Sections>
 				</div>

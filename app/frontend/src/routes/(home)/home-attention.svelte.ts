@@ -9,7 +9,7 @@ import type { Tint } from '#lib/core/settings.ts';
 import type { HomeContext } from './home-context.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 
-export function createHomeAttention(ctx: Pick<HomeContext, 'checks' | 'health' | 'settled' | 'uncheckedParts' | 'folders' | 'owner' | 'rows' | 'admin' | 'downloads' | 'manager' | 'uncheckedDl' | 'uncheckedHealth' | 'home' | 'asks'>) {
+export function createHomeAttention(ctx: Pick<HomeContext, 'checks' | 'health' | 'settled' | 'uncheckedParts' | 'folders' | 'owner' | 'rows' | 'admin' | 'downloads' | 'manager' | 'uncheckedDl' | 'uncheckedHealth' | 'home' | 'asks' | 'askCounts' | 'toApprove' | 'waitingTotal'>) {
 	const failingChecks = (kind: string) => (ctx.checks?.checks ?? []).filter((c) => c.kind === kind && shownState(c) !== 'ok');
 	const srcs = $derived(partCount(ctx.health?.sources, failingChecks('source').map((c) => c.subject)));
 	const dls = $derived(partCount(ctx.health?.downloaders, failingChecks('downloader').map((c) => c.subject)));
@@ -104,12 +104,18 @@ export function createHomeAttention(ctx: Pick<HomeContext, 'checks' | 'health' |
 	const libCards = $derived(libraryCards(ctx.home?.library, ctx.manager ? '/downloads' : undefined));
 	const diskTotal = $derived(libCards.reduce((t, c) => t + c.size, 0));
 	const showDisk = $derived(ctx.owner && libCards.length > 0);
-	const waiting = $derived(ctx.asks.filter((a) => a.state === 'asked'));
+	const waiting = $derived(ctx.toApprove);
+	// The numbers are the server's totals: the rows are only a first page. A turned-down ask is not open.
+	const mineOpen = $derived((ctx.askCounts?.pending ?? 0) + (ctx.askCounts?.processing ?? 0));
+	const mineDeclined = $derived(ctx.askCounts?.turned_down ?? 0);
 	const mine = $derived(ctx.asks.filter((a) => a.mine && a.state !== 'available'));
 	const mineShown = $derived(mine.slice(0, 20));
 
 	return {
-		get mine() { return mine; },
+		get mineOpen() { return mineOpen; },
+		get mineDeclined() { return mineDeclined; },
+		get mineApproved() { return ctx.askCounts?.processing ?? 0; },
+		get waitingCount() { return ctx.waitingTotal; },
 		get mineShown() { return mineShown; },
 		get libCards() { return libCards; },
 		get showDisk() { return showDisk; },

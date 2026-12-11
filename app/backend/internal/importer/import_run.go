@@ -154,6 +154,11 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 	}
 	t := Target{LibraryPath: lf.Path, FolderName: folder, TitleID: ti.ID, TitleName: ti.Name, Aliases: OtherNames(ti), Year: year, SlotIDs: d.SlotIDs, IDs: ti.SourceIDs, Naming: &ns, Edition: ver.Edition,
 		ReleaseName: relName, Protocol: dr.Protocol, oneVideo: videoFiles(cands) == 1}
+	if relName != "" {
+		if t.Others, err = otherTitles(ctx, db, "movie", ti.ID); err != nil {
+			return nil, err
+		}
+	}
 	plan := append(Plan(cands, t), bad...)
 	if unpackWhy != "" {
 		plan = append(plan, unpackStep(root, unpackWhy))
@@ -524,6 +529,7 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 			Summary: "Replaced " + up.oldName + " with a better copy", Data: map[string]any{"old_file_id": up.old.ID, "new_file_id": fileID, "moved_to": replacedTo, "from": oldRel},
 			GroupKey: "slot:" + strconv.FormatInt(slotID, 10)}
 		im.upgradeFacts(ctx, e.Data, up.old.ID, fileID)
+		dropReplaced(ctx, im.Store, up.old.ID, e.Data, by)
 		if im.Store.AddEvent(ctx, e) == nil {
 			im.publish("event", e)
 		}

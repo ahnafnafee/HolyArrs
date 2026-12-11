@@ -17,6 +17,8 @@ export interface Snapshot {
 export interface PathRule {
 	from: string;
 	to: string;
+	/** The one app read (its address) the rule is for; unset: every app. */
+	app?: string;
 }
 
 export interface PersonPlan {
@@ -539,7 +541,7 @@ export function moveCounts(m: Pick<Move, 'state' | 'report'>): string {
 }
 
 export function cleanRules(rules: PathRule[]): PathRule[] {
-	return rules.map((r) => ({ from: r.from.trim(), to: r.to.trim() })).filter((r) => r.from !== '' || r.to !== '');
+	return rules.map((r) => ({ from: r.from.trim(), to: r.to.trim(), ...(r.app ? { app: r.app } : {}) })).filter((r) => r.from !== '' || r.to !== '');
 }
 
 export function ruleProblem(r: PathRule): string {
@@ -593,7 +595,8 @@ export function rulesFrom(picks: Record<string, string>, others: Record<string, 
 		const to = folderTo(pick, others[from]);
 		if (to) out.push({ from, to });
 	}
-	for (const r of cleanRules(extra)) if (!out.some((x) => x.from === r.from)) out.push(r);
+	// A rule for one app sits beside the folder pick for every app.
+	for (const r of cleanRules(extra)) if (!out.some((x) => x.from === r.from && x.app === r.app)) out.push(r);
 	return out;
 }
 

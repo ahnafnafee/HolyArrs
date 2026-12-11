@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Tout sélectionner",
 	"requests.addShow.clearAll": "Tout effacer",
 	"requests.addShow.asked": "Demandée",
-	"requests.addShow.pickOne": "Choisis une saison"
+	"requests.addShow.pickOne": "Choisis une saison",
+	"requests.add.autoFolder": "Automatique (groupes de stockage)",
+	"requests.add.mainFolder": "Même dossier que la copie principale",
+	"requests.add.pickInGroup": "Le groupe de stockage {group} est en mode manuel : choisissez un de ses dossiers.",
+	"requests.add.autoGoes": "Va dans {folder} ({group}).",
+	"requests.add.autoNone": "Aucun groupe de stockage n'a de dossier avec de la place pour l'instant."
 }

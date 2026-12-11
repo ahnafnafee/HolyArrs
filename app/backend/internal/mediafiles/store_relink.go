@@ -24,7 +24,17 @@ func RelinkVersionFolderTx(tx *sql.Tx, versionID int64, old, next, now, by strin
 // VersionMissingPaths lists the paths, relative to the Library folder, of a
 // Version's files that are gone from disk.
 func VersionMissingPaths(ctx context.Context, q database.Lister, versionID int64) ([]string, error) {
-	rows, err := q.QueryContext(ctx, "SELECT relative_path FROM files WHERE version_id = ? AND state = 'missing' ORDER BY id LIMIT 200", versionID)
+	return missingPaths(ctx, q, versionID, " LIMIT 200")
+}
+
+// VersionAllMissingPaths is VersionMissingPaths without the limit, for a
+// check that must see every one.
+func VersionAllMissingPaths(ctx context.Context, q database.Lister, versionID int64) ([]string, error) {
+	return missingPaths(ctx, q, versionID, "")
+}
+
+func missingPaths(ctx context.Context, q database.Lister, versionID int64, limit string) ([]string, error) {
+	rows, err := q.QueryContext(ctx, "SELECT relative_path FROM files WHERE version_id = ? AND state = 'missing' ORDER BY id"+limit, versionID)
 	if err != nil {
 		return nil, err
 	}

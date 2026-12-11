@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "I giorni vanno da 0 a 36500.",
 	"downloads.pr.err.goodEnough": "Sufficiente deve essere una fase attiva.",
 	"downloads.pr.err.inNever": "in Mai",
+	"downloads.pr.err.inKeep": "in Mantieni",
 	"downloads.pr.err.kindOnce": "Ogni tipo si può scegliere una sola volta.",
 	"downloads.pr.err.kinds": "Scegli film, serie o musica.",
 	"downloads.pr.err.langOnce": "Ogni lingua si può scegliere una sola volta.",

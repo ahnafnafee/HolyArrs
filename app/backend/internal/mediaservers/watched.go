@@ -3,7 +3,6 @@ package mediaservers
 import (
 	"context"
 	"encoding/json"
-	"encoding/xml"
 	"errors"
 	"log"
 	"net/http"
@@ -12,6 +11,7 @@ import (
 	"strings"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -204,7 +204,7 @@ func (l *Linker) plexShows(ctx context.Context, m domain.MediaServer) (map[strin
 					} `xml:"Guid"`
 				} `xml:"Directory"`
 			}
-			if err := xml.Unmarshal(b, &mc); err != nil {
+			if err := outbound.UnmarshalXML(b, &mc); err != nil {
 				return nil, errors.New("the server's answer was not a Plex show list")
 			}
 			for _, d := range mc.Directories {
@@ -251,7 +251,7 @@ func (l *Linker) plexHistory(ctx context.Context, m domain.MediaServer) (map[str
 				Episode string `xml:"index,attr"`
 			} `xml:"Video"`
 		}
-		if err := xml.Unmarshal(b, &mc); err != nil {
+		if err := outbound.UnmarshalXML(b, &mc); err != nil {
 			return nil, errors.New("the server's answer was not a Plex watch history")
 		}
 		for _, v := range mc.Videos {
@@ -302,7 +302,7 @@ func (l *Linker) plexWatched(ctx context.Context, m domain.MediaServer, key stri
 			ViewCount int    `xml:"viewCount,attr"`
 		} `xml:"Video"`
 	}
-	if err := xml.Unmarshal(b, &mc); err != nil {
+	if err := outbound.UnmarshalXML(b, &mc); err != nil {
 		return nil, errors.New("the server's answer was not a Plex episode list")
 	}
 	var out [][2]int

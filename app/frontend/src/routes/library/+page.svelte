@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { emptySearchKey } from '#lib/discover/index.ts';
 	import { LibraryDialogs, LibraryList, LibrarySavedFilters, LibrarySelectBar, LibraryTagsDialog, LibrarySortFilter, LibraryToolbar, anchorOf, grow, lander, linkedPeople, listWaits, noFilter, partOff, placeGate, placeTop, reading, shrink, untilSettled, type Anchor, type View } from '#lib/mediafiles/index.ts';
 		import Icon from '#lib/ui/Icon.svelte';
 	import Chip from '#lib/ui/Chip.svelte';
@@ -421,9 +422,15 @@
 	}
 	async function searchTitles(ids: number[]) {
 		busy = true;
-		const failed = await eachTitle(ids, (id) => api.post(`/titles/${id}/search`, {}));
+		// A show that is off, or has nothing to look for, starts nothing: it is not counted as searching.
+		const none: string[] = [];
+		const failed = await eachTitle(ids, async (id) => {
+			const key = emptySearchKey(await api.post(`/titles/${id}/search`, {}), titles.find((x) => x.id === id));
+			if (key) none.push(key);
+		});
 		busy = false;
-		report('searching', failed, ids.length);
+		if (none.length === ids.length) toasts.push(tr(ids.length === 1 ? none[0] : 'shows.page.nothingToSearch'), 'info');
+		else report('searching', failed, ids.length - none.length);
 	}
 	// Find another copy (movies): the selected movies' main files, searched again at their Quality after a review. Protected files are left out.
 	const copyPicks = $derived(pickedShown.flatMap((t) => (t.copy && !t.copy.protected ? [{ file_id: t.copy.file_id, version_id: t.copy.version_id }] : [])));
@@ -579,16 +586,16 @@
 		await load();
 	}
 	// Tags on every ticked title at once (LibraryTagsDialog saves them; each title keeps its other tags).
-	let tagsDialog = $state<{ open: (mode: 'add' | 'remove') => void } | null>(null);
-	const tagsItems = $derived<MenuItem[]>((['add', 'remove'] as const).map((m) => ({ label: tr(m === 'add' ? 'mediafiles.select.addTags' : 'mediafiles.select.removeTags'), icon: m === 'add' ? 'plus' : 'x', disabled: busy || !pickedShown.length, onselect: () => tagsDialog?.open(m) })));
+	let tagsDialog = $state<{ open: (mode: 'add' | 'remove' | 'replace') => void } | null>(null);
+	const tagsItems = $derived<MenuItem[]>((['add', 'remove', 'replace'] as const).map((m) => ({ label: tr(`mediafiles.select.${m}Tags`), icon: ({ add: 'plus', remove: 'x', replace: 'refresh' } as const)[m], disabled: busy || !pickedShown.length, onselect: () => tagsDialog?.open(m) })));
 	const audioItem = $derived<MenuItem>({ label: tr('mediafiles.select.audio'), icon: 'globe', disabled: busy || !audioIds.length, onselect: askAudio });
 	// Only rules that fit every ticked title (Music rules say "music", artist titles "artist").
 	const rulesItems = $derived.by<MenuItem[]>(() => {
 		const need = new Set((pickedShown.length ? pickedShown.map((t) => t.kind) : kind === 'all' ? [] : [kind]).map((k) => (k === 'artist' ? 'music' : k)));
 		return rules.filter((r) => !r.kinds.length || [...need].every((k) => r.kinds.includes(k))).map((r): MenuItem => ({ label: r.name, disabled: busy || !pickedShown.length, onselect: () => setRules(pickedShown.map((t) => t.id), r) }));
 	});
-	// The bar's Quality menu: Pick rules, audio languages, then tags, so the bar keeps its width.
-	const qualityItems = $derived<MenuItem[]>([...(rulesItems.length && kind !== 'artist' ? ([...rulesItems, { kind: 'separator' }, audioItem] as MenuItem[]) : rulesItems), ...(rulesItems.length ? ([{ kind: 'separator' }] as MenuItem[]) : []), { kind: 'heading', label: tr('mediafiles.select.tags') }, ...tagsItems]);
+	// The bar's Quality menu: Pick rules, then audio languages.
+	const qualityItems = $derived<MenuItem[]>(rulesItems.length && kind !== 'artist' ? [...rulesItems, { kind: 'separator' }, audioItem] : rulesItems);
 	const musicItems = $derived<MenuItem[]>(
 		kind === 'artist'
 			? [
@@ -760,7 +767,7 @@
 	{#if canManage && kind === 'artist' && betterCount && !partOff('music') && !(filtersOn || q || grouped)}<div class="chips"><span class="t-miss"><Button size="md" icon="search" disabled={searchingAll} onclick={() => (setFilter({ status: 'better' }), missingDialog?.showModal())} data-testid="search-all-better">{tr(`library.page.searchAllBetter.${kind}`)}</Button></span></div>{/if}{#if canManage && (kind === 'artist' || kind === 'all') && !partOff('music')}<UnmatchedMusicNote />{/if}
 	{#if searchError && !error}<p class="search-error" role="alert"><Icon name="alert" size={16} />{plainReason(searchError).text}</p>{/if}
 	<LibraryList bind:this={list} {titles} {shown} {loaded} {error} {view} {kind} {libKind} {filter} {sort} {grouped} {kindTitle} {q} {filtersOn} {who} {canManage} {selecting} {picked} {lastOpenedId} {chosenCols} {density} {posterSize} {posterDetail} {posterDates} {seriesOfTitle} {seriesName} {phone} bind:listWidth bind:cutIds bind:gridEl bind:listEl {progressText} {artistHref} {episodeLabel} {retryLoad} {clearFilters} {togglePick} {startSelecting} {setSort} {searchTitles} {setKeep} {refreshTitle} />
-	<LibrarySelectBar {selecting} {phone} {kind} {busy} pickedCount={pickedShown.length} pickedIds={pickedShown.map((t) => t.id)} shownCount={shown.length} {allPicked} copyPicksCount={copyPicks.length} {phoneActs} {moveItems} {musicItems} rulesItems={qualityItems} {pickAll} {setKeep} {searchTitles} {reviewCopies} {renameTitles} {askDelete} {stopSelecting} />
+	<LibrarySelectBar {selecting} {phone} {kind} {busy} pickedCount={pickedShown.length} pickedIds={pickedShown.map((t) => t.id)} shownCount={shown.length} {allPicked} copyPicksCount={copyPicks.length} {phoneActs} {moveItems} {musicItems} {tagsItems} rulesItems={qualityItems} {pickAll} {setKeep} {searchTitles} {reviewCopies} {renameTitles} {askDelete} {stopSelecting} />
 </div>
 
 <LibraryTagsDialog bind:this={tagsDialog} titles={pickedShown} bind:busy ondone={(_m, failed, total) => { report('tags', failed, total); void load(); }} />

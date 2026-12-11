@@ -139,6 +139,8 @@
 	"core.settings.health.about": "Što radi, a što ne",
 	"core.settings.backups.label": "Sigurnosne kopije",
 	"core.settings.backups.about": "Spremi i vrati HolyArrs",
+	"core.settings.storage.label": "Pohrana",
+	"core.settings.storage.about": "Što zauzima disk, ograničenja i čišćenje",
 	"core.settings.logs.label": "Zapisnici",
 	"core.settings.logs.about": "Čitaj i preuzmi zapisnik aplikacije",
 	"core.settings.thisApp.label": "Ova aplikacija",

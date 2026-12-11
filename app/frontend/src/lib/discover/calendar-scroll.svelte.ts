@@ -120,11 +120,13 @@ export function createCalendarScroll(ctx: any) {
 		land(dayOfRow(row));
 		goRow(row);
 	}
-	// Today's row just below the top bar and the date bar, at once.
-	function atToday(): boolean {
-		if (!todayRow()) return false;
-		ctx.landOn(ctx.todayKey, ctx.narrow ? 112 : 136);
-		return true;
+	const lastRow = () => [...document.querySelectorAll<HTMLElement>('.cal-main [data-day]')].at(-1);
+	// Today's row just below the top bar and the date bar, at once. With nothing on or after today, the end of the list, where today would be.
+	function atToday() {
+		if (todayRow()) return ctx.landOn(ctx.todayKey, ctx.narrow ? 112 : 136);
+		if (ctx.firstDay > ctx.todayKey || !lastRow()) return;
+		window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+		rebaseBar();
 	}
 	// Calendar picked again (side menu) while it already shows: start over at today and the top.
 	afterNavigate((nav) => {
@@ -172,8 +174,9 @@ export function createCalendarScroll(ctx: any) {
 			land(ctx.todayKey);
 			ctx.landOn(ctx.todayKey, ctx.narrow ? 112 : 136);
 		} else {
+			// Today is loaded but has nothing on it or after it: the end of the list.
+			if (ctx.start.getTime() === ctx.earliest.getTime() && ctx.lastDay > ctx.todayKey) return void atToday();
 			// Today is not loaded (a linked month): load the past year to six weeks ahead, then go to today.
-			if (ctx.start.getTime() === ctx.earliest.getTime() && ctx.end.getTime() === addDays(ctx.today0, 7 * ctx.REACH).getTime()) return void atToday();
 			ctx.start = ctx.earliest;
 			ctx.end = addDays(ctx.today0, 7 * ctx.REACH);
 			anchor = null;
@@ -301,9 +304,10 @@ export function createCalendarScroll(ctx: any) {
 			ctx.away = ctx.loaded;
 			return;
 		}
-		const row = todayRow();
+		// With nothing on or after today, the last day stands where today would be.
+		const row = todayRow() ?? lastRow();
 		if (!row) {
-			ctx.away = !!document.querySelector('.cal-main [data-day]');
+			ctx.away = false;
 			return;
 		}
 		const b = row.getBoundingClientRect();

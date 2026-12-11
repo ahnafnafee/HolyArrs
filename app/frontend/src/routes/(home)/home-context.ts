@@ -1,5 +1,6 @@
 // What Home's parts read from the page: its answers, flags and a few results the parts hand to each other.
 import type { Ask, DownloadRow, LibraryFolder } from '#lib/core/types.ts';
+import type { Counts } from '#lib/requests/index.ts';
 import type { Health, HealthChecks } from '#lib/health/index.ts';
 import type { Attention, HomeAnswer, HomeRow, LibraryCardView } from './home.ts';
 
@@ -7,7 +8,12 @@ export interface HomeContext {
 	home: HomeAnswer | null;
 	folders: LibraryFolder[];
 	downloads: DownloadRow[];
+	/** This person's own asks (the first page); askCounts holds their true totals. */
 	asks: Ask[];
+	askCounts: Counts | null;
+	/** The first asks waiting for approval; waitingTotal is how many there are. */
+	toApprove: Ask[];
+	waitingTotal: number;
 	health: Health | null;
 	checks: HealthChecks | null;
 	now: Date;

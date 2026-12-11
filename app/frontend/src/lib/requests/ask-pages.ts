@@ -1,7 +1,7 @@
 // The requests list in pages: the server sends the newest 200 at a time (?limit=, ?offset=).
 import type { Ask } from '../core/types.ts';
 
-export type Counts = { pending: number; processing: number; done: number; failed: number };
+export type Counts = { pending: number; processing: number; done: number; failed: number; turned_down?: number };
 export type ListPage = { asks: Ask[]; counts?: Counts; total?: number };
 type Get = (path: string) => Promise<ListPage>;
 

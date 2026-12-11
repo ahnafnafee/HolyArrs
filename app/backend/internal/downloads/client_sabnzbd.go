@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -205,6 +206,11 @@ func (s *Sabnzbd) Add(ctx context.Context, r AddRequest) (string, error) {
 			name = safeFileName(r.Name) + ".nzb"
 		}
 		b, err = s.callFile(ctx, "addfile", q, name, r.File)
+		if errors.Is(err, errSabNo) {
+			if why := s.refusal(ctx, name); why != "" {
+				err = fmt.Errorf("%w: %s", errSabNo, why)
+			}
+		}
 	} else {
 		q.Set("name", r.URL)
 		b, err = s.call(ctx, "addurl", q, true)
@@ -222,6 +228,30 @@ func (s *Sabnzbd) Add(ctx context.Context, r AddRequest) (string, error) {
 		return "", errors.New("sabnzbd refused the NZB")
 	}
 	return out.IDs[0], nil
+}
+
+// refusal is SABnzbd's own warning about the uploaded file, "" when it has
+// none: addfile answers a bad NZB with no reason at all.
+func (s *Sabnzbd) refusal(ctx context.Context, file string) string {
+	b, err := s.call(ctx, "warnings", nil, true)
+	if err != nil {
+		return ""
+	}
+	var w struct {
+		Warnings []struct {
+			Text string `json:"text"`
+		} `json:"warnings"`
+	}
+	if json.Unmarshal(b, &w) != nil {
+		return ""
+	}
+	for i := len(w.Warnings) - 1; i >= 0; i-- { // newest last
+		text, _, _ := strings.Cut(html.UnescapeString(w.Warnings[i].Text), "\n")
+		if strings.Contains(text, file) {
+			return cleanLine(text)
+		}
+	}
+	return ""
 }
 
 // List returns the jobs in category.

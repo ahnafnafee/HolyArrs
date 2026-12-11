@@ -45,7 +45,7 @@ func languageUpgrade(rel releasename.Result, rules PickRulesBody, cur *Current) 
 		return false
 	}
 	has := func(langs []string) bool {
-		return slices.ContainsFunc(langs, func(l string) bool { return slices.Contains(want, l) })
+		return slices.ContainsFunc(langs, func(l string) bool { return containsLanguage(want, l) })
 	}
 	if !has(rel.Languages) {
 		return false

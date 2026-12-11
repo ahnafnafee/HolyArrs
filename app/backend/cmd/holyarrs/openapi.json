@@ -1155,6 +1155,46 @@
           "decided_by": {
             "$ref": "#/components/schemas/Who"
           },
+          "download": {
+            "description": "Approved asks (every ask for callers who may approve, otherwise the caller's own): the downloads on the way for the ask's own copy, seasons, episodes or albums, together. Left out when nothing is on the way. A season pack counts whole.",
+            "properties": {
+              "downloads": {
+                "type": "integer"
+              },
+              "eta": {
+                "description": "Seconds until the last one is downloaded; left out when one has no estimate.",
+                "type": "integer"
+              },
+              "phase": {
+                "enum": [
+                  "downloading",
+                  "stalled",
+                  "paused",
+                  "waiting",
+                  "importing",
+                  "waiting_to_import",
+                  "needs_a_decision",
+                  "import_refused"
+                ],
+                "type": "string"
+              },
+              "progress": {
+                "description": "From 0 to 1.",
+                "type": "number"
+              },
+              "size": {
+                "description": "Bytes; the three sizes are left out while one is not known.",
+                "type": "integer"
+              },
+              "size_done": {
+                "type": "integer"
+              },
+              "size_left": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
           "episodes": {
             "description": "A show ask's single episodes, by season, in seasons not asked for whole. No seasons and no episodes is the whole show.",
             "items": {
@@ -2179,6 +2219,15 @@
             "default": true,
             "type": "boolean"
           },
+          "failed_nothing_passes": {
+            "default": "ask",
+            "description": "when a download fails and no other Release passes, with no copy in place: ask (Needs a decision) or wait (missing again: the feed check and the nightly search keep looking); left out of a save, it stays",
+            "enum": [
+              "ask",
+              "wait"
+            ],
+            "type": "string"
+          },
           "grab_spacing_seconds": {
             "default": 2,
             "maximum": 60,
@@ -2493,6 +2542,14 @@
             ],
             "type": "string"
           },
+          "look_again_deleted_episodes": {
+            "description": "Make an episode whose file a rescan finds deleted from disk wanted again. Not with unkeep_deleted_episodes.",
+            "type": "boolean"
+          },
+          "look_again_deleted_movies": {
+            "description": "Make a movie whose file a rescan finds deleted from disk wanted again. Not with unkeep_deleted_movies.",
+            "type": "boolean"
+          },
           "min_free_mb": {
             "description": "Free space an import must leave on the disk.",
             "minimum": 100,
@@ -2543,6 +2600,10 @@
             "type": "string"
           },
           "path": {
+            "type": "string"
+          },
+          "storage_group": {
+            "description": "The turned-on storage group the folder is in; empty for none.",
             "type": "string"
           }
         },
@@ -4050,7 +4111,7 @@
             "type": "integer"
           },
           "key": {
-            "description": "own:<id>, the name Pick rules use (traits, must_have, never).",
+            "description": "own:<id>, the name Pick rules use (traits, must_have, never, keep).",
             "type": "string"
           },
           "match": {
@@ -4239,7 +4300,7 @@
       },
       "PickRulesBody": {
         "additionalProperties": true,
-        "description": "The rules: steps (quality, allowed) in ladder order, good_enough_at, traits (trait, points), must_have, never, min_points, good_enough_points, size_limits (by step or *: min, max, per_minute), protocol (prefer, wait_minutes_torrent, wait_minutes_usenet, skip_wait_at_good_enough, first: the preferred protocol ranks above quality and points), language (wanted, original_ok), order, upgrade_min_points, proper_policy (mode, max_age_days).",
+        "description": "The rules: steps (quality, allowed) in ladder order, good_enough_at, traits (trait, points), must_have, never, keep (traits a replacement may not lose), min_points, good_enough_points, size_limits (by step or *: min, max, per_minute), protocol (prefer, wait_minutes_torrent, wait_minutes_usenet, skip_wait_at_good_enough, first: the preferred protocol ranks above quality and points), language (wanted, original_ok), order, upgrade_min_points, proper_policy (mode, max_age_days).",
         "type": "object"
       },
       "PickRulesDetail": {
@@ -5355,6 +5416,13 @@
             "description": "The metadata server answers.",
             "type": "boolean"
           },
+          "no_hardlink": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "No-hardlink warnings: the item's text to its Library folder id.",
+            "type": "object"
+          },
           "unset": {
             "additionalProperties": {
               "items": {
@@ -5814,11 +5882,12 @@
             "type": "string"
           },
           "site": {
-            "description": "Built-in site for format site: knaben, torrentscsv, subsplease, yts or iptorrents. YTS searches movies from yts.pw through its JSON API.",
+            "description": "Built-in site for format site: knaben, torrentscsv, subsplease, nyaa, yts or iptorrents. Nyaa searches its anime categories through its RSS. YTS searches movies from yts.pw through its JSON API.",
             "enum": [
               "knaben",
               "torrentscsv",
               "subsplease",
+              "nyaa",
               "yts",
               "iptorrents"
             ],
@@ -6079,11 +6148,12 @@
             "type": "string"
           },
           "site": {
-            "description": "Built-in site for format site: knaben, torrentscsv, subsplease, yts or iptorrents. YTS searches movies from yts.pw through its JSON API.",
+            "description": "Built-in site for format site: knaben, torrentscsv, subsplease, nyaa, yts or iptorrents. Nyaa searches its anime categories through its RSS. YTS searches movies from yts.pw through its JSON API.",
             "enum": [
               "knaben",
               "torrentscsv",
               "subsplease",
+              "nyaa",
               "yts",
               "iptorrents"
             ],
@@ -7335,6 +7405,10 @@
         "properties": {
           "autoplay_trailers": {
             "description": "Heroes and hover cards play a muted trailer by themselves. Default true. Never for Kid accounts or with Reduce motion.",
+            "type": "boolean"
+          },
+          "discreet_signin": {
+            "description": "Show a plain sign-in page and hide artwork, the logo and remembered accounts. Default false.",
             "type": "boolean"
           }
         },
@@ -8842,6 +8916,44 @@
         "x-holyarrs-scope": "read"
       }
     },
+    "/api/v1/artwork/tvdb": {
+      "get": {
+        "description": "A TheTVDB picture (show search and import matches when TheTVDB gives show details), fetched once from artworks.thetvdb.com into the artwork cache and served from there, so the browser never calls TheTVDB.",
+        "operationId": "tvdbArtwork",
+        "parameters": [
+          {
+            "description": "The picture's path on artworks.thetvdb.com, starting with banners/.",
+            "in": "query",
+            "name": "p",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/*": {}
+            },
+            "description": "The picture."
+          },
+          "404": {
+            "description": "Not a TheTVDB picture path."
+          },
+          "502": {
+            "description": "TheTVDB did not give the picture."
+          }
+        },
+        "summary": "A TheTVDB picture",
+        "tags": [
+          "Library"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
     "/api/v1/artwork/{name}": {
       "get": {
         "description": "A cached picture.",
@@ -9126,7 +9238,7 @@
     },
     "/api/v1/asks": {
       "get": {
-        "description": "People who may approve see everyone's asks; others see only their own. Waiting asks first, then newest. The list holds at most limit asks (200 unless limit says more); counts (pending, processing, done and failed) and total are of everything the person may see.",
+        "description": "People who may approve see everyone's asks; others see only their own. Waiting asks first, then newest. The list holds at most limit asks (200 unless limit says more); counts (pending, processing, done, failed and turned_down; done includes turned_down) and total are of everything the person may see.",
         "operationId": "listAsks",
         "parameters": [
           {
@@ -13105,7 +13217,7 @@
     },
     "/api/v1/auth/state": {
       "get": {
-        "description": "Whether the owner exists yet, which sign-in ways are on and min_password_length (the shortest new password allowed); open to everyone.",
+        "description": "Whether the owner exists, which sign-in ways are enabled, the minimum password length and whether discreet sign-in is enabled. Open to everyone.",
         "operationId": "authState",
         "responses": {
           "200": {
@@ -25397,7 +25509,7 @@
     },
     "/api/v1/own-traits/{id}": {
       "delete": {
-        "description": "Removes one of your own traits and takes it out of the traits, must_have and never lists of every Pick rule (each changed rule gets a new revision).",
+        "description": "Removes one of your own traits and takes it out of the traits, must_have, never and keep lists of every Pick rule (each changed rule gets a new revision).",
         "operationId": "deleteOwnTrait",
         "parameters": [
           {
@@ -26567,6 +26679,32 @@
           }
         },
         "summary": "Declare a plugin's pages",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/plugin-hooks/release-policy": {
+      "get": {
+        "description": "Needs the sources.release-policy scope: the plugin is sent release names and can affect automatic selection (prefer, reject, hold or upgrade).",
+        "responses": {
+          "200": {
+            "description": "A job, or 204 when none came"
+          }
+        },
+        "summary": "Next release-policy batch for a plugin to judge",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      },
+      "post": {
+        "description": "Needs the sources.release-policy scope: the plugin is sent release names and can affect automatic selection (prefer, reject, hold or upgrade).",
+        "responses": {
+          "200": {
+            "description": "Answer taken"
+          }
+        },
+        "summary": "Answer a release-policy batch",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "owner",
         "x-holyarrs-scope": "admin"
@@ -31462,7 +31600,7 @@
     },
     "/api/v1/settings/ui": {
       "get": {
-        "description": "App-wide settings every browser reads, today whether trailers play by themselves.",
+        "description": "App-wide appearance settings, including trailer autoplay and discreet sign-in.",
         "operationId": "getUISettings",
         "responses": {
           "200": {
@@ -32576,6 +32714,828 @@
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "users",
         "x-holyarrs-scope": "control"
+      }
+    },
+    "/api/v1/storage": {
+      "get": {
+        "description": "What the config folder holds, part by part (stored details, Explore suggestions, pictures, History, backups, library data), each part's limit, what the disk has free and what deleted rows left free inside the database.",
+        "operationId": "getStorage",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Done."
+          }
+        },
+        "summary": "See what takes disk space",
+        "tags": [
+          "Storage"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/storage-groups": {
+      "get": {
+        "description": "Every storage group, the first tried first: by priority. Ids of folders that are gone are left out. on says whether storage groups are turned on.",
+        "operationId": "listStorageGroups",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "on": {
+                      "description": "Whether storage groups are turned on. Off (the start), new titles go to the first Library folder of their kind and the groups are kept.",
+                      "type": "boolean"
+                    },
+                    "storage_groups": {
+                      "items": {
+                        "properties": {
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "last_picked": {
+                            "additionalProperties": {
+                              "format": "int64",
+                              "type": "integer"
+                            },
+                            "description": "The folder the round robin picked last, by kind.",
+                            "type": "object"
+                          },
+                          "library_folder_ids": {
+                            "description": "The member folders, in the order the round robin takes them and ties are broken in.",
+                            "items": {
+                              "format": "int64",
+                              "type": "integer"
+                            },
+                            "type": "array"
+                          },
+                          "min_free_space": {
+                            "description": "Bytes a folder's disk keeps free, on top of what imports keep.",
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "priority": {
+                            "type": "integer"
+                          },
+                          "strategy": {
+                            "enum": [
+                              "most_free",
+                              "most_free_percent",
+                              "round_robin",
+                              "manual"
+                            ],
+                            "type": "string"
+                          },
+                          "updated_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "strategies": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Groups."
+          }
+        },
+        "summary": "Storage groups",
+        "tags": [
+          "Library folders"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "read"
+      },
+      "post": {
+        "description": "Adds a group of Library folders that new titles with no folder of their own are placed in. Left-out fields take their defaults: tried after every other group, most_free, nothing kept free on top, turned on, no folders.",
+        "operationId": "addStorageGroup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "library_folder_ids": {
+                    "items": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  },
+                  "min_free_space": {
+                    "format": "int64",
+                    "type": "integer"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "priority": {
+                    "description": "1 to 1000; lower is tried first. No two groups share one.",
+                    "type": "integer"
+                  },
+                  "strategy": {
+                    "enum": [
+                      "most_free",
+                      "most_free_percent",
+                      "round_robin",
+                      "manual"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "last_picked": {
+                      "additionalProperties": {
+                        "format": "int64",
+                        "type": "integer"
+                      },
+                      "description": "The folder the round robin picked last, by kind.",
+                      "type": "object"
+                    },
+                    "library_folder_ids": {
+                      "description": "The member folders, in the order the round robin takes them and ties are broken in.",
+                      "items": {
+                        "format": "int64",
+                        "type": "integer"
+                      },
+                      "type": "array"
+                    },
+                    "min_free_space": {
+                      "description": "Bytes a folder's disk keeps free, on top of what imports keep.",
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "priority": {
+                      "type": "integer"
+                    },
+                    "strategy": {
+                      "enum": [
+                        "most_free",
+                        "most_free_percent",
+                        "round_robin",
+                        "manual"
+                      ],
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Added."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad name, priority, strategy, free space or folder."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The name is taken or a folder is in another group."
+          }
+        },
+        "summary": "Add a storage group",
+        "tags": [
+          "Library folders"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "write"
+      },
+      "put": {
+        "description": "Turns storage groups on or off, and sets the order the groups are tried in: order is every group's id once, the first tried first, and they get the priorities 1, 2, 3 and on. Left-out fields keep their value. Answers as the list does.",
+        "operationId": "changeStorageGroups",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "on": {
+                    "description": "Turn storage groups on (true) or off (false).",
+                    "type": "boolean"
+                  },
+                  "order": {
+                    "description": "Every storage group's id once, the first tried first.",
+                    "items": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "on": {
+                      "description": "Whether storage groups are turned on. Off (the start), new titles go to the first Library folder of their kind and the groups are kept.",
+                      "type": "boolean"
+                    },
+                    "storage_groups": {
+                      "items": {
+                        "properties": {
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "last_picked": {
+                            "additionalProperties": {
+                              "format": "int64",
+                              "type": "integer"
+                            },
+                            "description": "The folder the round robin picked last, by kind.",
+                            "type": "object"
+                          },
+                          "library_folder_ids": {
+                            "description": "The member folders, in the order the round robin takes them and ties are broken in.",
+                            "items": {
+                              "format": "int64",
+                              "type": "integer"
+                            },
+                            "type": "array"
+                          },
+                          "min_free_space": {
+                            "description": "Bytes a folder's disk keeps free, on top of what imports keep.",
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "priority": {
+                            "type": "integer"
+                          },
+                          "strategy": {
+                            "enum": [
+                              "most_free",
+                              "most_free_percent",
+                              "round_robin",
+                              "manual"
+                            ],
+                            "type": "string"
+                          },
+                          "updated_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "strategies": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The groups after the change."
+          },
+          "400": {
+            "description": "The order does not name every group once."
+          },
+          "403": {
+            "description": "Missing permission."
+          }
+        },
+        "summary": "Turn on and order storage groups",
+        "tags": [
+          "Library folders"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/storage-groups/place": {
+      "get": {
+        "description": "Says which Library folder the storage groups would give a new title of the kind now, rechecking each folder, without taking a round robin turn.",
+        "operationId": "previewStoragePlace",
+        "parameters": [
+          {
+            "description": "movie, show or music.",
+            "in": "query",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The Pick rules the title would be added with; leave it out to judge each folder by its own.",
+            "in": "query",
+            "name": "pick_rules_id",
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "choices": {
+                      "items": {
+                        "properties": {
+                          "free_space": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "id": {
+                            "format": "int64",
+                            "type": "integer"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "group": {
+                      "type": "string"
+                    },
+                    "grouped": {
+                      "description": "False when no turned-on group holds a folder of the kind: new titles go to the first folder of the kind.",
+                      "type": "boolean"
+                    },
+                    "library_folder": {
+                      "$ref": "#/components/schemas/Folder"
+                    },
+                    "passed": {
+                      "description": "Folders passed over, with why.",
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Where it would go."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad kind."
+          }
+        },
+        "summary": "Where a new title goes",
+        "tags": [
+          "Library folders"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/storage-groups/{id}": {
+      "delete": {
+        "description": "Its folders and the titles in them stay; new titles no longer go there by the group.",
+        "operationId": "deleteStorageGroup",
+        "parameters": [
+          {
+            "description": "The record id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such group."
+          }
+        },
+        "summary": "Remove a storage group",
+        "tags": [
+          "Library folders"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "write"
+      },
+      "put": {
+        "description": "Changes the fields sent; the rest keep their value.",
+        "operationId": "editStorageGroup",
+        "parameters": [
+          {
+            "description": "The record id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "library_folder_ids": {
+                    "items": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  },
+                  "min_free_space": {
+                    "format": "int64",
+                    "type": "integer"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "priority": {
+                    "description": "1 to 1000; lower is tried first. No two groups share one.",
+                    "type": "integer"
+                  },
+                  "strategy": {
+                    "enum": [
+                      "most_free",
+                      "most_free_percent",
+                      "round_robin",
+                      "manual"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "last_picked": {
+                      "additionalProperties": {
+                        "format": "int64",
+                        "type": "integer"
+                      },
+                      "description": "The folder the round robin picked last, by kind.",
+                      "type": "object"
+                    },
+                    "library_folder_ids": {
+                      "description": "The member folders, in the order the round robin takes them and ties are broken in.",
+                      "items": {
+                        "format": "int64",
+                        "type": "integer"
+                      },
+                      "type": "array"
+                    },
+                    "min_free_space": {
+                      "description": "Bytes a folder's disk keeps free, on top of what imports keep.",
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "priority": {
+                      "type": "integer"
+                    },
+                    "strategy": {
+                      "enum": [
+                        "most_free",
+                        "most_free_percent",
+                        "round_robin",
+                        "manual"
+                      ],
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Changed."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad name, priority, strategy, free space or folder."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such group."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The name is taken or a folder is in another group."
+          }
+        },
+        "summary": "Change a storage group",
+        "tags": [
+          "Library folders"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/storage/clear": {
+      "post": {
+        "description": "Clears a part that is only a copy: metadata (stored details), explore, artwork or history (Routine Events only). days is 0 for the whole part, or how many of the latest days to clear (up to 3650). The part comes back as you use HolyArrs; the library, backups and audit records are never cleared here.",
+        "operationId": "postStorageClear",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "days": {
+                    "type": "integer"
+                  },
+                  "part": {
+                    "enum": [
+                      "metadata",
+                      "explore",
+                      "artwork",
+                      "history"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "part"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The request was not understood."
+          }
+        },
+        "summary": "Clear a part or its last few days",
+        "tags": [
+          "Storage"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/storage/compact": {
+      "post": {
+        "description": "Gives the space deleted rows left free inside the database files back to the disk (VACUUM). Needs free disk about the size of the database; answers 507 when there is not enough. Pauses saves while it runs.",
+        "operationId": "postStorageCompact",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "507": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The disk has no room to give space back."
+          }
+        },
+        "summary": "Shrink the database files",
+        "tags": [
+          "Storage"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/storage/limits": {
+      "put": {
+        "description": "Changes a limit; a left-out field stays as it is. artwork_gb is 1, 2, 5, 10 or 20; metadata_mb is 128, 256, 512, 1024, 2048, 4096 or 0 (no limit); history_routine_days and history_other_days are days to keep (0 keeps forever). Returns the same report as GET /api/v1/storage.",
+        "operationId": "putStorageLimits",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "artwork_gb": {
+                    "type": "integer"
+                  },
+                  "history_other_days": {
+                    "type": "integer"
+                  },
+                  "history_routine_days": {
+                    "type": "integer"
+                  },
+                  "metadata_mb": {
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Done."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The request was not understood."
+          }
+        },
+        "summary": "Set a storage limit",
+        "tags": [
+          "Storage"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
       }
     },
     "/api/v1/subtitle-sites": {

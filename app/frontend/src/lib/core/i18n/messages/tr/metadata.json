@@ -4,5 +4,5 @@
 	"metadata.health.downTitle": "Metadata çevrimdışı",
 	"metadata.health.down": "Geri gelene kadar arama ve yeni görseller duraklar. Kütüphanen yine çalışır.",
 	"metadata.health.back": "Metadata yeniden çevrimiçi",
-	"metadata.health.fakeIp": "Yönlendiriciniz veya VPN'iniz HolyArrs'ı sahte bir adrese (198.18.x.x) gönderiyor. Bu genelde Clash veya Surge'den gelir. {host} adresini onun doğrudan bağlantı listesine ekleyin."
+	"metadata.health.fakeIp": "Yönlendiriciniz veya VPN'iniz HolyArrs'ı sahte bir adrese (198.18.x.x) gönderiyor. Bu genelde Clash veya Surge'den gelir. {host} adresini onun doğrudan bağlantı listesine ekleyin. Bu işe yaramazsa HOLYARRS_ALLOW_FAKEIP=1 ayarlayın ve HolyArrs'ı yeniden başlatın."
 }

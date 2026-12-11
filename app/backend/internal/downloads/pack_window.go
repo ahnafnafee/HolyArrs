@@ -178,7 +178,7 @@ func (m *Manager) buildPack(ctx context.Context, d domain.Download, files []Torr
 		if mediafiles.IsPack(p) {
 			continue
 		}
-		found, why := mediafiles.MatchEpisodes(p, order, refs)
+		found, _, why := mediafiles.MatchRun(p, order, refs)
 		if why != "" || len(found) == 0 {
 			continue
 		}

@@ -141,6 +141,8 @@
 	"core.settings.health.about": "What's working and what isn't",
 	"core.settings.backups.label": "Backups",
 	"core.settings.backups.about": "Save and restore HolyArrs",
+	"core.settings.storage.label": "Storage",
+	"core.settings.storage.about": "What takes disk space, limits and clean-up",
 	"core.settings.logs.label": "Logs",
 	"core.settings.logs.about": "Read and download the app log",
 	"core.settings.thisApp.label": "This app",

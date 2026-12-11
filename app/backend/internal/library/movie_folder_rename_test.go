@@ -69,8 +69,7 @@ func TestRenameMovieFolderFollowsQualityWords(t *testing.T) {
 	}
 }
 
-// The folder stays when the pattern holds no file words (an adopted folder
-// keeps its own name), when the new name is already taken, when the folder
+// The folder stays when the new name is already taken, when the folder
 // holds another video (also inside a folder that is not an extras folder),
 // and in a look-only folder.
 // Each kept folder says why (#1502).
@@ -82,7 +81,6 @@ func TestRenameMovieFolderStays(t *testing.T) {
 		prep    func(t *testing.T, root string)
 		why     string
 	}{
-		{"no file words", "{title} ({year})", "My own Dune folder", nil, ""},
 		{"name taken", "{title} ({year}) {quality}", "Dune - Part Two (2024)", func(t *testing.T, root string) {
 			writeFile(t, filepath.Join(root, "Dune - Part Two (2024) 2160p BluRay", "other.mkv"), "x")
 		}, "is already there"},
@@ -158,7 +156,8 @@ func TestRenameMovieFolderPowerCut(t *testing.T) {
 }
 
 // After an upgrade is imported, the folder rename is queued on its own:
-// only when the folder would move, and never with Rename on import off.
+// only when words from the file move the folder (an own folder name waits
+// for Rename files), and never with Rename on import off.
 func TestFollowFolderAfterImport(t *testing.T) {
 	for _, c := range []struct {
 		name    string
@@ -168,6 +167,7 @@ func TestFollowFolderAfterImport(t *testing.T) {
 	}{
 		{"quality words", "{title} ({year}) {quality}", true, 1},
 		{"no file words", "{title} ({year})", true, 0},
+		{"own name, no file words", "{title} [{year}]", true, 0},
 		{"rename on import off", "{title} ({year}) {quality}", false, 0},
 	} {
 		t.Run(c.name, func(t *testing.T) {

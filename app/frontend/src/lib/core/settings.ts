@@ -72,6 +72,7 @@ export const sections: Section[] = [
 
 	{ href: '/settings/health', group: 'system', tint: 'green', get label() { return t('core.settings.health.label'); }, icon: 'check', get about() { return t('core.settings.health.about'); } },
 	{ href: '/settings/backups', group: 'system', tint: 'blue', get label() { return t('core.settings.backups.label'); }, icon: 'archive', get about() { return t('core.settings.backups.about'); } },
+	{ href: '/settings/storage', group: 'system', tint: 'blue', get label() { return t('core.settings.storage.label'); }, icon: 'gauge', get about() { return t('core.settings.storage.about'); }, need: 'owner' },
 	{ href: '/settings/logs', group: 'system', tint: 'gray', get label() { return t('core.settings.logs.label'); }, icon: 'copy', get about() { return t('core.settings.logs.about'); }, need: 'users' },
 	{ href: '/settings/this-app', group: 'system', tint: 'gray', get label() { return t('core.settings.thisApp.label'); }, icon: 'info', get about() { return t('core.settings.thisApp.about'); } },
 	{ href: '/settings/danger', group: 'system', tint: 'red', get label() { return t('core.settings.danger.label'); }, icon: 'alert', get about() { return t('core.settings.danger.about'); }, need: 'users' },

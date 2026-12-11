@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> je jedna aplikace na vlastním hostingu pro tvoje seriály, filmy a hudbu.<br>Procházej jako ve streamovací aplikaci, požádej o to, co chceš, a zbytek vyřeší sama.</p>
 
-<p align="center"><b>Zhruba 16.1 MB ke stažení · zhruba 95 MiB RAM v klidu na čerstvé instalaci · amd64, arm64, armv7</b><br><sub>Šest aplikací, které nahrazuje, má dohromady ke stažení 685.0 MB.</sub></p>
+<p align="center"><b>Zhruba 16.1 MB ke stažení · zhruba 93 MiB RAM v klidu na čerstvé instalaci · amd64, arm64, armv7</b><br><sub>Šest aplikací, které nahrazuje, má dohromady ke stažení 685.0 MB.</sub></p>
 
 <p align="center"><a href="#quick-start">Rychlý start</a> · <a href="#why">Proč</a> · <a href="#what-it-does">Co umí</a> · <a href="#moving">Přechod z jiných aplikací</a> · <a href="#manual">Příručka</a> · <a href="#help">Pomoc</a></p>
 
@@ -98,18 +98,12 @@ Chtěl jsem jednu aplikaci. Jedno přihlášení, jeden port, jedno místo, kde 
 
 Tak jsem ji vytvořil.
 
-| Aplikace | Stažení (amd64) | RAM v klidu | Přihlášení | Webové porty |
-|---|---|---|---|---|
-| Sonarr | 83.8 MB | | 1 | 1 |
-| Radarr | 86.7 MB | | 1 | 1 |
-| Lidarr | 115.7 MB | | 1 | 1 |
-| Prowlarr | 77.1 MB | | 1 | 1 |
-| Bazarr | 149.2 MB | | 1 | 1 |
-| Overseerr | 172.4 MB | | 1 | 1 |
-| **Všech šest dohromady** | **685.0 MB** | | **6** | **6** |
-| **HolyArrs** | **16.1 MB** | **~140 MiB** | **1** | **1 (6262)** |
+| Aplikace | Stažení (amd64) | RAM v klidu | Připraveno za |
+|---|---|---|---|
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr a Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Zhruba 43krát menší. Komprimované stažení z registru, image z linuxserver.io, amd64, změřeno 2026-11-13. RAM v klidu změřena s 10,000 tituly a 55,000 filmy a epizodami. (HolyArrs 1.1.3: 2026-11-13)</sub>
+<sub>Zhruba 43krát menší, 8.5krát méně RAM a připraveno za půl sekundy. Velikost stažení podle Docker Hubu (image z linuxserver.io, amd64), změřeno 2026-11-13. RAM a start změřeny 2026-12-06 na čistých instalacích, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 

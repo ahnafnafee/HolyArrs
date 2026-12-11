@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "इस सीज़न में अभी कुछ नहीं हुआ।",
 	"shows.tools.delete": "{season} मिटाएं",
 	"shows.versions.saved": "{label} सेव हुआ",
-	"shows.versions.stopConfirm": "इस शो का {label} वर्ज़न रखना बंद करें? डिस्क की फ़ाइलों को छुआ नहीं जाएगा।",
+	"shows.versions.stopConfirm": "इस शो का {label} वर्ज़न हटाएं? डिस्क की फ़ाइलों को छुआ नहीं जाएगा।",
 	"shows.versions.removeFailed": "वर्ज़न हटाया नहीं जा सका",
 	"shows.versions.title": "वर्ज़न",
 	"shows.versions.showLess": "कम दिखाएं",

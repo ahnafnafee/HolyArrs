@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
 // How far a movie's play length may fall short of the Title's runtime before
@@ -44,9 +46,9 @@ func heldWhy(facts map[string]any, minutes int, original string, wanted []string
 	}
 	first, _ := facts["first_audio_language"].(string)
 	original = strings.ToLower(strings.TrimSpace(original))
-	if first != "" && original != "" && first != original && !slices.Contains(wanted, first) &&
+	if first != "" && original != "" && !mediafiles.SameLanguage(first, original) && !slices.ContainsFunc(wanted, func(w string) bool { return mediafiles.SameLanguage(w, first) }) &&
 		!slices.ContainsFunc(stringList(facts["audio_languages"]), func(l string) bool {
-			return l == original || slices.Contains(wanted, l)
+			return mediafiles.SameLanguage(l, original) || slices.ContainsFunc(wanted, func(w string) bool { return mediafiles.SameLanguage(w, l) })
 		}) {
 		return fmt.Sprintf("the first audio track is %s, not the title's %s", strings.ToUpper(first), strings.ToUpper(original))
 	}

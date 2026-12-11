@@ -159,7 +159,7 @@ func planRemoveEpisodes(ctx context.Context, db Reader, titleID int64, sc Remove
 		scope = "tracks"
 	}
 	p := RemovePlan{TitleID: t.ID, Name: t.Name, Scope: scope, Season: sc.Season, Episodes: []string{}, Choice: c, Held: []RemoveFile{}, Kept: []RemoveFile{},
-		HoldingDays: rules.HoldingDays, AlbumID: sc.AlbumID, Album: albumName}
+		HoldingDays: rules.HoldingDays, DeleteAtOnce: rules.DeleteAtOnce, AlbumID: sc.AlbumID, Album: albumName}
 	label := func(sid int64) string { return EpisodeLabel(ctx, db, sid) }
 	if sc.music() {
 		p.Tracks = []string{}
@@ -232,7 +232,9 @@ func planRemoveEpisodes(ctx context.Context, db Reader, titleID int64, sc Remove
 			rel, _ := filepath.Rel(lf.Path, to)
 			rf.To = filepath.ToSlash(rel)
 			rf.Why = fmt.Sprintf("goes to the holding folder for %d days", rules.HoldingDays)
-			if rules.HoldingDays == 0 {
+			if rules.DeleteAtOnce {
+				rf.Why = "is deleted for good"
+			} else if rules.HoldingDays == 0 {
 				rf.Why = "goes to the holding folder until you empty it"
 			}
 			rf.Subtitles = holdSubtitles(lf.Path, f.RelativePath, now)

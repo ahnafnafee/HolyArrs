@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "Dagar eru frá 0 til 36500.",
 	"downloads.pr.err.goodEnough": "Nógu gott verður að vera þrep sem er á.",
 	"downloads.pr.err.inNever": "í Aldrei",
+	"downloads.pr.err.inKeep": "í Halda",
 	"downloads.pr.err.kindOnce": "Hverja tegund má velja einu sinni.",
 	"downloads.pr.err.kinds": "Veldu kvikmyndir, þætti eða tónlist.",
 	"downloads.pr.err.langOnce": "Hvert tungumál má velja einu sinni.",

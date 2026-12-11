@@ -402,9 +402,17 @@ func (h *OrganiseHandlers) putFileRules(w http.ResponseWriter, r *http.Request) 
 		webserver.Internal(w, "library", err)
 		return
 	}
-	was := fr.IDFiles
-	if !webserver.Decode(w, r, &fr, `send any of {"holding_days","min_free_mb","skip_free_space_check","unkeep_deleted_movies","unkeep_deleted_episodes","id_files"}`) {
+	was, saved := fr.IDFiles, fr
+	if !webserver.Decode(w, r, &fr, `send any of {"holding_days","delete_at_once","min_free_mb","skip_free_space_check","unkeep_deleted_movies","unkeep_deleted_episodes","look_again_deleted_movies","look_again_deleted_episodes","id_files"}`) {
 		return
+	}
+	// The two deleted-file switches of a kind are one choice: a caller that
+	// turns one on without sending the other moves the choice over.
+	if fr.UnkeepDeletedMovies && fr.LookAgainDeletedMovies {
+		fr.UnkeepDeletedMovies, fr.LookAgainDeletedMovies = !saved.UnkeepDeletedMovies, saved.UnkeepDeletedMovies
+	}
+	if fr.UnkeepDeletedEpisodes && fr.LookAgainDeletedEpisodes {
+		fr.UnkeepDeletedEpisodes, fr.LookAgainDeletedEpisodes = !saved.UnkeepDeletedEpisodes, saved.UnkeepDeletedEpisodes
 	}
 	by := webserver.ActorOr(r, database.Actor{Kind: "user", ID: 1})
 	if err := importer.SaveFileRules(r.Context(), h.Store, fr, by); err != nil {

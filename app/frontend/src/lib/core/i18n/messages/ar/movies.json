@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "إيقاف إبقاء النسخة {label} من هذا الفيلم؟ لا تُمس الملفات على القرص.",
+	"movies.versions.stopConfirm": "إزالة النسخة {label} من هذا الفيلم؟ لا تُمس الملفات على القرص.",
 	"movies.versions.removeFailed": "تعذّرت إزالة النسخة",
 	"movies.versions.deleteFile": "حذف الملف",
 	"movies.versions.deleteFileConfirm": "حذف {name}؟ سينتقل إلى المحذوفة مؤخرًا، حيث يمكنك استعادته.",
+	"movies.versions.deleteForGoodConfirm": "حذف {name} نهائيًا؟ لا يمكن التراجع.",
 	"movies.versions.deleteFileFailed": "تعذّر حذف الملف",
 	"movies.versions.title": "النسخ",
 	"movies.versions.showLess": "عرض أقل",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "هل تريد إزالة الحماية عن {label}؟ يمكن لنسخة أفضل أن تحل محلها مجددًا.",
 	"movies.versions.editionChars": "غير مسموح:",
 	"movies.versions.editionInvalid": "لا يمكن استخدام هذا الإصدار. اجعله قصيرًا (الحروف المشكولة وغير اللاتينية تأخذ مساحة أكبر)، واستبعد الأحرف المذكورة أعلاه، ولا تنهِه بنقطة.",
-	"movies.versions.editionDevice": "يحجز Windows الاسم {name} للأجهزة، لذلك لا يمكن استخدامه. اكتب اسمًا آخر."
+	"movies.versions.editionDevice": "يحجز Windows الاسم {name} للأجهزة، لذلك لا يمكن استخدامه. اكتب اسمًا آخر.",
+	"movies.versions.becomesMain": "ستصبح {next} النسخة الرئيسية."
 }

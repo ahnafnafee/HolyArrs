@@ -9,7 +9,6 @@ import (
 	"errors"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"io"
-	"log"
 	"net"
 	"net/http"
 	"net/url"
@@ -369,24 +368,29 @@ func (r *oidcRuntime) exchange(ctx context.Context, code string, tx oidcTransact
 	case r.provider <- struct{}{}:
 		defer func() { <-r.provider }()
 	case <-ctx.Done():
-		return oidcClaims{}, errOIDCProvider
+		return oidcClaims{}, oidcFailure("gave up waiting for a free slot to the provider (it is busy, or the browser left)")
 	}
 	tok, err := r.oauth.Exchange(ctx, code, oauth2.VerifierOption(tx.pkce))
 	if err != nil {
-		// The one cause the owner can fix in Settings; the provider's own text is not logged.
-		if re := (*oauth2.RetrieveError)(nil); errors.As(err, &re) && re.ErrorCode == "invalid_client" {
-			log.Print("auth: single sign-on: the provider refused HolyArrs's client id or secret; check them in Settings > Sign-in")
-		}
-		return oidcClaims{}, errOIDCProvider
+		return oidcClaims{}, oidcFailure(oidcTokenFailure(err, code, r.opt.ClientSecret, tx.pkce))
 	}
 	raw, ok := tok.Extra("id_token").(string)
 	if !ok || raw == "" {
-		return oidcClaims{}, errOIDCProvider
+		return oidcClaims{}, oidcFailure("the token endpoint sent no ID token; check that the openid scope is allowed for HolyArrs")
 	}
 	id, err := r.verifier.Verify(ctx, raw)
-	if err != nil || !sameIssuer(id.Issuer, r.opt.Issuer) || len(id.Audience) == 0 ||
-		id.Subject == "" || !ssoText(id.Subject, 255) || subtle.ConstantTimeCompare([]byte(id.Nonce), []byte(tx.nonce)) != 1 {
-		return oidcClaims{}, errOIDCProvider
+	if err != nil {
+		return oidcClaims{}, oidcFailure(oidcIDTokenFailure(err, raw))
+	}
+	switch {
+	case !sameIssuer(id.Issuer, r.opt.Issuer):
+		return oidcClaims{}, oidcFailure("the ID token's issuer " + oidcProviderText(id.Issuer) + " is not the issuer set in HolyArrs")
+	case len(id.Audience) == 0:
+		return oidcClaims{}, oidcFailure("the ID token has no audience")
+	case id.Subject == "" || !ssoText(id.Subject, 255):
+		return oidcClaims{}, oidcFailure("the ID token has no usable subject (sub)")
+	case subtle.ConstantTimeCompare([]byte(id.Nonce), []byte(tx.nonce)) != 1:
+		return oidcClaims{}, oidcFailure("the ID token's nonce is not the one HolyArrs sent")
 	}
 	var extra struct {
 		AZP               string `json:"azp"`
@@ -398,7 +402,7 @@ func (r *oidcRuntime) exchange(ctx context.Context, code string, tx oidcTransact
 	if id.Claims(&extra) != nil ||
 		extra.AZP != "" && extra.AZP != r.opt.ClientID ||
 		len(id.Audience) > 1 && extra.AZP != r.opt.ClientID {
-		return oidcClaims{}, errOIDCProvider
+		return oidcClaims{}, oidcFailure("the ID token could not be read, or was made for another client (azp)")
 	}
 	var all map[string]any
 	_ = id.Claims(&all)
@@ -644,24 +648,33 @@ func (a *Auth) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	// From here the browser came back from the provider: failures go back to
 	// the sign-in page with a plain message, never a bare error with the code
 	// still in the address bar.
-	failed := func() {
+	failed := func(why string) {
+		logOIDCFailure(a.now(), why)
 		a.setOIDCCookie(w, o, "", -1)
 		http.Redirect(w, r, webserver.URLBaseFrom(r.Context())+"/login?sso=failed", http.StatusSeeOther)
 	}
 	query := r.URL.Query()
 	codes, providerErrors := query["code"], query["error"]
-	if len(codes) != 1 || codes[0] == "" || len(providerErrors) != 0 {
-		failed()
+	if len(providerErrors) != 0 {
+		failed(oidcAnswerFailure(providerErrors[0], query.Get("error_description"), query.Get("state")))
+		return
+	}
+	if len(codes) != 1 || codes[0] == "" {
+		failed("the provider sent no code, or more than one")
 		return
 	}
 	claims, err := o.exchange(r.Context(), codes[0], tx)
 	if err != nil {
-		failed()
+		why := "the provider did not accept the sign-in"
+		if f := oidcFailure(""); errors.As(err, &f) {
+			why = string(f)
+		}
+		failed(why)
 		return
 	}
 	resultCookie, err := o.saveResult(a.now(), claims, tx)
 	if err != nil {
-		failed()
+		failed("too many sign-ins are waiting to finish; wait five minutes and try again")
 		return
 	}
 	a.setOIDCCookie(w, o, resultCookie, int(oidcFlowLife.Seconds()))

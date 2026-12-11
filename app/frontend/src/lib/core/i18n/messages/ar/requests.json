@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "تحديد الكل",
 	"requests.addShow.clearAll": "مسح الكل",
 	"requests.addShow.asked": "مطلوب",
-	"requests.addShow.pickOne": "اختر موسمًا"
+	"requests.addShow.pickOne": "اختر موسمًا",
+	"requests.add.autoFolder": "تلقائي (مجموعات التخزين)",
+	"requests.add.mainFolder": "نفس مجلد النسخة الرئيسية",
+	"requests.add.pickInGroup": "مجموعة التخزين {group} مضبوطة على الاختيار اليدوي: اختر أحد مجلداتها.",
+	"requests.add.autoGoes": "يذهب إلى {folder} ({group}).",
+	"requests.add.autoNone": "لا توجد حالياً مجموعة تخزين لديها مجلد فيه مساحة."
 }

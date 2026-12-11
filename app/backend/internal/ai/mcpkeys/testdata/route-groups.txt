@@ -35,6 +35,7 @@ DELETE /api/v1/plugins/{id} admin
 DELETE /api/v1/settings/old-app-api/keys/{side} admin
 DELETE /api/v1/settings/trakt-signin delete
 DELETE /api/v1/sources/{id} delete
+DELETE /api/v1/storage-groups/{id} delete
 DELETE /api/v1/subtitle-sites/{id} delete
 DELETE /api/v1/titles/{id}/follow delete
 DELETE /api/v1/titles/{id}/versions/{vid} delete
@@ -48,10 +49,12 @@ DELETE /blocklist/bulk delete
 DELETE /blocklist/{id} delete
 DELETE /customformat/{id} delete
 DELETE /delayprofile/{id} delete
+DELETE /episodefile/{id} delete
 DELETE /indexer/{id} delete
 DELETE /lidarr/ delete
 DELETE /movie/editor delete
 DELETE /movie/{id} delete
+DELETE /moviefile/{id} delete
 DELETE /notification/{id} delete
 DELETE /qualityprofile/{id} delete
 DELETE /queue/bulk delete
@@ -77,6 +80,7 @@ GET /api/v1/app/update/install admin
 GET /api/v1/artists/lookup see
 GET /api/v1/artwork/img/{kind}/{id}/{file} see
 GET /api/v1/artwork/tmdb/{size}/{file} see
+GET /api/v1/artwork/tvdb see
 GET /api/v1/artwork/{name} see
 GET /api/v1/ask-limits see
 GET /api/v1/asked-by see
@@ -229,6 +233,7 @@ GET /api/v1/plugin-hooks/import-check see
 GET /api/v1/plugin-hooks/links see
 GET /api/v1/plugin-hooks/metadata see
 GET /api/v1/plugin-hooks/pages see
+GET /api/v1/plugin-hooks/release-policy see
 GET /api/v1/plugin-hooks/releases see
 GET /api/v1/plugin-hooks/sections see
 GET /api/v1/plugin-hooks/subtitles see
@@ -291,6 +296,9 @@ GET /api/v1/sources see
 GET /api/v1/sources/nsfw-search/{token}/thumbnail see
 GET /api/v1/sources/sites see
 GET /api/v1/sources/{id}/stats see
+GET /api/v1/storage admin
+GET /api/v1/storage-groups see
+GET /api/v1/storage-groups/place see
 GET /api/v1/subtitle-sites see
 GET /api/v1/subtitle-sites/kinds see
 GET /api/v1/subtitles/languages see
@@ -332,6 +340,7 @@ GET /api/v1/users/{id}/avatar admin
 GET /api/v1/users/{id}/sessions admin
 GET /api/v1/watch-services see
 GET /api/v1/wiki/{kind}/{id} see
+GET /artist see
 GET /blocklist see
 GET /calendar see
 GET /command see
@@ -349,6 +358,7 @@ GET /diskspace see
 GET /episode see
 GET /episode/{id} see
 GET /episodefile see
+GET /episodefile/{id} see
 GET /exclusions/paged see
 GET /health admin
 GET /healthz see
@@ -359,6 +369,7 @@ GET /importlistexclusion/paged see
 GET /indexer see
 GET /indexer/schema see
 GET /indexer/{id} see
+GET /language see
 GET /languageprofile see
 GET /lidarr/ see
 GET /live see
@@ -368,6 +379,8 @@ GET /mcp see
 GET /mediacover/{id}/{file} see
 GET /movie see
 GET /movie/lookup see
+GET /movie/lookup/imdb see
+GET /movie/lookup/tmdb see
 GET /movie/{id} see
 GET /moviefile see
 GET /moviefile/{id} see
@@ -379,6 +392,7 @@ GET /plex-done admin
 GET /qualitydefinition see
 GET /qualitydefinition/{id} see
 GET /qualityprofile see
+GET /qualityprofile/schema see
 GET /qualityprofile/{id} see
 GET /queue see
 GET /queue/details see
@@ -573,6 +587,7 @@ POST /api/v1/plugin-hooks/link add
 POST /api/v1/plugin-hooks/metadata add
 POST /api/v1/plugin-hooks/notify add
 POST /api/v1/plugin-hooks/pages add
+POST /api/v1/plugin-hooks/release-policy add
 POST /api/v1/plugin-hooks/releases add
 POST /api/v1/plugin-hooks/sections add
 POST /api/v1/plugin-hooks/stream add
@@ -626,6 +641,9 @@ POST /api/v1/sources/{id}/try settings
 POST /api/v1/stages/{name}/pause admin
 POST /api/v1/stages/{name}/restart admin
 POST /api/v1/stages/{name}/resume admin
+POST /api/v1/storage-groups settings
+POST /api/v1/storage/clear admin
+POST /api/v1/storage/compact admin
 POST /api/v1/subtitle-sites settings
 POST /api/v1/subtitle-sites/{id}/test settings
 POST /api/v1/subtitles/clean delete
@@ -754,6 +772,9 @@ PUT /api/v1/settings/ui settings
 PUT /api/v1/settings/url-base admin
 PUT /api/v1/settings/watch-history settings
 PUT /api/v1/sources/{id} settings
+PUT /api/v1/storage-groups settings
+PUT /api/v1/storage-groups/{id} settings
+PUT /api/v1/storage/limits admin
 PUT /api/v1/subtitle-sites/{id} settings
 PUT /api/v1/titles/{id} add
 PUT /api/v1/titles/{id}/artist add

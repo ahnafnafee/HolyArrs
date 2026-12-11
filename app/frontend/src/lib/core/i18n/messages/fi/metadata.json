@@ -4,5 +4,5 @@
 	"metadata.health.downTitle": "Metadata ei ole yhteydessä",
 	"metadata.health.down": "Haku ja uudet kuvat odottavat, kunnes yhteys palaa. Kirjastosi toimii silti.",
 	"metadata.health.back": "Metadata on taas yhteydessä",
-	"metadata.health.fakeIp": "Reitittimesi tai VPN ohjaa HolyArrsin väärennettyyn osoitteeseen (198.18.x.x). Syy on yleensä Clash tai Surge. Lisää {host} sen suorien yhteyksien listaan."
+	"metadata.health.fakeIp": "Reitittimesi tai VPN ohjaa HolyArrsin väärennettyyn osoitteeseen (198.18.x.x). Syy on yleensä Clash tai Surge. Lisää {host} sen suorien yhteyksien listaan. Jos se ei auta, aseta HOLYARRS_ALLOW_FAKEIP=1 ja käynnistä HolyArrs uudelleen."
 }

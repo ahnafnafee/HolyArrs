@@ -139,6 +139,8 @@
 	"core.settings.health.about": "چه چیزی کار می‌کند و چه چیزی نه",
 	"core.settings.backups.label": "پشتیبان‌ها",
 	"core.settings.backups.about": "ذخیره و بازیابی HolyArrs",
+	"core.settings.storage.label": "فضای ذخیره‌سازی",
+	"core.settings.storage.about": "چه چیزی فضای دیسک را می‌گیرد، محدودیت‌ها و پاک‌سازی",
 	"core.settings.logs.label": "گزارش‌ها",
 	"core.settings.logs.about": "خواندن و دانلود گزارش برنامه",
 	"core.settings.thisApp.label": "این برنامه",

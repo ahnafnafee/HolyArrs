@@ -10,6 +10,7 @@ export interface SettingEntry {
 	anchor: string;
 	words?: string;
 	advanced?: boolean;
+	need?: 'users';
 	/** Set on the hand-made entries below: the base of their message keys, so their label and words can be shown in the person's language. */
 	id?: string;
 }
@@ -48,8 +49,10 @@ export const settingIndex: SettingEntry[] = [
 	e('/settings/appearance', 'language', 'Language', 'language translation locale english words'),
 	e('/settings/appearance', 'autoplay-trailers', 'Play trailers by themselves', 'autoplay trailers video explore muted'),
 	e('/settings/appearance', 'signin-art', 'Show Library art on the sign-in page', 'sign-in login page background posters art'),
+	e('/settings/appearance', 'discreet-signin', 'Discreet sign-in', 'plain login hide posters artwork logo remembered accounts privacy'),
 	e('/settings/appearance', 'row-titles-card', 'Explore row titles', 'explore rows titles names layers taste'),
 	e('/settings/appearance', 'ratings', 'Ratings', 'ratings scores imdb rotten tomatoes critics audience metacritic letterboxd trakt tmdb'),
+	e('/settings/storage', 'storage-chart', 'Storage', 'disk space data folder database artwork metadata cache chart limit clear wipe clean up shrink size'),
 	e('/settings/this-app', 'storage-card', 'Storage', 'paths config folder disk free space where things are stored', true),
 	e('/settings/this-app', 'count-install', 'Count this install', 'install count country privacy metadata server', true),
 	e('/settings/this-app', 'picture-storage', 'Picture storage', 'picture cache artwork posters covers gb', true),
@@ -61,6 +64,13 @@ export const settingIndex: SettingEntry[] = [
 	e('/settings/schedules', '', 'Schedules', 'timer every run now how often refresh jobs tasks interval'),
 
 	e('/settings/library-folders', '', 'Library folders', 'root folder path movies folder shows folder music folder where files live add folder'),
+	{
+		href: '/settings/library-folders',
+		anchor: 'cleanup',
+		need: 'users',
+		get label() { return t('mediafiles.cleanup.title'); },
+		get words() { return `clean up cleanup delete remove watched unwatched old maintainerr ${t('mediafiles.cleanup.leavingSoon')}`; }
+	},
 	e('/settings/library-folders', 'import-folders', 'Extra import folders', 'import files by hand manual import allowed folders downloads loose files'),
 	e('/settings/title-defaults', 'td-movie-folder', 'Library folder for new movies', 'movies defaults root folder new movie add where'),
 	e('/settings/title-defaults', 'td-movie-rules', 'Quality for new movies', 'movies defaults quality profile new movie add'),

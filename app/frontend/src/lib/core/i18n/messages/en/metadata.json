@@ -4,5 +4,5 @@
 	"metadata.health.downTitle": "Metadata offline",
 	"metadata.health.down": "Search and new artwork pause until it's back. Your Library still works.",
 	"metadata.health.back": "Metadata back online",
-	"metadata.health.fakeIp": "Your router or VPN is sending HolyArrs to a fake address (198.18.x.x). This usually comes from Clash or Surge. Add {host} to its direct list."
+	"metadata.health.fakeIp": "Your router or VPN is sending HolyArrs to a fake address (198.18.x.x). This usually comes from Clash or Surge. Add {host} to its direct list. If that doesn't help, set HOLYARRS_ALLOW_FAKEIP=1 and restart HolyArrs."
 }

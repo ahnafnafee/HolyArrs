@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> es una app autoalojada para tus series, películas y música.<br>Navega como en una app de streaming, pide lo que quieras y ella se encarga del resto.</p>
 
-<p align="center"><b>Unos 16.1 MB de descarga · unos 95 MiB de RAM en reposo en una instalación nueva · amd64, arm64, armv7</b><br><sub>Las seis apps que reemplaza suman 685.0 MB de descarga.</sub></p>
+<p align="center"><b>Unos 16.1 MB de descarga · unos 93 MiB de RAM en reposo en una instalación nueva · amd64, arm64, armv7</b><br><sub>Las seis apps que reemplaza suman 685.0 MB de descarga.</sub></p>
 
 <p align="center"><a href="#quick-start">Inicio rápido</a> · <a href="#why">Por qué</a> · <a href="#what-it-does">Qué hace</a> · <a href="#moving">Venir de otras apps</a> · <a href="#manual">El manual</a> · <a href="#help">Ayuda</a></p>
 
@@ -98,18 +98,12 @@ Yo quería una sola app. Un inicio de sesión, un puerto, un solo lugar donde mi
 
 Así que la hice.
 
-| App | Descarga (amd64) | RAM en reposo | Inicios de sesión | Puertos web |
-|---|---|---|---|---|
-| Sonarr | 83.8 MB | | 1 | 1 |
-| Radarr | 86.7 MB | | 1 | 1 |
-| Lidarr | 115.7 MB | | 1 | 1 |
-| Prowlarr | 77.1 MB | | 1 | 1 |
-| Bazarr | 149.2 MB | | 1 | 1 |
-| Overseerr | 172.4 MB | | 1 | 1 |
-| **Las seis juntas** | **685.0 MB** | | **6** | **6** |
-| **HolyArrs** | **16.1 MB** | **~140 MiB** | **1** | **1 (6262)** |
+| App | Descarga (amd64) | RAM en reposo | Lista en |
+|---|---|---|---|
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr y Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Unas 43 veces más pequeña. Descarga comprimida del registro, imágenes de linuxserver.io, amd64, medido el 2026-11-13. La RAM en reposo se midió con 10,000 títulos y 55,000 películas y episodios. (HolyArrs 1.1.3: 2026-11-13)</sub>
+<sub>Unas 43 veces más pequeña, 8.5 veces menos RAM y lista en medio segundo. Tamaño de descarga según Docker Hub (imágenes de linuxserver.io, amd64), medido el 2026-11-13. RAM y arranque medidos el 2026-12-06 en instalaciones nuevas, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 

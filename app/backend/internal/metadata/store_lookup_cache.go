@@ -22,7 +22,11 @@ func (c LookupCache) Get(ctx context.Context, key string, now time.Time) ([]byte
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, false, nil
 	}
-	return body, err == nil, err
+	if err != nil {
+		return body, false, err
+	}
+	body, ok := unpack(body)
+	return body, ok, nil
 }
 
 // GetMany returns the unexpired bodies cached under keys, in bounded chunks
@@ -57,7 +61,9 @@ func (c LookupCache) GetMany(ctx context.Context, keys []string, now time.Time) 
 				_ = rows.Close()
 				return nil, err
 			}
-			out[k] = body
+			if body, ok := unpack(body); ok {
+				out[k] = body
+			}
 		}
 		if err := rows.Err(); err != nil {
 			_ = rows.Close()
@@ -74,7 +80,7 @@ func (c LookupCache) Put(ctx context.Context, key string, body []byte, now, expi
 	return c.Store.Write(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.Exec(`INSERT INTO lookup_cache (key, body, fetched_at, expires_at) VALUES (?, ?, ?, ?)
 			ON CONFLICT (key) DO UPDATE SET body = excluded.body, fetched_at = excluded.fetched_at, expires_at = excluded.expires_at`,
-			key, body, database.FormatTime(now), database.FormatTime(expires)); err != nil {
+			key, pack(body), database.FormatTime(now), database.FormatTime(expires)); err != nil {
 			return err
 		}
 		_, err := tx.Exec("DELETE FROM lookup_cache WHERE key IN (SELECT key FROM lookup_cache WHERE expires_at <= ? LIMIT 100)", database.FormatTime(now))

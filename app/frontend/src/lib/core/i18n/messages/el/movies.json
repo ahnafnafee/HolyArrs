@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "Να σταματήσει η διατήρηση της παραλλαγής {label} αυτής της ταινίας; Τα αρχεία στον δίσκο δεν θίγονται.",
+	"movies.versions.stopConfirm": "Αφαίρεση της παραλλαγής {label} αυτής της ταινίας; Τα αρχεία στον δίσκο δεν θίγονται.",
 	"movies.versions.removeFailed": "Δεν ήταν δυνατή η αφαίρεση της παραλλαγής",
 	"movies.versions.deleteFile": "Διαγραφή αρχείου",
 	"movies.versions.deleteFileConfirm": "Διαγραφή του {name}; Θα μεταφερθεί στα Πρόσφατα διαγραμμένα, από όπου μπορείτε να το επαναφέρετε.",
+	"movies.versions.deleteForGoodConfirm": "Οριστική διαγραφή του {name}; Δεν αναιρείται.",
 	"movies.versions.deleteFileFailed": "Δεν ήταν δυνατή η διαγραφή του αρχείου",
 	"movies.versions.title": "Παραλλαγές",
 	"movies.versions.showLess": "Λιγότερα",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "Να αφαιρεθεί η προστασία από το {label}; Ένα καλύτερο αντίγραφο θα μπορεί ξανά να το αντικαταστήσει.",
 	"movies.versions.editionChars": "Δεν επιτρέπονται:",
 	"movies.versions.editionInvalid": "Αυτή η έκδοση δεν μπορεί να χρησιμοποιηθεί. Κρατήστε την σύντομη (τα γράμματα με τόνους και τα μη λατινικά γράμματα πιάνουν περισσότερο χώρο), παραλείψτε τους χαρακτήρες που αναγράφονται παραπάνω και μην την τελειώνετε με τελεία.",
-	"movies.versions.editionDevice": "Τα Windows κρατούν το όνομα {name} για συσκευές, γι' αυτό δεν μπορεί να χρησιμοποιηθεί. Πληκτρολογήστε ένα άλλο."
+	"movies.versions.editionDevice": "Τα Windows κρατούν το όνομα {name} για συσκευές, γι' αυτό δεν μπορεί να χρησιμοποιηθεί. Πληκτρολογήστε ένα άλλο.",
+	"movies.versions.becomesMain": "Η {next} γίνεται η κύρια παραλλαγή."
 }

@@ -140,3 +140,21 @@ func checkGrid(t *testing.T, srv *httptest.Server, count int) {
 		t.Errorf("grid %d bytes, full %d: want under 70 percent", len(gridRaw), len(fullRaw))
 	}
 }
+
+// route: GET /api/v1/titles
+func TestTitleSearchKeepsFullAndGridRows(t *testing.T) {
+	srv, _, _ := setup(t)
+	do(t, "POST", srv.URL+"/api/v1/titles", `{"id":"tmdb:693134"}`, 201)
+	for _, shape := range []string{"", "grid=1"} {
+		path := srv.URL + "/api/v1/titles?" + shape
+		all := do(t, "GET", path, "", 200)
+		match := do(t, "GET", path+"&q=dune", "", 200)
+		if !bytes.Equal(all, match) || !bytes.Contains(match, []byte("Dune: Part Two")) {
+			t.Errorf("%s: search and browse returned different title data", shape)
+		}
+		empty := do(t, "GET", path+"&q=absenttitle", "", 200)
+		if string(bytes.TrimSpace(empty)) != `{"titles":[]}` {
+			t.Errorf("%s: empty search returned %s", shape, empty)
+		}
+	}
+}

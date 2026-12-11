@@ -420,6 +420,36 @@ async function confirmIfAsked(where: Locator) {
 	}
 }
 
+// A domain change: the saved callback is still the old address (faked here), and the owner moves it to this one.
+test('single sign-on offers this address when the saved callback is another one', async () => {
+	await own.route('**/api/v1/auth/sso', async (route) => {
+		if (route.request().method() !== 'GET') return route.fallback();
+		const response = await route.fetch();
+		return route.fulfill({ response, json: { ...(await response.json()), redirect_url: 'https://old.example.com/api/v1/auth/oidc/callback' } });
+	});
+	await own.goto('/settings/sign-in');
+	const card = own.locator('section', { has: own.getByRole('heading', { name: 'Single sign-on' }) });
+	await confirmIfAsked(card);
+	const form = card.getByTestId('sso-form');
+	const field = form.getByLabel('Callback address');
+	await expect(field).toHaveValue('https://old.example.com/api/v1/auth/oidc/callback');
+	const here = new URL('/api/v1/auth/oidc/callback', own.url()).href;
+	const moved = form.getByTestId('sso-callback-moved');
+	await expect(moved).toContainText(here);
+	await moved.getByRole('button', { name: 'Use this address' }).click();
+	await expect(field).toHaveValue(here);
+	await moved.getByRole('button', { name: 'Keep the saved one' }).click();
+	await expect(field).toHaveValue('https://old.example.com/api/v1/auth/oidc/callback');
+	await moved.getByRole('button', { name: 'Use this address' }).click();
+	await form.getByLabel('Your HolyArrs password').fill(owner().password);
+	const sent = own.waitForRequest((r) => r.method() === 'PUT' && r.url().endsWith('/api/v1/auth/sso'));
+	await form.getByRole('button', { name: 'Save', exact: true }).click();
+	expect((await sent).postDataJSON().redirect_url).toBe(here);
+	await expect(moved).toBeHidden();
+	await expect(field).toHaveValue(here);
+	await own.unroute('**/api/v1/auth/sso');
+});
+
 test('single sign-on links are undone: the owner unlinks a person, and the owner unlinks their own', async ({ browser }) => {
 	await own.goto('/settings/sign-in');
 	const card = own.locator('section', { has: own.getByRole('heading', { name: 'Single sign-on' }) });
@@ -494,8 +524,33 @@ test('sign in with Plex makes a member (fake Plex)', async ({ browser }) => {
 	await own.getByRole('button', { name: 'Let everyone join' }).click();
 	await expect(own.getByText('Plex sign-in saved')).toBeVisible();
 
+	await own.goto('/settings/appearance');
+	const discreet = own.locator('#discreet-signin');
+	await expect(discreet).not.toBeChecked();
+	await discreet.check();
+	await expect(own.getByText('Sign-in appearance saved')).toBeVisible();
+	await own.reload();
+	await expect(discreet).toBeChecked();
+
+	const passwordUser = await fresh(browser);
+	await signIn(passwordUser, owner());
+	await expect(passwordUser.getByRole('button', { name: 'Account and appearance' })).toBeVisible();
+	await signOut(passwordUser);
+	await expect(passwordUser.locator('main[data-discreet-signin]')).toBeVisible();
+	await expect(passwordUser.getByTestId('signin-person')).toHaveCount(0);
+	await passwordUser.context().close();
+
 	const kid = await fresh(browser);
+	await kid.addInitScript(() => {
+		localStorage.setItem('holyarrs.recent-people', JSON.stringify([{ name: 'Remembered viewer', way: 'password' }]));
+	});
 	await kid.goto('/login');
+	await expect(kid.getByLabel('Password', { exact: true })).toBeVisible();
+	await expect(kid.getByTestId('signin-art')).toHaveCount(0);
+	await expect(kid.locator('[data-signin-panel] .brand')).toHaveCount(0);
+	// Language and light or dark stay: they say nothing about the server.
+	await expect(kid.locator('main[data-discreet-signin] .mode')).toBeVisible();
+	await expect(kid.getByTestId('signin-person')).toHaveCount(0);
 	const popup = kid.waitForEvent('popup');
 	await kid.getByRole('button', { name: 'Plex', exact: true }).click();
 	await (await popup).waitForLoadState().catch(() => {});
@@ -512,6 +567,15 @@ test('sign in with Plex makes a member (fake Plex)', async ({ browser }) => {
 	await expect(own.getByText('Jellyfin: Mum')).toBeVisible();
 	await expect(own.getByText('Emby: Gran')).toBeVisible();
 	await expect(own.getByText('Plex: plexkid')).toBeVisible();
+
+	await own.goto('/settings/appearance');
+	await discreet.uncheck();
+	await expect(own.getByText('Sign-in appearance saved')).toBeVisible();
+	const signedOut = await fresh(browser);
+	await signedOut.goto('/login');
+	await expect(signedOut.getByTestId('signin-art')).toBeAttached();
+	await expect(signedOut.locator('[data-signin-panel] .brand')).toBeVisible();
+	await signedOut.context().close();
 });
 
 test('a save on a host name HolyArrs does not know says why and where to add the name', async ({ browser, baseURL }) => {

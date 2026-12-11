@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "สำเนาที่ป้องกันไว้",
 	"library.collection.review": "ตรวจสอบการลบ",
 	"library.collection.moveFiles": "ย้ายไฟล์ที่ HolyArrs ดูแลไปโฟลเดอร์พักไว้",
+	"library.collection.deleteForGood": "ลบไฟล์ที่ HolyArrs จัดการอย่างถาวร",
 	"library.collection.neverAdd": "เพิ่มภาพยนตร์ที่ลบลงรายการห้ามเพิ่ม",
 	"library.collection.understand": "ฉันเข้าใจว่าสำเนาที่ป้องกันไว้ในเรื่องที่เลือกจะถูกลบด้วย",
 	"library.collection.outsideList": "รายการภายนอกอาจเพิ่มภาพยนตร์เหล่านี้อีกในภายหลัง",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "มีที่นี่ {have} จาก {total} แทร็ก",
 	"library.album.followEdition": "ติดตามเอดิชันนี้ไหม",
 	"library.album.followNote": "แทร็กที่ไม่มีในฉบับนี้จะถูกนำออก ไฟล์ที่จัดการของแทร็กเหล่านั้นจะถูกย้ายไปยังโฟลเดอร์พักไฟล์",
+	"library.album.followForGood": "แทร็กที่ไม่มีในฉบับนี้จะถูกนำออก ไฟล์ที่จัดการของแทร็กเหล่านั้นจะถูกลบถาวร",
 	"library.album.useEdition": "ใช้เอดิชันนี้",
 	"library.album.keepBoth": "เก็บทั้งสอง",
 	"library.album.keepBothNote": "หรือเก็บทั้งสอง: รุ่นนี้จะมีอัลบั้ม แทร็ก และโฟลเดอร์ของตัวเอง",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "ลบ {n} ไฟล์แล้ว",
 	"library.deleted.deleteFailed": "ลบไฟล์ไม่ได้",
 	"library.import.seasonsHave": "ตอนที่ฉันมี และตอนที่จะมา",
-	"library.import.seasonsHaveHelp": "ตอนที่คุณมีอยู่แล้วจะได้สำเนาที่ดีกว่าต่อไป รวมถึงทุกอย่างที่ออกอากาศตั้งแต่วันนี้ ตอนเก่าที่ขาดไปจะไม่ถูกค้นหา"
+	"library.import.seasonsHaveHelp": "ตอนที่คุณมีอยู่แล้วจะได้สำเนาที่ดีกว่าต่อไป รวมถึงทุกอย่างที่ออกอากาศตั้งแต่วันนี้ ตอนเก่าที่ขาดไปจะไม่ถูกค้นหา",
+	"library.import.keepOff": "รายการเหล่านี้จะเข้ามาโดยปิด \"อัปเดตให้ทันสมัย\" ไว้ ตามที่ตั้งไว้ใน <a>ค่าเริ่มต้นของภาพยนตร์และซีรีส์</a>"
 }

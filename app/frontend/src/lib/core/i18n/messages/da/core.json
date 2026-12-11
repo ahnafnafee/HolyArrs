@@ -139,6 +139,8 @@
 	"core.settings.health.about": "Hvad der virker, og hvad der ikke gør",
 	"core.settings.backups.label": "Backups",
 	"core.settings.backups.about": "Gem og gendan HolyArrs",
+	"core.settings.storage.label": "Lager",
+	"core.settings.storage.about": "Hvad fylder på disken, grænser og oprydning",
 	"core.settings.logs.label": "Logs",
 	"core.settings.logs.about": "Læs og download appens log",
 	"core.settings.thisApp.label": "Denne app",

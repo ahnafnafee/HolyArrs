@@ -41,6 +41,15 @@ export const gateChoices: [string, string, string][] = [
 
 const offered = (id: number | null | undefined, list: { id: number }[]) => !!id && list.some((x) => x.id === id);
 
+// The folder choice that lets the storage groups pick; sent as no folder (0).
+export const autoFolder = -1;
+
+// A turned-on storage group holds a folder of the kind, so the add boxes offer autoFolder.
+export const grouped = (folders: { kind: string; storage_group?: string }[], kind: string) => folders.some((f) => f.kind === kind && !!f.storage_group);
+
+// The library_folder_id an add sends for a folder choice.
+export const folderToSend = (id: number) => (id === autoFolder ? 0 : id);
+
 export function foldersFor(folders: LibraryFolder[], kind: TitleKind): LibraryFolder[] {
 	return folders.filter((f) => f.kind === kind);
 }
@@ -55,7 +64,8 @@ export function startChoices(defaults: TitleDefaults | null | undefined, folders
 	const d = defaults?.[kind] ?? builtInDefaults[kind];
 	const fs = foldersFor(folders, kind);
 	const rs = rulesFor(rules, kind);
-	const folderId = offered(d.library_folder_id, fs) ? d.library_folder_id : (fs.find((f) => f.health === 'ok')?.id ?? fs[0]?.id ?? 0);
+	// A saved folder wins; else the storage groups pick when one holds a folder of the kind; else a healthy folder.
+	const folderId = offered(d.library_folder_id, fs) ? d.library_folder_id : grouped(fs, kind) ? autoFolder : (fs.find((f) => f.health === 'ok')?.id ?? fs[0]?.id ?? 0);
 	const own = fs.find((f) => f.id === folderId)?.default_pick_rules_id;
 	const rulesId = offered(d.pick_rules_id, rs) ? d.pick_rules_id : offered(own, rs) ? (own as number) : (rs[0]?.id ?? 0);
 	return { folderId, rulesId, keep: d.keep_up_to_date, searchOnAdd: d.search_on_add };

@@ -71,6 +71,7 @@ func (a *handlers) Routes(rt *webserver.Router) {
 	th.RefreshRoutes(m)
 	m.HandleFunc("GET /api/v1/artwork/{name}", a.artwork)
 	m.HandleFunc("GET /api/v1/artwork/tmdb/{size}/{file}", a.tmdbArtwork)
+	m.HandleFunc("GET /api/v1/artwork/tvdb", a.tvdbArtwork)
 	m.HandleFunc("GET /api/v1/artwork/img/{kind}/{id}/{file}", a.serverArtwork)
 	a.statusHandlers().Routes(m)
 	(&requests.TitleDefaultsHandlers{Store: a.s.Store, Actor: actor}).Routes(m)
@@ -162,6 +163,9 @@ func (a *handlers) Routes(rt *webserver.Router) {
 	m.Handle("GET /", webserver.Handler())
 	if a.s.Backups != nil {
 		a.s.Backups.Routes(m, a.s.Restart)
+	}
+	if a.s.Store != nil {
+		newStorage(a.s.Store, a.s.Library).Routes(m)
 	}
 	if a.s.Auth != nil {
 		a.s.Auth.Routes(m)

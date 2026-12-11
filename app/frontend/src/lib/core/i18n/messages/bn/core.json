@@ -139,6 +139,8 @@
 	"core.settings.health.about": "কী কাজ করছে আর কী করছে না",
 	"core.settings.backups.label": "ব্যাকআপ",
 	"core.settings.backups.about": "HolyArrs সেভ ও রিস্টোর করুন",
+	"core.settings.storage.label": "স্টোরেজ",
+	"core.settings.storage.about": "কী ডিস্কের জায়গা নিচ্ছে, সীমা আর পরিষ্কার",
 	"core.settings.logs.label": "লগ",
 	"core.settings.logs.about": "অ্যাপের লগ পড়ুন ও ডাউনলোড করুন",
 	"core.settings.thisApp.label": "এই অ্যাপ",

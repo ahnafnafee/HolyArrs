@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "У овој сезони се још ништа није десило.",
 	"shows.tools.delete": "Обриши {season}",
 	"shows.versions.saved": "{label} је сачуван",
-	"shows.versions.stopConfirm": "Престати са одржавањем Верзије {label} ове серије? Датотеке на диску се не дирају.",
+	"shows.versions.stopConfirm": "Уклонити Верзију {label} ове серије? Датотеке на диску се не дирају.",
 	"shows.versions.removeFailed": "Верзија није уклоњена",
 	"shows.versions.title": "Верзије",
 	"shows.versions.showLess": "Прикажи мање",

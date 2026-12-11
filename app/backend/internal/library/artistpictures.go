@@ -23,18 +23,19 @@ import (
 // start and on its 6-hour schedule). It never waits on MusicBrainz.
 const KindArtistPictures = "artist_pictures"
 
-// SourceServer is the picture source recorded in the Job result: our
-// metadata server (the only one).
+// SourceServer identifies metadata-server artwork in a Job result.
 const SourceServer = "holyarrs"
+
+const sourceDeezer = "deezer"
 
 // emptyArtwork matches a title with no artwork in SQL.
 const emptyArtwork = "(artwork IS NULL OR artwork IN ('', '[]', 'null'))"
 
 // FillArtistPictures fills what is missing of an artist's pictures and
 // returns the source that filled the artwork ("" when none did or it was
-// already there). Pictures come only from our metadata server: its stored photo, wide background and logo, by MusicBrainz
-// id. One it has not stored yet fills nothing now; the 6-hour pass asks
-// again. Artwork, backdrop or logo already set is never replaced.
+// already there). The metadata server supplies photos, backgrounds and logos.
+// In own keys mode Deezer supplies the linked artist photo. Missing pictures
+// are retried on the next pass. Artwork, backdrop or logo already set is never replaced.
 func (s *Service) FillArtistPictures(ctx context.Context, titleID int64, by domain.Actor) (string, error) {
 	var t mediafiles.Title
 	if err := database.Get(ctx, s.Store.Read(), "titles", titleID, &t); err != nil {
@@ -58,8 +59,9 @@ func (s *Service) FillArtistPictures(ctx context.Context, titleID int64, by doma
 	}
 	// A photo the server was just asked for is not asked for again in this run.
 	needArt := len(t.Artwork) == 0 && healed != StandInEmptied
-	needWide := t.Backdrop == "" || t.Logo == ""
-	if s.Artwork == nil || s.ImageServer == "" || !metadata.ValidMBID(mbid) || !needArt && !needWide {
+	own := s.OwnArt.On()
+	needWide := !own && (t.Backdrop == "" || t.Logo == "")
+	if s.Artwork == nil || (!own && s.ImageServer == "") || !metadata.ValidMBID(mbid) || !needArt && !needWide {
 		return "", nil
 	}
 	if needWide {
@@ -79,11 +81,25 @@ func (s *Service) FillArtistPictures(ctx context.Context, titleID int64, by doma
 		filled = SourceServer
 	}
 	if needArt {
-		if name := s.serverPicture(ctx, titleID, "artist", mbid, "500.webp"); name != "" && s.fillArt(ctx, titleID, name, by) {
+		if name := s.artistPoster(ctx, titleID, mbid); name != "" && s.fillArt(ctx, titleID, name, by) {
 			filled = SourceServer
 		}
 	}
+	if own && filled != "" {
+		filled = sourceDeezer
+	}
 	return filled, ctx.Err()
+}
+
+func (s *Service) artistPoster(ctx context.Context, titleID int64, mbid string) string {
+	if s.OwnArt.On() {
+		name, _ := s.OwnMusicPicture(ctx, "artist", mbid)
+		return name
+	}
+	if s.ImageServer == "" {
+		return ""
+	}
+	return s.serverPicture(ctx, titleID, "artist", mbid, "500.webp")
 }
 
 // serverPicture stores one of the metadata server's pictures of an artist

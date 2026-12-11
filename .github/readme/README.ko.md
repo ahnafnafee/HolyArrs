@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b>는 드라마, 영화, 음악을 위한 셀프 호스팅 앱 하나예요.<br>스트리밍 앱처럼 둘러보고, 원하는 걸 요청하면 나머지는 알아서 처리해요.</p>
 
-<p align="center"><b>다운로드 약 16.1 MB · 새로 설치한 상태의 유휴 RAM 약 95 MiB · amd64, arm64, armv7</b><br><sub>대신하는 앱 여섯 개는 합쳐서 685.0 MB를 받아야 해요.</sub></p>
+<p align="center"><b>다운로드 약 16.1 MB · 새로 설치한 상태의 유휴 RAM 약 93 MiB · amd64, arm64, armv7</b><br><sub>대신하는 앱 여섯 개는 합쳐서 685.0 MB를 받아야 해요.</sub></p>
 
 <p align="center"><a href="#quick-start">빠른 시작</a> · <a href="#why">만든 이유</a> · <a href="#what-it-does">기능</a> · <a href="#moving">다른 앱에서 옮기기</a> · <a href="#manual">매뉴얼</a> · <a href="#help">도움말</a></p>
 
@@ -98,18 +98,12 @@ docker compose up -d
 
 그래서 만들었어요.
 
-| 앱 | 다운로드 (amd64) | 유휴 RAM | 로그인 | 웹 포트 |
-|---|---|---|---|---|
-| Sonarr | 83.8 MB | | 1 | 1 |
-| Radarr | 86.7 MB | | 1 | 1 |
-| Lidarr | 115.7 MB | | 1 | 1 |
-| Prowlarr | 77.1 MB | | 1 | 1 |
-| Bazarr | 149.2 MB | | 1 | 1 |
-| Overseerr | 172.4 MB | | 1 | 1 |
-| **여섯 개 합계** | **685.0 MB** | | **6** | **6** |
-| **HolyArrs** | **16.1 MB** | **~140 MiB** | **1** | **1 (6262)** |
+| 앱 | 다운로드 (amd64) | 유휴 RAM | 준비 시간 |
+|---|---|---|---|
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr 및 Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>약 43배 작아요. 압축된 레지스트리 다운로드 기준이고, linuxserver.io 이미지, amd64, 2026-11-13에 측정했어요. 유휴 RAM은 타이틀 10,000개와 영화 및 에피소드 55,000개로 측정했어요. (HolyArrs 1.1.3: 2026-11-13)</sub>
+<sub>약 43배 작고, RAM은 8.5배 적게 쓰며, 0.5초면 준비돼요. 다운로드 크기는 Docker Hub 표시 기준(linuxserver.io 이미지, amd64)이고 2026-11-13에 측정했어요. RAM과 시작 시간은 2026-12-06에 새로 설치한 상태에서 측정했어요(HolyArrs 1.3.28).</sub>
 
 <a id="what-it-does"></a>
 

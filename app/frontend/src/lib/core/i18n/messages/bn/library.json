@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "সুরক্ষিত কপি",
 	"library.collection.review": "সরানো যাচাই করুন",
 	"library.collection.moveFiles": "HolyArrs-পরিচালিত ফাইল হোল্ডিং ফোল্ডারে সরান",
+	"library.collection.deleteForGood": "HolyArrs পরিচালিত ফাইল স্থায়ীভাবে মুছুন",
 	"library.collection.neverAdd": "সরানো সিনেমা কখনো-যোগ-না-করার তালিকায় রাখুন",
 	"library.collection.understand": "আমি বুঝেছি, বাছা টাইটেলের সুরক্ষিত কপিগুলোও সরে যাবে",
 	"library.collection.outsideList": "একটি বাইরের তালিকা পরে এই সিনেমাগুলো আবার যোগ করতে পারে।",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{total}টি ট্র্যাকের মধ্যে {have}টি এখানে",
 	"library.album.followEdition": "এই এডিশন অনুসরণ করবেন?",
 	"library.album.followNote": "এই সংস্করণে অনুপস্থিত ট্র্যাকগুলি সরানো হয়। তাদের পরিচালিত ফাইলগুলি সংরক্ষণ ফোল্ডারে সরানো হয়।",
+	"library.album.followForGood": "এই সংস্করণে না থাকা ট্র্যাকগুলো সরানো হয়। সেগুলোর পরিচালিত ফাইল স্থায়ীভাবে মোছা হয়।",
 	"library.album.useEdition": "এই এডিশন ব্যবহার করুন",
 	"library.album.keepBoth": "দুটোই রাখুন",
 	"library.album.keepBothNote": "অথবা দুটোই রাখুন: এই সংস্করণ নিজের অ্যালবাম, ট্র্যাক ও ফোল্ডার পাবে।",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "{n}টি ফাইল মোছা হয়েছে",
 	"library.deleted.deleteFailed": "ফাইলগুলো মোছা যায়নি",
 	"library.import.seasonsHave": "আমার থাকা পর্বগুলো, আর ভবিষ্যতের",
-	"library.import.seasonsHaveHelp": "আপনার কাছে থাকা পর্বগুলো আরও ভালো কপি পেতে থাকবে, সাথে আজ থেকে প্রচারিত সবকিছু। হারানো পুরোনো পর্ব খোঁজা হয় না।"
+	"library.import.seasonsHaveHelp": "আপনার কাছে থাকা পর্বগুলো আরও ভালো কপি পেতে থাকবে, সাথে আজ থেকে প্রচারিত সবকিছু। হারানো পুরোনো পর্ব খোঁজা হয় না।",
+	"library.import.keepOff": "এগুলো «আপ-টু-ডেট রাখুন» বন্ধ অবস্থায় যোগ হয়, যেমনটি <a>সিনেমা ও টিভি ডিফল্ট</a>-এ সেট করা আছে।"
 }

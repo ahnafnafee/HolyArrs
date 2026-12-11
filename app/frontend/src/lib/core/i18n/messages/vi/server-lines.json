@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "Đã đổi khóa API {label}",
 	"server.accounts.only-the-owner-and-admins-may-2": "chỉ chủ sở hữu và quản trị viên đã đăng nhập mới được đổi khóa",
 	"server.metadata.your-router-or-vpn-is-sending": "Router hoặc VPN của bạn đang gửi HolyArrs tới một địa chỉ giả (198.18.x.x). Việc này thường do Clash hoặc Surge. Hãy thêm {host} vào danh sách kết nối trực tiếp của nó.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Router hoặc VPN của bạn đang gửi HolyArrs tới một địa chỉ giả (198.18.x.x). Việc này thường do Clash hoặc Surge. Hãy thêm {host} vào danh sách kết nối trực tiếp của nó. Nếu vẫn không được, hãy đặt HOLYARRS_ALLOW_FAKEIP=1 rồi khởi động lại HolyArrs.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "gửi {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "hãy bật Gắn nhãn cho các tựa được yêu cầu trước",
 	"server.mediaservers.a-label-needs-1-to-64": "nhãn cần từ 1 đến 64 ký tự",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Đã hủy việc xóa; lượt tải vẫn ở trong {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} lựa chọn album chưa có ở đây nên đã bị bỏ qua: {names}. Khi chúng xuất hiện, hãy đặt chúng trên trang nghệ sĩ",
 	"server.subtitles.put-back-the-timing-of-from": "Đã trả thời gian của {rel} về như trước khi sửa đồng bộ",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: Chỉ luôn cập nhật các tập bạn đã có"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Chỉ luôn cập nhật các tập bạn đã có",
+	"server.library.deleted-for-good": "Đã xóa vĩnh viễn {path}",
+	"server.library.send-kind-movie-show-or-music": "gửi ?kind=movie, show hoặc music",
+	"server.library.this-version-s-file-is-back": "tệp của Phiên bản này đã có lại trên ổ đĩa; hãy quét lại tựa phim trước",
+	"server.library.version-library-folder-unread": "không đọc được thư mục thư viện của Phiên bản này hoặc thư mục trống; hãy kiểm tra ổ đĩa đã kết nối chưa"
 }

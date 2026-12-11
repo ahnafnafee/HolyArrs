@@ -75,11 +75,11 @@
 			{#if r.pack || subLine(r)}<span class="ep" data-testid="dl-epline">{r.pack ? packLine(r) : subLine(r)}</span>{/if}
 		</span>
 	{:else if id === 'progress'}
-			<!-- A finished row shows a full bar; nothing stops at 99. -->
+			<!-- A finished row shows a full bar; nothing stops at 99. A failed one, replaced or not, shows how far it got. -->
 			{@const hs = hist && stageOf(r) !== 'failed' ? historyStatus(r, importOf.get(r.id)) : null}
 			{@const raw = percent(r.progress)}
-			{@const pct = hs && !hs.bad ? 100 : raw}
-			{@const tone = hs ? (hs.bad ? 'bad' : hs.held ? 'held' : 'done') : stageOf(r) === 'paused' ? 'paused' : statusDetail(r, importOf.get(r.id)) === t('downloads.detail.filesGone') ? 'held' : barTone(r)}
+			{@const pct = hs && !hs.bad && !hs.quiet ? 100 : raw}
+			{@const tone = hs ? (hs.bad || hs.quiet ? 'bad' : hs.held ? 'held' : 'done') : stageOf(r) === 'paused' ? 'paused' : statusDetail(r, importOf.get(r.id)) === t('downloads.detail.filesGone') ? 'held' : barTone(r)}
 			{@const dn = (r.speed ?? 0) >= 1024}
 			{@const upOn = (r.up_speed ?? 0) >= 1024}
 			{@const eta = r.active && r.eta ? duration(r.eta) : ''}
@@ -89,7 +89,7 @@
 			{@const s = historyStatus(r, importOf.get(r.id))}
 			{@const cut = s.text.indexOf(': ')}
 			{@const reason = cut > 0 ? shortReason(s.text.slice(cut + 2)) : ''}
-			<span class="st" class:ph class:bad={s.bad} class:held={s.held} class:two={!!reason} data-col="status" title={s.text}><span class="dot" aria-hidden="true"></span><span class="tx"><span class="sw">{cut > 0 ? s.text.slice(0, cut) : s.text}</span>{#if reason}<span class="why" data-testid="dl-why">{serverWords(reason)}</span>{/if}</span></span>
+			<span class="st" class:ph class:bad={s.bad} class:paused={s.quiet} class:held={s.held} class:two={!!reason} data-col="status" title={s.text}><span class="dot" aria-hidden="true"></span><span class="tx"><span class="sw">{cut > 0 ? s.text.slice(0, cut) : s.text}</span>{#if reason}<span class="why" data-testid="dl-why">{serverWords(reason)}</span>{/if}</span></span>
 		{:else}
 			{@const detail = statusDetail(r, importOf.get(r.id))}
 			{@const tn = detail === t('downloads.detail.filesGone') ? 'held' : barTone(r)}
@@ -185,7 +185,8 @@
 	.ver { margin-left: 6px; padding: 0 5px; border-radius: 4px; background: var(--surface-3); color: var(--text-muted); font: var(--t-caption); }
 	.prg { position: relative; display: flex; align-items: center; height: 14px; white-space: nowrap; padding: 0 6px; border-radius: 4px; overflow: hidden; background: var(--surface-3); color: var(--text); font-size: 10px; line-height: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 	.prg i { position: absolute; inset: 0; background: var(--ok); opacity: 0.5; transition: transform var(--dur-slow) var(--ease-out); }
-	.prg.queued i { background: var(--info); }
+	.prg.go i { background: var(--info); }
+	.prg.queued i { background: var(--text-muted); opacity: 0.3; }
 	.prg:global(.held) i { background: var(--wait); }
 	.prg.bad i { background: var(--text-muted); opacity: 0.3; }
 	.bl { position: relative; overflow: hidden; text-overflow: ellipsis; }
@@ -202,7 +203,8 @@
 	.rq .av { display: grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--text); color: var(--bg); font: 600 10px / 1 var(--font-ui); font-style: normal; }
 	.st .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
 	.st.paused .dot { background: var(--text-muted); }
-	.st.queued .dot { background: var(--info); }
+	.st.go .dot { background: var(--info); }
+	.st.queued .dot { background: var(--text-muted); }
 	.st:global(.held) .dot { background: var(--wait); }
 	.st.bad .dot { background: var(--fail); }
 	.st.bad { color: var(--fail-text); }

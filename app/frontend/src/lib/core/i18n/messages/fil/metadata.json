@@ -4,5 +4,5 @@
 	"metadata.health.downTitle": "Offline ang Metadata",
 	"metadata.health.down": "Hihinto ang paghahanap at mga bagong artwork hangga't hindi pa ito bumabalik. Gumagana pa rin ang Library mo.",
 	"metadata.health.back": "Online na ulit ang Metadata",
-	"metadata.health.fakeIp": "Ipinapadala ng router o VPN mo ang HolyArrs sa isang pekeng address (198.18.x.x). Kadalasan galing ito sa Clash o Surge. Idagdag ang {host} sa direct list nito."
+	"metadata.health.fakeIp": "Ipinapadala ng router o VPN mo ang HolyArrs sa isang pekeng address (198.18.x.x). Kadalasan galing ito sa Clash o Surge. Idagdag ang {host} sa direct list nito. Kung hindi ito umubra, itakda ang HOLYARRS_ALLOW_FAKEIP=1 at i-restart ang HolyArrs."
 }

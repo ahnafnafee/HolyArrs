@@ -227,3 +227,17 @@ func TestFileHash(t *testing.T) {
 		t.Error("small file hashed")
 	}
 }
+
+// An email given as the username gets a hint, since the site wants the
+// username (#1586).
+func TestOpenSubtitlesSignInEmailHint(t *testing.T) {
+	s, _ := osSite(t, osFake(), "person@example.invalid", fakePass)
+	err := s.(SignInChecker).CheckSignIn(context.Background())
+	if kindOf(err) != KindLoginRefused || !strings.Contains(err.Error(), "not your email") || strings.Contains(err.Error(), "person@") {
+		t.Fatalf("email: %v", err)
+	}
+	s, _ = osSite(t, osFake(), fakeUser, "wrong-made-up")
+	if err := s.(SignInChecker).CheckSignIn(context.Background()); kindOf(err) != KindLoginRefused || strings.Contains(err.Error(), "email") {
+		t.Fatalf("plain: %v", err)
+	}
+}

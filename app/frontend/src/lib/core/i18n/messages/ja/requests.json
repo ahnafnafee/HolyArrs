@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "すべて選択",
 	"requests.addShow.clearAll": "すべて解除",
 	"requests.addShow.asked": "リクエスト済み",
-	"requests.addShow.pickOne": "シーズンを選んでください"
+	"requests.addShow.pickOne": "シーズンを選んでください",
+	"requests.add.autoFolder": "自動（ストレージグループ）",
+	"requests.add.mainFolder": "メインのコピーと同じフォルダー",
+	"requests.add.pickInGroup": "ストレージグループ {group} は手動選択です。そのフォルダーから 1 つ選んでください。",
+	"requests.add.autoGoes": "{folder} に入ります（{group}）。",
+	"requests.add.autoNone": "今は空きのあるフォルダーを持つストレージグループがありません。"
 }

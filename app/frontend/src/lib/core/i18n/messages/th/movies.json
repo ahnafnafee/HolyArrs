@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "เลิกเก็บเวอร์ชัน {label} ของภาพยนตร์เรื่องนี้ไหม ไฟล์บนดิสก์จะไม่ถูกแตะต้อง",
+	"movies.versions.stopConfirm": "นำเวอร์ชัน {label} ของภาพยนตร์เรื่องนี้ออกไหม ไฟล์บนดิสก์จะไม่ถูกแตะต้อง",
 	"movies.versions.removeFailed": "ลบเวอร์ชันไม่สำเร็จ",
 	"movies.versions.deleteFile": "ลบไฟล์",
 	"movies.versions.deleteFileConfirm": "ลบ {name} หรือไม่ ไฟล์จะไปอยู่ในรายการที่ลบล่าสุด ซึ่งคุณกู้คืนได้",
+	"movies.versions.deleteForGoodConfirm": "ลบ {name} ถาวรหรือไม่ จะกู้คืนไม่ได้",
 	"movies.versions.deleteFileFailed": "ลบไฟล์ไม่ได้",
 	"movies.versions.title": "เวอร์ชัน",
 	"movies.versions.showLess": "แสดงน้อยลง",
@@ -21,7 +22,7 @@
 	"movies.versions.fromRelease": "จากรีลีส {name}",
 	"movies.versions.folder": "โฟลเดอร์: {path}",
 	"movies.versions.actionsFor": "การดำเนินการของเวอร์ชัน {label}",
-	"movies.versions.remove": "ลบ {label}",
+	"movies.versions.remove": "นำ {label} ออก",
 	"movies.versions.addOf": "เพิ่มเวอร์ชันของ {name}",
 	"movies.versions.addIntro": "อีกสำเนาหนึ่ง เช่น 4K ที่มีกฎการเลือกและโฟลเดอร์ของตัวเอง",
 	"movies.versions.name": "ชื่อเวอร์ชัน",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "ยกเลิกการป้องกัน {label} ไหม สำเนาที่ดีกว่าจะแทนที่ได้อีกครั้ง",
 	"movies.versions.editionChars": "ห้ามใช้:",
 	"movies.versions.editionInvalid": "ใช้ฉบับนี้ไม่ได้ ตั้งให้สั้น (ตัวอักษรที่มีเครื่องหมายและตัวอักษรที่ไม่ใช่ละตินใช้พื้นที่มากกว่า) เว้นอักขระที่ระบุไว้ด้านบน และอย่าลงท้ายด้วยจุด",
-	"movies.versions.editionDevice": "Windows สงวนชื่อ {name} ไว้สำหรับอุปกรณ์ จึงใช้ไม่ได้ พิมพ์ชื่ออื่น"
+	"movies.versions.editionDevice": "Windows สงวนชื่อ {name} ไว้สำหรับอุปกรณ์ จึงใช้ไม่ได้ พิมพ์ชื่ออื่น",
+	"movies.versions.becomesMain": "{next} จะกลายเป็นเวอร์ชันหลัก"
 }

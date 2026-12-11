@@ -10,6 +10,7 @@ import (
 
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 
@@ -67,7 +68,8 @@ func (a *handlers) tv() *discover.ViewHandlers {
 func (a *handlers) publishTitle(r *http.Request, id int64) { a.tv().PublishTitle(r.Context(), id) }
 
 func (a *handlers) listTitles(w http.ResponseWriter, r *http.Request) {
-	ts, err := mediafiles.SearchTitles(r.Context(), a.s.Store, r.URL.Query().Get("q"))
+	query := r.URL.Query().Get("q")
+	ts, err := mediafiles.SearchTitles(r.Context(), a.s.Store, query)
 	if errors.Is(err, mediafiles.ErrTitleSearchQuery) {
 		webserver.Fail(w, http.StatusBadRequest, err.Error())
 		return
@@ -80,13 +82,24 @@ func (a *handlers) listTitles(w http.ResponseWriter, r *http.Request) {
 		a.listTitlesBrief(w, r, ts)
 		return
 	}
+	if len(ts) == 0 {
+		webserver.CacheHeaders(w, "", false)
+		webserver.WriteTaggedJSON(w, r, map[string]any{"titles": []TitleView{}})
+		return
+	}
+	// A narrow search reads facts for its matches only; a wide one (over
+	// 1000 titles) reads the whole Library, which is faster at that size.
+	var selection mediafiles.TitleSelection
+	if strings.TrimSpace(query) != "" && len(ts) <= 1000 {
+		selection = mediafiles.SelectTitleIDs(ts)
+	}
 	out := []TitleView{}
 	grid, wantGrid := []gridTitle{}, r.URL.Query().Has("grid")
 	who, signed := webserver.From(r.Context())
 	manage := !signed || who.Has(webserver.PermManageLibrary)
-	ctx, err := discover.WithTitleFacts(discover.WithLookupMemo(r.Context()), a.s.Store.Read())
-	if err == nil && len(ts) > 0 {
-		ctx, err = a.tv().WithTitleBatch(ctx)
+	ctx, err := discover.WithTitleFacts(discover.WithLookupMemo(r.Context()), a.s.Store.Read(), selection)
+	if err == nil {
+		ctx, err = a.tv().WithTitleBatch(ctx, selection)
 	}
 	if err != nil {
 		webserver.Internal(w, "api", err)

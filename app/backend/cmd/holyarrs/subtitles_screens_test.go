@@ -57,7 +57,7 @@ func TestSubtitleSiteAccountAndTest(t *testing.T) {
 		Message string `json:"message"`
 	}
 	decodeJSON(t, do(t, "POST", u+"/subtitle-sites/"+itoa(row.ID)+"/test", "", 200), &res)
-	if res.OK || !strings.Contains(res.Message, "refused the account") {
+	if res.OK || !strings.Contains(res.Message, "Check the account details") {
 		t.Fatalf("%+v", res)
 	}
 	// The test never pauses the site.

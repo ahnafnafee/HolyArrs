@@ -45,6 +45,9 @@ export interface Empty {
 	action?: EmptyAction;
 }
 
+/** The download itself failed or was removed, whether or not another copy has replaced it. */
+export const didFail = (r: Pick<RowBits, 'phase'>): boolean => r.phase === 'failed' || r.phase === 'vanished';
+
 /** Places one row on its fine-grained stage. */
 export function stageOf(r: RowBits): Stage {
 	// A torrent checking its data or moving to a new folder is busy, not waiting.
@@ -207,7 +210,7 @@ export function packLine(r: Pick<RowBits, 'pack'>): string {
 
 /** The row's word in the status column; it follows the sub-tab words. A download removed outside HolyArrs, a failed copy already replaced, or a torrent the Downloader marks errored or missing its files reads accordingly. A season pack whose taken episodes are in waits for the next ones. */
 export function statusWord(r: RowBits): string {
-	if (r.phase === 'failed' || r.phase === 'vanished') return t('downloads.status.failed');
+	if (didFail(r)) return t('downloads.status.failed');
 	const stage = stageOf(r);
 	if ((stage === 'done' || stage === 'seeding') && partialPack(r)) return t('downloads.status.packWaiting');
 	switch (stage) {

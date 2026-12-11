@@ -94,7 +94,7 @@
 	}
 
 	async function remove(v: VersionView) {
-		if (!(await ask(t('shows.versions.stopConfirm', { label: v.label }), { yes: t('ui.ask.stop') }))) return;
+		if (!(await ask(t('shows.versions.stopConfirm', { label: v.label }), { yes: t('ui.ask.remove'), danger: true }))) return;
 		try {
 			await api.del(`/titles/${title.id}/versions/${v.id}`);
 			await onchange();

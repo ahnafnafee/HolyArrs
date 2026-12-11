@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "Vælg alle",
 	"requests.addShow.clearAll": "Ryd alle",
 	"requests.addShow.asked": "Anmodet",
-	"requests.addShow.pickOne": "Vælg en sæson"
+	"requests.addShow.pickOne": "Vælg en sæson",
+	"requests.add.autoFolder": "Automatisk (lagergrupper)",
+	"requests.add.mainFolder": "Samme mappe som hovedkopien",
+	"requests.add.pickInGroup": "Lagergruppen {group} er sat til Manuel: vælg en af dens mapper.",
+	"requests.add.autoGoes": "Kommer i {folder} ({group}).",
+	"requests.add.autoNone": "Ingen lagergruppe har en mappe med plads lige nu."
 }

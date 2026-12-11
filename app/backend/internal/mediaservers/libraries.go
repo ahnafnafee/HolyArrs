@@ -17,6 +17,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 )
 
@@ -63,7 +64,7 @@ func (l *Linker) libraryCount(ctx context.Context, m domain.MediaServer, lib Lib
 			TotalSize *int `xml:"totalSize,attr"`
 			Size      *int `xml:"size,attr"`
 		}
-		if xml.Unmarshal(b, &mc) != nil || mc.XMLName.Local != "MediaContainer" {
+		if outbound.UnmarshalXML(b, &mc) != nil || mc.XMLName.Local != "MediaContainer" {
 			return 0, false
 		}
 		if mc.TotalSize != nil {

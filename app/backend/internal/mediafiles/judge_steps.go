@@ -189,12 +189,12 @@ func (v *Verdict) language(p releasename.Result, rules PickRulesBody, t *TitleRe
 	}
 	if len(langs) == 0 {
 		// Read as the original language: turned away when only other languages are wanted.
-		if o := t.OriginalLanguage; o != "" && !rules.Language.OriginalOK && len(rules.Language.Wanted) > 0 && !slices.Contains(rules.Language.Wanted, o) {
+		if o := t.OriginalLanguage; o != "" && !rules.Language.OriginalOK && len(rules.Language.Wanted) > 0 && !containsLanguage(rules.Language.Wanted, o) {
 			v.add("hard", "language", "fail", "no language in the name; assumed the original language, "+LanguageName(o)+", not wanted", 0)
 			return
 		}
 		v.add("hard", "language", "warn", "no language in the name; assumed the original language", 0)
-		v.originalOnly = rules.Language.OriginalOK && len(rules.Language.Wanted) > 0 && !slices.Contains(rules.Language.Wanted, t.OriginalLanguage)
+		v.originalOnly = rules.Language.OriginalOK && len(rules.Language.Wanted) > 0 && !containsLanguage(rules.Language.Wanted, t.OriginalLanguage)
 		return
 	}
 	keepsOriginal := p.Has("dual") || p.Has("multi") || p.Has("original")
@@ -204,13 +204,13 @@ func (v *Verdict) language(p releasename.Result, rules PickRulesBody, t *TitleRe
 		langs = append(slices.Clip(langs), t.OriginalLanguage)
 	}
 	for _, l := range langs {
-		if slices.Contains(rules.Language.Wanted, l) {
+		if containsLanguage(rules.Language.Wanted, l) {
 			v.add("hard", "language", "pass", LanguageName(l)+" is wanted", 0)
 			return
 		}
 	}
 	for _, l := range langs {
-		if rules.Language.OriginalOK && l == t.OriginalLanguage {
+		if rules.Language.OriginalOK && SameLanguage(l, t.OriginalLanguage) {
 			v.add("hard", "language", "pass", LanguageName(l)+" is the original language", 0)
 			v.originalOnly = len(rules.Language.Wanted) > 0
 			return
@@ -222,6 +222,18 @@ func (v *Verdict) language(p releasename.Result, rules PickRulesBody, t *TitleRe
 		return
 	}
 	v.add("hard", "language", "fail", "language "+LanguageName(langs[0])+" not wanted", 0)
+}
+
+// SameLanguage says whether two language codes name one language. TMDB writes Cantonese as "cn",
+// release names read Chinese, Mandarin and Cantonese as "zh", and audio tracks say "yue" or "cmn".
+func SameLanguage(a, b string) bool {
+	chinese := func(c string) bool { return c == "zh" || c == "cn" || c == "yue" || c == "cmn" }
+	return strings.EqualFold(a, b) || chinese(a) && chinese(b)
+}
+
+// containsLanguage says whether list holds code, folding Chinese codes the way SameLanguage does.
+func containsLanguage(list []string, code string) bool {
+	return slices.ContainsFunc(list, func(l string) bool { return SameLanguage(l, code) })
 }
 
 // LanguageName is the English name of a language code, or the code when it is not known.
@@ -267,6 +279,50 @@ func (v *Verdict) better(rel ReleaseFacts, rules PickRulesBody, cur *Current, id
 		v.add("better", "same_release", "fail", "the same release as the current file", 0)
 		return
 	}
+	// Before every way of being better: no step, fix or size makes up for a
+	// kept trait the new copy would lose.
+	if why := lostTrait(rel, rules.Keep, cur); why != "" {
+		v.add("better", "keeps_trait", "fail", "keep from the current file: "+why, 0)
+		return
+	}
+	n := len(v.Reasons)
+	v.betterStock(rel, rules, cur, idx, points, runtime)
+	if rel.PolicyUpgrade == "" || rel.PolicyReject != "" || !v.failed() {
+		return
+	}
+	// Policy can relax the stock improvement threshold, not an earlier
+	// refusal or a veto on the candidate's language or protocol.
+	for _, r := range v.Reasons[:n] {
+		if r.Effect == "fail" {
+			return
+		}
+	}
+	for _, r := range v.Reasons[n:] {
+		if r.Effect == "fail" && (r.Rule == "french_version" || r.Rule == "preferred_protocol") {
+			return
+		}
+	}
+	curIdx := stepIndex(rules, cur.Step)
+	if curIdx < 0 || idx < 0 || idx < curIdx || ladderBelow(rules.Steps[idx].Quality, cur.Step) || rankStep(rules, idx) < rankStep(rules, curIdx) {
+		return
+	}
+	v.Reasons = append(v.Reasons[:n], Reason{Step: "better", Rule: "policy_upgrade", Effect: "pass", Detail: rel.PolicyUpgrade})
+}
+
+// ladderBelow reports whether it cannot be shown that step is at or above
+// cur on the canonical ladder: both must be known and on the same ladder,
+// whatever order the rules list their steps in.
+func ladderBelow(step, cur string) bool {
+	for _, l := range [][]string{Ladder, MusicLadder} {
+		a, b := slices.Index(l, step), slices.Index(l, cur)
+		if a >= 0 && b >= 0 {
+			return a < b
+		}
+	}
+	return true
+}
+
+func (v *Verdict) betterStock(rel ReleaseFacts, rules PickRulesBody, cur *Current, idx, points, runtime int) {
 	curIdx := stepIndex(rules, cur.Step)
 	if rankStep(rules, idx) >= rankStep(rules, curIdx) && cur.parse != nil && FileUnderMin(rules, cur.Step, cur.parse.Size, runtime) {
 		v.add("better", "under_min", "pass", "the current file is below the smallest size for "+StepWord(cur.Step), 0)
@@ -335,6 +391,33 @@ func (v *Verdict) better(rel ReleaseFacts, rules PickRulesBody, cur *Current, id
 			v.add("better", "not_better", "fail", "not better than the current file", 0)
 		}
 	}
+}
+
+// lostTrait describes the first kept trait the current file has and the
+// Release does not, "" when none.
+func lostTrait(rel ReleaseFacts, keep []string, cur *Current) string {
+	if cur.parse == nil {
+		return ""
+	}
+	p := rel.Parse
+	if rel.Size > 0 {
+		p.Size = rel.Size
+	}
+	// A pack's per-episode check has not read the title into the Release.
+	if p.OriginalLanguage == "" {
+		p.OriginalLanguage = cur.parse.OriginalLanguage
+	}
+	if p.TitleYear == 0 {
+		p.TitleYear = cur.parse.TitleYear
+	}
+	for _, trait := range keep {
+		if has, why := traitMatches(trait, *cur.parse); !has {
+			continue
+		} else if ok, _ := traitMatches(trait, p); !ok {
+			return why
+		}
+	}
+	return ""
 }
 
 // FileUnderMin reports whether a File of this step and size is below the

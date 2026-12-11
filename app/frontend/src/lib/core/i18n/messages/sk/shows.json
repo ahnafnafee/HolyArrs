@@ -63,7 +63,7 @@
 "shows.tools.nothingYet": "V tejto sérii sa zatiaľ nič nestalo.",
 "shows.tools.delete": "Odstrániť {season}",
 "shows.versions.saved": "{label} uložené",
-"shows.versions.stopConfirm": "Prestať udržiavať Verziu {label} tohto seriálu? Súbory na disku sa nezmenia.",
+"shows.versions.stopConfirm": "Odstrániť Verziu {label} tohto seriálu? Súbory na disku sa nezmenia.",
 "shows.versions.removeFailed": "Verziu sa nepodarilo odstrániť",
 "shows.versions.title": "Verzie",
 "shows.versions.showLess": "Zobraziť menej",

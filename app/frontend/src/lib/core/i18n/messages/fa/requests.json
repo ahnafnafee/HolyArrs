@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "انتخاب همه",
 	"requests.addShow.clearAll": "پاک کردن همه",
 	"requests.addShow.asked": "درخواست‌شده",
-	"requests.addShow.pickOne": "یک فصل انتخاب کنید"
+	"requests.addShow.pickOne": "یک فصل انتخاب کنید",
+	"requests.add.autoFolder": "خودکار (گروه‌های ذخیره‌سازی)",
+	"requests.add.mainFolder": "همان پوشهٔ نسخهٔ اصلی",
+	"requests.add.pickInGroup": "گروه ذخیره‌سازی {group} روی دستی تنظیم شده است: یکی از پوشه‌هایش را انتخاب کنید.",
+	"requests.add.autoGoes": "به {folder} می‌رود ({group}).",
+	"requests.add.autoNone": "اکنون هیچ گروه ذخیره‌سازی پوشه‌ای با جای خالی ندارد."
 }

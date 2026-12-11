@@ -29,6 +29,8 @@ type queueRow struct {
 	Episode                 *episode       `json:"episode,omitempty"`
 	Series                  *series        `json:"series,omitempty"`
 	MovieID                 int64          `json:"movieId,omitempty"`
+	ArtistID                int64          `json:"artistId,omitempty"` // Lidarr: one row per album
+	AlbumID                 int64          `json:"albumId,omitempty"`
 	Movie                   *movie         `json:"movie,omitempty"`
 	Languages               []language     `json:"languages"`
 	Quality                 map[string]any `json:"quality"`
@@ -122,6 +124,7 @@ type queueSlot struct {
 	titleID  int64
 	itemKind string
 	season   *int
+	partID   int64
 	hasFile  bool
 }
 
@@ -247,7 +250,7 @@ func (h *handler) queueRows(ctx context.Context, withEpisode bool) ([]queueRow, 
 	}
 	var items []int64
 	for _, si := range slotItems {
-		slots[si.SlotID] = queueSlot{state: si.State, itemID: si.ItemID, titleID: si.TitleID, itemKind: si.ItemKind, season: si.Season, hasFile: si.HasFile}
+		slots[si.SlotID] = queueSlot{state: si.State, itemID: si.ItemID, titleID: si.TitleID, itemKind: si.ItemKind, season: si.Season, hasFile: si.HasFile, partID: si.PartID}
 		items = append(items, si.ItemID)
 	}
 	eps := map[int64]episode{}
@@ -265,7 +268,9 @@ func (h *handler) queueRows(ctx context.Context, withEpisode bool) ([]queueRow, 
 		base := d.row
 		base.Protocol = arrProtocol(base.Protocol)
 		base.Sizeleft = int64(float64(base.Size) * (1 - min(max(base.progress, 0), 1)))
-		base.Languages, base.CustomFormats, base.Quality = []language{}, []any{}, qualityOfRelease(h.side, base.Title)
+		if h.side != "lidarr" {
+			base.Languages, base.CustomFormats, base.Quality = []language{}, []any{}, qualityOfRelease(h.side, base.Title)
+		}
 		base.StatusMessages = []statusMsg{}
 		blocked, importing := false, false
 		for _, id := range d.slots {
@@ -325,7 +330,17 @@ func (h *handler) queueRows(ctx context.Context, withEpisode bool) ([]queueRow, 
 				out = append(out, row)
 				continue
 			}
-			if q.itemKind == "movie" {
+			if h.side == "lidarr" {
+				// One row per album, as Lidarr has it: a pack of three albums is three rows.
+				if q.itemKind != "track" || q.partID == 0 || seen[-q.partID] {
+					continue
+				}
+				seen[-q.partID] = true
+				row.ArtistID, row.AlbumID = q.titleID, q.partID
+				out = append(out, row)
+				continue
+			}
+			if h.side == "radarr" && q.itemKind == "movie" {
 				row.MovieID = q.titleID
 				out = append(out, row)
 				break

@@ -25,6 +25,8 @@ describe('tags', () => {
 		expect(retag(['kids', 'ua'], ['ua'], 'add')).toEqual(['kids', 'ua']);
 		expect(retag(['kids', 'ua', 'toloka'], ['ua', 'toloka'], 'remove')).toEqual(['kids']);
 		expect(retag(['kids'], ['ua'], 'remove')).toEqual(['kids']);
+		expect(retag(['kids', 'ua'], ['Toloka', 'ua'], 'replace')).toEqual(['toloka', 'ua']);
+		expect(retag(['kids', 'ua'], [], 'replace')).toEqual([]);
 		expect(retag(Array.from({ length: 20 }, (_, i) => `t${i}`), ['one-more'], 'add')).toHaveLength(20);
 		expect(sameTags(['a', 'b'], ['b', 'a'])).toBe(true);
 		expect(sameTags(['a'], ['a', 'b'])).toBe(false);

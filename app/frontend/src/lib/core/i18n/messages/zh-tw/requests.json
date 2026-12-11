@@ -626,5 +626,10 @@
 	"requests.addShow.selectAll": "全選",
 	"requests.addShow.clearAll": "全部清除",
 	"requests.addShow.asked": "已請求",
-	"requests.addShow.pickOne": "請選擇一季"
+	"requests.addShow.pickOne": "請選擇一季",
+	"requests.add.autoFolder": "自動（儲存群組）",
+	"requests.add.mainFolder": "與主副本相同的資料夾",
+	"requests.add.pickInGroup": "儲存群組 {group} 設為手動：請從其資料夾中選一個。",
+	"requests.add.autoGoes": "將進入 {folder}（{group}）。",
+	"requests.add.autoNone": "目前沒有儲存群組的資料夾還有空間。"
 }

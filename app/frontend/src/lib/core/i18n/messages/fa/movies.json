@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "نگه داشتن نسخه {label} این فیلم متوقف شود؟ فایل‌های روی دیسک دست نمی‌خورند.",
+	"movies.versions.stopConfirm": "نسخه {label} این فیلم حذف شود؟ فایل‌های روی دیسک دست نمی‌خورند.",
 	"movies.versions.removeFailed": "نسخه حذف نشد",
 	"movies.versions.deleteFile": "حذف فایل",
 	"movies.versions.deleteFileConfirm": "{name} حذف شود؟ به «اخیراً حذف‌شده» می‌رود و می‌توانید آن را از آنجا بازگردانید.",
+	"movies.versions.deleteForGoodConfirm": "{name} برای همیشه حذف شود؟ قابل بازگردانی نیست.",
 	"movies.versions.deleteFileFailed": "فایل حذف نشد",
 	"movies.versions.title": "نسخه‌ها",
 	"movies.versions.showLess": "نمایش کمتر",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "محافظت از {label} برداشته شود؟ یک کپی بهتر دوباره می‌تواند جایگزین آن شود.",
 	"movies.versions.editionChars": "مجاز نیست:",
 	"movies.versions.editionInvalid": "این ویرایش قابل استفاده نیست. آن را کوتاه نگه دارید (حروف دارای نشانه و غیرلاتین جای بیشتری می‌گیرند)، نویسه‌های فهرست‌شده در بالا را به کار نبرید و آن را با نقطه تمام نکنید.",
-	"movies.versions.editionDevice": "نام {name} را Windows برای دستگاه‌ها نگه می‌دارد، بنابراین قابل استفاده نیست. نام دیگری بنویسید."
+	"movies.versions.editionDevice": "نام {name} را Windows برای دستگاه‌ها نگه می‌دارد، بنابراین قابل استفاده نیست. نام دیگری بنویسید.",
+	"movies.versions.becomesMain": "{next} نسخه اصلی می‌شود."
 }

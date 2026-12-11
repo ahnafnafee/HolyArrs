@@ -178,7 +178,7 @@ func TestGrabLastTryFreesTheSlot(t *testing.T) {
 	if s := w.slot(t); s.State != mediafiles.SlotWanted || s.ChosenReleaseID != nil {
 		t.Fatalf("slot %s, chosen %v after the last try", s.State, s.ChosenReleaseID)
 	}
-	if st, _ := w.releaseState(t); st != "chosen" {
+	if st, _ := w.releaseState(t); st != "passed_over" {
 		t.Fatalf("release %s", st)
 	}
 	if len(w.failedSlots) != 0 {

@@ -181,7 +181,7 @@
 								{#if have}<span class="xs muted">{kept.includes(n) ? t('discover.titleLibrary.keptUpToDate') : t('requests.askArtist.inLibrary')}</span>{/if}
 								{#if epPicks[n]?.length}<span class="xs muted">{t('requests.askShow.picked', { n: epPicks[n].length })}</span>{/if}
 							</label>
-							<button type="button" class="more" aria-expanded={openSeason === n} aria-label={t('requests.askShow.episodesOf', { season: seasonName(n) })} disabled={whole || have} onclick={() => expand(n)}>{openSeason === n ? t('requests.askShow.hide') : t('requests.askShow.episodes')}</button>
+							{#if picked.ids.tmdb}<button type="button" class="more" aria-expanded={openSeason === n} aria-label={t('requests.askShow.episodesOf', { season: seasonName(n) })} disabled={whole || have} onclick={() => expand(n)}>{openSeason === n ? t('requests.askShow.hide') : t('requests.askShow.episodes')}</button>{/if}
 						</div>
 						{#if openSeason === n && !whole}
 							{#if list === 'error'}

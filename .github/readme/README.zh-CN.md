@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> 是一个自托管应用，管理你的剧集、电影和音乐。<br>像用流媒体应用一样浏览，想看什么就提出请求，剩下的交给它。</p>
 
-<p align="center"><b>下载约 16.1 MB · 全新安装时空闲内存约 95 MiB · amd64、arm64、armv7</b><br><sub>它所取代的六个应用，加起来要下载 685.0 MB。</sub></p>
+<p align="center"><b>下载约 16.1 MB · 全新安装时空闲内存约 93 MiB · amd64、arm64、armv7</b><br><sub>它所取代的六个应用，加起来要下载 685.0 MB。</sub></p>
 
 <p align="center"><a href="#quick-start">快速开始</a> · <a href="#why">为什么</a> · <a href="#what-it-does">功能</a> · <a href="#moving">从其他应用迁移</a> · <a href="#manual">手册</a> · <a href="#help">帮助</a></p>
 
@@ -98,18 +98,12 @@ docker compose up -d
 
 所以我做了它。
 
-| 应用 | 下载大小（amd64） | 空闲内存 | 登录数 | Web 端口数 |
-|---|---|---|---|---|
-| Sonarr | 83.8 MB | | 1 | 1 |
-| Radarr | 86.7 MB | | 1 | 1 |
-| Lidarr | 115.7 MB | | 1 | 1 |
-| Prowlarr | 77.1 MB | | 1 | 1 |
-| Bazarr | 149.2 MB | | 1 | 1 |
-| Overseerr | 172.4 MB | | 1 | 1 |
-| **六个合计** | **685.0 MB** | | **6** | **6** |
-| **HolyArrs** | **16.1 MB** | **~140 MiB** | **1** | **1 (6262)** |
+| 应用 | 下载大小（amd64） | 空闲内存 | 就绪用时 |
+|---|---|---|---|
+| Sonarr、Radarr、Lidarr、Prowlarr、Bazarr 和 Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>体积小约 43 倍。数据为注册表压缩后的下载大小，来自 linuxserver.io 镜像，amd64，2026-11-13 测量。空闲内存在 10,000 个标题、55,000 部电影和剧集的条件下测量。 (HolyArrs 1.1.3: 2026-11-13)</sub>
+<sub>体积小约 43 倍，内存少约 8.5 倍，半秒即可就绪。下载大小以 Docker Hub 显示为准（linuxserver.io 镜像，amd64），2026-11-13 测量。内存和启动时间于 2026-12-06 在全新安装上测量，HolyArrs 1.3.28。</sub>
 
 <a id="what-it-does"></a>
 

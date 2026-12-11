@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "روزها از 0 تا 36500 هستند.",
 	"downloads.pr.err.goodEnough": "«کیفیت کافی» باید مرحله‌ای باشد که روشن است.",
 	"downloads.pr.err.inNever": "در «هرگز»",
+	"downloads.pr.err.inKeep": "در «حفظ»",
 	"downloads.pr.err.kindOnce": "هر نوع فقط یک بار انتخاب می‌شود.",
 	"downloads.pr.err.kinds": "فیلم‌ها، سریال‌ها یا موسیقی را انتخاب کن.",
 	"downloads.pr.err.langOnce": "هر زبان فقط یک بار انتخاب می‌شود.",

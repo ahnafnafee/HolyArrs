@@ -172,3 +172,32 @@ func TestAccount_Kinds(t *testing.T) {
 		t.Errorf("subdl: %+v %v", r, err)
 	}
 }
+
+// The site test signs in too, so a wrong password shows when the site is saved
+// even though a search only needs the API key (#1586). A working account
+// reuses its sign-in, so testing again does not sign in again.
+func TestOpenSubtitles_TestSiteChecksSignIn(t *testing.T) {
+	f := newFix(t)
+	bad := osLab()
+	s, id := accountSvc(t, f, bad, "wrong-made-up-word")
+	res, err := s.TestSite(context.Background(), id)
+	if err != nil || res.OK || !strings.Contains(res.Message, "Check the account details") || strings.Contains(res.Message, "wrong-made-up") {
+		t.Fatalf("wrong password: %+v %v", res, err)
+	}
+	if st, _, _ := siteState(t, f, id); st != "enabled" {
+		t.Errorf("a failed test paused the site: %s", st)
+	}
+
+	f2 := newFix(t)
+	good := osLab()
+	s2, id2 := accountSvc(t, f2, good, mkPass)
+	for i := 0; i < 2; i++ {
+		res, err = s2.TestSite(context.Background(), id2)
+		if err != nil || !res.OK {
+			t.Fatalf("right password, test %d: %+v %v", i+1, res, err)
+		}
+	}
+	if good.Logins != 1 {
+		t.Errorf("logins %d, want 1", good.Logins)
+	}
+}

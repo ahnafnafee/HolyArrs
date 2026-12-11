@@ -80,6 +80,8 @@
 	// Dates from today on under the other filters, for the empty page's one line (said once the year has loaded).
 	const soonCount = $derived(base.filter((e) => entryDay(e) >= todayKey).length);
 	const agenda = $derived(byDay(shown));
+	// Every week up to a year ahead is in and none of the days shown is today or later: the end of the list says so.
+	const nothingAhead = $derived(!fetching && end >= latest && shown.length > 0 && !shown.some((e) => entryDay(e) >= todayKey));
 	const range = $derived({ from: ymd(addDays(start, -1)), to: ymd(addDays(end, 1)) });
 	const rangeName = $derived(
 		`${start.toLocaleDateString(appLocale(), { day: 'numeric', month: 'short' })} – ${new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1).toLocaleDateString(appLocale(), { day: 'numeric', month: 'short', year: 'numeric' })}`
@@ -243,7 +245,7 @@
 				}
 				// The rows draw once loaded is set; then the page goes to today, below the bars.
 				if (toTodayOnce && !error) {
-					// One go: with nothing on or after today the page simply stays where it is.
+					// One go: with nothing on or after today the page opens at the end of the list.
 					toTodayOnce = false;
 					// Wait while an old view is still fading out (Cards or List clicked during the load).
 					let tries = 0;
@@ -555,6 +557,7 @@
 					{/if}
 				</div>
 			{/key}
+			{#if nothingAhead}<p class="more-note ahead" data-testid="cal-nothing-ahead">{t('discover.calendarScroll.nothingFromToday')}</p>{/if}
 			<!-- Reaching the end loads the next weeks, up to a year. -->
 			<div class="endless" use:scroller.endless={fetching} aria-hidden="true"></div>
 			{#if fetching}<p class="more-note" role="status">{t('discover.calendar.loadingTheNextWeeks')}</p>{/if}
@@ -660,6 +663,7 @@
 	.view-in { animation: view-in var(--dur-slow) var(--ease-out) both; }
 	@keyframes view-in { from { opacity: 0; transform: translateY(8px); } }
 	.endless { height: 1px; }
+	.ahead { text-align: center; }
 	.more-note { margin-top: 18px; color: var(--text-muted); font: var(--t-callout); }
 
 	.days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }

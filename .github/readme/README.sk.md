@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> je jedna self-hosted aplikácia pre tvoje seriály, filmy a hudbu.<br>Prehliadaj ako v streamovacej aplikácii, požiadaj o to, čo chceš, a zvyšok vybaví sama.</p>
 
-<p align="center"><b>Približne 16.1 MB na stiahnutie · približne 95 MiB RAM v nečinnosti na čerstvej inštalácii · amd64, arm64, armv7</b><br><sub>Šesť aplikácií, ktoré nahrádza, má dokopy na stiahnutie 685.0 MB.</sub></p>
+<p align="center"><b>Približne 16.1 MB na stiahnutie · približne 93 MiB RAM v nečinnosti na čerstvej inštalácii · amd64, arm64, armv7</b><br><sub>Šesť aplikácií, ktoré nahrádza, má dokopy na stiahnutie 685.0 MB.</sub></p>
 
 <p align="center"><a href="#quick-start">Rýchly štart</a> · <a href="#why">Prečo</a> · <a href="#what-it-does">Čo dokáže</a> · <a href="#moving">Prechod z iných aplikácií</a> · <a href="#manual">Príručka</a> · <a href="#help">Pomoc</a></p>
 
@@ -98,18 +98,12 @@ Chcel som jednu aplikáciu. Jedno prihlásenie, jeden port, jedno miesto, kde sa
 
 Tak som ju postavil.
 
-| Aplikácia | Veľkosť na stiahnutie (amd64) | RAM v nečinnosti | Prihlásenia | Webové porty |
-|---|---|---|---|---|
-| Sonarr | 83.8 MB | | 1 | 1 |
-| Radarr | 86.7 MB | | 1 | 1 |
-| Lidarr | 115.7 MB | | 1 | 1 |
-| Prowlarr | 77.1 MB | | 1 | 1 |
-| Bazarr | 149.2 MB | | 1 | 1 |
-| Overseerr | 172.4 MB | | 1 | 1 |
-| **Všetkých šesť spolu** | **685.0 MB** | | **6** | **6** |
-| **HolyArrs** | **16.1 MB** | **~140 MiB** | **1** | **1 (6262)** |
+| Aplikácia | Veľkosť na stiahnutie (amd64) | RAM v nečinnosti | Pripravené za |
+|---|---|---|---|
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr a Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Približne 43-krát menšie. Komprimované stiahnutie z registra, image z linuxserver.io, amd64, odmerané 2026-11-13. RAM v nečinnosti odmeraná s 10,000 titulmi a 55,000 filmami a epizódami. (HolyArrs 1.1.3: 2026-11-13)</sub>
+<sub>Približne 43-krát menšie, 8.5-krát menej RAM a pripravené za pol sekundy. Veľkosť na stiahnutie podľa Docker Hubu (image z linuxserver.io, amd64), odmerané 2026-11-13. RAM a štart odmerané 2026-12-06 na čistých inštaláciách, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 

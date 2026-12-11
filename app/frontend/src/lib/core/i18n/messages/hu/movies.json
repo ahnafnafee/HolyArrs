@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "Nem tartja tovább a film {label} Változatát? A lemezen lévő fájlokhoz nem nyúl.",
+	"movies.versions.stopConfirm": "Eltávolítja a film {label} Változatát? A lemezen lévő fájlokhoz nem nyúl.",
 	"movies.versions.removeFailed": "A Változatot nem sikerült eltávolítani",
 	"movies.versions.deleteFile": "Fájl törlése",
 	"movies.versions.deleteFileConfirm": "Törlöd ezt: {name}? A Nemrég törölt elemek közé kerül, ahonnan visszaállíthatod.",
+	"movies.versions.deleteForGoodConfirm": "Végleg törlöd ezt: {name}? Nem vonható vissza.",
 	"movies.versions.deleteFileFailed": "Nem sikerült törölni a fájlt",
 	"movies.versions.title": "Változatok",
 	"movies.versions.showLess": "Kevesebb megjelenítése",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "Eltávolítja a védelmet erről: {label}? Egy jobb másolat újra lecserélheti.",
 	"movies.versions.editionChars": "Nem engedélyezett:",
 	"movies.versions.editionInvalid": "Ez a kiadás nem használható. Tartsa rövidnek (az ékezetes és nem latin betűk több helyet foglalnak), hagyja ki a fent felsorolt karaktereket, és ne zárja ponttal.",
-	"movies.versions.editionDevice": "A(z) {name} nevet a Windows eszközöknek tartja fenn, ezért nem használható. Írjon be egy másikat."
+	"movies.versions.editionDevice": "A(z) {name} nevet a Windows eszközöknek tartja fenn, ezért nem használható. Írjon be egy másikat.",
+	"movies.versions.becomesMain": "A fő Változat ez lesz: {next}."
 }

@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "API कुंजी {label} बदली गई",
 	"server.accounts.only-the-owner-and-admins-may-2": "कुंजी सिर्फ़ साइन इन किए ओनर और एडमिन बदल सकते हैं",
 	"server.metadata.your-router-or-vpn-is-sending": "आपका राउटर या VPN HolyArrs को एक नकली पते (198.18.x.x) पर भेज रहा है। यह आमतौर पर Clash या Surge से होता है। {host} को उसकी डायरेक्ट सूची में जोड़ें।",
+	"server.metadata.your-router-or-vpn-is-sending-2": "आपका राउटर या VPN HolyArrs को एक नकली पते (198.18.x.x) पर भेज रहा है। यह आमतौर पर Clash या Surge से होता है। {host} को उसकी डायरेक्ट सूची में जोड़ें। अगर इससे मदद न मिले, तो HOLYARRS_ALLOW_FAKEIP=1 सेट करें और HolyArrs को फिर से शुरू करें।",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "{\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false} भेजें",
 	"server.mediaservers.turn-on-label-requested-titles-first": "पहले अनुरोधित टाइटल पर लेबल लगाएँ चालू करें",
 	"server.mediaservers.a-label-needs-1-to-64": "लेबल में 1 से 64 अक्षर होने चाहिए",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "हटाना रद्द किया गया; डाउनलोड {name} में ही रहेगा",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} एल्बम विकल्प अभी यहाँ नहीं हैं, इसलिए छोड़े गए: {names}। जब वे दिखें, उन्हें कलाकार के पेज पर सेट करें",
 	"server.subtitles.put-back-the-timing-of-from": "{rel} की टाइमिंग सिंक ठीक करने से पहले जैसी वापस की गई",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: सिर्फ़ आपके पास मौजूद एपिसोड अप-टू-डेट रखें"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: सिर्फ़ आपके पास मौजूद एपिसोड अप-टू-डेट रखें",
+	"server.library.deleted-for-good": "{path} हमेशा के लिए मिटाया गया",
+	"server.library.send-kind-movie-show-or-music": "?kind=movie, show या music भेजें",
+	"server.library.this-version-s-file-is-back": "इस वर्ज़न की फ़ाइल फिर से डिस्क पर है; पहले टाइटल को दोबारा स्कैन करें",
+	"server.library.version-library-folder-unread": "इस वर्ज़न का लाइब्रेरी फ़ोल्डर पढ़ा नहीं जा सकता या खाली है; जाँचें कि उसकी ड्राइव जुड़ी है"
 }

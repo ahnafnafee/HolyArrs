@@ -36,6 +36,7 @@ func (h *FolderHandlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("DELETE /api/v1/never-add/{id}", h.deleteNeverAdd)
 	m.HandleFunc("GET /api/v1/settings/release-gate", h.getGateDefaults)
 	m.HandleFunc("PUT /api/v1/settings/release-gate", h.putGateDefaults)
+	h.storageGroupRoutes(m)
 }
 
 // FolderView is a Library folder as the API shows it.
@@ -55,6 +56,9 @@ type FolderView struct {
 	NewTitleAudio     []string   `json:"new_title_audio"`
 	LookOnly          bool       `json:"look_only"`
 	Flat              bool       `json:"flat"`
+	// StorageGroup names the turned-on storage group the folder is in, ""
+	// for none: the add boxes then offer to let the groups pick.
+	StorageGroup string `json:"storage_group"`
 }
 
 func nonNilTags(t []string) []string {
@@ -89,9 +93,27 @@ func (h *FolderHandlers) listFolders(w http.ResponseWriter, r *http.Request) {
 		webserver.Internal(w, "api", err)
 		return
 	}
+	gs, err := ListStorageGroups(r.Context(), h.Store.Read())
+	if err != nil {
+		webserver.Internal(w, "api", err)
+		return
+	}
+	inGroup := map[int64]string{}
+	if !storageGroupsOn(r.Context(), h.Store.Read()) {
+		gs = nil // turned off: no folder takes titles by a group
+	}
+	for _, g := range gs {
+		for _, id := range g.FolderIDs {
+			if g.Enabled {
+				inGroup[id] = g.Name
+			}
+		}
+	}
 	out := []FolderView{}
 	for _, f := range fs {
-		out = append(out, folderView(f))
+		v := folderView(f)
+		v.StorageGroup = inGroup[f.ID]
+		out = append(out, v)
 	}
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"library_folders": out})
 }

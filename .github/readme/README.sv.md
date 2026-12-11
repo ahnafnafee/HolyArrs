@@ -43,7 +43,7 @@
 
 <p align="center"><b>HolyArrs</b> är en egenhostad app för dina serier, filmer och din musik.<br>Bläddra som i en streamingapp, be om det du vill ha, så sköter den resten.</p>
 
-<p align="center"><b>Cirka 16.1 MB att ladda ner · cirka 95 MiB RAM i viloläge på en ny installation · amd64, arm64, armv7</b><br><sub>De sex appar den ersätter är tillsammans 685.0 MB att ladda ner.</sub></p>
+<p align="center"><b>Cirka 16.1 MB att ladda ner · cirka 93 MiB RAM i viloläge på en ny installation · amd64, arm64, armv7</b><br><sub>De sex appar den ersätter är tillsammans 685.0 MB att ladda ner.</sub></p>
 
 <p align="center"><a href="#quick-start">Snabbstart</a> · <a href="#why">Varför</a> · <a href="#what-it-does">Vad den gör</a> · <a href="#moving">Byta från andra appar</a> · <a href="#manual">Manualen</a> · <a href="#help">Hjälp</a></p>
 
@@ -98,18 +98,12 @@ Jag ville ha en app. En inloggning, en port, ett ställe att titta på.
 
 Så jag byggde den.
 
-| App | Nedladdning (amd64) | RAM i viloläge | Inloggningar | Webbportar |
-|---|---|---|---|---|
-| Sonarr | 83.8 MB | | 1 | 1 |
-| Radarr | 86.7 MB | | 1 | 1 |
-| Lidarr | 115.7 MB | | 1 | 1 |
-| Prowlarr | 77.1 MB | | 1 | 1 |
-| Bazarr | 149.2 MB | | 1 | 1 |
-| Overseerr | 172.4 MB | | 1 | 1 |
-| **Alla sex tillsammans** | **685.0 MB** | | **6** | **6** |
-| **HolyArrs** | **16.1 MB** | **~140 MiB** | **1** | **1 (6262)** |
+| App | Nedladdning (amd64) | RAM i viloläge | Redo på |
+|---|---|---|---|
+| Sonarr, Radarr, Lidarr, Prowlarr, Bazarr och Overseerr | 685.0 MB | 793.4 MiB | 13.73 s |
+| **HolyArrs** | **16.1 MB** | **92.9 MiB** | **0.51 s** |
 
-<sub>Cirka 43 gånger mindre. Komprimerad nedladdning från registret, images från linuxserver.io, amd64, uppmätt 2026-11-13. RAM i viloläge uppmätt med 10,000 titlar och 55,000 filmer och avsnitt. (HolyArrs 1.1.3: 2026-11-13)</sub>
+<sub>Cirka 43 gånger mindre, 8.5 gånger mindre RAM och redo på en halv sekund. Nedladdningsstorlek enligt Docker Hub (images från linuxserver.io, amd64), uppmätt 2026-11-13. RAM och uppstart uppmätta 2026-12-06 på nya installationer, HolyArrs 1.3.28.</sub>
 
 <a id="what-it-does"></a>
 

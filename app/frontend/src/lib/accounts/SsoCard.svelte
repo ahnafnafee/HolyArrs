@@ -50,7 +50,10 @@
 	let confirmEveryone = $state(false);
 
 	const env = $derived(view?.source === 'environment');
-	const callback = $derived(view?.redirect_url || view?.suggested_redirect_url || '');
+	// The saved callback stays until the owner switches: this page may be open at a LAN address, not the new domain.
+	let useHere = $state(false);
+	const elsewhere = $derived(!!view?.redirect_url && !!view.suggested_redirect_url && view.redirect_url !== view.suggested_redirect_url);
+	const callback = $derived((useHere ? '' : view?.redirect_url) || view?.suggested_redirect_url || '');
 	const trimmed = (s: string) => s.trim().replace(/\/+$/, '');
 	// A new issuer or client id: the old links stop and the secret must be typed again.
 	const moving = $derived(!!view?.issuer && (trimmed(issuer) !== trimmed(view.issuer) || clientId.trim() !== view.client_id));
@@ -68,6 +71,7 @@
 		groupRoles = v.group_roles ?? '';
 		publicClient = !v.secret_set && !!v.issuer;
 		typedCred = '';
+		useHere = false;
 	}
 
 	async function load() {
@@ -200,6 +204,16 @@
 							<Button icon="copy" type="button" onclick={copyCallback}>{t('accounts.sso.copy')}</Button>
 						</div>
 					</Field>
+					{#if elsewhere}
+						<div class="notice moved" data-testid="sso-callback-moved">
+							{#if useHere}
+								<span>{t('accounts.sso.callbackSwitched')}</span>
+							{:else}
+								<span>{t('accounts.sso.callbackElsewhere')} <code>{view.suggested_redirect_url}</code></span>
+							{/if}
+							<Button type="button" onclick={() => (useHere = !useHere)}>{t(useHere ? 'accounts.sso.callbackKeep' : 'accounts.sso.callbackUse')}</Button>
+						</div>
+					{/if}
 					<label class="switch">
 						<input type="checkbox" bind:checked={allowJoin} />
 						<span class="sw" aria-hidden="true"></span>
@@ -284,6 +298,13 @@
 		.callback-row :global(button) {
 			align-self: flex-start;
 		}
+	}
+	.moved {
+		display: grid;
+		gap: 8px;
+	}
+	.moved code {
+		overflow-wrap: anywhere;
 	}
 	.facts {
 		display: grid;

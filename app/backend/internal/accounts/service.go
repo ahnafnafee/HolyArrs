@@ -107,6 +107,7 @@ type Auth struct {
 	checks          chan struct{}
 	safeMode        bool
 	configUnmapped  bool
+	discreetSignin  func(context.Context) bool
 	sso             atomic.Pointer[ssoState] // swapped whole when single sign-on settings change; read with ssoNow
 	ssoOpt          SSOOptions               // as started: who owns single sign-on, and the address rules
 	// ssoMu fences sign-ins against changes: a single sign-on or trusted proxy
@@ -170,6 +171,8 @@ type Options struct {
 	// ConfigUnmapped tells the setup page that /config is not mapped to the
 	// host, so it can show a note before the owner is made.
 	ConfigUnmapped bool
+	// DiscreetSignin suppresses decoration on the sign-in page.
+	DiscreetSignin func(context.Context) bool
 	fastHash       bool
 }
 
@@ -186,6 +189,7 @@ func New(s *database.Store, opt Options) *Auth {
 		a.now = time.Now
 	}
 	a.vault, a.http, a.plexURL, a.plexApp, a.safeMode, a.configUnmapped = opt.Vault, opt.HTTP, opt.PlexURL, opt.PlexAppURL, opt.SafeMode, opt.ConfigUnmapped
+	a.discreetSignin = opt.DiscreetSignin
 	a.tester = testClient()
 	if a.http == nil {
 		a.http = &http.Client{Timeout: 15 * time.Second}

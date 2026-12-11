@@ -74,4 +74,4 @@ export { memberRow, ownerRow, qualityName, qualityTag, askedQuality, copyMissing
 export type { QualityPill } from './quality-row.ts';
 export { allWaiting, readList, readMore } from './ask-pages.ts';
 export { createApproveAll } from './approve-all.svelte.ts';
-export type { ListPage } from './ask-pages.ts';
+export type { ListPage, Counts } from './ask-pages.ts';

@@ -66,7 +66,7 @@ Good to know:
 
 ## Settle episodes in Review
 
-An episode lands in **Review** (shown as Needs a decision in History) when HolyArrs ran out of releases, or a file it did not place already sits where the episode should go.
+An episode lands in **Review** (shown as Needs a decision in History) when HolyArrs ran out of releases, or a file it did not place already sits where the episode should go. After a failed download, **Keep waiting** under **When a download fails and nothing else passes** (Settings > Downloaders) keeps looking for the episode instead of sending it to Review.
 
 For one episode, pick one:
 
@@ -144,7 +144,7 @@ Fix: none needed. Watch an episode or press **Get the next 2 episodes**.
 
 `{episode}` gives `S01E02`, or `S01E02-E03` for a file with several episodes. `{episode_title}` joins several names with `+`. The examples under each pattern change as you type.
 
-The same page sets the free space an import must leave (default and minimum 100 MB) and the holding days (default 7). 0 holding days never removes replaced files. **Stop looking for deleted episodes** (off by default) turns Keep up to date off for an episode whose file a rescan finds deleted from disk.
+The same page sets the free space an import must leave (default and minimum 100 MB) and the holding days (default 7). 0 holding days never removes replaced files. **Deleted episodes** says what happens to an episode whose file a rescan finds deleted from disk: by default it is left as it is; **Stop looking for them** turns its Keep up to date off; **Look for them again** makes it wanted again.
 
 </details>
 

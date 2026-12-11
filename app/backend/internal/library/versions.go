@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -24,6 +26,8 @@ var (
 	ErrMainVersion     = errors.New("the main Version cannot be removed")
 	ErrVersionHasFiles = errors.New("this Version still has files; remove them first")
 	ErrTooManyVersions = errors.New("at most 5 more Versions at once")
+	ErrFileBack        = errors.New("this Version's file is on disk again; rescan the title first")
+	ErrFolderUnread    = errors.New("the Library folder of this Version cannot be read or is empty; check that its drive is connected")
 	ErrVersionBusy     = errors.New("this Version has a download or import under way; wait for it to finish or stop it first")
 	// ErrVersionFolder says the folder a Version would get is another
 	// title's folder in the same Library folder.
@@ -411,6 +415,18 @@ func EditVersion(ctx context.Context, s *database.Store, titleID, versionID int6
 // waiting to be imported (also one waiting in Needs a decision); its Slots
 // go with it.
 func RemoveVersion(ctx context.Context, s *database.Store, titleID, versionID int64, by domain.Actor) error {
+	return removeVersion(ctx, s, titleID, versionID, false, by)
+}
+
+// RemoveVersionByHand is RemoveVersion for a person who asked: files that
+// are really gone from a readable Library folder no longer hold the Version.
+// A main Version with such a file may go when the title has another; the
+// oldest one holding a file, else the oldest, becomes main.
+func RemoveVersionByHand(ctx context.Context, s *database.Store, titleID, versionID int64, by domain.Actor) error {
+	return removeVersion(ctx, s, titleID, versionID, true, by)
+}
+
+func removeVersion(ctx context.Context, s *database.Store, titleID, versionID int64, byHand bool, by domain.Actor) error {
 	unlock := s.LockFiles()
 	defer unlock()
 	return s.Write(ctx, func(tx *sql.Tx) error {
@@ -418,8 +434,20 @@ func RemoveVersion(ctx context.Context, s *database.Store, titleID, versionID in
 		if err != nil {
 			return err
 		}
+		var gone []string
+		if byHand {
+			if gone, err = mediafiles.VersionAllMissingPaths(ctx, tx, v.ID); err != nil {
+				return err
+			}
+		}
 		if v.IsMain {
-			return ErrMainVersion
+			var others int
+			if err := tx.QueryRow("SELECT count(*) FROM versions WHERE title_id = ? AND id != ?", titleID, v.ID).Scan(&others); err != nil {
+				return err
+			}
+			if len(gone) == 0 || others == 0 {
+				return ErrMainVersion
+			}
 		}
 		var busy int
 		err = tx.QueryRow(`SELECT count(*) FROM slots sl WHERE sl.version_id = ? AND (sl.state IN ('chosen', 'downloading', 'stalled', 'importing')
@@ -433,18 +461,61 @@ func RemoveVersion(ctx context.Context, s *database.Store, titleID, versionID in
 			return ErrVersionBusy
 		}
 		var n int
-		if err := tx.QueryRow("SELECT count(*) FROM files WHERE version_id = ? AND state IN ('present', 'missing')", v.ID).Scan(&n); err != nil {
+		if err := tx.QueryRow("SELECT count(*) FROM files WHERE version_id = ? AND (state = 'present' OR state = 'missing' AND NOT ?)", v.ID, byHand).Scan(&n); err != nil {
 			return err
 		}
 		if n > 0 {
 			return ErrVersionHasFiles
 		}
+		if len(gone) > 0 {
+			if err := reallyGone(ctx, tx, v.LibraryFolderID, gone); err != nil {
+				return err
+			}
+		}
 		if _, err := tx.Exec("DELETE FROM files WHERE version_id = ?", v.ID); err != nil {
 			return err
 		}
-		_, err = tx.Exec("DELETE FROM versions WHERE id = ?", v.ID)
+		if _, err = tx.Exec("DELETE FROM versions WHERE id = ?", v.ID); err != nil || !v.IsMain {
+			return err
+		}
+		_, err = tx.Exec(`UPDATE versions SET is_main = 1 WHERE id = (SELECT id FROM versions v WHERE title_id = ?
+			ORDER BY EXISTS (SELECT 1 FROM files f WHERE f.version_id = v.id AND f.state = 'present') DESC, id LIMIT 1)`, titleID)
 		return err
 	})
+}
+
+// reallyGone checks on disk that the files recorded as missing are not
+// there, in a Library folder that can be read and holds something: an empty
+// or unreadable one may be a drive that is not mounted.
+func reallyGone(ctx context.Context, q database.Querier, folderID int64, paths []string) error {
+	var lf mediafiles.LibraryFolder
+	if err := database.Get(ctx, q, "library_folders", folderID, &lf); err != nil {
+		return err
+	}
+	// One name is enough: a big folder is not listed while the database waits.
+	if !holdsSomething(lf.Path) {
+		return ErrFolderUnread
+	}
+	for _, p := range paths {
+		switch _, err := os.Stat(filepath.Join(lf.Path, filepath.FromSlash(p))); {
+		case err == nil:
+			return ErrFileBack
+		case !errors.Is(err, fs.ErrNotExist):
+			return ErrFolderUnread
+		}
+	}
+	return nil
+}
+
+// holdsSomething says whether the folder can be read and has an entry.
+func holdsSomething(dir string) bool {
+	f, err := os.Open(dir)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	names, _ := f.Readdirnames(1)
+	return len(names) > 0
 }
 
 // Clock is the service's time now.

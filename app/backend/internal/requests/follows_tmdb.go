@@ -307,7 +307,7 @@ func (s *Service) TellMovieFollows(ctx context.Context) (int, error) {
 			continue
 		}
 		told += len(tell)
-		msg := alerts.Message{Moment: alerts.MomentReady, Subject: text, Text: text + " and ready to watch. You followed it, so here it is."}
+		msg := alerts.Message{Moment: alerts.MomentReady, Subject: text, Text: text + " and ready to watch. You followed it, so here it is.", TitleID: m.id}
 		for _, p := range tell {
 			msg.People = append(msg.People, alerts.Person{Name: p.Name, Email: p.Email, DiscordID: p.DiscordID})
 		}
@@ -451,7 +451,7 @@ func (s *Service) LandTMDBFollows(ctx context.Context, titleID int64) (int, erro
 	if err != nil || len(tell) == 0 {
 		return 0, err
 	}
-	m := alerts.Message{Moment: alerts.MomentNewEpisodes, Subject: text, Text: text + ". You will hear about its new episodes and seasons."}
+	m := alerts.Message{Moment: alerts.MomentNewEpisodes, Subject: text, Text: text + ". You will hear about its new episodes and seasons.", TitleID: titleID}
 	for _, p := range tell {
 		m.People = append(m.People, alerts.Person{Name: p.Name, Email: p.Email, DiscordID: p.DiscordID})
 	}

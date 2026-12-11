@@ -7,6 +7,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/health"
 )
 
 // startAuth makes the sign-in guard from the environment, with the owner and
@@ -21,7 +22,8 @@ func startAuth(ctx context.Context, s *database.Store, vault *secrets.Vault, c c
 	if err != nil {
 		return nil, err
 	}
-	au := accounts.New(s, accounts.Options{Vault: vault, SafeMode: c.SafeMode, SSO: sso, ConfigUnmapped: unmapped})
+	au := accounts.New(s, accounts.Options{Vault: vault, SafeMode: c.SafeMode, SSO: sso, ConfigUnmapped: unmapped,
+		DiscreetSignin: func(ctx context.Context) bool { return health.DiscreetSigninOn(ctx, s) }})
 	if err := au.ApplyEnvSetup(ctx, setup); err != nil {
 		au.Close()
 		return nil, err

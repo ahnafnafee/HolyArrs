@@ -2,12 +2,12 @@ package mediaservers
 
 import (
 	"context"
-	"encoding/xml"
 	"errors"
 	"fmt"
 	"log"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -16,6 +16,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -139,7 +140,7 @@ func (l *Linker) plexList(ctx context.Context, m domain.MediaServer, s plexSecti
 			Videos      []entry `xml:"Video"`
 			Directories []entry `xml:"Directory"`
 		}
-		if err := xml.Unmarshal(b, &mc); err != nil {
+		if err := outbound.UnmarshalXML(b, &mc); err != nil {
 			return errors.New("the server's answer was not a Plex library list")
 		}
 		list := append(mc.Videos, mc.Directories...)
@@ -184,7 +185,7 @@ func (l *Linker) plexLabels(ctx context.Context, m domain.MediaServer, ratingKey
 		Videos      []item `xml:"Video"`
 		Directories []item `xml:"Directory"`
 	}
-	if err := xml.Unmarshal(b, &mc); err != nil {
+	if err := outbound.UnmarshalXML(b, &mc); err != nil {
 		return nil, errors.New("the server's answer was not a Plex item")
 	}
 	var out []string
@@ -198,9 +199,19 @@ func (l *Linker) plexLabels(ctx context.Context, m domain.MediaServer, ratingKey
 	return out, nil
 }
 
+// unreadableLabel says whether a label lost characters on the way in, so
+// writing it back would change it on the server.
+func unreadableLabel(labels []string) bool {
+	return slices.ContainsFunc(labels, func(s string) bool { return strings.ContainsRune(s, utf8.RuneError) })
+}
+
 // putPlexLabels sets an item's labels to have plus add, so labels already on
 // it stay.
 func (l *Linker) putPlexLabels(ctx context.Context, m domain.MediaServer, it plexItem, have, add []string) error {
+	if unreadableLabel(have) {
+		log.Printf("media servers: Plex item %s has a label with characters that cannot be read; its labels are left as they are", it.ratingKey)
+		return nil
+	}
 	q := url.Values{}
 	q.Set("type", it.typ)
 	q.Set("id", it.ratingKey)

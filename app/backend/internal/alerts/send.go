@@ -103,8 +103,22 @@ type Message struct {
 	// Report is the problem report it is about, when there is one.
 	Report *Report
 	// Poster is the public https address of the title's picture (a movie
-	// or show poster, an album cover), shown by Discord; "" has none.
+	// or show poster, an album cover), shown by Discord and Telegram; ""
+	// has none.
 	Poster string
+	// TitleID is the Library title a message without a Library Event is
+	// about; Send reads its missing Poster and About from it.
+	TitleID int64
+	// ArtistMBID and AlbumMBID name music not yet in the Library, for its
+	// picture.
+	ArtistMBID, AlbumMBID string
+	// About is the title's description and AskedBy who asked for it; both
+	// are added to Telegram messages.
+	About   string
+	AskedBy []string
+	// titleKind, titleTMDB and titleIMDb are read from TitleID for link
+	// buttons when the message has no Movie or Show.
+	titleKind, titleTMDB, titleIMDb string
 	// head is the word a Library moment's subject starts with ("" is the
 	// moment's own word; an import that replaced a file says Upgraded).
 	head string
@@ -250,6 +264,7 @@ func (s *Sender) Send(ctx context.Context, m Message) error {
 	if err != nil {
 		return err
 	}
+	s.fillTitle(ctx, &m)
 	var errs []error
 	for _, a := range as {
 		if !slices.Contains(a.Moments, m.Moment) {

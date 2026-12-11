@@ -225,7 +225,7 @@ func (h *Handlers) prefetchMusicArt(kind string, items []metadata.MusicTrendItem
 
 // musicTrendArt answers GET /api/v1/music-trending/art/{kind}/{mbid}
 // [?size=][&pv=]: an album cover, artist photo, wide background or logo,
-// through the artwork cache, only from the metadata server's store. size
+// through the artwork cache. size
 // is the slot (250, 500 or 1200 for covers and photos; 960 or 1920 for
 // wide); pv is the stored version from the answer's picture records, which
 // makes the answer keep a year. 250 is made here from the 500.
@@ -247,12 +247,23 @@ func (h *Handlers) musicTrendArt(w http.ResponseWriter, r *http.Request) {
 	if !metadata.ValidPictureVersion(v) {
 		v = ""
 	}
-	// Only what is on disk answers: a picture not stored yet is fetched
-	// behind the answer, never while the visitor waits.
-	f := h.fetchMusicArt(r.Context(), kind, mbid, ArtSize(kind, q.Get("size")), v, false)
+	size := ArtSize(kind, q.Get("size"))
+	var f artFile
 	queued := false
-	if !f.ok || !f.exact {
-		queued = h.queueMusicArt(kind, mbid, q.Get("size"), v)
+	if lib := h.lib(); lib != nil && lib.OwnArt.On() && (kind == "artist" || kind == "album") {
+		// What is on disk answers now; anything else is fetched behind the
+		// answer, so a page never waits on MusicBrainz's one-a-second limit.
+		if name, ok := lib.StoredOwnMusicPicture(r.Context(), kind, mbid); ok {
+			f = ownArtFile(lib, name, size)
+		} else {
+			queued = h.queueMusicArt(kind, mbid, size, "")
+		}
+	} else {
+		// Metadata-server images that are not on disk are fetched in the background.
+		f = h.fetchMusicArt(r.Context(), kind, mbid, size, v, false)
+		if !f.ok || !f.exact {
+			queued = h.queueMusicArt(kind, mbid, size, v)
+		}
 	}
 	if f.ok {
 		h.tplMarkArt(kind, mbid)
@@ -459,6 +470,49 @@ func (h *Handlers) artTemporary(err error) bool {
 	return true
 }
 
+func (h *Handlers) ownMusicArtFile(ctx context.Context, lib *library.Service, kind, mbid, size string) artFile {
+	if !metadata.ValidMBID(mbid) {
+		return artFile{}
+	}
+	c := &h.music
+	// Same key as the server's misses (only one mode runs at a time), so
+	// queueMusicArt also skips a picture known to be missing.
+	key := kind + "|" + mbid
+	c.mu.Lock()
+	miss, missed := c.artMiss[key]
+	c.mu.Unlock()
+	if missed && time.Since(miss.at) < artMissWait(miss.n) {
+		return artFile{}
+	}
+	name, err := lib.OwnMusicPicture(ctx, kind, mbid)
+	if err != nil {
+		if ctx.Err() == nil && (errors.Is(err, metadata.ErrArtistNotFound) || !h.artTemporary(err)) {
+			c.rememberArtMiss(key)
+		}
+		return artFile{}
+	}
+	if missed {
+		c.mu.Lock()
+		delete(c.artMiss, key)
+		c.mu.Unlock()
+	}
+	return ownArtFile(lib, name, size)
+}
+
+// ownArtFile is a stored own-keys picture at the asked size (250 made from it).
+func ownArtFile(lib *library.Service, name, size string) artFile {
+	path, ok := lib.Artwork.Path(name)
+	if !ok {
+		return artFile{}
+	}
+	if size == "250" {
+		if small, scaled, err := lib.Artwork.Smaller(name, 250); err == nil {
+			return artFile{name: small, path: scaled, ok: true, exact: true, small: small != name}
+		}
+	}
+	return artFile{name: name, path: path, ok: true, exact: true}
+}
+
 // fetchMusicArt finds a picture on disk, and with fetch asks the metadata
 // server for one not stored here yet.
 func (h *Handlers) fetchMusicArt(ctx context.Context, kind, mbid, size, v string, fetch bool) artFile {
@@ -483,7 +537,18 @@ func (h *Handlers) fetchMusicArt(ctx context.Context, kind, mbid, size, v string
 		known = kind == "album" && h.Packages.HasAlbum(mbid) || kind != "album" && h.Packages.Covers(mbid)
 	}
 	lib := h.lib()
-	if !known || lib == nil || lib.Artwork == nil || (fetch && missed && time.Since(miss.at) < artMissWait(miss.n)) {
+	if !known || lib == nil || lib.Artwork == nil {
+		return artFile{}
+	}
+	if lib.OwnArt.On() {
+		if fetch && (kind == "artist" || kind == "album") {
+			if f := h.ownMusicArtFile(ctx, lib, kind, mbid, size); f.ok {
+				return f
+			}
+		}
+		fetch = false
+	}
+	if fetch && missed && time.Since(miss.at) < artMissWait(miss.n) {
 		return artFile{}
 	}
 	if v == "" {
@@ -513,10 +578,8 @@ func (h *Handlers) fetchMusicArt(ctx context.Context, kind, mbid, size, v string
 		temporary = temporary || h.artTemporary(err)
 		return "", "", false
 	}
-	// Pictures come only from our metadata server: never
-	// straight from an outside source. One the server has not stored yet is
-	// a miss (the card shows its placeholder); the server queues it, and the
-	// picture is asked again after musicArtMissTTL or on the next preload.
+	// A metadata-server image that is pending is retried after the miss
+	// interval or on the next preload.
 	want := size
 	if size == "250" {
 		want = "500"
@@ -536,13 +599,16 @@ func (h *Handlers) fetchMusicArt(ctx context.Context, kind, mbid, size, v string
 		}
 	}
 	if fetch && ctx.Err() == nil && !temporary {
-		c.mu.Lock()
-		if c.artMiss == nil || len(c.artMiss) > 20000 {
-			c.artMiss = map[string]artMissAt{}
-		}
-		k := kind + "|" + mbid
-		c.artMiss[k] = artMissAt{at: time.Now(), n: c.artMiss[k].n + 1}
-		c.mu.Unlock()
+		c.rememberArtMiss(kind + "|" + mbid)
 	}
 	return artFile{}
+}
+
+func (c *musicTrendCache) rememberArtMiss(key string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.artMiss == nil || len(c.artMiss) > 20000 {
+		c.artMiss = map[string]artMissAt{}
+	}
+	c.artMiss[key] = artMissAt{at: time.Now(), n: c.artMiss[key].n + 1}
 }

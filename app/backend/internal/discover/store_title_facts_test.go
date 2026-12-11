@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
 // The Library list size counts only the copies a title still has: a copy that
@@ -50,7 +51,7 @@ func TestTitleFactsSizeSkipsReplaced(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, err := WithTitleFacts(context.Background(), s.Read())
+	ctx, err := WithTitleFacts(context.Background(), s.Read(), mediafiles.TitleSelection{})
 	if err != nil {
 		t.Fatal(err)
 	}

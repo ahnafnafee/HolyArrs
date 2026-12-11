@@ -7,7 +7,7 @@ sidebar: { order: 4, label: "Step 4 of 5: Connect" }
 
 Connect one downloader and one source. When both pass **Test**, HolyArrs can find and fetch titles.
 
-HolyArrs does not download by itself. A **downloader** (qBittorrent, SABnzbd and others) fetches files. A **source** is a feed HolyArrs searches for releases. Four torrent sites are built in (Knaben, TorrentsCSV, SubsPlease and IPTorrents); for other sites, link Prowlarr or Jackett.
+HolyArrs does not download by itself. A **downloader** (qBittorrent, SABnzbd and others) fetches files. A **source** is a feed HolyArrs searches for releases. Six torrent sites are built in (Knaben, TorrentsCSV, SubsPlease, Nyaa, YTS and IPTorrents); for other sites, link Prowlarr or Jackett.
 
 ## Before you start
 

@@ -63,7 +63,7 @@
 "shows.tools.nothingYet": "このシーズンでは、まだ何も起きていません。",
 "shows.tools.delete": "{season} を削除",
 "shows.versions.saved": "{label} を保存しました",
-"shows.versions.stopConfirm": "この番組の {label} バージョンを最新に保つのをやめますか?ディスク上のファイルには手を加えません。",
+"shows.versions.stopConfirm": "この番組の {label} バージョンを削除しますか?ディスク上のファイルには手を加えません。",
 "shows.versions.removeFailed": "バージョンを削除できませんでした",
 "shows.versions.title": "バージョン",
 "shows.versions.showLess": "表示を減らす",

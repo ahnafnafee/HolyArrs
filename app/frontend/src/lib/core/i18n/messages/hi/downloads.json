@@ -903,6 +903,7 @@
 	"downloads.pr.err.days": "दिन 0 से 36500 तक हो सकते हैं।",
 	"downloads.pr.err.goodEnough": "काफ़ी अच्छा वाला स्टेप चालू होना चाहिए।",
 	"downloads.pr.err.inNever": "कभी नहीं में",
+	"downloads.pr.err.inKeep": "बनाए रखें में",
 	"downloads.pr.err.kindOnce": "हर प्रकार एक ही बार चुना जा सकता है।",
 	"downloads.pr.err.kinds": "फ़िल्में, टीवी शो या संगीत चुनें।",
 	"downloads.pr.err.langOnce": "हर भाषा एक ही बार चुनी जा सकती है।",

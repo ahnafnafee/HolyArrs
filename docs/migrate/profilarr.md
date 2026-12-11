@@ -57,6 +57,12 @@ Profilarr reads back exactly what it sent, so it sees no changes to push again.
 - **Removing a profile** in Profilarr removes its Pick rules, unless titles, Library folders, lists or settings still use them. Then they stay.
 - **Only formats sent through Profilarr** are listed or removed. Traits you made in HolyArrs stay.
 
+## Recyclarr
+
+Recyclarr can send formats, profiles and quality sizes the same way. Make the two keys as in [Connect Profilarr](#connect-profilarr), then in `recyclarr.yml` point a Sonarr server at the `/sonarr` address with the **Shows** key and a Radarr server at the `/radarr` address with the **Movies** key. Run `recyclarr sync`. What it sends is taken as in the table above.
+
+Recyclarr finds a profile by its name, ignoring case. If a profile in your Recyclarr setup has the name of Pick rules made in HolyArrs, such as the ready-made **4K** or rules you imported, Recyclarr tries to change those and is refused. Give that profile a name no Pick rules here use.
+
 ## Import formats from Sonarr and Radarr
 
 No Profilarr? Bring the formats and profiles over once.

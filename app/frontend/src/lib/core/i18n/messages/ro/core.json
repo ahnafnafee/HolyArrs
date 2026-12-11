@@ -139,6 +139,8 @@
 	"core.settings.health.about": "Ce funcționează și ce nu",
 	"core.settings.backups.label": "Copii de siguranță",
 	"core.settings.backups.about": "Salvează și restaurează HolyArrs",
+	"core.settings.storage.label": "Stocare",
+	"core.settings.storage.about": "Ce ocupă spațiu pe disc, limite și curățare",
 	"core.settings.logs.label": "Jurnale",
 	"core.settings.logs.about": "Citește și descarcă jurnalul aplicației",
 	"core.settings.thisApp.label": "Această aplicație",

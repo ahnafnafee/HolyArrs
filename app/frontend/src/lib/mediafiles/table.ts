@@ -1,6 +1,6 @@
 // Library table: column layout, sorting, filtering and saved views.
 import type { ShowInfo, TitleView } from '../core/types.ts';
-import { matches, ofKind, type Filter, type Kind } from './library.ts';
+import { filters, filterStatuses, matches, ofKind, type Filter, type Kind } from './library.ts';
 import { libraryState } from './library-state.ts';
 import { shownScore } from '../core/rating.ts';
 import { t as tr } from '../core/i18n/i18n.svelte.ts';
@@ -274,7 +274,10 @@ export function defaultSort(kind: LibKind | 'all'): { key: SortKey; dir: SortDir
 
 // "skip" leaves one filter out, so its own counts show what picking it would give.
 export function passes(t: TitleView, f: FilterState, ctx: FilterContext, skip?: keyof FilterState): boolean {
-	if (skip !== 'status' && !matches(t, f.status)) return false;
+	return (skip === 'status' || matches(t, f.status)) && passesOtherFilters(t, f, ctx, skip);
+}
+
+function passesOtherFilters(t: TitleView, f: FilterState, ctx: FilterContext, skip?: keyof FilterState): boolean {
 	if (skip !== 'kept' && f.kept !== 'any' && t.keep_up_to_date !== (f.kept === 'on')) return false;
 	if (skip !== 'asker' && f.asker !== 'anyone') {
 		const id = f.asker === 'me' ? ctx.me : Number(f.asker);
@@ -307,21 +310,24 @@ export function filterCounts(ts: TitleView[], f: FilterState, ctx: FilterContext
 		subs: 0,
 		watched: 0
 	};
-	const statuses: Filter[] = ['all', 'missing', 'file_missing', 'not_out_yet', 'better', 'have'];
 	for (const t of ts) {
-		if (passes(t, f, ctx, 'status')) for (const s of statuses) if (matches(t, s)) out.status[s]++;
-		if (passes(t, f, ctx, 'kept')) {
+		const status = filterStatuses(t);
+		if (passesOtherFilters(t, f, ctx)) {
+			for (const [key] of filters) if (status[key]) out.status[key]++;
+		}
+		if (!status[f.status]) continue;
+		if (passesOtherFilters(t, f, ctx, 'kept')) {
 			out.kept.any++;
 			out.kept[t.keep_up_to_date ? 'on' : 'off']++;
 		}
-		if (passes(t, f, ctx, 'asker')) for (const id of new Set(ctx.askers(t))) out.askers.set(id, (out.askers.get(id) ?? 0) + 1);
-		if (passes(t, f, ctx, 'series')) {
+		if (passesOtherFilters(t, f, ctx, 'asker')) for (const id of new Set(ctx.askers(t))) out.askers.set(id, (out.askers.get(id) ?? 0) + 1);
+		if (passesOtherFilters(t, f, ctx, 'series')) {
 			const s = ctx.seriesOf(t);
 			if (s) out.series.set(s, (out.series.get(s) ?? 0) + 1);
 		}
-		if (t.copy && passes(t, f, ctx, 'codec')) out.codecs.set(t.copy.codec, (out.codecs.get(t.copy.codec) ?? 0) + 1);
-		if (passes(t, f, ctx, 'subs') && ctx.subsMissing?.(t)) out.subs++;
-		if (passes(t, f, ctx, 'watched') && ctx.watchedAnyone?.(t)) out.watched++;
+		if (t.copy && passesOtherFilters(t, f, ctx, 'codec')) out.codecs.set(t.copy.codec, (out.codecs.get(t.copy.codec) ?? 0) + 1);
+		if (passesOtherFilters(t, f, ctx, 'subs') && ctx.subsMissing?.(t)) out.subs++;
+		if (passesOtherFilters(t, f, ctx, 'watched') && ctx.watchedAnyone?.(t)) out.watched++;
 	}
 	return out;
 }

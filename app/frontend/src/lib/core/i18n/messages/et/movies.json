@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "Kas lõpetada selle filmi versiooni {label} hoidmine? Kettal olevaid faile ei puudutata.",
+	"movies.versions.stopConfirm": "Kas eemaldada selle filmi versioon {label}? Kettal olevaid faile ei puudutata.",
 	"movies.versions.removeFailed": "Versiooni eemaldamine ebaõnnestus",
 	"movies.versions.deleteFile": "Kustuta fail",
 	"movies.versions.deleteFileConfirm": "Kas kustutada {name}? See läheb hiljuti kustutatute hulka, kust saad selle taastada.",
+	"movies.versions.deleteForGoodConfirm": "Kas kustutada {name} jäädavalt? Seda ei saa tagasi võtta.",
 	"movies.versions.deleteFileFailed": "Faili ei õnnestunud kustutada",
 	"movies.versions.title": "Versioonid",
 	"movies.versions.showLess": "Näita vähem",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "Kas eemaldada kaitse faililt {label}? Parem koopia võib selle taas asendada.",
 	"movies.versions.editionChars": "Pole lubatud:",
 	"movies.versions.editionInvalid": "Seda väljaannet ei saa kasutada. Hoidke see lühike (rõhumärkidega ja mittelatiinatähed võtavad rohkem ruumi), jätke välja ülal loetletud märgid ja ärge lõpetage punktiga.",
-	"movies.versions.editionDevice": "Windows hoiab nime {name} seadmete jaoks, seega ei saa seda kasutada. Sisestage mõni teine."
+	"movies.versions.editionDevice": "Windows hoiab nime {name} seadmete jaoks, seega ei saa seda kasutada. Sisestage mõni teine.",
+	"movies.versions.becomesMain": "Põhiversiooniks saab {next}."
 }

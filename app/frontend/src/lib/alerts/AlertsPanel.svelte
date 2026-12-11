@@ -101,11 +101,14 @@
 					<span class="tx">
 						<span class="t">{serverWords(f.title)}</span>
 						{#if f.body}<span class="b">{serverWords(f.body)}</span>{/if}
-						{#if f.run}
-							<button type="button" class="act" disabled={running === f.key} aria-busy={running === f.key} onclick={() => runPin(f)} data-testid="pin-run">{f.run.label}</button>
-						{:else}
-							<a class="act" href={to(f.href)} onclick={() => (alertsPanel.open = false)}>{f.label}</a>
-						{/if}
+						<span class="acts">
+							{#if f.run}
+								<button type="button" class="act" disabled={running === f.key} aria-busy={running === f.key} onclick={() => runPin(f)} data-testid="pin-run">{f.run.label}</button>
+							{/if}
+							{#if !f.run || f.run.beside}
+								<a class="act" href={to(f.href)} onclick={() => (alertsPanel.open = false)}>{f.label}</a>
+							{/if}
+						</span>
 					</span>
 				</li>
 			{/each}
@@ -202,6 +205,7 @@
 	.side { flex: none; width: 34px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 	time { flex: none; line-height: 20px; font: var(--t-footnote); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 	.act { align-self: flex-start; margin-top: 8px; min-height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; font: var(--t-footnote); font-weight: 600; color: var(--text); background: var(--surface-3, var(--surface-1)); box-shadow: inset 0 0 0 0.5px var(--line); }
+	.acts { display: flex; flex-wrap: wrap; column-gap: 8px; }
 	.act:hover { background: var(--surface-1); }
 	.act:disabled { opacity: 0.6; cursor: default; }
 	.x { flex: none; width: 22px; height: 22px; margin-right: -4px; display: grid; place-items: center; border-radius: 50%; color: var(--text-muted); }

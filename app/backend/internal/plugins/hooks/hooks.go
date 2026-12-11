@@ -22,11 +22,12 @@ const (
 
 // Scopes are the plugin scopes each provider hook needs.
 var Scopes = map[string]string{
-	Downloader: "sources.downloader",
-	Releases:   "sources.releases",
-	Tools:      "assistant.tools",
-	Events:     "alerts.events.subscribe",
-	Sections:   "pages.title-section",
-	Pages:      "pages.add",
-	Botcheck:   "sources.botcheck",
+	Downloader:    "sources.downloader",
+	Releases:      "sources.releases",
+	Tools:         "assistant.tools",
+	Events:        "alerts.events.subscribe",
+	Sections:      "pages.title-section",
+	Pages:         "pages.add",
+	Botcheck:      "sources.botcheck",
+	ReleasePolicy: "sources.release-policy",
 }

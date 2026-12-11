@@ -792,3 +792,11 @@ func TestKidRatingLookupsAtMostFour(t *testing.T) {
 		t.Fatalf("%d lookups after asking for 2 of 8", c-12)
 	}
 }
+
+// route: GET /api/v1/titles
+func TestFilteredTitleGridKeepsViewerLimits(t *testing.T) {
+	k := newKidRig(t)
+	path := "/api/v1/titles?grid=1&q=iron"
+	sameNames(t, "member search", namesIn(t, string(k.ana.call("GET", path, "", 200)), "titles"), "Iron Verdict")
+	sameNames(t, "kid search", namesIn(t, string(k.kai.call("GET", path, "", 200)), "titles"))
+}

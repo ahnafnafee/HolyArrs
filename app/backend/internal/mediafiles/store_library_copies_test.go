@@ -132,7 +132,7 @@ func TestTitleCopiesGivesEachMovieItsMainFile(t *testing.T) {
 	arrival, av, af, _ := addMovieCopy(t, s, "Arrival", "hevc", "complete", true)
 	broken, _, _, _ := addMovieCopy(t, s, "Broken", "h264", "error", false)
 
-	got, err := TitleCopies(context.Background(), s.Read())
+	got, err := TitleCopies(context.Background(), s.Read(), TitleSelection{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,4 +146,9 @@ func TestTitleCopiesGivesEachMovieItsMainFile(t *testing.T) {
 	if b := got[broken.ID]; b.Codec != "unknown" || b.AudioLanguages == nil {
 		t.Fatalf("broken %+v", b)
 	}
+	scoped, err := TitleCopies(context.Background(), s.Read(), SelectTitleIDs([]Title{arrival}))
+	if err != nil || len(scoped) != 1 || scoped[arrival.ID].FileID != af.ID {
+		t.Fatalf("scoped copies = %+v, err = %v", scoped, err)
+	}
+
 }

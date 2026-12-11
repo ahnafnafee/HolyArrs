@@ -27,6 +27,9 @@ func RefOf(it Item) EpisodeRef {
 	if it.AirDay != nil {
 		r.AirDay = *it.AirDay
 	}
+	if it.Name != nil {
+		r.Name = *it.Name
+	}
 	return r
 }
 

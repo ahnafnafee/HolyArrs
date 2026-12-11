@@ -146,12 +146,17 @@
 			if (/\/login\/?$/.test(location.pathname)) {
 				document.documentElement.classList.add('hl-skip');
 				try {
-					var a = null;
-					try { a = JSON.parse(localStorage.getItem('holyarrs-signin-art') || 'null'); } catch (e) {}
-					// A first-ever visit: the server put the first slide's thumbnails in the page.
 					var inl = document.getElementById('holyarrs-signin-inline');
-					if (!(a && a.thumb) && inl) {
-						var d = JSON.parse(inl.textContent || 'null'), s0 = d && d.shots && d.shots[0];
+					var d = inl && JSON.parse(inl.textContent || 'null');
+					// The server's setting also overrides art kept by this browser.
+					if (d && d.discreet) document.documentElement.dataset.signinDiscreet = 'true';
+					var a = null;
+					if (!(d && d.discreet)) {
+						try { a = JSON.parse(localStorage.getItem('holyarrs-signin-art') || 'null'); } catch (e) {}
+					}
+					// A first-ever visit: the server put the first slide's thumbnails in the page.
+					if (!(a && a.thumb) && d && !d.discreet) {
+						var s0 = d.shots && d.shots[0];
 						if (s0 && d.seed) {
 							var vw = innerWidth, vh = innerHeight, dpr = Math.max(1, devicePixelRatio || 1);
 							var fit = function (im) { return im && im.w > 0 && im.h > 0 && im.w >= Math.ceil(Math.max(vw, (vh * im.w) / im.h) * dpr); };

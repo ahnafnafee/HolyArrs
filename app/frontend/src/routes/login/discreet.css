@@ -1,0 +1,32 @@
+main.wrap[data-discreet-signin] {
+	align-content: center;
+	padding: clamp(16px, 5vw, 48px);
+	background: var(--bg);
+}
+
+main[data-discreet-signin] > .panel[data-signin-panel] {
+	background: var(--surface-1);
+	border-color: var(--line);
+	box-shadow: none;
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+
+main[data-discreet-signin] .panel.light .input {
+	background: var(--surface-2);
+}
+
+/* The corner language and light/dark buttons are white for artwork; on the plain page they use the theme's ink. */
+main[data-discreet-signin] .mode .ui-ibtn.glass,
+main[data-discreet-signin] .mode .trigger.button,
+main[data-discreet-signin] .mode .trigger.icon {
+	color: var(--text-muted);
+	filter: none;
+}
+main[data-discreet-signin] .mode .ui-ibtn.glass:hover,
+main[data-discreet-signin] .mode .trigger.button:hover,
+main[data-discreet-signin] .mode .trigger.icon:hover,
+main[data-discreet-signin] .mode .trigger[aria-expanded='true'] {
+	color: var(--text);
+	background: var(--surface-2);
+}

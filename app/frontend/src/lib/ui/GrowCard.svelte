@@ -255,13 +255,27 @@
 	}
 
 	// Moves the card to body so page transforms and overflow cannot clip it.
+	// A card in a dialog stays inside it (anything outside is inert) and goes to the top layer to escape its box.
 	function portal(node: HTMLElement) {
-		document.body.appendChild(node);
+		const dialog = anchor.closest('dialog');
+		(dialog ?? document.body).appendChild(node);
+		if (dialog && typeof node.showPopover === 'function') {
+			node.popover = 'manual';
+			node.showPopover();
+		}
 		return { destroy: () => node.remove() };
+	}
+
+	// With focus in the preview, Escape closes only the preview. A resting pointer would regrow it, so then Escape closes the dialog too.
+	function escape(e: KeyboardEvent) {
+		if (e.key !== 'Escape') return;
+		const inside = !!card?.contains(document.activeElement);
+		if (inside && anchor.closest('dialog')) e.preventDefault();
+		onclose(inside);
 	}
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && onclose(!!card?.contains(document.activeElement))} />
+<svelte:window onkeydown={escape} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions, a11y_no_noninteractive_element_interactions -->
 <div
@@ -323,6 +337,8 @@
 		transform-origin: 0 0;
 		visibility: hidden;
 	}
+	/* Drops the browser's own popover box. */
+	.ui-grow:global([popover]) { inset: auto; margin: 0; padding: 0; border: 0; }
 	/* Minimal: a lighter shadow. */
 	:global(html[data-look='minimal']) .ui-grow { --grow-shadow: 0 8px 24px rgb(0 0 0 / 0.22); }
 	.ui-grow.shown { visibility: visible; }

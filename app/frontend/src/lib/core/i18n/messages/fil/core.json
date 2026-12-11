@@ -139,6 +139,8 @@
 	"core.settings.health.about": "Ano ang gumagana at ano ang hindi",
 	"core.settings.backups.label": "Mga Backup",
 	"core.settings.backups.about": "I-save at i-restore ang HolyArrs",
+	"core.settings.storage.label": "Storage",
+	"core.settings.storage.about": "Ano ang kumakain ng disk space, mga limitasyon at paglilinis",
 	"core.settings.logs.label": "Mga Log",
 	"core.settings.logs.about": "Basahin at i-download ang log ng app",
 	"core.settings.thisApp.label": "Ang app na ito",

@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "Chroniona kopia",
 	"library.collection.review": "Przejrzyj usunięcie",
 	"library.collection.moveFiles": "Przenieś pliki zarządzane przez HolyArrs do folderu przechowywania",
+	"library.collection.deleteForGood": "Usuń na zawsze pliki zarządzane przez HolyArrs",
 	"library.collection.neverAdd": "Dodaj usunięte filmy do listy wykluczeń",
 	"library.collection.understand": "Rozumiem, że chronione kopie w zaznaczonych tytułach też zostaną usunięte",
 	"library.collection.outsideList": "Lista zewnętrzna może później dodać te filmy ponownie.",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "Utwory tutaj: {have} z {total}",
 	"library.album.followEdition": "Iść za tą edycją?",
 	"library.album.followNote": "Utwory nieobecne w tym wydaniu zostaną usunięte. Ich zarządzane pliki trafią do folderu przechowywania.",
+	"library.album.followForGood": "Utwory, których nie ma w tym wydaniu, są usuwane. Ich zarządzane pliki są kasowane na zawsze.",
 	"library.album.useEdition": "Użyj tej edycji",
 	"library.album.keepBoth": "Zachowaj oba",
 	"library.album.keepBothNote": "Albo zachowaj oba: to wydanie dostanie własny album, utwory i folder.",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "Usunięte pliki: {n}",
 	"library.deleted.deleteFailed": "Nie udało się usunąć plików",
 	"library.import.seasonsHave": "Odcinki, które mam, i przyszłe",
-	"library.import.seasonsHaveHelp": "Odcinki, które już masz, dalej dostają lepsze kopie, plus wszystko, co wychodzi od dziś. Brakujące starsze odcinki nie są wyszukiwane."
+	"library.import.seasonsHaveHelp": "Odcinki, które już masz, dalej dostają lepsze kopie, plus wszystko, co wychodzi od dziś. Brakujące starsze odcinki nie są wyszukiwane.",
+	"library.import.keepOff": "Trafiają z wyłączonym „Śledź nowości”, tak jak ustawiono w <a>Domyślne dla filmów i seriali</a>."
 }

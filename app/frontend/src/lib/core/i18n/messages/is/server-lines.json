@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "API-lyklinum {label} breytt",
 	"server.accounts.only-the-owner-and-admins-may-2": "aðeins innskráður eigandi og stjórnendur mega breyta lykli",
 	"server.metadata.your-router-or-vpn-is-sending": "Beinirinn eða VPN-ið þitt sendir HolyArrs á falskt vistfang (198.18.x.x). Þetta kemur oftast frá Clash eða Surge. Bættu {host} á beina listann þess.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Beinirinn eða VPN-ið þitt sendir HolyArrs á falskt vistfang (198.18.x.x). Þetta kemur oftast frá Clash eða Surge. Bættu {host} á beina listann þess. Ef það hjálpar ekki skaltu stilla HOLYARRS_ALLOW_FAKEIP=1 og endurræsa HolyArrs.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "sendu {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "kveiktu fyrst á Merkja umbeðna titla",
 	"server.mediaservers.a-label-needs-1-to-64": "merki þarf 1 til 64 stafi",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Hætt við að fjarlægja; niðurhalið verður áfram í {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} plötuval eru ekki komin hingað enn, svo þeim var sleppt: {names}. Þegar þau birtast skaltu stilla þau á síðu flytjandans",
 	"server.subtitles.put-back-the-timing-of-from": "Setti tímasetningu {rel} aftur eins og hún var fyrir samstillingarlagfæringuna",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: Halda uppfærðu aðeins þáttum sem þú átt"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Halda uppfærðu aðeins þáttum sem þú átt",
+	"server.library.deleted-for-good": "{path} var eytt varanlega",
+	"server.library.send-kind-movie-show-or-music": "sendu ?kind=movie, show eða music",
+	"server.library.this-version-s-file-is-back": "skrá þessa afbrigðis er aftur á diskinum; skannaðu titilinn aftur fyrst",
+	"server.library.version-library-folder-unread": "ekki er hægt að lesa safnmöppu þessa afbrigðis eða hún er tóm; athugaðu hvort drifið sé tengt"
 }

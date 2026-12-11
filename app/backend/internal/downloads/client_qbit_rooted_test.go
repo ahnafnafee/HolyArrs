@@ -32,6 +32,11 @@ func TestRootedFileNames(t *testing.T) {
 		{"no content path", "/data/t", "", []string{"/a.mkv"}, []string{"/a.mkv"}},
 		{"climbing name kept for refusal", "/data/t", "/data/t/M", []string{"/../../etc/passwd"}, []string{"M/../../etc/passwd"}},
 		{"drive letter name", "/data/t", "/data/t/M", []string{"/C:/x.mkv"}, []string{"M/C:/x.mkv"}},
+		{"bare multi-file names, no slash", "/data/t", "/data/t/Show.S01", []string{"e1.mkv", "Subs/en.srt"}, []string{"Show.S01/e1.mkv", "Show.S01/Subs/en.srt"}},
+		{"multi-file names already in folder", "/data/t", "/data/t/Show.S01", []string{"Show.S01/e1.mkv", "Show.S01/e2.mkv"}, []string{"Show.S01/e1.mkv", "Show.S01/e2.mkv"}},
+		{"multi-file, no subfolder layout", "/data/t", "/data/t", []string{"e1.mkv", "e2.mkv"}, []string{"e1.mkv", "e2.mkv"}},
+		{"single bare file, no slash", "/data/t", "/data/t/a.mkv", []string{"a.mkv"}, []string{"a.mkv"}},
+		{"multi-file content outside save", "/data/t", "/other/Show", []string{"e1.mkv", "e2.mkv"}, []string{"e1.mkv", "e2.mkv"}},
 		{"windows paths", `D:\t`, `D:\t\M`, []string{`\a.mkv`}, []string{"M/a.mkv"}},
 	}
 	for _, c := range cases {

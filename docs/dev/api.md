@@ -35,6 +35,20 @@ You should get JSON back. Errors are `{"error": "plain words"}` with an HTTP sta
 
 Give a monitoring tool `health_read` and nothing else.
 
+### Show download progress on a request
+
+`GET /api/v1/asks` and `GET /api/v1/asks/{id}` add a `download` object to an approved ask while something is on the way for it. Callers with the Approve permission get it on every ask; anyone else gets it on their own asks.
+
+| Field | Meaning |
+|---|---|
+| `phase` | The same words as the Downloads screen, such as `downloading`, `stalled`, `importing` or `needs_a_decision` |
+| `downloads` | How many downloads are counted |
+| `progress` | From 0 to 1, all of them together |
+| `size`, `size_done`, `size_left` | Bytes. Left out while one size is not known |
+| `eta` | Seconds. Left out when one download has no estimate |
+
+It counts only the ask's own copy, seasons, episodes or albums. A season pack counts whole. `step` still says where the ask is when there is no `download`.
+
 ### Find a route
 
 **Settings > API** shows the base address, the scopes, example calls, and every route with its scope and permission. The OpenAPI file is at `/api/v1/openapi.json` when you are signed in. [API routes](api-routes.md) lists every route.

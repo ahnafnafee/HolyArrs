@@ -348,16 +348,37 @@ func (s *Service) tell(ctx context.Context, a domain.Ask, people []person, momen
 	if err != nil {
 		log.Printf("asks: messages: %v", err)
 	}
-	m := alerts.Message{Moment: moment, Subject: subject, Text: text}
+	m := askMessage(a, moment, subject, text)
+	m.AskedBy = names(people)
 	for _, p := range people {
 		m.People = append(m.People, alerts.Person{Name: p.Name, Email: p.Email, DiscordID: p.DiscordID})
 	}
 	s.send(ctx, m)
 }
 
-func (s *Service) tellStaff(ctx context.Context, a domain.Ask, by Person) {
-	s.send(ctx, alerts.Message{Moment: alerts.MomentWaiting, Subject: by.Name + " asked for " + label(a),
-		Text: by.Name + " asked for " + label(a) + ". Approve or turn it down on the Requests page."})
+// tellStaff tells the staff a request waits; about is the title's
+// description, when known.
+func (s *Service) tellStaff(ctx context.Context, a domain.Ask, by Person, about string) {
+	m := askMessage(a, alerts.MomentWaiting, by.Name+" asked for "+label(a),
+		by.Name+" asked for "+label(a)+". Approve or turn it down on the Requests page.")
+	m.About = about
+	s.send(ctx, m)
+}
+
+// askMessage is an Alert message about a request, with what its picture is
+// found by.
+func askMessage(a domain.Ask, moment, subject, text string) alerts.Message {
+	m := alerts.Message{Moment: moment, Subject: subject, Text: text, Poster: a.Poster}
+	if a.TitleID != nil {
+		m.TitleID = *a.TitleID
+	}
+	if a.Kind == "artist" {
+		m.ArtistMBID = a.SourceIDs["musicbrainz"]
+		if len(a.Albums) == 1 {
+			m.AlbumMBID = a.Albums[0].MBID
+		}
+	}
+	return m
 }
 
 // send hands the message to the Alerts in the background, so a slow mail

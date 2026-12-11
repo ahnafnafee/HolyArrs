@@ -7,6 +7,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/doctor"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 )
 
 // plexSection is one Plex library and its folders.
@@ -29,7 +30,7 @@ func (l *Linker) plexSections(ctx context.Context, m domain.MediaServer) ([]plex
 		Directories []plexSection `xml:"Directory"`
 	}
 	// A page or list that is not Plex's means another app answers there.
-	if err := xml.Unmarshal(b, &mc); err != nil || mc.XMLName.Local != "MediaContainer" {
+	if err := outbound.UnmarshalXML(b, &mc); err != nil || mc.XMLName.Local != "MediaContainer" {
 		return nil, doctor.Mark(doctor.WrongApp, nil)
 	}
 	var out []plexSection

@@ -77,6 +77,8 @@ type Manager struct {
 	// searched again. The search then picks the next Release, or the Slot needs a
 	// decision.
 	OnFailed func(ctx context.Context, slotID int64)
+	// OnAnswering is told when a failing Downloader answers again. Nil: no one.
+	OnAnswering func(ctx context.Context)
 	// Link gives the link to send for a Release: its stored link with the Source's
 	// key put back from the vault. Nil sends the stored link.
 	Link func(ctx context.Context, rel domain.Release) (string, error)

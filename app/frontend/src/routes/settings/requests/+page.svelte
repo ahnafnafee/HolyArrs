@@ -14,7 +14,7 @@
 	import { session } from '#lib/core/session.svelte.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import type { LibraryFolder, PickRulesView } from '#lib/core/types.ts';
-	import { StreamingCleanup } from '#lib/mediafiles/index.ts';
+	import { StreamingCleanup, grouped } from '#lib/mediafiles/index.ts';
 
 	let settings = $state<AskSettings>({
 		movies_per_week: 10,
@@ -188,7 +188,8 @@
 		<SettingsCard id="approved-asks" title={t('settings.requests.approved')}>
 			<Field id="ask-folder" label={t('settings.requests.movieFolder')}>
 				<select id="ask-folder" class="input" bind:value={settings.library_folder_id}>
-					<option value={0}>{t('settings.requests.firstMovie')}</option>
+					<!-- 0 lets the storage groups pick when they hold a folder of the kind, else it is the first folder. -->
+					<option value={0}>{grouped(folders, 'movie') ? t('requests.add.autoFolder') : t('settings.requests.firstMovie')}</option>
 					{#each movieFolders as f (f.id)}
 						<option value={f.id}>{f.label || f.path} ({f.path})</option>
 					{/each}
@@ -196,7 +197,7 @@
 			</Field>
 			<Field id="ask-show-folder" label={t('settings.requests.showFolder')}>
 				<select id="ask-show-folder" class="input" bind:value={settings.show_library_folder_id}>
-					<option value={0}>{t('settings.requests.firstShow')}</option>
+					<option value={0}>{grouped(folders, 'show') ? t('requests.add.autoFolder') : t('settings.requests.firstShow')}</option>
 					{#each showFolders as f (f.id)}
 						<option value={f.id}>{f.label || f.path} ({f.path})</option>
 					{/each}
@@ -204,7 +205,7 @@
 			</Field>
 			<Field id="ask-music-folder" label={t('settings.requests.musicFolder')} hint={t('settings.requests.musicFolderHint')}>
 				<select id="ask-music-folder" class="input" bind:value={settings.music_library_folder_id}>
-					<option value={0}>{t('settings.requests.firstMusic')}</option>
+					<option value={0}>{grouped(folders, 'music') ? t('requests.add.autoFolder') : t('settings.requests.firstMusic')}</option>
 					{#each musicFolders as f (f.id)}
 						<option value={f.id}>{f.label || f.path} ({f.path})</option>
 					{/each}

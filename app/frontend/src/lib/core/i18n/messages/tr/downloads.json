@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "Günler 0 ile 36500 arasındadır.",
 	"downloads.pr.err.goodEnough": "Yeterince iyi, açık bir adım olmalı.",
 	"downloads.pr.err.inNever": "Asla içinde",
+	"downloads.pr.err.inKeep": "Koru içinde",
 	"downloads.pr.err.kindOnce": "Her tür bir kez seçilebilir.",
 	"downloads.pr.err.kinds": "Filmleri, dizileri ya da müziği seç.",
 	"downloads.pr.err.langOnce": "Her dil bir kez seçilebilir.",

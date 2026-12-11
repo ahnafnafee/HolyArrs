@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "API ključ {label} je promijenjen",
 	"server.accounts.only-the-owner-and-admins-may-2": "samo prijavljeni vlasnik i administratori mogu promijeniti ključ",
 	"server.metadata.your-router-or-vpn-is-sending": "Vaš usmjerivač ili VPN šalje HolyArrs na lažnu adresu (198.18.x.x). To obično dolazi od Clasha ili Surgea. Dodajte {host} na njegov popis izravnih veza.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Vaš usmjerivač ili VPN šalje HolyArrs na lažnu adresu (198.18.x.x). To obično dolazi od Clasha ili Surgea. Dodajte {host} na njegov popis izravnih veza. Ako to ne pomogne, postavite HOLYARRS_ALLOW_FAKEIP=1 i ponovno pokrenite HolyArrs.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "pošaljite {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "najprije uključite Označi tražene naslove",
 	"server.mediaservers.a-label-needs-1-to-64": "oznaka treba imati od 1 do 64 znaka",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Uklanjanje otkazano; preuzimanje ostaje u {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} odabira albuma još nema ovdje pa su preskočeni: {names}. Kad se pojave, postavi ih na stranici izvođača",
 	"server.subtitles.put-back-the-timing-of-from": "Vraćeno je vrijeme titla od prije ispravka sinkronizacije: {rel}",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: drži ažurnim samo epizode koje imate"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: drži ažurnim samo epizode koje imate",
+	"server.library.deleted-for-good": "{path} je trajno obrisano",
+	"server.library.send-kind-movie-show-or-music": "pošalji ?kind=movie, show ili music",
+	"server.library.this-version-s-file-is-back": "datoteka ove verzije opet je na disku; najprije ponovno skenirajte naslov",
+	"server.library.version-library-folder-unread": "mapa biblioteke ove verzije ne može se čitati ili je prazna; provjerite je li njezin disk spojen"
 }

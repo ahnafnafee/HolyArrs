@@ -19,6 +19,7 @@ import (
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
 )
 
 func (a *Web) Routes(m *http.ServeMux) {
@@ -585,6 +586,9 @@ type DownloaderSettings struct {
 	DeadMetadataMinutes *float64 `json:"dead_metadata_minutes,omitempty"`
 	CrawlKBps           *float64 `json:"crawl_kbps,omitempty"`
 	CrawlHours          *float64 `json:"crawl_hours,omitempty"`
+	// FailedNothingPasses: "ask" (default) or "wait" when a failed download
+	// leaves nothing else that passes. Left out of a save, it stays as it is.
+	FailedNothingPasses *string `json:"failed_nothing_passes,omitempty"`
 }
 
 func (a *Web) readDownloaderSettings(ctx context.Context) (DownloaderSettings, error) {
@@ -622,6 +626,8 @@ func (a *Web) readDownloaderSettings(ctx context.Context) (DownloaderSettings, e
 			st.RemoveSearchAgain = v != "false"
 		case "what_to_pick/try_next_downloader":
 			st.TryNextDownloader = v != "false"
+		case "what_to_pick/" + sources.SettingFailedNothingPasses:
+			st.FailedNothingPasses = &v
 		case "links/" + SettingSABOutside:
 			on := v != "false"
 			st.SABOutside = &on
@@ -646,6 +652,10 @@ func (a *Web) readDownloaderSettings(ctx context.Context) (DownloaderSettings, e
 		if *p == nil {
 			*p = new(float64)
 		}
+	}
+	if st.FailedNothingPasses == nil || *st.FailedNothingPasses != "wait" {
+		ask := "ask"
+		st.FailedNothingPasses = &ask
 	}
 	if st.SABOutside == nil {
 		on := true // shown by default
@@ -680,6 +690,10 @@ func (a *Web) putDownloaderSettings(w http.ResponseWriter, r *http.Request) {
 		webserver.Fail(w, http.StatusBadRequest, "grab_spacing_seconds is 0 to 60")
 		return
 	}
+	if in.FailedNothingPasses != nil && *in.FailedNothingPasses != "ask" && *in.FailedNothingPasses != "wait" {
+		webserver.Fail(w, http.StatusBadRequest, "failed_nothing_passes is ask or wait")
+		return
+	}
 	if msg := deadRuleProblem(in); msg != "" {
 		webserver.Fail(w, http.StatusBadRequest, msg)
 		return
@@ -701,6 +715,9 @@ func (a *Web) putDownloaderSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.SABOutside != nil {
 		vals = append(vals, struct{ grp, key, value string }{"links", SettingSABOutside, strconv.FormatBool(*in.SABOutside)})
+	}
+	if in.FailedNothingPasses != nil {
+		vals = append(vals, struct{ grp, key, value string }{"what_to_pick", sources.SettingFailedNothingPasses, *in.FailedNothingPasses})
 	}
 	if in.AutoAdd != nil {
 		vals = append(vals, struct{ grp, key, value string }{"links", settingAutoAdd, strconv.FormatBool(*in.AutoAdd)})

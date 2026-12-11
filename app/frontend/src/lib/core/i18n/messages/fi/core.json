@@ -139,6 +139,8 @@
 	"core.settings.health.about": "Mikä toimii ja mikä ei",
 	"core.settings.backups.label": "Varmuuskopiot",
 	"core.settings.backups.about": "Tallenna ja palauta HolyArrs",
+	"core.settings.storage.label": "Tallennustila",
+	"core.settings.storage.about": "Mikä vie levytilaa, rajat ja siivous",
 	"core.settings.logs.label": "Lokit",
 	"core.settings.logs.about": "Lue ja lataa sovelluksen loki",
 	"core.settings.thisApp.label": "Tämä sovellus",

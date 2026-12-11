@@ -18,7 +18,10 @@ func TestAlbumsBatchMatchesOne(t *testing.T) {
 	id := addLabArtist(t, svc, AlbumsAll)
 	ctx := context.Background()
 	if err := s.Write(ctx, func(tx *sql.Tx) error {
-		_, err := tx.Exec(`UPDATE slots SET state = 'in_library' WHERE id = (SELECT min(id) FROM slots)`)
+		if _, err := tx.Exec(`UPDATE slots SET state = 'in_library' WHERE id = (SELECT min(id) FROM slots)`); err != nil {
+			return err
+		}
+		_, err := tx.Exec(`UPDATE slots SET state = 'searching' WHERE id = (SELECT max(id) FROM slots)`)
 		return err
 	}); err != nil {
 		t.Fatal(err)

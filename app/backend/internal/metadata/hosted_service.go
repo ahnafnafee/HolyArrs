@@ -71,11 +71,10 @@ func NewHosted(v *secrets.Vault) (*Hosted, error) {
 	if local {
 		allow = outbound.MetadataServiceLocal
 	}
-	d := outbound.PolicyDialer(allow)
 	// One pooled HTTP/2 transport for every call to the server: text
 	// answers here, and the server's pictures through the artwork client.
 	modes := EnvModes()
-	tr := &Gate{Next: NewServerTransport(outbound.WatchFakeIP(d.DialContext)), Modes: modes}
+	tr := &Gate{Next: NewServerTransport(outbound.BuiltinDialer(allow)), Modes: modes}
 	// Every call has its own end, so a silent server never holds a caller
 	// that set no deadline (an import's show lookups) forever.
 	cl := &http.Client{Timeout: hostedCallTimeout, Transport: keyCheck{next: tr, refused: dropUnknownKey(v)}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}

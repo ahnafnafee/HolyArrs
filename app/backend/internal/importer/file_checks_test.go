@@ -44,6 +44,10 @@ func TestHeldWhy(t *testing.T) {
 		{"no track list at all keeps the old hold (#1314)", f("first_audio_language", "it"), 124, "en", nil, true},
 		{"untagged first audio", f("runtime_seconds", 125*60), 124, "en", nil, false},
 		{"title language unknown", f("first_audio_language", "ko"), 124, "", nil, false},
+		{"Chinese audio on a Cantonese film (#1675)", f("first_audio_language", "zh"), 124, "cn", nil, false},
+		{"Cantonese audio on a Cantonese film (#1675)", f("first_audio_language", "yue"), 124, "cn", nil, false},
+		{"Cantonese audio, Chinese wanted (#1675)", f("first_audio_language", "yue"), 124, "en", []string{"zh"}, false},
+		{"English audio only on a Cantonese film (#1675)", f("first_audio_language", "en"), 124, "cn", nil, true},
 	}
 	for _, c := range cases {
 		if got := heldWhy(c.facts, c.minutes, c.original, c.wanted); (got != "") != c.held {

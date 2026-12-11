@@ -28,6 +28,7 @@
 	"library.collection.protectedCopy": "保護されたコピー",
 	"library.collection.review": "削除内容を確認",
 	"library.collection.moveFiles": "HolyArrs が管理するファイルを保留フォルダーに移動",
+	"library.collection.deleteForGood": "HolyArrs が管理するファイルを完全に削除",
 	"library.collection.neverAdd": "削除した映画を追加禁止リストに入れる",
 	"library.collection.understand": "選択した作品の保護されたコピーも削除されることを理解しました",
 	"library.collection.outsideList": "外部リストが、あとでこれらの映画をもう一度追加することがあります。",
@@ -353,6 +354,7 @@
 	"library.album.tracksHere": "{total} 曲中 {have} 曲がここにあります",
 	"library.album.followEdition": "この版に従いますか?",
 	"library.album.followNote": "このエディションにないトラックは削除されます。管理対象のファイルは保管フォルダーに移動されます。",
+	"library.album.followForGood": "このエディションにないトラックは削除されます。管理対象のファイルは完全に削除されます。",
 	"library.album.useEdition": "この版を使う",
 	"library.album.keepBoth": "両方を残す",
 	"library.album.keepBothNote": "または両方を残す：このエディションに専用のアルバム、トラック、フォルダーができます。",
@@ -511,5 +513,6 @@
 	"library.deleted.deletedMany": "{n} 個のファイルを削除しました",
 	"library.deleted.deleteFailed": "ファイルを削除できませんでした",
 	"library.import.seasonsHave": "持っているエピソードとこれからのもの",
-	"library.import.seasonsHaveHelp": "手元のエピソードはより良いコピーに更新され続け、今日以降に放送されるものもすべて対象です。足りない過去のエピソードは検索しません。"
+	"library.import.seasonsHaveHelp": "手元のエピソードはより良いコピーに更新され続け、今日以降に放送されるものもすべて対象です。足りない過去のエピソードは検索しません。",
+	"library.import.keepOff": "<a>映画と TV の初期設定</a>の設定どおり、「最新に保つ」がオフの状態で追加されます。"
 }

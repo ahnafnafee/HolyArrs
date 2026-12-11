@@ -5,6 +5,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -39,6 +40,9 @@ type StatusAnswer struct {
 	Known []string `json:"known"`
 	// MetadataUp says the metadata server answers.
 	MetadataUp bool `json:"metadata_up"`
+	// NoHardlink maps the text of a no-hardlink warning to its Library
+	// folder, so the row can offer "Copying is expected".
+	NoHardlink map[string]int64 `json:"no_hardlink,omitempty"`
 }
 
 type NamedState struct{ Name, State string }
@@ -141,6 +145,13 @@ func SettingsStatus(in StatusInput) StatusAnswer {
 			sev = "error"
 		}
 		add(StatusItem{to.group, to.page, text, sev}, c.Kind+":"+c.Subject)
+		// A folder check only warns for no hardlinks; its other problems are errors.
+		if id, err := strconv.ParseInt(strings.TrimPrefix(c.Key, "library_folder:"), 10, 64); err == nil && c.State == Warning {
+			if a.NoHardlink == nil {
+				a.NoHardlink = map[string]int64{}
+			}
+			a.NoHardlink[text] = id
+		}
 	}
 	for _, s := range in.States {
 		to, ok := stateTarget[s.Kind]

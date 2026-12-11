@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "இந்தத் திரைப்படத்தின் {label} பதிப்பை வைத்திருப்பதை நிறுத்தவா? வட்டில் உள்ள கோப்புகள் தொடப்படாது.",
+	"movies.versions.stopConfirm": "இந்தத் திரைப்படத்தின் {label} பதிப்பை அகற்றவா? வட்டில் உள்ள கோப்புகள் தொடப்படாது.",
 	"movies.versions.removeFailed": "பதிப்பை நீக்க முடியவில்லை",
 	"movies.versions.deleteFile": "கோப்பை நீக்கு",
 	"movies.versions.deleteFileConfirm": "{name} ஐ நீக்கவா? இது சமீபத்தில் நீக்கப்பட்டவை பகுதிக்குச் செல்லும், அங்கிருந்து மீட்டெடுக்கலாம்.",
+	"movies.versions.deleteForGoodConfirm": "{name} ஐ நிரந்தரமாக நீக்கவா? இதை மீட்க முடியாது.",
 	"movies.versions.deleteFileFailed": "கோப்பை நீக்க முடியவில்லை",
 	"movies.versions.title": "பதிப்புகள்",
 	"movies.versions.showLess": "குறைவாகக் காட்டு",
@@ -21,7 +22,7 @@
 	"movies.versions.fromRelease": "வெளியீடு {name} இலிருந்து",
 	"movies.versions.folder": "கோப்புறை: {path}",
 	"movies.versions.actionsFor": "{label} க்கான பதிப்புச் செயல்கள்",
-	"movies.versions.remove": "{label} ஐ நீக்கு",
+	"movies.versions.remove": "{label} ஐ அகற்று",
 	"movies.versions.addOf": "{name} இன் பதிப்பைச் சேர்",
 	"movies.versions.addIntro": "4K போன்ற இன்னொரு பிரதி, தனது தேர்வு விதிகளுடனும் கோப்புறையுடனும்.",
 	"movies.versions.name": "பதிப்பின் பெயர்",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "{label} இன் பாதுகாப்பை நீக்கவா? சிறந்த பிரதி மீண்டும் இதை மாற்றலாம்.",
 	"movies.versions.editionChars": "அனுமதி இல்லை:",
 	"movies.versions.editionInvalid": "இந்த வெளியீட்டு வடிவத்தைப் பயன்படுத்த முடியாது. சுருக்கமாக வையுங்கள் (உச்சரிப்புக் குறியுடன் கூடிய மற்றும் லத்தீன் அல்லாத எழுத்துகள் அதிக இடம் எடுக்கும்), மேலே பட்டியலிட்ட எழுத்துகளைத் தவிர்த்து, புள்ளியுடன் முடிக்காதீர்கள்.",
-	"movies.versions.editionDevice": "{name} என்ற பெயரை Windows சாதனங்களுக்காக ஒதுக்கி வைத்துள்ளது, எனவே அதைப் பயன்படுத்த முடியாது. வேறொரு பெயரை உள்ளிடுங்கள்."
+	"movies.versions.editionDevice": "{name} என்ற பெயரை Windows சாதனங்களுக்காக ஒதுக்கி வைத்துள்ளது, எனவே அதைப் பயன்படுத்த முடியாது. வேறொரு பெயரை உள்ளிடுங்கள்.",
+	"movies.versions.becomesMain": "{next} முதன்மைப் பதிப்பாகும்."
 }

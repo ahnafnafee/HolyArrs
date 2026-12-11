@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "Päevad on vahemikus 0 kuni 36500.",
 	"downloads.pr.err.goodEnough": "Piisavalt hea peab olema sees olev aste.",
 	"downloads.pr.err.inNever": "jaotises Mitte kunagi",
+	"downloads.pr.err.inKeep": "jaotises Säilita",
 	"downloads.pr.err.kindOnce": "Iga liiki saab valida ainult kord.",
 	"downloads.pr.err.kinds": "Vali filmid, sarjad või muusika.",
 	"downloads.pr.err.langOnce": "Iga keelt saab valida ainult kord.",

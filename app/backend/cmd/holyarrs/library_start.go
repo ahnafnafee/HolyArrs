@@ -7,10 +7,11 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/shows"
 )
 
 // startLibraryChores runs the Library's start-up chores: picture repairs,
-// quality reads of moved-over files and the artist picture run.
+// quality reads of moved-over files, multi-episode links and the artist picture run.
 func startLibraryChores(ctx context.Context, lib *library.Service, q *jobs.Queue) {
 	// Once per install: grey stand-ins stored before they were refused are
 	// removed, so the picture run below fetches the real ones.
@@ -22,6 +23,13 @@ func startLibraryChores(ctx context.Context, lib *library.Service, q *jobs.Queue
 	go func() {
 		if _, err := lib.RejudgeAdopted(ctx); err != nil {
 			log.Printf("library: reading moved-over quality again: %v", err)
+		}
+	}()
+	// Once per install: a double file adopted before its name was read as two
+	// episodes gets its second one, so it is not searched for again.
+	go func() {
+		if _, err := shows.New(lib).RelinkMultiEpisode(ctx); err != nil {
+			log.Printf("library: linking multi-episode files: %v", err)
 		}
 	}()
 	// Artists still without a picture get one soon after start, apart from

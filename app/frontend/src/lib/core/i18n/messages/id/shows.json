@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "Belum ada yang terjadi di musim ini.",
 	"shows.tools.delete": "Hapus {season}",
 	"shows.versions.saved": "{label} disimpan",
-	"shows.versions.stopConfirm": "Berhenti menjaga Versi {label} dari serial ini? File di disk tidak disentuh.",
+	"shows.versions.stopConfirm": "Hapus Versi {label} dari serial ini? File di disk tidak disentuh.",
 	"shows.versions.removeFailed": "Tidak bisa menghapus Versi",
 	"shows.versions.title": "Versi",
 	"shows.versions.showLess": "Tampilkan lebih sedikit",

@@ -10,6 +10,7 @@
 	import { to } from '#lib/core/paths.ts';
 	import { api, ApiError, message } from '#lib/core/api.ts';
 	import { session, type SignInResult } from '#lib/core/session.svelte.ts';
+	import '../../login/discreet.css';
 
 	const MIN_LENGTH = $derived(session.s.minPassword);
 	const linkPart = $derived(page.params.token ?? '');
@@ -30,6 +31,7 @@
 	let busy = $state(false);
 	// Opened while signed in: say who, and let them go home or sign out to join.
 	let leavingAccount = $state(false);
+	const discreet = $derived(session.s.discreetSignin);
 	const signedInAs = $derived(session.s.state === 'signed_in' && !leavingAccount ? session.s.name : '');
 	async function signOutAndJoin() {
 		leavingAccount = true;
@@ -179,15 +181,16 @@
 {/snippet}
 
 <!-- The same frame as the sign-in page: the wallpaper, the edge frame and the glass card (dark ink on light glass in light). -->
-<main class="wrap" data-theme="dark">
-	<SigninBackdrop />
+<!-- Discreet sign-in (Settings > Appearance) also covers invites: no artwork, no logo. -->
+<main class="wrap" data-discreet-signin={discreet ? '' : undefined} data-theme={discreet ? theme.value : 'dark'}>
+	{#if !discreet}<SigninBackdrop />{/if}
 	<div class="panel" class:light={theme.value === 'light'} data-theme={theme.value} data-signin-panel>
-		<div class="brand">
+		{#if !discreet}<div class="brand">
 			<!-- Both marks load up front, so switching the appearance never shows a blank logo. -->
 			<img class="mark-dark" src={to('/brand/mark-color-on-dark.svg')} alt="" width="36" height="36" />
 			<img class="mark-light" src={to('/brand/mark-color.svg')} alt="" width="36" height="36" />
 			<span>HolyArrs</span>
-		</div>
+		</div>{/if}
 		{#if plexWaiting}
 			<div class="wait" role="status" aria-live="polite" data-testid="plex-wait">
 				<div class="ring" aria-hidden="true">
@@ -271,7 +274,7 @@
 			{/if}
 		{/if}
 	</div>
-	<SigninPortals />
+	{#if !discreet}<SigninPortals />{/if}
 </main>
 
 <style>

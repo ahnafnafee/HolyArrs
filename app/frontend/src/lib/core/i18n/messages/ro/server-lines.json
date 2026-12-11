@@ -1389,6 +1389,7 @@
 	"server.accounts.api-key-changed": "Cheia API {label} modificată",
 	"server.accounts.only-the-owner-and-admins-may-2": "doar proprietarul și administratorii, autentificați, pot modifica o cheie",
 	"server.metadata.your-router-or-vpn-is-sending": "Routerul sau VPN-ul tău trimite HolyArrs la o adresă falsă (198.18.x.x). De obicei vine de la Clash sau Surge. Adaugă {host} în lista lui directă.",
+	"server.metadata.your-router-or-vpn-is-sending-2": "Routerul sau VPN-ul tău trimite HolyArrs la o adresă falsă (198.18.x.x). De obicei vine de la Clash sau Surge. Adaugă {host} în lista lui directă. Dacă nu ajută, setează HOLYARRS_ALLOW_FAKEIP=1 și repornește HolyArrs.",
 	"server.mediaservers.send-enabled-true-label-holyarrs-askers": "trimite {\"enabled\": true, \"label\": \"holyarrs\", \"askers\": false}",
 	"server.mediaservers.turn-on-label-requested-titles-first": "activează mai întâi Etichetează titlurile cerute",
 	"server.mediaservers.a-label-needs-1-to-64": "o etichetă are nevoie de 1 până la 64 de caractere",
@@ -2507,5 +2508,9 @@
 	"server.downloads.removal-cancelled-the-download-stays-in": "Eliminare anulată; descărcarea rămâne în {name}",
 	"server.migrate.album-choices-are-not-here-yet": "{d}; {n} alegeri de album nu sunt încă aici, așa că au fost omise: {names}. Când apar, setează-le pe pagina artistului",
 	"server.subtitles.put-back-the-timing-of-from": "S-a readus sincronizarea pentru {rel} de dinainte de repararea sincronizării",
-	"server.shows.keep-up-to-date-only-episodes": "{name}: Ține la zi doar episoadele pe care le ai"
+	"server.shows.keep-up-to-date-only-episodes": "{name}: Ține la zi doar episoadele pe care le ai",
+	"server.library.deleted-for-good": "{path} a fost șters definitiv",
+	"server.library.send-kind-movie-show-or-music": "trimite ?kind=movie, show sau music",
+	"server.library.this-version-s-file-is-back": "fișierul acestei Versiuni este din nou pe disc; scanează mai întâi titlul din nou",
+	"server.library.version-library-folder-unread": "folderul de bibliotecă al acestei Versiuni nu poate fi citit sau este gol; verifică dacă unitatea lui este conectată"
 }

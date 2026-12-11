@@ -5,9 +5,10 @@
 	import { api } from '#lib/core/api.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 
-	// Adds tags to the selected titles, or takes them off, at once. Each title keeps its other tags,
+	// Adds tags to the selected titles, takes them off, or sets them, at once. Add and remove keep each title's other tags,
 	// and a title the change leaves as it was is not saved. Tagged Sources and Downloaders serve only titles that share a tag.
-	type Mode = 'add' | 'remove';
+	type Mode = 'add' | 'remove' | 'replace';
+	const word = { add: 'mediafiles.select.addTags', remove: 'mediafiles.select.removeTags', replace: 'mediafiles.select.replaceTags' } as const;
 	let {
 		titles,
 		busy = $bindable(false),
@@ -26,7 +27,8 @@
 
 	async function apply(e: SubmitEvent) {
 		e.preventDefault();
-		if (!chosen.length) return;
+		// Replace with an empty box takes every tag off.
+		if (!chosen.length && mode !== 'replace') return;
 		busy = true;
 		let failed = 0;
 		api.forget();
@@ -50,13 +52,14 @@
 
 <dialog bind:this={dialog} aria-labelledby="bulk-tags-title" class="modal" data-testid="bulk-tags">
 	<form method="dialog" onsubmit={apply}>
-		<h2 id="bulk-tags-title" class="h2">{t(mode === 'add' ? 'mediafiles.select.addTags' : 'mediafiles.select.removeTags')}</h2>
+		<h2 id="bulk-tags-title" class="h2">{t(word[mode])}</h2>
 		<p class="small muted count">{t('mediafiles.select.count', { n: titles.length })}</p>
 		<label class="small muted" for="bulk-tags-input">{t('mediafiles.select.tags')}</label>
 		<div class="box"><TagInput id="bulk-tags-input" bind:value={chosen} testid="bulk-tags-box" /></div>
+		{#if mode === 'replace'}<p class="small muted hint" data-testid="bulk-tags-hint">{t('mediafiles.select.replaceHint')}</p>{/if}
 		<div class="modal-actions">
 			<Button onclick={() => dialog?.close()} disabled={busy}>{t('mediafiles.dialogs.cancel')}</Button>
-			<Button variant="primary" type="submit" {busy} disabled={busy || !chosen.length} data-testid="bulk-tags-confirm">{t(mode === 'add' ? 'mediafiles.select.addTags' : 'mediafiles.select.removeTags')}</Button>
+			<Button variant="primary" type="submit" {busy} disabled={busy || (!chosen.length && mode !== 'replace')} data-testid="bulk-tags-confirm">{t(word[mode])}</Button>
 		</div>
 	</form>
 </dialog>
@@ -66,5 +69,6 @@
 	.modal::backdrop { background: var(--scrim); }
 	.count { margin: 4px 0 16px; }
 	.box { margin-top: 6px; }
+	.hint { margin: 8px 0 0; }
 	.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: var(--s-6); }
 </style>

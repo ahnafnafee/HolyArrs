@@ -3,6 +3,7 @@ package mediafiles
 import (
 	"fmt"
 	"math"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -37,6 +38,9 @@ const (
 	pickMaxDubWait = 90
 	pickMaxAge     = 36500
 )
+
+// policyIDRe is the form of a plugin ID.
+var policyIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
 
 var (
 	videoTraits = traitSet("hevc", "ddp_audio", "web_dl", "upscaled", "dubbed_only", "hardcoded_subs", "3d", "cam", "telesync", "remux", "av1", "dv", "hdr10", "hdr10plus", "atmos",
@@ -139,7 +143,7 @@ func CheckPickRules(name string, kinds []string, b PickRulesBody) error {
 		field  string
 		values []string
 		safety bool
-	}{{"body.must_have", b.MustHave, false}, {"body.never", b.Never, true}} {
+	}{{"body.must_have", b.MustHave, false}, {"body.never", b.Never, true}, {"body.keep", b.Keep, false}} {
 		if len(l.values) > MaxTraits {
 			return fieldErr(l.field, "List at most 256 traits.")
 		}
@@ -151,6 +155,15 @@ func CheckPickRules(name string, kinds []string, b PickRulesBody) error {
 			}
 			seen[trait] = true
 		}
+	}
+	// A trait both kept and refused would let no Release replace the file.
+	for _, trait := range b.Keep {
+		if slices.Contains(b.Never, trait) {
+			return fieldErr("body.keep", "Trait %q cannot be in both Never and Keep.", trait)
+		}
+	}
+	if b.ReleasePolicy != "" && !policyIDRe.MatchString(b.ReleasePolicy) {
+		return fieldErr("body.release_policy", "The release policy must be a plugin ID: lower-case letters, digits and dashes, up to 64 characters.")
 	}
 	if err := checkBlockedGroups(b.BlockedGroups); err != nil {
 		return err

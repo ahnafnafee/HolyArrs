@@ -1,8 +1,9 @@
 {
-	"movies.versions.stopConfirm": "Ngừng giữ Phiên bản {label} của phim này? Các tệp trên ổ đĩa không bị động tới.",
+	"movies.versions.stopConfirm": "Gỡ Phiên bản {label} của phim này? Các tệp trên ổ đĩa không bị động tới.",
 	"movies.versions.removeFailed": "Không thể xóa Phiên bản",
 	"movies.versions.deleteFile": "Xóa tệp",
 	"movies.versions.deleteFileConfirm": "Xóa {name}? Tệp sẽ chuyển vào Đã xóa gần đây, nơi bạn có thể khôi phục.",
+	"movies.versions.deleteForGoodConfirm": "Xóa vĩnh viễn {name}? Không thể hoàn tác.",
 	"movies.versions.deleteFileFailed": "Không thể xóa tệp",
 	"movies.versions.title": "Các Phiên bản",
 	"movies.versions.showLess": "Thu gọn",
@@ -21,7 +22,7 @@
 	"movies.versions.fromRelease": "Từ bản phát hành {name}",
 	"movies.versions.folder": "Thư mục: {path}",
 	"movies.versions.actionsFor": "Thao tác Phiên bản cho {label}",
-	"movies.versions.remove": "Xóa {label}",
+	"movies.versions.remove": "Gỡ {label}",
 	"movies.versions.addOf": "Thêm Phiên bản của {name}",
 	"movies.versions.addIntro": "Một bản sao khác, như 4K, với Quy tắc chọn và thư mục riêng.",
 	"movies.versions.name": "Tên Phiên bản",
@@ -42,5 +43,6 @@
 	"movies.versions.unprotectConfirm": "Gỡ bảo vệ khỏi {label}? Một bản sao tốt hơn có thể thay thế nó trở lại.",
 	"movies.versions.editionChars": "Không cho phép:",
 	"movies.versions.editionInvalid": "Không dùng được ấn bản này. Hãy giữ ngắn (chữ có dấu và chữ không phải Latin chiếm nhiều chỗ hơn), bỏ các ký tự nêu ở trên và đừng kết thúc bằng dấu chấm.",
-	"movies.versions.editionDevice": "Windows dành tên {name} cho thiết bị nên không dùng được. Hãy nhập tên khác."
+	"movies.versions.editionDevice": "Windows dành tên {name} cho thiết bị nên không dùng được. Hãy nhập tên khác.",
+	"movies.versions.becomesMain": "{next} sẽ thành Phiên bản chính."
 }

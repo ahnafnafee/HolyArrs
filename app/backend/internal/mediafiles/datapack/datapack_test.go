@@ -546,3 +546,40 @@ func TestApplyNamingSetsEveryPartsColonRules(t *testing.T) {
 		}
 	}
 }
+
+func TestPackRefusesReleasePolicy(t *testing.T) {
+	p, err := Decode(fixture(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.PickRules[0].Rules.ReleasePolicy = "review-policy"
+	if err := p.Validate(); err == nil {
+		t.Fatal("validate accepted a release policy")
+	}
+	if _, err := Encode(p); err == nil {
+		t.Fatal("encode accepted a release policy")
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(fixture(t), &doc); err != nil {
+		t.Fatal(err)
+	}
+	doc["pick_rules"].([]any)[0].(map[string]any)["rules"].(map[string]any)["release_policy"] = "review-policy"
+	raw, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Decode(raw); err == nil {
+		t.Fatal("decode accepted a release policy")
+	}
+	st, err := database.Open(t.TempDir(), database.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	if _, err := Import(context.Background(), st, raw, domain.System); err == nil {
+		t.Fatal("import accepted a release policy")
+	}
+	if l, err := List(context.Background(), st); err != nil || len(l) != 0 {
+		t.Fatalf("rejected import left %v %v", l, err)
+	}
+}

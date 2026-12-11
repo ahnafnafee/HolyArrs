@@ -1,6 +1,7 @@
 package arrapi
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -530,6 +531,12 @@ func cutName(s string, n int) string {
 // side or one made by hand. Then this side's word goes after it.
 func (h *handler) pickName(ctx context.Context, want string, own int64) (string, bool) {
 	word := map[string]string{"sonarr": " (shows)", "radarr": " (movies)", "lidarr": " (music)"}[h.side]
+	// Each side keeps one indexer per name, as the old apps do: a second one
+	// is refused, never kept beside the first under another name. Prowlarr
+	// sends a site twice when two of its runs overlap (#1689).
+	if n, err := sources.CountSideNamed(ctx, h.Store.Read(), extraSide, extraBody, h.side, want, own); err != nil || n > 0 {
+		return "", false
+	}
 	for _, n := range []string{cutName(want, 80), cutName(want, 80-len(word)) + word} {
 		if c, err := sources.CountNamed(ctx, h.Store.Read(), n, own); err == nil && c == 0 {
 			return n, true
@@ -665,6 +672,11 @@ func (h *handler) addIndexer(w http.ResponseWriter, r *http.Request) {
 	}
 	extra, _ := json.Marshal(h.extras(nil, p, name))
 	src, err := sources.Add(ctx, h.Store, h.Secrets, p.input(h.sourceKind(), name), actor(r), func(tx *sql.Tx, id int64) error {
+		// Checked again inside the write: two pushes of one site can both
+		// pass the check above before either is saved.
+		if n, err := sources.CountSideNamed(ctx, tx, extraSide, extraBody, h.side, p.name, id); err != nil || n > 0 {
+			return cmp.Or(err, sources.ErrNameUsed)
+		}
 		return sources.SetExtraTx(tx, id, string(extra))
 	})
 	if err != nil {

@@ -63,7 +63,7 @@
 	"shows.tools.nothingYet": "Inget har hänt i den här säsongen ännu.",
 	"shows.tools.delete": "Radera {season}",
 	"shows.versions.saved": "{label} sparades",
-	"shows.versions.stopConfirm": "Sluta hålla versionen {label} av den här serien uppdaterad? Filer på disken rörs inte.",
+	"shows.versions.stopConfirm": "Ta bort versionen {label} av den här serien? Filer på disken rörs inte.",
 	"shows.versions.removeFailed": "Det gick inte att ta bort versionen",
 	"shows.versions.title": "Versioner",
 	"shows.versions.showLess": "Visa färre",

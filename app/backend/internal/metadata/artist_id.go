@@ -144,8 +144,22 @@ func (d *ArtistImages) ProfileFor(ctx context.Context, name string, deezerID int
 	return DeezerProfile{}, nil
 }
 
+// ArtistPicture reads the image URL for a linked Deezer artist.
+func (d *ArtistImages) ArtistPicture(ctx context.Context, id int64) (string, error) {
+	p, err := d.artistByID(ctx, id)
+	return p.Picture, err
+}
+
 // profileByID reads one Deezer artist's picture, fans, top songs and albums.
 func (d *ArtistImages) profileByID(ctx context.Context, id int64) (DeezerProfile, error) {
+	p, err := d.artistByID(ctx, id)
+	if err == nil && p.ID != 0 {
+		d.fillProfile(ctx, &p)
+	}
+	return p, err
+}
+
+func (d *ArtistImages) artistByID(ctx context.Context, id int64) (DeezerProfile, error) {
 	var a struct {
 		ID   int64  `json:"id"`
 		XL   string `json:"picture_xl"`
@@ -158,7 +172,5 @@ func (d *ArtistImages) profileByID(ctx context.Context, id int64) (DeezerProfile
 	if a.ID != id {
 		return DeezerProfile{}, nil
 	}
-	p := DeezerProfile{ID: id, Fans: a.Fans, Picture: deezerPicture(a.XL, a.Big)}
-	d.fillProfile(ctx, &p)
-	return p, nil
+	return DeezerProfile{ID: id, Fans: a.Fans, Picture: deezerPicture(a.XL, a.Big)}, nil
 }

@@ -919,6 +919,7 @@
 	"downloads.pr.err.days": "Hari berkisar dari 0 sampai 36500.",
 	"downloads.pr.err.goodEnough": "Cukup baik harus berupa langkah yang aktif.",
 	"downloads.pr.err.inNever": "di Tidak pernah",
+	"downloads.pr.err.inKeep": "di Pertahankan",
 	"downloads.pr.err.kindOnce": "Setiap jenis hanya bisa dipilih sekali.",
 	"downloads.pr.err.kinds": "Pilih film, serial, atau musik.",
 	"downloads.pr.err.langOnce": "Setiap bahasa hanya bisa dipilih sekali.",

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 )
 
@@ -72,5 +73,30 @@ func TestMoveSetsUnkeepDeleted(t *testing.T) {
 	}
 	if r, _ := importer.ReadFileRules(ctx, l.st.Read()); r.UnkeepDeletedMovies {
 		t.Fatal("undo left the switch on")
+	}
+}
+
+// A server set to look for deleted movies again still takes the old app's
+// choice, and undo gives the earlier one back.
+func TestMoveOverLookAgain(t *testing.T) {
+	l := newMoveLabWith(t, func(radarr, _, _ *Snapshot) {
+		radarr.Settings = map[string]any{"unkeep_deleted": true}
+	})
+	ctx := context.Background()
+	was := importer.DefaultFileRules()
+	was.LookAgainDeletedMovies = true
+	if err := importer.SaveFileRules(ctx, l.st, was, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	mv := l.move(t, Choices{})
+	if got := lineOf(t, mv.Report, "file_rules:unkeep_deleted:movie"); got.Result != ResChanged {
+		t.Fatalf("line %+v", got)
+	}
+	if r, _ := importer.ReadFileRules(ctx, l.st.Read()); !r.UnkeepDeletedMovies || r.LookAgainDeletedMovies {
+		t.Fatalf("rules %+v", r)
+	}
+	l.undo(t, mv.ID)
+	if r, _ := importer.ReadFileRules(ctx, l.st.Read()); r.UnkeepDeletedMovies || !r.LookAgainDeletedMovies {
+		t.Fatalf("after undo %+v", r)
 	}
 }

@@ -179,6 +179,12 @@ describe('panelView', () => {
 		expect([t.title, t.line, facts(t).map((f) => f[0])]).toEqual(['Trailer reader', 'Trailer lookups failing: update the reader', ['When']]);
 		const yt = panelView(one(ev('health_broken', { Summary: 'YouTube asks to confirm', Actor: { kind: 'system' }, Data: { subject: 'Trailer reader, last good lookup 5 Nov 08:21 UTC', message: 'YouTube asks to confirm' } })), ctx);
 		expect([yt.title, yt.line]).toEqual(['Trailer reader', 'YouTube asks to confirm']);
+		// #1554: a newer release says which one is out; the version in brackets is the title already.
+		const up = panelView(one(ev('health_broken', { Summary: 'HolyArrs 1.3.27 is out (this is 1.3.23)', Actor: { kind: 'system' }, Data: { check: 'update', kind: 'update', subject: 'HolyArrs 1.3.23', state: 'warning', message: 'HolyArrs 1.3.27 is out (this is 1.3.23)' } })), ctx);
+		expect([up.title, up.line, up.verb.word]).toEqual(['HolyArrs 1.3.23', 'HolyArrs 1.3.27 is out', 'Warning']);
+		// Another check keeps its bracket, which says what happened.
+		const dl = panelView(one(ev('health_broken', { Summary: 'x', Actor: { kind: 'system' }, Data: { check: 'downloader:1', subject: 'NZBGet', state: 'warning', message: 'Downloader NZBGet does not answer (connection refused)' } })), ctx);
+		expect(dl.line).toBe('Connection refused');
 		const bare = panelView(one(ev('health_broken', { Summary: 'Something broke', Actor: { kind: 'system' }, Data: { message: 'Something broke' } })), ctx);
 		expect([bare.title, bare.line, facts(bare).map((f) => f[0])]).toEqual(['Something broke', '', ['When']]);
 	});

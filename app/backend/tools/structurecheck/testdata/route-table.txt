@@ -35,6 +35,7 @@ DELETE /api/v1/plugins/{id} auth=owner scope=admin assurance=false part=core
 DELETE /api/v1/settings/old-app-api/keys/{side} auth=settings scope=admin assurance=true part=core
 DELETE /api/v1/settings/trakt-signin auth=owner scope=admin assurance=false part=core
 DELETE /api/v1/sources/{id} auth=settings scope=write assurance=false part=core
+DELETE /api/v1/storage-groups/{id} auth=settings scope=write assurance=false part=core
 DELETE /api/v1/subtitle-sites/{id} auth=settings scope=write assurance=false part=subtitles
 DELETE /api/v1/titles/{id}/follow auth=signed_in scope=write assurance=false part=title
 DELETE /api/v1/titles/{id}/versions/{vid} auth=manage_library scope=write assurance=false part=title
@@ -48,10 +49,12 @@ DELETE /blocklist/bulk auth=unlisted scope=admin assurance=false part=-
 DELETE /blocklist/{id} auth=unlisted scope=admin assurance=false part=-
 DELETE /customformat/{id} auth=unlisted scope=admin assurance=false part=-
 DELETE /delayprofile/{id} auth=unlisted scope=admin assurance=false part=-
+DELETE /episodefile/{id} auth=unlisted scope=admin assurance=false part=-
 DELETE /indexer/{id} auth=unlisted scope=admin assurance=false part=-
 DELETE /lidarr/ auth=manage_library scope=compat assurance=false part=music
 DELETE /movie/editor auth=unlisted scope=admin assurance=false part=-
 DELETE /movie/{id} auth=unlisted scope=admin assurance=false part=-
+DELETE /moviefile/{id} auth=unlisted scope=admin assurance=false part=-
 DELETE /notification/{id} auth=unlisted scope=admin assurance=false part=-
 DELETE /qualityprofile/{id} auth=unlisted scope=admin assurance=false part=-
 DELETE /queue/bulk auth=unlisted scope=admin assurance=false part=-
@@ -77,6 +80,7 @@ GET /api/v1/app/update/install auth=settings scope=admin assurance=false part=co
 GET /api/v1/artists/lookup auth=signed_in scope=read assurance=false part=music
 GET /api/v1/artwork/img/{kind}/{id}/{file} auth=signed_in scope=read assurance=false part=media
 GET /api/v1/artwork/tmdb/{size}/{file} auth=signed_in scope=read assurance=false part=media
+GET /api/v1/artwork/tvdb auth=signed_in scope=read assurance=false part=media
 GET /api/v1/artwork/{name} auth=signed_in scope=read assurance=false part=media
 GET /api/v1/ask-limits auth=users scope=admin assurance=false part=wishlist
 GET /api/v1/asked-by auth=signed_in scope=read assurance=false part=wishlist
@@ -229,6 +233,7 @@ GET /api/v1/plugin-hooks/import-check auth=owner scope=admin assurance=false par
 GET /api/v1/plugin-hooks/links auth=owner scope=admin assurance=false part=core
 GET /api/v1/plugin-hooks/metadata auth=owner scope=admin assurance=false part=core
 GET /api/v1/plugin-hooks/pages auth=owner scope=admin assurance=false part=core
+GET /api/v1/plugin-hooks/release-policy auth=owner scope=admin assurance=false part=core
 GET /api/v1/plugin-hooks/releases auth=owner scope=admin assurance=false part=core
 GET /api/v1/plugin-hooks/sections auth=owner scope=admin assurance=false part=core
 GET /api/v1/plugin-hooks/subtitles auth=owner scope=admin assurance=false part=core
@@ -291,6 +296,9 @@ GET /api/v1/sources auth=manage_library scope=read assurance=false part=core
 GET /api/v1/sources/nsfw-search/{token}/thumbnail auth=settings scope=admin assurance=false part=core
 GET /api/v1/sources/sites auth=manage_library scope=read assurance=false part=core
 GET /api/v1/sources/{id}/stats auth=manage_library scope=read assurance=false part=core
+GET /api/v1/storage auth=owner scope=admin assurance=false part=core
+GET /api/v1/storage-groups auth=manage_library scope=read assurance=false part=core
+GET /api/v1/storage-groups/place auth=manage_library scope=read assurance=false part=core
 GET /api/v1/subtitle-sites auth=manage_library scope=read assurance=false part=subtitles
 GET /api/v1/subtitle-sites/kinds auth=manage_library scope=read assurance=false part=subtitles
 GET /api/v1/subtitles/languages auth=manage_library scope=read assurance=false part=subtitles
@@ -332,6 +340,7 @@ GET /api/v1/users/{id}/avatar auth=signed_in scope=read assurance=false part=cor
 GET /api/v1/users/{id}/sessions auth=users scope=admin assurance=false part=core
 GET /api/v1/watch-services auth=signed_in scope=read assurance=false part=media
 GET /api/v1/wiki/{kind}/{id} auth=signed_in scope=read assurance=false part=movies
+GET /artist auth=unlisted scope=admin assurance=false part=-
 GET /blocklist auth=unlisted scope=admin assurance=false part=-
 GET /calendar auth=unlisted scope=admin assurance=false part=-
 GET /command auth=unlisted scope=admin assurance=false part=-
@@ -349,6 +358,7 @@ GET /diskspace auth=unlisted scope=admin assurance=false part=-
 GET /episode auth=unlisted scope=admin assurance=false part=-
 GET /episode/{id} auth=unlisted scope=admin assurance=false part=-
 GET /episodefile auth=unlisted scope=admin assurance=false part=-
+GET /episodefile/{id} auth=unlisted scope=admin assurance=false part=-
 GET /exclusions/paged auth=unlisted scope=admin assurance=false part=-
 GET /health auth=unlisted scope=admin assurance=false part=-
 GET /healthz auth=unlisted scope=admin assurance=false part=core
@@ -359,6 +369,7 @@ GET /importlistexclusion/paged auth=unlisted scope=admin assurance=false part=-
 GET /indexer auth=unlisted scope=admin assurance=false part=-
 GET /indexer/schema auth=unlisted scope=admin assurance=false part=-
 GET /indexer/{id} auth=unlisted scope=admin assurance=false part=-
+GET /language auth=unlisted scope=admin assurance=false part=-
 GET /languageprofile auth=unlisted scope=admin assurance=false part=-
 GET /lidarr/ auth=manage_library scope=compat assurance=false part=music
 GET /live auth=signed_in scope=read assurance=false part=core
@@ -368,6 +379,8 @@ GET /mcp auth=signed_in scope=mcp assurance=false part=core
 GET /mediacover/{id}/{file} auth=unlisted scope=admin assurance=false part=-
 GET /movie auth=unlisted scope=admin assurance=false part=-
 GET /movie/lookup auth=unlisted scope=admin assurance=false part=-
+GET /movie/lookup/imdb auth=unlisted scope=admin assurance=false part=-
+GET /movie/lookup/tmdb auth=unlisted scope=admin assurance=false part=-
 GET /movie/{id} auth=unlisted scope=admin assurance=false part=-
 GET /moviefile auth=unlisted scope=admin assurance=false part=-
 GET /moviefile/{id} auth=unlisted scope=admin assurance=false part=-
@@ -379,6 +392,7 @@ GET /plex-done auth=self scope=read assurance=false part=core
 GET /qualitydefinition auth=unlisted scope=admin assurance=false part=-
 GET /qualitydefinition/{id} auth=unlisted scope=admin assurance=false part=-
 GET /qualityprofile auth=unlisted scope=admin assurance=false part=-
+GET /qualityprofile/schema auth=unlisted scope=admin assurance=false part=-
 GET /qualityprofile/{id} auth=unlisted scope=admin assurance=false part=-
 GET /queue auth=unlisted scope=admin assurance=false part=-
 GET /queue/details auth=unlisted scope=admin assurance=false part=-
@@ -573,6 +587,7 @@ POST /api/v1/plugin-hooks/link auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/metadata auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/notify auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/pages auth=owner scope=admin assurance=false part=core
+POST /api/v1/plugin-hooks/release-policy auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/releases auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/sections auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/stream auth=owner scope=admin assurance=false part=core
@@ -626,6 +641,9 @@ POST /api/v1/sources/{id}/try auth=settings scope=write assurance=false part=cor
 POST /api/v1/stages/{name}/pause auth=users scope=control assurance=false part=core
 POST /api/v1/stages/{name}/restart auth=users scope=control assurance=false part=core
 POST /api/v1/stages/{name}/resume auth=users scope=control assurance=false part=core
+POST /api/v1/storage-groups auth=settings scope=write assurance=false part=core
+POST /api/v1/storage/clear auth=owner scope=admin assurance=false part=core
+POST /api/v1/storage/compact auth=owner scope=admin assurance=false part=core
 POST /api/v1/subtitle-sites auth=settings scope=write assurance=false part=subtitles
 POST /api/v1/subtitle-sites/{id}/test auth=settings scope=write assurance=false part=subtitles
 POST /api/v1/subtitles/clean auth=manage_library scope=write assurance=false part=subtitles
@@ -754,6 +772,9 @@ PUT /api/v1/settings/ui auth=settings scope=write assurance=false part=core
 PUT /api/v1/settings/url-base auth=settings scope=write assurance=false part=core
 PUT /api/v1/settings/watch-history auth=owner scope=admin assurance=false part=media
 PUT /api/v1/sources/{id} auth=settings scope=write assurance=false part=core
+PUT /api/v1/storage-groups auth=settings scope=write assurance=false part=core
+PUT /api/v1/storage-groups/{id} auth=settings scope=write assurance=false part=core
+PUT /api/v1/storage/limits auth=owner scope=admin assurance=false part=core
 PUT /api/v1/subtitle-sites/{id} auth=settings scope=write assurance=false part=subtitles
 PUT /api/v1/titles/{id} auth=manage_library scope=write assurance=false part=title
 PUT /api/v1/titles/{id}/artist auth=manage_library scope=write assurance=false part=music
