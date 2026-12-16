@@ -35559,8 +35559,21 @@
     },
     "/api/v1/sources/nsfw-search": {
       "post": {
-        "responses": {},
-        "summary": "",
+        "responses": {
+          "200": {
+            "description": "Matching releases and source search statuses."
+          },
+          "400": {
+            "description": "The search query is missing or invalid."
+          },
+          "403": {
+            "description": "The account cannot access this search."
+          },
+          "404": {
+            "description": "Opt-in release search is disabled."
+          }
+        },
+        "summary": "Search opt-in release sources",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "settings",
         "x-holyarrs-scope": "write"
@@ -35578,8 +35591,24 @@
             }
           }
         ],
-        "responses": {},
-        "summary": "",
+        "responses": {
+          "200": {
+            "description": "The downloader accepted the release."
+          },
+          "403": {
+            "description": "The account cannot access this release."
+          },
+          "404": {
+            "description": "The feature is disabled or the release token has expired."
+          },
+          "409": {
+            "description": "The source or its assigned downloader is unavailable."
+          },
+          "502": {
+            "description": "The downloader did not accept the release."
+          }
+        },
+        "summary": "Send a release to its assigned downloader",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "settings",
         "x-holyarrs-scope": "write"
@@ -35597,8 +35626,18 @@
             }
           }
         ],
-        "responses": {},
-        "summary": "",
+        "responses": {
+          "200": {
+            "description": "The release artwork."
+          },
+          "403": {
+            "description": "The account cannot access this release."
+          },
+          "404": {
+            "description": "The feature, release token, or artwork is unavailable."
+          }
+        },
+        "summary": "Get artwork for an opt-in release",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "settings",
         "x-holyarrs-scope": "admin"
