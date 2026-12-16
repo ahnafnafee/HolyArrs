@@ -20,7 +20,8 @@ func feedSoonRun(t *testing.T, airIn time.Duration) mediafiles.SlotState {
 	f := seedShow(t, lf.url(t), nil)
 	air := time.Now().UTC().Add(airIn)
 	if err := f.s.Write(context.Background(), func(tx *sql.Tx) error {
-		_, err := tx.Exec("UPDATE items SET air_date = ? WHERE id = ?", database.FormatTime(air), f.items["S02E02"])
+		_, err := tx.Exec("UPDATE items SET air_date = ?, air_day = ?, air_timed = 1 WHERE id = ?",
+			database.FormatTime(air), air.Format(time.DateOnly), f.items["S02E02"])
 		return err
 	}); err != nil {
 		t.Fatal(err)
