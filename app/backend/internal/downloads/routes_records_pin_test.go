@@ -45,7 +45,7 @@ func TestDlPinRecordGoldens(t *testing.T) {
 		Phase: "downloading", Name: "Rel.Name", TitleID: 3, Title: "Salt Choir", Year: &year, Version: "HD", Downloader: "Q", Path: "/data/x",
 		DownloaderKind: "qbittorrent", Protocol: "torrent", Size: 1000, StartedAt: &at, FinishedAt: &at, UpdatedAt: at, SlotState: "downloading", CanAct: true,
 		ClientLocked: true, Replaced: true, Kind: "show", Episodes: []EpisodeLine{ep}, Covers: "S01E02", Album: "Alb", ClientItem: true, Outside: true, Linked: true,
-		DownloaderID: 2, Hash: "abcd", Category: "holyarrs", RequestedBy: "ana", SourceName: "Lab", SourceID: 4, PostedAt: &at, Ratio: &ratio,
+		DownloaderID: 2, Hash: "abcd", Category: "holyarrs", Tags: []string{"4k"}, Automatic: true, RequestedBy: "ana", SourceName: "Lab", SourceID: 4, PostedAt: &at, Ratio: &ratio,
 		Limits: &ShareLimits{}, ClientHint: "checking", QueuePos: 3, Tracker: "t.example", TrackerProblem: "error", Availability: &avail,
 		LiveKey: "2:abcd", LimitDown: 10, LimitUp: 20}
 	dlApiGolden(t, "pin_download_row_full.golden.json", full)

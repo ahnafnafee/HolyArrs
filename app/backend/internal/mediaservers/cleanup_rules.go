@@ -90,6 +90,8 @@ type CleanupConditions struct {
 	AddedUnwatchedDays *int `json:"added_unwatched_days,omitempty"`
 	// AskedBy: one of these people asked for it.
 	AskedBy []int64 `json:"asked_by,omitempty"`
+	// InCollection: it is in a collection of this name on a media server.
+	InCollection string `json:"in_collection,omitempty"`
 }
 
 // FinishedBy names the people who must have finished a title. No people
@@ -122,6 +124,8 @@ type CleanupPreview struct {
 	FolderTitles int  `json:"folder_titles"`
 	TooWide      bool `json:"too_wide"`
 	WatchHistory bool `json:"watch_history"`
+	// Unread: a media server could not be read for the collection.
+	Unread bool `json:"unread,omitempty"`
 }
 
 // CleanupRunResult is what one run did.
@@ -164,9 +168,12 @@ type cleanupSnap struct {
 	openAsk     map[int64]bool
 	downloading map[int64]bool
 	folderCount map[int64]int
+	// collected and unread are by collection name in lower case.
+	collected map[string]map[int64]bool
+	unread    map[string]bool
 }
 
-// SetLinker hands the media server links used for the Plex label.
+// SetLinker hands the media server links used to show Leaving soon.
 func (c *Cleanup) SetLinker(l *Linker) { c.linker.Store(l) }
 
 // Handle is the job handler of the daily run.
@@ -202,7 +209,7 @@ func CheckRule(r CleanupRule, watchOn bool) error {
 		return ruleError("a rule is in preview, on or off")
 	}
 	k := r.Conditions
-	if k.FinishedBy == nil && k.LastWatchedDays == nil && k.AddedUnwatchedDays == nil && len(k.AskedBy) == 0 {
+	if k.FinishedBy == nil && k.LastWatchedDays == nil && k.AddedUnwatchedDays == nil && len(k.AskedBy) == 0 && k.InCollection == "" {
 		return ruleError("a rule needs at least one condition")
 	}
 	for _, d := range []*int{k.LastWatchedDays, k.AddedUnwatchedDays} {
@@ -212,6 +219,12 @@ func CheckRule(r CleanupRule, watchOn bool) error {
 	}
 	if k.FinishedBy != nil && (k.FinishedBy.Days < 0 || k.FinishedBy.Days > 3650) {
 		return ruleError("days are 0 to 3650")
+	}
+	switch {
+	case len([]rune(k.InCollection)) > 100:
+		return ruleError("a collection name has up to 100 characters")
+	case strings.EqualFold(strings.TrimSpace(k.InCollection), leavingLabelText):
+		return ruleError("Leaving soon is HolyArrs' own collection; name another one")
 	}
 	if usesWatch(k) && !watchOn {
 		return ruleError("turn on watch history first: watch conditions need it")
@@ -227,12 +240,12 @@ func usesWatch(k CleanupConditions) bool {
 // Preview works out what a rule picks now. The first matches carry the
 // delete plan a hand delete would show. Nothing changes.
 func (c *Cleanup) Preview(ctx context.Context, r CleanupRule) (CleanupPreview, error) {
-	snap, err := c.snapshot(ctx)
+	snap, err := c.snapshot(ctx, r)
 	if err != nil {
 		return CleanupPreview{}, err
 	}
 	all := evaluate(r, snap, c.now())
-	out := CleanupPreview{Matches: []CleanupMatch{}, Skipped: []CleanupMatch{}, FolderTitles: snap.scopeCount(r), WatchHistory: snap.watchOn}
+	out := CleanupPreview{Matches: []CleanupMatch{}, Skipped: []CleanupMatch{}, FolderTitles: snap.scopeCount(r), WatchHistory: snap.watchOn, Unread: snap.unread[collectionKey(r.Conditions.InCollection)]}
 	for _, m := range all {
 		if m.Skip != "" {
 			out.Skipped = append(out.Skipped, m)
@@ -267,9 +280,18 @@ func (c *Cleanup) Run(ctx context.Context, by domain.Actor) (CleanupRunResult, e
 		return res, err
 	}
 	if len(marks) == 0 && !slices.ContainsFunc(rules, func(r CleanupRule) bool { return r.State == "on" }) {
-		return res, nil // nothing to do: no reads, no Plex calls
+		// Marks of the last rule are gone, but a server may still show them.
+		if shown, err := leavingShown(ctx, c.Store.Read()); err != nil || !shown {
+			return res, err // nothing to do: no media server calls
+		}
 	}
-	snap, err := c.snapshot(ctx)
+	var on []CleanupRule
+	for _, r := range rules {
+		if r.State == "on" {
+			on = append(on, r)
+		}
+	}
+	snap, err := c.snapshot(ctx, on...)
 	if err != nil {
 		return res, err
 	}
@@ -300,10 +322,18 @@ func (c *Cleanup) Run(ctx context.Context, by domain.Actor) (CleanupRunResult, e
 			}
 		}
 	}
+	// A mark whose collection could not be read is held: it keeps its wait,
+	// and nothing is deleted for it until the server answers again.
+	held := map[int64]bool{}
+	for id, m := range marks {
+		if _, ok := want[id]; !ok && byID[m.RuleID].State == "on" && snap.unread[collectionKey(byID[m.RuleID].Conditions.InCollection)] && !slices.Contains(res.Stopped, byID[m.RuleID].Name) {
+			held[id] = true
+		}
+	}
 	var newNames []string
 	err = c.Store.Write(ctx, func(tx *sql.Tx) error {
 		for id := range marks {
-			if _, ok := want[id]; !ok {
+			if _, ok := want[id]; !ok && !held[id] {
 				if err := dropCleanupMark(tx, id); err != nil {
 					return err
 				}
@@ -335,20 +365,20 @@ func (c *Cleanup) Run(ctx context.Context, by domain.Actor) (CleanupRunResult, e
 		sort.Strings(newNames)
 		c.event(ctx, by, domain.EventCleanupMarked, fmt.Sprintf("%d titles are leaving soon", res.Marked), map[string]any{"titles": newNames})
 	}
-	c.removeDue(ctx, by, marks, byID, now, &res)
+	c.removeDue(ctx, by, marks, held, byID, now, &res)
 	c.label(ctx, marks, byID)
 	return res, nil
 }
 
 // removeDue deletes the marked titles whose wait is over, oldest first,
 // within the run's limits.
-func (c *Cleanup) removeDue(ctx context.Context, by domain.Actor, marks map[int64]cleanupMark, rules map[int64]CleanupRule, now time.Time, res *CleanupRunResult) {
+func (c *Cleanup) removeDue(ctx context.Context, by domain.Actor, marks map[int64]cleanupMark, held map[int64]bool, rules map[int64]CleanupRule, now time.Time, res *CleanupRunResult) {
 	if c.Remove == nil {
 		return
 	}
 	var due []cleanupMark
 	for _, m := range marks {
-		if !m.LeavesAt.After(now) {
+		if !m.LeavesAt.After(now) && !held[m.TitleID] {
 			due = append(due, m)
 		}
 	}
@@ -378,8 +408,9 @@ func (c *Cleanup) removeDue(ctx context.Context, by domain.Actor, marks map[int6
 	}
 }
 
-// label puts the Leaving soon label on marked titles of rules that ask for
-// it, and takes it off the others. Plex being away never blocks a run.
+// label shows the marked titles of rules that ask for it as leaving soon on
+// the media servers, and unmarks the others. A server being away never
+// blocks a run.
 func (c *Cleanup) label(ctx context.Context, marks map[int64]cleanupMark, rules map[int64]CleanupRule) {
 	l := c.linker.Load()
 	if l == nil {
@@ -392,7 +423,7 @@ func (c *Cleanup) label(ctx context.Context, marks map[int64]cleanupMark, rules 
 		}
 	}
 	if err := l.LeavingSoonLabels(ctx, want); err != nil {
-		log.Printf("clean-up rules: Plex label: %v", err)
+		log.Printf("clean-up rules: Leaving soon on media servers: %v", err)
 	}
 }
 
@@ -401,9 +432,10 @@ func (c *Cleanup) event(ctx context.Context, by domain.Actor, kind, summary stri
 }
 
 // snapshot reads what the rules judge, once.
-func (c *Cleanup) snapshot(ctx context.Context) (*cleanupSnap, error) {
+func (c *Cleanup) snapshot(ctx context.Context, rules ...CleanupRule) (*cleanupSnap, error) {
 	q := c.Store.Read()
 	s := &cleanupSnap{watchOn: WatchHistoryOn(ctx, q), seen: map[watchAccount]map[seenKey]time.Time{}, lastSeen: map[int64]time.Time{},
+		collected: map[string]map[int64]bool{}, unread: map[string]bool{},
 		askers: map[int64][]int64{}, askerAccts: map[int64][]watchAccount{}, openAsk: map[int64]bool{}, downloading: map[int64]bool{}}
 	var err error
 	if s.titles, err = mediafiles.CleanupCandidates(ctx, q); err != nil {
@@ -456,8 +488,24 @@ func (c *Cleanup) snapshot(ctx context.Context) (*cleanupSnap, error) {
 			return nil, err
 		}
 	}
+	l := c.linker.Load()
+	for _, r := range rules {
+		key := collectionKey(r.Conditions.InCollection)
+		if _, done := s.collected[key]; done || key == "" || l == nil {
+			continue
+		}
+		if s.collected[key], err = l.CollectionTitles(ctx, r.Conditions.InCollection); err != nil {
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
+			log.Printf("clean-up rules: collection %q: %v", r.Conditions.InCollection, err)
+			s.unread[key] = true
+		}
+	}
 	return s, nil
 }
+
+func collectionKey(name string) string { return strings.ToLower(strings.TrimSpace(name)) }
 
 // scopeCount is how many titles a rule looks at.
 func (s *cleanupSnap) scopeCount(r CleanupRule) int {
@@ -521,6 +569,12 @@ func meets(k CleanupConditions, t mediafiles.CleanupCandidate, s *cleanupSnap, n
 			return nil, false
 		}
 		why = append(why, "asked_by")
+	}
+	if k.InCollection != "" {
+		if !s.collected[collectionKey(k.InCollection)][t.ID] {
+			return nil, false
+		}
+		why = append(why, "in_collection")
 	}
 	return why, len(why) > 0
 }

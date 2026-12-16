@@ -54,8 +54,8 @@
 	.hit:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.post { grid-row: 1 / 3; width: 32px; --poster-ratio: 2 / 3; }
 	.post.square { --poster-ratio: 1; }
-	.post :global(.poster) { border-radius: 4px; }
-	.sys { display: grid; place-items: center; width: 32px; aspect-ratio: 2 / 3; border-radius: 4px; background: var(--surface-2); color: var(--text-muted); }
+	.post :global(.poster) { border-radius: calc(4px * var(--radius-scale, 1)); }
+	.sys { display: grid; place-items: center; width: 32px; aspect-ratio: 2 / 3; border-radius: calc(4px * var(--radius-scale, 1)); background: var(--surface-2); color: var(--text-muted); }
 	.cl1 { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 	.what { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font: var(--t-callout); }
 	.nm { color: var(--text); font-weight: 600; }

@@ -52,6 +52,8 @@ docs/                                guides and these pages
 | Library folders, adopting and renaming | `internal/library` |
 | How rows and shelves are picked and ordered | `internal/suggest` |
 | Which parts of the app are on | `internal/core/parts` |
+| What the config folder holds, its limits and clearing | `internal/storage` |
+| The Plugin Engine: manifests, signed lists, install checks | `internal/plugins` |
 | A page address | `app/frontend/src/routes/` |
 | A migration | `internal/core/database/migrations/` |
 | The Docker image | `deploy/Dockerfile` |

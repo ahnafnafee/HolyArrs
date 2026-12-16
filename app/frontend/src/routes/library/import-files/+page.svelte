@@ -299,7 +299,11 @@
 	async function doImport() {
 		if (!items.length) return;
 		const swaps = items.filter((x) => x.replace).length;
-		if (swaps && !(await ask(tr(swaps === 1 ? 'library.byHand.askReplaceOne' : 'library.byHand.askReplaceMany', { n: swaps }), { yes: tr('ui.ask.import') }))) return;
+		if (swaps) {
+			const atOnce = scan?.delete_at_once === true;
+			const line = swaps === 1 ? (atOnce ? 'library.byHand.askReplaceOneForGood' : 'library.byHand.askReplaceOne') : atOnce ? 'library.byHand.askReplaceManyForGood' : 'library.byHand.askReplaceMany';
+			if (!(await ask(tr(line, { n: swaps }), { yes: tr('ui.ask.import') }))) return;
+		}
 		importing = true;
 		error = '';
 		const next = { ...results };

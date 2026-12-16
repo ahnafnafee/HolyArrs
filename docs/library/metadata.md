@@ -93,7 +93,7 @@ Every outside address HolyArrs contacts, and how your own TMDB key changes what 
 | What you look up: search words, and TMDB and MusicBrainz ids on the page | To answer the lookup |
 | Your display language and region | So posters, trailers and where-to-watch match |
 | Standard request headers | To say what answer is wanted and whether a stored copy is current |
-| Your public IP address, like any web request | Used for an install count by country |
+| Your public IP address, like any web request | Used for an install count by country, and sent back to you by Cloudflare for the **Public address** check on the **Status** page (that one carries no install token, and our server saves nothing from it) |
 
 Headers sent: `Accept`, `Cache-Control`, `If-None-Match`, and `X-Fetch: ahead` when a page is loaded ahead of time. With **Count this install** off, requests also carry `X-Country-Count: off` and the server leaves your install out of the count.
 
@@ -117,3 +117,5 @@ Never sent: your files, folder paths or file names; your library, downloads or h
 - [Outside addresses](../run/outside-hosts.md)
 - [Data packs](data-packs.md)
 - [Trailers](trailers.md)
+
+With **Your own keys**, **Get these from the HolyArrs server** has a tick box for each extra, all off by default: **Top 10 on streaming services**, **Music charts and new music rows**, **Wikipedia facts and awards** and **Anime names and episode numbers**. HolyArrs asks the server only for the ones you tick, and the server then gets what is listed above for those lookups only. In Docker, `HOLYARRS_METADATA_MODE=own+extras` ticks all four and `own+wiki+anime` style lists tick just those.

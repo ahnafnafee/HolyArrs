@@ -38,13 +38,15 @@ var HandsOffRoutes = map[string]bool{
 	"POST /api/v1/holding/clean": true, "POST /api/v1/holding/restore": true, "POST /api/v1/holding/delete": true,
 	"POST /api/v1/library-folders/{id}/adopt": true, "POST /api/v1/library-folders/{id}/scan": true,
 	"POST /api/v1/library-folders/{id}/tidy": true, "POST /api/v1/library-folders/{id}/tidy/undo": true,
-	"POST /api/v1/manual-import": true, "POST /api/v1/manual-import/scan": true, "POST /api/v1/manual-import/folders": true, "POST /api/v1/rename": true,
+	"POST /api/v1/library-folders/{id}/disk-check": true,
+	"POST /api/v1/manual-import":                   true, "POST /api/v1/manual-import/scan": true, "POST /api/v1/manual-import/folders": true, "POST /api/v1/rename": true,
 	"POST /api/v1/migrate/moves": true, "POST /api/v1/migrate/moves/{id}/undo": true,
 	"POST /api/v1/titles/{id}/leftovers/match": true, "POST /api/v1/titles/{id}/leftovers/unmatch": true,
-	"PUT /api/v1/titles/{id}/leftovers/{fid}": true, "POST /api/v1/titles/{id}/move": true,
+	"PUT /api/v1/titles/{id}/leftovers/{fid}": true, "DELETE /api/v1/titles/{id}/leftovers/{fid}": true, "POST /api/v1/titles/{id}/leftovers/{fid}/version": true, "POST /api/v1/titles/{id}/move": true,
 	"POST /api/v1/titles/{id}/rename": true, "POST /api/v1/titles/{id}/rescan": true, "POST /api/v1/library/stats/check": true,
 	"POST /api/v1/titles/{id}/versions/{vid}/adopt":  true,
 	"POST /api/v1/titles/{id}/versions/{vid}/relink": true,
+	"POST /api/v1/titles/relink":                     true,
 }
 
 // HandsOffSubtitlesReason is why Subtitles is off while hands-off mode is on.

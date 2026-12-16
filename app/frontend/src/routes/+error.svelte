@@ -10,6 +10,7 @@
 
 <div class="error-page" data-testid="error-page">
 	<EmptyState
+		page
 		icon={gone ? 'search' : 'info'}
 		title={gone ? t('discover.titlePage.notFound') : t('core.api.wentWrong')}
 		text={gone ? t('frame.error.pageGone') : page.error?.message}

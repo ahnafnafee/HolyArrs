@@ -9,7 +9,7 @@
 	import { api } from '../core/api.ts';
 	import { toasts } from '../core/toasts.svelte.ts';
 	import { refreshInbox } from '../core/inbox.svelte.ts';
-	import { gateChoices, loadChoices, needsFolder, savedDefaults, startChoices, autoFolder, grouped, folderToSend } from '../mediafiles/index.ts';
+	import { gateChoices, loadChoices, needsFolder, savedDefaults, startChoices, autoFolder, grouped, folderToSend, rulesFolder, folderForRules } from '../mediafiles/index.ts';
 	import { session } from '../core/session.svelte.ts';
 	import type { LibraryFolder, PickRulesView, TitleView } from '../core/types.ts';
 	import type { AskLimit } from './types.ts';
@@ -29,6 +29,8 @@
 	// A storage group left the folder to the person: the server's words, shown above the folder choice until they add again.
 	let pickNote = $state('');
 	let rulesId = $state(0);
+	// True while the folder is the one set on the Pick rules.
+	let byRules = false;
 	let keep = true;
 	let searchOnAdd = true;
 	let opened = 0;
@@ -42,7 +44,7 @@
 		return last && gateChoices.some(([g]) => g === last) ? last : gateDefault;
 	};
 	const post: AskAllPost = (body) => adding
-		? api.post<{ title: TitleView }>('/titles', { ...body, library_folder_id: folderToSend(folderId), pick_rules_id: rulesId, release_gate: gateOf(), keep_up_to_date: keep, search_on_add: searchOnAdd, more_versions: [] })
+		? api.post<{ title: TitleView }>('/titles', { ...body, library_folder_id: folderToSend(folderId), pick_rules_id: rulesId, release_gate: gateOf(), keep_up_to_date: keep, search_on_add: searchOnAdd })
 		: api.post('/asks', body);
 	const requested = $derived(countOf(lines, 'requested'));
 	const skipped = $derived(countOf(lines, 'skipped'));
@@ -85,8 +87,13 @@
 		const start = startChoices(d, folders, rules, 'movie');
 		if (!folderId) folderId = start.folderId;
 		if (!rulesId) rulesId = start.rulesId;
+		byRules = folderId === rulesFolder(rules, rulesId, movieFolders, 'movie') && folderId > 0;
 		keep = start.keep;
 		searchOnAdd = start.searchOnAdd;
+	}
+
+	function pickedRules() {
+		({ folderId, byRules } = folderForRules(folderId, byRules, rules, rulesId, movieFolders, 'movie', () => startChoices(null, folders, [], 'movie').folderId));
 	}
 
 	async function go() {
@@ -155,7 +162,7 @@
 					</div>{:else}<p class="hint" data-testid="hands-off-hint">{t('requests.add.handsOff')}</p>{/if}
 					<div class="field">
 						<label for="all-rules">{t('requests.add.rules')}</label>
-						<select id="all-rules" class="input" bind:value={rulesId}>
+						<select id="all-rules" class="input" bind:value={rulesId} onchange={pickedRules}>
 							{#each movieRules as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
 						</select>
 					</div>

@@ -16,6 +16,10 @@ import (
 type PersonQualities struct {
 	Movie []string `json:"movie"`
 	Show  []string `json:"show"`
+	// MovieBoth and ShowBoth: every request of theirs gets the plain copy
+	// and the 4K copy, without them picking.
+	MovieBoth bool `json:"movie_both,omitempty"`
+	ShowBoth  bool `json:"show_both,omitempty"`
 }
 
 // ErrQualityNoneForPerson: a kind with a choice needs at least one line.
@@ -55,18 +59,19 @@ func ReadPersonQualities(ctx context.Context, db database.Querier, userID int64)
 	if json.Unmarshal([]byte(v.String), &q) != nil {
 		return PersonQualities{}, nil
 	}
-	return PersonQualities{Movie: cleanLines(q.Movie), Show: cleanLines(q.Show)}, nil
+	q.Movie, q.Show = cleanLines(q.Movie), cleanLines(q.Show)
+	return q, nil
 }
 
 // SetPersonQualities saves one person's choice; nil kinds go back to every
 // line. Weekly limits and alert targets stay as they are.
 func SetPersonQualities(ctx context.Context, st *database.Store, userID int64, q PersonQualities) error {
-	q = PersonQualities{Movie: cleanLines(q.Movie), Show: cleanLines(q.Show)}
+	q.Movie, q.Show = cleanLines(q.Movie), cleanLines(q.Show)
 	if (q.Movie != nil && len(q.Movie) == 0) || (q.Show != nil && len(q.Show) == 0) {
 		return ErrQualityNoneForPerson
 	}
 	var v any
-	if q.Movie != nil || q.Show != nil {
+	if q.Movie != nil || q.Show != nil || q.MovieBoth || q.ShowBoth {
 		b, _ := json.Marshal(q)
 		v = string(b)
 	}

@@ -3,6 +3,7 @@ package importer
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"path"
 	"path/filepath"
@@ -40,6 +41,7 @@ type AlbumTarget struct {
 	Artist       string
 	AlbumType    string
 	Edition      string
+	DiscFormats  []string // see mediafiles.TrackFacts
 	Naming       *mediafiles.NamingSettings
 	KeepNames    bool
 	Tags         func(path string) (tags.Tags, error)
@@ -97,7 +99,7 @@ func (t AlbumTarget) trackFile(tr Track, ext string, discs int, src string) stri
 	}
 	ns = ns.For(mediafiles.PartMusic)
 	f := mediafiles.TrackFacts{Artist: t.Artist, Album: t.Album, AlbumType: t.AlbumType, Edition: t.Edition, Year: t.Year,
-		Disc: tr.Disc, Discs: discs, Track: tr.Number, Title: tr.Name, Ext: ext}
+		Disc: tr.Disc, Discs: discs, Track: tr.Number, Title: tr.Name, Ext: ext, DiscFormats: t.DiscFormats}
 	if t.KeepNames && src != "" {
 		base := filepath.Base(src)
 		own := cutName(mediafiles.CleanWith(ns, strings.TrimSuffix(base, filepath.Ext(base))), maxNameBytes-len(ext))
@@ -377,8 +379,9 @@ func AlbumFacts(ctx context.Context, db database.Querier, artist string, partID 
 	if p.ReleaseType != nil {
 		f.AlbumType = *p.ReleaseType
 	}
-	var dis string
-	_ = db.QueryRowContext(ctx, "SELECT disambiguation FROM pressings WHERE part_id = ? AND chosen = 1 LIMIT 1", partID).Scan(&dis)
+	var dis, formats string
+	_ = db.QueryRowContext(ctx, "SELECT disambiguation, formats FROM pressings WHERE part_id = ? AND chosen = 1 LIMIT 1", partID).Scan(&dis, &formats)
+	_ = json.Unmarshal([]byte(formats), &f.DiscFormats)
 	f.Edition = dis
 	if f.Edition == "" && p.Disambiguation != nil {
 		f.Edition = *p.Disambiguation
@@ -402,7 +405,7 @@ func albumTarget(ctx context.Context, db database.Querier, lf mediafiles.Library
 		if err != nil {
 			return at, err
 		}
-		at.Album, at.Year, at.AlbumType, at.Edition = f.Album, f.Year, f.AlbumType, f.Edition
+		at.Album, at.Year, at.AlbumType, at.Edition, at.DiscFormats = f.Album, f.Year, f.AlbumType, f.Edition, f.DiscFormats
 	}
 	for _, it := range items {
 		tr := Track{ItemID: it.ID, Disc: 1, SlotID: slotOf[it.ID]}

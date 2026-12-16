@@ -2,6 +2,7 @@ package setup
 
 import (
 	"net/http"
+	"slices"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -56,6 +57,9 @@ type PartView struct {
 	On     bool       `json:"on"`
 	State  string     `json:"state"`
 	Reason string     `json:"reason,omitempty"`
+	// HiddenForYou marks a Library part hidden from the person asking
+	// (#1346); On stays the app-wide switch, for Settings > Parts.
+	HiddenForYou bool `json:"hidden_for_you,omitempty"`
 }
 
 func (h *PartHandlers) listParts(w http.ResponseWriter, r *http.Request) {
@@ -70,6 +74,10 @@ func (h *PartHandlers) listParts(w http.ResponseWriter, r *http.Request) {
 			p := all[i]
 			out = append(out, PartView{Part: p, Name: st.Name, On: h.Parts.On(p), State: string(st.State), Reason: st.Reason})
 		}
+	}
+	hidden := accounts.KidMax(r).Hidden
+	for i := range out {
+		out[i].HiddenForYou = slices.Contains(hidden, string(out[i].Part))
 	}
 	safeScreens, stages := []string{}, []string{}
 	if h.Parts != nil {

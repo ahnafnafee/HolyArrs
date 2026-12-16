@@ -27,3 +27,20 @@ describe('Downloads while the first read is on its way', () => {
 		expect(body).toContain('data-testid="page-loader"');
 	});
 });
+
+describe('the Refresh button in the Downloads toolbar', () => {
+	it('shows when the page can refresh', () => {
+		const body = render(DlSections, { props: { ...base, rows: [], onrefresh: () => {} } }).body;
+		expect(body).toContain('data-testid="tb-refresh-btn"');
+		expect(body).toContain('Check again');
+	});
+	it('turns and says it is busy while a Refresh waits', () => {
+		const body = render(DlSections, { props: { ...base, rows: [], onrefresh: () => {}, refreshing: true } }).body;
+		const btn = body.match(/<button[^>]*tb-refresh-btn[^>]*>/)?.[0] ?? '';
+		expect(btn).toContain('busy');
+		expect(btn).toContain('aria-busy="true"');
+	});
+	it('is left out when nothing can refresh', () => {
+		expect(render(DlSections, { props: { ...base, rows: [] } }).body).not.toContain('tb-refresh-btn');
+	});
+});

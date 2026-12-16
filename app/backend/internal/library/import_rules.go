@@ -59,9 +59,11 @@ func ImportPickRules(ctx context.Context, st *database.Store, in ImportRulesInpu
 			if len(rows) > 0 {
 				old = rows[0]
 			}
-			name, err := freeTraitName(tx, it.Name, in.App, old.ID)
-			if err != nil {
-				return err
+			name := old.Name
+			if !old.Renamed {
+				if name, err = freeTraitName(tx, it.Name, in.App, old.ID); err != nil {
+					return err
+				}
 			}
 			if old.ID != 0 {
 				old.Name, old.Match, old.Terms, old.Specs = name, "name", []string{}, it.Specs

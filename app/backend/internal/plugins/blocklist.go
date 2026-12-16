@@ -173,11 +173,16 @@ func (e *Engine) testList(ctx context.Context, st *State, fresh bool) []byte {
 
 // verify checks raw with each pinned key and returns the key that signed it.
 func (e *Engine) verify(raw []byte, kind string, last uint64) (*List, ed25519.PublicKey, error) {
-	if len(e.Keys) == 0 {
+	return verifyWith(e.Keys, raw, kind, last)
+}
+
+// verifyWith checks raw with each of keys and returns the key that signed it.
+func verifyWith(keys []ed25519.PublicKey, raw []byte, kind string, last uint64) (*List, ed25519.PublicKey, error) {
+	if len(keys) == 0 {
 		return nil, nil, ErrNoKey
 	}
 	var first error
-	for _, k := range e.Keys {
+	for _, k := range keys {
 		l, err := VerifyList(k, raw, kind, last)
 		if err == nil {
 			return l, k, nil

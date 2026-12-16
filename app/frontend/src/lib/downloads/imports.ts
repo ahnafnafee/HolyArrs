@@ -94,17 +94,20 @@ export function filesGone(im: ImportRecord | undefined): boolean {
 export function failReason(im: ImportRecord | undefined): string | null {
 	if (!im || im.State !== 'failed') return null;
 	const err = im.Result?.find((r) => r.error)?.error?.trim();
-	if (err) return err.length > 80 ? `${err.slice(0, 77)}…` : err;
+	// The server says it in English: show it in the picked language first, then shorten it.
+	const said = err ? serverWords(err) : '';
+	if (said) return said.length > 80 ? `${said.slice(0, 77)}…` : said;
 	return t('downloads.import.noFile');
 }
 
 /** The short line after a row's status word: what an import in progress is doing, why it failed, or a seeding torrent's ratio. Empty when the word says it all. */
-export function statusDetail(r: Pick<DownloadRow, 'phase' | 'state' | 'progress' | 'ratio' | 'refused_why' | 'cleanup_wait'>, im: ImportRecord | undefined): string {
+export function statusDetail(r: Pick<DownloadRow, 'phase' | 'state' | 'progress' | 'ratio' | 'refused_why' | 'cleanup_wait' | 'processing' | 'processing_note'>, im: ImportRecord | undefined): string {
 	const stage = stageOf(r);
 	if ((stage === 'done' || stage === 'seeding' || stage === 'decide') && filesGone(im)) return t('downloads.detail.filesGone');
 	if (stage === 'importing') {
 		// Bytes are in; the Downloader verifies, repairs and unpacks (Usenet).
 		if (r.phase === 'downloading') return t('downloads.detail.unpacking');
+		if (r.processing) return r.processing_note ?? '';
 		if (r.phase === 'waiting_to_import') return t('downloads.detail.upNext');
 		return t('downloads.detail.placing');
 	}

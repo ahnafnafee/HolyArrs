@@ -19,7 +19,7 @@ import (
 func seccompChild() {
 	runtime.LockOSThread()
 	unix.Prctl(unix.PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0)
-	if _, err := installFilter(netNotify); err != nil {
+	if _, err := installFilter(netNotify, false); err != nil {
 		os.Exit(50)
 	}
 	switch os.Getenv("SECCOMP_TRY") {

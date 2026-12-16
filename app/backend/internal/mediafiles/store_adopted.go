@@ -24,3 +24,22 @@ func AdoptedVersionIDs(ctx context.Context, q database.Lister) ([]int64, error) 
 	}
 	return ids, rows.Err()
 }
+
+// InspectedCodecVersionIDs are the Versions with a present file whose
+// inspection read a video codec.
+func InspectedCodecVersionIDs(ctx context.Context, q database.Lister) ([]int64, error) {
+	rows, err := q.QueryContext(ctx, "SELECT DISTINCT version_id FROM files WHERE state = 'present' AND coalesce(json_extract(media_info, '$.video_codec'), '') <> ''")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}

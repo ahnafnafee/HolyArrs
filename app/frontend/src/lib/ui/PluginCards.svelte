@@ -50,7 +50,7 @@
 
 <style>
 	.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
-	.card { min-width: 0; padding: 16px; border-radius: 20px; background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop); }
+	.card { min-width: 0; padding: 16px; border-radius: var(--r-modal); background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop); }
 	h2 { font: var(--t-headline); overflow-wrap: anywhere; }
 	ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 	li { display: flex; flex-direction: column; min-width: 0; }
@@ -64,7 +64,7 @@
 	li.stat:first-child { margin-top: 8px; }
 	li.stat + li.stat { margin-top: 12px; }
 	.fig { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 5px; min-width: 0; color: var(--text); }
-	a.fig { text-decoration: none; min-height: 0; border-radius: 6px; }
+	a.fig { text-decoration: none; min-height: 0; border-radius: var(--r-sm); }
 	a.fig:hover .what { color: var(--text); }
 	.num { font: 800 40px / 1 var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 	.what { min-width: 0; font: 500 13px / 1 var(--font-ui); color: var(--text-muted); overflow-wrap: anywhere; }

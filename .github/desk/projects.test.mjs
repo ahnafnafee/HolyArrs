@@ -1,7 +1,7 @@
 // Project placement rules and the sync against a fake GitHub client.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { place, plan, isRelease, syncProjects } from './projects.mjs';
+import { place, plan, isRelease, syncProjects, prStatus } from './projects.mjs';
 import { DESK_FIELD, ROADMAP_FIELD } from './decide.mjs';
 
 const rel = { title: '1.3.26', state: 'OPEN' };
@@ -15,14 +15,73 @@ test('test_release_milestone_only_open_version_numbers', () => {
 
 const MAIN = 'HolyArrs/HolyArrs';
 
-test('test_pr_shows_on_both_projects', () => {
-  assert.deepEqual(place({ isPR: true, milestone: null }), { dashboard: 'New', roadmap: 'New', fieldOnly: false });
-  assert.deepEqual(place({ isPR: true, milestone: { title: 'Later', state: 'OPEN' } }), { dashboard: 'New', roadmap: 'New', fieldOnly: false });
-  assert.deepEqual(place({ isPR: true, milestone: rel }), { dashboard: 'Scheduled', roadmap: 'Scheduled', fieldOnly: false });
+// A triaged pull request: assigned, one area label, quiet.
+const pr = (over = {}) => ({ isPR: true, title: 'Shows: fix a thing', headRef: 'fix/1-thing', isDraft: false, assignees: ['CoderLuii'], labels: ['📺 Shows', '🧪 Testing'], milestone: null, comments: [], reviews: [], ...over });
+const at = (h) => `2026-12-0${h}T00:00:00Z`;
+
+test('test_pr_on_roadmap_only_in_a_release', () => {
+  assert.deepEqual(place(pr()), { dashboard: 'Planned', roadmap: null, fieldOnly: false });
+  assert.deepEqual(place(pr({ milestone: { title: 'Later', state: 'OPEN' } })), { dashboard: 'Planned', roadmap: null, fieldOnly: false });
+  assert.deepEqual(place(pr({ milestone: rel })), { dashboard: 'Scheduled', roadmap: 'Scheduled', fieldOnly: false });
+});
+
+test('test_pr_our_release_and_merge_back_off_the_board', () => {
+  assert.equal(prStatus(pr({ title: 'Release 1.3.33', headRef: 'release/1.3.33' })), null);
+  assert.equal(prStatus(pr({ title: 'Merge back release 1.3.32', headRef: 'release/1.3.32' })), null);
+  assert.equal(prStatus(pr({ title: 'Something', headRef: 'release/1.3.40' })), null);
+  assert.equal(prStatus(pr({ title: 'Releases: read a season name' })), 'Planned');
+  assert.deepEqual(place(pr({ title: 'Release 1.3.33', milestone: rel })), { dashboard: null, roadmap: null, fieldOnly: false });
+});
+
+test('test_pr_new_without_assignee_or_area', () => {
+  assert.equal(prStatus(pr({ assignees: [] })), 'New');
+  assert.equal(prStatus(pr({ labels: ['🧪 Testing', '⚠️ Breaking'] })), 'New');
+  assert.equal(prStatus(pr({ labels: [] })), 'New');
+  assert.equal(prStatus(pr({ labels: ['🧰 Maintenance'] })), 'Planned');
+  // New wins over Reply.
+  assert.equal(prStatus(pr({ assignees: [], comments: [{ author: 'someone', createdAt: at(2) }] })), 'New');
+});
+
+test('test_pr_reply_when_someone_else_spoke_last', () => {
+  assert.equal(prStatus(pr({ comments: [{ author: 'CoderLuii', createdAt: at(1) }, { author: 'someone', createdAt: at(2) }] })), 'Reply');
+  assert.equal(prStatus(pr({ comments: [{ author: 'someone', createdAt: at(1) }, { author: 'CoderLuii', createdAt: at(2) }] })), 'Planned');
+  // Bot comments after theirs don't answer them; a review with text counts as talk.
+  assert.equal(prStatus(pr({ comments: [{ author: 'someone', createdAt: at(1) }, { author: 'holyarrs-bot[bot]', isBot: true, createdAt: at(2) }] })), 'Reply');
+  assert.equal(prStatus(pr({ comments: [{ author: 'someone', createdAt: at(1) }], reviews: [{ author: 'CoderLuii', state: 'COMMENTED', body: 'Looks fine', submittedAt: at(2) }] })), 'Planned');
+  // Reply wins over draft and requested changes.
+  assert.equal(prStatus(pr({ isDraft: true, comments: [{ author: 'someone', createdAt: at(3) }] })), 'Reply');
+});
+
+test('test_pr_waiting_when_draft_or_changes_requested', () => {
+  assert.equal(prStatus(pr({ isDraft: true })), 'Waiting');
+  assert.equal(prStatus(pr({ isDraft: true, milestone: rel })), 'Scheduled');
+  assert.equal(prStatus(pr({ reviews: [{ author: 'CoderLuii', state: 'CHANGES_REQUESTED', body: '', submittedAt: at(1) }] })), 'Waiting');
+  // A later approval replaces it; someone else's review doesn't count.
+  assert.equal(prStatus(pr({ reviews: [{ author: 'CoderLuii', state: 'CHANGES_REQUESTED', body: '', submittedAt: at(1) }, { author: 'CoderLuii', state: 'APPROVED', body: '', submittedAt: at(2) }] })), 'Planned');
+  assert.equal(prStatus(pr({ reviews: [{ author: 'other', state: 'CHANGES_REQUESTED', body: '', submittedAt: at(1) }, { author: 'CoderLuii', state: 'APPROVED', body: '', submittedAt: at(2) }] })), 'Planned');
+});
+
+test('test_pr_scheduled_on_release_else_planned', () => {
+  assert.equal(prStatus(pr({ milestone: rel })), 'Scheduled');
+  assert.equal(prStatus(pr({ milestone: { title: 'Later', state: 'OPEN' } })), 'Planned');
+  assert.equal(prStatus(pr()), 'Planned');
+});
+
+test('test_dashboard_drops_open_release_pr_card', () => {
+  const open = [pr({ id: 'R', title: 'Release 1.3.33', label: 'r' })];
+  const p = plan(open, [{ itemId: 'iR', contentId: 'R', open: true, status: 'New', label: 'r' }], 'dashboard');
+  assert.deepEqual(p.archive.map((a) => a.itemId), ['iR']);
+  assert.deepEqual(p.add, []);
 });
 
 test('test_main_repo_issue_mirrors_fields', () => {
   assert.deepEqual(place({ isPR: false, repo: MAIN, desk: 'Reply', roadmap: 'Bugs' }), { dashboard: 'Reply', roadmap: 'Bugs', fieldOnly: false });
+  // Waiting on the reporter: public board shows Needs info, whatever the stage.
+  assert.deepEqual(place({ isPR: false, repo: MAIN, desk: 'Waiting', roadmap: 'Scheduled', labels: ['❓ Needs info'] }), { dashboard: 'Waiting', roadmap: 'Needs info', fieldOnly: false });
+  assert.deepEqual(place({ isPR: false, repo: MAIN, desk: 'Reply', roadmap: 'Bugs', labels: ['❓ Needs info'] }), { dashboard: 'Reply', roadmap: 'Needs info', fieldOnly: false });
+  // Untriaged stays New; no label stays on its stage.
+  assert.deepEqual(place({ isPR: false, repo: MAIN, desk: 'New', roadmap: null, labels: ['❓ Needs info'] }), { dashboard: 'New', roadmap: 'New', fieldOnly: false });
+  assert.deepEqual(place({ isPR: false, repo: MAIN, desk: 'Scheduled', roadmap: 'Scheduled', labels: ['🔧 Fixing'] }), { dashboard: 'Scheduled', roadmap: 'Scheduled', fieldOnly: false });
   assert.deepEqual(place({ isPR: false, repo: MAIN, desk: null, roadmap: null }), { dashboard: 'New', roadmap: 'New', fieldOnly: false });
 });
 
@@ -54,8 +113,8 @@ test('test_dashboard_status_mirrors_desk_for_every_issue', () => {
   const open = [
     { id: 'M', isPR: false, repo: MAIN, desk: 'Reply', label: 'm' },
     { id: 'N', isPR: false, repo: MAIN, desk: 'New', label: 'n' },
-    { id: 'B', isPR: true, milestone: rel, label: 'b' },
-    { id: 'O', isPR: false, repo: 'HolyArrs/HolyArrs-Templates', desk: 'Reply', label: 'o' },
+    { ...pr({ milestone: rel }), id: 'B', label: 'b' },
+    { id: 'O', isPR: false, repo: 'HolyArrs/HolyArrs-Plugins', desk: 'Reply', label: 'o' },
   ];
   const current = [
     { itemId: 'iM', contentId: 'M', open: true, status: 'New' },
@@ -104,7 +163,7 @@ test('test_sync_writes_both_projects', async () => {
   const gh = fake();
   const r = await syncProjects(gh, { log: () => {} });
   // Dashboard: the PR and the issue; the closed issue still in Reply keeps its card, Status Reply. Roadmap: only the open issue.
-  assert.deepEqual(r, { Dashboard: { added: 2, moved: 1, archived: 0 }, Roadmap: { added: 2, moved: 0, archived: 1 } });
+  assert.deepEqual(r, { Dashboard: { added: 2, moved: 1, archived: 0 }, Roadmap: { added: 1, moved: 0, archived: 1 } });
   assert.ok(gh.writes.some((w) => w[0] === 'updateProjectV2ItemFieldValue' && w[2] === '1-Reply'));
   assert.ok(gh.writes.some((w) => w[0] === 'updateProjectV2ItemFieldValue' && /Bugs/.test(w[2])));
   assert.ok(gh.writes.some((w) => w[0] === 'updateProjectV2ItemFieldValue' && w[2] === '1-New'));
@@ -170,4 +229,24 @@ test('test_unknown_status_skips_item_not_whole_sync', async () => {
   const r = await syncProjects(github, { dry: true, log: (s) => logs.push(s) });
   assert.equal(r.Dashboard.added, 1); // I2 added; I1 skipped
   assert.ok(logs.some((l) => /skip .*#1, no Status option "Later"/.test(l)));
+});
+
+test('test_every_org_repo_is_on_the_boards', () => {
+  for (const repo of ['HolyArrs/HolyArrs-Templates', 'HolyArrs/.github', 'HolyArrs/HolyArrs-Themes']) {
+    assert.equal(place({ isPR: false, repo, desk: 'New' }).dashboard, 'New');
+    assert.equal(place({ isPR: true, repo, title: 'x', assignees: [], labels: [] }).dashboard, 'New');
+  }
+});
+
+test('an issue in another repo moves out of New once triaged, and a hand-set Desk wins', () => {
+  const it = (over = {}) => ({ isPR: false, repo: 'HolyArrs/HolyArrs-Indexers', title: 'Site broken', desk: null, roadmap: null, assignees: ['CoderLuii'], labels: ['site broken'], milestone: null, comments: [], ...over });
+  const where = (over) => { const p = place(it(over)); return [p.dashboard, p.roadmap]; };
+  assert.deepEqual(where(), ['Planned', 'Planned']);
+  assert.deepEqual(where({ labels: [] }), ['New', 'New']);
+  assert.deepEqual(where({ assignees: [] }), ['New', 'New']);
+  assert.deepEqual(where({ comments: [{ author: 'someone', isBot: false, createdAt: at(1) }] }), ['Reply', 'Planned']);
+  assert.deepEqual(where({ milestone: rel }), ['Scheduled', 'Scheduled']);
+  assert.deepEqual(where({ desk: 'Voting', roadmap: 'Voting' }), ['Voting', 'Voting']);
+  // The main repo still follows its fields only.
+  assert.deepEqual(where({ repo: MAIN }), ['New', 'New']);
 });

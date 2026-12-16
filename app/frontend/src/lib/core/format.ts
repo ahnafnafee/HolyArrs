@@ -10,6 +10,9 @@ const failStates = ['failed', 'stalled', 'vanished', 'refused', 'rejected', 'nee
 const waitStates = ['searching', 'downloading', 'importing', 'queued', 'sent', 'held', 'placing', 'running', 'paused',
 	'no_hardlink', 'wanted', 'not_out_yet', 'better_wanted', 'unknown'];
 
+/** "8.1" as the app's language writes it ("8,1" where the decimal mark is a comma). */
+export const localDecimal = (s: string) => (new Intl.NumberFormat(appLocale()).format(0.5).includes(',') ? s.replace('.', ',') : s);
+
 export function bytes(n: number | null | undefined): string {
 	if (!n || n < 0) return '0 B';
 	const u = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -19,7 +22,7 @@ export function bytes(n: number | null | undefined): string {
 		v /= 1024;
 		i++;
 	}
-	return (i === 0 ? v.toFixed(0) : v.toFixed(v < 10 ? 1 : 0)) + ' ' + u[i];
+	return localDecimal(i === 0 ? v.toFixed(0) : v.toFixed(v < 10 ? 1 : 0)) + ' ' + u[i];
 }
 
 export function duration(seconds: number | null | undefined): string {

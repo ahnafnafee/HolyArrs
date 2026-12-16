@@ -313,3 +313,35 @@ func TestReadAfterCloseErrors(t *testing.T) {
 		t.Fatalf("second Close: %v", err)
 	}
 }
+
+// #1852: a backup copies on its own connection, so a write that is under
+// way (or queued) does not hold the copy up, and the copy does not hold
+// up writes.
+func TestSnapshotDoesNotWaitForWriter(t *testing.T) {
+	s, _ := openTest(t, Options{})
+	started, release := make(chan struct{}), make(chan struct{})
+	wrote := make(chan error, 1)
+	go func() {
+		wrote <- s.Write(context.Background(), func(*sql.Tx) error {
+			close(started)
+			<-release
+			return nil
+		})
+	}()
+	<-started
+	done := make(chan error, 1)
+	go func() { _, _, err := s.Snapshot(t.TempDir()); done <- err }()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(10 * time.Second):
+		close(release)
+		t.Fatal("snapshot waited for the write connection")
+	}
+	close(release)
+	if err := <-wrote; err != nil {
+		t.Fatal(err)
+	}
+}

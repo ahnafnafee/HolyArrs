@@ -30,9 +30,9 @@ var showGenres = map[string]string{
 // the movie and show details (more). Kid limits and parts that are off
 // hide titles, as in the Library search.
 func (h *Handlers) plainSearch(w http.ResponseWriter, r *http.Request) {
-	q := ParsePlainWords(r.URL.Query().Get("q"))
+	q := WithFilters(ParsePlainWords(r.URL.Query().Get("q")), r.URL.Query())
 	out := map[string]any{"query": q, "titles": []TitleView{}, "more": []ItemView{}}
-	if q.Text == "" {
+	if q.Text == "" && !q.Filtered() {
 		webserver.WriteJSON(w, http.StatusOK, out)
 		return
 	}
@@ -47,7 +47,10 @@ func (h *Handlers) plainSearch(w http.ResponseWriter, r *http.Request) {
 	if !q.Plain && q.Kind != "music" {
 		more, note := h.plainMore(ctx, r, q)
 		// Library titles are already in titles.
-		out["more"] = slices.DeleteFunc(more, func(v ItemView) bool { return v.InLibrary })
+		more = slices.DeleteFunc(more, func(v ItemView) bool { return v.InLibrary })
+		// The wide cards get their logos, as on Explore (#1174).
+		h.rowCardArt(r, more)
+		out["more"] = more
 		if note != "" {
 			out["note"] = note
 		}
@@ -83,7 +86,12 @@ func (h *Handlers) plainLibrary(ctx context.Context, r *http.Request, q PlainQue
 		if t.Year != nil {
 			year = *t.Year
 		}
-		if !inYears(q, year) || !plainGenre(q.Genres, t.Kind, t.Genres) || !hasPeople(q.People, t.People) {
+		lang := ""
+		if t.OriginalLanguage != nil {
+			lang = *t.OriginalLanguage
+		}
+		if !inYears(q, year) || !plainGenre(q.Genres, t.Kind, t.Genres, lang) || !hasPeople(q.People, t.People) ||
+			!scoreFits(q.MinRating, q.MaxRating, libraryScore(t)) || leftOutBy(q.Without, t.Genres, lang) {
 			continue
 		}
 		overview := ""
@@ -92,7 +100,7 @@ func (h *Handlers) plainLibrary(ctx context.Context, r *http.Request, q PlainQue
 		}
 		hits = append(hits, hit{t, about(q.Words, t.Name+" "+overview)})
 	}
-	if len(q.Words) > 0 && q.Name == "" && !q.Plain && len(q.Genres) == 0 && len(q.People) == 0 && q.YearFrom == 0 && q.YearTo == 0 {
+	if len(q.Words) > 0 && q.Name == "" && !q.Plain && len(q.Genres) == 0 && len(q.People) == 0 && q.YearFrom == 0 && q.YearTo == 0 && q.MinRating == 0 && q.MaxRating == 0 && len(q.Without) == 0 {
 		// Only "about" words: keep the titles about them.
 		hits = slices.DeleteFunc(hits, func(x hit) bool { return x.about == 0 })
 	}
@@ -116,11 +124,21 @@ func (h *Handlers) plainLibrary(ctx context.Context, r *http.Request, q PlainQue
 func (h *Handlers) plainMore(ctx context.Context, r *http.Request, q PlainQuery) ([]ItemView, string) {
 	busy := "Titles outside your Library could not be looked up right now."
 	me := h.UserID(r)
-	if h.KidMax(r) != "" && !h.Cache.Allow(me, time.Now()) {
+	if h.KidMax(r).Max != "" && !h.Cache.Allow(me, time.Now()) {
 		return []ItemView{}, busy
 	}
 	var items []metadata.DiscoverItem
+	ordered := false
 	switch {
+	case q.Series && q.Name != "":
+		if p, _ := parts.ForTitleKind("movie"); !h.PartOn(p) {
+			break
+		}
+		got, err := h.seriesOf(ctx, r, q.Name)
+		if err != nil {
+			return []ItemView{}, busy
+		}
+		items, ordered = got, true
 	case q.Name != "" && q.Kind != "show":
 		if p, _ := parts.ForTitleKind("movie"); !h.PartOn(p) {
 			break
@@ -137,33 +155,43 @@ func (h *Handlers) plainMore(ctx context.Context, r *http.Request, q PlainQuery)
 			items = append(items, metadata.DiscoverItem{TMDBID: m.IDs["tmdb"], Kind: "movie", Name: m.Name, Year: m.Year,
 				Poster: m.Poster, Backdrop: m.Backdrop, Overview: m.Overview, Genres: m.Genres})
 		}
-	case q.Name == "" && len(q.Genres) > 0:
-		d, ok := metadata.DiscovererFor(ctx, h.Metadata)
-		if !ok {
+	case q.Name == "" && (len(q.Genres) > 0 || q.YearFrom != 0 || q.YearTo != 0 || q.MinRating > 0 || q.MaxRating > 0 || len(q.Without) > 0):
+		if h.Explore == nil {
 			return []ItemView{}, ""
 		}
+		src := h.LiveExplore(ctx)
 		for _, k := range h.KindsOn(q.Kind) {
-			g := q.Genres[0]
-			if k == "show" && showGenres[g] != "" {
-				g = showGenres[g]
+			req, ok := discoverRequest(q, k)
+			if !ok {
+				continue
 			}
-			got, err := h.CachedRow(ctx, d, "genre", k, "", g)
+			got, err := src.List(ctx, req)
 			if err != nil {
 				return []ItemView{}, busy
 			}
-			items = append(items, got...)
+			for _, it := range got {
+				items = append(items, metadata.DiscoverItem{TMDBID: it.TMDBID, Kind: it.Kind, Name: it.Name, Year: it.Year, Poster: it.Poster,
+					Backdrop: it.Backdrop, Overview: it.Overview, Genres: it.Genres, Popularity: it.Pop, VoteAverage: it.Vote, VoteCount: it.Votes,
+					Released: it.Released, Lang: it.Lang})
+			}
 		}
+		// Both kinds, most popular first.
+		slices.SortStableFunc(items, func(x, y metadata.DiscoverItem) int { return cmp.Compare(y.Popularity, x.Popularity) })
 		items = h.KidItems(ctx, h.KidMax(r), items, plainSearchMax*2)
 	}
 	keep := items[:0]
 	for _, it := range items {
-		if it.TMDBID != "" && inYears(q, it.Year) && (len(it.Genres) == 0 || plainGenre(q.Genres, it.Kind, it.Genres)) {
+		// A score is only known for listed titles; a name search's rows pass.
+		if it.TMDBID != "" && inYears(q, it.Year) && (len(it.Genres) == 0 || plainGenre(q.Genres, it.Kind, it.Genres, it.Lang)) &&
+			(it.VoteCount == 0 || scoreFits(q.MinRating, q.MaxRating, it.VoteAverage)) && !leftOutBy(q.Without, it.Genres, it.Lang) {
 			keep = append(keep, it)
 		}
 	}
-	slices.SortStableFunc(keep, func(x, y metadata.DiscoverItem) int {
-		return cmp.Compare(about(q.Words, y.Name+" "+y.Overview), about(q.Words, x.Name+" "+x.Overview))
-	})
+	if !ordered {
+		slices.SortStableFunc(keep, func(x, y metadata.DiscoverItem) int {
+			return cmp.Compare(about(q.Words, y.Name+" "+y.Overview), about(q.Words, x.Name+" "+x.Overview))
+		})
+	}
 	keep, err := h.DropNeverAdd(ctx, keep)
 	if err != nil {
 		return []ItemView{}, busy
@@ -184,11 +212,18 @@ func inYears(q PlainQuery, year int) bool {
 }
 
 // plainGenre: the title has one of want (no want: every title fits).
-func plainGenre(want []string, kind string, have []string) bool {
+func plainGenre(want []string, kind string, have []string, lang string) bool {
 	if len(want) == 0 {
 		return true
 	}
 	for _, g := range want {
+		if strings.EqualFold(g, "anime") {
+			// Anime: animation first made in Japanese.
+			if lang == "ja" && slices.ContainsFunc(have, func(h string) bool { return strings.EqualFold(h, "Animation") }) {
+				return true
+			}
+			continue
+		}
 		for _, h := range have {
 			if strings.EqualFold(g, h) || (kind == "show" && strings.EqualFold(showGenres[g], h)) {
 				return true

@@ -483,6 +483,11 @@ func (t transmissionTorrent) job(category string) Job {
 	progress := max(0, min(1, t.Progress))
 	eta := max(0, t.ETA)
 	j := Job{ID: strings.ToLower(t.Hash), Name: t.Name, Category: category, SavePath: t.Dir, Size: max(0, t.Size), Progress: progress, Speed: max(0, t.Rate), UpSpeed: max(0, t.UpRate), Seeds: max(0, t.SeedsNow), Peers: max(0, t.PeersNow), ETA: eta, State: state, Detail: strconv.Itoa(t.Status)}
+	for _, l := range t.Labels {
+		if l != "" && !sameCategory(l, category) {
+			j.Tags = append(j.Tags, l)
+		}
+	}
 	if t.Error != 0 {
 		j.Detail = fmt.Sprintf("%d; error %d", t.Status, t.Error)
 		if detail := strings.Join(strings.Fields(t.ErrorString), " "); detail != "" {

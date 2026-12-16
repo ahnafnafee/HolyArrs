@@ -265,6 +265,24 @@ describe('session', () => {
 		expect(((await down.login('luis', 'pw').catch((e: unknown) => e)) as ApiError).message).toBe('database is busy');
 	});
 
+	it('hides the Finish setup card at once when the owner presses X', async () => {
+		let hidden = 0;
+		const c = server({
+			'GET /auth/me': json(200, { name: 'luis', via: 'session', csrf: 'abc', role: 'owner', setup_skipped: true }),
+			'POST /auth/setup/hide-card': () => {
+				hidden++;
+				return new Response(null, { status: 204 });
+			}
+		});
+		const s = createSession(c);
+		await s.load();
+		expect(s.s.setupSkipped).toBe(true);
+		const done = s.hideSetupCard();
+		expect(s.s.setupSkipped).toBe(false);
+		await done;
+		expect(hidden).toBe(1);
+	});
+
 	it('knows the server runs in safe mode, signed in or out', async () => {
 		const c = server({ 'GET /auth/me': json(200, { name: 'luis', via: 'session', csrf: 'abc', safe_mode: true }) });
 		const s = createSession(c);

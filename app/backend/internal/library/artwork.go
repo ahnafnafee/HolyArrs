@@ -47,7 +47,11 @@ type ArtworkCache struct {
 	// not be reached (TMDB down: the metadata server passes the picture
 	// through); nil or "" has none.
 	Fallback func(url string) string
-	mu       sync.Mutex
+	// Server is the metadata server's address. When it is the official
+	// server, a picture saved with another address's /v1/img/ store is
+	// fetched from this one instead (see rehome).
+	Server string
+	mu     sync.Mutex
 	// checking holds the addresses being re-checked in the background.
 	checking map[string]bool
 	// fetching holds the downloads under way by cache name: a second ask for
@@ -87,10 +91,9 @@ func TVDBArtworkURL(p string) (string, bool) {
 }
 
 // PictureSources is the app's ArtworkCache.Allowed list for the metadata
-// server at server: TMDB, the server's own pictures, its older picture
-// address, TVmaze and TheTVDB.
+// server at server: TMDB, the server's own pictures, TVmaze and TheTVDB.
 func PictureSources(server string) []string {
-	return []string{metadata.ImageBase + "/", server + "/v1/img/", metadata.OldPictures(server), TVMazeImages, TVDBImages}
+	return []string{metadata.ImageBase + "/", server + "/v1/img/", TVMazeImages, TVDBImages}
 }
 
 // ErrArtworkURL means a picture URL is not from an allowed place.
@@ -429,13 +432,13 @@ func (c *ArtworkCache) get(ctx context.Context, url, etag string, follow bool) (
 		if !follow {
 			return ErrArtworkMoved
 		}
-		if len(via) >= 5 || !c.allowed(req.URL.String()) {
+		if len(via) >= 5 || !c.allowedAt(req.URL.String()) {
 			return ErrArtworkURL
 		}
 		req.Header.Del("Referer")
 		return nil
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.rehome(url), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -625,12 +628,11 @@ func (c *ArtworkCache) trim() {
 	}
 	var fs []f
 	var total int64
+	kept := keptSet(es)
 	for _, e := range es {
-		if e.IsDir() || strings.HasPrefix(e.Name(), ".") {
+		// A kept one is a plugin's picture: it can't be fetched again.
+		if e.IsDir() || strings.HasPrefix(e.Name(), ".") || kept[e.Name()] {
 			continue
-		}
-		if _, err := os.Stat(filepath.Join(c.Dir, keepName(e.Name()))); err == nil {
-			continue // a plugin's picture: it can't be fetched again
 		}
 		if in, err := e.Info(); err == nil {
 			fs = append(fs, f{filepath.Join(c.Dir, e.Name()), in.Size(), in.ModTime()})
@@ -666,8 +668,36 @@ func ArtworkClient() *http.Client {
 		TLSHandshakeTimeout: 10 * time.Second, ResponseHeaderTimeout: 20 * time.Second}}
 }
 
-// allowed says url is from an allowed place.
+// allowed says url is from an allowed place once rehomed; the picture is
+// then asked from the rehomed address, while its cache name stays on url.
 func (c *ArtworkCache) allowed(url string) bool {
+	return c.allowedAt(c.rehome(url))
+}
+
+// rehome moves a picture saved on another host's /v1/img/ store (an older
+// server address) to the same picture on the official server, so it is
+// asked only from there. Self-hosted servers keep every address as it is.
+func (c *ArtworkCache) rehome(raw string) string {
+	if c.Server != metadata.DefaultServiceURL {
+		return raw
+	}
+	u, err := neturl.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.User != nil || !strings.HasPrefix(u.Path, "/v1/img/") {
+		return raw
+	}
+	own, err := neturl.Parse(c.Server)
+	if err != nil || strings.EqualFold(u.Host, own.Host) {
+		return raw
+	}
+	out := c.Server + u.EscapedPath()
+	if u.RawQuery != "" {
+		out += "?" + u.RawQuery
+	}
+	return out
+}
+
+// allowedAt says url itself is from an allowed place.
+func (c *ArtworkCache) allowedAt(url string) bool {
 	if strings.Contains(url, "..") {
 		return false
 	}

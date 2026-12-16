@@ -9,6 +9,7 @@
 	import type { MenuItem } from '#lib/ui/Menu.svelte';
 	import { quality, ratioText, swarmNum, type ColId } from './columns.ts';
 	import { rowItems } from './rowmenu.ts';
+	import { trackerLine } from './groups.ts';
 	import { tip } from './tip.ts';
 	import { clientMark, swarmTotal } from './panel-words.ts';
 	import { size as bytes, categoryWords, protocolOf, KIND_WORD } from './size.ts';
@@ -52,7 +53,7 @@
 	const dash = '—';
 	const dlName = (r: DownloadRow) => r.downloader || (r.downloader_kind && kindWords[r.downloader_kind as keyof typeof kindWords]) || dash;
 	const dlKind = (r: DownloadRow) => (r.downloader_kind && kindWords[r.downloader_kind as keyof typeof kindWords]) || '';
-	const sub2 = (r: DownloadRow) => (manyWords(r.kind) && r.covers ? r.covers : r.name);
+	const sub2 = (r: DownloadRow) => (manyWords(r.kind) && r.covers ? serverWords(r.covers) : r.name);
 </script>
 
 {#snippet lead(r: DownloadRow)}
@@ -69,7 +70,7 @@
 		<span class="pcell" class:ph class:named={cols.srcName} data-col="proto">{#if p}{@const cm = clientMark(r.downloader_kind)}{@const pw = p === 'torrent' ? 'Torrent' : 'Usenet'}{@const logo = CLIENT_ICONS.has(r.downloader_kind ?? '')}<span class="pm" class:logo class:cmk={!logo && !!cm.mark} data-tone={logo ? undefined : cm.tone || undefined} data-testid="dl-protocol" data-protocol={p} data-kind={r.downloader_kind} use:tip={`${dlName(r)} · ${pw}`} role="img" aria-label="{dlName(r)} · {pw}">{#if logo}<img class="cico" src={to(`/clients/${r.downloader_kind}.svg`)} alt="" width="24" height="24" decoding="async" />{:else if cm.mark}{cm.mark}{:else}<Icon name={p === 'torrent' ? 'torrent' : 'usenet'} size={14} />{/if}</span>{#if cols.srcName}<span class="pnm" title={dlName(r)}>{dlKind(r) || dlName(r)}</span>{/if}{/if}</span>
 	{:else if id === 'title'}
 		<span class="nm" class:ph data-col="title">
-			<span class="tt" title={rowName(r)}><span class="tn" dir="auto">{rowName(r)}</span><span class="tphone" dir="auto">{phoneTitle(r)}</span>{#if r.version && r.version !== 'Main'}<span class="ver">{r.version}</span>{/if}</span>
+			<span class="tt" title={rowName(r)}><span class="tn" dir="auto">{rowName(r)}</span><span class="tphone" dir="auto">{phoneTitle(r)}</span>{#if r.version && r.version !== 'Main'}<span class="ver">{r.version}</span>{/if}{#if r.members}<span class="ver" title={t('downloads.group.tip', { n: r.members.length })} data-testid="dl-group">×{r.members.length}</span>{/if}</span>
 			<!-- A season pack taken a few episodes at a time says which ones, ahead of the Release name. -->
 			<span class="rel" title={r.name}>{#if r.pack}<span class="pkc" data-testid="dl-pack">{packLine(r)}</span>{/if}<bdi>{sub2(r)}</bdi></span>
 			{#if r.pack || subLine(r)}<span class="ep" data-testid="dl-epline">{r.pack ? packLine(r) : subLine(r)}</span>{/if}
@@ -116,7 +117,7 @@
 			<span class="sw1" class:ph data-col="swarm" title={t('downloads.row.ratio', { tip: tipText, ratio: r.ratio != null ? r.ratio.toFixed(2) : '–' })}><span class="n"><i class="dot s" aria-hidden="true"></i>{swarmNum(r.seeds)}</span><span class="n"><i class="dot p" aria-hidden="true"></i>{swarmNum(r.peers)}</span>{#if r.ratio != null}<b class="rp" class:good={r.ratio >= 1}>{ratioText(r.ratio)}</b>{/if}</span>
 		{/if}
 	{:else if id === 'tracker'}
-		<span class="txt" class:ph data-col="tracker" title={r.tracker ?? ''}>{r.tracker || dash}</span>
+		<span class="txt" class:ph data-col="tracker" title={r.members ? r.members.map((m) => m.tracker).filter(Boolean).join(', ') : (r.tracker ?? '')}>{trackerLine(r) || dash}</span>
 	{:else if id === 'requested'}
 		<!-- A person, HolyArrs itself (a title it grabbed on its own), or Outside (added in the client). -->
 		{@const person = !r.outside && r.requested_by ? shownPerson(r.requested_by) : ''}
@@ -159,7 +160,7 @@
 	.pcell.named > .pm { flex: none; }
 	.pnm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font: var(--t-footnote); }
 	.types { display: inline-flex; gap: 2px; padding: 2px; margin-bottom: 12px; border-radius: var(--r-btn); background: var(--surface-2); }
-	.pm { display: inline-grid; place-items: center; width: 14px; height: 14px; margin-right: 6px; vertical-align: 1px; border-radius: 3px; background: var(--surface-3); color: var(--text-muted); font-size: 9px; font-weight: 700; line-height: 1; }
+	.pm { display: inline-grid; place-items: center; width: 14px; height: 14px; margin-right: 6px; vertical-align: 1px; border-radius: calc(3px * var(--radius-scale, 1)); background: var(--surface-3); color: var(--text-muted); font-size: 9px; font-weight: 700; line-height: 1; }
 	.kt { display: inline-block; box-sizing: border-box; height: 16px; margin-right: 6px; padding: 0 5px; vertical-align: 1px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-3); color: var(--text); font: var(--t-caption); font-size: 11px; line-height: 14px; font-weight: 600; white-space: nowrap; }
 	.drow { display: block; border-bottom: 1px solid var(--line); }
 	.tg { position: relative; align-self: stretch; }
@@ -172,18 +173,18 @@
 	.drow > .dline:hover { background: var(--surface-2); }
 	.drow > .dline:focus-visible { outline: none; box-shadow: inset var(--focus-ring); }
 	.bin:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.post { width: var(--pi, 26px); height: calc(var(--pi, 26px) * 1.5); justify-self: center; overflow: hidden; border-radius: 3px; --poster-ratio: 2 / 3; }
+	.post { width: var(--pi, 26px); height: calc(var(--pi, 26px) * 1.5); justify-self: center; overflow: hidden; border-radius: calc(3px * var(--radius-scale, 1)); --poster-ratio: 2 / 3; }
 	.post.square { height: var(--pi, 26px); --poster-ratio: 1; }
-	.post :global(.poster) { border-radius: 3px; }
+	.post :global(.poster) { border-radius: calc(3px * var(--radius-scale, 1)); }
 	.nm { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 	.tt, .rel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.tt { font: var(--t-callout); font-weight: 500; display: flex; align-items: center; min-width: 0; }
 	.tt .tn, .tt .tphone { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.tt .ver { flex: none; }
 	.rel { color: var(--text-muted); font: var(--t-caption); }
-	.pkc { margin-inline-end: 6px; padding: 0 5px; border-radius: 4px; background: var(--surface-3); color: var(--text); }
-	.ver { margin-left: 6px; padding: 0 5px; border-radius: 4px; background: var(--surface-3); color: var(--text-muted); font: var(--t-caption); }
-	.prg { position: relative; display: flex; align-items: center; height: 14px; white-space: nowrap; padding: 0 6px; border-radius: 4px; overflow: hidden; background: var(--surface-3); color: var(--text); font-size: 10px; line-height: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+	.pkc { margin-inline-end: 6px; padding: 0 5px; border-radius: calc(4px * var(--radius-scale, 1)); background: var(--surface-3); color: var(--text); }
+	.ver { margin-left: 6px; padding: 0 5px; border-radius: calc(4px * var(--radius-scale, 1)); background: var(--surface-3); color: var(--text-muted); font: var(--t-caption); }
+	.prg { position: relative; display: flex; align-items: center; height: 14px; white-space: nowrap; padding: 0 6px; border-radius: calc(4px * var(--radius-scale, 1)); overflow: hidden; background: var(--surface-3); color: var(--text); font-size: 10px; line-height: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 	.prg i { position: absolute; inset: 0; background: var(--ok); opacity: 0.5; transition: transform var(--dur-slow) var(--ease-out); }
 	.prg.go i { background: var(--info); }
 	.prg.queued i { background: var(--text-muted); opacity: 0.3; }
@@ -212,13 +213,13 @@
 	.txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font: var(--t-footnote); }
 	.num { text-align: start; color: var(--text-muted); font: var(--t-footnote); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.del { display: flex; justify-content: flex-end; }
-	.bin { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--text-muted); cursor: pointer; transition: color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out); }
+	.bin { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--text-muted); cursor: pointer; transition: color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out); }
 	.bin:hover:not(:disabled) { color: var(--fail-text); background: var(--surface-3); }
 	.bin:disabled { opacity: 0.35; cursor: not-allowed; }
 	.post { transition: opacity var(--dur-fast) var(--ease-out); }
 	.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--wait); }
 	.dot:global(.ok) { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent); }
-	.drow.sel > .dline { position: relative; z-index: 1; background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent), 0 5px 10px -6px rgb(0 0 0 / 0.4), 0 -5px 10px -6px rgb(0 0 0 / 0.22); }
+	.drow.sel > .dline { position: relative; z-index: 1; background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent), 0 5px 10px -6px color-mix(in srgb, var(--shade, #000) 40%, transparent), 0 -5px 10px -6px color-mix(in srgb, var(--shade, #000) 22%, transparent); }
 	.drow.sel > .dline:hover { background: var(--surface-2); }
 	.pt { flex: 0 1 380px; min-width: 0; margin: 0; }
 	.pt span { font: var(--t-callout); }
@@ -226,19 +227,19 @@
 	.kcell, .pcell { display: flex; align-items: center; min-width: 0; }
 	.kcell .kt.none { color: var(--text-muted); }
 	.kcell .kt.wide { justify-content: flex-start; }
-	.kp { padding: 1px 7px; border-radius: 999px; font: var(--t-caption); font-weight: 600; color: color-mix(in srgb, var(--kc) 70%, var(--text)); background: color-mix(in srgb, var(--kc) 16%, transparent); overflow: hidden; text-overflow: ellipsis; }
+	.kp { padding: 1px 7px; border-radius: var(--r-pill); font: var(--t-caption); font-weight: 600; color: color-mix(in srgb, var(--kc) 70%, var(--text)); background: color-mix(in srgb, var(--kc) 16%, transparent); overflow: hidden; text-overflow: ellipsis; }
 	.kp[data-k='film'] { --kc: var(--wait); }
 	.kp[data-k='tv'] { --kc: var(--info); }
 	.kp[data-k='music'] { --kc: var(--ok); }
 	.kp[data-k='other'] { --kc: var(--text-muted); }
 	.kcell .kt { display: flex; justify-content: center; align-items: center; height: auto; padding: 0; border: 0; background: none; width: 100%; margin: 0; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.pcell { justify-content: center; }
-	.pm { display: inline-grid; place-items: center; width: 22px; height: 22px; margin: 0; border-radius: 6px; background: var(--surface-3); color: var(--text-muted); }
+	.pm { display: inline-grid; place-items: center; width: 22px; height: 22px; margin: 0; border-radius: var(--r-sm); background: var(--surface-3); color: var(--text-muted); }
 	.prg.paused i { background: var(--text-muted); }
 	.pgw { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 	.spd { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font: var(--t-caption); font-variant-numeric: tabular-nums; }
 	.dline :global(.num), .num { text-align: start; font-variant-numeric: tabular-nums; }
-	.pw { display: flex; align-items: center; flex: none; border-radius: 999px; background: transparent; transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
+	.pw { display: flex; align-items: center; flex: none; border-radius: var(--r-pill); background: transparent; transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
 	.more { min-width: 36px; padding: 0 10px; }
 	.post, .post :global(.poster) { border-radius: var(--r-poster); }
 	.drow > .dline { transition: background-color var(--dur-fast) var(--ease-out); }
@@ -250,7 +251,7 @@
 	.prg { height: 16px; padding: 0 8px; border-radius: var(--r-pill); font-size: 10px; line-height: 16px; }
 	.bin { border-radius: var(--r-sm); }
 	.pt span { font-variant-numeric: tabular-nums; }
-	.pm.cmk { display: inline-grid; place-items: center; width: auto; min-width: 22px; height: 22px; padding: 0 3px; border-radius: 5px; font: 700 9px/1 var(--font-ui); letter-spacing: 0.02em; color: var(--cm); background: color-mix(in srgb, var(--cm) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cm) 40%, transparent); }
+	.pm.cmk { display: inline-grid; place-items: center; width: auto; min-width: 22px; height: 22px; padding: 0 3px; border-radius: calc(5px * var(--radius-scale, 1)); font: 700 9px/1 var(--font-ui); letter-spacing: 0.02em; color: var(--cm); background: color-mix(in srgb, var(--cm) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cm) 40%, transparent); }
 	.pm[data-tone='qb'] { --cm: #2f6fd6; }
 	.pm[data-tone='tr'] { --cm: #d23c3c; }
 	.pm[data-tone='de'] { --cm: #5b7388; }
@@ -270,14 +271,14 @@
 	.sw1 .n { display: inline-flex; align-items: center; gap: 4px; }
 	.sw1 .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
 	.sw1 .dot.p { background: var(--info); }
-	.sw1 .rp { justify-self: start; padding: 1px 6px; border-radius: 999px; background: var(--surface-3); color: var(--text-muted); font: var(--t-caption); font-weight: 500; font-variant-numeric: tabular-nums; }
+	.sw1 .rp { justify-self: start; padding: 1px 6px; border-radius: var(--r-pill); background: var(--surface-3); color: var(--text-muted); font: var(--t-caption); font-weight: 500; font-variant-numeric: tabular-nums; }
 	.sw1 .rp.good { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok-text); }
 	.pt { gap: 3px; padding: 8px 0; }
 	@media (min-width: 641px) {
 		.pcell:not(.named) > .pm, .dline > .post, .kcell > .kt:not(.wide) { transform: translateX(calc(var(--gap) / 2 - 4px)); }
 		:global(.dlrows) .drow:last-child { border-bottom: 0; }
 		:global(.dlrows) .drow:nth-child(even) > .dline { background: color-mix(in srgb, var(--surface-3) 28%, var(--surface-2)); }
-		:global(.dlrows) .drow > .dline:hover { background: var(--surface-3); box-shadow: 0 2px 8px -4px rgb(0 0 0 / 0.25); }
+		:global(.dlrows) .drow > .dline:hover { background: var(--surface-3); box-shadow: 0 2px 8px -4px color-mix(in srgb, var(--shade, #000) 25%, transparent); }
 		:global(.dlrows) .drow.picked > .dline { background: color-mix(in srgb, var(--accent) 9%, var(--surface-2)); }
 		:global(.dlrows) .drow.sel > .dline, :global(.dlrows) .drow.sel > .dline:hover { background: var(--surface-1); box-shadow: inset 3px 0 0 var(--accent), var(--shadow-card); }
 	.tg:has(> .pk) { display: flex !important; align-items: center; justify-content: center; min-width: 28px; padding: 0 !important; }

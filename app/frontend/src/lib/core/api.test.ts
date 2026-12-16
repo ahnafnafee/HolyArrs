@@ -307,4 +307,60 @@ describe('a read that never answers (#447)', () => {
 		give('{"late":true}');
 		await expect(p).rejects.toMatchObject({ name: 'AbortError' });
 	});
+
+	it('keeps reading a slow stream as long as chunks keep arriving', async () => {
+		vi.useFakeTimers();
+		try {
+			const enc = new TextEncoder();
+			const body = new ReadableStream<Uint8Array>({
+				start(ctrl) {
+					setTimeout(() => ctrl.enqueue(enc.encode('{"ok":')), READ_WAIT / 2);
+					setTimeout(() => ctrl.enqueue(enc.encode('true,')), READ_WAIT);
+					setTimeout(() => {
+						ctrl.enqueue(enc.encode('"n":1}'));
+						ctrl.close();
+					}, READ_WAIT * 1.5);
+				}
+			});
+			const c = createClient(async () => new Response(body, { status: 200 }), () => undefined);
+			const p = c.get<{ ok: boolean; n: number }>('/titles?grid=1');
+			await vi.advanceTimersByTimeAsync(READ_WAIT * 1.6);
+			await expect(p).resolves.toEqual({ ok: true, n: 1 });
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('ends a stream that stalls after an initial chunk', async () => {
+		vi.useFakeTimers();
+		try {
+			const enc = new TextEncoder();
+			const body = new ReadableStream<Uint8Array>({
+				start(ctrl) {
+					ctrl.enqueue(enc.encode('{"ok":'));
+				}
+			});
+			const c = createClient(async () => new Response(body, { status: 200 }), () => undefined);
+			const seen = expect(c.get('/titles?grid=1')).rejects.toBeInstanceOf(ApiError);
+			await vi.advanceTimersByTimeAsync(READ_WAIT + 1);
+			await seen;
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('aborts a streaming read when the caller signal aborts', async () => {
+		const enc = new TextEncoder();
+		const body = new ReadableStream<Uint8Array>({
+			start(ctrl) {
+				ctrl.enqueue(enc.encode('{"ok":'));
+			}
+		});
+		const c = createClient(async () => new Response(body, { status: 200 }), () => undefined);
+		const stop = new AbortController();
+		const p = c.get('/titles?grid=1', stop.signal);
+		await new Promise((ok) => setTimeout(ok, 0));
+		stop.abort();
+		await expect(p).rejects.toMatchObject({ name: 'AbortError' });
+	});
 });

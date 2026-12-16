@@ -62,12 +62,12 @@
 	.count { margin: 0 0 8px; color: var(--text-muted); font: var(--t-footnote); font-variant-numeric: tabular-nums; }
 	.more { display: flex; justify-content: center; margin-top: 16px; }
 	.empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 40px 20px; text-align: center; border-radius: var(--r-panel); background: var(--surface-1); outline: 1px solid var(--line); }
-	.eic { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 4px; border-radius: 12px; background: var(--surface-2); color: var(--text-muted); }
+	.eic { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 4px; border-radius: var(--r-card); background: var(--surface-2); color: var(--text-muted); }
 	.empty > :global(.ui-btn) { margin-top: 6px; }
 	.eic.fail { background: color-mix(in srgb, var(--fail) 12%, transparent); color: var(--fail-text); }
 	.et { font: var(--t-headline); }
 	.es { color: var(--text-muted); font: var(--t-callout); max-width: 360px; }
-	.elink { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--accent-text); font: var(--t-callout); font-weight: 600; cursor: pointer; border-radius: 6px; }
+	.elink { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--accent-text); font: var(--t-callout); font-weight: 600; cursor: pointer; border-radius: var(--r-sm); }
 	.elink:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	@media (max-width: 767px) { .more > :global(*) { flex: 1; min-height: 44px; } }
 </style>

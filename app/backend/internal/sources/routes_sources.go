@@ -49,19 +49,36 @@ type SourceView struct {
 	ProxyAllowLocal bool     `json:"proxy_allow_local_network"`
 	Summary         Summary  `json:"summary"`
 	Tags            []string `json:"tags"`
+	OnlyIfEmpty     bool     `json:"only_if_empty"`
 	// MultiLanguages are what MULTi means on this Source.
 	MultiLanguages []string `json:"multi_languages"`
 	// NoLanguageLanguages are the audio languages a release here carries when its name shows none.
 	NoLanguageLanguages []string `json:"no_language_languages"`
 	// DownloaderID is the one Downloader this Source's grabs go to; 0 is any.
 	DownloaderID int64 `json:"downloader_id"`
+	// Via names the app that made this Source: "jackett" for a Jackett
+	// bridge site, "prowlarr" for one Prowlarr's app sync wrote; empty when
+	// it was added here.
+	Via string `json:"via,omitempty"`
+}
+
+// viaOf says which app made x (see SourceView.Via). "old_app" is the mark
+// the old-app indexer routes leave on a Source Prowlarr wrote.
+func viaOf(x domain.Source) string {
+	switch {
+	case x.Extra[extraBridge] != "":
+		return "jackett"
+	case x.Extra["old_app"] != "":
+		return "prowlarr"
+	}
+	return ""
 }
 
 // SourceViewOf is x as the API shows it, with its summary.
 func SourceViewOf(x domain.Source, sum Summary) SourceView {
-	v := SourceView{ID: x.ID, Name: x.Name, Protocol: x.Protocol, Format: x.Format, Site: x.Extra[extraSiteKind], SiteUser: x.Extra[extraSiteUser], SiteLogin: x.Extra[extraSiteLogin], SiteAgent: x.Extra[extraSiteAgent], URL: MaskURL(x.URL), UseFor: x.UseFor, Kinds: x.Kinds,
+	v := SourceView{ID: x.ID, Name: x.Name, Protocol: x.Protocol, Format: x.Format, Site: x.Extra[extraSiteKind], SiteUser: x.Extra[extraSiteUser], SiteLogin: x.Extra[extraSiteLogin], SiteAgent: x.Extra[extraSiteAgent], URL: MaskURL(x.URL), UseFor: x.UseFor, OnlyIfEmpty: onlyIfEmpty(x), Kinds: x.Kinds,
 		Categories: x.Categories, MinSeeders: x.MinSeeders, Limits: x.Limits, Priority: x.Priority, State: x.State, Health: HealthOf(x),
-		AllowLocal: x.AllowLocal, Proxy: x.ProxyURL, ProxyAllowLocal: x.ProxyAllowLocal, Summary: sum, Tags: x.Tags, MultiLanguages: x.MultiLanguages, NoLanguageLanguages: x.NoLanguageLanguages}
+		AllowLocal: x.AllowLocal, Proxy: x.ProxyURL, ProxyAllowLocal: x.ProxyAllowLocal, Summary: sum, Tags: x.Tags, MultiLanguages: x.MultiLanguages, NoLanguageLanguages: x.NoLanguageLanguages, Via: viaOf(x)}
 	if v.NoLanguageLanguages == nil {
 		v.NoLanguageLanguages = []string{}
 	}
@@ -106,10 +123,10 @@ func (h *Handlers) listSources(w http.ResponseWriter, r *http.Request) {
 
 // listSites lists the built-in sites a Source can read directly.
 func (h *Handlers) listSites(w http.ResponseWriter, r *http.Request) {
-	webserver.WriteJSON(w, http.StatusOK, map[string]any{"sites": Sites})
+	webserver.WriteJSON(w, http.StatusOK, map[string]any{"sites": Sites, "facts": siteFacts(), "status": siteStatuses(r.Context())})
 }
 
-const sourceHelp = `send name, format (torznab, newznab, rss or site; a site Source also sends site: knaben, torrentscsv, subsplease, nyaa, yts or iptorrents), url, and if needed api_key (for iptorrents the passkey, with site_user: your user id there; or site_login: cookie with the browser cookie as api_key and an optional site_agent), protocol, use_for {feed, auto_search, hand_search}, kinds, categories, min_seeders, limits, priority (1 to 50), allow_local_network, proxy, proxy_password, proxy_allow_local_network, multi_languages (language codes a MULTi release carries here), no_language_languages (language codes a release here carries when its name shows none)`
+const sourceHelp = `send name, format (torznab, newznab, rss or site; a site Source also sends site: knaben, torrentscsv, subsplease, nyaa, yts, unit3d (any UNIT3D tracker: url is its address, api_key your API token there), iptorrents, thepiratebay, limetorrents, tokyotoshokan, bangumimoe, torrentdownload, 1337x, torrent9 or bigfangroup), url, and if needed api_key (for iptorrents the passkey, with site_user: your user id there; or site_login: cookie with the browser cookie as api_key and an optional site_agent), protocol, use_for {feed, auto_search, hand_search}, only_if_empty (ask it only when the other Sources find nothing), kinds, categories, min_seeders, limits, priority (1 to 50), allow_local_network, proxy, proxy_password, proxy_allow_local_network, multi_languages (language codes a MULTi release carries here), no_language_languages (language codes a release here carries when its name shows none)`
 
 // readSource reads a Source body; the masked placeholder keeps the stored secret.
 func readSource(w http.ResponseWriter, r *http.Request) (Input, bool) {
@@ -211,6 +228,7 @@ func (h *Handlers) deleteSource(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.search().ForgetSource(id)
+	h.handoff.forget(id)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -261,20 +279,26 @@ func (h *Handlers) trySource(w http.ResponseWriter, r *http.Request) {
 		sourceError(w, err)
 		return
 	}
-	if x.State == "paused" {
-		y, err := SetPaused(r.Context(), h.Store, id, false, actorOf(r))
-		if err != nil {
-			sourceError(w, err)
-			return
-		}
-		x = y
-	}
 	h.runTest(w, r, x, true)
 }
 
 // runTest checks a Source and writes the answer. repause puts a failing
 // Source back on its back-off pause.
 func (h *Handlers) runTest(w http.ResponseWriter, r *http.Request, x domain.Source, repause bool) {
+	h.runTestWith(w, r, x, repause, actorOf(r), map[string]any{})
+}
+
+// runTestWith is runTest for a given person, with fields of the caller's own in the answer.
+func (h *Handlers) runTestWith(w http.ResponseWriter, r *http.Request, x domain.Source, repause bool, by domain.Actor, out map[string]any) {
+	wasFailing := resting(x)
+	if repause && x.State == "paused" {
+		y, err := SetPaused(r.Context(), h.Store, x.ID, false, by)
+		if err != nil {
+			sourceError(w, err)
+			return
+		}
+		x = y
+	}
 	var sec SecretReader
 	if h.Vault != nil {
 		sec = h.Vault
@@ -291,7 +315,7 @@ func (h *Handlers) runTest(w http.ResponseWriter, r *http.Request, x domain.Sour
 	items, err := New(cfg).Test(ctx)
 	took := time.Since(start)
 	Record(context.WithoutCancel(r.Context()), h.Store, x.ID, "test", took, err)
-	out := map[string]any{"ok": err == nil, "ms": took.Milliseconds()}
+	out["ok"], out["ms"] = err == nil, took.Milliseconds()
 	if err != nil {
 		// Worked out once, outside the database write: it may look at the address.
 		dial := probeDialOf(x)
@@ -322,9 +346,13 @@ func (h *Handlers) runTest(w http.ResponseWriter, r *http.Request, x domain.Sour
 		}
 	} else {
 		if x.Extra[extraTestFailed] != "" {
-			if h.Store.Write(r.Context(), func(tx *sql.Tx) error { return recoverSourceTx(tx, r.Context(), x.ID) }) == nil &&
-				database.Get(r.Context(), h.Store.Read(), "sources", x.ID, &x) == nil {
-				h.PublishSource(x)
+			if err := h.Store.Write(r.Context(), func(tx *sql.Tx) error { return recoverSourceTx(tx, r.Context(), x.ID) }); err != nil {
+				sourceError(w, err)
+				return
+			}
+			if err := database.Get(r.Context(), h.Store.Read(), "sources", x.ID, &x); err != nil {
+				sourceError(w, err)
+				return
 			}
 		}
 		out["text"] = "The Source answered."
@@ -333,10 +361,17 @@ func (h *Handlers) runTest(w http.ResponseWriter, r *http.Request, x domain.Sour
 		}
 		out["items"] = items
 		if x.State == "paused" {
-			if y, err := SetPaused(r.Context(), h.Store, x.ID, false, actorOf(r)); err == nil {
+			if y, err := SetPaused(r.Context(), h.Store, x.ID, false, by); err == nil {
 				x = y
-				h.PublishSource(x)
 			}
+		}
+		if wasFailing && HealthOf(x).State == StateWorking {
+			if h.Search != nil {
+				if search := h.search(); search != nil && search.OnRecovered != nil {
+					search.OnRecovered(r.Context())
+				}
+			}
+			h.PublishSource(x)
 		}
 	}
 	out["health"] = HealthOf(x)

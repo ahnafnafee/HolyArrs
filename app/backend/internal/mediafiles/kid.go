@@ -5,10 +5,12 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/parts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
@@ -16,6 +18,8 @@ import (
 // Kid accounts: a member with an age-rating limit sees and asks for only
 // the movies and shows rated at or below it. Titles without a rating, with
 // a rating off the ladder, and music never pass a limit (see ratings).
+// Library access (#1346) rides along: a person's View also names the parts
+// (movies, shows, music) hidden from them, which answer as if not there.
 
 // ratingLookups is how many TMDB details lookups for ratings run at once,
 // over every request; each also waits for the TMDB client's own spacing.
@@ -28,7 +32,7 @@ const aboveLimit = metadata.AboveLimit
 
 // TitleAllowed says the signed-in person may see the Library title t.
 func (h *Handlers) TitleAllowed(r *http.Request, t Title) bool {
-	return metadata.RatingAllows(h.KidMax(r), t.Kind, t.Rating)
+	return h.KidMax(r).Allows(t.Kind, t.Rating)
 }
 
 // LibraryRating is the rating of the Library movie or show with that TMDB
@@ -181,13 +185,23 @@ func (h *Handlers) LookupRating(ctx context.Context, ref RatingRef) (string, boo
 	return rating, true
 }
 
-// KidAllowed says, for each ref, whether max allows it. Ratings are
+// KidAllowed says, for each ref, whether v allows it. Ratings are
 // looked up a few at a time, in order, stopping once n are allowed (n <=
 // 0: never); the refs after that are false. At most
 // RatingLookupsPerRequest go to TMDB, within the person's minute budget;
 // titles left without a rating are false.
-func (h *Handlers) KidAllowed(ctx context.Context, max string, refs []RatingRef, n int) []bool {
+func (h *Handlers) KidAllowed(ctx context.Context, v metadata.View, refs []RatingRef, n int) []bool {
 	out := make([]bool, len(refs))
+	if v.Max == "" {
+		found := 0
+		for i, ref := range refs {
+			if (n <= 0 || found < n) && !v.Hides(ref.Kind) {
+				out[i] = true
+				found++
+			}
+		}
+		return out
+	}
 	who, _ := webserver.From(ctx)
 	left := RatingLookupsPerRequest
 	found := 0
@@ -215,7 +229,7 @@ func (h *Handlers) KidAllowed(ctx context.Context, max string, refs []RatingRef,
 			if n > 0 && found == n {
 				break
 			}
-			if known[j] && metadata.RatingAllows(max, ref.Kind, got[j]) {
+			if known[j] && v.Allows(ref.Kind, got[j]) {
 				out[i+j] = true
 				found++
 			}
@@ -224,16 +238,16 @@ func (h *Handlers) KidAllowed(ctx context.Context, max string, refs []RatingRef,
 	return out
 }
 
-// KidItems keeps the Explore items max allows, at most n (n <= 0: all).
-func (h *Handlers) KidItems(ctx context.Context, max string, items []metadata.DiscoverItem, n int) []metadata.DiscoverItem {
-	if max == "" {
+// KidItems keeps the Explore items v allows, at most n (n <= 0: all).
+func (h *Handlers) KidItems(ctx context.Context, v metadata.View, items []metadata.DiscoverItem, n int) []metadata.DiscoverItem {
+	if !v.Limited() {
 		return items
 	}
 	refs := make([]RatingRef, len(items))
 	for i, it := range items {
 		refs[i] = RatingRef{Kind: it.Kind, TMDBID: it.TMDBID}
 	}
-	ok := h.KidAllowed(ctx, max, refs, n)
+	ok := h.KidAllowed(ctx, v, refs, n)
 	out := []metadata.DiscoverItem{}
 	for i, it := range items {
 		if ok[i] {
@@ -243,16 +257,16 @@ func (h *Handlers) KidItems(ctx context.Context, max string, items []metadata.Di
 	return out
 }
 
-// KidMovies keeps the looked-up movies max allows.
-func (h *Handlers) KidMovies(ctx context.Context, max string, ms []metadata.Movie) []metadata.Movie {
-	if max == "" {
+// KidMovies keeps the looked-up movies v allows.
+func (h *Handlers) KidMovies(ctx context.Context, v metadata.View, ms []metadata.Movie) []metadata.Movie {
+	if !v.Limited() {
 		return ms
 	}
 	refs := make([]RatingRef, len(ms))
 	for i, m := range ms {
 		refs[i] = RatingRef{Kind: "movie", TMDBID: m.IDs["tmdb"], Rating: m.Rating}
 	}
-	ok := h.KidAllowed(ctx, max, refs, 0)
+	ok := h.KidAllowed(ctx, v, refs, 0)
 	out := []metadata.Movie{}
 	for i, m := range ms {
 		if ok[i] {
@@ -262,16 +276,16 @@ func (h *Handlers) KidMovies(ctx context.Context, max string, ms []metadata.Movi
 	return out
 }
 
-// KidShows keeps the looked-up shows max allows.
-func (h *Handlers) KidShows(ctx context.Context, max string, shows []metadata.Show) []metadata.Show {
-	if max == "" {
+// KidShows keeps the looked-up shows v allows.
+func (h *Handlers) KidShows(ctx context.Context, v metadata.View, shows []metadata.Show) []metadata.Show {
+	if !v.Limited() {
 		return shows
 	}
 	refs := make([]RatingRef, len(shows))
 	for i, sh := range shows {
 		refs[i] = RatingRef{Kind: "show", TMDBID: sh.IDs["tmdb"], Rating: sh.Rating}
 	}
-	ok := h.KidAllowed(ctx, max, refs, 0)
+	ok := h.KidAllowed(ctx, v, refs, 0)
 	out := []metadata.Show{}
 	for i, sh := range shows {
 		if ok[i] {
@@ -282,32 +296,46 @@ func (h *Handlers) KidShows(ctx context.Context, max string, shows []metadata.Sh
 }
 
 // LibraryMovieAllowed says the TMDB movie is in the Library with a rating
-// max allows; person credits outside the Library stay hidden for a Kid.
-func (h *Handlers) LibraryMovieAllowed(ctx context.Context, max, tmdbID string) bool {
+// v allows; person credits outside the Library stay hidden for a Kid.
+func (h *Handlers) LibraryMovieAllowed(ctx context.Context, v metadata.View, tmdbID string) bool {
 	r, ok := h.LibraryRating(ctx, "movie", tmdbID)
-	return ok && metadata.RatingAllows(max, "movie", r)
+	return ok && v.Allows("movie", r)
 }
 
 // KidKnownFor keeps the person's known-for movies a Kid may see.
-func (h *Handlers) KidKnownFor(ctx context.Context, max string, p *metadata.Person) {
-	if max == "" {
+func (h *Handlers) KidKnownFor(ctx context.Context, v metadata.View, p *metadata.Person) {
+	if !v.Limited() {
 		return
 	}
 	kept := []metadata.Movie{}
 	for _, m := range p.KnownFor {
-		if h.LibraryMovieAllowed(ctx, max, m.IDs["tmdb"]) {
+		if v.Max == "" && !v.Hides("movie") || v.Max != "" && h.LibraryMovieAllowed(ctx, v, m.IDs["tmdb"]) {
 			kept = append(kept, m)
 		}
 	}
 	p.KnownFor = kept
 }
 
-// KidSQL is a where clause (titles as t) keeping the titles max allows;
+// KidSQL is a where clause (titles as t) keeping the titles v allows;
 // "" for no limit.
-func KidSQL(max string) (string, []any) {
-	if max == "" {
-		return "", nil
+func KidSQL(v metadata.View) (string, []any) {
+	hide := v.HiddenKinds()
+	not := ""
+	if len(hide) > 0 {
+		not = "t.kind NOT IN (?" + strings.Repeat(",?", len(hide)-1) + ")"
 	}
+	if v.Max == "" {
+		return not, hide
+	}
+	where, args := kidRatingSQL(v.Max)
+	if not == "" {
+		return where, args
+	}
+	return "(" + where + " AND " + not + ")", append(args, hide...)
+}
+
+// kidRatingSQL is the age-limit half of KidSQL.
+func kidRatingSQL(max string) (string, []any) {
 	var ors []string
 	var args []any
 	for _, l := range []struct {
@@ -334,8 +362,8 @@ func KidSQL(max string) (string, []any) {
 	return "(" + strings.Join(ors, " OR ") + ")", args
 }
 
-// AllowedTitleIDs says which of the Library title ids max allows.
-func (h *Handlers) AllowedTitleIDs(ctx context.Context, max string, ids []int64) (map[int64]bool, error) {
+// AllowedTitleIDs says which of the Library title ids v allows.
+func (h *Handlers) AllowedTitleIDs(ctx context.Context, v metadata.View, ids []int64) (map[int64]bool, error) {
 	out := map[int64]bool{}
 	for _, id := range ids {
 		if _, done := out[id]; done {
@@ -346,19 +374,21 @@ func (h *Handlers) AllowedTitleIDs(ctx context.Context, max string, ids []int64)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return nil, err
 		}
-		out[id] = err == nil && metadata.RatingAllows(max, kind, rating)
+		out[id] = err == nil && v.Allows(kind, rating)
 	}
 	return out, nil
 }
 
 // KidGate answers 404 to a Kid for any /titles/{id} route of a title above
 // their limit (or not there at all, so the two look the same), and for
-// every album route, because music has no ratings. Routes the person may
-// not use pass on, so the permission gate still answers 403 first.
+// every album route, because music has no ratings. A person with hidden
+// Library parts gets the same 404 on every route a hidden part owns, and
+// on title routes of a title in one (#1346). Routes the person may not use
+// pass on, so the permission gate still answers 403 first.
 func (h *Handlers) KidGate(m *http.ServeMux, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		max := h.KidMax(r)
-		if max == "" {
+		v := h.KidMax(r)
+		if !v.Limited() {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -367,15 +397,19 @@ func (h *Handlers) KidGate(m *http.ServeMux, next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+		if o, ok := parts.RouteOwner(pattern); ok && slices.Contains(v.Hidden, string(o)) {
+			webserver.Fail(w, http.StatusNotFound, "not found")
+			return
+		}
 		switch {
-		case strings.Contains(pattern, " /api/v1/albums/{id}"):
+		case v.Max != "" && strings.Contains(pattern, " /api/v1/albums/{id}"):
 			webserver.Fail(w, http.StatusNotFound, "not found")
 			return
 		case strings.Contains(pattern, " /api/v1/titles/{id}"):
 			var kind, rating string
 			err := h.Store.Read().QueryRowContext(r.Context(), "SELECT kind, rating FROM titles WHERE id = ?",
 				pathValue(pattern, r.URL.Path, "{id}")).Scan(&kind, &rating)
-			if errors.Is(err, sql.ErrNoRows) || (err == nil && !metadata.RatingAllows(max, kind, rating)) {
+			if errors.Is(err, sql.ErrNoRows) || (err == nil && !v.Allows(kind, rating)) {
 				webserver.Fail(w, http.StatusNotFound, "not found")
 				return
 			}

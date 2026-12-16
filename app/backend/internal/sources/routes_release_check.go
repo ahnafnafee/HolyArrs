@@ -46,7 +46,7 @@ func (h *Handlers) startCheck(w http.ResponseWriter, r *http.Request) {
 		webserver.Internal(w, "sources", err)
 		return
 	} else if !ok {
-		webserver.Fail(w, http.StatusConflict, "No Source to search. Add one or turn one on in Settings > Sources.")
+		webserver.Fail(w, http.StatusConflict, "No Indexer to search. Add one or turn one on in Settings › Indexers.")
 		return
 	}
 	params := map[string]any{"by_hand": true, "tmdb": in.TMDb, "imdb": in.IMDb, "name": in.Name, "original_name": in.OriginalName,

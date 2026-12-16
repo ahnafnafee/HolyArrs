@@ -246,7 +246,7 @@
 	.top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
 	.name { color: var(--text); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
 	a.name:hover { text-decoration: underline; text-underline-offset: 3px; }
-	.tag { padding: 3px 7px; border-radius: 6px; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text-muted); font: 600 11px/1 var(--font-ui); }
+	.tag { padding: 3px 7px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text-muted); font: 600 11px/1 var(--font-ui); }
 	.tag.rep { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-text); }
 	.grow { flex: 1; min-width: 0; font: var(--t-callout); font-variant-numeric: tabular-nums; }
 	.path { overflow-wrap: anywhere; }
@@ -254,7 +254,7 @@
 	.left.soon { color: var(--fail-text); }
 	.ask { display: grid; gap: 16px; }
 	.ask-why { margin: 0; color: var(--text-muted); }
-	.ask-rows { display: grid; border-radius: 14px; background: var(--surface-2); overflow: hidden; }
+	.ask-rows { display: grid; border-radius: calc(14px * var(--radius-scale, 1)); background: var(--surface-2); overflow: hidden; }
 	.ask-row { display: grid; gap: 3px; padding: 14px 16px; border: 0; background: none; color: var(--text); text-align: start; cursor: pointer; font: inherit; }
 	.ask-row:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
 	.ask-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }

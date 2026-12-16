@@ -38,7 +38,8 @@ const memberWords = (): Record<StatusKind, string> => ({
 	...staffWords(),
 	in_library: t('ui.titleStatus.readyToWatch'),
 	missing: t('ui.titleStatus.getIt'),
-	requested: t('ui.titleStatus.requested')
+	requested: t('ui.titleStatus.requested'),
+	approved: t('ui.titleStatus.approvedLooking')
 });
 
 const askKind: Record<AskState, StatusKind> = { asked: 'requested', approved: 'approved', turned_down: 'turned_down', available: 'in_library' };
@@ -82,7 +83,8 @@ export function titleStatus(f: StatusFacts, who: Audience): TitleStatus {
 						? 'coming_soon'
 						: 'missing';
 	const st = audienceStatus(kind, who, f);
-	return f.mine && (st.kind === 'requested' || st.kind === 'approved') && f.ask ? { ...st, label: t('ui.titleStatus.youAsked', { status: st.label }) } : st;
+	// Members only see their own asks' words already, and the Request button says it again: "You asked" is for staff.
+	return who === 'staff' && f.mine && (st.kind === 'requested' || st.kind === 'approved') && f.ask ? { ...st, label: t('ui.titleStatus.youAsked', { status: st.label }) } : st;
 }
 
 // Collapses slots and asks into facts, keeping the best ask.

@@ -8,7 +8,7 @@ describe('friendsNote', () => {
 		expect(friendsNote({ ...base, owner_linked: false }, true)).toBe('Link Plex in Settings › Sign-in first.');
 	});
 	it('says nobody is imported yet when the list is empty', () => {
-		expect(friendsNote(base, true)).toBe('No one imported from Plex yet.');
+		expect(friendsNote(base, true)).toBe('No one imported from Plex yet');
 	});
 	it('says nothing while the switch is off or people are listed', () => {
 		expect(friendsNote(base, false)).toBe('');

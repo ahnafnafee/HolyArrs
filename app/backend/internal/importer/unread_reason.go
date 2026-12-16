@@ -29,7 +29,7 @@ func (im *Importer) unreadReason(dr domain.Downloader, files []domain.SeenFile) 
 		name = "the Downloader"
 	}
 	return "HolyArrs can't read this download's files: HOLYARRS_SAVE_PATH is not set and " + name + " has no path pair. " +
-		"Set HOLYARRS_SAVE_PATH if both apps see the same download folder, or add a path pair in Settings > Downloaders, then import again"
+		"Set HOLYARRS_SAVE_PATH if both apps see the same download folder, or add a path pair in Settings › Downloaders, then import again"
 }
 
 // The reasons of an import that matched no file. The download may be imported

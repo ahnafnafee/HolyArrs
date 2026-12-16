@@ -33,7 +33,7 @@ func (m *Manager) notSentEvent(ctx context.Context, slotID, releaseID int64, rea
 	if database.Get(ctx, db, "releases", releaseID, &rel) == nil {
 		data["release"] = rel.Name
 	}
-	e := &domain.Event{Actor: by, Kind: "download_failed", SlotID: &slotID, GroupKey: fmt.Sprintf("slot:%d", slotID), Summary: "Download failed: " + reason, Data: data}
+	e := &domain.Event{Actor: by, Kind: "download_failed", SlotID: &slotID, GroupKey: fmt.Sprintf("slot:%d", slotID), Summary: "Download failed: " + reason, Data: data, At: m.now()}
 	if id, err := mediafiles.SlotTitleID(ctx, db, slotID); err == nil {
 		e.TitleID = &id
 	}

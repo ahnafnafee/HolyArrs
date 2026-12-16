@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Embed from '../(home)/Embed.svelte';
+	import Schedules from '../schedules/+page.svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { SkSettings } from '#lib/ui/sk/index.ts';
 	import Field from '#lib/ui/Field.svelte';
@@ -14,6 +16,7 @@
 	import { onMount } from 'svelte';
 	import { api } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
+	import { indexerCheck, serverWords } from '#lib/core/i18n/server-words.ts';
 	import { live } from '#lib/core/live.svelte.ts';
 	import { ago } from '#lib/core/format.ts';
 	import { session } from '#lib/core/session.svelte.ts';
@@ -69,7 +72,8 @@
 					...settings,
 					every_minutes: Number(settings.every_minutes),
 					flap_guard: Number(settings.flap_guard),
-					low_space_mb: Number(settings.low_space_mb)
+					low_space_mb: Number(settings.low_space_mb),
+					full_warn_days: Number(settings.full_warn_days)
 				})
 			);
 			update = await api.get<UpdateInfo>('/app/update');
@@ -98,9 +102,9 @@
 	}
 </script>
 
-<svelte:head><title>{t('settings.health.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.health.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('settings.health.title')}>
+<PageHeader title={t('core.settings.health.label')}>
 	{#snippet actions()}
 		<Button type="button" onclick={runNow} disabled={running} aria-busy={running}>{t('settings.health.checkAgain')}</Button>
 	{/snippet}
@@ -142,11 +146,16 @@
 		{:else}
 			<ul class="rows checks">
 				{#each checks.checks as c (c.key)}
+					{@const ix = indexerCheck(c.key)}
 					{@const nm = c.key === 'backups:key' ? { label: t('settings.backups.key'), subject: '' } : checkName(c.kind, c.subject)}
 					<li data-testid="health-check" data-state={c.state}>
 						<span class="grow small">
-							<b>{nm.label}</b>{#if nm.subject}{' '}<span class="subj" title={nm.subject}>{shortPath(nm.subject)}</span>{/if}
-							{#if c.message}<br /><span class="muted">{c.message}</span>{/if}
+							{#if ix}
+								<b>{ix.label}</b><br /><span class="muted">{ix.message}</span>
+							{:else}
+								<b>{nm.label}</b>{#if nm.subject}{' '}<span class="subj" title={nm.subject}>{shortPath(nm.subject)}</span>{/if}
+								{#if c.message}<br /><span class="muted">{serverWords(c.message)}</span>{/if}
+							{/if}
 						</span>
 						<!-- A fine check says nothing more: the card's heading already says Fine. -->
 						{#if c.state !== 'ok'}
@@ -173,13 +182,16 @@
 						<option value={30}>{t('settings.health.days', { n: 30 })}</option>
 					</select>
 				</Field>
-				<Field id="hs-low" label={t('settings.health.lowSpace')} hint={t('settings.health.lowSpaceHint')}>
+				<Field id="hs-low" label={t('settings.health.lowSpace')} hint={t('settings.health.lowSpaceHint')} unit={t('health.unit.mb')}>
 					<input id="hs-low" class="input" type="number" min="0" bind:value={settings.low_space_mb} />
+				</Field>
+				<Field id="hs-full" label={t('settings.health.fullDays')} hint={t('settings.health.fullDaysHint')}>
+					<input id="hs-full" class="input" type="number" min="0" max="365" bind:value={settings.full_warn_days} />
 				</Field>
 				{#if settingsError}<p class="form-error" role="alert">{settingsError}</p>{/if}
 				{#snippet advanced()}
 					<div class="two">
-						<Field id="hs-every" label={t('settings.health.minutes')}>
+						<Field id="hs-every" label={t('settings.health.minutes')} unit={t('health.unit.minutes')}>
 							<input id="hs-every" class="input" type="number" min="1" max="1440" bind:value={settings!.every_minutes} />
 						</Field>
 						<Field id="hs-guard" label={t('settings.health.guard')} hint={t('settings.health.guardHint')}>
@@ -190,13 +202,18 @@
 						<input id="hs-upd" class="input mono" bind:value={settings!.update_check_url} placeholder={settings!.update_check_default} autocomplete="off" />
 					</Field>
 					<label class="checkline"><input type="checkbox" bind:checked={settings!.update_check_local} /> {t('settings.health.feedLocal')}</label>
-					<label class="checkline"><input type="checkbox" bind:checked={settings!.update_prerelease} /> {t('settings.health.prerelease')}</label>
+					<label class="checkline"><input id="hs-pre" type="checkbox" bind:checked={settings!.update_prerelease} /> {t('settings.health.prerelease')}</label>
 				{/snippet}
 			</SettingsCard>
 		</form>
 		<SaveBar {dirty} form="health-form" {saving} ondiscard={() => (settings = JSON.parse(saved))} />
 	{/if}
 {/if}
+
+<!-- Maintenance also holds the job timers under their own heading; Storage has its own page. -->
+<Embed>
+	<div id="jobs" tabindex="-1"><Schedules /></div>
+</Embed>
 
 <style>
 	/* One grid for every result: name and message, then the status in a fixed column, then the time. */

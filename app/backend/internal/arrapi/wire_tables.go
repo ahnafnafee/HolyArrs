@@ -79,6 +79,15 @@ var sideLanguages = subtitles.OldAppLanguages
 // languageCode maps an old app's language name to a HolyArrs language code.
 func languageCode(name string) string { return subtitles.OldAppLanguageCode(name) }
 
+// formatLanguageCode is languageCode for a format's language test, which
+// keeps Latin American Spanish apart (es-419) as the old apps do.
+func formatLanguageCode(name string) string {
+	if strings.EqualFold(strings.TrimSpace(name), "spanish (latino)") {
+		return "es-419"
+	}
+	return languageCode(name)
+}
+
 // languageByCode finds a side's language for a HolyArrs code: its id and
 // name, ok false when the side has none.
 func languageByCode(side, code string) (int64, string, bool) {

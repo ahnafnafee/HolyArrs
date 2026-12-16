@@ -26,9 +26,9 @@ type ReleaseRead struct {
 	Lossless   bool     `json:"lossless,omitempty"`
 }
 
-// readOf turns the stored reading back into its short view; nil when
+// ReadOf turns the stored reading back into its short view; nil when
 // nothing was stored (an old Release) or nothing useful was read.
-func readOf(parsed map[string]any) *ReleaseRead {
+func ReadOf(parsed map[string]any) *ReleaseRead {
 	if len(parsed) == 0 {
 		return nil
 	}

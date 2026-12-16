@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bridgeCall, cardLink, playerCall } from './plugin-cards.ts';
+import { bridgeCall, cardLink, openCall, pageLoadFailed, playerCall, themedPage } from './plugin-cards.ts';
 
 describe('plugin cards', () => {
 	it.each([
@@ -60,5 +60,53 @@ describe('plugin page player messages', () => {
 		['no id', msg({ player: 'pause' }), null]
 	])('%s', (_, e, want) => {
 		expect(playerCall(e, frame)).toEqual(want);
+	});
+});
+
+describe('plugin page open messages', () => {
+	const frame = {};
+	const msg = (data: unknown, source: unknown = frame, origin = 'null') => ({ data, source, origin });
+	it.each(['/library', '/library/412', '/library/412/albums/61208', '/downloads', '/title/movie/603', '/music/artist/ab-12', '/plugins/music-checks/review', '/add-ons/music-checks/review', '/requests'])('opens %s', (path) => {
+		expect(openCall(msg({ id: 1, open: path }), frame)).toEqual({ id: 1, path });
+	});
+	it.each([
+		'/', '/settings', '/settings/users', '/account', '/ai/approve', '/login', '/invite/abc', '/plugins', '/add-ons', '/api/v1/titles',
+		'//evil.example', 'https://evil.example', 'javascript:alert(1)', '/library//x', '/library/../settings',
+		'/library/%2e%2e/settings', '/library\..\settings', '/libraryx', '/library?x=1', '/library#x', '/library/412\n'
+	])('refuses %s', (path) => {
+		expect(openCall(msg({ id: 1, open: path }), frame)).toEqual({ id: 1, path: undefined });
+	});
+	it('ignores other windows, origins and shapes', () => {
+		expect(openCall(msg({ id: 1, open: '/library' }, {}), frame)).toBeNull();
+		expect(openCall(msg({ id: 1, open: '/library' }, frame, 'https://evil.example'), frame)).toBeNull();
+		expect(openCall(msg({ open: '/library' }), frame)).toBeNull();
+		expect(openCall(msg({ id: 1, method: 'GET', path: '/api/v1/titles' }), frame)).toBeNull();
+	});
+});
+
+describe('themedPage', () => {
+	it('adds the theme picked in HolyArrs to the page address', () => {
+		expect(themedPage('/api/v1/plugin-page-files/tok/index.html', 'dark')).toBe('/api/v1/plugin-page-files/tok/index.html?theme=dark');
+		expect(themedPage('/api/v1/plugin-page-files/tok/index.html?v=2', 'light')).toBe('/api/v1/plugin-page-files/tok/index.html?v=2&theme=light');
+		expect(themedPage('/p/index.html#top', 'dark')).toBe('/p/index.html?theme=dark#top');
+		expect(themedPage('/p/index.html?v=2#a#b', 'light')).toBe('/p/index.html?v=2&theme=light#a#b');
+	});
+});
+
+describe('pageLoadFailed', () => {
+	it('tells a refused or failed frame from a loaded one', () => {
+		expect(pageLoadFailed([{ initiatorType: 'iframe', responseStatus: 200 }])).toBe(false);
+		// Chrome: a frame refused by its own headers, or a dropped connection.
+		expect(pageLoadFailed([{ initiatorType: 'iframe', responseStatus: 0 }])).toBe(true);
+		// Firefox reports the error status itself.
+		expect(pageLoadFailed([{ initiatorType: 'iframe', responseStatus: 404 }])).toBe(true);
+		expect(pageLoadFailed([{ initiatorType: 'iframe', responseStatus: 502 }])).toBe(true);
+	});
+	it('counts the page as loaded when the browser says nothing', () => {
+		expect(pageLoadFailed([])).toBe(false);
+		// Safari has no status.
+		expect(pageLoadFailed([{ initiatorType: 'iframe' }])).toBe(false);
+		// Only the frame's own entry counts.
+		expect(pageLoadFailed([{ initiatorType: 'fetch', responseStatus: 0 }])).toBe(false);
 	});
 });

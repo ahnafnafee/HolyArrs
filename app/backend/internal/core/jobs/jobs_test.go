@@ -398,3 +398,100 @@ func TestSlowJobNamedInLog(t *testing.T) {
 		t.Fatalf("log %q", lines)
 	}
 }
+
+// An idle Job runs after a "normal" one queued later; an idle ask never
+// lowers a waiting Job, and a normal ask raises an idle one: bulk episode searches
+// must not hold up a new request or a grab.
+func TestIdleRunsAfterNormal(t *testing.T) {
+	s := newStore(t, t.TempDir())
+	defer s.Close()
+	opts := fastOpts()
+	opts.Workers = 1
+	q := New(s, opts)
+	ctx := context.Background()
+	bulk, _, err := q.EnqueueIdleAt(ctx, "search_slot", &database.Subject{Type: "slot", ID: 1}, nil, "search_slot:1", me, time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := getJob(t, s, bulk).Priority; p != "idle" {
+		t.Fatalf("priority %q, want idle", p)
+	}
+	norm, _, err := q.Enqueue(ctx, "search_slot", &database.Subject{Type: "slot", ID: 3}, nil, "search_slot:3", me)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again, created, err := q.EnqueueIdleAt(ctx, "search_slot", &database.Subject{Type: "slot", ID: 3}, nil, "search_slot:3", me, time.Time{}); err != nil || created || again != norm || getJob(t, s, norm).Priority != "normal" {
+		t.Fatalf("dedupe hit: %d %v %v %q", again, created, err, getJob(t, s, norm).Priority)
+	}
+	if err := q.Cancel(ctx, norm); err != nil {
+		t.Fatal(err)
+	}
+	// A normal ask for an idle Job raises it, so it is not stuck behind the bulk.
+	idle, _, err := q.EnqueueIdleAt(ctx, "search_slot", &database.Subject{Type: "slot", ID: 4}, nil, "search_slot:4", me, time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again, created, err := q.Enqueue(ctx, "search_slot", &database.Subject{Type: "slot", ID: 4}, nil, "search_slot:4", me); err != nil || created || again != idle || getJob(t, s, idle).Priority != "normal" {
+		t.Fatalf("promote: %d %v %v %q", again, created, err, getJob(t, s, idle).Priority)
+	}
+	if err := q.Cancel(ctx, idle); err != nil {
+		t.Fatal(err)
+	}
+	grab, _, err := q.Enqueue(ctx, "grab", &database.Subject{Type: "slot", ID: 2}, nil, "grab:2", me)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var mu sync.Mutex
+	var order []string
+	rec := func(name string) Handler {
+		return func(context.Context, *Run) error { mu.Lock(); order = append(order, name); mu.Unlock(); return nil }
+	}
+	q.Handle("search_slot", rec("search_slot"))
+	q.Handle("grab", rec("grab"))
+	if err := q.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
+	defer q.Stop()
+	waitState(t, s, bulk, "done")
+	waitState(t, s, grab, "done")
+	mu.Lock()
+	defer mu.Unlock()
+	if len(order) != 2 || order[0] != "grab" {
+		t.Fatalf("run order %v, want grab first", order)
+	}
+}
+
+type restingErr struct{ until time.Time }
+
+func (e restingErr) Error() string      { return "resting" }
+func (e restingErr) RetryAt() time.Time { return e.until }
+
+// A failure that says when trying again can work (a Downloader resting until a
+// set time) is queued again for then, not on the short backoff.
+func TestRetryAtWaitsForTheTimeGiven(t *testing.T) {
+	s := newStore(t, t.TempDir())
+	defer s.Close()
+	q := New(s, fastOpts())
+	ctx := context.Background()
+	until := time.Now().Add(10 * time.Minute)
+	q.Handle("grab", func(context.Context, *Run) error { return restingErr{until} })
+	id, _, err := q.Enqueue(ctx, "grab", &database.Subject{Type: "slot", ID: 1}, nil, "grab:1", me)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := q.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
+	defer q.Stop()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if j := getJob(t, s, id); j.Attempt == 1 && j.State == "queued" {
+			if j.RunAfter.Before(until) {
+				t.Fatalf("run_after %s, want at or after %s", j.RunAfter, until)
+			}
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatalf("job never queued again: %+v", getJob(t, s, id))
+}

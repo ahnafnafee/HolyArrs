@@ -14,7 +14,7 @@ afterEach(() => {
 	lang.value = start.value;
 	lang.words = start.words;
 });
-const de = Object.assign({}, ...Object.values(import.meta.glob<{ default: Record<string, string> }>('./i18n/messages/de/*.json', { eager: true })).map((f) => f.default));
+const de = Object.assign({}, ...Object.values(import.meta.glob<{ default: Record<string, string> }>('./i18n/test-words/de/*.json', { eager: true })).map((f) => f.default));
 function german() {
 	lang.value = 'de';
 	lang.words = { ...lang.words, ...de };

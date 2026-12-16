@@ -143,7 +143,7 @@
       "annotations": {
         "readOnlyHint": false
       },
-      "description": "Ask for a movie or show by its TMDB id. The first call returns a summary and a confirm_token; call again with the token after the person approves it at the approve_at link.",
+      "description": "Ask for a movie or show by its TMDB id. For a show you may choose seasons and episodes; with neither it is the whole show. People who manage the Library may choose the Library folder it lands in (library_folder_id from library_folders); without one it goes to the usual folder. The first call returns a summary and a confirm_token; call again with the token after the person approves it at the approve_at link.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -151,12 +151,34 @@
             "description": "Leave out on the first call. Send the confirm_token from the first answer after the person approved it at the approve_at link.",
             "type": "string"
           },
+          "episodes": {
+            "description": "Shows only: single episodes to ask for, like [\"S01E01\"].",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
           "kind": {
             "enum": [
               "movie",
               "show"
             ],
             "type": "string"
+          },
+          "library_folder_id": {
+            "description": "Optional: the Library folder it lands in, an id from library_folders of the same kind. Leave out for the usual folder.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "seasons": {
+            "description": "Shows only: whole seasons to ask for, like [1, 2]. 0 is the specials.",
+            "items": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 50,
+            "type": "array"
           },
           "tmdb_id": {
             "description": "The TMDB id, like 693134.",

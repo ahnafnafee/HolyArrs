@@ -166,7 +166,7 @@ func newRig(t *testing.T) *rig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r.luis = Person{UserID: ids["luis"], Name: "luis", AutoApprove: true, NoLimit: true}
+	r.luis = Person{UserID: ids["luis"], Name: "luis", AutoApprove: true, AutoApproveShows: true, NoLimit: true}
 	r.ana = Person{UserID: ids["ana"], Name: "ana"}
 	r.bo = Person{UserID: ids["bo"], Name: "bo"}
 	md := &metadata.Static{Movies: []metadata.Movie{movie("Dune: Part Two", 2024, "693134"), movie("Paper Harbour", 2023, "900002"),

@@ -29,6 +29,7 @@ export interface HealthSettings {
 	every_minutes: number;
 	flap_guard: number;
 	low_space_mb: number;
+	full_warn_days?: number;
 	update_check_url: string;
 	update_check_every_days?: number;
 	update_check_local?: boolean;

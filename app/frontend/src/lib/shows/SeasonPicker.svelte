@@ -34,5 +34,5 @@
 <style>
 	.picker { display: inline-flex; align-items: center; gap: 8px; }
 	.one { font: var(--t-callout); font-weight: 600; }
-	.new { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--accent-fill); color: var(--text-on-red); font: 700 12px/1 var(--font-ui); letter-spacing: .02em; }
+	.new { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--r-pill); background: var(--accent-fill); color: var(--text-on-red); font: 700 12px/1 var(--font-ui); letter-spacing: .02em; }
 </style>

@@ -40,11 +40,14 @@ func (s *Service) touchStopgap(ctx context.Context, id int64) {
 }
 
 // stopgapsDue lists Files whose machine-made subtitle was last looked past
-// for a week or more, oldest first, for the better subtitles schedule.
+// for a week or more, oldest first, for the better subtitles schedule. Kinds
+// switched off in settings are left out: nothing is searched for them.
 func stopgapsDue(ctx context.Context, db *sql.DB, limit int) ([]int64, error) {
+	set := ReadSettings(ctx, db)
 	rows, err := db.QueryContext(ctx, `SELECT file_id FROM subtitles WHERE place = 'beside' AND state = 'present' AND origin = 'fetched' AND made IS NOT NULL
+		AND file_id NOT IN (`+ofOffKinds+`)
 		GROUP BY file_id HAVING min(COALESCE(last_tried_at, saved_at, created_at)) <= ? ORDER BY min(COALESCE(last_tried_at, saved_at, created_at)) LIMIT ?`,
-		database.FormatTime(now().Add(-stopgapRecheck)), limit)
+		set.SearchMovies, set.SearchShows, database.FormatTime(now().Add(-stopgapRecheck)), limit)
 	if err != nil {
 		return nil, err
 	}

@@ -47,7 +47,8 @@ func AmpReading(want string) string {
 }
 
 // NameForms are the clean forms a library name can show in release names:
-// as written, with apostrophes dropped, with "&" dropped, and with letters
+// as written, with apostrophes dropped, with the article after a subtitle
+// colon dropped, with "&" dropped, and with letters
 // written apart by dots or stars joined ("S.W.A.T." as "swat", "M*A*S*H" as "mash"). A
 // joined name of only one or two letters ("I.T.", "E.R.") is too short to
 // tell apart from a word and is left out.
@@ -89,6 +90,12 @@ func nameForms(libName string) []string {
 	if strings.Contains(libName, "ʼ") {
 		forms = append(forms, CleanName(strings.ReplaceAll(libName, "ʼ", " ")))
 	}
+	// Releases drop the article that starts a subtitle ("Mononoke the Movie:
+	// The Phantom in the Rain" as "Mononoke the Movie Phantom in the Rain"),
+	// so the name without that article is a form too.
+	if c := CleanName(reSubtitleArticle.ReplaceAllString(libName, "$1")); c != forms[0] {
+		forms = append(forms, c)
+	}
 	// Indexers drop an "&" ("Law Order"): the name without it is a form too.
 	if strings.Contains(libName, "&") {
 		if c := CleanName(strings.ReplaceAll(libName, "&", " ")); c != forms[0] {
@@ -113,6 +120,10 @@ func nameForms(libName string) []string {
 	}
 	return forms
 }
+
+// reSubtitleArticle matches the colon that starts a subtitle together with
+// the article after it, keeping the colon so the words stay apart.
+var reSubtitleArticle = regexp.MustCompile(`(:\s*)(?i:the|an|a)\s+`)
 
 var reUmlaut = strings.NewReplacer("ä", "ae", "ö", "oe", "ü", "ue", "Ä", "Ae", "Ö", "Oe", "Ü", "Ue")
 

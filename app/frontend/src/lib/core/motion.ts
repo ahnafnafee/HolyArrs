@@ -6,7 +6,7 @@ type MediaWindow = { matchMedia?: (q: string) => { matches: boolean } };
 
 export type PressKind = 'button' | 'round' | 'card' | 'row';
 
-type TransitionDoc = { startViewTransition?: (cb: () => Promise<void> | void) => unknown };
+type TransitionDoc = { startViewTransition?: (cb: () => Promise<void> | void) => unknown; documentElement?: { dataset: DOMStringMap } };
 
 type PageChange = { complete: Promise<void>; from?: { url: URL } | null; to?: { url: URL } | null };
 
@@ -199,18 +199,46 @@ export function canViewTransition(doc: TransitionDoc | undefined = defaultDoc(),
 	return !reduce && !firefox && typeof doc?.startViewTransition === 'function';
 }
 
+// Safari captures a named element whole for the fade, so the fade on <main> costs
+// time in step with the page's length: seconds on a large Library list. The
+// screen-sized root capture does not grow, so on a page longer than three screens
+// the fade moves to the root for that change; poster-to-title art still grows.
+export function pageLong(doc: { documentElement?: { scrollHeight: number } } | undefined = typeof document === 'undefined' ? undefined : document, screen = typeof innerHeight === 'number' ? innerHeight : 0): boolean {
+	return !!doc?.documentElement && screen > 0 && doc.documentElement.scrollHeight > screen * 3;
+}
+let rootFades = 0;
+
 // Skips same-page and settings tab moves, where a page-wide transition would feel wrong.
-export function navigateWithTransition(navigation: PageChange, doc: TransitionDoc | undefined = defaultDoc()): Promise<void> | undefined {
+export function navigateWithTransition(navigation: PageChange, doc: TransitionDoc | undefined = defaultDoc(), long = pageLong()): Promise<void> | undefined {
 	if (!canViewTransition(doc)) return;
 	if (navigation.from && navigation.to && navigation.from.url.pathname === navigation.to.url.pathname) return;
 	const inSettings = (u?: { url: URL } | null) => !!u && /\/settings(?:\/|$)/.test(u.url.pathname);
 	if (inSettings(navigation.from) && inSettings(navigation.to)) return;
 	const start = doc!.startViewTransition!;
+	const html = doc!.documentElement;
+	const mine = ++rootFades;
+	if (html) {
+		if (long) html.dataset.vtRoot = '';
+		else delete html.dataset.vtRoot;
+	}
+	// Only the newest page change clears the mark, long or not.
+	const done = () => {
+		if (html && mine === rootFades) delete html.dataset.vtRoot;
+	};
 	return new Promise((resolve) => {
-		start.call(doc, async () => {
+		let vt: { finished?: Promise<unknown> } | undefined;
+		try {
+			vt = start.call(doc, async () => {
+				resolve();
+				await navigation.complete;
+			}) as typeof vt;
+		} catch {
+			done();
 			resolve();
-			await navigation.complete;
-		});
+			return;
+		}
+		if (vt?.finished) vt.finished.then(done, done);
+		else done();
 	});
 }
 

@@ -1,4 +1,4 @@
-import { TABS, counts, moreOf, restSum, restTotal, subCounts, withRest, type Rest } from './status-tabs.ts';
+import { TABS, counts, mergeRest, moreOf, restSum, restTotal, subCounts, withRest, type Rest } from './status-tabs.ts';
 import { describe, expect, it } from 'vitest';
 
 type R = { phase: string; state: string; progress: number };
@@ -65,5 +65,19 @@ describe('tab counts with torrents the page has not loaded', () => {
 		const atCap = moreOf({ rest, src: '', partial: false, loaded: 2000, canMore: false });
 		expect(atCap.more).toBe(false);
 		expect(atCap.capped).toBe(true);
+	});
+});
+
+describe('HolyArrs\' own older downloads beside the outside torrents', () => {
+	it('adds both left-out sets per Downloader and stage, keeping each protocol', () => {
+		const outside: Rest = { '1': { protocol: 'torrent', stages: { seeding: 5 } } };
+		const own: Rest = { '1': { protocol: 'torrent', stages: { done: 3800, seeding: 2 } }, '2': { protocol: 'usenet', stages: { failed: 60 } } };
+		const all = mergeRest(outside, own);
+		expect(all).toEqual({ '1': { protocol: 'torrent', stages: { seeding: 7, done: 3800 } }, '2': { protocol: 'usenet', stages: { failed: 60 } } });
+		expect(outside['1'].stages).toEqual({ seeding: 5 });
+		const c = withRest(counts([], TABS), TABS, restSum(all));
+		expect(count(c, 'done')).toBe(3807);
+		expect(count(c, 'problems')).toBe(60);
+		expect(restSum(all, 'usenet')).toEqual({ failed: 60 });
 	});
 });

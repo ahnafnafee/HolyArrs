@@ -1,0 +1,6 @@
+{
+	"settings.index.download-handling.st-stall.stalled-after.label": "Hängend nach",
+	"settings.index.download-handling.st-stall.stalled-after.words": "hängend festgefahren stunden download",
+	"settings.index.download-handling.remove-failed.remove-failed-downloads-from-the-downloa.label": "Fehlgeschlagene Downloads aus dem Downloader entfernen",
+	"settings.index.download-handling.remove-failed.remove-failed-downloads-from-the-downloa.words": "fehlgeschlagen entfernen aufräumen"
+}

@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
@@ -270,7 +269,7 @@ func TestLargeCollectionSelectionIsDeterministicAndBounded(t *testing.T) {
 
 func TestCollectionPartialFailureCanBeReviewedAndRetried(t *testing.T) {
 	svc, s, lf, cid, ids := func() (*Service, *database.Store, mediafiles.LibraryFolder, int64, []int64) {
-		svc, s, lf, first, files := deleteWorld(t)
+		svc, s, lf, first, _ := deleteWorld(t)
 		secondMovie := dune
 		secondMovie.Name, secondMovie.Year, secondMovie.IDs = "Dune", 2021, map[string]string{"tmdb": "438631"}
 		second, err := library.AddMovie(context.Background(), s, secondMovie, library.AddOptions{}, nil, now, domain.System)
@@ -293,7 +292,9 @@ func TestCollectionPartialFailureCanBeReviewedAndRetried(t *testing.T) {
 		}); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.Remove(filepath.Join(lf.Path, filepath.FromSlash(files[0].RelativePath))); err != nil {
+		// An unreadable Library folder still fails a delete; a file merely
+		// missing from a readable folder is skipped since #1781.
+		if err := os.RemoveAll(lf.Path); err != nil {
 			t.Fatal(err)
 		}
 		return svc, s, lf, cid, []int64{first, second}

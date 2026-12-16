@@ -104,12 +104,12 @@ func TestClaimSetPackWindowCountsWholePack(t *testing.T) {
 	// The first episode of the window is done; one of twenty is under a tenth.
 	ready := []Candidate{{Path: seen[0].Name, Size: seen[0].Size}}
 	d := domain.Download{FilesSeen: seen, PackFiles: []domain.PackFile{{Name: seen[0].Name, On: true}}}
-	if why := fr.claimMismatch(claimed, claimSet(d, ready)); why != "" {
+	if why := fr.claimMismatch(claimed, claimSet(d, ready, false)); why != "" {
 		t.Fatalf("pack window refused: %s", why)
 	}
 	// A normal download is measured from its files to import.
 	d.PackFiles = nil
-	if why := fr.claimMismatch(claimed, claimSet(d, ready)); !strings.Contains(why, "likely a fake") {
+	if why := fr.claimMismatch(claimed, claimSet(d, ready, false)); !strings.Contains(why, "likely a fake") {
 		t.Fatalf("normal download: %q", why)
 	}
 }

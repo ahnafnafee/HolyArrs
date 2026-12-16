@@ -57,12 +57,14 @@ test('a part that is off hides its pages and says so on a direct link', async ()
 	// With Music off, its page leaves the Library card's capsules; Sources stays under Downloads.
 	await page.goto('/settings');
 	await page.getByTestId('settings-group').filter({ hasText: 'Downloads' }).click();
-	const caps = page.getByRole('navigation', { name: 'Settings sections' });
-	await expect(caps.getByRole('link', { name: /^Sources/ })).toBeVisible();
+	const pages = page.getByTestId('section-pages');
+	await expect(pages.getByRole('link', { name: /^Indexers/ })).toBeVisible();
+	await page.setViewportSize({ width: 390, height: 844 }); // the back link is the phone's way round
 	await page.getByTestId('settings-back').click();
-	await page.getByTestId('settings-group').filter({ hasText: 'Library' }).click();
-	await expect(caps.getByRole('link', { name: 'Library folders', exact: true })).toBeVisible();
-	await expect(caps.getByRole('link', { name: 'Music defaults', exact: true })).toHaveCount(0);
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await page.getByTestId('settings-group').filter({ hasText: 'Libraries' }).click();
+	await expect(page.getByTestId('library-cards')).toBeVisible();
+	await expect(page.getByTestId('library-cards').getByRole('link', { name: 'Defaults for new music' })).toHaveCount(0);
 
 	await page.goto('/requests');
 	await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));

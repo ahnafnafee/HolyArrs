@@ -32,7 +32,7 @@ type Deps struct {
 	// Explore is the pool job with its lists and pages.
 	Explore *Explore
 	// KidMax is the signed-in person's age-rating limit ("" for none).
-	KidMax func(*http.Request) string
+	KidMax func(*http.Request) metadata.View
 	UserID func(*http.Request) int64
 	Actor  func(*http.Request) domain.Actor
 	PartOn func(parts.Part) bool
@@ -40,7 +40,11 @@ type Deps struct {
 	Parts         *parts.Control
 	TitleAllowed  func(*http.Request, mediafiles.Title) bool
 	LibraryRating func(ctx context.Context, kind, tmdbID string) (string, bool)
-	KidItems      func(ctx context.Context, max string, items []metadata.DiscoverItem, n int) []metadata.DiscoverItem
+	// PluginDetails asks the metadata plugins for a Library title's texts
+	// from the owner's media server (nil: none). Used only when there is no
+	// saved copy and the lookup failed.
+	PluginDetails func(ctx context.Context, kind string, ids map[string]string) (metadata.DetailsFallback, bool)
+	KidItems      func(ctx context.Context, max metadata.View, items []metadata.DiscoverItem, n int) []metadata.DiscoverItem
 	CardFresh     func(ctx context.Context, it metadata.DiscoverItem, titleID int64) (*engine.Fresh, error)
 	WithFreshRow  func(ctx context.Context, row string) context.Context
 	OpenAsk       func(ctx context.Context, tmdbID string, me int64) (*requests.AskBrief, error)
@@ -59,18 +63,18 @@ type Deps struct {
 	FillTrailerKeys func(r *http.Request, items []ItemView)
 	// KidKnownFor trims a person's known-for titles to a Kid's limit;
 	// LibraryMovieAllowed says whether a Library movie fits that limit.
-	KidKnownFor         func(ctx context.Context, max string, p *metadata.Person)
-	LibraryMovieAllowed func(ctx context.Context, max, tmdbID string) bool
+	KidKnownFor         func(ctx context.Context, max metadata.View, p *metadata.Person)
+	LibraryMovieAllowed func(ctx context.Context, max metadata.View, tmdbID string) bool
 	// LiveSource lists Explore's live TMDB lists (the trending shelf).
 	LiveSource func(ctx context.Context) Lister
 	// TitleView builds a Library title's full view; KidMovies trims movie
 	// search hits to a Kid's limit (plain-words Search).
 	TitleView func(ctx context.Context, t mediafiles.Title) (TitleView, error)
-	KidMovies func(ctx context.Context, max string, ms []metadata.Movie) []metadata.Movie
+	KidMovies func(ctx context.Context, max metadata.View, ms []metadata.Movie) []metadata.Movie
 	// AllowedTitleIDs are the Library titles within a Kid's limit;
 	// KnownGenres an artist's cached genres; ReadCardArt the stored card
 	// picks (the Calendar).
-	AllowedTitleIDs func(ctx context.Context, max string, ids []int64) (map[int64]bool, error)
+	AllowedTitleIDs func(ctx context.Context, max metadata.View, ids []int64) (map[int64]bool, error)
 	KnownGenres     func(mbid string) []string
 	ReadCardArt     func(ctx context.Context, keys [][2]string, lang string) map[string]CardArtRow
 	// GenreLists fetches Explore list requests side by side, waiting up to
@@ -130,11 +134,14 @@ func (h *Handlers) Routes(m *http.ServeMux) {
 	reviews := h.reviewHandlers()
 	reviews.Routes(m)
 	m.HandleFunc("GET /api/v1/discover", h.discoverRow)
+	m.HandleFunc("GET /api/v1/collections/missing", h.collectionMissing)
 	m.HandleFunc("GET /api/v1/watch-services", h.watchServices)
 	m.HandleFunc("GET /api/v1/explore/service-top", h.exploreServiceTop)
 	m.HandleFunc("GET /api/v1/home", h.home)
+	m.HandleFunc("GET /metrics", h.metrics)
 	m.HandleFunc("GET /api/v1/search", h.plainSearch)
 	m.HandleFunc("GET /api/v1/calendar", h.calendar)
+	m.HandleFunc("GET /api/v1/calendar.ics", h.calendarFeed)
 	m.HandleFunc("GET /api/v1/explore/head", h.exploreHead)
 	m.HandleFunc("GET /api/v1/explore/tail", h.exploreTail)
 	m.HandleFunc("POST /api/v1/explore/counts", h.exploreCounts)
@@ -144,6 +151,7 @@ func (h *Handlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/v1/explore/new/service", h.exploreNewService)
 	m.HandleFunc("GET /api/v1/explore/top", h.exploreTop)
 	m.HandleFunc("GET /api/v1/explore/genre", h.exploreGenre)
+	m.HandleFunc("GET /api/v1/explore/catalog", h.exploreCatalog)
 	m.HandleFunc("GET /api/v1/explore/genre-row", h.exploreGenreRow)
 	m.HandleFunc("GET /api/v1/explore/browse", h.searchBrowse)
 	m.HandleFunc("GET /api/v1/explore/browse/section", h.searchBrowseSection)

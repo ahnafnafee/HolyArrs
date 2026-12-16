@@ -6,7 +6,7 @@ const (
 		WHERE (x.movies = 1 OR x.shows = 1) AND u.state = 'active' ORDER BY x.user_id`
 	peopleSQL3 = `SELECT u.id, coalesce(x.chosen, 0) FROM users u LEFT JOIN plex_watchlist_people x ON x.user_id = u.id
 		WHERE u.state = 'active' AND (coalesce(x.chosen, 0) = 0 OR x.movies = 1 OR x.shows = 1) ORDER BY u.id`
-	passSQL = `SELECT u.name, u.role, u.perms, u.state, u.max_rating, coalesce(x.movies, 0), coalesce(x.shows, 0), coalesce(x.chosen, 0)
+	passSQL = `SELECT u.name, u.role, u.perms, u.state, u.max_rating, u.hidden_parts, coalesce(x.movies, 0), coalesce(x.shows, 0), coalesce(x.chosen, 0)
 		FROM users u LEFT JOIN plex_watchlist_people x ON x.user_id = u.id WHERE u.id = ?`
 	passSQL2 = "SELECT state, tries FROM plex_watchlist_items WHERE user_id = ? AND plex_key = ?"
 	passSQL3 = "UPDATE plex_watchlist_items SET seen_at = ? WHERE user_id = ? AND plex_key = ?"

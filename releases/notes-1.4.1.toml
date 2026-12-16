@@ -1,0 +1,106 @@
+version = "1.4.1"
+theme = "Episodes play sooner, Jellyfin and Emby playback, and faster big Libraries."
+images = [
+  {registry = "Docker Hub", name = "holyarrs/holyarrs"},
+]
+docs_url = ""
+known_issues = [
+  "Older versions may not read plugin folders saved by this one. (#2165)",
+]
+security = [
+  "Plex sign-in no longer sends your Plex token to another address. (#2195)",
+]
+credits = [
+  {github = "jcharette", link = "https://github.com/HolyArrs/HolyArrs/issues/2182", issues = [2182, 2201, 2199, 2179, 2187, 2193, 2185, 2190, 2174, 2176, 2195, 2224]},
+  {github = "NotCavnfox", link = "https://github.com/HolyArrs/HolyArrs/issues/1280", issues = [1280, 2161, 1872]},
+  {github = "JamesSallee", link = "https://github.com/HolyArrs/HolyArrs/issues/2210", issues = [2210, 2211, 2209]},
+  {github = "wai-lau", link = "https://github.com/HolyArrs/HolyArrs/issues/993", issues = [993]},
+  {github = "spupuz", link = "https://github.com/HolyArrs/HolyArrs/issues/1128", issues = [1128]},
+  {github = "merlinmarijn", link = "https://github.com/HolyArrs/HolyArrs/issues/2147", issues = [2147]},
+  {github = "kerniger", link = "https://github.com/HolyArrs/HolyArrs/issues/2164", issues = [2164]},
+  {github = "alanwcurry-dev", link = "https://github.com/HolyArrs/HolyArrs/issues/2203", issues = [2203]},
+  {github = "flaggz", link = "https://github.com/HolyArrs/HolyArrs/issues/2204", issues = [2204]},
+  {github = "sittingmongoose", link = "https://github.com/HolyArrs/HolyArrs/issues/2224", issues = [2224]},
+  {github = "grtn91", link = "https://github.com/HolyArrs/HolyArrs/issues/2224", issues = [2224]},
+  {github = "maiis", link = "https://github.com/HolyArrs/HolyArrs/issues/2166", issues = [2166]},
+  {github = "futureaeons", link = "https://github.com/HolyArrs/HolyArrs/issues/2165", issues = [2165]},
+  {github = "nisodex", link = "https://github.com/HolyArrs/HolyArrs/issues/2220", issues = [2220]},
+  {github = "lightningdocfd", link = "https://github.com/HolyArrs/HolyArrs/issues/2245", issues = [2245]},
+  {name = "misterdohl", forum = true, link = "https://community.holyarrs.com/t/411", issues = [993]},
+]
+
+[[highlights]]
+line = "Season packs can import each episode as soon as it finishes."
+issues = [993]
+shot = "Settings, Download Handling with the pack episode switch on"
+
+[[highlights]]
+line = "Watch playback from Jellyfin and Emby, with all servers together."
+issues = [1128]
+shot = "Playback page showing every server together"
+
+[[highlights]]
+line = "Owners can pin plugin pages to the sidebar and pick where."
+issues = [2147]
+shot = "Plugin details, In the sidebar switch with its place list"
+
+[groups]
+Requests = [
+  "The list stays fast, even with many jobs waiting. (#2182)",
+]
+Library = [
+  "My Stuff filter, and an optional personal Calendar for members. (#1280)",
+  "Fixed: rename preview is faster on big Libraries. (#2201)",
+  "Fixed: Storage counts a large picture cache faster. (#2199)",
+  "Fixed: opening title pages no longer makes other work wait. (#2179)",
+]
+Downloads = [
+  "Fixed: grabs through RundfunkArr work. (#2164)",
+  "Fixed: remove plugin downloads, or several on any Downloader. (#2203)",
+  "Fixed: live updates stop copying the whole download list. (#2187)",
+  "Fixed: Downloads and Calendar stay quick with big lists. (#2193)",
+  "Fixed: a long job queue no longer slows the next job. (#2185)",
+]
+Indexers = [
+  "Built-in sites can sign in with your browser cookie, like TorrentDay. (#2245)",
+  "Fixed: a language in the release name beats the Source's tag. (#2161)",
+  "Fixed: show, album and feed searches are faster. (#2190)",
+  "Fixed: sites keep their built-in card if the daily list's fails. (#2249)",
+]
+Health = [
+  "Fixed: the schedules list loads fast with a long history. (#2174)",
+  "Fixed: missed searches retry when the network comes up late. (#2204)",
+]
+Setup = [
+  "Fixed: Settings buttons, help lines and Glass themes lay out right. (#2224)",
+]
+Music = [
+  "Fixed: an added artist picks up files already in its folder. (#2210)",
+  "Fixed: albums with very many editions load their Pressings. (#2211)",
+  "Fixed: edited quality sets say what they really pick. (#2209)",
+]
+Subtitles = [
+  "Fixed: a title's subtitle list loads faster. (#2176)",
+]
+Alerts = [
+  "ntfy alerts show the poster; topic readers see who asked. (#2166)",
+]
+Plugins = [
+  "Fixed: plugins keep folder access after the Unraid mover runs. (#2165)",
+  "Fixed: small fixes to the plugin window and phone search. (#2198)",
+  "Fixed: Add-ons alert titles follow your language. (#2207)",
+]
+Themes = [
+  "Update the Christmas theme to keep its Santa hat. (#2252)",
+]
+Apps = [
+  "AI apps can see why a download or Source is failing. (#1872)",
+]
+Translations = [
+  "Fixed: more leftover English lines show in your language. (#2220)",
+]
+
+[stats]
+issues_done = 30
+still_building = 0
+people_credited = 16

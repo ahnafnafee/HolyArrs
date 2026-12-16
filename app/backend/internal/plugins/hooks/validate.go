@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -47,6 +48,42 @@ type Page struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
 	File  string `json:"file"`
+	// OnTitles also puts the page in the menu of titles of these kinds
+	// ("movie", "show"), with Title as the label.
+	OnTitles []string `json:"on_titles,omitempty"`
+	// Sidebar is where the plugin suggests the page sits if the owner pins it.
+	Sidebar *PageSidebar `json:"sidebar,omitempty"`
+}
+
+// PageSidebar is a plugin's suggested place for a pinned page. Section is one
+// of HolyArrs' own (top, library, yours, activity, system) or a new one of the
+// plugin's, which Heading names. Lower weights come first.
+type PageSidebar struct {
+	Section       string `json:"section"`
+	Heading       string `json:"heading,omitempty"`
+	SectionWeight *int   `json:"section_weight,omitempty"`
+	Weight        *int   `json:"weight,omitempty"`
+}
+
+var ownSections = []string{"top", "library", "yours", "activity", "system"}
+
+func checkSidebar(s *PageSidebar) error {
+	if s == nil {
+		return nil
+	}
+	if !pageRe.MatchString(s.Section) {
+		return errors.New("sidebar section: use a-z, 0-9 and -")
+	}
+	own := slices.Contains(ownSections, s.Section)
+	if err := plainText(s.Heading, !own); err != nil || len([]rune(s.Heading)) > headingMax {
+		return fmt.Errorf("sidebar heading: a new section needs one of at most %d characters", headingMax)
+	}
+	for _, w := range []*int{s.Weight, s.SectionWeight} {
+		if w != nil && (*w < 0 || *w > 1000) {
+			return errors.New("sidebar weights go from 0 to 1000")
+		}
+	}
+	return nil
 }
 
 const (
@@ -55,6 +92,8 @@ const (
 	rowsMax  = 20
 	toolsMax = 20
 	pagesMax = 8
+	// headingMax keeps a plugin's own sidebar heading to one short line.
+	headingMax = 40
 )
 
 var (
@@ -212,6 +251,14 @@ func CheckPages(b []byte) ([]Page, error) {
 		}
 		if !safeFile(p.File) || path.Ext(p.File) != ".html" {
 			return nil, fmt.Errorf("page %s: file must be an .html file inside the pages folder", p.ID)
+		}
+		if err := checkSidebar(p.Sidebar); err != nil {
+			return nil, fmt.Errorf("page %s: %w", p.ID, err)
+		}
+		for i, k := range p.OnTitles {
+			if k != "movie" && k != "show" || slices.Contains(p.OnTitles[:i], k) {
+				return nil, fmt.Errorf(`page %s: on_titles takes "movie" and "show", once each`, p.ID)
+			}
 		}
 	}
 	return ps, nil

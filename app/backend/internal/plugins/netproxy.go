@@ -110,11 +110,15 @@ func (p *Proxy) Register(id string, hosts, owner []string) (*ProxyHandle, error)
 	if p.plugins == nil {
 		p.plugins = map[string]*ProxyHandle{}
 	}
-	if old := p.plugins[id]; old != nil {
-		old.Close()
-	}
+	// After a quick stop and start the stopped run's handle can still be here:
+	// it closes in the background once its process ended. Close takes p.mu, so
+	// it is called after the unlock.
+	old := p.plugins[id]
 	p.plugins[id] = h
 	p.mu.Unlock()
+	if old != nil {
+		old.Close()
+	}
 	go h.serve()
 	return h, nil
 }

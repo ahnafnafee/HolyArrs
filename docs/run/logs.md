@@ -22,7 +22,9 @@ Keys, tokens and passwords are already masked as `[hidden]`. Read the file once 
 
 ## Where files are kept
 
-**Settings > This app > Storage** lists each path as HolyArrs sees it, with free space on its disk. In Docker these are paths inside the container.
+The owner can open **Settings > System > Storage** to see how much disk space HolyArrs uses, set limits and clear stored files.
+
+**Settings > System > General > More options > Folder paths** lists each path as HolyArrs sees it, with free space on its disk. In Docker these are paths inside the container.
 
 | Path | Holds |
 | --- | --- |
@@ -43,7 +45,7 @@ The log file is `logs/holyarrs.log` in the config folder. At 5 MB it moves to `l
 **Fix:** ask one of them.
 
 **Symptom:** a path looks wrong.
-**Cause:** in Docker, Storage shows container paths.
+**Cause:** in Docker, **Folder paths** shows container paths.
 **Fix:** compare with your volume mappings. See [Folders](../start/folders.md).
 
 ## For experts

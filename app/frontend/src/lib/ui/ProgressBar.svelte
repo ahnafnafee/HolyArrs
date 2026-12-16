@@ -29,8 +29,8 @@
 
 <style>
 	.ui-progress { display: flex; align-items: center; gap: 8px; min-width: 0; }
-	.track { position: relative; flex: 1; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
-	.sm .track { height: 4px; border-radius: 2px; }
+	.track { position: relative; flex: 1; height: 6px; border-radius: calc(3px * var(--radius-scale, 1)); background: var(--surface-3); overflow: hidden; }
+	.sm .track { height: 4px; border-radius: calc(2px * var(--radius-scale, 1)); }
 	/* Right-to-left: the fill grows from the right. */
 	:global([dir='rtl']) .track { transform: scaleX(-1); }
 	.art .track { background: rgb(255 255 255 / 28%); }

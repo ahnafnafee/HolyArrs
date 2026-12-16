@@ -7,7 +7,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import SaveBar from '#lib/ui/SaveBar.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
-	import { airDateChoices, colonChoices, deletedChoice, deletedChoices, episodeExampleRows, multiEpisodeChoices, illegalChoices, withDeletedChoice, type DeletedChoice, musicExampleRows, musicWords, showWords, type EpisodeExamples, type FileRules, type MusicExamples, type NamingSettings, type NamingView } from '#lib/mediafiles/index.ts';
+	import { airDateChoices, colonChoices, deletedChoice, deletedChoices, multiEpisodeChoices, illegalChoices, withDeletedChoice, type DeletedChoice, musicWords, showWords, type EpisodeExamples, type FileRules, type MusicExamples, type NamingSettings, type NamingView } from '#lib/mediafiles/index.ts';
 	import { onMount } from 'svelte';
 	import { api } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
@@ -43,6 +43,7 @@
 		try {
 			const [n, f] = await Promise.all([api.get<NamingView>('/settings/naming'), api.get<FileRules>('/settings/files')]);
 			ns = n.naming;
+			mergedNote = mergeNote(n.naming);
 			words = n.words;
 			example = n.example;
 			exampleFolder = n.example_folder;
@@ -58,6 +59,19 @@
 	}
 	onMount(load);
 
+	// Shows and music now follow the movie colon and character rules. When their saved
+	// rules differed, say once which old values the next save replaces.
+	let mergedNote = $state('');
+	function mergeNote(n: NamingSettings): string {
+		const name = (list: [string, string][], v: string) => list.find(([k]) => k === v)?.[1] ?? v;
+		const old: string[] = [];
+		for (const [kind, colon, illegal] of [[t('arrapi.seerr.shows'), n.show_colon, n.show_illegal], [t('arrapi.seerr.music'), n.music_colon, n.music_illegal]] as const) {
+			if (colon && colon !== n.colon) old.push(`${kind}: ${name(colonChoices, colon)}`);
+			if (illegal && illegal !== n.illegal) old.push(`${kind}: ${name(illegalChoices, illegal)}`);
+		}
+		return old.length ? t('settings.naming.mergedNote', { old: old.join(' · ') }) : '';
+	}
+
 	// The live example: what the patterns on screen would name a sample movie. Nothing is saved.
 	$effect(() => {
 		if (!loaded || loadError) return;
@@ -70,10 +84,11 @@
 			group_by_genre: ns.group_by_genre ?? false,
 			group_by_letter: ns.group_by_letter ?? false,
 			show_group_by_letter: ns.show_group_by_letter ?? false,
-			show_colon: ns.show_colon,
-			show_illegal: ns.show_illegal,
-			music_colon: ns.music_colon,
-			music_illegal: ns.music_illegal,
+			letter_keep_articles: ns.letter_keep_articles ?? false,
+			show_colon: ns.colon,
+			show_illegal: ns.illegal,
+			music_colon: ns.colon,
+			music_illegal: ns.illegal,
 			title_language: ns.title_language ?? '',
 			show_folder_pattern: ns.show_folder_pattern,
 			season_folders: ns.season_folders,
@@ -137,8 +152,9 @@
 		}
 		busy = true;
 		try {
-			const n = await api.put<NamingView>('/settings/naming', { ...ns, adopt_scan_limit: scanLimit, music_adopt_scan_limit: musicLimit });
+			const n = await api.put<NamingView>('/settings/naming', { ...ns, adopt_scan_limit: scanLimit, music_adopt_scan_limit: musicLimit, show_colon: ns.colon, music_colon: ns.colon, show_illegal: ns.illegal, music_illegal: ns.illegal });
 			ns = n.naming;
+			mergedNote = mergeNote(n.naming);
 			fr = await api.put<FileRules>('/settings/files', { holding_days: days, delete_at_once: fr.delete_at_once, min_free_mb: floor, skip_free_space_check: fr.skip_free_space_check, unkeep_deleted_movies: fr.unkeep_deleted_movies, unkeep_deleted_episodes: fr.unkeep_deleted_episodes, look_again_deleted_movies: fr.look_again_deleted_movies, look_again_deleted_episodes: fr.look_again_deleted_episodes, id_files: fr.id_files });
 			saved = snapshot();
 			toasts.push(t('settings.naming.saved'), 'ok');
@@ -194,15 +210,51 @@
 		ns.episode_pattern = st.episode;
 	}
 
-	function addWord(target: 'file_pattern' | 'folder_pattern' | 'episode_pattern' | 'track_pattern', w: string) {
+	type PatternKey = 'file_pattern' | 'folder_pattern' | 'show_folder_pattern' | 'season_folder_pattern' | 'episode_pattern' | 'specials_folder' | 'daily_pattern' | 'anime_pattern' | 'artist_folder_pattern' | 'album_folder_pattern' | 'track_pattern' | 'multi_disc_track_pattern' | 'disc_folder_pattern';
+	type WordList = 'movie' | 'show' | 'music';
+	// The word lists add to the pattern whose "?" opened them last (the main file pattern until then).
+	let wordTarget = $state<Record<WordList, PatternKey>>({ movie: 'file_pattern', show: 'episode_pattern', music: 'track_pattern' });
+	let wordLists = $state<Record<WordList, HTMLDetailsElement | undefined>>({ movie: undefined, show: undefined, music: undefined });
+	function addWord(list: WordList, w: string) {
+		const target = wordTarget[list];
 		const cur = ns[target] ?? '';
 		ns[target] = cur + (cur && !cur.endsWith(' ') ? ' ' : '') + `{${w}}`;
 	}
+	function openWords(list: WordList, target: PatternKey) {
+		wordTarget[list] = target;
+		const el = wordLists[list];
+		if (!el) return;
+		el.open = true;
+		el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+		el.querySelector('summary')?.focus({ preventScroll: true });
+	}
+	// The folder part of a sample path, when the server does not send it on its own.
+	const head = (path: string | undefined, parts: number) => (path ? path.split('/').slice(0, parts).join('/') : '');
+	const seeError = $derived(exampleError ? t('settings.naming.seeError') : '');
 </script>
 
-<svelte:head><title>{t('settings.naming.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.naming.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('settings.naming.title')} />
+<PageHeader title={t('core.settings.naming.label')} />
+
+<!-- A pattern box with its "?" (opens the words list for that pattern) and the live example of what it makes, right under it. -->
+{#snippet pattern(id: string, key: PatternKey, list: WordList, ex: string, disabled: boolean)}
+	{@const tid = id === 'file-pattern' ? 'naming-example' : id === 'episode-pattern' ? 'episode-examples' : id === 'track-pattern' ? 'music-examples' : `${id}-example`}
+	<div class="pat">
+		<div class="pat-box">
+			<input {id} class="input mono" bind:value={ns[key]} autocomplete="off" spellcheck="false" {disabled} aria-describedby="{id}-example" />
+			<button type="button" class="pat-help" aria-label={t('settings.naming.words')} title={t('settings.naming.words')} onclick={() => openWords(list, key)} data-testid="{id}-help"><span aria-hidden="true">?</span></button>
+		</div>
+		<div class="pat-ex" id="{id}-example" aria-live="polite" data-testid={tid}>
+			{#if id === 'file-pattern' && exampleError}
+				<p class="form-error" role="alert">{exampleError}</p>
+			{:else if ex}
+				<span class="mono path">{ex}</span>
+				{#if id === 'track-pattern' && !exampleError && music?.various}<span class="mono path">{music.various}</span>{/if}
+			{/if}
+		</div>
+	</div>
+{/snippet}
 
 {#if !loaded}
 	<SkSettings rows={4} />
@@ -211,7 +263,8 @@
 {:else}
 	<form class="sc-form stack" id="naming-form" onsubmit={save} aria-label={t('settings.naming.title')}>
 		<SettingsCard id="where-files-go" title={t('settings.naming.where')}>
-			<Field id="holding-days" label={t('settings.naming.holdingDays')}>
+			{#if mergedNote}<p class="hint" role="status" data-testid="naming-merged-note">{mergedNote}</p>{/if}
+			<Field id="holding-days" label={t('settings.naming.holdingDays')} unit={t('health.unit.days')}>
 				<input id="holding-days" class="input narrow" type="number" min="0" max="3650" bind:value={fr.holding_days} />
 				<span class="hint" title={t('settings.naming.holdingTitle')}>{t('settings.naming.holdingHint')}</span>
 			</Field>
@@ -239,19 +292,19 @@
 				</select>
 			</Field>
 			{#snippet advanced()}
-			<Field id="scan-limit" label={t('settings.naming.scanLimit')} hint={t('settings.naming.scanLimitHint')}>
-				<input id="scan-limit" class="input narrow" type="number" min="10" max="100000" bind:value={ns.adopt_scan_limit} />
-			</Field>
-			<Field id="music-scan-limit" label={t('settings.naming.musicScanLimit')} hint={t('settings.naming.musicScanLimitHint')}>
-				<input id="music-scan-limit" class="input narrow" type="number" min="10" max="100000" bind:value={ns.music_adopt_scan_limit} />
-			</Field>
-			<Field id="min-free" label={t('settings.naming.minFree')} hint={t('settings.naming.minFreeHint')}>
+			<Field id="min-free" label={t('settings.naming.minFree')} hint={t('settings.naming.minFreeHint')} unit={t('health.unit.mb')}>
 				<input id="min-free" class="input narrow" type="number" min="100" bind:value={fr.min_free_mb} />
 			</Field>
-			<label class="checkline">
-				<input id="skip-free-check" type="checkbox" bind:checked={fr.skip_free_space_check} />
-				<span><b>{t('settings.naming.skipCheck')}</b><br /><span class="hint">{t('settings.naming.skipCheckHint')}</span></span>
-			</label>
+			<Field id="colon" label={t('settings.naming.colon')} hint={t('settings.naming.colonHint')}>
+				<select id="colon" class="input" bind:value={ns.colon}>
+					{#each colonChoices as [v, label] (v)}<option value={v}>{label}</option>{/each}
+				</select>
+			</Field>
+			<Field id="illegal" label={t('settings.naming.illegal')} hint={t('settings.naming.illegalHint')}>
+				<select id="illegal" class="input" bind:value={ns.illegal}>
+					{#each illegalChoices as [v, label] (v)}<option value={v}>{label}</option>{/each}
+				</select>
+			</Field>
 			{/snippet}
 		</SettingsCard>
 
@@ -266,18 +319,22 @@
 				<p class="hint">{t('settings.naming.serverStyleHint')}</p>
 			</div>
 			<Field id="file-pattern" label={t('settings.naming.filePattern')} hint={t('settings.naming.filePatternHint')}>
-				<input id="file-pattern" class="input mono" bind:value={ns.file_pattern} autocomplete="off" spellcheck="false" />
+				{@render pattern('file-pattern', 'file_pattern', 'movie', exampleError ? '' : `${exampleFolder}/${example}`, false)}
 			</Field>
 			<Field id="folder-pattern" label={t('settings.naming.folderPattern')} hint={t('settings.naming.folderPatternHint')}>
-				<input id="folder-pattern" class="input mono" bind:value={ns.folder_pattern} autocomplete="off" spellcheck="false" />
+				{@render pattern('folder-pattern', 'folder_pattern', 'movie', exampleError ? '' : exampleFolder, false)}
 			</Field>
 			<label class="checkline" data-testid="group-by-genre">
 				<input id="group-by-genre" type="checkbox" bind:checked={ns.group_by_genre} onchange={() => ns.group_by_genre && (ns.group_by_letter = false)} />
 				<span><b>{t('settings.naming.groupByGenre')}</b><br /><span class="hint">{t('settings.naming.groupByGenreHint')} {t('settings.naming.groupFlatNote')}</span></span>
 			</label>
 			<label class="checkline" data-testid="group-by-letter">
-				<input id="group-by-letter" type="checkbox" bind:checked={ns.group_by_letter} onchange={() => ns.group_by_letter && (ns.group_by_genre = false)} />
+				<input id="group-by-letter" type="checkbox" checked={ns.group_by_letter || ns.show_group_by_letter} onchange={(e) => { const on = e.currentTarget.checked; ns.group_by_letter = on; ns.show_group_by_letter = on; if (on) ns.group_by_genre = false; }} />
 				<span><b>{t('settings.naming.groupByLetter')}</b><br /><span class="hint">{t('settings.naming.groupByLetterHint')}</span></span>
+			</label>
+			<label class="checkline" data-testid="keep-articles">
+				<input id="keep-articles" type="checkbox" bind:checked={ns.letter_keep_articles} disabled={!ns.group_by_letter && !ns.show_group_by_letter} />
+				<span><b>{t('settings.naming.keepArticles')}</b><br /><span class="hint">{t('settings.naming.keepArticlesHint')}</span></span>
 			</label>
 			<Field id="title-language" label={t('settings.naming.titleLanguage')} hint={t('settings.naming.titleLanguageHint')}>
 				<select id="title-language" class="input" bind:value={ns.title_language}>
@@ -285,82 +342,45 @@
 					{#each LOCALES.filter((l) => l.code !== 'en') as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
 				</select>
 			</Field>
-			<div class="example" aria-live="polite" data-testid="naming-example">
-				<p class="xs muted">{t('settings.naming.example')}</p>
-				{#if exampleError}
-					<p class="form-error" role="alert">{exampleError}</p>
-				{:else}
-					<p class="mono small path">{exampleFolder}/{example}</p>
-				{/if}
-			</div>
-			<details class="words">
+			<details class="words" bind:this={wordLists.movie}>
 				<summary class="small">{t('settings.naming.words')}</summary>
 				<dl>
 					{#each Object.entries(words)
 						.filter(([w]) => !showWords.includes(w) && !musicWords.includes(w))
 						.sort() as [w, about] (w)}
 						<dt>
-							<Button variant="plain" class="mono" type="button" onclick={() => addWord('file_pattern', w)} aria-label={t('settings.naming.addToFile', { word: '{' + w + '}' })}>{'{'}{w}{'}'}</Button>
+							<Button variant="plain" class="mono" type="button" onclick={() => addWord('movie', w)} aria-label={t('settings.naming.addToFile', { word: '{' + w + '}' })}>{'{'}{w}{'}'}</Button>
 						</dt>
 						<dd class="small muted">{about}</dd>
 					{/each}
 				</dl>
 			</details>
-			{#snippet advanced()}
-			<Field id="colon" label={t('settings.naming.colon')} hint={t('settings.naming.colonHint')}>
-				<select id="colon" class="input" bind:value={ns.colon}>
-					{#each colonChoices as [v, label] (v)}<option value={v}>{label}</option>{/each}
-				</select>
-			</Field>
-			<Field id="illegal" label={t('settings.naming.illegal')} hint={t('settings.naming.illegalHint')}>
-				<select id="illegal" class="input" bind:value={ns.illegal}>
-					{#each illegalChoices as [v, label] (v)}<option value={v}>{label}</option>{/each}
-				</select>
-			</Field>
-			{/snippet}
 		</SettingsCard>
 
 		<SettingsCard id="show-names" title={t('settings.naming.showNames')}>
 			<Field id="show-folder-pattern" label={t('settings.naming.showFolder')} hint={t('settings.naming.showFolderHint')}>
-				<input id="show-folder-pattern" class="input mono" bind:value={ns.show_folder_pattern} autocomplete="off" spellcheck="false" />
+				{@render pattern('show-folder-pattern', 'show_folder_pattern', 'show', seeError || episodes?.show_folder || head(episodes?.episode, 1), false)}
 			</Field>
-			<label class="checkline" data-testid="show-group-by-letter">
-				<input id="show-group-by-letter" type="checkbox" bind:checked={ns.show_group_by_letter} />
-				<span><b>{t('settings.naming.groupByLetter')}</b><br /><span class="hint">{t('settings.naming.showGroupByLetterHint')}</span></span>
-			</label>
 			<label class="checkline">
 				<input id="season-folders" type="checkbox" bind:checked={ns.season_folders} />
 				<span><b>{t('settings.naming.seasonFolders')}</b></span>
 			</label>
 			<Field id="season-folder-pattern" label={t('settings.naming.seasonPattern')}>
-				<input id="season-folder-pattern" class="input mono" bind:value={ns.season_folder_pattern} autocomplete="off" spellcheck="false" disabled={!ns.season_folders} />
+				{@render pattern('season-folder-pattern', 'season_folder_pattern', 'show', seeError || head(episodes?.episode, 2), !ns.season_folders)}
 				<span class="hint">{t('settings.naming.seasonPatternHint')}</span>
 			</Field>
 			<Field id="episode-pattern" label={t('settings.naming.episodePattern')}>
-				<input id="episode-pattern" class="input mono" bind:value={ns.episode_pattern} autocomplete="off" spellcheck="false" />
+				{@render pattern('episode-pattern', 'episode_pattern', 'show', seeError || episodes?.episode || '', false)}
 				<span class="hint">{t('settings.naming.episodePatternHint')}</span>
 			</Field>
-			<div class="example" aria-live="polite" data-testid="episode-examples">
-				<p class="xs muted">{t('settings.naming.examples')}</p>
-				{#if exampleError}
-					<p class="small muted">{t('settings.naming.seeError')}</p>
-				{:else}
-					<dl class="exlist">
-						{#each episodeExampleRows(episodes) as [label, path] (label)}
-							<dt class="xs muted">{label}</dt>
-							<dd class="mono small path">{path}</dd>
-						{/each}
-					</dl>
-				{/if}
-			</div>
-			<details class="words">
+			<details class="words" bind:this={wordLists.show}>
 				<summary class="small">{t('settings.naming.wordsEpisodes')}</summary>
 				<dl>
 					{#each Object.entries(words)
 						.filter(([w]) => showWords.includes(w) || ['title', 'title_first', 'year', 'quality', 'audio', 'hdr', 'group', 'release', 'release_torrent'].includes(w))
 						.sort() as [w, about] (w)}
 						<dt>
-							<Button variant="plain" class="mono" type="button" onclick={() => addWord('episode_pattern', w)} aria-label={t('settings.naming.addToEpisode', { word: '{' + w + '}' })}
+							<Button variant="plain" class="mono" type="button" onclick={() => addWord('show', w)} aria-label={t('settings.naming.addToEpisode', { word: '{' + w + '}' })}
 								>{'{'}{w}{'}'}</Button>
 						</dt>
 						<dd class="small muted">{about}</dd>
@@ -368,29 +388,20 @@
 				</dl>
 			</details>
 			{#snippet advanced()}
-			<Field id="show-colon" label={t('settings.naming.colon')} hint={t('settings.naming.colonHint')}>
-				<select id="show-colon" class="input" bind:value={ns.show_colon}>
-					{#each colonChoices as [v, label] (v)}<option value={v}>{label}</option>{/each}
-				</select>
-			</Field>
-			<Field id="show-illegal" label={t('settings.naming.illegal')} hint={t('settings.naming.illegalHint')}>
-				<select id="show-illegal" class="input" bind:value={ns.show_illegal}>
-					{#each illegalChoices as [v, label] (v)}<option value={v}>{label}</option>{/each}
-				</select>
-			</Field>
 			<Field id="specials-folder" label={t('settings.naming.specials')} hint={t('settings.naming.specialsHint')}>
-				<input id="specials-folder" class="input mono" bind:value={ns.specials_folder} autocomplete="off" spellcheck="false" disabled={!ns.season_folders} />
+				{@render pattern('specials-folder', 'specials_folder', 'show', seeError || episodes?.special || '', !ns.season_folders)}
 			</Field>
 			<Field id="daily-pattern" label={t('settings.naming.daily')} hint={t('settings.naming.dailyHint')}>
-				<input id="daily-pattern" class="input mono" bind:value={ns.daily_pattern} autocomplete="off" spellcheck="false" />
+				{@render pattern('daily-pattern', 'daily_pattern', 'show', seeError || episodes?.daily || '', false)}
 			</Field>
 			<Field id="anime-pattern" label={t('settings.naming.anime')} hint={t('settings.naming.animeHint')}>
-				<input id="anime-pattern" class="input mono" bind:value={ns.anime_pattern} autocomplete="off" spellcheck="false" />
+				{@render pattern('anime-pattern', 'anime_pattern', 'show', seeError || episodes?.anime || '', false)}
 			</Field>
 			<Field id="multi-style" label={t('settings.naming.multi')} hint={t('settings.naming.multiHint')}>
 				<select id="multi-style" class="input" bind:value={ns.multi_episode_style}>
 					{#each multiEpisodeChoices as [v, label] (v)}<option value={v}>{label}</option>{/each}
 				</select>
+				{#if episodes?.multi && !exampleError}<span class="pat-ex field-ex mono path" data-testid="multi-style-example">{episodes.multi}</span>{/if}
 			</Field>
 			<Field id="air-date-style" label={t('settings.naming.airDay')} hint={t('settings.naming.airDayHint')}>
 				<select id="air-date-style" class="input" bind:value={ns.air_date_style}>
@@ -410,38 +421,25 @@
 		<div data-testid="music-naming">
 			<SettingsCard id="music-names" title={t('settings.naming.musicNames')}>
 				<Field id="artist-folder-pattern" label={t('settings.naming.artistFolder')}>
-					<input id="artist-folder-pattern" class="input mono" bind:value={ns.artist_folder_pattern} autocomplete="off" spellcheck="false" />
+					{@render pattern('artist-folder-pattern', 'artist_folder_pattern', 'music', seeError || music?.artist_folder || head(music?.track, 1), false)}
 					<span class="hint" title={t('settings.naming.artistFolderTitle')}>{t('settings.naming.artistFolderHint')}</span>
 				</Field>
 				<Field id="album-folder-pattern" label={t('settings.naming.albumFolder')}>
-					<input id="album-folder-pattern" class="input mono" bind:value={ns.album_folder_pattern} autocomplete="off" spellcheck="false" />
+					{@render pattern('album-folder-pattern', 'album_folder_pattern', 'music', seeError || music?.album_folder || head(music?.track, 2), false)}
 					<span class="hint">{t('settings.naming.albumFolderHint')}</span>
 				</Field>
 				<Field id="track-pattern" label={t('settings.naming.trackPattern')}>
-					<input id="track-pattern" class="input mono" bind:value={ns.track_pattern} autocomplete="off" spellcheck="false" />
+					{@render pattern('track-pattern', 'track_pattern', 'music', seeError || music?.track || '', false)}
 					<span class="hint">{t('settings.naming.trackPatternHint')}</span>
 				</Field>
-				<div class="example" aria-live="polite" data-testid="music-examples">
-					<p class="xs muted">{t('settings.naming.examples')}</p>
-					{#if exampleError}
-						<p class="small muted">{t('settings.naming.seeError')}</p>
-					{:else}
-						<dl class="exlist">
-							{#each musicExampleRows(music) as [label, path] (label)}
-								<dt class="xs muted">{label}</dt>
-								<dd class="mono small path">{path}</dd>
-							{/each}
-						</dl>
-					{/if}
-				</div>
-				<details class="words">
+				<details class="words" bind:this={wordLists.music}>
 					<summary class="small">{t('settings.naming.wordsMusic')}</summary>
 					<dl>
 						{#each Object.entries(words)
 							.filter(([w]) => musicWords.includes(w) || ['year', 'edition'].includes(w))
 							.sort() as [w, about] (w)}
 							<dt>
-								<Button variant="plain" class="mono" type="button" onclick={() => addWord('track_pattern', w)} aria-label={t('settings.naming.addToTrack', { word: '{' + w + '}' })}
+								<Button variant="plain" class="mono" type="button" onclick={() => addWord('music', w)} aria-label={t('settings.naming.addToTrack', { word: '{' + w + '}' })}
 									>{'{'}{w}{'}'}</Button>
 							</dt>
 							<dd class="small muted">{about}</dd>
@@ -449,18 +447,8 @@
 					</dl>
 				</details>
 				{#snippet advanced()}
-				<Field id="music-colon" label={t('settings.naming.colon')} hint={t('settings.naming.colonHint')}>
-					<select id="music-colon" class="input" bind:value={ns.music_colon}>
-						{#each colonChoices as [v, label] (v)}<option value={v}>{label}</option>{/each}
-					</select>
-				</Field>
-				<Field id="music-illegal" label={t('settings.naming.illegal')} hint={t('settings.naming.illegalHint')}>
-					<select id="music-illegal" class="input" bind:value={ns.music_illegal}>
-						{#each illegalChoices as [v, label] (v)}<option value={v}>{label}</option>{/each}
-					</select>
-				</Field>
 				<Field id="multi-disc-pattern" label={t('settings.naming.multiDisc')}>
-					<input id="multi-disc-pattern" class="input mono" bind:value={ns.multi_disc_track_pattern} autocomplete="off" spellcheck="false" disabled={ns.disc_folders} />
+					{@render pattern('multi-disc-pattern', 'multi_disc_track_pattern', 'music', seeError || music?.multi_disc || '', !!ns.disc_folders)}
 					<span class="hint">{t('settings.naming.multiDiscHint')}</span>
 				</Field>
 				<label class="checkline">
@@ -468,7 +456,7 @@
 					<span><b>{t('settings.naming.discFolders')}</b><br /><span class="hint">{t('settings.naming.discFoldersHint')}</span></span>
 				</label>
 				<Field id="disc-folder-pattern" label={t('settings.naming.discPattern')}>
-					<input id="disc-folder-pattern" class="input mono" bind:value={ns.disc_folder_pattern} autocomplete="off" spellcheck="false" disabled={!ns.disc_folders} />
+					{@render pattern('disc-folder-pattern', 'disc_folder_pattern', 'music', seeError || music?.multi_disc || '', !ns.disc_folders)}
 					<span class="hint">{t('settings.naming.discPatternHint')}</span>
 				</Field>
 				<label class="checkline">
@@ -513,11 +501,60 @@
 	.narrow {
 		max-width: 160px;
 	}
-	.example {
-		margin: 12px 0 14px;
-		padding: 12px 14px;
-		background: color-mix(in srgb, var(--text) 4%, transparent);
-		border-radius: 12px;
+	/* Pattern box: the "?" sits inside the box at its end; the live example reads right under it. */
+	.pat {
+		display: grid;
+		gap: 4px;
+		min-width: 0;
+		width: 100%;
+	}
+	.pat-box {
+		position: relative;
+		display: flex;
+		min-width: 0;
+	}
+	.pat-box .input {
+		flex: 1;
+		min-width: 0;
+		width: 100%;
+		padding-inline-end: 40px;
+	}
+	.pat-help {
+		position: absolute;
+		inset-block: 4px;
+		inset-inline-end: 4px;
+		aspect-ratio: 1;
+		display: grid;
+		place-items: center;
+		padding: 0;
+		border: 0;
+		border-radius: 6px;
+		background: var(--surface-2);
+		color: var(--text-muted);
+		font: 600 13px/1 var(--font-ui);
+		cursor: pointer;
+	}
+	.pat-help:hover {
+		color: var(--text);
+		background: var(--surface-3, var(--surface-2));
+	}
+	.pat-help:focus-visible {
+		outline: none;
+		box-shadow: var(--focus-ring);
+	}
+	.pat-ex {
+		display: grid;
+		gap: 2px;
+		min-width: 0;
+		color: var(--text-muted);
+		font-size: 12.5px;
+		line-height: 1.4;
+	}
+	.pat-ex:empty {
+		display: none;
+	}
+	.pat-ex .form-error {
+		margin: 0;
 	}
 	.path {
 		overflow-wrap: anywhere;
@@ -541,9 +578,6 @@
 	.words dd {
 		margin: 0;
 	}
-	.checkline {
-		margin-top: var(--s-4);
-	}
 	.rename-parts {
 		border: 0;
 		padding: 0;
@@ -552,13 +586,5 @@
 	}
 	.rename-parts .checkline {
 		margin-top: var(--s-2);
-	}
-	.exlist {
-		display: grid;
-		gap: var(--s-1);
-		margin: var(--s-1) 0 0;
-	}
-	.exlist dd {
-		margin: 0 0 var(--s-2);
 	}
 </style>

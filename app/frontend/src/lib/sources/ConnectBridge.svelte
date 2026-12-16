@@ -13,6 +13,7 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { api, ApiError } from '#lib/core/api.ts';
+	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import { plainMessage as message, reachWords } from '#lib/core/settings.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
@@ -382,7 +383,7 @@
 							</div>
 							<span class="ctag" class:bad={!!b.last_error} aria-hidden={b.last_error ? 'true' : undefined}>{b.last_error ? t('sources.bridge.notConnected') : countTag(b)}</span>
 						</div>
-						{#if b.last_error}<div class="small bad-text" data-testid="bridge-error">{b.last_error}</div>{/if}
+						{#if b.last_error}<div class="small bad-text" data-testid="bridge-error">{serverWords(b.last_error)}</div>{/if}
 						{#if mayEdit}
 							<div class="row-acts">
 								{#if !compact}<button type="button" class="quiet" disabled={checking === b.id} onclick={() => check(b)} data-testid="bridge-check">{t('sources.bridge.sync')}</button>{/if}
@@ -517,22 +518,22 @@
 	/* The flex gap is the only space between fields. */
 	.form > :global(.field + .field) { margin-top: 0; }
 	.bridges { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-	.bridges > li { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); }
+	.bridges > li { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: var(--r-panel); background: var(--surface-2); border: 1px solid var(--line); }
 	.brow { display: flex; align-items: center; gap: 12px; }
 	.brow .grow b { display: block; font: 600 15px/1.3 var(--font-ui); }
 	.addr { display: block; margin-top: 2px; }
-	.ctag { flex: none; padding: 4px 8px; border-radius: 999px; font: 500 12px/1.2 var(--font-ui); color: var(--ok-text, #30d158); border: 1px solid color-mix(in srgb, var(--ok-text, #30d158) 40%, transparent); }
+	.ctag { flex: none; padding: 4px 8px; border-radius: var(--r-pill); font: 500 12px/1.2 var(--font-ui); color: var(--ok-text, #30d158); border: 1px solid color-mix(in srgb, var(--ok-text, #30d158) 40%, transparent); }
 	.ctag.bad { color: var(--fail-text, #ff6961); border-color: color-mix(in srgb, var(--fail-text, #ff6961) 40%, transparent); }
 	.row-acts { display: flex; gap: 8px; }
-	.quiet { display: inline-flex; align-items: center; min-height: 32px; border: 0; padding: 0 8px; border-radius: 6px; background: none; color: var(--text-muted); font: 500 13px/1.2 var(--font-ui); cursor: pointer; }
+	.quiet { display: inline-flex; align-items: center; min-height: 32px; border: 0; padding: 0 8px; border-radius: var(--r-sm); background: none; color: var(--text-muted); font: 500 13px/1.2 var(--font-ui); cursor: pointer; }
 	.quiet:hover:not(:disabled) { color: var(--text); }
 	.quiet.danger:hover { color: var(--fail-text, #ff6961); }
 	.bad-text { color: var(--fail-text); }
 	.ok-text { color: var(--ok-text); }
 	.keep { align-self: center; }
 	.quiet:disabled { opacity: 0.5; cursor: default; }
-	.quiet:focus-visible, .add-row:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 6px; }
-	.add-row { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; border: 1px dashed color-mix(in srgb, var(--text) 18%, transparent); border-radius: 16px; background: none; color: var(--text-muted); font: 500 15px/1 var(--font-ui); cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+	.quiet:focus-visible, .add-row:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-sm); }
+	.add-row { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; border: 1px dashed color-mix(in srgb, var(--text) 18%, transparent); border-radius: var(--r-panel); background: none; color: var(--text-muted); font: 500 15px/1 var(--font-ui); cursor: pointer; transition: color 0.15s, border-color 0.15s; }
 	.add-row:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 32%, transparent); }
 	.grow { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
 	.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; }
@@ -540,7 +541,7 @@
 	.cb-addr { color: var(--text); }
 	.link { display: inline-flex; align-items: center; min-height: 32px; vertical-align: middle; border: 0; padding: 0 8px; background: none; color: var(--text-muted); font: 500 13px/1.2 var(--font-ui); cursor: pointer; }
 	.link:hover { color: var(--text); }
-	.link:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 4px; }
+	.link:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: calc(4px * var(--radius-scale, 1)); }
 	/* First run: Test and Link share one row; the answer tag takes its own line. */
 	.acts.one-row .tag { flex: 1 0 100%; margin: 0; }
 	.acts.one-row > :global(.ui-btn) { flex: 1 1 0; }
@@ -549,9 +550,9 @@
 	.check { display: flex; gap: 8px; align-items: flex-start; font: var(--t-callout); }
 	.check input { margin-top: 3px; flex: none; }
 	/* First run: the old-app step's form (ReadSheet inline): address and key on the left, what comes over on the right. */
-	.had { margin: 0 0 8px; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--g-line, var(--line)); background: color-mix(in srgb, var(--ok-text) 10%, transparent); font: var(--t-footnote); color: var(--text-muted); text-align: start; }
+	.had { margin: 0 0 8px; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--r-btn); border: 1px solid var(--g-line, var(--line)); background: color-mix(in srgb, var(--ok-text) 10%, transparent); font: var(--t-footnote); color: var(--text-muted); text-align: start; }
 	.btiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; text-align: start; }
-	.btile { display: flex; flex-direction: column; gap: 2px; padding: 7px 10px; min-height: 48px; box-sizing: border-box; border: 1px solid var(--g-line, rgb(255 255 255 / 0.12)); border-radius: 10px; background: var(--g-bg, rgb(255 255 255 / 0.05)); }
+	.btile { display: flex; flex-direction: column; gap: 2px; padding: 7px 10px; min-height: 48px; box-sizing: border-box; border: 1px solid var(--g-line, rgb(255 255 255 / 0.12)); border-radius: var(--r-btn); background: var(--g-bg, rgb(255 255 255 / 0.05)); }
 	.btile :global(svg) { color: var(--ok-text); }
 	.bname { font-size: 12px; opacity: 0.7; }
 	.had .names { color: var(--text); }
@@ -582,10 +583,10 @@
 	.sep { width: 1px; height: 20px; background: currentColor; opacity: 0.2; margin-inline: 2px; }
 	.key-row { position: relative; }
 	.key-acts { position: absolute; inset-inline-end: 6px; top: 6px; bottom: 6px; display: flex; gap: 6px; }
-	.key-fetch { display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid var(--g-line, rgb(255 255 255 / 0.2)); border-radius: 10px; background: var(--g-bg, rgb(255 255 255 / 0.08)); color: inherit; font: 600 13px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
+	.key-fetch { display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid var(--g-line, rgb(255 255 255 / 0.2)); border-radius: var(--r-btn); background: var(--g-bg, rgb(255 255 255 / 0.08)); color: inherit; font: 600 13px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
 	.key-fetch:disabled { opacity: 0.55; cursor: default; }
 	.key-fetch[aria-busy='true'] { opacity: 0.8; cursor: progress; }
-	.key-get { display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; border-radius: 10px; background: var(--accent); color: var(--on-accent, #fff); font: 600 13px/1 var(--font-ui); text-decoration: none; white-space: nowrap; }
+	.key-get { display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; border-radius: var(--r-btn); background: var(--accent); color: var(--on-accent, #fff); font: 600 13px/1 var(--font-ui); text-decoration: none; white-space: nowrap; }
 	.key-get:focus-visible, .key-fetch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 	@media (hover: hover) { .key-get:hover { filter: brightness(1.08); } .key-fetch:hover:not(:disabled) { background: rgb(var(--ink-rgb, 255 255 255) / 0.12); } }
 	.brings h2 { margin: 0 0 10px; font: 600 15px/20px var(--font-ui); text-align: start; }

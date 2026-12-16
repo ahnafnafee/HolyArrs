@@ -19,6 +19,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/sources/cards"
 )
 
 var version = "0.0.0-skeleton"
@@ -40,6 +41,11 @@ type config struct {
 	urlBaseFlag bool
 	// PluginListURL is the https base of the signed plugin list.
 	PluginListURL string
+	// CardListURL is the signed site card list.
+	CardListURL string
+	// ThemeListURL is the https base of the signed theme list; empty
+	// leaves theme packs to offline import only.
+	ThemeListURL string
 }
 
 func env(key, def string) string {
@@ -113,6 +119,8 @@ func parseFlags(args []string, errOut io.Writer) (config, error) {
 	fs.BoolVar(&c.SafeMode, "safe-mode", envOn(EnvSafeMode), "start only the core: sign-in, the Library, settings, backups and health ("+EnvSafeMode+"=1)")
 	fs.StringVar(&c.URLBase, "url-base", env(webserver.URLBaseEnv, ""), "serve under this path behind a reverse proxy, such as /holyarrs ("+webserver.URLBaseEnv+")")
 	fs.StringVar(&c.PluginListURL, "plugin-list-url", env("HOLYARRS_PLUGIN_LIST_URL", defaultPluginListURL), "https base of the signed plugin list (HOLYARRS_PLUGIN_LIST_URL)")
+	fs.StringVar(&c.CardListURL, "card-list-url", env("HOLYARRS_CARD_LIST_URL", cards.DefaultListURL), "signed site card list (HOLYARRS_CARD_LIST_URL)")
+	fs.StringVar(&c.ThemeListURL, "theme-list-url", env("HOLYARRS_THEME_LIST_URL", defaultThemeListURL), "https base of the signed theme list (HOLYARRS_THEME_LIST_URL)")
 	if err := fs.Parse(args); err != nil {
 		return c, err
 	}

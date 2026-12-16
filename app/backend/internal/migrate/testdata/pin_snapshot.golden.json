@@ -228,6 +228,8 @@
           {
             "language": "s",
             "forced": true,
+            "audio_exclude": true,
+            "audio_only_include": true,
             "hi": true
           }
         ],

@@ -23,6 +23,7 @@ func (s *Service) event(ctx context.Context, e *domain.Event) {
 		return
 	}
 	s.watchlistPush(ctx, e)
+	s.favouriteBack(ctx, e)
 	if s.Live == nil {
 		return
 	}
@@ -285,11 +286,12 @@ func groupKey(id int64) string { return "ask:" + strconv.FormatInt(id, 10) }
 
 // person is someone who asked, with where Alerts reach them.
 type person struct {
-	ID        int64
-	Name      string
-	Email     string
-	DiscordID string
-	AskedAt   time.Time
+	ID          int64
+	Name        string
+	Email       string
+	DiscordID   string
+	PushoverKey string
+	AskedAt     time.Time
 	// FromWatchlist: they asked (or joined) from their Plex watchlist.
 	FromWatchlist bool
 }
@@ -323,7 +325,7 @@ func (s *Service) people(ctx context.Context, askID int64) ([]person, error) {
 	for rows.Next() {
 		var p person
 		var at string
-		if err := rows.Scan(&p.ID, &p.Name, &p.Email, &p.DiscordID, &at, &p.FromWatchlist); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &p.Email, &p.DiscordID, &p.PushoverKey, &at, &p.FromWatchlist); err != nil {
 			return nil, err
 		}
 		p.AskedAt, _ = time.Parse(database.TimeLayout, at)
@@ -351,7 +353,7 @@ func (s *Service) tell(ctx context.Context, a domain.Ask, people []person, momen
 	m := askMessage(a, moment, subject, text)
 	m.AskedBy = names(people)
 	for _, p := range people {
-		m.People = append(m.People, alerts.Person{Name: p.Name, Email: p.Email, DiscordID: p.DiscordID})
+		m.People = append(m.People, alerts.Person{Name: p.Name, Email: p.Email, DiscordID: p.DiscordID, PushoverKey: p.PushoverKey})
 	}
 	s.send(ctx, m)
 }

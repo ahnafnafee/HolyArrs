@@ -266,11 +266,15 @@ func (s *Searcher) policySelected(ctx context.Context, provider string, slotIDs 
 }
 
 // settleHeldFor holds the Release for the Slots: until its wait is over, or with
-// no end when a release policy holds it.
+// no end when a release policy holds it. A Release held only for stalling
+// leaves the Slots looking instead (errKeptLooking).
 func (s *Searcher) settleHeldFor(ctx context.Context, slotIDs []int64, releaseID int64, name string, v mediafiles.Verdict, by domain.Actor) error {
 	ctx = guarded(ctx, v)
 	if v.PolicyHold || v.HoldUntil == nil {
 		return s.settlePolicyHeld(ctx, slotIDs, releaseID, name, v.PolicyProvider, by)
+	}
+	if stallHeld(v, time.Now()) {
+		return s.keepLooking(ctx, slotIDs, releaseID, name, *v.HoldUntil, by)
 	}
 	return s.settleHeldMany(ctx, slotIDs, releaseID, name, *v.HoldUntil, by)
 }

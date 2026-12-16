@@ -1,6 +1,7 @@
 // The app's places, grouped the way the sidebar shows them. Pure, so the permission rules are testable without a browser.
 
 import type { IconName } from '#lib/ui/Icon.svelte';
+import type { PluginPageEntry } from '#lib/ui/plugin-cards.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 
 export type Need = 'manage_library' | 'settings' | 'wishlist' | 'approve' | 'staff' | 'manage' | 'owner' | null;
@@ -21,8 +22,11 @@ export interface NavItem {
 }
 
 export interface NavSection {
-	id: 'top' | 'library' | 'yours' | 'activity' | 'system';
+	// The app's own sections, or a Settings section while the menu shows Settings.
+	id: 'top' | 'library' | 'yours' | 'activity' | 'system' | `plugin-${string}` | `settings-${string}`;
 	label: string | null;
+	/** A Settings section's icon: shown on its accordion row. */
+	icon?: IconName;
 	items: NavItem[];
 }
 
@@ -41,7 +45,9 @@ export interface NavInput {
 	kid?: boolean;
 	/** Something in Settings needs a fix (only known to people who change settings). */
 	settingsAttention?: boolean;
-	/** Pages running plugins add (owner only, like the Plugins page). */
+	playbackEnabled?: boolean;
+	/** Pages of running plugins; the ones the owner pinned get a row. */
+	pages?: PluginPageEntry[];
 }
 
 export interface Destination {
@@ -102,7 +108,9 @@ export function buildNav(input: NavInput): NavSection[] {
 			items: input.allowed('manage') || input.allowed('staff')
 				? [
 						{ href: '/downloads', label: t('frame.nav.downloads'), icon: 'download', need: 'manage_library', also: ['/downloads/decide'], ...downloadsBadge(input) },
-						{ href: '/downloads/history', label: t('frame.nav.history'), icon: 'clock', need: 'manage_library' }
+						{ href: '/downloads/history', label: t('frame.nav.history'), icon: 'clock', need: 'manage_library' },
+						{ href: '/downloads/groups', label: t('sources.groups.title'), icon: 'people', need: 'settings' },
+						...(input.playbackEnabled ? [{ href: '/activity/playback', label: t('settings.mediaServers.playback.title'), icon: 'play', need: 'owner' } as const] : [])
 					]
 				: []
 		},
@@ -112,13 +120,55 @@ export function buildNav(input: NavInput): NavSection[] {
 			items: input.allowed('manage') || input.allowed('staff')
 				? [
 						{ href: '/health', label: t('frame.nav.status'), icon: 'shield', need: 'manage_library' },
-						{ href: '/plugins', label: t('frame.nav.plugins'), icon: 'grid', need: 'owner' },
+						{ href: '/add-ons', label: t('frame.nav.plugins'), icon: 'grid', need: 'owner' },
 						{ href: '/settings', label: t('frame.nav.settings'), icon: 'settings', need: 'staff', ...(input.settingsAttention && input.allowed('settings') ? { dot: true } : {}) }
 					]
 				: []
 		}
 	];
-	return sections.map((s) => ({ ...s, items: s.items.filter(ok) })).filter((s) => s.items.length > 0);
+	return withPins(sections, ok, input.pages ?? []).filter((s) => s.items.length > 0);
+}
+
+/**
+ * Puts the pinned plugin pages among the app's own rows. A built-in section or
+ * row weighs its place in the list above (from 0) and goes first at the same
+ * weight. A page with no suggestion goes under "Plugin pages" at the end. The
+ * owner's own spot for a page counts over the suggestion.
+ */
+function withPins(own: NavSection[], ok: (i: NavItem) => boolean, pages: PluginPageEntry[]): NavSection[] {
+	type Row = { item: NavItem; weight: number; rank: number };
+	// Weights count the whole list, so a row this person can't see moves nothing.
+	const out = own.map((s, i) => ({ section: s, weight: i, rank: 0, rows: s.items.map((item, w): Row => ({ item, weight: w, rank: 0 })).filter((r) => ok(r.item)) }));
+	const pinned = pages.filter((p) => p.pinned).sort((a, b) => a.plugin.localeCompare(b.plugin) || a.id.localeCompare(b.id));
+	for (const p of pinned) {
+		// The row may sit in another section for this person: a member has Downloads under Your stuff.
+		const has = (o: NavSection) => o.items.some((i) => i.href === p.place?.after);
+		const asked = own.find((o) => o.id === p.place?.section);
+		const home = asked && (has(asked) ? asked : (own.find(has) ?? asked));
+		const placed = out.find((o) => o.section === home);
+		const href = `/add-ons/${encodeURIComponent(p.plugin)}/${encodeURIComponent(p.id)}`;
+		const item: NavItem = { href, label: p.title, icon: 'plug', need: null };
+		if (placed) {
+			// After a row that is gone (its part is off), the page goes last in the section.
+			const at = placed.section.items.findIndex((i) => i.href === p.place?.after);
+			placed.rows.push({ item, weight: !p.place?.after ? -1 : at < 0 ? 1001 : at, rank: 1 });
+			continue;
+		}
+		const want = p.sidebar;
+		let to = out.find((s) => s.section.id === (want?.heading && !own.some((o) => o.id === want.section) ? `plugin-${want.section}` : (want?.section ?? 'plugin-')));
+		if (!to) {
+			const id: NavSection['id'] = want?.heading ? `plugin-${want.section}` : 'plugin-';
+			const label = want?.heading || t('frame.layout.pluginPages');
+			// Without a weight a new heading goes after the app's own.
+			to = { section: { id, label, items: [] }, weight: 1001, rank: 1, rows: [] };
+			out.push(to);
+		}
+		// Plugins may share a section of their own: the lowest weight any of them gives counts.
+		if (to.rank) to.weight = Math.min(to.weight, want?.section_weight ?? 1001);
+		to.rows.push({ item, weight: want?.weight ?? 1001, rank: 1 });
+	}
+	const order = (a: { weight: number; rank: number }, b: { weight: number; rank: number }) => a.weight - b.weight || a.rank - b.rank;
+	return out.sort(order).map((s) => ({ ...s.section, items: s.rows.sort(order).map((r) => r.item) }));
 }
 
 /** Whether a nav item is the page at path (with its query). */
@@ -196,7 +246,7 @@ export function writeSidebarPref(storage: Pick<Storage, 'setItem'> | undefined, 
 
 /** Maps a viewport width onto the three shell layouts. */
 export function shellMode(width: number): ShellMode {
-	return width < 768 ? 'phone' : width < 1024 ? 'tablet' : 'desktop';
+	return width < 768 ? 'phone' : width < 1120 ? 'tablet' : 'desktop';
 }
 
 /** Where the logo goes: Home, which every signed-in person may use (members see their own shelves). */
@@ -207,5 +257,5 @@ export function homeHref(): string {
 function downloadsBadge(input: NavInput): Pick<NavItem, 'badge' | 'badgeLabel' | 'ring'> {
 	const a = input.active;
 	if (a && a.count > 0) return { badge: a.count, badgeLabel: t('frame.nav.active', { n: a.count, percent: a.percent }), ring: a.percent };
-	return { badge: input.decisions, badgeLabel: t('frame.nav.decide', { n: input.decisions }) };
+	return { badge: input.decisions, badgeLabel: t(input.decisions === 1 ? 'frame.nav.decideOne' : 'frame.nav.decide', { n: input.decisions }) };
 }

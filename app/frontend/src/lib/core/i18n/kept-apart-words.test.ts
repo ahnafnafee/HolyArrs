@@ -1,9 +1,9 @@
 // The lines a folder kept to tagged Sources puts on a Slot and a search are shown in the picked language.
 import { lang } from './i18n.svelte.ts';
 import { serverWords } from './server-words.ts';
-import de from './messages/de/server-lines.json';
+import de from './test-words/de/server-lines.json';
 import en from './messages/en/server-lines.json';
-import ja from './messages/ja/server-lines.json';
+import ja from './test-words/ja/server-lines.json';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 // English words a German line must not keep (Source names and tags aside).

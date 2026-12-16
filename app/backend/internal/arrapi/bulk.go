@@ -24,13 +24,14 @@ import (
 const bulkMax = 500
 
 // editorIn is the editor body. Shows come in seriesIds, movies in
-// movieIds. The folder, move, show type and season folder fields are
-// read but left alone, as the single change leaves them.
+// movieIds. The folder, move and show type fields are read but left
+// alone, as the single change leaves them.
 type editorIn struct {
 	SeriesIDs              []int64   `json:"seriesIds"`
 	MovieIDs               []int64   `json:"movieIds"`
 	Monitored              *bool     `json:"monitored"`
 	MonitorNewItems        string    `json:"monitorNewItems"`
+	SeasonFolder           *bool     `json:"seasonFolder"`
 	QualityProfileID       looseID   `json:"qualityProfileId"`
 	MinimumAvailability    string    `json:"minimumAvailability"`
 	RootFolderPath         string    `json:"rootFolderPath"`
@@ -118,7 +119,7 @@ func (h *handler) putEditor(w http.ResponseWriter, r *http.Request) {
 		var f *failure
 		var err error
 		if h.side == "sonarr" {
-			f, err = h.putSeriesOne(ctx, t, seriesIn{Monitored: in.Monitored, MonitorNewItems: in.MonitorNewItems, QualityProfileID: in.QualityProfileID}, by)
+			f, err = h.putSeriesOne(ctx, t, seriesIn{Monitored: in.Monitored, MonitorNewItems: in.MonitorNewItems, QualityProfileID: in.QualityProfileID, SeasonFolder: in.SeasonFolder}, by)
 		} else {
 			f, err = h.putMovieOne(ctx, t, movieIn{Monitored: in.Monitored, MinimumAvailability: in.MinimumAvailability, QualityProfileID: in.QualityProfileID}, by)
 		}

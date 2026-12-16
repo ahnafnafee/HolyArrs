@@ -38,19 +38,19 @@ func next(rep *Report) []string {
 		}
 	}
 	if links {
-		out = append(out, "Imported Sources and Downloaders are always added paused and cannot reach your home network. Check each one under Settings > Sources and Settings > Downloaders, turn on \"May reach the local network\" only for one that lives on your network, then resume it.")
+		out = append(out, "Imported Indexers and Downloaders are always added paused and cannot reach your home network. Check each one under Settings › Indexers and Settings › Downloaders, turn on \"May reach the local network\" only for one that lives on your network, then resume it.")
 	}
 	if outside {
-		out = append(out, "Outside lists come over paused; turn each on under Settings > Outside lists after checking its folder and Pick rules.")
+		out = append(out, "Outside lists come over paused; turn each on under Settings › Lists & Tracking after checking its folder and quality set.")
 	}
 	if trakt {
-		out = append(out, "Add your Trakt key under Settings > Outside lists before you turn a Trakt list on; a private list also needs Sign in with Trakt there.")
+		out = append(out, "Add your Trakt key under Settings › Lists & Tracking before you turn a Trakt list on; a private list also needs Sign in with Trakt there.")
 	}
 	if people {
-		out = append(out, "People came over turned off, as members (admin or owner only where you confirmed it): invite them from Settings > Users and roles.")
+		out = append(out, "People came over turned off, as members (admin or owner only where you confirmed it): invite them from Settings › People.")
 	}
 	if linked {
-		out = append(out, "People who signed in to the old app with Plex, Jellyfin or Emby turn on at their first sign-in that way, once it is on under Settings > Sign-in and security.")
+		out = append(out, "People who signed in to the old app with Plex, Jellyfin or Emby turn on at their first sign-in that way, once it is on under Settings › Sign-in.")
 	}
 	if same {
 		out = append(out, "Some people need a choice: pick Same person or Leave out for each, then try and import again.")

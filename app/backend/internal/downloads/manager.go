@@ -77,6 +77,9 @@ type Manager struct {
 	// searched again. The search then picks the next Release, or the Slot needs a
 	// decision.
 	OnFailed func(ctx context.Context, slotID int64)
+	// Resend chooses a Slot's earlier Release again after its send failed on a
+	// Downloader's side, and starts the grab. Unset, such a Slot is searched again.
+	Resend func(ctx context.Context, slotID, releaseID int64) error
 	// OnAnswering is told when a failing Downloader answers again. Nil: no one.
 	OnAnswering func(ctx context.Context)
 	// Link gives the link to send for a Release: its stored link with the Source's
@@ -114,18 +117,23 @@ type Manager struct {
 	rr               map[string]int           // round robin turn per protocol and priority
 	hosts            map[string]chan struct{} // one send at a time per host (a slot of one)
 	lastSend         map[string]time.Time
-	missed           map[int64]missCount // downloads missing from their Downloader, by id
-	emptySince       map[int64]time.Time // Downloaders that answer with none of the followed jobs, since when
-	polls            map[int64]pollMark  // the last good read of a Downloader and whether one failed since, by Downloader id
-	sessions         map[int64]string    // a Downloader's client run id, by Downloader id
-	restarts         map[int64]time.Time // when that client last started again, by Downloader id
-	caps             map[int64]speedCap  // speed caps set by a person, by Downloader id
-	crawl            map[int64]crawlMark // speed windows of the crawling torrent rule, by download id
-	relinkTried      map[int64]time.Time // last look for a removed Downloader's download in the others, by download id
-	rereading        map[int64]bool      // downloads whose Import again reads their folder now
-	walking          map[int64]bool      // downloads whose folder walk has not returned yet, even after Import again gave up on it
-	retried          map[int64]retryMark // downloads whose waiting import is tried again on its own: how often, and the last try
-	packMu           sync.Mutex          // one Widen at a time
+	missed           map[int64]missCount     // downloads missing from their Downloader, by id
+	moveTo           map[int64]string        // where a download's client moves its files once done (Job.MoveTo), by download id
+	emptySince       map[int64]time.Time     // Downloaders that answer with none of the followed jobs, since when
+	polls            map[int64]pollMark      // the last good read of a Downloader and whether one failed since, by Downloader id
+	sessions         map[int64]string        // a Downloader's client run id, by Downloader id
+	restarts         map[int64]time.Time     // when that client last started again, by Downloader id
+	caps             map[int64]speedCap      // speed caps set by a person, by Downloader id
+	crawl            map[int64]crawlMark     // speed windows of the crawling torrent rule, by download id
+	relinkTried      map[int64]time.Time     // last look for a removed Downloader's download in the others, by download id
+	adoptedAt        time.Time               // last look for outside torrents to import
+	rereading        map[int64]bool          // downloads whose Import again reads their folder now
+	walking          map[int64]bool          // downloads whose folder walk has not returned yet, even after Import again gave up on it
+	retried          map[int64]retryMark     // downloads whose waiting import is tried again on its own: how often, and the last try
+	packMu           sync.Mutex              // one Widen at a time
+	early            map[int64]earlyMark     // the last look at each multi-episode torrent, by download id
+	recovery         map[int64]*recoveryMark // re-send passes after a Downloader answers again, by Downloader id
+	recoverySeen     map[int64]bool          // Downloaders the first look after a start has counted
 }
 
 // missCount is how many syncs in a row a download was missing, the snapshot
@@ -154,6 +162,24 @@ type grabFailed []error
 type NoDownloaderError struct{ Protocol string }
 
 func (e *NoDownloaderError) Error() string { return sources.NoDownloader(e.Protocol) }
+
+// RestingError says every Downloader that could take the Release is resting
+// after failing. The grab Job is tried again once the first one is back, not on
+// its usual short backoff, which a bulk request (hundreds of grabs) used up in a
+// minute while the Downloader rested for longer, leaving the Slots unsent.
+type RestingError struct {
+	Msg   string
+	Until time.Time
+	err   error // the failed sends, when the rest started with this grab
+}
+
+// Unwrap keeps the failed sends readable to the checks that look for them.
+func (e *RestingError) Unwrap() error { return e.err }
+
+func (e *RestingError) Error() string { return e.Msg }
+
+// RetryAt is when the first resting Downloader takes sends again.
+func (e *RestingError) RetryAt() time.Time { return e.Until }
 
 // TagsError says no Downloader of the protocol takes the title's tags.
 type TagsError struct {
@@ -346,6 +372,35 @@ func (m *Manager) missedLongEnough(id int64, readAt time.Time) bool {
 	return c.n >= vanishAfterMisses && now.Sub(c.first) >= vanishMissingFor
 }
 
+// missedSince is when a download was first missed from its Downloader's list
+// in the current run of misses, zero if it is not missing.
+func (m *Manager) missedSince(id int64) time.Time {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.missed[id].first
+}
+
+// noteMoveTo keeps where a listed download's files will be moved once done,
+// for the look on disk after the client drops it (see completeOnDisk).
+func (m *Manager) noteMoveTo(id int64, to string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if to == "" {
+		delete(m.moveTo, id)
+		return
+	}
+	if m.moveTo == nil {
+		m.moveTo = map[int64]string{}
+	}
+	m.moveTo[id] = to
+}
+
+func (m *Manager) moveTarget(id int64) string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.moveTo[id]
+}
+
 func (m *Manager) seen(id int64) {
 	m.mu.Lock()
 	delete(m.missed, id)
@@ -390,7 +445,9 @@ func (m *Manager) engine(ctx context.Context, d domain.Downloader) (Engine, erro
 			if m.Store != nil {
 				instance = m.Store.Dir()
 			}
-			e = protectEngine(e, d, instance)
+			g := protectEngine(e, d, instance).(*guardedEngine)
+			g.keep = func(ctx context.Context, id string) string { return m.sharedKeep(ctx, g, d, []string{id})[id] }
+			e = g
 		}
 	}
 	if err != nil {

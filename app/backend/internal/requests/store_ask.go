@@ -17,6 +17,7 @@ const (
 	askSQL3        = "INSERT INTO ask_people (ask_id, user_id, asked_at, counted) VALUES (?, ?, ?, 1)"
 	joinSQL        = "SELECT count(*) FROM ask_people WHERE ask_id = ? AND user_id = ?"
 	joinSQL2       = "INSERT OR IGNORE INTO ask_people (ask_id, user_id, asked_at, counted) VALUES (?, ?, ?, 0)"
+	joinFolderSQL  = "UPDATE asks SET library_folder_id = ? WHERE id = ? AND library_folder_id IS NULL AND state = 'asked'"
 	decideSQL      = "SELECT count(*) FROM asks WHERE kind = ? AND tmdb_id = ? AND quality = ? AND state IN ('asked', 'approved') AND id != ?"
 	decideSQL2     = "SELECT count(*) FROM asks WHERE kind = 'artist' AND json_extract(source_ids, '$.musicbrainz') = ? AND state IN ('asked', 'approved') AND id != ?"
 	decideSQL3     = "UPDATE asks SET state = 'approved' WHERE id = ? AND state IN ('asked', 'turned_down')"
@@ -34,10 +35,10 @@ const (
 	withdrawSQL5   = "UPDATE ask_people SET counted = 1 WHERE ask_id = ? AND user_id = ?"
 	withdrawSQL6   = "DELETE FROM asks WHERE id = ? AND state = 'asked'"
 	checkReadySQL  = `kind = 'movie' AND state = 'approved' AND title_id IS NOT NULL AND EXISTS (
-		SELECT 1 FROM slots sl JOIN items i ON i.id = sl.item_id WHERE i.title_id = asks.title_id AND sl.state IN ('in_library', 'better_wanted')) ORDER BY id`
+		SELECT 1 FROM items i CROSS JOIN slots sl ON sl.item_id = i.id WHERE i.title_id = asks.title_id AND sl.state IN ('in_library', 'better_wanted')) ORDER BY id`
 	copyReadySQL   = "SELECT count(*) FROM slots WHERE version_id = ? AND state IN ('in_library', 'better_wanted')"
 	checkReadySQL2 = "UPDATE asks SET state = 'available', available_at = ?, updated_at = ? WHERE id = ? AND state = 'approved'"
-	peopleSQL      = `SELECT u.id, u.name, coalesce(x.email, ''), coalesce(x.discord_id, ''), p.asked_at,
+	peopleSQL      = `SELECT u.id, u.name, coalesce(x.email, ''), coalesce(x.discord_id, ''), coalesce(x.pushover_key, ''), p.asked_at,
 			EXISTS (SELECT 1 FROM plex_watchlist_items w WHERE w.user_id = p.user_id AND w.ask_id = p.ask_id AND w.state IN ('asked', 'joined'))
 		FROM ask_people p JOIN users u ON u.id = p.user_id LEFT JOIN user_ask_settings x ON x.user_id = u.id
 		WHERE p.ask_id = ? AND u.removed_at = '' ORDER BY p.asked_at, u.id`

@@ -13,7 +13,7 @@
 	"settings.alerts.confirmRemove": "Remove {name}?",
 	"settings.alerts.removeFailed": "Couldn't remove Alert",
 	"settings.alerts.title": "Alerts",
-	"settings.alerts.add": "Add an alert",
+	"settings.alerts.add": "Add an Alert",
 	"settings.alerts.lead": "Everyone also gets these messages inside HolyArrs, on their Requests page. For email and Discord, each person adds their address or Discord user ID in My account.",
 	"settings.alerts.change": "Change {name}",
 	"settings.alerts.name": "Name",
@@ -58,7 +58,7 @@
 	"settings.alerts.security": "Security",
 	"settings.alerts.secNone": "None (local mail server only)",
 	"settings.alerts.fromAddress": "From address",
-	"settings.alerts.mailUser": "Mail username",
+	"settings.alerts.mailUser": "Mail user name",
 	"settings.alerts.mailPass": "Mail password",
 	"settings.alerts.staff": "Staff addresses",
 	"settings.alerts.staffHint": "Hear about new requests. Requesters get their own email.",
@@ -82,7 +82,7 @@
 	"settings.alerts.remove": "Remove",
 	"settings.alerts.packs": "Season packs",
 	"settings.alerts.packsNote": "When one download brings several episodes",
-	"settings.alerts.packLegend": "Alerts for a pack",
+	"settings.alerts.packLegend": "Alerts for a season pack",
 	"settings.alerts.onePack": "One Alert for the pack",
 	"settings.alerts.onePackHint": "Lists every episode it brought, one per line.",
 	"settings.alerts.stillNeeds": "Still needs {what}",
@@ -101,7 +101,9 @@
 	"settings.alerts.pasteBot": "Paste the bot token",
 	"settings.alerts.pasteApp": "Paste the app token",
 	"settings.alerts.finishTitle": "Finish your Alerts",
-	"settings.alerts.finishLead": "These Alerts came over off. Type what each one needs, send a test, then turn it on.",
+	"settings.alerts.finishLead": "These Alerts were imported turned off. Type what each one needs, send a test, then turn it on.",
 	"settings.alerts.turnOn": "Turn on",
-	"settings.alerts.turnedOn": "{name} is on"
+	"settings.alerts.turnedOn": "{name} is on",
+	"settings.alerts.emailLead": "The mail servers HolyArrs uses to send Alerts by email.",
+	"settings.alerts.everyPlace": "For every place"
 }

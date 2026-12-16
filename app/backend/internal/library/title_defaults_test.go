@@ -56,7 +56,7 @@ func TestTitleDefaultsSaveAndValidate(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, saved, err := ReadTitleDefaults(ctx, s.Read())
-	if err != nil || got != d || len(saved) != 8 || !saved["movie_search_on_add"] || !saved["show_pick_rules_id"] {
+	if err != nil || got != d || len(saved) != len(TitleDefaultKeys) || !saved["movie_search_on_add"] || !saved["show_pick_rules_id"] {
 		t.Fatalf("read back %+v saved %v err %v", got, saved, err)
 	}
 }

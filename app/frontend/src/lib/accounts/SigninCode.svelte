@@ -172,7 +172,7 @@
 		height: 54px;
 		padding: 0;
 		text-align: center;
-		border-radius: 12px;
+		border-radius: var(--r-card);
 		border: 1px solid var(--line);
 		background: var(--surface-2);
 		color: var(--text);
@@ -191,7 +191,7 @@
 	.form-error {
 		margin-top: 14px;
 		padding: 10px 14px;
-		border-radius: 12px;
+		border-radius: var(--r-card);
 		background: rgb(255 69 58 / 0.12);
 		border: 1px solid rgb(255 69 58 / 0.26);
 		color: #ffb3ad;

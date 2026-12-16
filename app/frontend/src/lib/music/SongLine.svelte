@@ -18,16 +18,16 @@
 </div>
 
 <style>
-	.ui-song { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 8px; border-radius: 7px; min-width: 0; }
+	.ui-song { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 8px; border-radius: calc(7px * var(--radius-scale, 1)); min-width: 0; }
 	.ui-song:hover { background: rgba(255, 255, 255, 0.12); }
 	.main { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; color: var(--text); text-decoration: none; }
-	.art { flex: none; width: 44px; height: 44px; border-radius: 4px; overflow: hidden; background: var(--surface-3); }
+	.art { flex: none; width: 44px; height: 44px; border-radius: calc(4px * var(--radius-scale, 1)); overflow: hidden; background: var(--surface-3); }
 	.art img { width: 100%; height: 100%; object-fit: cover; }
 	.words { display: flex; flex-direction: column; min-width: 0; }
 	.title, .by { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.title { font-size: 14px; font-weight: 600; }
 	.by { font-size: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
-	.e { flex: none; display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 2px; background: var(--text-muted); color: var(--surface-1, #000); font-size: 9px; font-weight: 700; }
-	.ask { flex: none; font-size: 12px; font-weight: 600; color: var(--text); text-decoration: none; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border, rgb(255 255 255 / 0.2)); }
+	.e { flex: none; display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: calc(2px * var(--radius-scale, 1)); background: var(--text-muted); color: var(--surface-1, #000); font-size: 9px; font-weight: 700; }
+	.ask { flex: none; font-size: 12px; font-weight: 600; color: var(--text); text-decoration: none; padding: 6px 10px; border-radius: var(--r-pill); border: 1px solid var(--border, rgb(255 255 255 / 0.2)); }
 	.ask:focus-visible, .main:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 </style>

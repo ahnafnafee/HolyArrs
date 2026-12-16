@@ -185,7 +185,7 @@ func netProbeChild() int {
 	if err := unix.Prctl(unix.PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0); err != nil {
 		return probeBlocked
 	}
-	lfd, err := installFilter(netNotify)
+	lfd, err := installFilter(netNotify, false)
 	if err != nil {
 		if errnoReason(err) == FileLockBlocked {
 			return probeBlocked

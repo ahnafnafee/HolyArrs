@@ -57,6 +57,10 @@ type LanguageRule struct {
 	// version is refused; one with no version never replaces a file that
 	// has a wanted one.
 	FrenchVersions []string `json:"french_versions,omitempty"`
+	// SpanishVersions are the Spanish dubs wanted when Spanish is wanted:
+	// CAST (Spain) or LAT (Latin America), read from the release name (see
+	// releasename.SpanishVersion); judged like FrenchVersions.
+	SpanishVersions []string `json:"spanish_versions,omitempty"`
 }
 
 // ProperPolicy says how fixed re-releases count.
@@ -106,17 +110,29 @@ type PickRulesBody struct {
 }
 
 // rankStep is the place of step idx when steps are compared: a step in one
-// of EqualSteps ranks as that group's best.
+// of EqualSteps ranks as that group's best. Lists that share a step are one
+// group, as the editor shows them.
 func rankStep(rules PickRulesBody, idx int) int {
 	if idx < 0 || idx >= len(rules.Steps) {
 		return idx
 	}
 	q, top := rules.Steps[idx].Quality, idx
-	for _, g := range rules.EqualSteps {
-		if slices.Contains(g, q) {
-			for _, s := range g {
-				top = max(top, stepIndex(rules, s))
+	group, used := []string{q}, make([]bool, len(rules.EqualSteps))
+	for i := 0; i < len(group); i++ {
+		for j, g := range rules.EqualSteps {
+			if !used[j] && slices.Contains(g, group[i]) {
+				used[j] = true
+				group = append(group, g...)
 			}
+		}
+	}
+	// A turned-off step never lifts its group, unless the whole group is off:
+	// then it still ranks as one (files already in the Library).
+	on := func(s string) bool { i := stepIndex(rules, s); return i >= 0 && rules.Steps[i].Allowed }
+	anyOn := slices.ContainsFunc(group, on)
+	for _, s := range group {
+		if i := stepIndex(rules, s); i >= 0 && (!anyOn || on(s)) {
+			top = max(top, i)
 		}
 	}
 	return top
@@ -349,4 +365,44 @@ func Lossy320() PickRulesBody {
 func AnyMusic() PickRulesBody {
 	return musicPreset(map[string]bool{"lossy_low": true, "lossy_mid": true, "lossy_high": true, "lossless": true, "lossless_hires": true}, "lossless",
 		[]TraitPoints{{Trait: "cd_source", Points: 10}, {Trait: "log_cue", Points: 5}, {Trait: "web_source", Points: 5}, {Trait: "vinyl_source", Points: -10}})
+}
+
+// shippedSets are the ready-made sets as HolyArrs ships them, by name.
+var shippedSets = map[string]func() PickRulesBody{
+	SaveSpaceName: SaveSpace, GoodEverydayName: GoodEveryday, BestName: Best, FourKName: FourK,
+	AnyMusicName: AnyMusic, Lossy320Name: Lossy320, LosslessFirstName: LosslessFirst,
+}
+
+// AllowedSteps lists the steps b may pick, lowest first.
+func AllowedSteps(b PickRulesBody) []string {
+	out := []string{}
+	for _, s := range b.Steps {
+		if s.Allowed {
+			out = append(out, s.Quality)
+		}
+	}
+	return out
+}
+
+// StopsAt is the lowest allowed step b stops looking for better at: the good
+// enough step, or a lower one ranked equal to it or above.
+func StopsAt(b PickRulesBody) string {
+	need := stepIndex(b, b.GoodEnoughAt)
+	for i, s := range b.Steps {
+		if s.Allowed && rankStep(b, i) >= need {
+			return s.Quality
+		}
+	}
+	return b.GoodEnoughAt
+}
+
+// StepsEdited reports whether a ready-made set no longer picks the steps it
+// shipped with, so the words written for its name may not fit it any more.
+func StepsEdited(p PickRules) bool {
+	shipped, ok := shippedSets[p.Name]
+	if !ok || !p.Preset {
+		return false
+	}
+	b := shipped()
+	return StopsAt(p.Body) != b.GoodEnoughAt || !slices.Equal(AllowedSteps(p.Body), AllowedSteps(b))
 }

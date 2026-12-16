@@ -64,7 +64,7 @@
 								{#if gs.length > 1}<h4 class="count">{thingCount(d.items.length)}</h4>{/if}
 								<div class="grid" data-testid="cal-day-grid">
 									{#if drawn.has(d.day)}
-										{#each gs as g (g.key)}<CalTile {g} {today} {mode} {look} {onfollow} />{/each}
+										{#each gs as g (g.key)}<CalTile {g} {today} {mode} {look} {onfollow} compact={d.day !== today} />{/each}
 									{:else}
 										{#each gs as g (g.key)}<div class="ph" aria-hidden="true"><span class="pa"></span><span class="pc"></span></div>{/each}
 									{/if}
@@ -88,6 +88,8 @@
 	.day { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 	.count { font: var(--t-title3); letter-spacing: var(--t-title3-track); color: var(--text-muted); line-height: 24px; }
 	.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 20px; }
+	/* Days other than today use slim rows, so they take less room than today's big cards. */
+	.row:not(.today) .grid { grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 12px 20px; }
 	/* The stand-in for an undrawn card has CalTile's exact box (picture, 8px foot, 6px gap, two caption lines). */
 	.ph { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 	.pa { display: block; aspect-ratio: 16 / 9; margin-bottom: 8px; border-radius: var(--r-card); background: var(--surface-1); }

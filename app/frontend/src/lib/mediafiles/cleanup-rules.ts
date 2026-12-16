@@ -9,6 +9,7 @@ export interface CleanupConditions {
 	last_watched_days?: number;
 	added_unwatched_days?: number;
 	asked_by?: number[];
+	in_collection?: string;
 }
 
 /** One saved rule, from GET /library/cleanup-rules. */
@@ -49,6 +50,8 @@ export interface CleanupPreview {
 	folder_titles: number;
 	too_wide: boolean;
 	watch_history: boolean;
+	/** A media server could not be read for the collection. */
+	unread?: boolean;
 }
 
 /** One title on the Leaving soon list. */
@@ -73,6 +76,7 @@ export interface RuleDraft {
 	lastWatched: number | null;
 	addedUnwatched: number | null;
 	askedBy: number[];
+	collection: string;
 	grace: number;
 	neverAdd: boolean;
 	plexLabel: boolean;
@@ -89,6 +93,7 @@ export const emptyDraft = (): RuleDraft => ({
 	lastWatched: null,
 	addedUnwatched: null,
 	askedBy: [],
+	collection: '',
 	grace: 14,
 	neverAdd: false,
 	plexLabel: false,
@@ -108,6 +113,7 @@ export function draftOf(r: CleanupRule): RuleDraft {
 		lastWatched: c.last_watched_days ?? null,
 		addedUnwatched: c.added_unwatched_days ?? null,
 		askedBy: c.asked_by ?? [],
+		collection: c.in_collection ?? '',
 		grace: r.grace_days,
 		neverAdd: r.never_add,
 		plexLabel: r.plex_label,
@@ -122,6 +128,7 @@ export function ruleBody(d: RuleDraft) {
 	if (d.lastWatched !== null && Number.isFinite(d.lastWatched)) conditions.last_watched_days = d.lastWatched;
 	if (d.addedUnwatched !== null && Number.isFinite(d.addedUnwatched)) conditions.added_unwatched_days = d.addedUnwatched;
 	if (d.askedBy.length) conditions.asked_by = d.askedBy;
+	if (d.collection.trim()) conditions.in_collection = d.collection.trim();
 	return { name: d.name.trim(), kind: d.kind, library_folder_id: d.folder, conditions, grace_days: d.grace, never_add: d.neverAdd, plex_label: d.plexLabel, state: d.state };
 }
 
@@ -161,5 +168,6 @@ export function ruleLine(r: CleanupRule): string {
 	if (c.last_watched_days !== undefined) parts.push(t('mediafiles.cleanup.line.lastWatched', { n: c.last_watched_days }));
 	if (c.added_unwatched_days !== undefined) parts.push(t('mediafiles.cleanup.line.addedUnwatched', { n: c.added_unwatched_days }));
 	if (c.asked_by?.length) parts.push(t('mediafiles.cleanup.line.askedBy', { n: c.asked_by.length }));
+	if (c.in_collection) parts.push(t('mediafiles.cleanup.line.inCollection', { name: c.in_collection }));
 	return parts.join(' · ') + ' · ' + t('mediafiles.cleanup.line.grace', { n: r.grace_days });
 }

@@ -8,5 +8,5 @@
 {#if on === 'art'}<ArtPill text={serverWords(label)} label={title} />{:else}<span class="ui-badge {on}" {title}>{serverWords(label)}</span>{/if}
 
 <style>
-	.ui-badge { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 5px; border: 1px solid var(--line-strong); color: var(--text-muted); font: var(--t-caption); letter-spacing: .01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+	.ui-badge { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: calc(5px * var(--radius-scale, 1)); border: 1px solid var(--line-strong); color: var(--text-muted); font: var(--t-caption); letter-spacing: .01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 </style>

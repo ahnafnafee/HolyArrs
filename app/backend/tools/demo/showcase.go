@@ -374,7 +374,7 @@ func ownerPerson(ctx context.Context, db database.Querier) (requests.Person, err
 	if err != nil {
 		return p, fmt.Errorf("the showcase has no owner: %w", err)
 	}
-	p.AutoApprove, p.NoLimit = true, true
+	p.AutoApprove, p.AutoApproveShows, p.NoLimit = true, true, true
 	return p, nil
 }
 

@@ -123,7 +123,7 @@ async function measuredSymmetry(p: Page) {
 test("full flow: read, choose, move (with Before you move), done and undo", async () => {
   await page.goto("/settings/move");
   await expect(
-    page.getByRole("heading", { name: "Import from other apps", level: 1 }),
+    page.getByRole("heading", { name: "Import from Old Apps", level: 1 }),
   ).toBeVisible();
   await expect(current(page)).toHaveAttribute("aria-label", /Step 1 of 4, Read/);
   // Empty: one primary, no footer.
@@ -283,7 +283,7 @@ test("full flow: read, choose, move (with Before you move), done and undo", asyn
   // What HolyArrs has no place for is one plain line under Not imported.
   await page.getByRole("button", { name: "Show Not imported" }).click();
   const notIn = page.getByRole("dialog", { name: "Not imported" });
-  await expect(notIn).toContainText("HolyArrs has no place for: the Telegram topic; sending silently");
+  await expect(notIn).toContainText("HolyArrs has no place for: sending silently");
   await notIn.getByRole("button", { name: "Close", exact: true }).click();
   await noSidewaysScroll(page);
 
@@ -421,13 +421,17 @@ test("variants: qBittorrent sign-in, backup file, Stop reading and Forget", asyn
   // Stop reading: the request is aborted and no read is added.
   await sheet.getByLabel("Address", { exact: true }).fill(`http://127.0.0.1:${oldRadarrPort}`);
   await sheet.getByLabel("API key", { exact: true }).fill(oldKey);
-  await page.route("**/api/v1/migrate/read", () => {
+  let held: Route | undefined;
+  await page.route("**/api/v1/migrate/read", (route: Route) => {
     // Never answers: only Stop reading ends it.
+    held = route;
   });
   await sheet.getByRole("button", { name: "Add Radarr" }).click();
   await expect(sheet.getByTestId("read-capsule")).toContainText("Adding Radarr");
   await sheet.getByRole("button", { name: "Stop", exact: true }).click();
   await expect(sheet.getByTestId("read-capsule")).toHaveCount(0);
+  // The page has let go of it; drop the held request too, so unroute does not send it on to the server.
+  await held?.abort().catch(() => {});
   await page.unroute("**/api/v1/migrate/read");
   await sheet.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByTestId("read-row")).toHaveCount(before);

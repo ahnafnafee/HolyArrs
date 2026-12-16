@@ -91,6 +91,31 @@ func FoldAccents(s string) string {
 // CleanName is the form names are matched in: lower case, accents removed,
 // punctuation removed, "&" read as "and", and a leading "the", "a" or "an" dropped.
 func CleanName(s string) string {
+	words := cleanWords(s)
+	// An "a" before another single letter starts letters written apart
+	// ("A.L.F."), not an article.
+	acronym := len(words) > 1 && words[0] == "a" && len([]rune(words[1])) == 1 && unicode.IsLetter([]rune(words[1])[0])
+	if len(words) > 1 && !acronym && isArticle(words[0]) {
+		words = words[1:]
+	}
+	return strings.Join(words, " ")
+}
+
+// WholeName is CleanName with a leading article kept, to tell "Beast" and
+// "The Beast" apart.
+func WholeName(s string) string { return strings.Join(cleanWords(s), " ") }
+
+// Article is the leading "the", "a" or "an" of a name, "" when it has none.
+func Article(s string) string {
+	if w := cleanWords(s); len(w) > 1 && isArticle(w[0]) {
+		return w[0]
+	}
+	return ""
+}
+
+func isArticle(w string) bool { return w == "the" || w == "a" || w == "an" }
+
+func cleanWords(s string) []string {
 	var b strings.Builder
 	for _, c := range strings.ToLower(s) {
 		if f, ok := fold[c]; ok {
@@ -112,12 +137,5 @@ func CleanName(s string) string {
 			b.WriteByte(' ')
 		}
 	}
-	words := strings.Fields(b.String())
-	// An "a" before another single letter starts letters written apart
-	// ("A.L.F."), not an article.
-	acronym := len(words) > 1 && words[0] == "a" && len([]rune(words[1])) == 1 && unicode.IsLetter([]rune(words[1])[0])
-	if len(words) > 1 && !acronym && (words[0] == "the" || words[0] == "a" || words[0] == "an") {
-		words = words[1:]
-	}
-	return strings.Join(words, " ")
+	return strings.Fields(b.String())
 }

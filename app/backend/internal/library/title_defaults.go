@@ -24,6 +24,12 @@ type KindDefaults struct {
 	PickRulesID     int64 `json:"pick_rules_id"`
 	KeepUpToDate    bool  `json:"keep_up_to_date"`
 	SearchOnAdd     bool  `json:"search_on_add"`
+	// FourK also keeps a 4K Version of each new title, in its own Library
+	// folder and on its own Pick rules. 0 means the Pick rules' folder or
+	// the main copy's, and the Pick rules named 4K.
+	FourK                bool  `json:"four_k"`
+	FourKLibraryFolderID int64 `json:"four_k_library_folder_id"`
+	FourKPickRulesID     int64 `json:"four_k_pick_rules_id"`
 }
 
 // TitleDefaults are the Movies and TV defaults.
@@ -40,7 +46,9 @@ func BuiltInTitleDefaults() TitleDefaults {
 
 // TitleDefaultKeys are the settings keys (group what_to_pick).
 var TitleDefaultKeys = []string{"movie_library_folder_id", "movie_pick_rules_id", "movie_keep_up_to_date", "movie_search_on_add",
-	"show_library_folder_id", "show_pick_rules_id", "show_keep_up_to_date", "show_search_on_add"}
+	"show_library_folder_id", "show_pick_rules_id", "show_keep_up_to_date", "show_search_on_add",
+	"movie_four_k", "movie_four_k_library_folder_id", "movie_four_k_pick_rules_id",
+	"show_four_k", "show_four_k_library_folder_id", "show_four_k_pick_rules_id"}
 
 func (d *TitleDefaults) field(key string) (*KindDefaults, string) {
 	if len(key) > 6 && key[:6] == "movie_" {
@@ -53,9 +61,11 @@ func (d *TitleDefaults) field(key string) (*KindDefaults, string) {
 func ReadTitleDefaults(ctx context.Context, db database.Lister) (TitleDefaults, map[string]bool, error) {
 	d := BuiltInTitleDefaults()
 	saved := map[string]bool{}
-	rows, err := db.QueryContext(ctx, `SELECT key, value FROM settings WHERE grp = 'what_to_pick' AND key IN
-		('movie_library_folder_id', 'movie_pick_rules_id', 'movie_keep_up_to_date', 'movie_search_on_add',
-		'show_library_folder_id', 'show_pick_rules_id', 'show_keep_up_to_date', 'show_search_on_add')`)
+	args := make([]any, len(TitleDefaultKeys))
+	for i, k := range TitleDefaultKeys {
+		args[i] = k
+	}
+	rows, err := db.QueryContext(ctx, `SELECT key, value FROM settings WHERE grp = 'what_to_pick' AND key IN (?`+strings.Repeat(", ?", len(args)-1)+`)`, args...)
 	if err != nil {
 		return d, saved, err
 	}
@@ -75,6 +85,12 @@ func ReadTitleDefaults(ctx context.Context, db database.Lister) (TitleDefaults, 
 			kd.KeepUpToDate = v == "true"
 		case "search_on_add":
 			kd.SearchOnAdd = v == "true"
+		case "four_k":
+			kd.FourK = v == "true"
+		case "four_k_library_folder_id":
+			kd.FourKLibraryFolderID, _ = strconv.ParseInt(v, 10, 64)
+		case "four_k_pick_rules_id":
+			kd.FourKPickRulesID, _ = strconv.ParseInt(v, 10, 64)
 		}
 		saved[k] = true
 	}
@@ -108,18 +124,29 @@ func AdoptKeep(ctx context.Context, db database.Lister, kind string, c AdoptChoi
 }
 
 func checkKindDefaults(tx *sql.Tx, kind string, kd KindDefaults) error {
-	if kd.LibraryFolderID != 0 {
+	// A 4K choice that is switched off is kept but not checked: its folder
+	// may be gone, and the page hides the field.
+	if !kd.FourK {
+		kd.FourKLibraryFolderID, kd.FourKPickRulesID = 0, 0
+	}
+	for _, folder := range []int64{kd.LibraryFolderID, kd.FourKLibraryFolderID} {
+		if folder == 0 {
+			continue
+		}
 		var k string
-		err := tx.QueryRow("SELECT kind FROM library_folders WHERE id = ?", kd.LibraryFolderID).Scan(&k)
+		err := tx.QueryRow("SELECT kind FROM library_folders WHERE id = ?", folder).Scan(&k)
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && k != kind) {
 			return ErrBadFolder
 		} else if err != nil {
 			return err
 		}
 	}
-	if kd.PickRulesID != 0 {
-		id := kd.PickRulesID
-		return PickRulesFor(tx, &id, kind)
+	for _, id := range []int64{kd.PickRulesID, kd.FourKPickRulesID} {
+		if id != 0 {
+			if err := PickRulesFor(tx, &id, kind); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }
@@ -151,7 +178,9 @@ func SetTitleDefaults(ctx context.Context, s *database.Store, d TitleDefaults, k
 			}
 			kd, name := d.field(k)
 			v := map[string]string{"library_folder_id": strconv.FormatInt(kd.LibraryFolderID, 10), "pick_rules_id": strconv.FormatInt(kd.PickRulesID, 10),
-				"keep_up_to_date": strconv.FormatBool(kd.KeepUpToDate), "search_on_add": strconv.FormatBool(kd.SearchOnAdd)}[name]
+				"keep_up_to_date": strconv.FormatBool(kd.KeepUpToDate), "search_on_add": strconv.FormatBool(kd.SearchOnAdd),
+				"four_k": strconv.FormatBool(kd.FourK), "four_k_library_folder_id": strconv.FormatInt(kd.FourKLibraryFolderID, 10),
+				"four_k_pick_rules_id": strconv.FormatInt(kd.FourKPickRulesID, 10)}[name]
 			_, err := tx.Exec(`INSERT INTO settings (grp, key, value, created_at, created_by, updated_at, updated_by) VALUES ('what_to_pick', ?, ?, ?, ?, ?, ?)
 				ON CONFLICT (grp, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by`,
 				k, v, now, ActorText(by), now, ActorText(by))

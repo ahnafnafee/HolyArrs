@@ -5,7 +5,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import TagInput from '#lib/ui/TagInput.svelte';
 	import { MetadataNotice } from '#lib/metadata/index.ts';
-	import { needsFolder, secondVersion, builtInDefaults, startChoices, savedDefaults, saveSearchChoice, autoFolder, folderToSend, grouped, offersAuto, placeFromConflict, placeOf, followPlace, sendPlaced, chooseAfterConflict, PlaceNote, type PlaceView } from '../mediafiles/index.ts';
+	import { needsFolder, secondVersion, builtInDefaults, folderForRules, rulesFolder, startChoices, defaultSecond, savedDefaults, saveSearchChoice, autoFolder, folderToSend, grouped, offersAuto, placeFromConflict, placeOf, followPlace, sendPlaced, chooseAfterConflict, PlaceNote, type PlaceView } from '../mediafiles/index.ts';
 	import { detailsSources, episodeOrders, seasonChoices, seasonName, seasonWords } from '../shows/index.ts';
 	import { seasonRows, selectAll } from './season-list.ts';
 	import { askInfo, wantDetails } from './details.svelte.ts';
@@ -49,6 +49,10 @@
 	let place = $state<PlaceView | null>(null);
 	// True while the folder is one the storage groups chose (a manual group's first), so a new answer may change it.
 	let byPlace = false;
+	// True while the folder is the one set on the Pick rules; a folder picked by hand then stays.
+	let byRules = false;
+	let byHand = false;
+	let moreByRules = false;
 	// Counts place questions, so only the newest answer counts.
 	let asks = 0;
 	let rulesId = $state(0);
@@ -59,8 +63,11 @@
 	let keep = $state(true);
 	let searchOnAdd = $state(false);
 	let choose = $state(false);
+	let upgrade = $state(false);
 	// A second Version, such as 4K, next to the main one.
 	let more = $state(false);
+	// Still the saved default's second Version: the add then leaves it to the server, which also handles a 4K main copy.
+	let asDefault = $state(false);
 	// Tags for the show, next to its folder's tags for new titles: tagged Sources and Downloaders serve only titles that share a tag.
 	let tags = $state<string[]>([]);
 	let moreLabel = $state('4K');
@@ -95,15 +102,17 @@
 	const showRules = $derived(rules.filter((r) => !r.kinds.length || r.kinds.includes('show')));
 
 	/** Shows the dialog for one looked-up show. */
-	export async function open(s: LookupShow, opts: { choose?: boolean } = {}) {
+	export async function open(s: LookupShow, opts: { choose?: boolean; upgrade?: boolean } = {}) {
 		const mine = ++opens;
 		choose = !!opts.choose;
+		upgrade = !!opts.upgrade;
 		follow = true;
 		tags = [];
 		picked = s;
 		error = '';
 		place = null;
 		byPlace = false;
+		byHand = false;
 		asks++;
 		ready = false;
 		sheetOpen = true;
@@ -115,17 +124,26 @@
 		folderId = start.folderId;
 		rulesId = start.rulesId;
 		keep = start.keep;
-		searchOnAdd = choose ? false : start.searchOnAdd;
-		seasons = defaults?.season_choice ?? 'all';
+		searchOnAdd = choose ? false : upgrade || start.searchOnAdd;
+		seasons = upgrade ? 'all' : (defaults?.season_choice ?? 'all');
 		newSeasons = defaults?.new_seasons ?? 'all';
 		order = defaults?.episode_order ?? 'aired';
 		source = s.source || defaults?.details_source || 'tmdb';
-		more = false;
 		chosen = [];
 		const sv = secondVersion(showRules, showFolders, folderId);
+		byRules = rulesFolder(rules, rulesId, showFolders, 'show') === folderId && folderId > 0;
 		moreLabel = sv.label;
 		moreRules = sv.pick_rules_id;
 		moreFolder = sv.library_folder_id;
+		const second = defaultSecond(titleDefaults, showFolders, rules, 'show');
+		more = !!second;
+		// Defaults that did not load are left to the server too.
+		asDefault = !!second || titleDefaults === null;
+		if (second) {
+			moreRules = second.rulesId;
+			moreFolder = second.folderId || rulesFolder(rules, moreRules, showFolders, 'show') || moreFolder;
+		}
+		moreByRules = rulesFolder(rules, moreRules, showFolders, 'show') === moreFolder && moreFolder > 0;
 		ready = true;
 		void loadPlace();
 	}
@@ -147,8 +165,24 @@
 
 	function chooseFolder() {
 		byPlace = false;
+		byRules = false;
+		byHand = true;
 		chooseRules(folderId);
 		void loadPlace();
+	}
+
+	// Other Pick rules: the folder set on them, unless one was picked by hand.
+	function pickedRules() {
+		if (!byHand) {
+			({ folderId, byRules } = folderForRules(folderId, byRules, rules, rulesId, showFolders, 'show', () => startChoices(titleDefaults, folders, [], 'show').folderId));
+			if (byRules) byPlace = false;
+		}
+		void loadPlace();
+	}
+
+	// The second Version follows the folder set on its Pick rules.
+	function pickedMoreRules() {
+		({ folderId: moreFolder, byRules: moreByRules } = folderForRules(moreFolder, moreByRules, rules, moreRules, showFolders, 'show', () => secondVersion([], showFolders, folderId).library_folder_id));
 	}
 
 	// Folders that answer after the sheet opened: start from the usual folder and Pick rules then.
@@ -175,8 +209,11 @@
 		chosen = on ? [...chosen, n].sort((a, b) => a - b) : chosen.filter((x) => x !== n);
 	}
 
+	// Add for later (#1527): into the Library with nothing kept up to date and no search, so nothing downloads until Download now.
+	let later = $state(false);
 	async function add(e: SubmitEvent) {
 		e.preventDefault();
+		const forLater = later;
 		if (!picked) return;
 		adding = true;
 		error = '';
@@ -188,16 +225,17 @@
 				follow,
 				library_folder_id: folderToSend(fid),
 				pick_rules_id: rulesId,
-				keep_up_to_date: keep,
-				search_on_add: choose ? false : searchOnAdd,
+				keep_up_to_date: forLater ? false : keep,
+				upgrade_over_server: upgrade,
+				search_on_add: choose || forLater ? false : searchOnAdd,
 				...(pick ? { season_numbers: chosen } : { seasons }),
 				new_seasons: seasons === 'pilot' ? 'none' : seasons === 'future' ? 'all' : newSeasons,
 				episode_order: order,
 				details_source: source,
-				more_versions: more ? [{ label: moreLabel.trim(), pick_rules_id: moreRules, library_folder_id: folderToSend(moreFolder) }] : [],
+				more_versions: asDefault ? undefined : !more ? [] : [{ label: moreLabel.trim(), pick_rules_id: moreRules, library_folder_id: folderToSend(moreFolder) }],
 				tags
 			}), folderId, byPlace);
-			if (!choose) void saveSearchChoice('show', searchOnAdd);
+			if (!choose && !forLater && !upgrade) void saveSearchChoice('show', searchOnAdd);
 			(sheetOpen = false);
 			onadded(picked, r.title, choose);
 		} catch (err) {
@@ -210,6 +248,7 @@
 				byPlace = false;
 			} else error = message(err);
 		} finally {
+			later = false;
 			adding = false;
 		}
 	}
@@ -243,7 +282,7 @@
 				</div>{:else}<p class="hint" data-testid="hands-off-hint">{t('requests.add.handsOff')}</p>{/if}
 				<div class="field">
 					<label for="show-rules">{t('requests.add.rules')}</label>
-					<select id="show-rules" class="input" bind:value={rulesId} onchange={() => void loadPlace()}>
+					<select id="show-rules" class="input" bind:value={rulesId} onchange={pickedRules}>
 						{#each showRules as r (r.id)}
 							<option value={r.id}>{r.name}</option>
 						{/each}
@@ -254,13 +293,13 @@
 					<label for="show-tags">{t('requests.add.tags')}</label>
 					<TagInput id="show-tags" bind:value={tags} testid="show-tags" />
 				</div>
-				<div class="field">
+				{#if upgrade}<p class="hint" data-testid="upgrade-hint">{t('requests.addShow.upgradeHint')}</p>{:else}<div class="field">
 					<label for="show-seasons">{t('requests.addShow.seasons')}</label>
 					<select id="show-seasons" class="input" bind:value={seasons}>
 						{#each choices as [v, l] (v)}{#if v !== 'pick' || rows.length}<option value={v}>{l}</option>{/if}{/each}
 					</select>
 					<span class="hint">{choices.find(([v]) => v === seasons)?.[2]}</span>
-				</div>
+				</div>{/if}
 				{#if seasons === 'pick'}
 					<fieldset class="seasons" data-testid="add-seasons">
 						<legend class="sr-only">{t('requests.addShow.pickSeasons')}</legend>
@@ -277,7 +316,7 @@
 						{/each}
 					</fieldset>
 				{/if}
-				<div class="field">
+				{#if !upgrade}<div class="field">
 					<label for="show-new">{t('requests.addShow.newSeasons')}</label>
 					<select id="show-new" class="input" value={seasons === 'pilot' ? 'none' : newSeasons} onchange={(e) => newSeasons = e.currentTarget.value} disabled={seasons === 'future' || seasons === 'pilot'}>
 						<option value="all">{t('requests.addShow.newKeep')}</option>
@@ -291,7 +330,7 @@
 						{#each episodeOrders as [v, l] (v)}<option value={v}>{l}</option>{/each}
 					</select>
 					<span class="hint">{episodeOrders.find(([v]) => v === order)?.[2]}</span>
-				</div>
+				</div>{/if}
 				<div class="field">
 					<label for="show-source">{t('requests.addShow.source')}</label>
 					<select id="show-source" class="input" bind:value={source}>
@@ -299,20 +338,20 @@
 					</select>
 					<span class="hint">{t('requests.addShow.sourceHint')}</span>
 				</div>
-				<label class="checkline">
+				{#if !upgrade}<label class="checkline">
 					<input type="checkbox" bind:checked={keep} />
 					<span><b>{t('requests.add.keep')}</b><br /><span class="hint">{t('requests.addShow.keepHint')}</span></span>
-				</label>
+				</label>{/if}
 				{#if !choose}<label class="checkline">
 					<input type="checkbox" bind:checked={searchOnAdd} />
 					<span><b>{t('requests.add.search')}</b><br /><span class="hint">{t('requests.addShow.searchHint')}</span></span>
 				</label>{/if}
 				<label class="checkline">
-					<input type="checkbox" bind:checked={more} />
+					<input type="checkbox" bind:checked={more} onchange={() => (asDefault = false)} />
 					<span><b>{t('requests.add.more')}</b><br /><span class="hint">{t('requests.addShow.moreHint')}</span></span>
 				</label>
 				{#if more}
-					<fieldset class="more">
+					<fieldset class="more" onchange={() => (asDefault = false)}>
 						<legend class="sr-only">{t('requests.add.moreLegend')}</legend>
 						<div class="field">
 							<label for="show-more-label">{t('requests.add.moreName')}</label>
@@ -320,14 +359,14 @@
 						</div>
 						<div class="field">
 							<label for="show-more-rules">{t('requests.add.moreRules')}</label>
-							<select id="show-more-rules" class="input" bind:value={moreRules}>
+							<select id="show-more-rules" class="input" bind:value={moreRules} onchange={pickedMoreRules}>
 								{#each showRules as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
 							</select>
 						</div>
 						{#if showFolders.length}<div class="field">
 							<label for="show-more-folder">{t('requests.add.moreFolder')}</label>
-							<select id="show-more-folder" class="input" bind:value={moreFolder}>
-								{#if grouped(folders, 'show')}<option value={autoFolder}>{t('requests.add.mainFolder')}</option>{/if}
+							<select id="show-more-folder" class="input" bind:value={moreFolder} onchange={() => (moreByRules = false)}>
+								{#if grouped(folders, 'show') && !rulesFolder(rules, moreRules, showFolders, 'show')}<option value={autoFolder}>{t('requests.add.mainFolder')}</option>{/if}
 								{#each showFolders as f (f.id)}<option value={f.id}>{f.label || f.path} ({f.path})</option>{/each}
 							</select>
 							{#if moreFolder === folderId || moreFolder === autoFolder}<span class="hint">{t('requests.addShow.sameFolder', { label: moreLabel.trim() || '4K' })}</span>{/if}
@@ -345,7 +384,8 @@
 	{/if}
 	{#snippet footer()}
 				<Button variant="plain" onclick={() => (sheetOpen = false)}>{t('requests.add.cancel')}</Button>
-				<Button variant="primary" type="submit" form="add-show-title" disabled={noFolder || !ready || (seasons === 'pick' && chosen.length === 0)} busy={adding}>{choose ? t('requests.add.submitChoose') : seasons !== 'pick' ? t('requests.add.submit') : chosen.length ? t('requests.add.title', { name: seasonWords(chosen) }) : t('requests.addShow.pickOne')}</Button>
+				{#if !choose && !upgrade}<Button variant="secondary" type="submit" form="add-show-title" data-testid="add-later" title={t('requests.add.laterHint')} disabled={noFolder || !ready} busy={adding && later} onclick={() => (later = true)}>{t('requests.add.later')}</Button>{/if}
+		<Button variant="primary" type="submit" form="add-show-title" disabled={noFolder || !ready || (seasons === 'pick' && chosen.length === 0)} busy={adding}>{choose ? t('requests.add.submitChoose') : seasons !== 'pick' ? t('requests.add.submit') : chosen.length ? t('requests.add.title', { name: seasonWords(chosen) }) : t('requests.addShow.pickOne')}</Button>
 	{/snippet}
 </Sheet>
 

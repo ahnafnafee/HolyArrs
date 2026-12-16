@@ -219,15 +219,23 @@ func TestService_BetterSubtitle(t *testing.T) {
 	ctx := context.Background()
 	wishAll(t, f, Want{Language: "en"})
 	res, _ := s.Search(ctx, f.movieFile, SearchOptions{}, domain.System)
-	if res.Outcomes[0].Result != "saved" || res.Outcomes[0].Score != 72 {
+	if res.Outcomes[0].Result != "saved" || res.Outcomes[0].Score != 77 {
 		t.Fatalf("%+v", res.Outcomes)
 	}
-	// The schedule picks it up because 72 is under 99 and it was saved today.
+	// The schedule picks it up because 77 is under 99 and it was saved today.
 	if err := s.handleBetter(ctx, &jobs.Run{}); err != nil {
 		t.Fatal(err)
 	}
 	if len(*q) != 1 || (*q)[0].params["better"] != true {
 		t.Fatalf("queued %+v", *q)
+	}
+	// The saved file scoring higher, as after a scoring change, is not a
+	// better subtitle and is not downloaded again.
+	if err := f.st.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, "UPDATE subtitles SET score = 60 WHERE file_id = ?", f.movieFile)
+		return err
+	}); err != nil {
+		t.Fatal(err)
 	}
 	// Nothing better turns up, so the subtitle is kept.
 	res, _ = s.Search(ctx, f.movieFile, SearchOptions{Better: true, BetterDays: 7}, domain.System)

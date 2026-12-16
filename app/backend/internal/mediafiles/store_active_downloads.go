@@ -6,6 +6,12 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 )
 
+// ActiveDownloadIDsSQL selects the id of each Download a Slot still waits on
+// (one still downloading, or done and not imported yet), for use inside
+// another query as `id IN (...)`.
+const ActiveDownloadIDsSQL = `SELECT active_download_id FROM slots
+	WHERE active_download_id IS NOT NULL AND state IN ('chosen', 'downloading', 'stalled', 'importing', 'needs_a_decision')`
+
 // ActiveDownloadFolders lists, for each Download a Slot still waits on (one
 // still downloading, or done and not imported yet), the Library folders the
 // Slots' Versions sit in: where its files will land.

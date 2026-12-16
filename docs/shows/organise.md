@@ -24,7 +24,29 @@ A folder name with an id, like `Copper Valley (2025) {tvdb-81189}`, always match
 
 If one lookup fails, that folder shows as not matched with the reason and the rest go on.
 
+An adopted show keeps the layout it has on disk: episodes in season folders keep **Season folders** on, episodes straight in the show folder turn it off. A mixed folder follows the naming setting.
+
+## Season folders for one show
+
+Each show can keep its own choice, the way **A folder for each season** in **Settings > Naming and files** sets it for every show.
+
+1. Open the show and choose **Edit**.
+2. Under **Season folders**, choose **Follow the naming setting**, **A folder for each season** or **Episodes straight in the show folder**. The small folder tree shows the result.
+3. Press **Save**.
+
+Nothing moves when you save. Use **Rename files** on the show to move its episodes. A season folder left empty is removed; a folder that still holds anything stays. To change many shows at once, select them in the Library and use **Season folders** in the bar.
+
 These files are **left alone**, with the reason: a file that names another show, a file with no episode in its name, and a smaller copy of an episode another file holds.
+
+## Get new seasons into another folder
+
+Use this when older seasons sit in one Library folder, such as a Look-only one, and new seasons should go to another.
+
+1. Open the show page and go to **Versions**.
+2. Select **Get new seasons into another folder**.
+3. Choose the Library folder and Pick rules, then select **Get missing episodes**.
+
+HolyArrs adds a Version in that folder, keeps the show up to date and looks for the missing episodes. Episodes you already have in another Version are left out, so nothing is downloaded twice. Episodes that come out later go to the new folder.
 
 ## Rename episode files
 
@@ -107,7 +129,7 @@ Night Talk (2019)/Season 2025/Night Talk - 2025-03-14 - Guests 1080p WEB.mkv
 Blade Song (2015)/Season 5/Blade Song - S05E12 - 112 - Rain 1080p WEB.mkv
 ```
 
-The last two show the air day and running number layouts. Patterns and defaults are in [Show downloads](downloads.md#for-experts).
+The last two show the air day and running number layouts. Patterns and defaults are in [Show downloads](downloads.md#for-experts). For `{release}` and `{release_torrent}` with season packs and site names, see [the words for names](../movies/organise.md#for-experts).
 
 </details>
 

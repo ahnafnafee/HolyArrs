@@ -101,6 +101,7 @@ func TestDownloadSwarm(t *testing.T) {
 // route: POST /api/v1/downloads/pause-all
 // route: POST /api/v1/downloads/resume-all
 // route: PUT /api/v1/downloaders/{id}/speed-limit
+// route: POST /api/v1/downloads/refresh
 func TestDownloadClientsAndAll(t *testing.T) {
 	t.Parallel()
 	x, f := controlSeed(t)
@@ -114,6 +115,7 @@ func TestDownloadClientsAndAll(t *testing.T) {
 	}
 	do(t, "POST", x.srv.URL+"/api/v1/downloads/pause-all", "", 200)
 	do(t, "POST", x.srv.URL+"/api/v1/downloads/resume-all", "", 200)
+	do(t, "POST", x.srv.URL+"/api/v1/downloads/refresh", "", 200)
 	id := itoa(out.Clients[0].ID)
 	do(t, "PUT", x.srv.URL+"/api/v1/downloaders/"+id+"/speed-limit", `{"down":-1}`, 400)
 	do(t, "PUT", x.srv.URL+"/api/v1/downloaders/"+id+"/speed-limit", `{"down":1048576,"up":0}`, 200)

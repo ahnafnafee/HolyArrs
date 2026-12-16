@@ -15,11 +15,21 @@
   "show_four_k_pick_rules_id": 7,
   "anime_library_folder_id": 7,
   "show_anime_library_folder_id": 7,
+  "anime_pick_rules_id": 7,
+  "show_anime_pick_rules_id": 7,
+  "anime_four_k": "s",
+  "show_anime_four_k": "s",
+  "anime_four_k_library_folder_id": 7,
+  "show_anime_four_k_library_folder_id": 7,
+  "anime_four_k_pick_rules_id": 7,
+  "show_anime_four_k_pick_rules_id": 7,
   "plex_watchlists": true,
   "plex_watchlists_everyone": true,
   "plex_watchlist_add": true,
+  "media_favourites": true,
   "plex_friends": true,
   "owner_auto_approve": true,
+  "owner_auto_approve_shows": true,
   "qualities": {
     "movie": [
       {

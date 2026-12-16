@@ -2,12 +2,14 @@ package music
 
 import (
 	"context"
-	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"net/http"
 	"regexp"
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
 // SlugRe is a music genre's URL name: lowercase letters, digits and dashes.
@@ -39,7 +41,7 @@ type GenreArtHandlers struct {
 	// Tile reads a tile picture from the metadata server. Nil answers 404.
 	Tile func(ctx context.Context, slug, version string) ([]byte, error)
 	// KidMax is the Kid's age cap for the request, "" for adults.
-	KidMax func(r *http.Request) string
+	KidMax func(r *http.Request) metadata.View
 	Cache  *GenreArtCache
 }
 
@@ -57,7 +59,7 @@ func (h GenreArtHandlers) Art(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if h.KidMax(r) != "" || !SlugRe.MatchString(slug) || len(v) > 32 || h.Tile == nil {
+	if h.KidMax(r).NoMusic() || !SlugRe.MatchString(slug) || len(v) > 32 || h.Tile == nil {
 		http.NotFound(w, r)
 		return
 	}

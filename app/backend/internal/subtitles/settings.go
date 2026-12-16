@@ -27,6 +27,13 @@ const (
 type Settings struct {
 	// Languages is the default wish for every movie and show without its own.
 	Languages []Want `json:"languages"`
+	// ShowLanguages is the default wish for shows. Null means shows use
+	// Languages too, and then Languages is for every title.
+	ShowLanguages []Want `json:"show_languages"`
+	// SearchMovies and SearchShows turn subtitle search on for a whole kind of
+	// title. Off wins over any title's own wish, and the wishes are kept.
+	SearchMovies bool `json:"search_movies"`
+	SearchShows  bool `json:"search_shows"`
 	// Pass marks, from 0 to 100.
 	PassMarkMovie   int `json:"pass_mark_movie"`
 	PassMarkEpisode int `json:"pass_mark_episode"`
@@ -61,7 +68,7 @@ type Settings struct {
 
 // DefaultSettings returns the settings in use before anyone changes them.
 func DefaultSettings() Settings {
-	return Settings{Languages: []Want{}, PassMarkMovie: 70, PassMarkEpisode: 90, UseBuiltIn: true, HISuffix: "hi",
+	return Settings{Languages: []Want{}, SearchMovies: true, SearchShows: true, PassMarkMovie: 70, PassMarkEpisode: 90, UseBuiltIn: true, HISuffix: "hi",
 		SearchHours: 6, Better: true, BetterHours: 12, BetterDays: 7, Batch: 100, Adaptive: true,
 		SyncFromFPS: 25, SyncToFPS: 23.976, SyncStepMS: 500,
 		Clean: map[string]subtext.Tidy{EveryLanguage: {Ads: true}}}
@@ -106,6 +113,11 @@ func (s *Settings) Validate() error {
 		return err
 	}
 	s.Languages = ws
+	if s.ShowLanguages != nil {
+		if s.ShowLanguages, err = CleanWants(s.ShowLanguages); err != nil {
+			return err
+		}
+	}
 	clean := make(map[string]subtext.Tidy, len(s.Clean))
 	for k, v := range s.Clean {
 		clean[strings.ToLower(strings.TrimSpace(k))] = v
@@ -137,11 +149,18 @@ func (s *Settings) Validate() error {
 
 var settingKeys = []string{"subtitle_languages", "subtitle_pass_mark_movie", "subtitle_pass_mark_episode", "subtitle_use_built_in",
 	"subtitle_ignore_picture_tracks", "subtitle_hi_suffix", "subtitle_better", "subtitle_better_days", "subtitle_batch", "subtitle_adaptive",
-	"subtitle_sync_from_fps", "subtitle_sync_to_fps", "subtitle_sync_step_ms", "subtitle_clean"}
+	"subtitle_sync_from_fps", "subtitle_sync_to_fps", "subtitle_sync_step_ms", "subtitle_clean",
+	"subtitle_search_movies", "subtitle_search_shows", "subtitle_show_languages"}
+
+// reader is what the subtitle reads need: a pool, or a test's counter.
+type reader interface {
+	database.Lister
+	database.Querier
+}
 
 // ReadSettings reads the subtitle settings. Unset or odd values keep their
 // defaults so a bad row never breaks subtitles.
-func ReadSettings(ctx context.Context, db *sql.DB) Settings {
+func ReadSettings(ctx context.Context, db reader) Settings {
 	s := DefaultSettings()
 	rows, err := db.QueryContext(ctx, "SELECT key, value FROM settings WHERE grp = 'what_to_pick' AND key LIKE 'subtitle_%'")
 	if err == nil {
@@ -161,6 +180,21 @@ func ReadSettings(ctx context.Context, db *sql.DB) Settings {
 					if c, err := CleanWants(ws); err == nil {
 						s.Languages = c
 					}
+				}
+			case "subtitle_show_languages":
+				var ws []Want
+				if json.Unmarshal([]byte(v), &ws) == nil && ws != nil {
+					if c, err := CleanWants(ws); err == nil {
+						s.ShowLanguages = c
+					}
+				}
+			case "subtitle_search_movies":
+				if berr == nil {
+					s.SearchMovies = b
+				}
+			case "subtitle_search_shows":
+				if berr == nil {
+					s.SearchShows = b
 				}
 			case "subtitle_pass_mark_movie":
 				if nerr == nil && n >= 0 && n <= 100 {
@@ -241,12 +275,18 @@ func SaveSettings(ctx context.Context, st *database.Store, s Settings, by domain
 		"subtitle_better": strconv.FormatBool(s.Better), "subtitle_better_days": strconv.Itoa(s.BetterDays),
 		"subtitle_batch": strconv.Itoa(s.Batch), "subtitle_adaptive": strconv.FormatBool(s.Adaptive),
 		"subtitle_sync_from_fps": strconv.FormatFloat(s.SyncFromFPS, 'f', -1, 64), "subtitle_sync_to_fps": strconv.FormatFloat(s.SyncToFPS, 'f', -1, 64),
-		"subtitle_sync_step_ms": strconv.Itoa(s.SyncStepMS),
+		"subtitle_sync_step_ms":  strconv.Itoa(s.SyncStepMS),
+		"subtitle_search_movies": strconv.FormatBool(s.SearchMovies), "subtitle_search_shows": strconv.FormatBool(s.SearchShows),
 	}
+	showLangs, _ := json.Marshal(s.ShowLanguages)
+	vals["subtitle_show_languages"] = string(showLangs)
 	clean, _ := json.Marshal(s.Clean)
 	vals["subtitle_clean"] = string(clean)
 	actor, _ := json.Marshal(by)
 	ts := database.FormatTime(time.Now())
+	// Only a switch turned off now clears its kind; saving other settings
+	// leaves the tables alone.
+	was := ReadSettings(ctx, st.Read())
 	return st.Write(ctx, func(tx *sql.Tx) error {
 		for _, k := range settingKeys {
 			if _, err := tx.ExecContext(ctx, `INSERT INTO settings (grp, key, value, created_at, created_by, updated_at, updated_by) VALUES ('what_to_pick', ?, ?, ?, ?, ?, ?)
@@ -269,6 +309,13 @@ func SaveSettings(ctx context.Context, st *database.Store, s Settings, by domain
 				return err
 			}
 		}
+		for kind, x := range map[string][2]bool{"movie": {was.SearchMovies, s.SearchMovies}, "episode": {was.SearchShows, s.SearchShows}} {
+			if x[0] && !x[1] {
+				if err := dropWanted(ctx, tx, kind); err != nil {
+					return err
+				}
+			}
+		}
 		for _, f := range then {
 			if err := f(tx); err != nil {
 				return err
@@ -276,6 +323,26 @@ func SaveSettings(ctx context.Context, st *database.Store, s Settings, by domain
 		}
 		return nil
 	})
+}
+
+// DefaultWants returns the default languages for a kind of title or Item.
+func (s Settings) DefaultWants(kind string) []Want {
+	if kind != "movie" && s.ShowLanguages != nil {
+		return s.ShowLanguages
+	}
+	return s.Languages
+}
+
+// dropWanted takes a switched-off kind of Item off the missing list and out of
+// the due searches. Its looks are marked as made for no wish, so turning the
+// kind on again looks at those Files anew.
+func dropWanted(ctx context.Context, tx *sql.Tx, itemKind string) error {
+	const ofKind = `file_id IN (SELECT s.file_id FROM slots s JOIN items i ON i.id = s.item_id WHERE i.kind = ? AND s.file_id IS NOT NULL)`
+	if _, err := tx.ExecContext(ctx, "DELETE FROM subtitles WHERE place = 'wish' AND "+ofKind, itemKind); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, "UPDATE subtitle_looks SET wish = '[]' WHERE "+ofKind, itemKind)
+	return err
 }
 
 // PassMark returns the pass mark for a kind of Item, movie or episode.

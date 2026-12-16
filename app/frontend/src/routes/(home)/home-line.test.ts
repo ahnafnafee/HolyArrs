@@ -11,19 +11,16 @@ describe('the name', () => {
 	it('uses the display name when the account has one, else the account name', () => {
 		expect(greetingName('Luis Rivera', 'luis')).toBe('Luis');
 		expect(greetingName('  Maya  ', 'maya99')).toBe('Maya');
-		expect(greetingName('', 'home')).toBe('Home');
-		expect(greetingName(undefined, 'luis')).toBe('Luis');
+		expect(greetingName('', 'home')).toBe('home');
+		expect(greetingName(undefined, 'luis')).toBe('luis');
 		expect(greetingName(null, null)).toBe('');
 	});
-	it('capitalises a login name sensibly and leaves typed capitals alone', () => {
-		expect(capitalise('home')).toBe('Home');
-		expect(capitalise('agent-check')).toBe('Agent Check');
-		expect(capitalise('john.smith')).toBe('John Smith');
-		expect(capitalise('mary_jane')).toBe('Mary Jane');
-		expect(capitalise('luis@example.com')).toBe('Luis');
-		expect(capitalise('McKay')).toBe('McKay');
-		expect(capitalise('Ana María')).toBe('Ana María');
-		expect(capitalise('émile')).toBe('Émile');
+	it('keeps a login name as typed', () => {
+		expect(capitalise('home')).toBe('home');
+		expect(capitalise('luis.h')).toBe('luis.h');
+		expect(capitalise('DJ_mike')).toBe('DJ_mike');
+		expect(capitalise('deWitt')).toBe('deWitt');
+		expect(capitalise('luis@example.com')).toBe('luis');
 	});
 	it('drops the name when it only looks like an id', () => {
 		expect(greetingName('', 'preview-e34f0722f7')).toBe('');
@@ -32,9 +29,9 @@ describe('the name', () => {
 		expect(homeLine({ name: 'preview-e34f0722f7', now: TUE(10) })).toMatch(/^(Good morning|Morning)(\.|\. )/);
 		expect(homeLine({ name: 'preview-e34f0722f7', now: TUE(10) })).not.toContain(',');
 	});
-	it('greets by the capitalised account name', () => {
+	it('greets by the account name as typed', () => {
 		const line = homeLine({ name: 'home', now: TUE(10) });
-		expect(line).toContain(', Home');
+		expect(line).toContain(', home');
 		expect(homeLine({ name: 'home', displayName: 'Luis Rivera', now: TUE(10) })).toContain(', Luis');
 	});
 });
@@ -93,7 +90,7 @@ describe('what is happening', () => {
 
 	it('puts something you asked for first, then asks waiting, then news, then downloads', () => {
 		expect(every(line(all), /asked for|Gladiator|asks are in the Library/)).toBe(true);
-		expect(every(line({ ...all, askedArrived: [] }), /\d+ asks waiting for you|Your Requests page has 4 asks/)).toBe(true);
+		expect(every(line({ ...all, askedArrived: [] }), /\d+ requests waiting for you|Your Requests page has 4 asks/)).toBe(true);
 		expect(every(line({ ...all, askedArrived: [], waiting: 0 }), /New today|Something new is out today/)).toBe(true);
 		expect(every(line({ ...all, askedArrived: [], waiting: 0, newToday: { count: 0 } }), /Something you asked for is almost here/)).toBe(true);
 		expect(every(line({ ...all, askedArrived: [], waiting: 0, newToday: { count: 0 }, finishing: { mine: 0, all: 3 } }), /^3 downloads are almost done/)).toBe(true);
@@ -108,8 +105,8 @@ describe('what is happening', () => {
 		expect([...news].some((l) => l.startsWith('New today, ') && l.endsWith(': Severance.'))).toBe(true);
 		const lots = new Set(line(facts({ newToday: { count: 5, title: 'Severance' } })));
 		expect([...lots].some((l) => l.endsWith(': 5 titles.'))).toBe(true);
-		expect(line(facts({ waiting: 1 })).some((l) => l.includes('1 ask waiting'))).toBe(true);
-		expect(line(facts({ waiting: 1 })).some((l) => l.includes('1 asks'))).toBe(false);
+		expect(line(facts({ waiting: 1 })).some((l) => l.includes('1 request waiting'))).toBe(true);
+		expect(line(facts({ waiting: 1 })).some((l) => l.includes('1 requests'))).toBe(false);
 		expect(every(line(facts({ finishing: { mine: 0, all: 1 } })), /^A download is almost done/)).toBe(true);
 	});
 	it('never says a date-only title arrived or is in the Library', () => {
@@ -131,7 +128,7 @@ describe('one line all day', () => {
 		const first = homeLine({ name: 'maya', now: TUE(9, 0) });
 		for (const [h, m] of [[9, 1], [10, 30], [11, 59]]) expect(homeLine({ name: 'maya', now: TUE(h, m) })).toBe(first);
 		for (let i = 0; i < 20; i++) expect(homeLine({ name: 'maya', now: TUE(9, 0) })).toBe(first);
-		expect(homeLine({ name: 'Maya', now: TUE(10) })).toBe(homeLine({ name: 'maya', now: TUE(10) }));
+		expect(homeLine({ name: 'Maya', now: TUE(10) }).toLowerCase()).toBe(homeLine({ name: 'maya', now: TUE(10) }).toLowerCase());
 	});
 	it('holds an activity line all day too', () => {
 		const f = facts({ waiting: 3 });
@@ -230,9 +227,9 @@ describe('facts from what Home already loaded', () => {
 describe('greeting and news beside the switch', () => {
 	const at = (h: number) => new Date(2026, 10, 5, h, 0);
 	it('greets by the time of day and the name', () => {
-		expect(homeGreeting({ name: 'luis', now: at(7) })).toBe('Good morning, Luis');
-		expect(homeGreeting({ name: 'luis', now: at(14) })).toBe('Good afternoon, Luis');
-		expect(homeGreeting({ name: 'luis', now: at(23) })).toBe('Good evening, Luis');
+		expect(homeGreeting({ name: 'luis', now: at(7) })).toBe('Good morning, luis');
+		expect(homeGreeting({ name: 'luis', now: at(14) })).toBe('Good afternoon, luis');
+		expect(homeGreeting({ name: 'luis', now: at(23) })).toBe('Good evening, luis');
 		// The display name from My account wins over the account name.
 		expect(homeGreeting({ name: 'volemont', displayName: 'Vince Lemont', now: at(14) })).toBe('Good afternoon, Vince');
 		expect(homeGreeting({ name: '', now: at(10) })).toBe('Good morning');

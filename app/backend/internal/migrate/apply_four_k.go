@@ -14,6 +14,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
 // fourKDryWords says what the real run will do with a movie's 4K copy,
@@ -351,6 +352,8 @@ func (r *run) linkFourKEpisodes(titleID, vID int64, fk *FourKPlan) string {
 	if err != nil {
 		return "; its files were not linked: " + err.Error()
 	}
+	lfID := r.folderAt(filepath.Clean(filepath.FromSlash(fk.Library)))
+	_, _ = r.placeByOldEpisodes(titleID, lfID, &TitlePlan{Kind: "show", Folder: fk.Folder, OldEpisodes: fk.OldEpisodes}, true)
 	if len(fk.Qualities) > 0 || len(fk.Releases) > 0 {
 		_, _ = r.m.Library.SetVersionRecordedFiles(r.ctx, titleID, vID, fk.Qualities, fk.Releases, r.by)
 	}
@@ -494,7 +497,19 @@ func (r *run) finishMovedTitle(id int64, key string, t *TitlePlan) string {
 		}
 		d += "; its 4K copy was not brought: " + why
 	}
-	note, kept := r.keepForFourK(id, t, fk, "")
+	// A show found here under another name keeps its title as the main
+	// copy had it, as the title's own step does.
+	other := ""
+	if t.Kind == "show" {
+		name, year := titleNameYear(r.ctx, r.m.Store.Read(), id)
+		if !sameName(metadata.Show{Name: name, Year: year}, t.Folder, t.Year) {
+			other = name
+		}
+	}
+	note, kept := r.keepForFourK(id, t, fk, other)
+	if t.Kind == "show" && other == "" {
+		_ = r.applyFourKShowKeep(id, fk)
+	}
 	if kept {
 		note = fourKOnlyKept
 	}

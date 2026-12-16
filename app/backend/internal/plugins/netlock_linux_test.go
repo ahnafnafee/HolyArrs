@@ -69,7 +69,11 @@ type netRig struct {
 	tls    *httptest.Server // the same on 443
 	self   *httptest.Server // the app
 	net    *fakeNet
+	gpu    bool // start the probe as a graphics card plugin
 }
+
+// netRigGPU makes every new rig a graphics card one (TestNetLockWithCard).
+var netRigGPU bool
 
 var (
 	listedIP = netip.MustParseAddr("93.184.216.34")
@@ -106,6 +110,7 @@ func newNetRig(t *testing.T, owner ...string) *netRig {
 	}
 	t.Cleanup(h.Close)
 	rig.handle = h
+	rig.gpu = netRigGPU
 	return rig
 }
 
@@ -115,7 +120,7 @@ func (r *netRig) run(args ...string) (string, error) {
 	self := strings.TrimPrefix(r.self.URL, "http://")
 	out := filepath.Join(r.data, "out.txt")
 	os.Remove(out)
-	spec := Spec{ID: "nettest", Program: r.probe, Args: args, DataDir: r.data, Proxy: r.handle, SelfAddr: self,
+	spec := Spec{ID: "nettest", Program: r.probe, Args: args, DataDir: r.data, Proxy: r.handle, SelfAddr: self, GPU: r.gpu,
 		Env: r.handle.Env(self)}
 	// HOLYARRS_HELPER runs the helper from another binary, such as the real server.
 	p, err := (ExecRunner{Sandbox: LinuxSandbox{NetLock: true, Helper: os.Getenv("HOLYARRS_HELPER")}}).Start(context.Background(), spec)
@@ -286,7 +291,7 @@ func TestFolderGrants(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		f, err := openFolder(path, dev, ino)
+		f, err := openFolder(path, dev, ino, "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -331,19 +336,19 @@ func TestOpenFolderRefusesSwapAndLinks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f, err := openFolder(dir, dev, ino)
+	f, err := openFolder(dir, dev, ino, "")
 	if err != nil {
 		t.Fatalf("same folder: %v", err)
 	}
 	f.Close()
 	os.Rename(dir, dir+".old")
 	os.Mkdir(dir, 0o700)
-	if _, err := openFolder(dir, dev, ino); err == nil {
+	if _, err := openFolder(dir, dev, ino, ""); err == nil {
 		t.Error("a new folder in the same place was accepted")
 	}
 	os.Remove(dir)
 	os.Symlink(dir+".old", dir)
-	if _, err := openFolder(dir, dev, ino); err == nil {
+	if _, err := openFolder(dir, dev, ino, ""); err == nil {
 		t.Error("a link to the old folder was followed")
 	}
 }
@@ -371,4 +376,18 @@ func TestCheckFolderRefusesSystemAndConfig(t *testing.T) {
 
 func TestNetLockProbeWorksHere(t *testing.T) {
 	requireNetLock(t)
+}
+
+// A graphics card plugin's TCP sockets come from the supervisor; every
+// network lock rule must hold for it the same.
+func TestNetLockWithCard(t *testing.T) {
+	netRigGPU = true
+	t.Cleanup(func() { netRigGPU = false })
+	for name, f := range map[string]func(*testing.T){
+		"ReachesApp": TestNetLockReachesApp, "ListedHost": TestNetLockListedHostThroughProxy,
+		"RefusesUnlisted": TestNetLockRefusesUnlisted, "SNI": TestNetLockSNIForDirectTLS,
+		"OtherSockets": TestNetLockRefusesOtherSockets,
+	} {
+		t.Run(name, f)
+	}
 }

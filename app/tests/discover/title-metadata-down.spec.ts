@@ -62,3 +62,15 @@ for (const width of [1280, 390]) {
 		expect(await page.evaluate(() => (window as unknown as { mark?: boolean }).mark)).toBe(true);
 	});
 }
+
+// Marigold Bellows leaves the Library again: the Requests specs ask for it as a movie not in the Library.
+test.afterAll(async ({ browser }) => {
+	const page = await browser.newPage();
+	await signIn(page, owner());
+	const call = await api(page);
+	const { titles } = (await (await call('GET', '/titles')).json()) as { titles: { id: number; name: string; kind: string }[] };
+	for (const t of titles.filter((x) => x.kind === 'movie' && x.name === name)) {
+		expect((await call('POST', `/titles/${t.id}/delete`, { delete_files: true, never_add: false, apply: true })).ok()).toBe(true);
+	}
+	await page.close();
+});

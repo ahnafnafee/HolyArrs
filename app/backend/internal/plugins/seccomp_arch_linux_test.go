@@ -96,7 +96,7 @@ func TestSeccompFilterPerArch(t *testing.T) {
 			t.Fatalf("%s audit %#x", goarch, tb.audit)
 		}
 		for _, mode := range []string{netNone, netNotify, netOpen} {
-			ins, err := buildFilterFor(mode, goarch)
+			ins, err := buildFilterFor(mode, goarch, false)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -154,6 +154,24 @@ func TestSeccompFilterPerArch(t *testing.T) {
 			}
 			if got := run(tb.socket, unix.AF_INET, unix.SOCK_STREAM, 0); got != wantTCP {
 				t.Errorf("%s: tcp socket -> %#x", name, got)
+			}
+			// A graphics card plugin may listen; the other refusals stay.
+			if ins, err = buildFilterFor(mode, goarch, true); err != nil {
+				t.Fatal(err)
+			}
+			if got := run(tb.listen, 3, 1); got != retAllow {
+				t.Errorf("%s: listen with the card -> %#x", name, got)
+			}
+			// With the lock, its TCP sockets come from the supervisor, bound to loopback.
+			wantTCP = map[string]uint32{netNone: eacces, netNotify: retNotify, netOpen: retAllow}[mode]
+			if got := run(tb.socket, unix.AF_INET, unix.SOCK_STREAM, 0); got != wantTCP {
+				t.Errorf("%s: tcp socket with the card -> %#x", name, got)
+			}
+			if got := run(tb.socket, unix.AF_UNIX, unix.SOCK_SEQPACKET, 0); got != retAllow {
+				t.Errorf("%s: unix socket with the card -> %#x", name, got)
+			}
+			if got := run(tb.socket, unix.AF_INET, unix.SOCK_DGRAM); got != eacces {
+				t.Errorf("%s: udp with the card -> %#x", name, got)
 			}
 		}
 	}

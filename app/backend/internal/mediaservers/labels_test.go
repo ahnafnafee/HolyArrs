@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -25,7 +26,11 @@ type plexLabelServer struct {
 	hidden map[string]bool     // ratingKey not scanned yet
 	fourK  bool                // a second movie section holds the movie too (key 51)
 	puts   []url.Values
-	lists  []string // "full" or "newest" for each read of the TV library
+	lists  []string // "full" or "changed" for each read of the TV library
+	// scanning, when set, gets a value as a scan reaches Plex, which then
+	// answers only once release is closed, so a test can act mid-send.
+	scanning chan struct{}
+	release  chan struct{}
 }
 
 func newPlexLabelServer(t *testing.T) *plexLabelServer {
@@ -35,13 +40,17 @@ func newPlexLabelServer(t *testing.T) *plexLabelServer {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
+		if p.scanning != nil && strings.HasSuffix(r.URL.Path, "/refresh") {
+			p.scanning <- struct{}{}
+			<-p.release
+		}
 		p.mu.Lock()
 		defer p.mu.Unlock()
 		item := func(tag, rk, guid string) string {
 			if p.hidden[rk] {
 				return ""
 			}
-			return `<` + tag + ` ratingKey="` + rk + `" guid="plex://x/` + rk + `"><Guid id="` + guid + `"/></` + tag + `>`
+			return `<` + tag + ` updatedAt="100" ratingKey="` + rk + `" guid="plex://x/` + rk + `"><Guid id="` + guid + `"/></` + tag + `>`
 		}
 		switch {
 		case r.Method == http.MethodGet && r.URL.Path == "/library/sections":
@@ -55,12 +64,16 @@ func newPlexLabelServer(t *testing.T) *plexLabelServer {
 		case r.Method == http.MethodGet && r.URL.Path == "/library/sections/1/all":
 			_, _ = w.Write([]byte(`<MediaContainer>` + item("Video", "50", "tmdb://603") + `</MediaContainer>`))
 		case r.Method == http.MethodGet && r.URL.Path == "/library/sections/2/all":
-			how := "full"
-			if r.URL.Query().Get("sort") == "addedAt:desc" && r.URL.Query().Get("X-Plex-Container-Size") == "50" {
-				how = "newest"
+			// Another show is always there, so a later read can ask for changes.
+			shows := `<Directory ratingKey="8" updatedAt="50"/>` + item("Directory", "7", "tvdb://100")
+			if r.URL.Query().Get("X-Plex-Container-Size") != "0" {
+				how := "full"
+				if r.URL.Query().Has("updatedAt>") {
+					how = "changed"
+				}
+				p.lists = append(p.lists, how)
 			}
-			p.lists = append(p.lists, how)
-			_, _ = w.Write([]byte(`<MediaContainer>` + item("Directory", "7", "tvdb://100") + `</MediaContainer>`))
+			_, _ = w.Write([]byte(`<MediaContainer totalSize="` + strconv.Itoa(strings.Count(shows, "ratingKey")) + `">` + shows + `</MediaContainer>`))
 		case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/library/metadata/"):
 			rk := strings.TrimPrefix(r.URL.Path, "/library/metadata/")
 			tag := "Video"
@@ -299,8 +312,8 @@ func scanNew(t *testing.T, w *world, l *Linker) {
 }
 
 // A new title is labelled by itself once Plex has it: the first try (whole
-// library) finds the show not scanned yet, the next one (newest items only,
-// one call) labels it; no 15-minute wait.
+// library) finds the show not scanned yet, the next one (only what changed)
+// labels it; no 15-minute wait.
 func TestPlexLabelsAfterScanOfNewTitle(t *testing.T) {
 	w, p, l, _ := labelWorld(t)
 	labelsOn(t, w, LabelSettings{Enabled: true, Label: "holyarrs"})
@@ -320,13 +333,13 @@ func TestPlexLabelsAfterScanOfNewTitle(t *testing.T) {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if !slices.Equal(p.lists, []string{"full", "newest"}) {
-		t.Fatalf("TV library reads %v, want a whole read then one newest read and nothing after", p.lists)
+	if !slices.Equal(p.lists, []string{"full", "changed"}) {
+		t.Fatalf("TV library reads %v, want a whole read then one read of the changes and nothing after", p.lists)
 	}
 }
 
-// A title Plex never shows: the first and last tries read the whole library,
-// those between only the newest page, and then the tries stop.
+// A title Plex never shows: the first try reads the whole library, the rest
+// only what changed, and then the tries stop.
 func TestPlexLabelsAfterScanGiveUpToTheLoop(t *testing.T) {
 	w, p, l, _ := labelWorld(t)
 	labelsOn(t, w, LabelSettings{Enabled: true, Label: "holyarrs"})
@@ -338,7 +351,7 @@ func TestPlexLabelsAfterScanGiveUpToTheLoop(t *testing.T) {
 	l.Wait()
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if !slices.Equal(p.lists, []string{"full", "newest", "newest", "full"}) {
+	if !slices.Equal(p.lists, []string{"full", "changed", "changed", "changed"}) {
 		t.Fatalf("TV library reads %v", p.lists)
 	}
 	if len(p.labels["7"]) != 0 {
@@ -361,4 +374,67 @@ func TestPlexLabelsAfterScanOffOrPaused(t *testing.T) {
 			t.Fatalf("paused %v: puts %d reads %v", paused, puts, p.lists)
 		}
 	}
+}
+
+// Shutdown calls Stop and then Wait. A send that runs after Stop, because it
+// was already under way or because Stop sent the gathered batch itself, must
+// not start label tries that Wait would sit through for 15 minutes.
+func TestStopKeepsASendFromStartingLabelTries(t *testing.T) {
+	for _, running := range []bool{true, false} {
+		w, p, l, _ := labelWorld(t)
+		labelsOn(t, w, LabelSettings{Enabled: true, Label: "holyarrs"})
+		ctx := context.Background()
+		if err := w.s.Write(ctx, func(tx *sql.Tx) error {
+			_, err := tx.ExecContext(ctx, "UPDATE media_servers SET on_import = 1")
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if running {
+			p.scanning, p.release = make(chan struct{}, 1), make(chan struct{})
+			l.Delay = time.Millisecond
+			l.Queue(ctx, "/media/TV/Show", Created)
+			<-p.scanning // the send is under way
+			l.Stop()
+			close(p.release)
+		} else {
+			l.Delay = time.Hour
+			l.Queue(ctx, "/media/TV/Show", Created)
+			l.Stop() // sends the gathered batch now
+		}
+		done := make(chan struct{})
+		go func() { l.Wait(); close(done) }()
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			t.Fatalf("running %v: Wait still waits after Stop", running)
+		}
+		var sent int
+		_ = w.s.Read().QueryRow("SELECT COUNT(*) FROM media_servers WHERE last_ok_at IS NOT NULL").Scan(&sent)
+		if sent != 1 {
+			t.Fatalf("running %v: the batch was not sent to Plex", running)
+		}
+	}
+}
+
+// After Stop, a button press during shutdown (labels, default tracks, watch
+// history, owned titles) starts no background work Wait would wait for.
+func TestStopKeepsButtonsFromStartingWork(t *testing.T) {
+	w, _, _, _ := labelWorld(t)
+	l := &Linker{Store: w.s, Vault: w.v}
+	l.Stop()
+	l.LabelPlexSoon()
+	l.SetDefaultTracksSoon()
+	l.ReadWatchHistorySoon()
+	l.ReadOwnedSoon()
+	l.mu.Lock()
+	started := l.stopLabel != nil || l.stopTracks != nil || l.stopRead != nil
+	l.mu.Unlock()
+	l.owned.mu.Lock()
+	started = started || l.owned.stop != nil
+	l.owned.mu.Unlock()
+	if started {
+		t.Fatal("work started after Stop")
+	}
+	l.Wait()
 }

@@ -53,7 +53,12 @@ describe('tokens.css', () => {
 	const here = dirname(fileURLToPath(import.meta.url));
 	const ours = readFileSync(join(here, 'tokens.css'), 'utf8');
 	const block = (selector: RegExp) => ours.match(selector)?.[1] ?? '';
-	const declarations = (css: string) => Object.fromEntries([...css.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+	// A palette token may point at another one in the same block (--accent-text: var(--accent)); follow it.
+	const declarations = (css: string) => {
+		const found: Record<string, string> = Object.fromEntries([...css.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+		for (const key of Object.keys(found)) for (let ref; (ref = /^var\((--[\w-]+)\)$/.exec(found[key])) && found[ref[1]] && ref[1] !== key; ) found[key] = found[ref[1]];
+		return found;
+	};
 	const shared = declarations(block(/:root\s*\{([^}]+)\}/));
 	const light = declarations(block(/:root, \[data-theme='light'\]\s*\{([^}]+)\}/));
 	const dark = declarations(block(/:root\[data-theme='dark'\], \[data-theme='dark'\]\s*\{([^}]+)\}/));

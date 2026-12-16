@@ -9,19 +9,19 @@ const en = (file: string): Record<string, string> => JSON.parse(read(`app/fronte
 describe('built-in sites are told about', () => {
 	it('lists the same sites as the server', () => {
 		const go = read('app/backend/internal/sources/sites.go');
-		const ids = [...go.matchAll(/\{ID: "(\w+)", Name: "(\w+)"/g)].map((m) => `${m[1]}:${m[2]}`);
+		const cards: { id: string; name: string }[] = JSON.parse(read('app/backend/internal/sources/cards/cards.json')).cards;
+		const rows = go.matchAll(/\{ID: "(\w+)", Name: "([^"]+)"|cardSite\("(\w+)"\)/g);
+		const ids = [...rows].map((m) => `${m[1] ?? m[3]}:${m[2] ?? cards.find((c) => c.id === m[3])?.name}`);
 		expect(builtInSites.map((s) => `${s.id}:${s.name}`)).toEqual(ids);
 	});
 
-	it('the Sources page says they need no Jackett or Prowlarr, with the real labels', () => {
+	it('the Sources page points to the built-in sites in Add-ons', () => {
 		const m = en('settings-sources');
-		expect(m['settings.sources.builtIn']).toBeDefined();
-		expect(m['settings.sources.builtIn']).toMatch(/\{sites\}/);
-		expect(m['settings.sources.builtIn']).toMatch(/\{site\}/);
-		expect(m['settings.sources.builtIn']).toMatch(/\{kind\}/);
+		expect(m['settings.sources.browseBuiltIn']).toMatch(/built-in sites/i);
 		expect(m['settings.sources.noneText']).toMatch(/built-in site/i);
 		const page = read('app/frontend/src/routes/settings/sources/+page.svelte');
-		expect(page).toContain("t('settings.sources.builtIn'");
+		expect(page).toContain("to('/add-ons/indexers')");
+		expect(page).toContain("t('settings.sources.browseBuiltIn')");
 	});
 
 	it('the first-run step mentions them', () => {

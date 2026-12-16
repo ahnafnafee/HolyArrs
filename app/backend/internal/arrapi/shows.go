@@ -239,9 +239,14 @@ func (h *handler) loadSeries(ctx context.Context, where string, args ...any) ([]
 	if err != nil {
 		return nil, err
 	}
+	ns, err := mediafiles.ReadNaming(ctx, db)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]series, 0, len(ts))
 	for _, t := range ts {
 		s := h.librarySeries(ctx, t, seasonsOf[t.ID], mains[t.ID], folders, counts[t.ID])
+		s.SeasonFolder = ns.ForShow(t).SeasonFolders
 		if l := tags[t.ID]; l != nil {
 			s.Tags = l
 		}
@@ -270,11 +275,30 @@ func (h *handler) folders(ctx context.Context) (map[int64]mediafiles.LibraryFold
 }
 
 // folderByPath finds this side's Library folder for a rootFolderPath. An
-// empty path means the default, 0.
-func (h *handler) folderByPath(ctx context.Context, p string) (int64, bool) {
+// empty path means the folder set on the Pick rules, else the saved Movies
+// and TV default folder while it can be used, else 0 (the usual pick).
+func (h *handler) folderByPath(ctx context.Context, p string, rules int64) (int64, bool) {
 	p = strings.TrimRight(strings.TrimSpace(p), `/\`)
 	if p == "" {
-		return 0, true
+		d, _, err := library.ReadTitleDefaults(ctx, h.Store.Read())
+		if err != nil {
+			return 0, true
+		}
+		kd := d.Movie
+		if h.side == "sonarr" {
+			kd = d.Show
+		}
+		if rules == 0 {
+			rules = kd.PickRulesID
+		}
+		if id := library.RulesFolder(ctx, h.Store.Read(), rules, h.folderKind()); id != 0 {
+			return id, true
+		}
+		id := kd.LibraryFolderID
+		if !library.UsableDefault(ctx, h.Store.Read(), "library_folders", h.folderKind(), id) {
+			id = 0
+		}
+		return id, true
 	}
 	fs, err := database.Select[mediafiles.LibraryFolder](ctx, h.Store.Read(), "library_folders", "kind = ? AND stand_in = 0 ORDER BY id", h.folderKind())
 	if err != nil {
@@ -294,7 +318,7 @@ func sourceID(ids map[string]string, k string) int64 { return atoi64(ids[k]) }
 func (h *handler) librarySeries(ctx context.Context, t mediafiles.Title, parts []mediafiles.Part, v mediafiles.Version, folders map[int64]mediafiles.LibraryFolder, counts map[int]*seasonCounts) series {
 	s := series{ID: t.ID, Title: t.Name, SortTitle: t.SortName, Status: showStatus(t.Status), Ended: t.Status == "ended",
 		AlternateTitles: ptr(alternateTitles(h.side, t.ID, t.Aliases)), OriginalLanguage: ptr(originalLanguage(h.side, t.OriginalLanguage)),
-		Images: h.libraryImages(ctx, t), Seasons: []season{}, QualityProfileID: v.PickRulesID, LanguageProfileID: 1, SeasonFolder: true,
+		Images: h.libraryImages(ctx, t), Seasons: []season{}, QualityProfileID: v.PickRulesID, LanguageProfileID: 1,
 		Monitored: t.KeepUpToDate, MonitorNewItems: "all", Runtime: t.RuntimeMinutes, TvdbID: sourceID(t.SourceIDs, "tvdb"),
 		TvMazeID: sourceID(t.SourceIDs, "tvmaze"), TmdbID: sourceID(t.SourceIDs, "tmdb"), ImdbID: t.SourceIDs["imdb"],
 		SeriesType: seriesType(t.EpisodeOrder), TitleSlug: itoa(t.ID), Genres: nonNil(t.Genres), Tags: []int64{}, Added: utc(t.CreatedAt)}
@@ -313,7 +337,7 @@ func (h *handler) librarySeries(ctx context.Context, t mediafiles.Title, parts [
 	if t.Year != nil {
 		s.Year = *t.Year
 	}
-	s.CleanTitle, s.Certification = cleanTitle(t.Name), t.Rating
+	s.CleanTitle, s.Certification = cleanTitle(t.SearchName()), t.Rating
 	if t.Score != nil {
 		s.Ratings.Value = *t.Score
 	}
@@ -535,7 +559,13 @@ func (h *handler) lookupSeries(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 		}
-		out = append(out, lookupSeriesOf(sh))
+		s := lookupSeriesOf(sh)
+		// A new show follows the naming setting, so a client that sends the
+		// lookup back unchanged adds it without a choice of its own.
+		if ns, err := mediafiles.ReadNaming(ctx, h.Store.Read()); err == nil {
+			s.SeasonFolder = ns.SeasonFolders
+		}
+		out = append(out, s)
 	}
 	writeJSON(w, http.StatusOK, out)
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { autoFolder, folderToSend, grouped, startChoices } from './title-defaults.ts';
 import type { LibraryFolder } from '../core/types.ts';
-import { draftOfGroup, emptyGroup, groupBody, moveId, offersAuto, otherGroupOf, placeFromConflict, followPlace, placeNote, sendPlaced, chooseAfterConflict, type PlaceView, type StorageGroup } from './storage-groups.ts';
+import { draftOfGroup, emptyGroup, groupBody, moveId, moveWithin, offersAuto, otherGroupOf, placeFromConflict, followPlace, placeNote, sendPlaced, chooseAfterConflict, type PlaceView, type StorageGroup } from './storage-groups.ts';
 import { ApiError } from '../core/api.ts';
 
 const g = (id: number, priority: number, folders: number[]): StorageGroup => ({ id, name: `G${id}`, priority, strategy: 'most_free', min_free_space: 0, enabled: true, library_folder_ids: folders });
@@ -30,6 +30,14 @@ describe('storage groups', () => {
 		expect(moveId([1, 2, 3], 2, 1)).toEqual([1, 3, 2]);
 		expect(moveId([1, 2, 3], 1, -1)).toEqual([1, 2, 3]);
 		expect(moveId([1, 2, 3], 3, 1)).toEqual([1, 2, 3]);
+	});
+
+	it('moves a folder past the next one of its own kind and leaves the other kinds in place', () => {
+		const movie = (id: number) => id < 10;
+		expect(moveWithin([1, 20, 2, 30], 2, -1, movie)).toEqual([2, 20, 1, 30]);
+		expect(moveWithin([1, 20, 2, 30], 1, 1, movie)).toEqual([2, 20, 1, 30]);
+		expect(moveWithin([1, 20, 2, 30], 1, -1, movie)).toEqual([1, 20, 2, 30]);
+		expect(moveWithin([1, 20, 2, 30], 2, 1, movie)).toEqual([1, 20, 2, 30]);
 	});
 });
 

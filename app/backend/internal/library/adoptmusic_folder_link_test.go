@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -100,6 +101,93 @@ func TestLinkAlbumFolderRefusals(t *testing.T) {
 	for _, folder := range []string{"", ".", "..", "No Such Folder", "a/b"} {
 		if _, err := svc.LinkAlbumFolder(ctx, partID, folder, domain.System); !errors.Is(err, ErrBadAlbumFolder) {
 			t.Errorf("folder %q: got %v, want ErrBadAlbumFolder", folder, err)
+		}
+	}
+}
+
+func TestEmptySlotIDs(t *testing.T) {
+	_, s, lf, _, slots := albumFolderWorld(t)
+	ctx := context.Background()
+	var versionID, titleID, itemID, pr, otherSlotID int64
+	err := s.Write(ctx, func(tx *sql.Tx) error {
+		if err := tx.QueryRow("SELECT version_id, item_id FROM slots WHERE id = ?", slots[0]).Scan(&versionID, &itemID); err != nil {
+			return err
+		}
+		if err := tx.QueryRow("SELECT title_id, pick_rules_id FROM versions WHERE id = ?", versionID).Scan(&titleID, &pr); err != nil {
+			return err
+		}
+		if _, err := tx.Exec("UPDATE slots SET state = 'removed' WHERE id = ?", slots[1]); err != nil {
+			return err
+		}
+		fid, err := folderFileRow(ctx, tx, versionID, "03.mp3", 10, time.Now(), domain.System)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec("UPDATE slots SET file_id = ? WHERE id = ?", fid, slots[2]); err != nil {
+			return err
+		}
+		other := &mediafiles.Version{TitleID: titleID, Label: "Deluxe", PickRulesID: pr, LibraryFolderID: lf.ID, FolderName: "Charlotte Gainsbourg", KeepUpToDate: true}
+		if _, err := database.Insert(tx, "versions", other, domain.System); err != nil {
+			return err
+		}
+		oslot := &mediafiles.Slot{ItemID: itemID, VersionID: other.ID, State: mediafiles.SlotWanted}
+		if _, err := database.Insert(tx, "slots", oslot, domain.System); err != nil {
+			return err
+		}
+		otherSlotID = oslot.ID
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	empty, err := mediafiles.EmptySlotIDs(ctx, s.Read(), versionID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !empty[slots[0]] {
+		t.Errorf("wanted empty slot %d to be included", slots[0])
+	}
+	if empty[slots[1]] {
+		t.Errorf("removed slot %d should be excluded", slots[1])
+	}
+	if empty[slots[2]] {
+		t.Errorf("filled slot %d should be excluded", slots[2])
+	}
+	if empty[otherSlotID] {
+		t.Errorf("other version slot %d should be excluded", otherSlotID)
+	}
+}
+
+func TestLinkAlbumFolderSkipsAlreadyFilledTrack(t *testing.T) {
+	svc, s, lf, partID, slots := albumFolderWorld(t)
+	ctx := context.Background()
+	folder := filepath.Join(lf.Path, "Charlotte Gainsbourg", "Unsorted 2006")
+	id3File(t, filepath.Join(folder, "01 - AF607105.mp3"), 100)
+
+	out, err := svc.LinkAlbumFolder(ctx, partID, "Unsorted 2006", domain.System)
+	if err != nil {
+		t.Fatalf("first link: %v", err)
+	}
+	if out.Files != 1 || out.Linked != 1 {
+		t.Fatalf("first link: files %d, linked %d; want 1 and 1", out.Files, out.Linked)
+	}
+
+	id3File(t, filepath.Join(folder, "02 - 5_55.mp3"), 100)
+	id3File(t, filepath.Join(folder, "03 - The Operation.mp3"), 100)
+	out, err = svc.LinkAlbumFolder(ctx, partID, "Unsorted 2006", domain.System)
+	if err != nil {
+		t.Fatalf("second link: %v", err)
+	}
+	if out.Files != 3 || out.Linked != 2 {
+		t.Fatalf("second link: files %d, linked %d; want 3 and 2 (unknown: %v)", out.Files, out.Linked, out.Unknown)
+	}
+	if len(out.Unknown) != 1 || !strings.Contains(out.Unknown[0], "the track already has a file") {
+		t.Fatalf("second link unknown = %v; want already-filled message for track 1", out.Unknown)
+	}
+	linked := linkedPaths(t, s)
+	for i, sl := range slots {
+		if _, ok := linked[sl]; !ok {
+			t.Errorf("track %d not linked", i+1)
 		}
 	}
 }

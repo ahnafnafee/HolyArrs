@@ -3,15 +3,17 @@
 import { to } from '#lib/core/paths.ts';
 
 export type Locale =
-	| 'en' | 'es' | 'pt-br' | 'pt-pt' | 'fr' | 'de' | 'it' | 'nl' | 'sv' | 'nb' | 'da' | 'fi' | 'ru' | 'uk' | 'pl' | 'cs' | 'hu' | 'ro' | 'el'
-	| 'sk' | 'bg' | 'sr' | 'hr' | 'ca' | 'lt' | 'lv' | 'et' | 'is'
-	| 'zh-cn' | 'zh-tw' | 'ja' | 'ko' | 'hi' | 'bn' | 'ta' | 'id' | 'ms' | 'fil' | 'vi' | 'th' | 'tr' | 'he' | 'fa' | 'ar';
+	| 'en' | 'es' | 'es-419' | 'pt-br' | 'pt-pt' | 'fr' | 'de' | 'it' | 'nl' | 'sv' | 'nb' | 'da' | 'fi' | 'ru' | 'uk' | 'pl' | 'cs' | 'hu' | 'ro' | 'el'
+	| 'sk' | 'bg' | 'sr' | 'hr' | 'bs' | 'sl' | 'ca' | 'eu' | 'lt' | 'lv' | 'et' | 'is'
+	| 'zh-cn' | 'zh-tw' | 'ja' | 'ko' | 'hi' | 'bn' | 'ta' | 'te' | 'ml' | 'id' | 'ms' | 'fil' | 'vi' | 'th' | 'tr' | 'he' | 'fa' | 'ar'
+	| 'ur' | 'ps' | 'mr' | 'gu' | 'kn' | 'pa' | 'ne' | 'si' | 'my' | 'km' | 'am' | 'sw' | 'zu' | 'af' | 'uz' | 'kk' | 'az' | 'ka' | 'hy' | 'mn' | 'sq' | 'mk' | 'gl' | 'cy' | 'fr-ca';
 export type LocaleChoice = Locale | 'auto';
 
 /** Each language named in itself, in the same order as holyarrs.com. */
 export const LOCALES: { code: Locale; name: string }[] = [
 	{ code: 'en', name: 'English' },
 	{ code: 'es', name: 'Español' },
+	{ code: 'es-419', name: 'Español (Latinoamérica)' },
 	{ code: 'pt-br', name: 'Português (Brasil)' },
 	{ code: 'pt-pt', name: 'Português (Portugal)' },
 	{ code: 'fr', name: 'Français' },
@@ -33,7 +35,10 @@ export const LOCALES: { code: Locale; name: string }[] = [
 	{ code: 'bg', name: 'Български' },
 	{ code: 'sr', name: 'Српски' },
 	{ code: 'hr', name: 'Hrvatski' },
+	{ code: 'bs', name: 'Bosanski' },
+	{ code: 'sl', name: 'Slovenščina' },
 	{ code: 'ca', name: 'Català' },
+	{ code: 'eu', name: 'Euskara' },
 	{ code: 'lt', name: 'Lietuvių' },
 	{ code: 'lv', name: 'Latviešu' },
 	{ code: 'et', name: 'Eesti' },
@@ -45,6 +50,8 @@ export const LOCALES: { code: Locale; name: string }[] = [
 	{ code: 'hi', name: 'हिन्दी' },
 	{ code: 'bn', name: 'বাংলা' },
 	{ code: 'ta', name: 'தமிழ்' },
+	{ code: 'te', name: 'తెలుగు' },
+	{ code: 'ml', name: 'മലയാളം' },
 	{ code: 'id', name: 'Bahasa Indonesia' },
 	{ code: 'ms', name: 'Bahasa Melayu' },
 	{ code: 'fil', name: 'Filipino' },
@@ -53,11 +60,36 @@ export const LOCALES: { code: Locale; name: string }[] = [
 	{ code: 'tr', name: 'Türkçe' },
 	{ code: 'he', name: 'עברית' },
 	{ code: 'fa', name: 'فارسی' },
-	{ code: 'ar', name: 'العربية' }
+	{ code: 'ar', name: 'العربية' },
+	{ code: 'ur', name: 'اردو' },
+	{ code: 'ps', name: 'پښتو' },
+	{ code: 'mr', name: 'मराठी' },
+	{ code: 'gu', name: 'ગુજરાતી' },
+	{ code: 'kn', name: 'ಕನ್ನಡ' },
+	{ code: 'pa', name: 'ਪੰਜਾਬੀ' },
+	{ code: 'ne', name: 'नेपाली' },
+	{ code: 'si', name: 'සිංහල' },
+	{ code: 'my', name: 'မြန်မာ' },
+	{ code: 'km', name: 'ខ្មែរ' },
+	{ code: 'am', name: 'አማርኛ' },
+	{ code: 'sw', name: 'Kiswahili' },
+	{ code: 'zu', name: 'isiZulu' },
+	{ code: 'af', name: 'Afrikaans' },
+	{ code: 'uz', name: 'Oʻzbekcha' },
+	{ code: 'kk', name: 'Қазақ тілі' },
+	{ code: 'az', name: 'Azərbaycanca' },
+	{ code: 'ka', name: 'ქართული' },
+	{ code: 'hy', name: 'Հայերեն' },
+	{ code: 'mn', name: 'Монгол' },
+	{ code: 'sq', name: 'Shqip' },
+	{ code: 'mk', name: 'Македонски' },
+	{ code: 'gl', name: 'Galego' },
+	{ code: 'cy', name: 'Cymraeg' },
+	{ code: 'fr-ca', name: 'Français (Canada)' }
 ];
 
 const KEY = 'holyarrs-lang';
-const RTL = new Set<Locale>(['ar', 'he', 'fa']);
+const RTL = new Set<Locale>(['ar', 'he', 'fa', 'ur', 'ps']);
 type Words = Record<string, string>;
 // One file per module per language (messages/<lang>/<module>.json), so the words sit beside each other but never collide.
 const en: Words = merge(import.meta.glob<{ default: Words }>('./messages/en/*.json', { eager: true }));
@@ -74,6 +106,9 @@ export const lang = $state<{ value: Locale; choice: LocaleChoice; words: Record<
 /** A language asked for whose pack is not installed on the server yet (it shows in English meanwhile); null when none. */
 export const langPack = $state<{ missing: Locale | null; stale: Locale | null }>({ missing: null, stale: null });
 
+/** The English line for `key`; undefined when there is none. */
+export const englishLine = (key: string): string | undefined => en[key];
+
 /** The line for `key` in the current language, with {name} filled from `vars`. */
 export function t(key: string, vars?: Record<string, string | number>): string {
 	const line = lang.words[key] ?? en[key] ?? key;
@@ -83,6 +118,12 @@ export function t(key: string, vars?: Record<string, string | number>): string {
 /** The key for a number's plural form in a language: `base.one`, `base.few`, `base.other`... Every form exists in every language. */
 export function pluralKey(base: string, n: number, l: string = lang.value): string {
 	return `${base}.${new Intl.PluralRules(l === 'en' ? 'en' : bcp47(l as Locale)).select(n)}`;
+}
+
+/** A counted line whose single key was split into plural forms: a pack that has only the old line keeps showing it until it gains the forms. */
+export function pluralOr(base: string, n: number, old: string, vars?: Record<string, string | number>): string {
+	const k = pluralKey(base, n);
+	return t(lang.value !== 'en' && lang.words[k] === en[k] && lang.words[old] !== undefined && lang.words[old] !== en[old] ? old : k, vars);
 }
 
 /** A counted line with the right plural form for the app's language. */
@@ -146,6 +187,8 @@ export function browserLocale(asked: readonly string[] = typeof navigator === 'u
 		const exact = LOCALES.find((x) => x.code === l);
 		if (exact) return exact.code;
 		const [b, region = ''] = l.split('-');
+		// Spain keeps es; every other region's Spanish reads Latin American.
+		if (b === 'es') return ['', 'es', 'ea', 'ic', 'gq'].includes(region) ? 'es' : 'es-419';
 		if (b === 'pt') return ['br', ''].includes(region) ? 'pt-br' : 'pt-pt';
 		if (b === 'zh') return /^(tw|hk|mo|hant)/.test(l.slice(3)) ? 'zh-tw' : 'zh-cn';
 		if (b === 'no' || b === 'nn') return 'nb';
@@ -171,10 +214,15 @@ async function use(l: Locale): Promise<void> {
 	let words: Record<string, string> = en;
 	if (l !== 'en') {
 		let stale = false;
-		const got = await readPack(to(`/api/v1/languages/${l}/pack`), () => (stale = true));
+		let got = await readPack(to(`/api/v1/languages/${l}/pack`), () => (stale = true));
 		if (want !== l) return;
 		langPack.missing = got ? null : l;
 		langPack.stale = stale ? l : null;
+		// Until the Latin American pack is installed, Spanish readers keep Spanish, not English.
+		if (!got && l === 'es-419') {
+			got = await readPack(to('/api/v1/languages/es/pack'));
+			if (want !== l) return;
+		}
 		if (got) words = got;
 		else l = 'en';
 	} else {

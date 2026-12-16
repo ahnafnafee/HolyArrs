@@ -25,3 +25,15 @@ func wireImports(dm *downloads.Manager, q *jobs.Queue) {
 		}
 	}
 }
+
+// wireReplaced passes Library files replaced during an import to dm so
+// primary, cross-seed, and adopted torrents can move to CategoryAfterReplace.
+func wireReplaced(dm *downloads.Manager) func(context.Context, []importer.ReplacedFile) {
+	return func(ctx context.Context, files []importer.ReplacedFile) {
+		out := make([]downloads.ReplacedFile, len(files))
+		for i, f := range files {
+			out[i] = downloads.ReplacedFile{Root: f.Root, Rel: f.Rel, TitleID: f.TitleID, Size: f.Size, Info: f.Info}
+		}
+		dm.MoveReplacedFiles(ctx, out)
+	}
+}

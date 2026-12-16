@@ -27,7 +27,7 @@ func dayOnly(sh metadata.Show) metadata.Show {
 }
 
 // Calendar air times: an episode whose details source knows only the day
-// is an all-day entry (timed false, its day), never its day's end shown as
+// is an all-day entry (timed false, its day), never its day's start shown as
 // a time; once TVMaze lists the exact time for the same show, the refresh
 // stores that time and the calendar shows it.
 func TestCalendarUntimedThenTVMazeTime(t *testing.T) {

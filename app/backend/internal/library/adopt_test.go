@@ -146,7 +146,7 @@ func TestAdoptMovesNothing(t *testing.T) {
 	if res[0].TitleID == 0 || res[1].TitleID == 0 || res[2].TitleID == 0 || res[3].Error == "" || !strings.Contains(res[4].Error, "already") {
 		t.Fatalf("results %+v", res)
 	}
-	files, _ := database.Select[mediafiles.File](ctx, s.Read(), "files", "1=1 ORDER BY id")
+	files, _ := database.Select[mediafiles.File](ctx, s.Read(), "files", "origin != 'found' ORDER BY id")
 	if len(files) != 2 {
 		t.Fatalf("files %+v", files)
 	}
@@ -185,7 +185,8 @@ func TestAdoptMovesNothing(t *testing.T) {
 	}
 	// Adopted files are renamed only when asked, and then by the pattern.
 	rp, _ := PlanRename(ctx, s.Read(), []int64{res[0].TitleID})
-	if len(rp) != 1 || rp[0].To != "Dune - Part Two (2024)/Dune - Part Two (2024) 1080p WEB.mkv" {
+	// The extra copy recorded from "Random Stuff" is listed but never renamed.
+	if len(rp) != 2 || rp[0].To != "Dune - Part Two (2024)/Dune - Part Two (2024) 1080p WEB.mkv" || rp[1].Skip == "" {
 		t.Fatalf("rename plan %+v", rp)
 	}
 }

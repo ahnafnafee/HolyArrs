@@ -15,6 +15,8 @@
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	// Shows a calm loader after a short delay and fades the page in when data arrives.
 	import { untrack, type Snippet } from 'svelte';
+	import BrandMark from './BrandMark.svelte';
+	import { loaderBoxStyle, loaderMarkPx, loaderMarkStyle } from './loader-mark.ts';
 	import { pageHoldFor, pageLine, pageTimers, PAGE_FADE_MS, type PageStage } from '../core/pageload.ts';
 
 	let {
@@ -75,14 +77,10 @@
 {#if busy}
 	<div class="pl" class:on={stage !== 'hidden'} data-testid="page-loader" role="progressbar" aria-label={label}>
 		{#if stage !== 'hidden'}
-			<div class="ow" aria-hidden="true">
-				<svg class="ms" viewBox="0 0 100 100"
-					><defs><clipPath id="plc"><rect x="17.5" y="17.5" width="65" height="65" rx="4" transform="rotate(45 50 50)" /></clipPath></defs><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1.6" /><g transform="translate(14 14) scale(.72)"
-						><rect x="17.5" y="17.5" width="65" height="65" rx="4" transform="rotate(45 50 50)" fill="none" stroke="#3a3d44" stroke-width="2.2" /><g clip-path="url(#plc)"
-							><rect width="100" height="100" fill="#1c1d21" /><path d="M50 0C42 18 46 32 58 41C70 50 66 70 54 100L110 100L110 0Z" fill="#f23a2e" /><path d="M50 0C42 18 46 32 58 41C70 50 66 70 54 100L110 100L110 0Z" fill="#55585e" transform="rotate(180 50 50)" /></g
-						><path d="M50 26.8Q54.5 44.3 72 48.8Q54.5 53.3 50 70.8Q45.5 53.3 28 48.8Q45.5 44.3 50 26.8Z" fill="#fff" /></g
-					></svg
-				><svg class="rs" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="60 229" /></svg>
+			<div class="ow" style={loaderBoxStyle} aria-hidden="true">
+				<svg viewBox="0 0 100 100"><circle class="rd" cx="50" cy="50" r="46" fill="none" stroke="var(--logo-track)" stroke-width="1.6" /><rect class="sq" x="4" y="4" width="92" height="92" fill="none" stroke="var(--logo-track)" stroke-width="1.6" /></svg>
+				<span class="ms" style={loaderMarkStyle}><BrandMark size={loaderMarkPx} at="loading" /></span>
+				<svg class="rs" viewBox="0 0 100 100"><circle class="rd" cx="50" cy="50" r="46" fill="none" stroke="var(--logo-ring)" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="60 229" /><rect class="sq run" x="4" y="4" width="92" height="92" pathLength="100" fill="none" stroke="var(--logo-ring)" stroke-width="2.4" stroke-dasharray="20 80" /></svg>
 			</div>
 		{/if}
 		<p class="line" role="status" aria-live="polite">{line}</p>
@@ -103,15 +101,22 @@
 	}
 	.pl.on { animation: pl-in var(--dur-fast) var(--ease-out) both; }
 	.pl-in { display: contents; }
-	.ow { position: relative; width: 64px; height: 64px; }
 	.ow svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 	/* Only this will-change is worth it: the ring spins forever. */
 	.rs { animation: pl-turn 1.17s linear infinite; will-change: transform; }
-	.ms { animation: pl-breathe 2.6s ease-in-out infinite; }
+	/* Classic controls (Retro): a square track and a dash that runs round it, in place of the ring. */
+	.sq { display: none; }
+	:global(:root[data-controls='classic']) .sq { display: inline; }
+	:global(:root[data-controls='classic']) .rd { display: none; }
+	:global(:root[data-controls='classic']) .rs { animation: none; }
+	:global(:root[data-controls='classic']) .run { animation: pl-run 1.6s linear infinite; }
+	@keyframes pl-run { to { stroke-dashoffset: -100; } }
+	.ms { display: block; animation: pl-breathe 2.6s ease-in-out infinite; }
 	.line { margin: 0; min-height: 1.3em; max-width: min(360px, 80vw); font: var(--t-callout); color: var(--text-muted); }
 	.more { margin: 0; max-width: min(360px, 80vw); font: var(--t-footnote); color: var(--text-muted); }
 	.retry { min-height: 36px; padding: 0 16px; border-radius: var(--r-btn); background: var(--accent-fill); color: var(--text-on-red); font: var(--t-callout); font-weight: 600; }
 	.retry:hover { background: var(--accent-fill-hover); }
+	/* The mark (with the theme's hat or a person's own decoration) is BrandMark, placed by loader-mark.ts. */
 	@keyframes pl-turn { to { transform: rotate(360deg); } }
 	@keyframes pl-breathe { 0%, 100% { opacity: .8; } 50% { opacity: 1; } }
 	@keyframes pl-in { from { opacity: 0; } }

@@ -4,7 +4,7 @@ import { LOCALES, type Locale } from '#lib/core/i18n/i18n.svelte.ts';
 
 export type Language = { code: Locale; name: string };
 
-const TOP = ['en', 'es', 'pt-br', 'fr', 'de', 'it', 'ru', 'zh-cn', 'ja', 'ar'];
+export const topLanguages: readonly string[] = ['en', 'es', 'pt-br', 'fr', 'de', 'it', 'ru', 'zh-cn', 'ja', 'ar'];
 
 /**
  * installed: English and the installed packs, once known (null shows every language); choice stays listed
@@ -12,8 +12,8 @@ const TOP = ['en', 'es', 'pt-br', 'fr', 'de', 'it', 'ru', 'zh-cn', 'ja', 'ar'];
  */
 export function languageGroups(installed: ReadonlySet<string> | null = null, choice = 'en'): { top: Language[]; more: Language[] } {
 	const list = installed ? LOCALES.filter((l) => l.code === 'en' || l.code === choice || installed.has(l.code)) : LOCALES;
-	const top = list.filter((l) => TOP.includes(l.code));
-	const more = list.filter((l) => !TOP.includes(l.code)).sort((a, b) => a.name.localeCompare(b.name));
+	const top = list.filter((l) => topLanguages.includes(l.code));
+	const more = list.filter((l) => !topLanguages.includes(l.code)).sort((a, b) => a.name.localeCompare(b.name));
 	return { top, more };
 }
 

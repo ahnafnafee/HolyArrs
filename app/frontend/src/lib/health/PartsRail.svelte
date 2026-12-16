@@ -81,7 +81,7 @@
 		</div>
 		<div class="pane" role="tabpanel" id="pk-panel" aria-labelledby="pk-tab-{current.id}">
 			<h3>
-				{current.label}<span class="pl">{line(current)}</span>
+				{current.label}{#if current.rows.length}<span class="pl">{line(current)}</span>{/if}
 				{#if canAct && current.rows.length}<span class="end"><Button variant="secondary" href={to(meta(current).add)}>{t('health.parts.manage')}</Button></span>{/if}
 			</h3>
 			{#if current.rows.length}
@@ -97,7 +97,7 @@
 </section>
 
 <style>
-	.gi { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 8px; background: var(--surface-2, var(--surface-1)); color: var(--text-muted); }
+	.gi { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: calc(8px * var(--radius-scale, 1)); background: var(--surface-2, var(--surface-1)); color: var(--text-muted); }
 	.gi svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 	.ex { display: grid; place-items: center; flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--fail); color: #fff; font: 700 11px/1 var(--font-ui); }
 	.ex.wait { background: var(--wait); }
@@ -108,7 +108,7 @@
 	/* The list takes focus only through its tabs. */
 	.kinds:focus { outline: none; }
 	.kinds { display: flex; flex-direction: column; gap: 2px; padding-right: 20px; border-right: 1px solid var(--line); }
-	.kinds button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px 0 8px; border: 0; border-radius: 10px; background: none; color: var(--text-muted); font: 500 14px/1 var(--font-ui); text-align: left; cursor: pointer; }
+	.kinds button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px 0 8px; border: 0; border-radius: var(--r-btn); background: none; color: var(--text-muted); font: 500 14px/1 var(--font-ui); text-align: left; cursor: pointer; }
 	.kinds button:hover { color: var(--text); }
 	.kinds button[aria-selected='true'] { background: var(--seg-thumb); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong); }
 	.kinds button:focus-visible { outline: none; box-shadow: var(--focus-ring); }

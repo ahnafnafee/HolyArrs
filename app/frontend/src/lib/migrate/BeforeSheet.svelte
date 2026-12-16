@@ -88,14 +88,14 @@
 
 <style>
 	.fo-gap :global(ul) { margin-bottom: 12px; }
-	.rg { list-style: none; margin: 0 0 12px; padding: 0 16px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); }
+	.rg { list-style: none; margin: 0 0 12px; padding: 0 16px; border-radius: var(--r-panel); background: var(--surface-2); border: 1px solid var(--line); }
 	.rg-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 0; border-top: 1px solid var(--line); }
 	.rg-row:first-child { border-top: 0; }
 	.rg-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--t-callout); color: var(--text); }
 	.rg-txt b { font-weight: 600; }
 	.rg-show { flex: none; border: 0; padding: 4px 0; background: none; color: var(--text-muted); font: 500 13px/1.2 var(--font-ui); cursor: pointer; }
 	.rg-show:hover { color: var(--text); }
-	.rg-show:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 6px; }
+	.rg-show:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-sm); }
 	.choices h3 { margin: 0; font: var(--t-headline); }
 	.choices > .hint { margin: 2px 0 8px; color: var(--text-muted); font: var(--t-footnote); }
 	.crow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 0; border-top: 1px solid var(--line); }

@@ -289,6 +289,10 @@ func TestTestButtonAndTokenNeverLogged(t *testing.T) {
 	var logs bytes.Buffer
 	log.SetOutput(&logs)
 	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+	// The Plex server added below hears of the new folder too, which starts
+	// the label tries after a scan; keep them short so Wait does not sit
+	// through the 15 minutes they take in the app.
+	shortTries(t, 1)
 	w := newWorld(t)
 	ctx := context.Background()
 	l := &Linker{Store: w.s, Vault: w.v, Delay: 5 * time.Millisecond}

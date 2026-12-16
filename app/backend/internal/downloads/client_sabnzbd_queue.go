@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -172,7 +173,7 @@ func (s *Sabnzbd) JobStages(ctx context.Context, id string) ([]JobStage, error) 
 
 // ServerStats returns usage numbers per news server.
 func (s *Sabnzbd) ServerStats(ctx context.Context) (ServerStats, error) {
-	b, err := s.call(ctx, "server_stats", nil, true)
+	b, err := s.serverStats(ctx)
 	if err != nil {
 		return ServerStats{}, err
 	}
@@ -299,4 +300,24 @@ func sortServers(s []ServerStat) {
 		}
 		return s[i].Name < s[j].Name
 	})
+}
+
+// serverStats calls server_stats, unless the client lately answered it with
+// 404: then it is not asked again for a while, so its log stays quiet.
+func (s *Sabnzbd) serverStats(ctx context.Context) ([]byte, error) {
+	now := time.Now
+	if s.now != nil {
+		now = s.now
+	}
+	if at := s.noStatsAt.Load(); at != 0 && now().Sub(time.Unix(at, 0)) < sabStatsRetry {
+		return nil, fmt.Errorf("sabnzbd server_stats: %w", errNoMode)
+	}
+	b, err := s.call(ctx, "server_stats", nil, true)
+	switch {
+	case errors.Is(err, errNoMode):
+		s.noStatsAt.Store(now().Unix())
+	case err == nil:
+		s.noStatsAt.Store(0)
+	}
+	return b, err
 }

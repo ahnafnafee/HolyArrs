@@ -4,14 +4,16 @@ import (
 	"cmp"
 	"context"
 	"database/sql"
-	"fmt"
+	"encoding/json"
 	"net/http"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -64,6 +66,10 @@ type DownloadRow struct {
 	// CanImport says a finished download still waits for its import, which
 	// Import again asks for.
 	CanImport bool `json:"can_import,omitempty"`
+	// Processing says a plugin is working on the files before the import,
+	// and ProcessingNote is what it says it is doing.
+	Processing     bool   `json:"processing,omitempty"`
+	ProcessingNote string `json:"processing_note,omitempty"`
 	// A refused import: why, in the importer's words, and the download's
 	// folder Import files by hand opens on (managers only; "" when unread).
 	RefusedWhy   string `json:"refused_why,omitempty"`
@@ -95,6 +101,13 @@ type DownloadRow struct {
 	DownloaderID int64  `json:"downloader_id,omitempty"`
 	Hash         string `json:"hash,omitempty"`
 	Category     string `json:"category,omitempty"`
+	// Tags are the torrent client's own tags. Automatic says HolyArrs started
+	// this download itself, not a person.
+	Tags      []string `json:"tags,omitempty"`
+	Automatic bool     `json:"automatic,omitempty"`
+	// Group joins the torrents of one Downloader that seed the same data
+	// (cross-seeds); "" for a torrent with no twin.
+	Group string `json:"group,omitempty"`
 	// RequestedBy names who added the row's Library title ("Added in
 	// <client>" for an outside item whose title nobody added by hand).
 	// SourceName and SourceID are the Source the release came from, for
@@ -155,144 +168,48 @@ type EpisodeLine struct {
 
 // episodeLines reads the episodes of a show download's Slots, in order.
 func episodeLines(ctx context.Context, db *sql.DB, slotIDs []int64) []EpisodeLine {
-	out := []EpisodeLine{}
+	byID := episodeLinesMap(ctx, db, slotIDs)
+	out := make([]EpisodeLine, 0, len(byID))
+	seen := map[int64]bool{}
 	for _, id := range slotIDs {
-		var e EpisodeLine
-		var season, episode sql.NullInt64
-		var name sql.NullString
-		var kind string
-		if db.QueryRowContext(ctx, `SELECT s.id, s.state, i.kind, CASE i.kind WHEN 'track' THEN COALESCE(json_extract(i.numbers, '$.disc'), 1) ELSE json_extract(i.numbers, '$.season') END,
-			CASE i.kind WHEN 'track' THEN json_extract(i.numbers, '$.track') ELSE json_extract(i.numbers, '$.episode') END, i.name
-			FROM slots s JOIN items i ON i.id = s.item_id WHERE s.id = ?`, id).Scan(&e.SlotID, &e.State, &kind, &season, &episode, &name) != nil {
+		if seen[id] {
 			continue
 		}
-		e.Season, e.Episode, e.Name = int(season.Int64), int(episode.Int64), name.String
-		labelLine(&e, kind)
-		out = append(out, e)
+		seen[id] = true
+		if e, ok := byID[id]; ok {
+			out = append(out, e)
+		}
 	}
 	SortLines(out)
 	return out
 }
 
-// labelLine names an episode line: S01E02, or for a track Track 02 or
-// Disc 2 track 03.
-func labelLine(e *EpisodeLine, kind string) {
-	e.Label = fmt.Sprintf("S%02dE%02d", e.Season, e.Episode)
-	if kind == "track" {
-		e.Track = true
-		e.Label = fmt.Sprintf("Track %02d", e.Episode)
-		if e.Season > 1 {
-			e.Label = fmt.Sprintf("Disc %d track %02d", e.Season, e.Episode)
-		}
+func episodeLinesMap(ctx context.Context, db *sql.DB, slotIDs []int64) map[int64]EpisodeLine {
+	out := map[int64]EpisodeLine{}
+	if len(slotIDs) == 0 {
+		return out
 	}
-}
-
-// SortLines puts episode lines in season and episode order.
-func SortLines(out []EpisodeLine) {
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Season != out[j].Season {
-			return out[i].Season < out[j].Season
-		}
-		return out[i].Episode < out[j].Episode
-	})
-}
-
-// Covers names the episodes in a short line: "S01E02 The Mill" for one,
-// "S01E01-E03, 3 episodes" for a run in one season, else the first few.
-func Covers(eps []EpisodeLine) string {
-	switch len(eps) {
-	case 0:
-		return ""
-	case 1:
-		return strings.TrimSpace(eps[0].Label + " " + eps[0].Name)
+	raw, _ := json.Marshal(slotIDs)
+	rows, err := db.QueryContext(ctx, `SELECT s.id, s.state, i.kind, CASE i.kind WHEN 'track' THEN COALESCE(json_extract(i.numbers, '$.disc'), 1) ELSE json_extract(i.numbers, '$.season') END,
+		CASE i.kind WHEN 'track' THEN json_extract(i.numbers, '$.track') ELSE json_extract(i.numbers, '$.episode') END, i.name
+		FROM slots s JOIN items i ON i.id = s.item_id WHERE s.id IN (SELECT value FROM json_each(?))`, string(raw))
+	if err != nil {
+		return out
 	}
-	if eps[0].Track {
-		// An album: "12 tracks", or "2 discs, 20 tracks".
-		discs := map[int]bool{}
-		for _, e := range eps {
-			discs[e.Season] = true
-		}
-		if len(discs) > 1 {
-			return fmt.Sprintf("%d discs, %d tracks", len(discs), len(eps))
-		}
-		return fmt.Sprintf("%d tracks", len(eps))
-	}
-	run := true
-	for i := 1; i < len(eps); i++ {
-		run = run && eps[i].Season == eps[0].Season && eps[i].Episode == eps[i-1].Episode+1
-	}
-	if run {
-		return fmt.Sprintf("%s-E%02d, %d episodes", eps[0].Label, eps[len(eps)-1].Episode, len(eps))
-	}
-	var labels []string
-	for i, e := range eps {
-		if i == 4 {
-			labels = append(labels, fmt.Sprintf("and %d more", len(eps)-4))
-			break
-		}
-		labels = append(labels, e.Label)
-	}
-	return strings.Join(labels, ", ") + fmt.Sprintf(" (%d episodes)", len(eps))
-}
-
-// phaseOfMany is a show download's phase once the Downloader is done:
-// the most pressing place among its Slots (importing, then needs a
-// decision, then waiting), done when every Slot has settled.
-func phaseOfMany(d domain.Download, eps []EpisodeLine) string {
-	p := phase(d, "")
-	if p != "done" || len(eps) == 0 {
-		return p
-	}
-	has := map[string]bool{}
-	for _, e := range eps {
-		if e.elsewhere {
+	defer rows.Close()
+	for rows.Next() {
+		var e EpisodeLine
+		var season, episode sql.NullInt64
+		var name sql.NullString
+		var kind string
+		if rows.Scan(&e.SlotID, &e.State, &kind, &season, &episode, &name) != nil {
 			continue
 		}
-		has[phase(d, e.State)] = true
+		e.Season, e.Episode, e.Name = int(season.Int64), int(episode.Int64), name.String
+		labelLine(&e, kind)
+		out[e.SlotID] = e
 	}
-	for _, p := range []string{"importing", "needs_a_decision", "waiting_to_import"} {
-		if has[p] {
-			return p
-		}
-	}
-	if len(has) == 1 && has["import_refused"] {
-		return "import_refused"
-	}
-	return "done"
-}
-
-// showText says in plain words where the episodes of a finished show
-// download are: "2 of 3 episodes in the library; S01E03 looks again."
-func showText(ph string, eps []EpisodeLine) string {
-	in, decide, again := 0, []string{}, []string{}
-	for _, e := range eps {
-		switch mediafiles.SlotState(e.State) {
-		case mediafiles.SlotInLibrary, mediafiles.SlotBetterWanted:
-			in++
-		case mediafiles.SlotNeedsADecision:
-			decide = append(decide, e.Label)
-		case mediafiles.SlotWanted, mediafiles.SlotRejected, mediafiles.SlotSearching, mediafiles.SlotChosen, mediafiles.SlotHeld, mediafiles.SlotFailed:
-			again = append(again, e.Label)
-		}
-	}
-	if len(eps) < 2 {
-		return ""
-	}
-	noun := "episodes"
-	if eps[0].Track {
-		noun = "tracks"
-	}
-	parts := []string{fmt.Sprintf("%d of %d %s in the library", in, len(eps), noun)}
-	if len(decide) > 0 {
-		parts = append(parts, strings.Join(decide, ", ")+" "+map[bool]string{true: "needs", false: "need"}[len(decide) == 1]+" a decision")
-	}
-	if len(again) > 0 {
-		parts = append(parts, strings.Join(again, ", ")+" "+map[bool]string{true: "looks", false: "look"}[len(again) == 1]+" for another copy")
-	}
-	if ph == "importing" {
-		return "HolyArrs is putting the files in the library."
-	}
-	return strings.Join(parts, "; ") + "."
+	return out
 }
 
 // PhaseLabels are the words people see on the Downloads screen.
@@ -354,6 +271,12 @@ func (a *Web) DownloadsView(w http.ResponseWriter, r *http.Request) {
 			JOIN asks a ON a.title_id = i.title_id JOIN ask_people p ON p.ask_id = a.id WHERE p.user_id = ?)`
 		args = append(args, who.UserID)
 	}
+	// Downloads of a Library part hidden from the person stay out (#1346).
+	if hide := (metadata.View{Hidden: who.HiddenParts}).HiddenKinds(); len(hide) > 0 {
+		where += ` AND NOT EXISTS (SELECT 1 FROM json_each(downloads.slot_ids) j JOIN slots s ON s.id = j.value JOIN items i ON i.id = s.item_id
+			JOIN titles t ON t.id = i.title_id WHERE t.kind IN (?` + strings.Repeat(",?", len(hide)-1) + `))`
+		args = append(args, hide...)
+	}
 	// ?client=<id> reads one client's rows only (the page lost that client's
 	// patches). Its rev is taken before the rows, so the rows are at least as
 	// new as the rev and the patches after it apply on top.
@@ -369,21 +292,54 @@ func (a *Web) DownloadsView(w http.ResponseWriter, r *http.Request) {
 		where += " AND downloader_id = ?"
 		args = append(args, only)
 	}
-	// ?asked=1 reads every download for a title with an approved ask, with
-	// no 500-row cap, so the Requests page counts failed asks exactly.
-	n := limit(r, 100)
+	// ?asked=1 reads each download that matches an approved ask, with no
+	// cap, so the Requests page counts failed asks exactly.
+	n := viewLimit(r)
 	if asked {
-		where += ` AND EXISTS (SELECT 1 FROM json_each(downloads.slot_ids) j JOIN slots s ON s.id = j.value JOIN items i ON i.id = s.item_id
-			JOIN asks a ON a.title_id = i.title_id WHERE a.state = 'approved')`
+		where += ` AND EXISTS (SELECT 1 FROM asks a WHERE ` + strings.ReplaceAll(downloadMatchesAskSQL, "d.slot_ids", "downloads.slot_ids") + ` AND a.state = 'approved')`
 		n = -1
 	}
-	ds, err := database.Select[domain.Download](r.Context(), a.read(), "downloads", where+" ORDER BY id DESC LIMIT ?", append(args, n)...)
+	db := a.read()
+	ctx := r.Context()
+	q, qargs := where+" ORDER BY id DESC", append([]any{}, args...)
+	if n > 0 {
+		// The limit is for history only: a download openSQL picks is always
+		// sent, however old, so it never drops off Now or the counter. One row past the limit is read to learn whether older
+		// history is left out, with no extra query when there is none.
+		q = where + ` AND (id >= COALESCE((SELECT id FROM downloads WHERE ` + where + ` ORDER BY id DESC LIMIT 1 OFFSET ?), 0) OR ` + openSQL + `) ORDER BY id DESC`
+		qargs = append(append(append([]any{}, args...), args...), n)
+	}
+	ds, err := database.Select[domain.Download](ctx, db, "downloads", q, qargs...)
 	if err != nil {
 		webserver.Internal(w, "api", err)
 		return
 	}
-	db := a.read()
-	ctx := r.Context()
+	// The older history this answer leaves out is counted per stage, so the
+	// tabs show real totals and the list can ask for more.
+	var older []domain.Download
+	if n > 0 && len(ds) > n {
+		// ds is newest first and the older open downloads come last, so
+		// ds[n] is the first row past the limit.
+		past := ds[n]
+		// ?rest=0 (the sidebar counter) skips the count and only learns
+		// whether the row past the limit is history.
+		upTo, count := "id <= ?", r.URL.Query().Get("rest") != "0"
+		if !count {
+			upTo = "id = ?"
+		}
+		older, err = olderDownloads(ctx, db, where+` AND `+upTo+` AND NOT (`+openSQL+`)`, append(append([]any{}, args...), past.ID)...)
+		if err != nil {
+			webserver.Internal(w, "api", err)
+			return
+		}
+		// The row past the limit stays only when it is an open one.
+		if slices.ContainsFunc(older, func(d domain.Download) bool { return d.ID == past.ID }) {
+			ds = append(ds[:n:n], ds[n+1:]...)
+		}
+		if !count {
+			older = nil
+		}
+	}
 	// One read per related table for the whole page (no read per row).
 	names := a.downloaderNames(ctx)
 	relIDs, slotIDs, doneIDs, endIDs := []int64{}, []int64{}, []int64{}, []int64{}
@@ -407,6 +363,8 @@ func (a *Web) DownloadsView(w http.ResponseWriter, r *http.Request) {
 		refused, _ = mediafiles.RefusedDownloads(ctx, db, doneIDs)
 	}
 	gone, _ := mediafiles.GoneDownloads(ctx, db, endIDs)
+	// Read only when a row waits for its import.
+	processing := sync.OnceValue(func() map[int64]string { return processingDownloads(ctx, db) })
 	// Only torrents whose Downloader removes them after seeding can be held.
 	holdIDs := map[int64][]int64{}
 	for _, d := range ds {
@@ -416,6 +374,14 @@ func (a *Web) DownloadsView(w http.ResponseWriter, r *http.Request) {
 	}
 	held, _ := mediafiles.CleanupWaiting(ctx, db, holdIDs)
 	slots := slotInfos(ctx, db, slotIDs)
+	titleIDs := []int64{}
+	for _, si := range slots {
+		if si.full {
+			titleIDs = append(titleIDs, si.titleID)
+		}
+	}
+	local := mediafiles.LocalNames(r, a.Metadata, db, titleIDs)
+	a.localEpisodes(r, db, slots)
 	waits := ClearWaits(ctx, db)
 	rows := make([]DownloadRow, 0, len(ds))
 	shown := map[clientKey]bool{}
@@ -430,6 +396,9 @@ func (a *Web) DownloadsView(w http.ResponseWriter, r *http.Request) {
 		}
 		n := names[d.DownloaderID]
 		row.Downloader, row.DownloaderKind, row.Protocol = n.Name, n.Adapter, n.Protocol
+		if manage {
+			a.storeLabels(&row, d.DownloaderID, d.ExternalID)
+		}
 		// A torrent of HolyArrs' own is also addressed by Downloader and hash,
 		// so a selection can act on it together with outside torrents.
 		if h := strings.ToLower(d.ExternalID); n.Protocol == "torrent" && validHash(h) {
@@ -449,14 +418,15 @@ func (a *Web) DownloadsView(w http.ResponseWriter, r *http.Request) {
 		}
 		if len(d.SlotIDs) > 0 {
 			if si, ok := slots[d.SlotIDs[0]]; ok && si.full {
-				row.SlotState, row.TitleID, row.Title, row.Version, row.Kind = si.line.State, si.titleID, si.title, si.version, si.kind
+				row.SlotState, row.TitleID, row.Title, row.Version, row.Kind = si.line.State, si.titleID, cmp.Or(local[si.titleID], si.title), si.version, si.kind
 				if si.year.Valid {
 					y := int(si.year.Int64)
 					row.Year = &y
 				}
 			}
 		}
-		row.Phase = phase(d, row.SlotState)
+		own := ownStateOf(d, slots, refused)
+		row.Phase = own.phase
 		// The save folder on the host is for people who manage the Library.
 		if !manage {
 			row.Path = ""
@@ -473,7 +443,6 @@ func (a *Web) DownloadsView(w http.ResponseWriter, r *http.Request) {
 		if row.Kind == "show" || row.Kind == "artist" {
 			row.Episodes = linesOf(d.ID, d.SlotIDs, slots)
 			row.Covers = Covers(row.Episodes)
-			row.Phase = phaseOfMany(d, row.Episodes)
 		}
 		for _, id := range held[d.ID] {
 			label := row.Title
@@ -483,15 +452,12 @@ func (a *Web) DownloadsView(w http.ResponseWriter, r *http.Request) {
 			row.CleanupWait = append(row.CleanupWait, label)
 		}
 		if why, ok := refused[d.ID]; ok {
-			row.Phase, row.RefusedWhy = "import_refused", why
+			row.RefusedWhy = why
 			if manage {
 				row.ImportFolder = a.importer().ReviewFolder(ctx, d.ID)
 			}
 		}
-		pendingFiles := row.Phase == "needs_a_decision" && waitingForFiles(d, slots)
-		if pendingFiles {
-			row.Phase = "waiting_to_import"
-		}
+		pendingFiles := own.pending
 		// Its Release is gone (deleting a Source deletes its Releases): name
 		// it by what the Downloader held, else its Title, not by a hash.
 		if row.Name == d.ExternalID {
@@ -513,8 +479,9 @@ func (a *Web) DownloadsView(w http.ResponseWriter, r *http.Request) {
 			row.ClientLocked = true
 		}
 		row.CanImport = manage && ended && row.Phase == "waiting_to_import" && !pendingFiles
-		if (d.State == "failed" || d.State == "vanished") && row.SlotState != "" && row.SlotState != string(mediafiles.SlotFailed) && row.SlotState != string(mediafiles.SlotNeedsADecision) {
-			row.Replaced = true
+		row.Replaced = own.replaced
+		if row.Phase == "waiting_to_import" {
+			row.ProcessingNote, row.Processing = processing()[d.ID]
 		}
 		if d.State == "cleaned" && d.StateReason != nil {
 			row.Text = upperFirst(*d.StateReason) + "."
@@ -528,6 +495,9 @@ func (a *Web) DownloadsView(w http.ResponseWriter, r *http.Request) {
 			row.Text = "The import could not finish on its own; see Needs a decision."
 		case "import_refused":
 			row.Text = "The files were not what the name said; HolyArrs looks for another copy."
+			if d.ReleaseID == nil {
+				row.Text = "The files were not what the name said; they stay in the Downloader."
+			}
 			if row.SlotState == string(mediafiles.SlotInLibrary) {
 				row.Text = "The files were not what the name said; the copy already in the library stays."
 			}
@@ -570,6 +540,18 @@ func (a *Web) DownloadsView(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		a.markFilesStay(ctx, rows, names)
+		if a.DLSync != nil {
+			all := make([]*DownloadRow, 0, len(rows)+len(outside))
+			for i := range rows {
+				all = append(all, &rows[i])
+			}
+			for i := range outside {
+				all = append(all, &outside[i])
+			}
+			markGroups(all, func(id int64, hash string) (Job, bool) {
+				return a.DLSync.Store.Item(id, strings.ToLower(hash))
+			})
+		}
 	}
 	// Totals count every row, before the outside rows are paged: download
 	// speed from what is moving, upload from everything that sends (seeding
@@ -584,11 +566,17 @@ func (a *Web) DownloadsView(w http.ResponseWriter, r *http.Request) {
 		outside = keep
 	}
 	total := viewTotals(rows, outside)
+	// An older download of HolyArrs' own that its Downloader still holds is
+	// already an outside row, counted in outside_rest: it is not counted twice.
+	inClient := map[clientKey]bool{}
+	for _, row := range outside {
+		inClient[clientKey{row.DownloaderID, strings.ToLower(row.Hash)}] = true
+	}
 	cursor := r.URL.Query().Get("cursor")
 	page, next := pageOutside(outside, cursor, outsideLimit(r))
 	rows = append(rows, page...)
 	out := map[string]any{"downloads": rows, "totals": total, "clients": health, "outside_total": len(outside), "next_cursor": next,
-		"outside_rest": outsideRest(outside, cursor, len(page))}
+		"outside_rest": outsideRest(outside, cursor, len(page)), "own_rest": ownRest(ctx, db, older, names, inClient)}
 	if a.syncOn() {
 		// Someone is watching: the reader reads faster (no write, no call).
 		a.DLSync.Watched()

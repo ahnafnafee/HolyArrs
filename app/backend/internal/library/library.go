@@ -33,6 +33,8 @@ var (
 	ErrBadDelay        = errors.New("gate_delay_days must be between 0 and 365")
 	ErrNoMetadataIDs   = errors.New("the movie has no TMDB id")
 	ErrUnknownWhyAdded = errors.New("unknown why_added")
+	ErrBadCustomName   = errors.New("custom_name must be at most 200 characters without control characters, for a movie or show")
+	ErrBadSearchWords  = errors.New("search_words must be at most 3 entries of 3 to 120 characters, for a movie or show")
 )
 
 // AlreadyAddedError says the movie is already in the Library.
@@ -66,10 +68,15 @@ type AddOptions struct {
 	Aliases []string `json:"-"`
 	// MoreVersions are extra wanted copies (for example 4K) next to the main one.
 	MoreVersions []VersionInput `json:"more_versions"`
+	// Copies replaces the Movies and TV defaults when MoreVersions is nil.
+	Copies *Copies `json:"-"`
 	// Tags go onto the movie next to its Library folder's tags for new titles.
 	Tags []string `json:"tags"`
 	// MainFourK adds the main copy as the 4K copy, labelled 4K (a 4K ask).
 	MainFourK bool `json:"-"`
+	// UpgradeOverServer adds a movie a media server holds to get a better
+	// copy: only a Release better than the server's is taken.
+	UpgradeOverServer bool `json:"upgrade_over_server"`
 	// MainLine marks the main copy as the copy of a request line kept as
 	// its own copy, labelled MainLabel (when set).
 	MainLine  string `json:"-"`
@@ -228,20 +235,6 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 		return 0, &FolderError{Health: h}
 	}
 
-	if len(opt.MoreVersions) > 5 {
-		return 0, ErrTooManyVersions
-	}
-	for _, mv := range opt.MoreVersions {
-		if _, err := CleanLabel(mv.Label); err != nil {
-			return 0, err
-		}
-		if mv.LibraryFolderID != 0 && mv.LibraryFolderID != lf.ID {
-			if _, err := CheckVersionFolder(ctx, db, mv.LibraryFolderID, "movie", downloadPaths); err != nil {
-				return 0, err
-			}
-		}
-	}
-
 	ns, err := mediafiles.ReadNaming(ctx, db)
 	if err != nil {
 		return 0, err
@@ -252,6 +245,49 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 			opt.Adopt.MediaInfo["edition"], opt.Adopt.MediaInfo["edition_source"] = edition, "name"
 		}
 	}
+	// A nil list takes the server's default copies; an empty one is the
+	// caller's own choice of none.
+	if opt.MoreVersions == nil {
+		c := opt.Copies
+		if c == nil {
+			d, err := DefaultCopies(ctx, db, "movie")
+			if err != nil {
+				return 0, err
+			}
+			c = &d
+		}
+		main := opt.PickRulesID
+		if main == 0 && lf.DefaultPickRules != nil {
+			main = *lf.DefaultPickRules
+		}
+		// A found file in 4K is the 4K copy: the other one is added.
+		found := opt.Adopt != nil && opt.Adopt.MediaInfo["resolution"] == "2160p"
+		mv, fourK, ok, err := SecondCopy(ctx, db, "movie", *c, main, opt.MainFourK || found, opt.MainLabel)
+		if err != nil {
+			return 0, err
+		}
+		if ok {
+			opt.MainFourK, opt.MoreVersions = fourK, []VersionInput{mv}
+		}
+	}
+	if len(opt.MoreVersions) > 5 {
+		return 0, ErrTooManyVersions
+	}
+	for i, mv := range opt.MoreVersions {
+		if _, err := CleanLabel(mv.Label); err != nil {
+			return 0, err
+		}
+		if mv.LibraryFolderID == 0 {
+			mv.LibraryFolderID = RulesFolder(ctx, db, mv.PickRulesID, "movie")
+			opt.MoreVersions[i] = mv
+		}
+		if mv.LibraryFolderID != 0 && mv.LibraryFolderID != lf.ID {
+			if _, err := CheckVersionFolder(ctx, db, mv.LibraryFolderID, "movie", downloadPaths); err != nil {
+				return 0, err
+			}
+		}
+	}
+
 	ds := Dates{Cinema: m.CinemaDate, Digital: m.DigitalDate, Physical: m.PhysicalDate}
 	driver, opens := Gate(gate, delay, ds)
 	aliases := append([]string{}, opt.Aliases...)
@@ -263,7 +299,10 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 	// and collection members. A new standalone movie only needs the database writer.
 	joinsCollection := m.CollectionKnown && m.Collection != nil
 	if opt.Adopt != nil || joinsCollection {
-		unlock := s.LockFiles()
+		unlock, err := s.LockFilesCtx(ctx)
+		if err != nil {
+			return 0, err
+		}
 		defer unlock()
 	}
 	var titleID int64
@@ -314,6 +353,11 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 		applyMovie(t, m, now)
 		if _, err := database.Insert(tx, "titles", t, by); err != nil {
 			return err
+		}
+		if opt.UpgradeOverServer {
+			if err := mediafiles.SetUpgradeOverServer(tx, t.ID); err != nil {
+				return err
+			}
 		}
 		if joinsCollection {
 			if err := syncMovieCollection(ctx, tx, t.ID, m); err != nil {
@@ -393,7 +437,12 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 
 // applyMovie copies looked-up details onto a Title (not its gate choice).
 func applyMovie(t *mediafiles.Title, m metadata.Movie, now time.Time) {
-	t.Name, t.SortName = m.Name, SortName(m.Name)
+	// The source's name is always kept; the shown name follows it unless
+	// the user gave their own title.
+	t.ProviderName = m.Name
+	if t.CustomName == nil || *t.CustomName == "" {
+		t.Name, t.SortName = m.Name, SortName(m.Name)
+	}
 	ids := map[string]string{}
 	for k, v := range t.SourceIDs {
 		ids[k] = v
@@ -416,7 +465,8 @@ func applyMovie(t *mediafiles.Title, m metadata.Movie, now time.Time) {
 		t.OriginalLanguage = &l
 	}
 	t.CinemaDate, t.DigitalDate, t.PhysicalDate = m.CinemaDate, m.DigitalDate, m.PhysicalDate
-	t.Aliases = MergeAliases(t.Aliases, m.Name, m.OtherNames)
+	t.Aliases = MergeAliases(t.ProviderAliases(), m.Name, m.OtherNames)
+	t.KeepSearchWords()
 	t.Status = titleStatus(Stage(DatesOf(*t), now))
 	ApplyDetails(t, m.Backdrop, m.Logo, m.Genres, m.Rating, m.People, m.Runtime, m.Score, m.Votes)
 	t.Directors, t.Studio = append([]string{}, m.Directors...), m.Studio

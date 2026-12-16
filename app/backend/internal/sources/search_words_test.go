@@ -6,6 +6,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
 func TestCleanSearchWords(t *testing.T) {
@@ -28,7 +29,7 @@ func TestCleanSearchWords(t *testing.T) {
 		{"Ab1", "Ab1", true},
 		{"line\nbreak\ttab", "line break tab", true},
 	} {
-		got, ok := CleanSearchWords(tc.in)
+		got, ok := mediafiles.CleanSearchWords(tc.in)
 		if got != tc.want || ok != tc.ok {
 			t.Errorf("CleanSearchWords(%q) = %q, %v; want %q, %v", tc.in, got, ok, tc.want, tc.ok)
 		}

@@ -314,3 +314,36 @@ func TestSnapshotOnUnraidShareIsOneFile(t *testing.T) {
 		t.Fatalf("snapshot rows %d, want 2", n)
 	}
 }
+
+func TestCustomCIFSOverride(t *testing.T) {
+	for _, kind := range []string{"cifs", "smb", "smb2", "smb3"} {
+		t.Run(kind, func(t *testing.T) {
+			opt := Options{NetworkShare: shareAs(kind), MountType: mountAs("cifs")}
+			t.Setenv(files.EnvAllowCIFSFolder, "")
+			if _, err := Open(t.TempDir(), opt); !errors.Is(err, ErrNetworkShare) {
+				t.Fatalf("expected refusal, got %v", err)
+			}
+			t.Setenv(files.EnvAllowCIFSFolder, "1")
+			s, err := Open(t.TempDir(), opt)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer s.Close()
+			if !s.RollbackJournal() {
+				t.Fatal("rollback disabled")
+			}
+			for _, w := range []*writer{s.main, s.events} {
+				if journalOf(t, w.db) != "delete" || syncOf(t, w.db) != 2 {
+					t.Fatal("incorrect journal or sync")
+				}
+			}
+			put512(t, s, "test")
+			if count512(t, s.Read()) != 1 {
+				t.Fatal("readback failed")
+			}
+			if _, err := Open(t.TempDir(), Options{NetworkShare: shareAs("nfs")}); !errors.Is(err, ErrNetworkShare) {
+				t.Fatalf("NFS must remain refused: %v", err)
+			}
+		})
+	}
+}

@@ -2,8 +2,11 @@ package health
 
 import (
 	"slices"
+	"strings"
 	"testing"
 	"time"
+
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
 
 func TestSettingsStatusSourceWarnings(t *testing.T) {
@@ -35,5 +38,76 @@ func TestSettingsStatusStrandedTitles(t *testing.T) {
 	// With the Sources part off there are no Sources to read, and nothing is said.
 	if a := SettingsStatus(StatusInput{SourcesStranded: line, Now: time.Date(2026, 11, 26, 12, 0, 0, 0, time.UTC)}); slices.ContainsFunc(a.Items, func(i StatusItem) bool { return i.Text == line }) {
 		t.Fatalf("said with no Sources: %+v", a.Items)
+	}
+}
+
+// #2046: a Downloader that stalled and moved no byte since is a warning, not Working.
+func TestSettingsStatusStalledDownloader(t *testing.T) {
+	t.Parallel()
+	a := SettingsStatus(StatusInput{Downloaders: []NamedState{{"Vpn", "stalled"}, {"Ok", "working"}}, Now: time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)})
+	want := []StatusItem{{"copies", "/settings/downloaders", "The Downloader Vpn stalled and has not moved since", "warning"}}
+	if !slices.Equal(a.Items, want) {
+		t.Fatalf("got  %+v\nwant %+v", a.Items, want)
+	}
+}
+
+func TestSettingsStatusSourceRecovery(t *testing.T) {
+	w := newWorld(t)
+	w.exec(t, `INSERT INTO sources (created_at, created_by, updated_at, updated_by, name, protocol, format, url, use_for, kinds, categories, limits, priority, state, pause_reason, extra)
+		VALUES ('2026-10-01T00:00:00Z', '{}', '2026-10-01T00:00:00Z', '{}', 'Lab', 'torrent', 'torznab', 'http://x/api', '{}', '[]', '{}', '{}', 25, 'paused', 'down', '{}')`)
+	if c := w.run(t)["source:1"]; c.State != Warning {
+		t.Fatalf("expected saved failure, got %+v", c)
+	}
+	st := &StatusHandlers{Store: w.s, Engine: w.e}
+	status := func() []StatusItem {
+		t.Helper()
+		in, err := st.statusInput(t.Context(), w.now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return slices.DeleteFunc(SettingsStatus(in).Items, func(i StatusItem) bool { return i.Page != "/settings/sources" })
+	}
+	if got := status(); len(got) != 1 || got[0].Text != "The Source Lab is not answering" {
+		t.Fatalf("active failure: %+v", got)
+	}
+	// The live read can precede the asynchronous update to the saved check.
+	w.exec(t, "UPDATE sources SET state = 'enabled', pause_reason = NULL")
+	if got := status(); len(got) != 2 || !strings.Contains(got[0].Text, "RSS monitoring") || !strings.Contains(got[1].Text, "Automatic searches") {
+		t.Fatalf("expected just the two configuration warnings: %+v", got)
+	}
+	w.e.Status.answer = &StatusAnswer{}
+	w.e.Recovered(t.Context(), "source")
+	w.e.Wait()
+	checks, err := List(t.Context(), w.s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.ContainsFunc(checks, func(c domain.HealthCheck) bool { return c.Key == "source:1" && c.State == OK }) {
+		t.Fatalf("recovery left the saved check unhealthy: %+v", checks)
+	}
+	if w.e.Status.answer != nil {
+		t.Fatal("recovery kept the old Settings answer")
+	}
+	w.run(t)
+	w.exec(t, `UPDATE sources SET use_for = '{"feed":true,"auto_search":true}'`)
+	if got := status(); len(got) != 0 {
+		t.Fatalf("restored coverage: %+v", got)
+	}
+}
+
+// #2234: both all-Indexers warnings share the subject Indexers and must both be listed.
+func TestSettingsStatusBothIndexerChecks(t *testing.T) {
+	t.Parallel()
+	feed, auto := check("source", "Indexers", "warning", "feed line"), check("source", "Indexers", "warning", "auto line")
+	feed.Key, auto.Key = "sources:feed", "sources:auto"
+	a := SettingsStatus(StatusInput{Checks: []domain.HealthCheck{feed, auto}, Now: time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)})
+	n := 0
+	for _, i := range a.Items {
+		if i.Text == "Indexers: feed line" || i.Text == "Indexers: auto line" {
+			n++
+		}
+	}
+	if n != 2 {
+		t.Fatalf("want both Indexer warnings, got %+v", a.Items)
 	}
 }

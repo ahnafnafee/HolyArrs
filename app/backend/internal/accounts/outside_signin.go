@@ -1,8 +1,10 @@
 package accounts
 
 import (
+	"context"
 	"errors"
 	"net/http"
+	"strings"
 )
 
 // Sign-in through an outside account: Plex (a PIN that the person confirms
@@ -32,6 +34,37 @@ var outsideWays = []string{ProviderPlex, ProviderJellyfin, ProviderEmby, Provide
 func serverWay(kind string) bool {
 	return kind == ProviderJellyfin || kind == ProviderEmby || kind == ProviderSilo
 }
+
+// pluginLink says kind is a plugin's media server ("plugin:<id>"). The owner
+// links people there for their watch history only: it is never a way to sign
+// in, so it never counts as one either.
+func pluginLink(kind string) bool { return strings.HasPrefix(kind, "plugin:") }
+
+// linkWord names a link kind in plain words: a plugin's by its media
+// server's name when it serves one, else by its id ("tofa (plugin)");
+// every other kind by itself.
+func (a *Auth) linkWord(ctx context.Context, kind string) string {
+	id, ok := strings.CutPrefix(kind, "plugin:")
+	if !ok {
+		return kind
+	}
+	if a.media.Servers != nil {
+		ms, _ := a.media.Servers(ctx)
+		name, n := "", 0
+		for _, m := range ms {
+			if m.Kind == kind {
+				name, n = m.Name, n+1
+			}
+		}
+		if n == 1 && name != "" {
+			return name
+		}
+	}
+	return id + " (plugin)"
+}
+
+// notPluginSQL keeps plugin links out of a count of ways in.
+const notPluginSQL = "provider NOT GLOB 'plugin:*'"
 
 // Join rules for people who are not linked yet.
 const (

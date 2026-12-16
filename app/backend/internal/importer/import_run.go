@@ -18,6 +18,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/logs"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/parts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 )
 
@@ -30,16 +31,29 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 	if err := database.Get(ctx, db, "downloads", downloadID, &d); err != nil {
 		return nil, fmt.Errorf("download %d: %w", downloadID, err)
 	}
-	if d.State != "finished" && d.State != "seeding" {
-		return nil, fmt.Errorf("download %d is %s, not finished", downloadID, d.State)
+	var dr domain.Downloader
+	early := false
+	if (d.State == "downloading" || d.State == "stalled") && len(d.SlotIDs) > 1 {
+		// A torrent of several episodes that is still coming: the episodes
+		// that finished may be placed (see earlyPack).
+		if database.Get(ctx, db, "downloaders", d.DownloaderID, &dr) == nil {
+			early = earlyPack(ctx, db, d, dr)
+		}
+	}
+	if d.State != "finished" && d.State != "seeding" && !early {
+		return nil, fmt.Errorf("download %d is %s, %w", downloadID, d.State, errNotFinished)
 	}
 	if len(d.SlotIDs) == 0 {
 		return nil, fmt.Errorf("download %d has no Slot", downloadID)
 	}
+	if early && !dryRun && (im.checkOn() || parts.HandsOff(ctx, db)) {
+		// A plugin check or hands-off mode answers for a whole download, not for
+		// the episodes that happen to be done: they wait for the whole one.
+		return nil, ErrPackWaiting
+	}
 	if imp, ok, err := im.handsOff(ctx, d, dryRun, by); ok {
 		return imp, err
 	}
-	var dr domain.Downloader
 	if err := database.Get(ctx, db, "downloaders", d.DownloaderID, &dr); err != nil {
 		return nil, err
 	}
@@ -55,10 +69,13 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 	if err := db.QueryRowContext(ctx, "SELECT t.kind, t.state FROM items i JOIN titles t ON t.id = i.title_id WHERE i.id = ?", sl.ItemID).Scan(&kind, &titleState); err != nil {
 		return nil, err
 	}
+	if early && kind != "show" {
+		return nil, fmt.Errorf("download %d is %s, not finished", downloadID, d.State)
+	}
 	if titleState == "removed" || sl.State == mediafiles.SlotRemoved {
 		return nil, errors.New("the title or item was removed; import stopped")
 	}
-	if !dryRun && im.Check != nil {
+	if !dryRun && im.Check != nil && !early { // early: no plugin would look (see above)
 		checkKind := map[string]string{"artist": "album", "show": "show"}[kind]
 		if checkKind == "" {
 			checkKind = "movie"
@@ -66,7 +83,7 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 		// A check can take minutes: other imports must not wait behind it.
 		unlock()
 		unlock = func() {} // a panic in the check must not unlock twice
-		imp, handled, err := im.checkBeforeImport(ctx, d, dr, sl, checkKind, by)
+		imp, handled, repl, err := im.checkBeforeImport(ctx, d, dr, sl, checkKind, by)
 		unlock = im.Store.LockFiles()
 		if handled || err != nil {
 			return imp, err
@@ -83,6 +100,16 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 			(s2.ActiveDownloadID == nil) != (sl.ActiveDownloadID == nil) {
 			return nil, errors.New("the download changed while a plugin checked it; importing it again")
 		}
+		// Replacement files are smaller by design, so the originals answer
+		// the check against the size the Release claimed.
+		if repl != nil && im.originalsMatch(ctx, db, d) {
+			repl.apply(&d, &dr)
+			ctx = withReplacement(ctx, repl)
+		}
+	}
+	// A dry run asked to judge a plugin's files plans those.
+	if dryRun {
+		replacementFrom(ctx).apply(&d, &dr)
 	}
 	if kind == "artist" {
 		if !canImportAlbums {
@@ -174,7 +201,7 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 	if ti.OriginalLanguage != nil {
 		original = *ti.OriginalLanguage
 	}
-	up, err := checkUpgrade(ctx, db, sl, ver, d, root, plan, cands, im.refuseFakes(ctx, db), minutes, original)
+	up, err := checkUpgrade(ctx, db, sl, ver, d, root, plan, cands, im.refuseFakes(ctx, db).sparingHandPicks(ctx, im.Store, d.ReleaseID, by), minutes, original)
 	if err != nil {
 		return nil, err
 	}
@@ -203,10 +230,12 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 		im.publish("import", imp)
 		// The download is named here, not read back from the Slot: reject
 		// cleared the Slot's active download in the same write.
-		if im.OnDownloadRejected != nil {
+		// A download with no Release was added outside HolyArrs: it stays in
+		// its Downloader and nothing is searched because of it.
+		if d.ReleaseID != nil && im.OnDownloadRejected != nil {
 			im.OnDownloadRejected(ctx, d.ID)
 		}
-		if im.OnRejected != nil {
+		if d.ReleaseID != nil && im.OnRejected != nil {
 			im.OnRejected(ctx, sl.ID)
 		}
 		return imp, nil
@@ -257,6 +286,9 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 	if moved {
 		im.publish("slot", map[string]any{"id": sl.ID, "state": mediafiles.SlotImporting})
 	}
+	if err := im.folderThere(ctx, lf, len(prior) == 0, d.ID, by); err != nil {
+		return imp, err
+	}
 
 	swept := map[string]bool{}
 	for _, st := range plan {
@@ -302,7 +334,7 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 	proof := imp.Result
 	imp.Result = execute(plan, im.Ops, resumable)
 	keepProof(imp.Result, proof)
-	im.placeSideFiles(ctx, imp.FromPath, plan, imp.Result, false)
+	im.placeSideFiles(ctx, imp.FromPath, plan, imp.Result, false, nil)
 	if heldEarly != "" {
 		imp.Result[sameIdx].HeldAside = heldEarly
 	}
@@ -312,12 +344,14 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 		}
 	}
 	replacedTo := heldEarly
+	var stuckErr error // the old copy could not be put back (#1849)
 	if up.old != nil {
 		placedAny := placedSome(imp.Result)
 		switch {
 		case !placedAny && heldEarly != "":
 			if err := moveFile(heldEarly, oldAbs); err != nil {
 				log.Printf("importer: putting the old copy back from %s: %v", heldEarly, err)
+				stuckErr = err
 			} else {
 				replacedTo = ""
 				imp.Result[sameIdx].HeldAside = ""
@@ -413,7 +447,14 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 	}
 	newName := ""
 	now := time.Now().UTC()
+	stuckRel := ""
 	err = im.Store.Write(ctx, func(tx *sql.Tx) error {
+		if stuckErr != nil {
+			var err error
+			if stuckRel, err = recordStuckHoldTx(tx, lf.Path, heldEarly, up.old.ID, by); err != nil {
+				return err
+			}
+		}
 		if up.old != nil && placedSome(imp.Result) {
 			relPath := up.old.RelativePath
 			if replacedTo != "" {
@@ -507,6 +548,9 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 	if err != nil {
 		return imp, err
 	}
+	if stuckErr != nil {
+		im.stuckHoldEvents(ctx, ti.ID, sl.ID, up.old.ID, up.old.RelativePath, stuckRel, stuckErr, by)
+	}
 	im.publish("slot", map[string]any{"id": sl.ID, "state": slotTo, "reason": reason})
 	summary := fmt.Sprintf("Import %s: %d placed", imp.State, placed)
 	if how != "" {
@@ -529,12 +573,17 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 			Summary: "Replaced " + up.oldName + " with a better copy", Data: map[string]any{"old_file_id": up.old.ID, "new_file_id": fileID, "moved_to": replacedTo, "from": oldRel},
 			GroupKey: "slot:" + strconv.FormatInt(slotID, 10)}
 		im.upgradeFacts(ctx, e.Data, up.old.ID, fileID)
+		oldInfo := statHeldOrRel(lf.Path, replacedTo, oldRel)
+		oldSize := up.old.Size
+		if oldInfo != nil {
+			oldSize = oldInfo.Size()
+		}
 		dropReplaced(ctx, im.Store, up.old.ID, e.Data, by)
 		if im.Store.AddEvent(ctx, e) == nil {
 			im.publish("event", e)
 		}
-		if !dryRun && im.OnReplaced != nil {
-			im.OnReplaced(ctx, lf.Path, oldRel)
+		if !dryRun {
+			im.notifyReplaced(ctx, []ReplacedFile{{Root: lf.Path, Rel: oldRel, TitleID: titleID, Size: oldSize, Info: oldInfo}})
 		}
 	}
 	im.publish("import", imp)
@@ -565,6 +614,22 @@ func (im *Importer) importBackoff(ctx context.Context, downloadID int64) (bool, 
 		wait = min(wait, 10*time.Minute<<(failed-1))
 	}
 	return time.Since(end) < wait, nil
+}
+
+// earlyLeftDownloads lists the finished downloads of several episodes with a
+// Slot still downloading for them after an import placed others, and no
+// import in progress or queued. The import asked for when the download
+// finished is dropped while an early import still runs, and that one may
+// have read the download before it finished.
+func earlyLeftDownloads(ctx context.Context, db *sql.DB) ([]int64, error) {
+	return idsOf(ctx, db, `SELECT DISTINCT d.id FROM downloads d, json_each(d.slot_ids) j JOIN slots s ON s.id = j.value
+		WHERE d.state IN ('finished', 'seeding') AND s.state = 'downloading' AND s.active_download_id = d.id
+		AND COALESCE(json_array_length(d.pack_files), 0) = 0 AND json_array_length(d.slot_ids) > 1
+		AND EXISTS (SELECT 1 FROM imports x WHERE x.download_id = d.id AND x.state IN ('done', 'partly_done'))
+		AND NOT EXISTS (SELECT 1 FROM imports x WHERE x.download_id = d.id AND x.state IN ('approved', 'placing', 'waiting_for_you'))
+		AND NOT EXISTS (SELECT 1 FROM jobs q WHERE q.kind = ? AND q.state IN ('queued', 'running')
+			AND json_extract(q.subject, '$.type') = 'download' AND json_extract(q.subject, '$.id') = d.id)
+		ORDER BY d.id`, KindImport)
 }
 
 // importingDownloads lists the finished downloads that have a Slot left

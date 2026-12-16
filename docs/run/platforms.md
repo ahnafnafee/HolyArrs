@@ -28,7 +28,9 @@ Run HolyArrs on your NAS with the right folders, owner and restart setting. Read
 No Container Manager on your model? Try the experimental [Synology package](synology.md).
 
 ::tab[Unraid]
-There is no Community Applications template yet, so add the container by hand.
+On the **Apps** tab, search for **HolyArrs** and install the [template](https://github.com/HolyArrs/HolyArrs-Templates). Installed it before and your container still has a `TZ` entry set to `America/New_York`? Edit the container, open **Show more settings**, remove `TZ` and apply.
+
+Not on your Apps tab? Add the container by hand:
 
 1. In the Docker tab, add a container with the HolyArrs image.
 2. Map port `6262`.
@@ -63,7 +65,7 @@ Give your downloader the same mount at the same path, `/data`, and set its save 
 
 ### Separate mounts
 
-Mounting `/movies`, `/tv`, `/music` and `/downloads` one by one works, but every import becomes a full copy. Each mount is its own filesystem inside the container, and a hardlink can't cross filesystems. Separate shares or datasets under one parent copy too. **Settings > Library folders** warns when HolyArrs has to copy. To switch later without importing again, see [Move to one data folder](../library/move-to-one-folder.md).
+Mounting `/movies`, `/tv`, `/music` and `/downloads` one by one works, but every import becomes a full copy. Each mount is its own filesystem inside the container, and a hardlink can't cross filesystems. Separate shares or datasets under one parent copy too. **Settings > Libraries > Folders** warns when HolyArrs has to copy. To switch later without importing again, see [Move to one data folder](../library/move-to-one-folder.md).
 
 ### Let your disks sleep
 

@@ -3,9 +3,9 @@
 	import { Account } from '#lib/accounts/index.ts';
 </script>
 
-<svelte:head><title>{t('settings.account.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.account.label')} · HolyArrs</title></svelte:head>
 
-<div class="account-view"><Account /></div>
+<div class="account-view"><Account part="account" /></div>
 
 <style>
 	.account-view {

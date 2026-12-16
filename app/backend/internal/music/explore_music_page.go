@@ -16,7 +16,7 @@ func (h *Handlers) exploreMusic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Music has no ratings, so a Kid limit shows none of it.
-	if h.KidMax(r) != "" {
+	if h.KidMax(r).NoMusic() {
 		webserver.WriteJSON(w, http.StatusOK, map[string]any{"kid": true, "cold": false, "genres": []string{}, "genre": "", "hero": nil, "rows": []MusicRow{}})
 		return
 	}

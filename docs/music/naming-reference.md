@@ -31,6 +31,7 @@ For the everyday steps, see [Organise music](organise.md).
 | `{edition}` | The pressing's note, such as deluxe |
 | `{album_type}` | Album or EP |
 | `{disc}` | Disc number |
+| `{medium_format}` | What the disc is, such as `CD` or `12" Vinyl` (the `"` is replaced in file names). `{medium_format} {disc}` as the disc folder pattern gives `CD 2` |
 | `{track}` | Track number, 2 digits |
 | `{track_title}` | Track name |
 | `{format}` | File format, such as FLAC or MP3 |

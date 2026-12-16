@@ -28,6 +28,7 @@ const load = (l) =>
 const en = load('en');
 const keys = Object.keys(en).sort();
 const marks = (s) => [...s.matchAll(/\{\w+\}|<\/?\w+>/g)].map((m) => m[0]).sort().join(' ');
+const BASE = { 'es-419': 'es' };
 const wrong = [];
 // A pack only fits the key list it was built from.
 const fit = createHash('sha256').update(JSON.stringify(keys)).digest('hex').slice(0, 12);
@@ -37,7 +38,8 @@ rmSync(fitDir, { recursive: true, force: true });
 mkdirSync(fitDir, { recursive: true });
 let n = 0;
 for (const l of readdirSync(root).filter((d) => d !== 'en').sort()) {
-	const w = load(l);
+	// A regional language takes each line it lacks from its base language before English (es-419 from es).
+	const w = { ...(BASE[l] ? load(BASE[l]) : {}), ...load(l) };
 	let missing = 0;
 	const values = keys.map((k) => {
 		if (typeof w[k] === 'string') {

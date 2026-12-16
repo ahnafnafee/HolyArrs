@@ -103,7 +103,7 @@ func TestPluginDownloaderTable(t *testing.T) {
 }
 
 // A plugin that answers it does not support a removal (deleting the files)
-// reads as not offering it, with its own words first; any other answer does not.
+// reads as not offering it, in its own words only; any other answer does not.
 func TestPluginRemoveNotSupported(t *testing.T) {
 	b := newTestBroker(map[string][]string{"dlplug": {"sources.downloader"}})
 	stub(t, b, "dlplug", Downloader, func(j Job) Answer {
@@ -118,7 +118,7 @@ func TestPluginRemoveNotSupported(t *testing.T) {
 	})
 	e := &PluginEngine{Broker: b, Plugin: "dlplug", Wait: time.Second}
 	err := e.Remove(context.Background(), "j1", true)
-	if !errors.Is(err, downloads.ErrNotSupported) || !strings.HasPrefix(err.Error(), "file deletion is not supported") {
+	if !errors.Is(err, downloads.ErrNotSupported) || err.Error() != "file deletion is not supported; remove with Keep files" {
 		t.Fatalf("delete files: %v", err)
 	}
 	if err := e.Remove(context.Background(), "j1", false); err == nil || errors.Is(err, downloads.ErrNotSupported) {

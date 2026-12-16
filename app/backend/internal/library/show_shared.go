@@ -241,6 +241,7 @@ var (
 	ErrNoShowSources      = errors.New("show details sources are not set up")
 	ErrNoSuchSeason       = errors.New("the show has no such season")
 	ErrBadPackWindow      = errors.New("pack_window must be between 0 and 10")
+	ErrBadSeasonFolders   = errors.New("season_folders must be on, off or empty")
 )
 
 // MaxPackWindow is the most episodes ahead a season pack may fetch.

@@ -5,6 +5,7 @@ package sites
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -15,6 +16,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 )
@@ -60,6 +62,7 @@ type Candidate struct {
 	Season       int      `json:"season,omitempty"`
 	Episode      int      `json:"episode,omitempty"`
 	MatchedByID  bool     `json:"matched_by_id,omitempty"` // the site found it by the title's own id
+	HashMatch    bool     `json:"hash_match,omitempty"`    // the site found it by this video file's hash
 	Uploader     string   `json:"uploader,omitempty"`
 	Trusted      bool     `json:"trusted,omitempty"`
 	FPS          float64  `json:"fps,omitempty"`
@@ -127,12 +130,16 @@ var Kinds = []Kind{
 		Note: "Movies only, found by their IMDb id. No account. Checked against fake pages only."},
 	{Kind: "tvsubtitles", Name: "TVsubtitles", DefaultURL: "https://www.tvsubtitles.net", Shows: true,
 		Note: "Shows only. No account. HolyArrs reads the home page first for the site's cookie and its current search page."},
+	{Kind: "soustitreseu", Name: "sous-titres.eu", DefaultURL: "https://www.sous-titres.eu", Movies: true, Shows: true,
+		Note: "French subtitles, some in English, for shows and movies. No account. Season zips are opened and only your episode is kept. Used gently: one call every 2 seconds at most."},
+	{Kind: "supersubtitles", Name: "SuperSubtitles", DefaultURL: "https://feliratok.eu", Movies: true, Shows: true,
+		Note: "Hungarian and English subtitles for shows and movies from feliratok.eu. No account. Season zips and rars are opened and only your episode is kept. Used gently: one call every 2 seconds at most."},
 	{Kind: "bsplayer", Name: "BSPlayer", DefaultURL: "http://s1.api.bsplayer-subtitles.com", Movies: true, Shows: true, DefaultOff: true,
 		Note: "Movies and shows, matched by the video file's hash, so it needs the file on disk. No account. Starts turned off: the site is often down. Checked against fake replies only."},
 	{Kind: "napiprojekt", Name: "NapiProjekt", DefaultURL: "https://napiprojekt.pl", Movies: true, Shows: true,
 		Note: "Polish only. Movies and shows, matched by the video file's own hash, so it needs the file on disk. No account. Only the file's hash is sent, over https."},
 	{Kind: "napisy24", Name: "Napisy24", DefaultURL: "https://napisy24.pl", Movies: true, Shows: true, NeedsAccount: true, Account: []string{"username", "password"},
-		Note: "Polish only. Movies and shows, matched by the video file's hash and size, so it needs the file on disk. Needs your account: your Napisy24 user name and password."},
+		Note: "Polish only. Movies and shows, matched by the video file's hash and size, so it needs the file on disk. Needs your account: your Napisy24 user name and password, and the account needs API access, which the Napisy24 admins turn on when asked."},
 	{Kind: "assrt", Name: "Assrt", DefaultURL: "https://api.assrt.net/v1", Movies: true, Shows: true, NeedsAccount: true, Account: []string{"api_key"},
 		Note: "Chinese subtitles, some with English. Needs your account: the free token from your assrt.net user page goes in API key. Searches by name, so it works best with release names in English. One call every 3 seconds at most by default."},
 	{Kind: "plugin", Name: "Plugin", Movies: true, Shows: true,
@@ -194,6 +201,10 @@ func New(kind string, cfg Config) (Site, error) {
 		return newTVSubs(c), nil
 	case "titlovi":
 		return newTitlovi(c), nil
+	case "soustitreseu":
+		return newSousTitresEU(c), nil
+	case "supersubtitles":
+		return newSuperSubtitles(c), nil
 	case "bsplayer":
 		return newBSPlayer(c), nil
 	case "napiprojekt":
@@ -217,6 +228,10 @@ const (
 	KindLoginRefused  = "login_refused"
 	KindBlocked       = "blocked"
 	KindUnreadable    = "unreadable"
+	// KindRefused is a site turning calls away for a while for a reason that
+	// is not the account details, such as a throttled API key or a gateway in
+	// front of the site. It rests the site briefly, not for half a day.
+	KindRefused = "refused"
 )
 
 // Error is a failed call to a site. It never holds the URL or a key, so it is
@@ -225,9 +240,19 @@ type Error struct {
 	Kind       string
 	RetryAfter time.Duration
 	Msg        string
+	// Status is the HTTP status of the site's answer, 0 when there was none.
+	Status int
+	// Said is the site's own short message in that answer, scrubbed of the
+	// account details, so a person can see what the site said.
+	Said string
 }
 
-func (e *Error) Error() string { return "subtitle site " + e.Kind + ": " + e.Msg }
+func (e *Error) Error() string {
+	if e.Said != "" {
+		return "subtitle site " + e.Kind + ": " + e.Msg + " (the site said: " + e.Said + ")"
+	}
+	return "subtitle site " + e.Kind + ": " + e.Msg
+}
 
 // Code lets the jobs queue record the kind.
 func (e *Error) Code() string { return "subtitle_site_" + e.Kind }
@@ -256,6 +281,12 @@ func PauseFor(err error, n int, now time.Time) (string, time.Duration) {
 		return kind, 6 * time.Hour
 	case KindLoginRefused, KindBlocked:
 		return kind, 12 * time.Hour
+	case KindRefused:
+		d := time.Hour
+		for i := 1; i < n && d < 6*time.Hour; i++ {
+			d *= 2
+		}
+		return kind, min(d, 6*time.Hour)
 	}
 	d := 20 * time.Minute
 	for i := 1; i < n && d < 6*time.Hour; i++ {
@@ -504,26 +535,88 @@ func (c *client) do(ctx context.Context, method, raw string, body []byte, hdr ma
 			if outcome != outbound.TransientFailure {
 				outcome = outbound.TerminalFailure
 			}
-			return nil, e
+			return nil, c.answered(e, resp, out)
 		}
 	}
+	switch {
+	case resp.StatusCode == http.StatusOK:
+		return out, nil
+	case resp.StatusCode == http.StatusNotFound && missingOK:
+		return nil, nil
+	}
+	return nil, c.answered(statusError(resp), resp, out)
+}
+
+// statusError maps a failed answer to the shared error kinds.
+func statusError(resp *http.Response) error {
 	switch {
 	case resp.StatusCode == http.StatusTooManyRequests:
 		e := &Error{Kind: KindRateLimited, Msg: "the site asked HolyArrs to slow down"}
 		if s, err := strconv.ParseInt(strings.TrimSpace(resp.Header.Get("Retry-After")), 10, 64); err == nil && s > 0 {
 			e.RetryAfter = time.Duration(min(s, 86400)) * time.Second
 		}
-		return nil, e
+		return e
 	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
-		return nil, &Error{Kind: KindLoginRefused, Msg: resp.Status}
-	case resp.StatusCode == http.StatusNotFound && missingOK:
-		return nil, nil
+		return &Error{Kind: KindLoginRefused, Msg: resp.Status}
 	case resp.StatusCode >= 500:
-		return nil, &Error{Kind: KindDown, Msg: resp.Status}
-	case resp.StatusCode != http.StatusOK:
-		return nil, &Error{Kind: KindUnreadable, Msg: resp.Status}
+		return &Error{Kind: KindDown, Msg: resp.Status}
 	}
-	return out, nil
+	return &Error{Kind: KindUnreadable, Msg: resp.Status}
+}
+
+// answered adds the status and the site's own words to an error made from
+// an answer, so the pause can show what the site said.
+func (c *client) answered(err error, resp *http.Response, body []byte) error {
+	var se *Error
+	if errors.As(err, &se) {
+		if se.Status == 0 {
+			se.Status = resp.StatusCode
+		}
+		if se.Said == "" {
+			se.Said = c.scrub(siteSaid(body))
+		}
+	}
+	return err
+}
+
+// maxSaid caps how much of a site's message is kept.
+const maxSaid = 200
+
+// siteSaid picks the short message out of a failed answer: the message or
+// error field of a JSON answer, or the first line of plain text. A web page
+// or a binary file gives nothing, since neither reads as a message.
+func siteSaid(body []byte) string {
+	b := strings.TrimSpace(string(body))
+	if b == "" || strings.HasPrefix(b, "<") || !utf8.ValidString(b) {
+		return ""
+	}
+	if strings.HasPrefix(b, "{") {
+		var m map[string]any
+		if json.Unmarshal([]byte(b), &m) != nil {
+			return ""
+		}
+		for _, k := range []string{"message", "error", "errors", "detail"} {
+			if v, ok := m[k].(string); ok && strings.TrimSpace(v) != "" {
+				return clipSaid(v)
+			}
+		}
+		return ""
+	}
+	line, _, _ := strings.Cut(b, "\n")
+	return clipSaid(line)
+}
+
+// clipSaid keeps a message on one line and at most maxSaid bytes, cut on a rune.
+func clipSaid(s string) string {
+	s = strings.Join(strings.Fields(s), " ")
+	if len(s) <= maxSaid {
+		return s
+	}
+	cut := maxSaid
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return s[:cut] + "…"
 }
 
 func (c *client) agent() string {

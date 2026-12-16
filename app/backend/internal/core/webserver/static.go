@@ -89,6 +89,16 @@ func Handler() http.Handler {
 			http.NotFound(w, r)
 			return
 		}
+		// Plugins became Add-ons (1.4.0): old bookmarks keep working. The browser keeps a #<id> across the redirect.
+		if p == "/plugins" || strings.HasPrefix(p, "/plugins/") {
+			// The URL base, if any, is put back by UnderURLBase.
+			to := "/add-ons" + strings.TrimPrefix(p, "/plugins")
+			if r.URL.RawQuery != "" {
+				to += "?" + r.URL.RawQuery
+			}
+			http.Redirect(w, r, to, http.StatusPermanentRedirect)
+			return
+		}
 		Page(w, r)
 	})
 }

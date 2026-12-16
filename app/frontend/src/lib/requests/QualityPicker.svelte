@@ -5,7 +5,7 @@
 	// greyed out with what it needs: the server never offers it then, whatever is ticked, and the tick comes back once Request 4K is on.
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
-	import { editorLines, lineTicked, onlyTicked, tickLine } from './person-qualities.ts';
+	import { editorLines, lineTicked, offersBoth, onlyTicked, tickLine } from './person-qualities.ts';
 	import { ownerName } from './quality-lines.ts';
 	import { FOUR_K } from './quality-row.ts';
 	import type { PersonQualities, QualityLine } from './types.ts';
@@ -15,10 +15,10 @@
 	const kinds = $derived(
 		(
 			[
-				{ kind: 'movie', label: t('settings.users.movieReq'), lines: editorLines(lines.movie, value.movie) },
-				{ kind: 'show', label: t('settings.users.showReq'), lines: editorLines(lines.show, value.show) }
+				{ kind: 'movie', label: t('settings.users.movieReq'), lines: editorLines(lines.movie, value.movie), both: 'movie_both', offer: offersBoth(lines.movie, value.movie_both) },
+				{ kind: 'show', label: t('settings.users.showReq'), lines: editorLines(lines.show, value.show), both: 'show_both', offer: offersBoth(lines.show, value.show_both) }
 			] as const
-		).filter((k) => k.lines.length > 0)
+		).filter((k) => k.lines.length > 0 || k.offer)
 	);
 </script>
 
@@ -47,6 +47,11 @@
 						>
 					{/each}
 				</div>
+				{#if k.offer}
+					<button type="button" class="pq-box" aria-pressed={!!value[k.both]} onclick={() => (value = { ...value, [k.both]: !value[k.both] })} data-testid="pq-{k.kind}-both"
+						><span class="pq-t">{t('settings.users.bothCopies')}<span class="pq-why">{t('settings.users.bothCopiesHint')}</span></span><span class="pq-dot" aria-hidden="true">{#if value[k.both]}<Icon name="check" size={14} />{/if}</span></button
+					>
+				{/if}
 			</div>
 		{/each}
 		<span id="person-q-hint" class="hint">{t('settings.users.qualitiesHint')}</span>
@@ -60,7 +65,7 @@
 	.pq-name { font: var(--t-footnote); font-weight: 600; color: var(--text-muted); }
 	.pq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr)); gap: var(--s-2); }
 	/* Off and on share one shape: a hairline box with an empty ring, or a dark ring around the box with a filled tick. */
-	.pq-box { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-width: 0; min-height: 44px; padding: var(--s-2) var(--s-3); border: 0; border-radius: 12px; background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-muted); font: var(--t-subhead); font-weight: 600; text-align: start; cursor: pointer; transition: box-shadow 160ms var(--ease-out), color 160ms var(--ease-out), background 160ms var(--ease-out), transform 120ms var(--ease-out); }
+	.pq-box { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-width: 0; min-height: 44px; padding: var(--s-2) var(--s-3); border: 0; border-radius: var(--r-card); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-muted); font: var(--t-subhead); font-weight: 600; text-align: start; cursor: pointer; transition: box-shadow 160ms var(--ease-out), color 160ms var(--ease-out), background 160ms var(--ease-out), transform 120ms var(--ease-out); }
 	@media (hover: hover) and (pointer: fine) {
 		.pq-box:hover:not([aria-disabled='true'], :disabled) { background: var(--surface-2); color: var(--text); }
 	}

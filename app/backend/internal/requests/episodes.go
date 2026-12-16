@@ -120,7 +120,7 @@ func (s *Service) SendEpisodeNotices(ctx context.Context) (int, error) {
 			m.Text = text + " is in the Library and ready to watch."
 		}
 		for _, p := range people {
-			m.People = append(m.People, alerts.Person{Name: p.Name, Email: p.Email, DiscordID: p.DiscordID})
+			m.People = append(m.People, alerts.Person{Name: p.Name, Email: p.Email, DiscordID: p.DiscordID, PushoverKey: p.PushoverKey})
 		}
 		s.send(ctx, m)
 	}
@@ -149,7 +149,7 @@ func (s *Service) showPeople(ctx context.Context, titleID int64) ([]person, map[
 	for rows.Next() {
 		var p person
 		var ask *int64
-		if err := rows.Scan(&p.ID, &p.Name, &p.Email, &p.DiscordID, &ask); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &p.Email, &p.DiscordID, &p.PushoverKey, &ask); err != nil {
 			return nil, nil, err
 		}
 		p.Name = strings.TrimSpace(p.Name)

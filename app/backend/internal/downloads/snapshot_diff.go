@@ -47,13 +47,17 @@ func (c Changes) Empty() bool {
 // sorted by id, so the same input always gives the same output.
 func Diff(prev, cur map[string]Job) Changes {
 	var c Changes
-	for id, j := range cur {
-		p, ok := prev[id]
+	// One pair of jobs is reused for every item, so comparing allocates nothing.
+	var p, j Job
+	vp, vj := reflect.ValueOf(&p).Elem(), reflect.ValueOf(&j).Elem()
+	for id, cj := range cur {
+		pj, ok := prev[id]
 		if !ok {
 			c.Added = append(c.Added, id)
 			continue
 		}
-		if fields := changedFields(p, j); len(fields) > 0 {
+		p, j = pj, cj
+		if fields := changedFields(vp, vj); len(fields) > 0 {
 			c.Changed = append(c.Changed, FieldChange{ID: id, Fields: fields})
 			if p.State != j.State {
 				c.Transitions = append(c.Transitions, Transition{ID: id, From: p.State, To: j.State})
@@ -74,13 +78,16 @@ func Diff(prev, cur map[string]Job) Changes {
 
 // changedFields returns the names of the fields that differ between two
 // versions of one job. Pointers, slices and maps need a deep compare.
-func changedFields(a, b Job) []string {
-	va, vb := reflect.ValueOf(a), reflect.ValueOf(b)
+func changedFields(va, vb reflect.Value) []string {
 	var out []string
-	for _, f := range jobFields {
-		x, y := va.FieldByIndex(f.Index), vb.FieldByIndex(f.Index)
-		switch f.Type.Kind() {
+	for i := range jobFields {
+		f := &jobFields[i]
+		x, y := va.Field(f.Index[0]), vb.Field(f.Index[0])
+		switch x.Kind() {
 		case reflect.Pointer, reflect.Slice, reflect.Map:
+			if x.IsNil() && y.IsNil() {
+				continue
+			}
 		default:
 			if !x.Equal(y) {
 				out = append(out, f.Name)

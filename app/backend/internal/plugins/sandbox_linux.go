@@ -14,7 +14,8 @@
 //
 // Filesystem (Landlock): the plugin may read and write its data folder, read
 // and execute its run copy, and read /etc/ssl/certs, /etc/resolv.conf,
-// /etc/hosts, /dev/null and /dev/urandom. Every other path is denied. When
+// /etc/hosts, /dev/null and /dev/urandom. A plugin the owner let use the GPU
+// also gets what gpu_linux.go lists and may listen. Every other path is denied. When
 // Landlock is missing, starting fails closed with ErrNoLandlock. The owner
 // can allow one signed-list plugin to start without it on the Plugins page
 // (Spec.AllowNoFileLock); the other limits stay on and the log says so.
@@ -95,6 +96,8 @@ type LinuxSandbox struct {
 	// NetLock is true when the system gives seccomp user-notify (the
 	// network lock); DefaultRunner sets it from netLockProbe.
 	NetLock bool
+	// gpu overrides the paths a GPU plugin gets; only tests set it.
+	gpu *gpuPaths
 }
 
 // helperConfig is what the helper gets as its one argument.
@@ -106,6 +109,7 @@ type helperConfig struct {
 	OpenFiles uint64         `json:"open_files,omitempty"`
 	Net       string         `json:"net"`
 	Folders   []helperFolder `json:"folders,omitempty"`
+	GPU       *gpuPaths      `json:"gpu,omitempty"`
 	// NetBestEffort lets the start go on when the filter cannot load (the
 	// owner chose to run without the network lock).
 	NetBestEffort bool `json:"net_best_effort,omitempty"`
@@ -161,6 +165,19 @@ func (s LinuxSandbox) Apply(cmd *exec.Cmd, spec Spec) error {
 			return fmt.Errorf("plugin app address: %w", err)
 		}
 		st.self = netip.AddrPortFrom(ap.Addr().Unmap(), ap.Port())
+	}
+	if spec.GPU {
+		// A plugin with the card may write existing files under /proc (its
+		// driver names its threads there). Marking HolyArrs not dumpable gives
+		// root its /proc files, so such a plugin cannot change it (memory
+		// priority, thread names and the like). It costs HolyArrs only core
+		// dumps, which are off anyway.
+		if err := unix.Prctl(unix.PR_SET_DUMPABLE, 0, 0, 0, 0); err != nil {
+			return fmt.Errorf("plugin sandbox: guard the app: %w", err)
+		}
+		if st.cfg.GPU = s.gpu; st.cfg.GPU == nil {
+			st.cfg.GPU = hostGPU()
+		}
 	}
 	helper := s.Helper
 	if helper == "" {
@@ -360,7 +377,7 @@ func sandboxExec(cfg helperConfig, program string, args []string) error {
 	if err := syscall.Setrlimit(syscall.RLIMIT_CORE, &syscall.Rlimit{}); err != nil {
 		return fmt.Errorf("rlimit core: %w", err)
 	}
-	if err := landlockRestrict(cfg.DataDir, program, cfg.Folders); err != nil {
+	if err := landlockRestrict(cfg.DataDir, program, cfg.Folders, cfg.GPU); err != nil {
 		if !errors.Is(err, ErrNoLandlock) || !cfg.Weaker {
 			return err
 		}
@@ -368,7 +385,7 @@ func sandboxExec(cfg helperConfig, program string, args []string) error {
 	for _, f := range cfg.Folders {
 		unix.Close(f.FD)
 	}
-	listener, err := installFilter(cfg.Net)
+	listener, err := installFilter(cfg.Net, cfg.GPU != nil)
 	if err != nil && !cfg.NetBestEffort {
 		return err
 	}
@@ -443,7 +460,7 @@ func landlockHandled(abi int) uint64 {
 	return h
 }
 
-func landlockRestrict(dataDir, program string, folders []helperFolder) error {
+func landlockRestrict(dataDir, program string, folders []helperFolder, gpu *gpuPaths) error {
 	// Never grant anything under the cgroup tree, so the plugin cannot raise its own caps.
 	for _, p := range []string{dataDir, program} {
 		if c := filepath.Clean(p); c == cgroupRoot || strings.HasPrefix(c, cgroupRoot+"/") {
@@ -496,6 +513,11 @@ func landlockRestrict(dataDir, program string, folders []helperFolder) error {
 	}
 	for _, p := range sandboxReadOnly {
 		if err := add(p, llDirRead, llFileRead, false); err != nil {
+			return err
+		}
+	}
+	if gpu != nil {
+		if err := gpu.allow(add); err != nil {
 			return err
 		}
 	}

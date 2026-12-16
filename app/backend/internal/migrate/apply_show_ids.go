@@ -66,10 +66,11 @@ func (r *run) lookupShow(id string) (metadata.Show, error) {
 	if err != nil {
 		return metadata.Show{}, err
 	}
+	src := r.importSource(id, defs.Source)
 	if !r.dry {
-		return shows.New(r.m.Library).LookupShow(r.ctx, id, defs.Source)
+		return shows.New(r.m.Library).LookupShow(r.ctx, id, src)
 	}
-	key := defs.Source + " " + id
+	key := src + " " + id
 	r.m.dryMu.Lock()
 	a, ok := r.m.dryShows[key]
 	r.m.dryMu.Unlock()
@@ -83,7 +84,7 @@ func (r *run) lookupShow(id string) (metadata.Show, error) {
 	// a stuck metadata server must not hold the page past its budget.
 	ctx, cancel := r.lookupCtx()
 	defer cancel()
-	sh, err := shows.New(r.m.Library).LookupShow(ctx, id, defs.Source)
+	sh, err := shows.New(r.m.Library).LookupShow(ctx, id, src)
 	if err != nil && r.ctx.Err() == nil && ctx.Err() != nil {
 		return metadata.Show{}, errNotChecked
 	}
@@ -213,6 +214,20 @@ func seasonsNote(d, other string, files bool) string {
 	}
 	d = fmt.Sprintf("%s; found only by the old app's TMDB number, as %s: check that it is the same show. If it is, its seasons are numbered differently here, so its files wait in Leftover files for you to place; if it is not, remove it. Keep up to date is off and the old app's season choices were not used, so nothing is downloaded until you turn it on", d, other)
 	return d
+}
+
+// importSource is the details source a show from the old app comes in on:
+// TheTVDB for a show Sonarr knew by its TVDB id, since Sonarr names files by
+// TVDB's numbers. With no TVDB key here or on the metadata server, the TVDB
+// source answers with TMDB, and the show keeps TMDB.
+// An install without a TVDB source keeps its default.
+func (r *run) importSource(id, def string) string {
+	if strings.HasPrefix(id, "tvdb:") && r.m.Library != nil && r.m.Library.Shows != nil {
+		if p, err := r.m.Library.Shows.Get("tvdb"); err == nil && p != nil {
+			return "tvdb"
+		}
+	}
+	return def
 }
 
 // isNoSuchShow tells a show the source does not know from any other

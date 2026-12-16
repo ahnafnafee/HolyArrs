@@ -15,7 +15,9 @@
     ],
     "show": [
       "s"
-    ]
+    ],
+    "movie_both": true,
+    "show_both": true
   },
   "folders": {
     "movie": 7,

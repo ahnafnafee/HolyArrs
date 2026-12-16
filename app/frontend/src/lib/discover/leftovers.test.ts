@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { namePick, reasonKey, shiftGuess, type Leftover, type MatchEpisode } from './leftovers.ts';
+import { canOwnVersion, cutName, namePick, reasonKey, shiftGuess, type Leftover, type MatchEpisode } from './leftovers.ts';
 
 const left = (id: number, s: number, e: number, reason = 'episode_not_listed'): Leftover => ({
 	file_id: id,
@@ -87,5 +87,20 @@ describe('namePick', () => {
 	it('picks nothing without a name match, or for any other leftover', () => {
 		expect(namePick({ reason: 'seasons_differ' }, eps)).toEqual([]);
 		expect(namePick({ reason: 'episode_not_listed', guess: { season: 1, episodes: [1] } }, eps)).toEqual([]);
+	});
+});
+
+describe('second cuts (#1790)', () => {
+	it('offers its own Version only for a movie cut', () => {
+		expect(canOwnVersion({ reason: 'movie_more_than_one' }, 'movie')).toBe(true);
+		expect(canOwnVersion({ reason: 'movie_has_file' }, 'movie')).toBe(true);
+		expect(canOwnVersion({ reason: 'extra' }, 'movie')).toBe(false);
+		expect(canOwnVersion({ reason: 'episode_has_file' }, 'show')).toBe(false);
+	});
+	it('names the Version from the Jellyfin-style suffix', () => {
+		expect(cutName('Movie Title (1994)/Movie Title (1994) - International Cut.mkv')).toBe('International Cut');
+		expect(cutName('Movie Title (1994)/Movie Title (1994) - Extended Cut.mkv')).toBe('Extended Cut');
+		expect(cutName('Movie/Movie.1994.1080p.mkv')).toBe('');
+		expect(cutName('Movie/Movie (1994) - [x].mkv')).toBe('');
 	});
 });

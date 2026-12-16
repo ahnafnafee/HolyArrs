@@ -23,6 +23,15 @@ func TestRedactPatterns(t *testing.T) {
 		"blob 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822c":  "blob <H>",
 		"Movie.Name.2026.1080p.WEB-DL.x264-GROUP imported":       "Movie.Name.2026.1080p.WEB-DL.x264-GROUP imported",
 		"auth: user 1 changed their password":                    "auth: user 1 changed their password",
+		// #1783: a named checksum and the pre-update backup name stay visible
+		"store: backup before the main update 0184 -> 0186: /config/backups/main-pre-update-0184-to-0186-20261208T175516.691Z.db (sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855)": "store: backup before the main update 0184 -> 0186: /config/backups/main-pre-update-0184-to-0186-20261208T175516.691Z.db (sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855)",
+		// the same hex without a checksum name, and secrets next to a checksum, stay hidden
+		"blob e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855":                        "blob <H>",
+		"sha256 abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH token=XXXX_TOKEN":                         "sha256 <H> token=<H>",
+		"X-Hub-Signature-256: sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": "X-Hub-Signature-256: sha256=<H>",
+		"mysha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855":                    "mysha256 <H>",
+		"x abcdefghijklmnop1234-pre-update-0184-to-0186-20261208T175516":                               "x <H>",
+		"api key 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08":                     "api key <H>",
 	} {
 		if want = strings.ReplaceAll(want, "<H>", Hidden); RedactPatterns(in) != want {
 			got := RedactPatterns(in)
@@ -125,5 +134,19 @@ func TestLevels(t *testing.T) {
 		if got := LevelOf(text); got != want {
 			t.Errorf("LevelOf(%q) = %s, want %s", text, got, want)
 		}
+	}
+}
+
+// #1783: a vault value stays hidden even when a line names it as a checksum.
+func TestVaultSecretLabelledAsChecksum(t *testing.T) {
+	l, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	sec := "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+	l.SetSecrets([]string{sec})
+	if got := l.redact("plugin: sha256 " + sec); strings.Contains(got, sec) {
+		t.Fatalf("vault secret shown: %q", got)
 	}
 }

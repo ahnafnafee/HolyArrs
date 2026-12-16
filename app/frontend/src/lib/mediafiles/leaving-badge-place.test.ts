@@ -23,6 +23,6 @@ describe('Keep switch sits under the banner', () => {
 		expect(src.match(/<LeavingBadge\b/g)).toHaveLength(1);
 	});
 	it('the shared title page asks only for titles in the library', () => {
-		expect(byline(pages['shared title page'])).toMatch(/\{#if owned\}[\s\S]*<LeavingBadge titleId=\{owned\.id\}/);
+		expect(byline(pages['shared title page'])).toMatch(/\{(#|:else )if owned\}[\s\S]*<LeavingBadge titleId=\{owned\.id\}/);
 	});
 });

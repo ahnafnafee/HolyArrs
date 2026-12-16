@@ -140,9 +140,9 @@
 	});
 </script>
 
-<svelte:head><title>{t('settings.parts.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.parts.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('settings.parts.title')} />
+<PageHeader title={t('core.settings.parts.label')} />
 
 {#if !allowed}
 	<p class="notice warn">{t('settings.parts.ownerOnly')}</p>

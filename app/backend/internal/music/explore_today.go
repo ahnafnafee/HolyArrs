@@ -68,7 +68,7 @@ func (h *Handlers) todayRow(ctx context.Context) *MusicRow {
 // risingToday answers GET /api/v1/explore/music/rising: the row, or 404
 // when there is none today.
 func (h *Handlers) risingToday(w http.ResponseWriter, r *http.Request) {
-	if p, _ := parts.ForTitleKind("artist"); !h.PartIsOn(p) || h.KidMax(r) != "" {
+	if p, _ := parts.ForTitleKind("artist"); !h.PartIsOn(p) || h.KidMax(r).NoMusic() {
 		webserver.Fail(w, http.StatusNotFound, "no rising artists")
 		return
 	}

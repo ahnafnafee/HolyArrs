@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { builtInDefaults, changedParts, defaultsLoader, foldersFor, rulesFor, startChoices, rememberSearch } from './title-defaults.ts';
+import { builtInDefaults, changedParts, defaultsLoader, foldersFor, rulesFor, startChoices, rememberSearch, defaultSecond } from './title-defaults.ts';
 import type { LibraryFolder, PickRulesView } from '../core/types.ts';
 import type { TitleDefaults } from './types.ts';
 
@@ -145,5 +145,27 @@ describe('rememberSearch', () => {
 	});
 	it('starts from built-in defaults when none are loaded', () => {
 		expect(rememberSearch(null, 'show', true)?.show.search_on_add).toBe(true);
+	});
+});
+
+describe('defaultSecond', () => {
+	const rules = [
+		{ id: 1, name: 'Good everyday', kinds: [] },
+		{ id: 2, name: '4K', kinds: [] },
+		{ id: 3, name: 'Remux', kinds: ['show'] }
+	] as unknown as Parameters<typeof defaultSecond>[2];
+	const off = { ...builtInDefaults };
+	const on = { movie: { ...builtInDefaults.movie, four_k: true }, show: { ...builtInDefaults.show, four_k: true, four_k_pick_rules_id: 3, four_k_library_folder_id: 9 } };
+	it('gives nothing when the defaults keep one copy or did not load', () => {
+		expect(defaultSecond(off, [], rules, 'movie')).toBeNull();
+		expect(defaultSecond(null, [], rules, 'movie')).toBeNull();
+	});
+	it('takes the quality named 4K, and the saved choices while they are offered', () => {
+		expect(defaultSecond(on, [], rules, 'movie')).toEqual({ rulesId: 2, folderId: 0 });
+		expect(defaultSecond(on, [{ id: 9 }], rules, 'show')).toEqual({ rulesId: 3, folderId: 9 });
+		expect(defaultSecond(on, [], rules, 'show')).toEqual({ rulesId: 3, folderId: 0 });
+	});
+	it('gives nothing with no 4K quality to use', () => {
+		expect(defaultSecond(on, [], rules.slice(0, 1), 'movie')).toBeNull();
 	});
 });

@@ -1,5 +1,5 @@
 .st-plate {
-	position: relative; min-width: 0; padding: 18px 20px 20px; border-radius: 20px; box-sizing: border-box;
+	position: relative; min-width: 0; padding: 18px 20px 20px; border-radius: calc(20px * var(--radius-scale, 1)); box-sizing: border-box;
 	border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
 	background: color-mix(in srgb, var(--surface-1) 55%, transparent);
 	-webkit-backdrop-filter: blur(28px) saturate(1.6); backdrop-filter: blur(28px) saturate(1.6);
@@ -12,7 +12,7 @@
 	font: 600 18px/1.2 var(--font-ui); color: var(--text);
 }
 .st-plate > h2::before {
-	content: ''; flex: none; width: 4px; height: 16px; border-radius: 2px;
+	content: ''; flex: none; width: 4px; height: 16px; border-radius: calc(2px * var(--radius-scale, 1));
 	background: linear-gradient(var(--accent, var(--text)), color-mix(in srgb, var(--accent, var(--text)) 30%, transparent));
 }
 .st-dot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--info); }
@@ -23,6 +23,6 @@
 .st-dot.none { background: none; box-shadow: inset 0 0 0 1.5px var(--text-faint); }
 .st-plate > h2 .cnt { margin-inline-start: auto; padding: 2px 9px; border-radius: var(--r-pill); background: var(--surface-2, var(--surface-1)); font-size: 12px; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 @media (max-width: 767px) {
-	.st-plate { padding: 14px 14px 16px; border-radius: 16px; }
+	.st-plate { padding: 14px 14px 16px; border-radius: calc(16px * var(--radius-scale, 1)); }
 	.st-plate > h2 { margin: 0 -14px 12px; padding: 0 14px 12px; }
 }

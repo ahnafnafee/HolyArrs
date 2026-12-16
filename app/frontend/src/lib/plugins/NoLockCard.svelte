@@ -50,7 +50,7 @@
 </section>
 
 <style>
-	.lockcard { grid-column: 1 / -1; display: grid; gap: var(--s-2); padding: var(--s-4); border-radius: 12px; background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
+	.lockcard { grid-column: 1 / -1; display: grid; gap: var(--s-2); padding: var(--s-4); border-radius: var(--r-card); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
 	.lockh { display: flex; align-items: center; gap: var(--s-2); margin: 0; font-size: 15px; font-weight: 600; letter-spacing: normal; }
 	.lockh :global(svg) { color: var(--wait); flex: none; }
 	.ask { margin: 0; font-weight: var(--weight-semibold); }

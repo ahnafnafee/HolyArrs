@@ -44,7 +44,28 @@ func Internal(w http.ResponseWriter, who string, err error) {
 // Decode reads a JSON body into v. False means the answer (400 with help, or
 // 413 for a body over the limit) is already sent.
 func Decode(w http.ResponseWriter, r *http.Request, v any, help string) bool {
+	return decode(w, r, v, help, false)
+}
+
+// DecodeOptional is Decode for a body the caller may leave out: an empty body
+// leaves v as it is. ContentLength alone can't tell: a proxy may pass on a
+// bodiless POST chunked, or over HTTP/2 with the stream left open after the
+// headers, and Go then reports ContentLength -1, so a body that reads as
+// nothing counts as no body too.
+func DecodeOptional(w http.ResponseWriter, r *http.Request, v any, help string) bool {
+	if r.ContentLength == 0 {
+		return true
+	}
+	return decode(w, r, v, help, true)
+}
+
+func decode(w http.ResponseWriter, r *http.Request, v any, help string, optional bool) bool {
 	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBody)).Decode(v)
+	if optional && err == io.EOF {
+		// The decoder returns io.EOF itself only for an empty or all-space
+		// body; one cut short is io.ErrUnexpectedEOF and refused below.
+		return true
+	}
 	if tooBig(err) {
 		Fail(w, http.StatusRequestEntityTooLarge, "request body too large")
 		return false

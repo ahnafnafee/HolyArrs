@@ -59,7 +59,7 @@ func (s *Searcher) recentFound(ctx context.Context, slotID int64, now time.Time)
 		if rel.InfoHash != nil {
 			it.InfoHash = *rel.InfoHash
 		}
-		it.Languages = storedSourceLanguages(rel.Parsed)
+		it.readStored(rel.Parsed, *src)
 		out = append(out, found{src: *src, item: it, relID: rel.ID, byID: matchedByID(rel)})
 	}
 	return out

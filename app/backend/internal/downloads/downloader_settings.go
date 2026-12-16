@@ -294,6 +294,16 @@ func HealthOf(d domain.Downloader, now time.Time) HealthView {
 	return HealthView{"working", "Working", "", ""}
 }
 
+// StalledHealth turns a Working health into Stalled while d's Downloads
+// stalled and nothing on it moved since (StalledDownloaders); until is when
+// that wait ends. Any other health says more and is kept.
+func StalledHealth(h HealthView, until time.Time) HealthView {
+	if h.State != "working" || until.IsZero() {
+		return h
+	}
+	return HealthView{"stalled", "Stalled", "A download on it stalled and nothing on it has moved since. Until " + until.UTC().Format("15:04 UTC") + ", HolyArrs tries other Downloaders first, or holds new downloads if there is none.", ""}
+}
+
 func hostOf(raw string) string {
 	u, err := url.Parse(raw)
 	if err != nil {

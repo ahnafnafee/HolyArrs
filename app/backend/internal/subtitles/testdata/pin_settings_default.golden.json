@@ -1,5 +1,8 @@
 {
   "languages": [],
+  "show_languages": null,
+  "search_movies": true,
+  "search_shows": true,
   "pass_mark_movie": 70,
   "pass_mark_episode": 90,
   "use_built_in": true,

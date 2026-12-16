@@ -25,7 +25,7 @@ Put it on the same Docker network as HolyArrs. It listens on port `8191`.
 
 ## Set it up
 
-1. Open **System > Plugins** and select **Install** on the **FlareSolverr** card. It asks for the bot-check action and shows "Sees everything sent through it": it is handed each page it opens, the Source's key included.
+1. Open **System > Add-ons** and select **Install** on the **FlareSolverr** card. It asks for the bot-check action and shows "Sees everything sent through it": it is handed each page it opens, the Source's key included.
 2. Open the plugin. Under **Your choices**, type `flaresolverr:8191` in **Also allow your own server**, and select **Save**. The plugin reaches nothing else.
 3. Select **Settings** and set **FlareSolverr address** to `http://flaresolverr:8191`. That is the default, so leave it if your container has that name. Select **Save**.
 4. Open **Settings > Sources**. On each Source with a key, type the key (and the proxy password, if it has one) again and save. HolyArrs hands a key only to the bot-check plugin it was typed for.

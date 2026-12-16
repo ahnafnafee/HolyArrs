@@ -90,7 +90,7 @@ func newTestAPI(s Server) *testAPI {
 	}
 	h.MusicFresh = func(string, MusicCard) *engine.Fresh { return nil }
 	h.ExploreCaching = func(w http.ResponseWriter, r *http.Request, cache string) {
-		webserver.CacheHeaders(w, cache, accounts.KidMax(r) != "")
+		webserver.CacheHeaders(w, cache, accounts.KidMax(r).Limited())
 	}
 	h.TitleID = func(w http.ResponseWriter, r *http.Request) (mediafiles.Title, bool) {
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
@@ -261,13 +261,13 @@ func (h rigTrailerHost) Details(context.Context, string, string) (metadata.Detai
 }
 
 func (h rigTrailerHost) Caching(w http.ResponseWriter, r *http.Request, cache string) {
-	webserver.CacheHeaders(w, cache, accounts.KidMax(r) != "")
+	webserver.CacheHeaders(w, cache, accounts.KidMax(r).Limited())
 }
 
 func (h rigTrailerHost) AutoplayTrailers(ctx context.Context) bool {
 	return health.AutoplayOn(ctx, h.a.s.Store)
 }
-func (h rigTrailerHost) Max(r *http.Request) string                      { return accounts.KidMax(r) }
+func (h rigTrailerHost) Max(r *http.Request) string                      { return accounts.KidMax(r).Max }
 func (h rigTrailerHost) Limited(http.ResponseWriter, *http.Request) bool { return false }
 func (h rigTrailerHost) LibraryRating(context.Context, string, string) (string, bool) {
 	return "", false

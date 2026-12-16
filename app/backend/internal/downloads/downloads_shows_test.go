@@ -4,13 +4,17 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
 // seedPack turns seed41's movie into a show whose pack Download covers
@@ -134,6 +138,30 @@ func TestNeedsDecisionEpisodesAndPacks(t *testing.T) {
 		_ = x.s.Read().QueryRow("SELECT state FROM slots WHERE id = ?", id).Scan(&st)
 		if st != "wanted" {
 			t.Fatalf("slot %d %s", id, st)
+		}
+	}
+}
+
+// esNames keeps a Spanish name for every title.
+type esNames struct{ *metadata.Static }
+
+func (esNames) KeptText(_ context.Context, _, _, lang string) (metadata.TitleText, bool) {
+	return metadata.TitleText{Name: "Valle de Cobre"}, lang == "es"
+}
+
+// A download's title shows in the page's language (#2053).
+func TestDownloadsViewInPageLanguage(t *testing.T) {
+	t.Parallel()
+	x, _ := seedPack(t)
+	exec41(t, x.s, `UPDATE titles SET source_ids = '{"tmdb":"101"}'`)
+	a := &Web{Store: x.s, Queue: x.q, Live: webserver.NewLiveHub(webserver.LiveOptions{Heartbeat: time.Second}), Metadata: esNames{metadata.Lab()}}
+	for lang, want := range map[string]string{"es": `"title":"Valle de Cobre"`, "en": `"title":"Copper Valley"`} {
+		r := httptest.NewRequest("GET", "/api/v1/downloads/view", nil)
+		r.Header.Set("X-HolyArrs-Language", lang)
+		w := httptest.NewRecorder()
+		a.DownloadsView(w, r)
+		if !strings.Contains(w.Body.String(), want) {
+			t.Fatalf("%s: %s", lang, w.Body.String())
 		}
 	}
 }

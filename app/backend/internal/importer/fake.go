@@ -17,8 +17,11 @@ import (
 type fakeRules struct {
 	on       bool
 	floors   bool
+	replaced bool // the files are a plugin's, not the Release's own
 	minVideo int64
 	minTrack int64
+	// wrongAudio turns a Release down when its audio lacks the Version's languages. Off unless set.
+	wrongAudio bool
 }
 
 // claimedShare is the divisor for the smallest size a file may have compared with what its name claims.
@@ -32,7 +35,7 @@ func (im *Importer) refuseFakes(ctx context.Context, db *sql.DB) fakeRules {
 		_ = db.QueryRowContext(ctx, "SELECT value FROM settings WHERE grp = 'what_to_pick' AND key = ?", k).Scan(&v)
 		return v
 	}
-	r := fakeRules{on: get("refuse_tiny_releases") != "false", floors: get("import_size_floors") != "false" && !im.NoSizeFloors}
+	r := fakeRules{wrongAudio: get("turn_down_wrong_audio") == "true", on: get("refuse_tiny_releases") != "false", floors: get("import_size_floors") != "false" && !im.NoSizeFloors, replaced: replacementFrom(ctx) != nil}
 	if n, err := strconv.ParseInt(get("import_min_video_mb"), 10, 64); err == nil && n > 0 && n <= 10000 {
 		r.minVideo = n << 20
 	}
@@ -99,7 +102,7 @@ func (fr fakeRules) fakeFileOf(path string, music bool, minutes int, relName str
 // the download holds, measured from the files to import: a RAR set counts
 // what it unpacked to, not only the sample beside it.
 func (fr fakeRules) claimMismatch(claimed int64, cands []Candidate) string {
-	if !fr.on || !fr.floors || claimed <= 0 || len(cands) == 0 {
+	if !fr.on || !fr.floors || fr.replaced || claimed <= 0 || len(cands) == 0 {
 		return ""
 	}
 	var held int64

@@ -434,7 +434,7 @@ func TestHandSearchWithoutSourceIsRefused(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if b := string(do(t, "POST", u, `{"choose":false}`, 409)); !strings.Contains(b, "No Source to search") {
+	if b := string(do(t, "POST", u, `{"choose":false}`, 409)); !strings.Contains(b, "No Indexer to search") {
 		t.Fatalf("no reason: %s", b)
 	}
 	addSrc("Off", "disabled", "torznab")

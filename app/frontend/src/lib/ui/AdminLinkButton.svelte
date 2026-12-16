@@ -32,7 +32,7 @@
 	.ui-link-btn > span { overflow: hidden; text-overflow: ellipsis; }
 	.lg { min-height: 44px; padding: 0 20px; font-size: 16px; }
 	.md { min-height: 36px; padding: 0 16px; }
-	.sm { min-height: 30px; padding: 0 12px; font: var(--t-subhead); font-weight: 600; border-radius: 8px; }
+	.sm { min-height: 30px; padding: 0 12px; font: var(--t-subhead); font-weight: 600; border-radius: calc(8px * var(--radius-scale, 1)); }
 	.primary { background: var(--accent-fill); color: var(--text-on-red); }
 	.primary:hover { background: var(--accent-fill-hover); }
 	.secondary { background: var(--surface-2); color: var(--text); }

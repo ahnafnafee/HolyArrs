@@ -7,13 +7,13 @@ import (
 	"net/http"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
-	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
 // LeavingTitle is one title on the Leaving soon list.
@@ -176,9 +176,12 @@ func (h *Handlers) previewCleanupRule(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
-	if err := stampCleanupPreview(r.Context(), h.Store, id, time.Now().UTC()); err != nil {
-		internalError(w, err)
-		return
+	// A preview that could not read the collection does not count.
+	if !out.Unread {
+		if err := stampCleanupPreview(r.Context(), h.Store, id, time.Now().UTC()); err != nil {
+			internalError(w, err)
+			return
+		}
 	}
 	webserver.WriteJSON(w, http.StatusOK, out)
 }
@@ -204,7 +207,7 @@ func (h *Handlers) leavingSoon(w http.ResponseWriter, r *http.Request) {
 	out := []LeavingTitle{}
 	for _, id := range ids {
 		b, ok := briefs[id]
-		if !ok || !metadata.RatingAllows(max, b.Kind, b.Rating) {
+		if !ok || !max.Allows(b.Kind, b.Rating) {
 			continue
 		}
 		m := marks[id]
@@ -235,7 +238,7 @@ func (h *Handlers) getKeep(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b, found := briefs[id]
-	if !found || !metadata.RatingAllows(accounts.KidMax(r), b.Kind, b.Rating) {
+	if !found || !accounts.KidMax(r).Allows(b.Kind, b.Rating) {
 		webserver.Fail(w, http.StatusNotFound, mediafiles.ErrNoTitle.Error())
 		return
 	}
@@ -306,6 +309,7 @@ func readRule(w http.ResponseWriter, r *http.Request) (CleanupRule, bool) {
 		webserver.Fail(w, http.StatusBadRequest, "the rule could not be read")
 		return in, false
 	}
+	in.Conditions.InCollection = strings.TrimSpace(in.Conditions.InCollection)
 	return in, true
 }
 

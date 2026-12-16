@@ -2,6 +2,7 @@ package sources
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"time"
 
@@ -143,6 +144,9 @@ func (s *Searcher) feedShow(ctx context.Context, by domain.Actor, jobID *int64, 
 				keep = append(keep, pk)
 			}
 		}
+		if err := s.openSoon(ctx, by, group, keep); err != nil {
+			return chosen, held, stored, err
+		}
 		if beforeSettle != nil {
 			beforeSettle(first)
 		}
@@ -150,4 +154,36 @@ func (s *Searcher) feedShow(ctx context.Context, by domain.Actor, jobID *int64, 
 		chosen, held = chosen+c1, held+h1
 	}
 	return chosen, held, stored, nil
+}
+
+// openSoon marks wanted the Slots not out yet that a pick fills: the feed
+// looks at episodes airing within the early-release grace, and a release
+// that passed the early check for one is taken as it is posted.
+func (s *Searcher) openSoon(ctx context.Context, by domain.Actor, group []slotCtx, picks []showPick) error {
+	notOut := map[int64]bool{}
+	for _, c := range group {
+		notOut[c.sl.ID] = c.sl.State == mediafiles.SlotNotOutYet
+	}
+	var open []int64
+	for _, pk := range picks {
+		for _, id := range pk.slots {
+			if notOut[id] {
+				open = append(open, id)
+			}
+		}
+	}
+	if len(open) == 0 {
+		return nil
+	}
+	return s.Store.Write(ctx, func(tx *sql.Tx) error {
+		for _, id := range open {
+			if st, err := slotStateTx(tx, id); err != nil || st != mediafiles.SlotNotOutYet {
+				continue
+			}
+			if err := mediafiles.MoveSlotTx(tx, id, mediafiles.SlotWanted, "posted before it airs, within the early-release grace", by); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }

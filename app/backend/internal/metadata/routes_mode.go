@@ -2,6 +2,7 @@ package metadata
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"slices"
@@ -28,6 +29,8 @@ type ModeHandlers struct {
 // ModeAnswer is the answer of GET /settings/metadata.
 type ModeAnswer struct {
 	Mode Mode `json:"mode"`
+	// Extras: under Your own keys, the server-only extras ticked (ExtraIDs).
+	Extras []string `json:"extras"`
 	// Locked: the Docker settings set the mode; LockedNote says so.
 	Locked     bool   `json:"locked"`
 	LockedNote string `json:"locked_note,omitempty"`
@@ -56,6 +59,8 @@ func WriteSourceOff(w http.ResponseWriter) {
 
 const ownKeysNote = "Your own keys asks each source yourself. Music charts, new music rows, streaming Top 10s, Wikipedia facts and anime maps come only from the HolyArrs server, so they are off."
 
+const ownExtrasNote = "Your own keys asks each source yourself. The extras you ticked come from the HolyArrs server; the others are off."
+
 // Routes mounts the Settings > Metadata routes.
 func (h *ModeHandlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/v1/settings/metadata", h.get)
@@ -82,8 +87,16 @@ func (h *ModeHandlers) has(ctx context.Context) func(string) bool {
 func (h *ModeHandlers) Answer(ctx context.Context) ModeAnswer {
 	has := h.has(ctx)
 	mode := h.Modes.Current()
-	a := ModeAnswer{Mode: mode, Locked: h.Modes.Locked(), DockerValue: h.Modes.BadValue(), Keys: map[string]bool{},
-		TMDBFromEnv: h.EnvTMDB, Sources: SourceStates(mode, has), Hosts: ModeHosts(mode, has), OwnKeysNote: ownKeysNote}
+	extras := h.Modes.ExtraList()
+	active := h.Modes.ActiveExtras()
+	if extras == nil {
+		extras = []string{}
+	}
+	a := ModeAnswer{Mode: mode, Extras: extras, Locked: h.Modes.Locked(), DockerValue: h.Modes.BadValue(), Keys: map[string]bool{},
+		TMDBFromEnv: h.EnvTMDB, Sources: SourceStates(mode, has, active...), Hosts: ModeHosts(mode, has, active...), OwnKeysNote: ownKeysNote}
+	if len(active) > 0 {
+		a.OwnKeysNote = ownExtrasNote
+	}
 	if a.Locked {
 		a.LockedNote = "Set by your Docker settings"
 	}
@@ -104,15 +117,34 @@ func (h *ModeHandlers) get(w http.ResponseWriter, r *http.Request) {
 	webserver.WriteJSON(w, http.StatusOK, h.Answer(r.Context()))
 }
 
-const modeHelp = `send {"mode": "full" | "own" | "off", "keys": {"tmdb_token": "...", "tvdb_key": "...", "tvdb_pin": "...", "mdblist_key": "...", "fanart_key": "...", "omdb_key": "..."}}; an empty key removes it, a left-out key stays`
+const modeHelp = `send {"mode": "full" | "own" | "off", "extras": ["streaming", "charts", "wiki", "anime"] or true | false for all or none (own only), "keys": {"tmdb_token": "...", "tvdb_key": "...", "tvdb_pin": "...", "mdblist_key": "...", "fanart_key": "...", "omdb_key": "..."}}; an empty key removes it, a left-out key stays`
 
 func (h *ModeHandlers) put(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Mode *string           `json:"mode"`
-		Keys map[string]string `json:"keys"`
+		Mode   *string           `json:"mode"`
+		Extras json.RawMessage   `json:"extras"`
+		Keys   map[string]string `json:"keys"`
 	}
 	if !webserver.Decode(w, r, &in, modeHelp) {
 		return
+	}
+	var extras []string
+	setExtras := len(in.Extras) > 0 && string(in.Extras) != "null"
+	if setExtras {
+		var all bool
+		if json.Unmarshal(in.Extras, &all) == nil {
+			if all {
+				extras = slices.Clone(ExtraIDs)
+			}
+		} else if err := json.Unmarshal(in.Extras, &extras); err != nil {
+			webserver.Fail(w, http.StatusBadRequest, modeHelp)
+			return
+		}
+		var bad []string
+		if extras, bad = ParseExtras(strings.Join(extras, ",")); len(bad) > 0 {
+			webserver.Fail(w, http.StatusBadRequest, modeHelp)
+			return
+		}
 	}
 	var mode Mode
 	if in.Mode != nil {
@@ -121,10 +153,20 @@ func (h *ModeHandlers) put(w http.ResponseWriter, r *http.Request) {
 			webserver.Fail(w, http.StatusBadRequest, modeHelp)
 			return
 		}
+		// The Docker spelling "own+extras" / "own+wiki" ticks them here too.
+		if i := strings.Index(*in.Mode, "+"); !setExtras && mode == ModeOwn && i >= 0 {
+			if ids, bad := ParseExtras((*in.Mode)[i+1:]); len(bad) == 0 {
+				extras, setExtras = ids, true
+			}
+		}
 		if h.Modes.Locked() && mode != h.Modes.Current() {
 			webserver.Fail(w, http.StatusConflict, "Set by your Docker settings")
 			return
 		}
+	}
+	if setExtras && h.Modes.Locked() && !slices.Equal(extras, h.Modes.ExtraList()) {
+		webserver.Fail(w, http.StatusConflict, "Set by your Docker settings")
+		return
 	}
 	for k, v := range in.Keys {
 		if !slices.Contains(OwnKeyNames, k) || len(v) > 4096 || strings.ContainsAny(v, "\r\n") {
@@ -151,6 +193,13 @@ func (h *ModeHandlers) put(w http.ResponseWriter, r *http.Request) {
 		}
 		// Applies at once: the next request already goes the new way.
 		_ = h.Modes.Set(mode)
+	}
+	if setExtras && !h.Modes.Locked() {
+		if err := SaveExtras(r.Context(), h.Store, extras, by); err != nil {
+			webserver.Internal(w, "metadata extras", err)
+			return
+		}
+		_ = h.Modes.SetExtras(extras)
 	}
 	webserver.WriteJSON(w, http.StatusOK, h.Answer(r.Context()))
 }

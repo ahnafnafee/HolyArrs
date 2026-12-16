@@ -6,7 +6,7 @@
 	import { api } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
-	import { accountChoice, type ServerAccount as Account } from './media-link.ts';
+	import { accountChoice, isServerLink, linkWord, type ServerAccount as Account } from './media-link.ts';
 
 	type Server = { id: number; name: string; kind: string; accounts: Account[]; error?: string };
 	let { user, links, onchange }: { user: { id: number; name: string }; links: { provider: string; name: string }[]; onchange: () => void } = $props();
@@ -16,7 +16,7 @@
 	let pick = $state('');
 	let busy = $state(false);
 	let error = $state('');
-	const linked = $derived(links.filter((l) => l.provider === 'jellyfin' || l.provider === 'emby' || l.provider === 'silo'));
+	const linked = $derived(links.filter((l) => isServerLink(l.provider)));
 
 	async function start() {
 		open = true;
@@ -50,7 +50,7 @@
 	async function unlink(kind: string) {
 		busy = true;
 		try {
-			await api.del(`/users/${user.id}/media-link/${kind}`);
+			await api.del(`/users/${user.id}/media-link/${encodeURIComponent(kind)}`);
 			onchange();
 		} catch (err) {
 			toasts.push(message(err), 'fail');
@@ -63,7 +63,7 @@
 <div class="media-link" data-testid="user-media-link">
 	{#each linked as l (l.provider)}
 		<Button variant="secondary" type="button" onclick={() => unlink(l.provider)} disabled={busy}
-			aria-label={t('settings.users.unlinkLabel', { kind: l.provider === 'emby' ? 'Emby' : l.provider === 'silo' ? 'Silo' : 'Jellyfin', name: user.name })}>{t('settings.users.unlink')}</Button>
+			aria-label={t('settings.users.unlinkLabel', { kind: linkWord(l.provider), name: user.name })}>{t('settings.users.unlink')}</Button>
 	{/each}
 	{#if !open}
 		<Button variant="secondary" type="button" onclick={start}>{t('settings.users.serverAccount')}</Button>

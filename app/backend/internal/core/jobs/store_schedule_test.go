@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"database/sql"
+	"strings"
 	"testing"
 	"time"
 
@@ -73,5 +74,23 @@ func TestScheduleStoreHelpers(t *testing.T) {
 	}
 	if after := nextRun(); after != before {
 		t.Fatalf("next run moved by enable toggle: %v", after)
+	}
+}
+
+// The old apps' task list reads a kind's newest finished Job from the
+// jobs_finished index, not from the whole Job history.
+func TestLastFinishedUsesItsIndex(t *testing.T) {
+	s, err := database.Open(t.TempDir(), database.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	var id, parent, unused int
+	var plan string
+	if err := s.Read().QueryRow("EXPLAIN QUERY PLAN "+lastFinishedSQL, KindFeedCheck).Scan(&id, &parent, &unused, &plan); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(plan, "jobs_finished") {
+		t.Fatalf("plan: %s", plan)
 	}
 }

@@ -276,7 +276,7 @@
 	.pane { --gutter: 20px; flex: 0 0 var(--pane, 100%); width: var(--pane, 100%); min-width: 0; padding: 20px var(--gutter); border-radius: var(--r-panel); background: var(--bg); color: var(--text); box-shadow: 0 0 0 1px var(--line); container-type: inline-size; }
 	.fit .pane { flex: 1 1 0; }
 	@media (max-width: 1279px) { .fit { flex-direction: column; } .fit .pane { flex: none; width: 100%; } }
-	.tag { display: inline-block; margin-bottom: 12px; padding: 2px 10px; border-radius: 999px; background: var(--surface-2); color: var(--text-muted); font: var(--t-footnote); font-weight: 600; }
+	.tag { display: inline-block; margin-bottom: 12px; padding: 2px 10px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text-muted); font: var(--t-footnote); font-weight: 600; }
 	.block { padding: 18px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
 	.block:last-child { border-bottom: 0; }
 	.bh { font: var(--t-title3); letter-spacing: var(--t-title3-track); }

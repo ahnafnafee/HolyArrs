@@ -25,7 +25,26 @@ To keep only one copy, in your language, set the languages on the main Version i
 
 - **One title:** on the title page, edit the main Version and enter its audio languages, such as `it`.
 - **Many titles:** in the Library, select the titles, open **Quality**, choose **Audio languages** and enter the codes. Each movie's or show's main Version gets them. Artists are left out. An empty box takes any audio again.
-- **New titles:** in **Settings > Library folders**, fill **Audio for new titles** on a movie or show folder. Each new title added there, including approved requests, starts with those languages on its main Version. Titles already in the Library and titles brought in from files already in the folder keep what they have.
+- **New titles:** in **Settings > Libraries > Folders**, fill **Audio for new titles** on a movie or show folder. Each new title added there, including approved requests, starts with those languages on its main Version. Titles already in the Library and titles brought in from files already in the folder keep what they have.
+
+## Pick the default audio track after import
+
+This is a held-back feature: add `process_files` to `HOLYARRS_FLAGS` to turn it on. See [Held-back features](../run/updates.md#held-back-features). It also needs a plugin that changes files, with write access to the Library folder.
+
+In **Settings > Library folders**, on a movie or show folder:
+
+- **Default audio after import:** a language code, such as `fr`. Each new movie or episode gets a copy with that audio track marked default, so players start with it.
+- **Also drop audio tracks outside "Audio for new titles":** the copy keeps only the tracks in those languages. A track with no language is kept, and so is every track when none would be left.
+
+What happens after each import:
+
+- The plugin writes a new copy next to the Library folder, in a hidden `.holyarrs-processing` folder. The file in the Library is never changed in place, so a torrent that still seeds from it is not touched.
+- HolyArrs checks the copy: same video, same length (within 1%), same subtitle tracks, and the audio tracks asked for. Then it puts the copy in place and moves the original to **Recently deleted**.
+- The release name, quality and good-enough state stay those of the original. A copy never starts a search for a better one.
+- Your media server and the subtitle search wait up to 15 minutes for the copy. If it takes longer, they get the original, and the media server is told again once the copy is in place.
+- If the check fails or the plugin fails, the original stays and History shows why. A stopped plugin is asked again every minute for a day.
+
+Only new imports are changed. Files already in the Library stay as they are.
 
 ## How languages are matched
 
@@ -45,6 +64,8 @@ Searches for a Version also read the language tags in each Release name, such as
 - A name with no language tag counts as the title's original language, unless its Source says otherwise (below).
 - A name that clearly lacks a language the Version needs is refused.
 - `MULTI`, or `DUAL` with no language named, may hold any language, so these names only get a warning.
+- A language in the name wins over the language tag a Source sends with it. The Source's tag counts when the name shows no language, or is `MULTI` or `DUAL`.
+- UNIT3D Sources read the languages from the file's own media report, so those win over the name.
 - Subtitle tags such as `VOSTFR` or `SUBFRENCH` never count as audio.
 
 The file's real tracks are still checked on import.

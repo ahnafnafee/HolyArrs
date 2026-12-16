@@ -32,8 +32,24 @@ const REASONS = new Set([
 	'movie_has_file',
 	'replaced_by_hand',
 	'unmatched',
-	'seasons_differ'
+	'seasons_differ',
+	'extra'
 ]);
+
+// Reasons that mean the file is another copy of a movie or episode the title already has.
+const COPY_REASONS = new Set(['movie_has_file', 'episode_has_file', 'bigger_file_same_episode', 'movie_more_than_one']);
+
+export const isCopy = (l: Pick<Leftover, 'reason'>): boolean => COPY_REASONS.has(l.reason);
+
+/** The line a copy row reads: "Another copy of S01E02" for a show with a guessed episode, "Another copy of this movie" for a movie; null otherwise. */
+export function copyLine(l: Pick<Leftover, 'reason' | 'guess'>, kind: string | undefined): [string, Record<string, string>] | null {
+	if (!isCopy(l)) return null;
+	if (kind !== 'show') return ['discover.leftovers.copyOfMovie', {}];
+	const g = l.guess;
+	if (!g || !g.episodes.length) return null;
+	const pad = (n: number) => String(n).padStart(2, '0');
+	return ['discover.leftovers.copyOfEpisode', { ep: `S${pad(g.season)}${g.episodes.map((e) => `E${pad(e)}`).join('')}` }];
+}
 
 /** The episode a file numbered by the old app's other seasons is pre-picked for: only the one the server found by its name. Other files pre-pick none. */
 export function namePick(l: Pick<Leftover, 'reason' | 'guess'>, episodes: MatchEpisode[]): number[] {
@@ -91,4 +107,18 @@ export function shiftGuess(leftovers: Leftover[], episodes: MatchEpisode[]): Shi
 
 export function fileName(p: string): string {
 	return p.slice(p.lastIndexOf('/') + 1);
+}
+
+// Reasons a movie's leftover may be a second cut of it, so it may become its own Version (#1790).
+const CUT_REASONS = new Set(['movie_more_than_one', 'movie_has_file']);
+
+/** A movie's leftover that may become its own Version, sharing the movie's folder. */
+export const canOwnVersion = (l: Pick<Leftover, 'reason'>, kind: string | undefined): boolean => kind === 'movie' && CUT_REASONS.has(l.reason);
+
+/** The Version name a cut's file name gives: the part after the last " - ", as Jellyfin names versions ("Movie (1994) - Extended Cut"); "" when there is none. */
+export function cutName(p: string): string {
+	const base = fileName(p).replace(/\.[^.]+$/, '');
+	const i = base.lastIndexOf(' - ');
+	const s = i > 0 ? base.slice(i + 3).trim() : '';
+	return s.length <= 40 && !/[/\:*?"<>|[\]]/.test(s) && !s.endsWith('.') ? s : '';
 }

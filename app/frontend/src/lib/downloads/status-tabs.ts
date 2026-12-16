@@ -4,7 +4,7 @@ import type { DownloadRow } from '../core/types.ts';
 
 export type Stage = 'checking' | 'queued' | 'paused' | 'downloading' | 'stalled' | 'importing' | 'done' | 'seeding' | 'failed' | 'decide';
 
-type RowBits = Pick<DownloadRow, 'phase' | 'state' | 'progress'> & { replaced?: boolean; client_hint?: DownloadRow['client_hint']; pack?: DownloadRow['pack']; seeding?: boolean };
+type RowBits = Pick<DownloadRow, 'phase' | 'state' | 'progress'> & { processing?: boolean; replaced?: boolean; client_hint?: DownloadRow['client_hint']; pack?: DownloadRow['pack']; seeding?: boolean };
 
 export type TabKey = 'active' | 'waiting' | 'progress' | 'done' | 'problems';
 
@@ -137,19 +137,42 @@ export function pick<T extends RowBits>(rows: T[], tabs: Tab[], show: string, su
 	return rows.filter((r) => stages.has(stageOf(r)));
 }
 
-/** Every tab with its row count. */
-export function counts(rows: RowBits[], tabs: Tab[]): Counted[] {
-	const stages = rows.map(stageOf);
-	const out: Counted[] = [];
-	for (const t of tabs) {
-		const k: Counted = { key: t.key, label: t.label, count: stages.filter((s) => t.stages.includes(s)).length, hint: t.hint };
-		out.push(k);
+/** Count of rows per stage in one pass. */
+export function stageCounts(rows: RowBits[]): Map<Stage, number> {
+	const byStage = new Map<Stage, number>();
+	for (const r of rows) {
+		const s = stageOf(r);
+		byStage.set(s, (byStage.get(s) ?? 0) + 1);
 	}
-	return out;
+	return byStage;
+}
+
+/** Every tab with its row count. */
+export function counts(rows: RowBits[], tabs: Tab[], byStage: Map<Stage, number> = stageCounts(rows)): Counted[] {
+	return tabs.map((t) => ({
+		key: t.key,
+		label: t.label,
+		count: t.stages.reduce((a, s) => a + (byStage.get(s) ?? 0), 0),
+		hint: t.hint
+	}));
 }
 
 /** Torrents a view answer left out, per Downloader id: its protocol and how many per stage (its outside_rest). */
 export type Rest = Record<string, { protocol?: string; stages?: Partial<Record<Stage, number>> }>;
+
+/** Two left-out sets added together per Downloader: the outside torrents and HolyArrs' own older downloads (own_rest) count on the tabs the same way. */
+export function mergeRest(a: Rest, b: Rest): Rest {
+	const out: Rest = {};
+	for (const part of [a, b]) {
+		for (const [id, e] of Object.entries(part)) {
+			const into = (out[id] ??= { protocol: e.protocol, stages: {} });
+			into.protocol ??= e.protocol;
+			const stages = (into.stages ??= {});
+			for (const [s, n] of Object.entries(e.stages ?? {}) as [Stage, number][]) stages[s] = (stages[s] ?? 0) + n;
+		}
+	}
+	return out;
+}
 
 /** The left-out torrents of every Downloader, per stage; with src only those of that protocol. */
 export function restSum(rest: Rest, src = ''): Partial<Record<Stage, number>> {
@@ -190,10 +213,15 @@ export function moreOf(o: { rest: Rest; src: '' | 'usenet' | 'torrent'; partial:
 }
 
 /** A tab's sub-tabs with their counts. */
-export function subCounts(rows: RowBits[], tab: Tab | undefined): Counted[] {
+export function subCounts(rows: RowBits[], tab: Tab | undefined, byStage?: Map<Stage, number>): Counted[] {
 	if (!tab) return [];
-	const stages = rows.map(stageOf);
-	return tab.subs.map((s) => ({ key: s.key, label: s.label, count: stages.filter((x) => s.stages.includes(x)).length, hint: s.hint }));
+	const map = byStage ?? stageCounts(rows);
+	return tab.subs.map((s) => ({
+		key: s.key,
+		label: s.label,
+		count: s.stages.reduce((a, st) => a + (map.get(st) ?? 0), 0),
+		hint: s.hint
+	}));
 }
 
 /** True for a season pack that still has episodes it has not taken yet. */
@@ -213,6 +241,7 @@ export function statusWord(r: RowBits): string {
 	if (didFail(r)) return t('downloads.status.failed');
 	const stage = stageOf(r);
 	if ((stage === 'done' || stage === 'seeding') && partialPack(r)) return t('downloads.status.packWaiting');
+	if (stage === 'importing' && r.processing) return t('downloads.status.processing');
 	switch (stage) {
 		case 'checking':
 			return r.client_hint === 'moving' ? t('downloads.status.moving') : t('downloads.status.checking');
@@ -321,9 +350,10 @@ const KIND_NOUN: Record<string, string> = {
 };
 
 /** The empty-state card for the list as filtered: a search with no hits, a kind filter with no rows, or the tab (or sub-tab) itself. */
-export function emptyOf(tab: string, sub = '', term = '', kind = '', tabs: Tab[] = TABS, source = ''): Empty {
+export function emptyOf(tab: string, sub = '', term = '', kind = '', tabs: Tab[] = TABS, source = '', filtersHideAll = false): Empty {
 	const q = term.trim();
 	if (q) return { title: t('downloads.empty.noMatches', { q }), text: '', glyph: 'search', action: { label: t('downloads.list.clearSearch'), act: 'clear' } };
+	if (filtersHideAll) return { title: t('mediafiles.releaseSheet.noFilterMatches').replace(/[.。]$/, ''), text: '', glyph: 'filter', action: { label: t('downloads.empty.showAll'), act: 'all' } };
 	if (kind && KIND_NOUN[kind]) {
 		return { title: t('downloads.empty.noKind', { kind: KIND_NOUN[kind] }), text: '', glyph: 'filter', action: { label: t('downloads.empty.showAll'), act: 'all' } };
 	}

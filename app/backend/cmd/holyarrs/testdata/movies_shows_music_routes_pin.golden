@@ -103,6 +103,7 @@
     "need": "signed_in",
     "shape": {
       "id": "number",
+      "keep_complete": "bool",
       "name": "string",
       "owned_titles": "number",
       "source_id": "string",
@@ -140,6 +141,7 @@
       },
       "collection": {
         "id": "number",
+        "keep_complete": "bool",
         "name": "string",
         "owned_titles": "number",
         "source_id": "string"
@@ -175,6 +177,7 @@
         },
         "collection": {
           "id": "number",
+          "keep_complete": "bool",
           "name": "string",
           "owned_titles": "number",
           "source_id": "string"
@@ -204,6 +207,7 @@
       "collections": [
         {
           "id": "number",
+          "keep_complete": "bool",
           "name": "string",
           "owned_titles": "number",
           "source_id": "string",

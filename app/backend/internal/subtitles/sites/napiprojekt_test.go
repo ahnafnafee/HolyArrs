@@ -122,6 +122,14 @@ func TestNapiProjektSearchAndDownload(t *testing.T) {
 	if err != nil || !strings.Contains(string(b), "00:00:01,000 --> 00:00:02,000\nCześć") {
 		t.Fatalf("download %q %v", b, err)
 	}
+	// #1861: Download uses what Search already fetched; the site refuses a
+	// second call for the same hash soon after the first.
+	if _, err := s.Download(ctx, c); err != nil {
+		t.Fatalf("second download: %v", err)
+	}
+	if len(f.asked) != 1 {
+		t.Fatalf("%d calls for one search and download, want 1: %v", len(f.asked), f.asked)
+	}
 
 	// No Polish asked, no file, or not on the site: nothing, and no call for the first two.
 	n := len(f.asked)
@@ -140,7 +148,8 @@ func TestNapiProjektSearchAndDownload(t *testing.T) {
 	if got, err := s.Search(ctx, q); err != nil || len(got) != 0 {
 		t.Fatalf("not found: %+v %v", got, err)
 	}
-	if _, err := s.Download(ctx, c); kindOf(err) != KindUnreadable {
+	// A fresh adapter (after a restart) keeps nothing and asks the site again.
+	if _, err := fakeSite(t, "napiprojekt", f).Download(ctx, c); kindOf(err) != KindUnreadable {
 		t.Fatalf("gone: %v", err)
 	}
 }

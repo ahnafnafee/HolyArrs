@@ -352,3 +352,33 @@ func TestCoreNamesNoModuleTable(t *testing.T) {
 		}
 	}
 }
+
+// TestModulesDocListsEveryModule: docs/dev/modules.md has a table row for
+// every module and puts it on the layer allow.go gives it, so the guide
+// cannot fall behind the code.
+func TestModulesDocListsEveryModule(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join(repoRoot(t), "docs/dev/modules.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := string(b)
+	docLayer := map[string]int{}
+	reRow := regexp.MustCompile(`(?m)^\| (\d+) \| (.+) \|\s*$`)
+	reName := regexp.MustCompile("`([a-z]+)`")
+	for _, m := range reRow.FindAllStringSubmatch(doc, -1) {
+		n, _ := strconv.Atoi(m[1])
+		for _, name := range reName.FindAllStringSubmatch(m[2], -1) {
+			docLayer[name[1]] = n
+		}
+	}
+	for _, m := range Modules {
+		if !strings.Contains(doc, "| `"+m+"` |") {
+			t.Errorf("docs/dev/modules.md has no table row for module %s", m)
+		}
+		if got, ok := docLayer[m]; !ok {
+			t.Errorf("docs/dev/modules.md layer table does not list module %s", m)
+		} else if got != layers[m] {
+			t.Errorf("docs/dev/modules.md puts %s on layer %d, allow.go says %d", m, got, layers[m])
+		}
+	}
+}

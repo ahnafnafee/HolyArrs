@@ -2,6 +2,7 @@ package library
 
 import (
 	"context"
+	"database/sql"
 	"path"
 	"regexp"
 	"sort"
@@ -23,6 +24,8 @@ type MusicLeftover struct {
 	AlbumID   int64  `json:"album_id,omitempty"`
 	AlbumName string `json:"album_name,omitempty"`
 	TrackID   int64  `json:"track_id,omitempty"`
+	TrackName string `json:"track_name,omitempty"`
+	Release   string `json:"release,omitempty"` // the MusicBrainz release id in its tags
 	Owner     string `json:"owner,omitempty"`
 	Pressing  string `json:"pressing,omitempty"` // the other Pressing of the album the file belongs to
 }
@@ -61,7 +64,8 @@ func otherPressing(ps []domain.AlbumPressing, f importer.FoundMusicFile, byRecor
 type PressingHint struct {
 	AlbumID      int64  `json:"album_id"`
 	AlbumName    string `json:"album_name"`
-	PressingID   int64  `json:"pressing_id"`
+	PressingID   int64  `json:"pressing_id"`       // 0 when the Pressing is not read yet: see Release
+	Release      string `json:"release,omitempty"` // the MusicBrainz release id the files are tagged with, for a Pressing not read yet
 	PressingName string `json:"pressing_name"`
 	TrackCount   int    `json:"track_count"`
 	Fits         int    `json:"fits"`   // files that fit a track of that Pressing
@@ -104,6 +108,7 @@ func (s *Service) musicLeftovers(ctx context.Context, t mediafiles.Title, ls []L
 		return nil, err
 	}
 	byAlbum := map[int64][]importer.FoundMusicFile{}
+	songOf := map[int64]string{} // file id: the song its title tag or file name names
 	read := 0
 	var owners *importer.MusicOwners
 	type pressingCheck struct {
@@ -168,11 +173,12 @@ func (s *Service) musicLeftovers(ctx context.Context, t mediafiles.Title, ls []L
 				}
 			}
 			if ff.AlbumID != 0 {
-				l.Music = &MusicLeftover{AlbumID: ff.AlbumID, TrackID: ff.ItemID}
+				songOf[found[k].ID] = songTitle(ff)
+				l.Music = &MusicLeftover{AlbumID: ff.AlbumID, TrackID: ff.ItemID, Release: strings.ToLower(ff.Tags.ReleaseID)}
 				if l.Reason == importer.FoundNoRecording || l.Reason == importer.FoundHasFile {
 					checkPressing = append(checkPressing, pressingCheck{li, ff})
 				}
-				if ff.Reason == importer.FoundNoTrack || ff.Reason == importer.FoundNoRecording || ff.Reason == importer.FoundUnsure {
+				if ff.Reason == importer.FoundNoTrack || ff.Reason == importer.FoundNoRecording || ff.Reason == importer.FoundUnsure || ff.Reason == importer.FoundHasFile {
 					byAlbum[ff.AlbumID] = append(byAlbum[ff.AlbumID], ff)
 				}
 			}
@@ -189,9 +195,23 @@ func (s *Service) musicLeftovers(ctx context.Context, t mediafiles.Title, ls []L
 		names[id] = n
 		return n
 	}
+	albumTracks := map[int64][]namedTrack{}
 	for i := range ls {
 		if m := ls[i].Music; m != nil && m.AlbumID != 0 {
 			m.AlbumName = nameOf(m.AlbumID)
+			if _, ok := albumTracks[m.AlbumID]; !ok {
+				albumTracks[m.AlbumID] = trackNames(ctx, db, m.AlbumID)
+			}
+			ts := albumTracks[m.AlbumID]
+			// A file of a left-out album gets no guess: it cannot be matched there.
+			if m.TrackID == 0 && ls[i].Reason != importer.FoundAlbumOff {
+				m.TrackID = closestTrack(ts, songOf[ls[i].FileID])
+			}
+			for _, x := range ts {
+				if x.id == m.TrackID {
+					m.TrackName = x.name
+				}
+			}
 		}
 	}
 	pressings := map[int64][]domain.AlbumPressing{}
@@ -225,8 +245,22 @@ func (s *Service) musicLeftovers(ctx context.Context, t mediafiles.Title, ls []L
 		if err != nil {
 			return nil, err
 		}
-		if h, ok := pressingHint(files, ps); ok {
+		h, ok := pressingHint(files, ps)
+		if !ok {
+			var part mediafiles.Part
+			if err := database.Get(ctx, db, "parts", album, &part); err != nil {
+				return nil, err
+			}
+			// An edition kept as its own album keeps its edition.
+			if part.Edition() == "" {
+				h, ok = taggedPressing(files, ps, part.SourceIDs["musicbrainz"])
+			}
+		}
+		if ok {
 			h.AlbumID, h.AlbumName = album, nameOf(album)
+			if h.PressingName == "" {
+				h.PressingName = h.AlbumName
+			}
 			hints = append(hints, h)
 		}
 	}
@@ -247,15 +281,14 @@ func pressingHint(files []importer.FoundMusicFile, ps []domain.AlbumPressing) (P
 	fits := func(p domain.AlbumPressing) int {
 		n := 0
 		for _, f := range files {
-			if f.Tags.ReleaseID != "" && strings.EqualFold(f.Tags.ReleaseID, p.MBID) {
-				n++
+			if f.Tags.ReleaseID != "" {
+				// The file names its pressing: it fits that one and no other.
+				if strings.EqualFold(f.Tags.ReleaseID, p.MBID) {
+					n++
+				}
 				continue
 			}
-			title := f.Tags.Title
-			if title == "" {
-				base := path.Base(strings.ReplaceAll(f.Path, "\\", "/"))
-				title = leadNumber.ReplaceAllString(strings.TrimSuffix(base, path.Ext(base)), "")
-			}
+			title := songTitle(f)
 			for _, tr := range p.Tracks {
 				if f.Tags.RecordingID != "" && strings.EqualFold(f.Tags.RecordingID, tr.RecordingID) || title != "" && importer.SameSong(title, tr.Name) {
 					n++
@@ -285,6 +318,88 @@ func pressingHint(files []importer.FoundMusicFile, ps []domain.AlbumPressing) (P
 		name += " (" + best.Disambiguation + ")"
 	}
 	return PressingHint{PressingID: best.ID, PressingName: name, TrackCount: best.TrackCount, Fits: bestFits, Chosen: chosen, Files: len(files)}, true
+}
+
+// songTitle is the song a file names: its title tag, else its file name
+// without the leading track number.
+func songTitle(f importer.FoundMusicFile) string {
+	if f.Tags.Title != "" {
+		return f.Tags.Title
+	}
+	base := path.Base(strings.ReplaceAll(f.Path, "\\", "/"))
+	return leadNumber.ReplaceAllString(strings.TrimSuffix(base, path.Ext(base)), "")
+}
+
+type namedTrack struct {
+	id   int64
+	name string
+}
+
+// trackNames lists an album's tracks with their names.
+func trackNames(ctx context.Context, db *sql.DB, album int64) []namedTrack {
+	rows, err := db.QueryContext(ctx, "SELECT id, COALESCE(name, '') FROM items WHERE part_id = ? AND kind = 'track' AND dropped_at IS NULL ORDER BY id", album)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	var out []namedTrack
+	for rows.Next() {
+		var t namedTrack
+		if rows.Scan(&t.id, &t.name) == nil {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// closestTrack is the track whose name is the same song as title, for a
+// file whose number or recording id pointed nowhere. 0 when none.
+func closestTrack(ts []namedTrack, title string) int64 {
+	if title == "" {
+		return 0
+	}
+	for _, t := range ts {
+		if importer.SameSong(title, t.name) {
+			return t.id
+		}
+	}
+	return 0
+}
+
+// taggedPressing offers the Pressing most of an album's unmatched files are
+// tagged with (their MusicBrainz release id) when it is not read yet: big
+// albums keep only some of their Pressings until one is asked for. A file
+// tagged with another album's release group does not count, and the files
+// must make up at least half of the chosen Pressing, so a few stray copies
+// never offer to move a whole album.
+func taggedPressing(files []importer.FoundMusicFile, ps []domain.AlbumPressing, releaseGroup string) (PressingHint, bool) {
+	ids, albums := map[string]int{}, map[string]string{}
+	for _, f := range files {
+		id := strings.ToLower(f.Tags.ReleaseID)
+		if id == "" || f.Tags.ReleaseGroupID != "" && releaseGroup != "" && !strings.EqualFold(f.Tags.ReleaseGroupID, releaseGroup) {
+			continue
+		}
+		ids[id]++
+		if albums[id] == "" {
+			albums[id] = f.Tags.Album
+		}
+	}
+	best, n := "", 0
+	for id, c := range ids {
+		if c > n || c == n && id < best {
+			best, n = id, c
+		}
+	}
+	chosen := 0
+	for _, p := range ps {
+		if p.Chosen {
+			chosen = p.TrackCount
+		}
+	}
+	if n < 2 || n*2 < len(files) || n*2 < chosen || pressingByID(ps, best) >= 0 {
+		return PressingHint{}, false
+	}
+	return PressingHint{Release: best, PressingName: albums[best], Fits: n, Files: len(files)}, true
 }
 
 // UnmatchedArtist is one artist with found music files that fit no track.

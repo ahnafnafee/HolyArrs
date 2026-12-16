@@ -4,10 +4,13 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="color-scheme" content="dark light" />
+		<meta name="theme-color" content="#ffffff" />
 		<meta name="referrer" content="no-referrer" />
 		<link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
 		<link rel="icon" href="/favicon.ico" sizes="any" />
 		<link rel="apple-touch-icon" href="/brand/apple-touch-icon-180.png" />
+		<link rel="manifest" href="/brand/manifest.json" crossorigin="use-credentials" />
+		<meta name="apple-mobile-web-app-title" content="HolyArrs" />
 		<title>HolyArrs</title>
 		<!--holyarrs-font-preload-->
 		<!--holyarrs-signin-seed-->
@@ -62,7 +65,11 @@
 					} else if ((m = /^\/library\/([1-9][0-9]*)$/.exec(path))) {
 						asks.push('/titles/' + m[1]);
 					} else if (path === '/library') {
-						asks.push('/titles?grid=1', '/collections');
+						var lk = q.get('kind');
+						if (lk !== 'movie' && lk !== 'show' && lk !== 'artist') lk = saved('holyarrs.library-last-kind');
+						if (lk !== 'movie' && lk !== 'show' && lk !== 'artist') lk = 'movie';
+						asks.push('/titles?grid=1&kind=' + lk);
+						if (lk === 'movie') asks.push('/collections');
 					} else if ((m = /^\/people\/([1-9][0-9]*)$/.exec(path))) {
 						// lib/person-prefetch.ts firstPageURL with peopleSort.
 						var sort = saved('holyarrs.people.sort');
@@ -75,13 +82,14 @@
 					}
 					var early = (window.__holyarrsEarly = { at: Date.now(), asks: {} });
 					// lib/core/api.ts: titles and synopses in the saved language; none saved, the one i18n browserLocale shows (English when the app lacks the browser's).
-					var sl = saved('holyarrs-lang'), shown = ' en es pt-br pt-pt fr de it nl sv nb da fi ru uk pl cs hu ro el sk bg sr hr ca lt lv et is zh-cn zh-tw ja ko hi bn ta id ms fil vi th tr he fa ar ', alias = { no: 'nb', nn: 'nb', iw: 'he', 'in': 'id', tl: 'fil', sh: 'sr' };
-					if (!/^[a-z]{2,3}(-[a-z]{2})?$/.test(sl || '')) {
+					var sl = saved('holyarrs-lang'), shown = ' en es es-419 pt-br pt-pt fr de it nl sv nb da fi ru uk pl cs hu ro el sk bg sr hr bs sl ca eu lt lv et is zh-cn zh-tw ja ko hi bn ta te ml id ms fil vi th tr he fa ar ur ps mr gu kn pa ne si my km am sw zu af uz kk az ka hy mn sq mk gl cy fr-ca ', alias = { no: 'nb', nn: 'nb', iw: 'he', 'in': 'id', tl: 'fil', sh: 'sr' };
+					if (!/^[a-z]{2,3}(-([a-z]{2}|419))?$/.test(sl || '')) {
 						sl = 'en';
 						var bl = navigator.languages || [];
 						for (var j = 0; j < bl.length; j++) {
 							var l = String(bl[j]).toLowerCase(), b = l.split('-')[0];
 							if (shown.indexOf(' ' + l + ' ') >= 0) { sl = l; break; }
+							if (b === 'es') { sl = /^es(-(es|ea|ic|gq))?$/.test(l) ? 'es' : 'es-419'; break; }
 							if (b === 'pt') { sl = /^pt(-br)?$/.test(l) ? 'pt-br' : 'pt-pt'; break; }
 							if (b === 'zh') { sl = /^(tw|hk|mo|hant)/.test(l.slice(3)) ? 'zh-tw' : 'zh-cn'; break; }
 							if (alias[b]) { sl = alias[b]; break; }
@@ -119,14 +127,53 @@
 			})();
 		</script>
 		<script>
-			try {
-				var requested = new URLSearchParams(location.search).get('theme');
-				var t = requested === 'light' || requested === 'dark' ? requested : localStorage.getItem('holyarrs-theme');
-				if (requested === 'light' || requested === 'dark') localStorage.setItem('holyarrs-theme', t);
-				if (requested === 'system') localStorage.removeItem('holyarrs-theme');
-				if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-				document.documentElement.dataset.theme = t;
-			} catch (e) {}
+			// Theme (lib/accounts/theme.svelte.ts) before the first paint. holyarrs-theme-v2 keeps the
+			// picked theme as ready CSS values per mode; the older holyarrs-theme kept only light or dark.
+			// The phone's top bar takes the theme's bg (tokens.css --bg).
+			(function () {
+				var themes = { light: { mode: 'light', bg: '#ffffff' }, dark: { mode: 'dark', bg: '#0b0b0c' } };
+				var sys = function () { return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; };
+				var apply = function (id, v2) {
+					var th = themes[id] || themes[sys()];
+					var root = document.documentElement, bg = th.bg;
+					if (v2 && !v2.vars) {
+						// A removed built-in: the default look, still in the person's light/dark and colour-blind picks.
+						if (v2.mode === 'light' || v2.mode === 'dark') th = themes[v2.mode];
+						bg = th.bg;
+						if (v2.flags && v2.flags.colourBlind !== undefined) root.dataset.colourBlind = '';
+					} else if (v2 && v2.vars) {
+						var mode = v2.mode === 'light' || v2.mode === 'dark' ? v2.mode : sys();
+						if (!v2.vars[mode]) mode = v2.vars.light ? 'light' : 'dark';
+						var vars = v2.vars[mode] || {};
+						th = themes[mode];
+						bg = th.bg;
+						for (var k in vars) {
+							// Only custom properties with plain values: a theme never brings code or addresses, but for its own hat pictures.
+							if ((k === '--logo-hat' || k === '--logo-hat-still') && /^url\("(\/[\w.~%-]+)*\/api\/v1\/public\/theme-assets\/[\w.~%\/-]+"\)$/.test(vars[k])) root.style.setProperty(k, vars[k]);
+							if (/^--[a-z0-9-]+$/.test(k) && typeof vars[k] === 'string' && !/url\(|expression|[;{}<>]/i.test(vars[k])) root.style.setProperty(k, vars[k]);
+						}
+						if (/^#[0-9a-f]{6}$/i.test(vars['--bg'] || '')) bg = vars['--bg'];
+						var f = v2.flags || {};
+						for (var n in f) if (/^(glass|glow|pattern|themeMotion|colourBlind|shadow|border|titleCase|particles|particlesAmount|frosted|logo|controls|iconTiles|pickedStyle|shelfHalo|displayFit|glassLit|floatingBars)$/.test(n)) root.dataset[n] = String(f[n]).slice(0, 12);
+					}
+					root.dataset.theme = th.mode;
+					var meta = document.querySelector('meta[name=theme-color]');
+					if (meta) meta.setAttribute('content', bg);
+				};
+				try {
+					var requested = new URLSearchParams(location.search).get('theme');
+					var t = requested === 'light' || requested === 'dark' ? requested : localStorage.getItem('holyarrs-theme');
+					if (requested === 'light' || requested === 'dark') localStorage.setItem('holyarrs-theme', t);
+					if (requested === 'system') localStorage.removeItem('holyarrs-theme');
+					var v2 = null;
+					try { v2 = JSON.parse(localStorage.getItem('holyarrs-theme-v2') || 'null'); } catch (e) {}
+					// Only the built-ins kept in lib/accounts/theme-file.ts BUILT_IN_IDS paint; an unknown built-in id paints nothing
+					// but its light/dark and colour-blind picks, and the app then shows the account's pick or the server default.
+					if (v2 && !v2.mine && !v2.plugin && !v2.file && !/^(holyarrs)$/.test(v2.id)) v2 = { mode: v2.mode, vars: null, flags: v2.flags && v2.flags.colourBlind !== undefined ? { colourBlind: '' } : null };
+					if (v2 && requested) v2.mode = requested === 'light' || requested === 'dark' ? requested : 'system';
+					apply(t === 'light' || t === 'dark' ? t : '', v2 && typeof v2 === 'object' ? v2 : null);
+				} catch (e) {}
+			})();
 			// Reduce motion switch (lib/core/motion-pref.svelte.ts): still from the first frame.
 			try { if (localStorage.getItem('holyarrs-motion') === 'reduce') document.documentElement.dataset.motion = 'reduce'; } catch (e) {}
 			// The minimal look (lib/core/look.svelte.ts): plain headers from the first frame.
@@ -136,7 +183,7 @@
 			// The saved language (lib/core/i18n setLang), or the browser's, so text direction is right on the first frame.
 			try {
 				var lg = localStorage.getItem('holyarrs-lang') || (navigator.language || '').toLowerCase().split('-')[0];
-				if (/^[a-z]{2,3}(-[a-z]{2})?$/.test(lg)) {
+				if (/^[a-z]{2,3}(-([a-z]{2}|419))?$/.test(lg)) {
 					document.documentElement.lang = lg.replace(/-([a-z]{2})$/, function (m, r) { return '-' + r.toUpperCase(); });
 					document.documentElement.dir = lg === 'ar' || lg === 'he' || lg === 'iw' || lg === 'fa' ? 'rtl' : 'ltr';
 				}
@@ -196,6 +243,7 @@
 		</script>
 		%sveltekit.head%
 		<style>
+			html{scrollbar-gutter:stable}
 			#hl{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b0b0c;transition:opacity .25s ease-out}
 			[data-theme='light'] #hl{background:#f5f5f7}
 			#hl[hidden]{display:none}
@@ -207,7 +255,13 @@
 			/* The ring and the pulse animate whole HTML-level boxes (outer <svg>s), so the compositor keeps them moving while the app's JS boots. */
 			#hl .hw{position:relative;width:104px;height:104px}
 			#hl .hw svg{position:absolute;inset:0;width:100%;height:100%}
+			#hl .hat{display:none;position:absolute;left:-1.97%;top:2.22%;width:113.1%;height:83.78%;pointer-events:none;background:var(--logo-hat,none) 0 0/100% 100% no-repeat}
+			[data-logo='santa-hat'] #hl .hat{display:block}
+			[data-motion='reduce'] #hl .hat{background-image:var(--logo-hat-still,none)}
+			@media (prefers-reduced-motion:reduce){#hl .hat{background-image:var(--logo-hat-still,none)}}
 			#hl .rs{animation:hlr 1.17s linear infinite;will-change:transform}
+			/* Classic controls (Retro): a square track and a dash running round it in place of the ring. */
+			#hl .sq{display:none}[data-controls='classic'] #hl .sq{display:inline}[data-controls='classic'] #hl .rd{display:none}[data-controls='classic'] #hl .rs{animation:none}[data-controls='classic'] #hl .hlq{animation:hlq 1.6s linear infinite}@keyframes hlq{to{stroke-dashoffset:-100}}
 			#hl .ms{animation:hls 2.6s ease-in-out infinite;will-change:opacity}
 			#hl.nav{background:rgba(0,0,0,.32);animation:hlf .2s}
 			#hl.nav .hw{width:56px;height:56px}
@@ -239,8 +293,8 @@
 	<body data-sveltekit-preload-data="hover">
 		<noscript>HolyArrs needs JavaScript.</noscript>
 		<div style="display: contents">%sveltekit.body%</div>
-		<div id="hl" role="status" aria-label="HolyArrs is loading">
-			<div class="hw"><svg class="ms" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="hlc"><rect x="17.5" y="17.5" width="65" height="65" rx="4" transform="rotate(45 50 50)" /></clipPath></defs><circle cx="50" cy="50" r="46" fill="none" stroke="#7c7c80" stroke-opacity=".3" stroke-width="1.6" /><g class="m"><g transform="translate(14 14) scale(.72)"><rect x="17.5" y="17.5" width="65" height="65" rx="4" transform="rotate(45 50 50)" fill="none" stroke="#3a3d44" stroke-width="2.2" /><g clip-path="url(#hlc)"><rect width="100" height="100" fill="#1c1d21" /><path d="M50 0C42 18 46 32 58 41C70 50 66 70 54 100L110 100L110 0Z" fill="#f23a2e" /><path d="M50 0C42 18 46 32 58 41C70 50 66 70 54 100L110 100L110 0Z" fill="#55585e" transform="rotate(180 50 50)" /></g><path d="M50 26.8Q54.5 44.3 72 48.8Q54.5 53.3 50 70.8Q45.5 53.3 28 48.8Q45.5 44.3 50 26.8Z" fill="#fff" /></g></g></svg><svg class="rs" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="#ff453a" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="60 229" /></svg></div>
+		<div id="hl" role="status" aria-label="HolyArrs">
+			<div class="hw"><svg class="ms" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="hlc"><rect x="17.5" y="17.5" width="65" height="65" rx="4" transform="rotate(45 50 50)" /></clipPath></defs><circle class="rd" cx="50" cy="50" r="46" fill="none" stroke="var(--logo-track,rgb(124 124 128 / 30%))" stroke-width="1.6" /><rect class="sq" x="4" y="4" width="92" height="92" fill="none" stroke="var(--logo-track,rgb(124 124 128 / 30%))" stroke-width="1.6" /><g class="m"><g transform="translate(14 14) scale(.72)"><rect x="17.5" y="17.5" width="65" height="65" rx="4" transform="rotate(45 50 50)" fill="none" stroke="var(--logo-edge,#3a3d44)" stroke-width="2.2" /><g clip-path="url(#hlc)"><rect width="100" height="100" fill="var(--logo-base,#1c1d21)" /><path d="M50 0C42 18 46 32 58 41C70 50 66 70 54 100L110 100L110 0Z" fill="var(--logo-red,#f23a2e)" /><path d="M50 0C42 18 46 32 58 41C70 50 66 70 54 100L110 100L110 0Z" fill="var(--logo-grey,#55585e)" transform="rotate(180 50 50)" /></g><path d="M50 26.8Q54.5 44.3 72 48.8Q54.5 53.3 50 70.8Q45.5 53.3 28 48.8Q45.5 44.3 50 26.8Z" fill="var(--logo-star,#fff)" /></g></g></svg><svg class="rs" viewBox="0 0 100 100" aria-hidden="true"><circle class="rd" cx="50" cy="50" r="46" fill="none" stroke="var(--logo-ring,#ff453a)" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="60 229" /><rect class="sq hlq" x="4" y="4" width="92" height="92" pathLength="100" fill="none" stroke="var(--logo-ring,#ff453a)" stroke-width="2.4" stroke-dasharray="20 80" /></svg><i class="hat" aria-hidden="true"></i></div>
 			<p id="hlt"></p>
 			<button id="hlr" type="button" hidden>Reload</button>
 		</div>

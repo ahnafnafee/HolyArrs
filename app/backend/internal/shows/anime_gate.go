@@ -35,7 +35,7 @@ func (h *Handlers) animeGate(w http.ResponseWriter, r *http.Request, kind, id st
 	if h.KidLimited(w, r) {
 		return false
 	}
-	if max := h.KidMax(r); max != "" {
+	if max := h.KidMax(r); max.Max != "" {
 		rating, inLibrary := h.LibraryRating(r.Context(), kind, id)
 		if !inLibrary {
 			d, ok := metadata.DiscovererFor(r.Context(), h.Metadata)
@@ -50,7 +50,7 @@ func (h *Handlers) animeGate(w http.ResponseWriter, r *http.Request, kind, id st
 			}
 			rating = det.Rating
 		}
-		if rating == "" || !metadata.RatingAllows(max, kind, rating) {
+		if rating == "" || !max.Allows(kind, rating) {
 			webserver.Fail(w, http.StatusForbidden, metadata.AboveLimit)
 			return false
 		}

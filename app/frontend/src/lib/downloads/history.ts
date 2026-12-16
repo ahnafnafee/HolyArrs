@@ -109,6 +109,12 @@ export function dateRangeProblem(f: Pick<HistoryFilter, 'from' | 'to'>): string 
 	return f.from && f.to && f.from > f.to ? say('downloads.hd.dateOrder') : '';
 }
 
+/** The start of a picked day in the viewer's time zone, `after` days later. */
+function localMidnight(day: string, after = 0): string {
+	const [y, m, d] = day.split('-').map(Number);
+	return new Date(y, m - 1, d + after).toISOString();
+}
+
 /** Turns the filters into the /events query string. */
 export function historyQuery(f: HistoryFilter): string {
 	const problem = dateRangeProblem(f);
@@ -121,8 +127,9 @@ export function historyQuery(f: HistoryFilter): string {
 	if (f.source) q.set('source', String(f.source));
 	if (f.feed) q.set('feed', '1');
 	else if (f.hideFeed) q.set('feed', '0');
-	if (f.from) q.set('from', f.from);
-	if (f.to) q.set('to', f.to);
+	// The picked days are the viewer's own, as the list groups them; the server reads a bare date as UTC.
+	if (f.from) q.set('from', localMidnight(f.from));
+	if (f.to) q.set('to', localMidnight(f.to, 1));
 	q.set('limit', String(f.limit));
 	if (f.offset) q.set('offset', String(f.offset));
 	return q.toString();

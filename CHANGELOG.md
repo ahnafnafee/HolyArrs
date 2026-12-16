@@ -4,6 +4,274 @@ All notable changes to HolyArrs are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-15
+### Added
+- TorrentDay is built in, and signs in with your browser cookie. ([#2245](https://github.com/HolyArrs/HolyArrs/issues/2245)) [@lightningdocfd]
+- Playback counts per Library for Plex, Jellyfin and Emby. ([#1128](https://github.com/HolyArrs/HolyArrs/issues/1128)) [@spupuz]
+- Plugins can use your graphics card, once you approve it. ([#2268](https://github.com/HolyArrs/HolyArrs/issues/2268)) [@roormonger]
+- Shows list their episodes and how many are in the Library. ([#1990](https://github.com/HolyArrs/HolyArrs/issues/1990)) [@thommonz]
+- Personal view: request status on Home, watch history in picks. ([#1280](https://github.com/HolyArrs/HolyArrs/issues/1280)) [@NotCavnfox]
+- Plugins can work on a download before it is imported. ([#2273](https://github.com/HolyArrs/HolyArrs/issues/2273)) [@roormonger]
+- Plugins can change new files after import. ([#2256](https://github.com/HolyArrs/HolyArrs/issues/2256)) [@baptiste-gislot]
+### Fixed
+- Movies and Home load faster on very big Libraries. ([#2227](https://github.com/HolyArrs/HolyArrs/issues/2227)) [@jcharette, @sittingmongoose]
+- A title on the Never-add list can be allowed again. ([#2258](https://github.com/HolyArrs/HolyArrs/issues/2258)) [@jt196]
+- Removed titles no longer block deleting a Pick rule. ([#2257](https://github.com/HolyArrs/HolyArrs/issues/2257)) [@daviddu26]
+- Sonarr imports place files that TMDB names only Episode N. ([#2274](https://github.com/HolyArrs/HolyArrs/issues/2274)) [@tydude001]
+- A qBittorrent Fails answer turns the release down. ([#2259](https://github.com/HolyArrs/HolyArrs/issues/2259)) [@espensgr]
+- A download's Log shows only its own events. ([#2265](https://github.com/HolyArrs/HolyArrs/issues/2265))
+- A healthy Indexer no longer shows Needs attention. ([#2232](https://github.com/HolyArrs/HolyArrs/issues/2232)) [@grtn91]
+- RSS monitoring is explained and its warning is translated. ([#2234](https://github.com/HolyArrs/HolyArrs/issues/2234)) [@grtn91]
+- Folders and Storage show in Settings navigation. ([#2233](https://github.com/HolyArrs/HolyArrs/issues/2233)) [@grtn91]
+- The top bar reaches the edges on very wide screens. ([#2235](https://github.com/HolyArrs/HolyArrs/issues/2235)) [@grtn91]
+- TheTVDB can be picked in Details from without an own key. ([#2254](https://github.com/HolyArrs/HolyArrs/issues/2254)) [@BuzzMoody]
+- Language and type pickers are readable in Settings. ([#2231](https://github.com/HolyArrs/HolyArrs/issues/2231)) [@grtn91]
+- Unmatched files name the closest song and offer a next step. ([#2266](https://github.com/HolyArrs/HolyArrs/issues/2266))
+- A plugin's version link opens its real release page. ([#2293](https://github.com/HolyArrs/HolyArrs/issues/2293))
+
+## [1.4.1] - 2026-12-14
+### Added
+- Built-in sites can sign in with your browser cookie, like TorrentDay. ([#2245](https://github.com/HolyArrs/HolyArrs/issues/2245)) [@lightningdocfd]
+- Season packs can import each episode as soon as it finishes. ([#993](https://github.com/HolyArrs/HolyArrs/issues/993)) [@wai-lau, misterdohl]
+- Watch playback from Jellyfin and Emby, with all servers together. ([#1128](https://github.com/HolyArrs/HolyArrs/issues/1128)) [@spupuz]
+- Owners can pin plugin pages to the sidebar and pick where. ([#2147](https://github.com/HolyArrs/HolyArrs/issues/2147)) [@merlinmarijn]
+- The list stays fast, even with many jobs waiting. ([#2182](https://github.com/HolyArrs/HolyArrs/issues/2182)) [@jcharette]
+- My Stuff filter, and an optional personal Calendar for members. ([#1280](https://github.com/HolyArrs/HolyArrs/issues/1280)) [@NotCavnfox]
+- ntfy alerts show the poster; topic readers see who asked. ([#2166](https://github.com/HolyArrs/HolyArrs/issues/2166)) [@maiis]
+- AI apps can see why a download or Source is failing. ([#1872](https://github.com/HolyArrs/HolyArrs/issues/1872)) [@NotCavnfox]
+### Changed
+- Update the Christmas theme to keep its Santa hat. ([#2252](https://github.com/HolyArrs/HolyArrs/pull/2252))
+### Fixed
+- Sites keep their built-in card if the daily list's fails. ([#2249](https://github.com/HolyArrs/HolyArrs/pull/2249))
+- Rename preview is faster on big Libraries. ([#2201](https://github.com/HolyArrs/HolyArrs/issues/2201)) [@jcharette]
+- Storage counts a large picture cache faster. ([#2199](https://github.com/HolyArrs/HolyArrs/issues/2199)) [@jcharette]
+- Opening title pages no longer makes other work wait. ([#2179](https://github.com/HolyArrs/HolyArrs/issues/2179)) [@jcharette]
+- Grabs through RundfunkArr work. ([#2164](https://github.com/HolyArrs/HolyArrs/issues/2164)) [@kerniger]
+- Remove plugin downloads, or several on any Downloader. ([#2203](https://github.com/HolyArrs/HolyArrs/issues/2203)) [@alanwcurry-dev]
+- Live updates stop copying the whole download list. ([#2187](https://github.com/HolyArrs/HolyArrs/issues/2187)) [@jcharette]
+- Downloads and Calendar stay quick with big lists. ([#2193](https://github.com/HolyArrs/HolyArrs/issues/2193)) [@jcharette]
+- A long job queue no longer slows the next job. ([#2185](https://github.com/HolyArrs/HolyArrs/issues/2185)) [@jcharette]
+- A language in the release name beats the Source's tag. ([#2161](https://github.com/HolyArrs/HolyArrs/issues/2161)) [@NotCavnfox]
+- Show, album and feed searches are faster. ([#2190](https://github.com/HolyArrs/HolyArrs/issues/2190)) [@jcharette]
+- The schedules list loads fast with a long history. ([#2174](https://github.com/HolyArrs/HolyArrs/issues/2174)) [@jcharette]
+- Missed searches retry when the network comes up late. ([#2204](https://github.com/HolyArrs/HolyArrs/issues/2204)) [@flaggz]
+- Settings buttons, help lines and Glass themes lay out right. ([#2224](https://github.com/HolyArrs/HolyArrs/issues/2224)) [@sittingmongoose, @grtn91, @jcharette]
+- An added artist picks up files already in its folder. ([#2210](https://github.com/HolyArrs/HolyArrs/issues/2210)) [@JamesSallee]
+- Albums with very many editions load their Pressings. ([#2211](https://github.com/HolyArrs/HolyArrs/issues/2211)) [@JamesSallee]
+- Edited quality sets say what they really pick. ([#2209](https://github.com/HolyArrs/HolyArrs/issues/2209)) [@JamesSallee]
+- A title's subtitle list loads faster. ([#2176](https://github.com/HolyArrs/HolyArrs/issues/2176)) [@jcharette]
+- Plugins keep folder access after the Unraid mover runs. ([#2165](https://github.com/HolyArrs/HolyArrs/issues/2165)) [@futureaeons]
+- Small fixes to the plugin window and phone search. ([#2198](https://github.com/HolyArrs/HolyArrs/issues/2198))
+- Add-ons alert titles follow your language. ([#2207](https://github.com/HolyArrs/HolyArrs/issues/2207))
+- More leftover English lines show in your language. ([#2220](https://github.com/HolyArrs/HolyArrs/issues/2220)) [@nisodex]
+### Security
+- Plex sign-in no longer sends your Plex token to another address. ([#2195](https://github.com/HolyArrs/HolyArrs/issues/2195)) [@jcharette]
+### Known issues
+- Older versions may not read plugin folders saved by this one. ([#2165](https://github.com/HolyArrs/HolyArrs/issues/2165))
+### Thanks
+Thanks to [@jcharette](https://github.com/HolyArrs/HolyArrs/issues/2182), [@lightningdocfd](https://github.com/HolyArrs/HolyArrs/issues/2245), [@JamesSallee](https://github.com/HolyArrs/HolyArrs/issues/2210), [@NotCavnfox](https://github.com/HolyArrs/HolyArrs/issues/1280), [@alanwcurry-dev](https://github.com/HolyArrs/HolyArrs/issues/2203), [@flaggz](https://github.com/HolyArrs/HolyArrs/issues/2204), [@futureaeons](https://github.com/HolyArrs/HolyArrs/issues/2165), [@grtn91](https://github.com/HolyArrs/HolyArrs/issues/2224), [@kerniger](https://github.com/HolyArrs/HolyArrs/issues/2164), [@maiis](https://github.com/HolyArrs/HolyArrs/issues/2166), [@merlinmarijn](https://github.com/HolyArrs/HolyArrs/issues/2147), [@nisodex](https://github.com/HolyArrs/HolyArrs/issues/2220), [@sittingmongoose](https://github.com/HolyArrs/HolyArrs/issues/2224), [@spupuz](https://github.com/HolyArrs/HolyArrs/issues/1128), [@wai-lau](https://github.com/HolyArrs/HolyArrs/issues/993), [misterdohl (forum)](https://community.holyarrs.com/t/411) for the reports, ideas and fixes.
+
+## [1.4.0] - 2026-12-14
+### Added
+- Settings has a side panel, clear sections and search. ([#2154](https://github.com/HolyArrs/HolyArrs/pull/2154))
+- Themes: pick one, edit it, or build your own, with animated effects. ([#1944](https://github.com/HolyArrs/HolyArrs/issues/1944)) ([#1945](https://github.com/HolyArrs/HolyArrs/issues/1945)) ([#1946](https://github.com/HolyArrs/HolyArrs/issues/1946)) ([#2030](https://github.com/HolyArrs/HolyArrs/issues/2030)) ([#2031](https://github.com/HolyArrs/HolyArrs/issues/2031)) ([#2032](https://github.com/HolyArrs/HolyArrs/issues/2032)) ([#2033](https://github.com/HolyArrs/HolyArrs/issues/2033)) ([#1948](https://github.com/HolyArrs/HolyArrs/issues/1948))
+- Keep a 1080p and a 4K copy; anime gets its own quality. ([#1887](https://github.com/HolyArrs/HolyArrs/issues/1887)) [@sittingmongoose]
+- Explore Filters: genres, dates, score and languages in an endless poster grid. ([#2107](https://github.com/HolyArrs/HolyArrs/issues/2107)) [@alexneo2003]
+- Approve a request with its quality, copies and folder in one sheet. ([#1959](https://github.com/HolyArrs/HolyArrs/issues/1959)) [@sittingmongoose]
+- Movie and show requests each have their own auto-approve switch. ([#1958](https://github.com/HolyArrs/HolyArrs/issues/1958)) [@sittingmongoose]
+- A person can always get both the standard and the 4K copy. ([#492](https://github.com/HolyArrs/HolyArrs/issues/492))
+- Outside lists can make Requests instead of adding to the Library. ([#2037](https://github.com/HolyArrs/HolyArrs/issues/2037))
+- Requests sync with a WeTrakr watchlist. ([#1987](https://github.com/HolyArrs/HolyArrs/issues/1987)) [@alexbaril1410-stack]
+- Simkl lists and watched marks. ([#1469](https://github.com/HolyArrs/HolyArrs/issues/1469)) [@hvolkaert]
+- Arrived requests become the person's Jellyfin or Emby favourites. ([#774](https://github.com/HolyArrs/HolyArrs/issues/774)) [@sittingmongoose]
+- Lists and watchlists skip titles already on your media server. ([#1067](https://github.com/HolyArrs/HolyArrs/issues/1067)) [@espensgr]
+- Add for later: add a title without downloading it. ([#1527](https://github.com/HolyArrs/HolyArrs/issues/1527)) [@JulianAtkins]
+- Search by year, rating range, and genres in or out. ([#1222](https://github.com/HolyArrs/HolyArrs/issues/1222)) [@JulianAtkins]
+- Plex posters and backgrounds stay the same in Plex and HolyArrs. ([#140](https://github.com/HolyArrs/HolyArrs/issues/140))
+- File details show bitrate, HDR, Atmos and runtime; shows get badges. ([#1886](https://github.com/HolyArrs/HolyArrs/issues/1886)) [@sittingmongoose]
+- Filter by Library folder, resolution, or more than one copy. ([#1632](https://github.com/HolyArrs/HolyArrs/issues/1632)) ([#1626](https://github.com/HolyArrs/HolyArrs/issues/1626)) ([#1631](https://github.com/HolyArrs/HolyArrs/issues/1631))
+- Each Library folder shows as its own row. ([#1808](https://github.com/HolyArrs/HolyArrs/issues/1808)) [@almostepic89]
+- Letter folders can keep The, A and An. ([#1288](https://github.com/HolyArrs/HolyArrs/issues/1288)) [@Yakouaho]
+- Storage groups: clearer choices and a folder tab per kind. ([#1733](https://github.com/HolyArrs/HolyArrs/issues/1733)) [@grtn91]
+- Remove several titles and their files at once. ([#1645](https://github.com/HolyArrs/HolyArrs/issues/1645))
+- Relink several renamed folders at once. ([#1282](https://github.com/HolyArrs/HolyArrs/issues/1282))
+- Remove titles whose files were deleted outside HolyArrs. ([#1781](https://github.com/HolyArrs/HolyArrs/issues/1781)) [@jcharette]
+- Keep two cuts of a movie in one folder. ([#1790](https://github.com/HolyArrs/HolyArrs/issues/1790)) [@lantura]
+- Find movie files whose length doesn't match the movie. ([#2011](https://github.com/HolyArrs/HolyArrs/issues/2011))
+- Collections show their missing movies, with Add all missing. ([#1203](https://github.com/HolyArrs/HolyArrs/issues/1203))
+- Save trailers beside movies and shows, in 4K if you like. ([#1803](https://github.com/HolyArrs/HolyArrs/issues/1803)) [@Yakouaho]
+- Check your Library against the files on disk. ([#1244](https://github.com/HolyArrs/HolyArrs/issues/1244)) [@NLWildcard]
+- Give a movie or show its own title. ([#794](https://github.com/HolyArrs/HolyArrs/issues/794))
+- Rename traits brought from your old apps. ([#1980](https://github.com/HolyArrs/HolyArrs/issues/1980)) [@lantura]
+- Choose where titles open from the Library. ([#1701](https://github.com/HolyArrs/HolyArrs/issues/1701)) [@hateitwtf]
+- Clearer kept status, and keep single episodes. ([#1431](https://github.com/HolyArrs/HolyArrs/issues/1431)) [@AdmiralJunkie]
+- Replace or keep a file HolyArrs did not place. ([#1236](https://github.com/HolyArrs/HolyArrs/issues/1236)) [@Froghut]
+- One switch stops all automatic downloads. ([#1501](https://github.com/HolyArrs/HolyArrs/issues/1501))
+- A Refresh button reads every Downloader now. ([#1256](https://github.com/HolyArrs/HolyArrs/issues/1256))
+- Filter downloads by who asked, category and tag. ([#799](https://github.com/HolyArrs/HolyArrs/issues/799)) [@Harybo]
+- Cross-seeds show as one row; shared files are never deleted. ([#800](https://github.com/HolyArrs/HolyArrs/issues/800)) [@Harybo]
+- Set the category and Downloader per Version. ([#1934](https://github.com/HolyArrs/HolyArrs/issues/1934))
+- Needs a decision shows the copy on disk beside the download. ([#1938](https://github.com/HolyArrs/HolyArrs/issues/1938)) [@jcharette]
+- Get a held better copy from the title page, side by side. ([#1937](https://github.com/HolyArrs/HolyArrs/issues/1937)) [@grtn91]
+- Keep stalled torrents seeding, or tag one holyarrs-keep. ([#1867](https://github.com/HolyArrs/HolyArrs/issues/1867)) [@jcharette]
+- Import matched torrents added outside HolyArrs, if you like. ([#1728](https://github.com/HolyArrs/HolyArrs/issues/1728)) [@BKoers]
+- Decypharr works as a qBittorrent or SABnzbd Downloader. ([#444](https://github.com/HolyArrs/HolyArrs/issues/444)) ([#2067](https://github.com/HolyArrs/HolyArrs/issues/2067)) [@NickWalters]
+- Turn down and search again when the audio language is wrong. ([#1253](https://github.com/HolyArrs/HolyArrs/issues/1253)) [@JRud52]
+- Set a torrent's piece order from the API and plugins. ([#1625](https://github.com/HolyArrs/HolyArrs/issues/1625))
+- Fixed and new indexer sites arrive daily, without an app update. ([#2104](https://github.com/HolyArrs/HolyArrs/issues/2104))
+- New built-in sites: ACG.RIP, EZTV, Internet Archive and Mikan. ([#2072](https://github.com/HolyArrs/HolyArrs/issues/2072))
+- More built-in sites: 1337x, The Pirate Bay, LimeTorrents, Torrent9, TorrentDownload. ([#1900](https://github.com/HolyArrs/HolyArrs/issues/1900)) ([#1894](https://github.com/HolyArrs/HolyArrs/issues/1894)) ([#1895](https://github.com/HolyArrs/HolyArrs/issues/1895)) ([#1901](https://github.com/HolyArrs/HolyArrs/issues/1901)) ([#1899](https://github.com/HolyArrs/HolyArrs/issues/1899)) [@jcharette]
+- Anime and more: Bangumi Moe, Tokyo Toshokan and BigFANGroup. ([#1898](https://github.com/HolyArrs/HolyArrs/issues/1898)) ([#1897](https://github.com/HolyArrs/HolyArrs/issues/1897)) ([#1902](https://github.com/HolyArrs/HolyArrs/issues/1902)) [@jcharette]
+- Add any UNIT3D tracker; audio languages come from its MediaInfo. ([#467](https://github.com/HolyArrs/HolyArrs/issues/467)) [@snizhock]
+- Sources suggests sites to add and lists every built-in site. ([#1103](https://github.com/HolyArrs/HolyArrs/issues/1103)) [@slukedev]
+- A freeleech-only option for a Source. ([#1289](https://github.com/HolyArrs/HolyArrs/issues/1289)) [@Ullas-Aithal]
+- Keep a Source back until the others find nothing. ([#1041](https://github.com/HolyArrs/HolyArrs/issues/1041)) [@George-RD]
+- Follow release groups and see their new releases. ([#1623](https://github.com/HolyArrs/HolyArrs/issues/1623))
+- Filter releases by the audio languages the indexer reports. ([#1789](https://github.com/HolyArrs/HolyArrs/issues/1789)) [@Krangh1337]
+- Search asks a category's sub-categories too. ([#715](https://github.com/HolyArrs/HolyArrs/issues/715)) [@JulianAtkins]
+- Release age shows in hours for the first 72 hours. ([#1322](https://github.com/HolyArrs/HolyArrs/issues/1322))
+- Invites can share Plex libraries or copy an account's settings. ([#502](https://github.com/HolyArrs/HolyArrs/issues/502)) [@NotCavnfox]
+- Library access per person: hide Movies, TV shows or Music. ([#1346](https://github.com/HolyArrs/HolyArrs/issues/1346)) [@samAnnisBrown]
+- Trakt for each person: their own sign-in and watched marks. ([#941](https://github.com/HolyArrs/HolyArrs/issues/941)) [@wozniakpawel]
+- Phone and TV apps can stay signed in. ([#1676](https://github.com/HolyArrs/HolyArrs/issues/1676)) [@sajadabedi]
+- Status shows the public address HolyArrs, qBittorrent and Deluge use. ([#1787](https://github.com/HolyArrs/HolyArrs/issues/1787)) [@koalalorenzo]
+- A Prometheus /metrics endpoint. ([#1310](https://github.com/HolyArrs/HolyArrs/issues/1310)) [@baptiste-gislot]
+- See the date each Library disk will be full. ([#2019](https://github.com/HolyArrs/HolyArrs/issues/2019)) [@baptiste-gislot]
+- A daily summary Alert of what came in and what failed. ([#1557](https://github.com/HolyArrs/HolyArrs/issues/1557))
+- Pushover alerts go to each person who asked. ([#1028](https://github.com/HolyArrs/HolyArrs/issues/1028)) [@art804]
+- History filters by date range and event type. ([#2034](https://github.com/HolyArrs/HolyArrs/issues/2034))
+- Status names the import from your old apps. ([#2010](https://github.com/HolyArrs/HolyArrs/issues/2010))
+- The container log shows each step of a data update. ([#1324](https://github.com/HolyArrs/HolyArrs/issues/1324))
+- Set up HolyArrs from a config file. ([#1115](https://github.com/HolyArrs/HolyArrs/issues/1115)) [@aaronkyriesenbach]
+- Your own keys can still use the HolyArrs server's extras. ([#1325](https://github.com/HolyArrs/HolyArrs/issues/1325))
+- Name your own fake-IP ranges for trusted hosts. ([#1508](https://github.com/HolyArrs/HolyArrs/issues/1508)) [@hateitwtf]
+- Cloud AI apps can connect through Tailscale Funnel. ([#1604](https://github.com/HolyArrs/HolyArrs/issues/1604)) [@almostepic89]
+- Unraid: the template no longer sets TZ; remove an old TZ entry. ([#2041](https://github.com/HolyArrs/HolyArrs/issues/2041))
+- /config can sit on an SMB share, by opt-in. ([#2111](https://github.com/HolyArrs/HolyArrs/issues/2111))
+- Hand-made conditions, like the old apps' custom formats. ([#457](https://github.com/HolyArrs/HolyArrs/issues/457)) [@Harybo]
+- Castilian and Latino Spanish, and other dub choices. ([#627](https://github.com/HolyArrs/HolyArrs/issues/627)) [@parnedo]
+- Join quality steps that rank equal. ([#1837](https://github.com/HolyArrs/HolyArrs/issues/1837)) [@lantura]
+- Each quality set can have its own Library folder. ([#1961](https://github.com/HolyArrs/HolyArrs/issues/1961)) [@sittingmongoose]
+- Import a pack's lower file when the rules allow it. ([#1180](https://github.com/HolyArrs/HolyArrs/issues/1180)) [@Sekaiji]
+- Save extra search words on a title. ([#1978](https://github.com/HolyArrs/HolyArrs/issues/1978)) [@RoggerFabri]
+- Subscribe to your Calendar from Google, Apple or Thunderbird. ([#1956](https://github.com/HolyArrs/HolyArrs/issues/1956)) [@baptiste-gislot]
+- Date dots are coloured by cinema, digital, disc or TV. ([#2076](https://github.com/HolyArrs/HolyArrs/issues/2076)) [@Poncygit]
+- See how much of each season is in your Library. ([#1990](https://github.com/HolyArrs/HolyArrs/issues/1990))
+- Choose which movie release date the Calendar and Library use. ([#1802](https://github.com/HolyArrs/HolyArrs/issues/1802)) [@tim-bellette]
+- Season folders on or off for each show. ([#1301](https://github.com/HolyArrs/HolyArrs/issues/1301)) [@baptiste-gislot]
+- Season folders can use the show name. ([#1320](https://github.com/HolyArrs/HolyArrs/issues/1320))
+- Rename files can rename show folders too. ([#1646](https://github.com/HolyArrs/HolyArrs/issues/1646))
+- Get new seasons into another folder in one step. ([#1620](https://github.com/HolyArrs/HolyArrs/issues/1620))
+- Switch a show's episodes to its 4K copy. ([#1973](https://github.com/HolyArrs/HolyArrs/issues/1973)) [@sittingmongoose]
+- Episodes are searched from their air time, early posts included. ([#1700](https://github.com/HolyArrs/HolyArrs/issues/1700)) ([#1026](https://github.com/HolyArrs/HolyArrs/issues/1026)) [@hateitwtf, @ptrmkr]
+- Find missing episodes on shows not kept up to date. ([#1985](https://github.com/HolyArrs/HolyArrs/issues/1985))
+- Shows on TheTVDB work without a key of your own. ([#482](https://github.com/HolyArrs/HolyArrs/issues/482)) [@Harybo]
+- Stop or remove just one copy of a movie or show. ([#1960](https://github.com/HolyArrs/HolyArrs/issues/1960)) [@sittingmongoose]
+- Search a language only with or without that audio. ([#1941](https://github.com/HolyArrs/HolyArrs/issues/1941)) [@lantura]
+- Better scoring for hash matches, unknown details and timing. ([#2020](https://github.com/HolyArrs/HolyArrs/issues/2020)) [@lantura]
+- New subtitle sites: SuperSubtitles and sous-titres.eu. ([#1869](https://github.com/HolyArrs/HolyArrs/issues/1869)) ([#1309](https://github.com/HolyArrs/HolyArrs/issues/1309)) [@jcharette, @baptiste-gislot]
+- Turn subtitle search off for all movies or all shows. ([#1027](https://github.com/HolyArrs/HolyArrs/issues/1027)) [@flaggz]
+- Shows can have their own default subtitle languages. ([#804](https://github.com/HolyArrs/HolyArrs/issues/804))
+- Copy details list external subtitle languages too. ([#2018](https://github.com/HolyArrs/HolyArrs/issues/2018)) [@lantura]
+- Import picks the artist from MusicBrainz IDs in the tags. ([#742](https://github.com/HolyArrs/HolyArrs/issues/742))
+- A disc format word for music folders. ([#1293](https://github.com/HolyArrs/HolyArrs/issues/1293)) [@stefleininger]
+- Artist results show while you type. ([#1797](https://github.com/HolyArrs/HolyArrs/issues/1797)) [@mbartsch]
+- Opt-in Plex playback monitoring. ([#853](https://github.com/HolyArrs/HolyArrs/issues/853)) [@lancewilhelm]
+- Kodi watch history is read, and watched marks are sent back. ([#1993](https://github.com/HolyArrs/HolyArrs/issues/1993)) ([#1994](https://github.com/HolyArrs/HolyArrs/issues/1994)) [@TommasoAmici]
+- Owned titles show their quality and can get better copies. ([#2006](https://github.com/HolyArrs/HolyArrs/issues/2006))
+- Leaving soon shows in Jellyfin and Emby too. ([#1725](https://github.com/HolyArrs/HolyArrs/issues/1725)) [@biacz]
+- Clean-up rules can pick titles in a media server collection. ([#1943](https://github.com/HolyArrs/HolyArrs/issues/1943)) [@Sekaiji]
+- Add-ons page with Plugins, Themes, Languages and Indexers tabs. ([#1947](https://github.com/HolyArrs/HolyArrs/issues/1947))
+- Plugins can add an action to a title's menu. ([#1788](https://github.com/HolyArrs/HolyArrs/issues/1788)) [@ArChAnG3LsFuRy]
+- Plugin pages can open a HolyArrs page. ([#1730](https://github.com/HolyArrs/HolyArrs/issues/1730)) [@futureaeons]
+- The owner can open a plugin page to members and kids. ([#1427](https://github.com/HolyArrs/HolyArrs/issues/1427)) [@redzacmx3]
+- Plugins can fill title details from your media server. ([#1829](https://github.com/HolyArrs/HolyArrs/issues/1829))
+- Plugin download events carry the download ID. ([#1627](https://github.com/HolyArrs/HolyArrs/issues/1627))
+- Plugin pages load their own scripts, styles, pictures and fonts. ([#1896](https://github.com/HolyArrs/HolyArrs/issues/1896)) [@mandopatriot]
+- Plugin descriptions show in your language. ([#1970](https://github.com/HolyArrs/HolyArrs/issues/1970))
+- arr API lists your Downloaders on /sonarr and /radarr. ([#1838](https://github.com/HolyArrs/HolyArrs/issues/1838)) [@TheCarrotStick]
+- AI apps can ask for chosen seasons or episodes. ([#992](https://github.com/HolyArrs/HolyArrs/issues/992))
+- HolyArrs is now in 75 languages, 25 of them new. ([#1932](https://github.com/HolyArrs/HolyArrs/issues/1932))
+- Clearer words for Keep up to date and Not kept. ([#1413](https://github.com/HolyArrs/HolyArrs/issues/1413)) [@haroldnunez]
+### Fixed
+- Approved requests go to your default Library folder. ([#2055](https://github.com/HolyArrs/HolyArrs/issues/2055))
+- Downloads that don't match a request stay off Requests. ([#1805](https://github.com/HolyArrs/HolyArrs/issues/1805)) [@mbartsch]
+- Big Libraries open, switch and search much faster. ([#1975](https://github.com/HolyArrs/HolyArrs/issues/1975)) ([#1982](https://github.com/HolyArrs/HolyArrs/issues/1982)) ([#2109](https://github.com/HolyArrs/HolyArrs/issues/2109)) ([#1800](https://github.com/HolyArrs/HolyArrs/issues/1800)) ([#2002](https://github.com/HolyArrs/HolyArrs/issues/2002)) ([#2004](https://github.com/HolyArrs/HolyArrs/issues/2004)) ([#1930](https://github.com/HolyArrs/HolyArrs/issues/1930)) [@sittingmongoose, @maaximal, @jakedev796, @jcharette]
+- Files are judged by their real codec and resolution. ([#1814](https://github.com/HolyArrs/HolyArrs/issues/1814)) ([#2160](https://github.com/HolyArrs/HolyArrs/issues/2160)) [@lantura, @chesh]
+- Files you have no longer show as Missing. ([#1744](https://github.com/HolyArrs/HolyArrs/issues/1744)) [@mbartsch]
+- A main copy that never held a file can be removed. ([#1855](https://github.com/HolyArrs/HolyArrs/issues/1855)) [@aritmp]
+- Picking a holding folder no longer hangs without permission. ([#1782](https://github.com/HolyArrs/HolyArrs/issues/1782)) [@jcharette]
+- An unmounted share no longer loses imports or deleted files. ([#1848](https://github.com/HolyArrs/HolyArrs/issues/1848)) ([#1849](https://github.com/HolyArrs/HolyArrs/issues/1849)) ([#1850](https://github.com/HolyArrs/HolyArrs/issues/1850)) [@sittingmongoose]
+- A move on NFS no longer loses the file. ([#1847](https://github.com/HolyArrs/HolyArrs/issues/1847)) [@sittingmongoose]
+- Deleting files takes the media server's artwork too. ([#2063](https://github.com/HolyArrs/HolyArrs/issues/2063)) [@lantura]
+- Rescan finds names that changed only in letter case. ([#2057](https://github.com/HolyArrs/HolyArrs/issues/2057)) [@lantura]
+- Saving Naming no longer times out on a big Library. ([#1880](https://github.com/HolyArrs/HolyArrs/issues/1880)) [@sittingmongoose]
+- Long quality set names no longer overlap. ([#1972](https://github.com/HolyArrs/HolyArrs/issues/1972)) [@sittingmongoose]
+- Renames keep the release group after an indexer tag. ([#1706](https://github.com/HolyArrs/HolyArrs/issues/1706)) [@ahatzz11]
+- Small look fixes across many pages. ([#2027](https://github.com/HolyArrs/HolyArrs/issues/2027))
+- After a stall, the next release skips that Downloader. ([#2046](https://github.com/HolyArrs/HolyArrs/issues/2046)) [@tydude001]
+- A grab waits for a resting Downloader, and lost grabs resend. ([#1679](https://github.com/HolyArrs/HolyArrs/issues/1679)) ([#1678](https://github.com/HolyArrs/HolyArrs/issues/1678)) [@wai-lau]
+- A torrent removed right as it finished still imports. ([#1751](https://github.com/HolyArrs/HolyArrs/issues/1751))
+- Downloads counts the whole history, past the newest 100. ([#1942](https://github.com/HolyArrs/HolyArrs/issues/1942)) [@almostepic89]
+- A finished download stays Done while its title upgrades. ([#1929](https://github.com/HolyArrs/HolyArrs/issues/1929)) [@grtn91]
+- Clearing Held clears a stalled release too. ([#1976](https://github.com/HolyArrs/HolyArrs/issues/1976)) [@chesh1r3k]
+- Queued SABnzbd jobs are no longer failed as stalled. ([#1986](https://github.com/HolyArrs/HolyArrs/issues/1986))
+- The category after a replace covers cross-seeds too. ([#1989](https://github.com/HolyArrs/HolyArrs/issues/1989))
+- Stalled after saves above Try the next Release. ([#1752](https://github.com/HolyArrs/HolyArrs/issues/1752)) [@chesh]
+- The Downloads page is faster on big queues. ([#1999](https://github.com/HolyArrs/HolyArrs/issues/1999)) ([#2090](https://github.com/HolyArrs/HolyArrs/issues/2090)) [@jcharette]
+- Searches no longer download .torrent files they can't use. ([#1719](https://github.com/HolyArrs/HolyArrs/issues/1719)) ([#2048](https://github.com/HolyArrs/HolyArrs/issues/2048)) [@benedjan, @brydenryder1987-cyber]
+- Prowlarr sites show once each. ([#1748](https://github.com/HolyArrs/HolyArrs/issues/1748))
+- A failing Source says why in the log. ([#1871](https://github.com/HolyArrs/HolyArrs/issues/1871)) [@loadamasta]
+- Deleted Source IDs are never reused. ([#1729](https://github.com/HolyArrs/HolyArrs/issues/1729)) ([#1741](https://github.com/HolyArrs/HolyArrs/issues/1741)) [@jcharette]
+- A Usenet post with a torrent's name is kept. ([#1913](https://github.com/HolyArrs/HolyArrs/issues/1913)) [@iizotov]
+- Names like (CZ/EN) keep every language. ([#1718](https://github.com/HolyArrs/HolyArrs/issues/1718)) [@benedjan]
+- Check releases shows each quality rule once. ([#1713](https://github.com/HolyArrs/HolyArrs/issues/1713)) [@JulianAtkins]
+- Sign-in works behind an Apache proxy at a sub-path. ([#1350](https://github.com/HolyArrs/HolyArrs/issues/1350))
+- The single sign-on callback can change after setup. ([#1784](https://github.com/HolyArrs/HolyArrs/issues/1784)) [@koalalorenzo]
+- Update logs show the backup's sha256. ([#1783](https://github.com/HolyArrs/HolyArrs/issues/1783)) [@koalalorenzo]
+- Backups no longer hold up writes while they copy. ([#1852](https://github.com/HolyArrs/HolyArrs/issues/1852)) [@sittingmongoose]
+- An empty HOLYARRS_URL_BASE counts as not set. ([#2040](https://github.com/HolyArrs/HolyArrs/issues/2040))
+- Sonarr imports keep each file on the right episode. ([#2009](https://github.com/HolyArrs/HolyArrs/issues/2009))
+- Turned-off episodes no longer want a better copy. ([#2065](https://github.com/HolyArrs/HolyArrs/issues/2065)) [@lantura]
+- "[Cap.101]" files match their episode. ([#1828](https://github.com/HolyArrs/HolyArrs/issues/1828)) [@danieltxok]
+- Seasons named in Czech or Slovak read right. ([#1717](https://github.com/HolyArrs/HolyArrs/issues/1717)) [@benedjan]
+- "Doctor Who (2005)" no longer gets the year twice. ([#1909](https://github.com/HolyArrs/HolyArrs/issues/1909))
+- Beast no longer grabs The Beast. ([#1911](https://github.com/HolyArrs/HolyArrs/issues/1911)) [@levaib-git]
+- Anime-group release names work for movies. ([#1977](https://github.com/HolyArrs/HolyArrs/issues/1977)) [@RoggerFabri]
+- A release dropping a word after the colon imports. ([#1940](https://github.com/HolyArrs/HolyArrs/issues/1940)) [@RoggerFabri]
+- Import by hand keeps the grabbed release name. ([#1841](https://github.com/HolyArrs/HolyArrs/issues/1841)) [@jfroy]
+- A stopped copy no longer takes releases from the feed. ([#1854](https://github.com/HolyArrs/HolyArrs/issues/1854)) ([#1705](https://github.com/HolyArrs/HolyArrs/issues/1705)) [@aritmp, @ahatzz11]
+- Files adopted from disk get the play-length check. ([#1968](https://github.com/HolyArrs/HolyArrs/issues/1968)) [@tydude001]
+- A site at its limit no longer marks titles as searched. ([#2101](https://github.com/HolyArrs/HolyArrs/issues/2101)) [@michaelmassoni]
+- OpenSubtitles.com no longer rests 12 hours as a wrong login. ([#1963](https://github.com/HolyArrs/HolyArrs/issues/1963)) [@grtn91]
+- Assrt, NapiProjekt and Napisy24 work again. ([#2028](https://github.com/HolyArrs/HolyArrs/issues/2028)) ([#1861](https://github.com/HolyArrs/HolyArrs/issues/1861)) ([#1912](https://github.com/HolyArrs/HolyArrs/issues/1912)) [@Sekaiji, @kprega]
+- The subtitle search is much faster when few titles are due. ([#1851](https://github.com/HolyArrs/HolyArrs/issues/1851)) [@sittingmongoose]
+- Whole-album rips are turned down. ([#2043](https://github.com/HolyArrs/HolyArrs/issues/2043)) [@almostepic89]
+- HolyArrs puts far less load on Plex. ([#1971](https://github.com/HolyArrs/HolyArrs/issues/1971)) ([#1799](https://github.com/HolyArrs/HolyArrs/issues/1799)) [@sittingmongoose, @jakedev796]
+- Titles added while an import runs get their files linked. ([#1884](https://github.com/HolyArrs/HolyArrs/issues/1884)) [@sittingmongoose]
+- The old apps' Propers and Repacks choice comes across. ([#1935](https://github.com/HolyArrs/HolyArrs/issues/1935)) [@grtn91]
+- Feed and search choices and monitored seasons come across. ([#1860](https://github.com/HolyArrs/HolyArrs/issues/1860)) [@jcharette]
+- Unmonitored movies stay off; 4K Sonarr choices come across. ([#1965](https://github.com/HolyArrs/HolyArrs/issues/1965)) [@sittingmongoose]
+- Requests from a Seerr backup keep their dates. ([#1964](https://github.com/HolyArrs/HolyArrs/issues/1964)) [@tydude001]
+- NZBGet folders are read and existing titles aren't fetched again. ([#1906](https://github.com/HolyArrs/HolyArrs/issues/1906)) [@bakman2]
+- Replace warnings say when the old file is deleted. ([#1816](https://github.com/HolyArrs/HolyArrs/issues/1816)) [@andrewdunndev]
+- Plugin installs work behind some proxies. ([#1750](https://github.com/HolyArrs/HolyArrs/issues/1750))
+- arr API keeps tags on a single-title save. ([#1865](https://github.com/HolyArrs/HolyArrs/issues/1865)) [@jcharette]
+- The home screen app is named HolyArrs. ([#1859](https://github.com/HolyArrs/HolyArrs/issues/1859)) [@JefCurtis]
+- Pages no longer mix English into other languages. ([#2053](https://github.com/HolyArrs/HolyArrs/issues/2053)) [@nisodex]
+- A quick plugin restart no longer hangs. ([#2192](https://github.com/HolyArrs/HolyArrs/issues/2192))
+### Community plugins
+- [Whisper Subtitles 1.4.4](https://github.com/mandopatriot/whisper-subtitles) by [@mandopatriot](https://github.com/mandopatriot)
+- [Discord 1.2.0](https://github.com/NotCavnfox/holyarrs-discord) by [@NotCavnfox](https://github.com/NotCavnfox)
+- [Navidrome Now Playing](https://github.com/sysdumped/holyarrs-navidrome) by [@sysdumped](https://github.com/sysdumped)
+- [Music Checks](https://github.com/futureaeons/holyarrs-music-checks) by [@futureaeons](https://github.com/futureaeons)
+- [Fidelity 1.3.0](https://github.com/atocqueville/holyarrs-fidelity) by [@atocqueville](https://github.com/atocqueville)
+- [Home Assistant Sync](https://github.com/philliml74/ha-sync) by [@philliml74](https://github.com/philliml74)
+### Security
+- Built with Go 1.27.5 and golang.org/x/net 0.64.0, which fix eight security advisories. ([#2098](https://github.com/HolyArrs/HolyArrs/issues/2098)) [@mandopatriot]
+### Thanks
+Thanks to [@sittingmongoose](https://github.com/HolyArrs/HolyArrs/issues/1887), [@jcharette](https://github.com/HolyArrs/HolyArrs/issues/1867), [@lantura](https://github.com/HolyArrs/HolyArrs/issues/1941), [@baptiste-gislot](https://github.com/HolyArrs/HolyArrs/issues/1956), [@grtn91](https://github.com/HolyArrs/HolyArrs/issues/1937), [@almostepic89](https://github.com/HolyArrs/HolyArrs/issues/1808), [@JulianAtkins](https://github.com/HolyArrs/HolyArrs/issues/1527), [@wai-lau](https://github.com/HolyArrs/HolyArrs/issues/1679), [@RoggerFabri](https://github.com/HolyArrs/HolyArrs/issues/1978), [@Sekaiji](https://github.com/HolyArrs/HolyArrs/issues/1943), [@tydude001](https://github.com/HolyArrs/HolyArrs/issues/2046), [@echamings](https://github.com/HolyArrs/HolyArrs/issues/444), [@espensgr](https://github.com/HolyArrs/HolyArrs/issues/1067), [@Jaylouisw](https://github.com/HolyArrs/HolyArrs/issues/1941), [@TommasoAmici](https://github.com/HolyArrs/HolyArrs/issues/1993), [@alexneo2003](https://github.com/HolyArrs/HolyArrs/issues/2107), [@ArChAnG3LsFuRy](https://github.com/HolyArrs/HolyArrs/issues/1788), [@brydenryder1987-cyber](https://github.com/HolyArrs/HolyArrs/issues/2048), [@Harybo](https://github.com/HolyArrs/HolyArrs/issues/457), [@JefCurtis](https://github.com/HolyArrs/HolyArrs/issues/1859), [@Krangh1337](https://github.com/HolyArrs/HolyArrs/issues/1789), [@lancewilhelm](https://github.com/HolyArrs/HolyArrs/issues/853), [@levaib-git](https://github.com/HolyArrs/HolyArrs/issues/1911), [@loadamasta](https://github.com/HolyArrs/HolyArrs/issues/1871), [@maaximal](https://github.com/HolyArrs/HolyArrs/issues/2109), [@mandopatriot](https://github.com/HolyArrs/HolyArrs/issues/2098), [@michaelmassoni](https://github.com/HolyArrs/HolyArrs/issues/2101), [@NickWalters](https://github.com/HolyArrs/HolyArrs/issues/444), [@nisodex](https://github.com/HolyArrs/HolyArrs/issues/2053), [@Poncygit](https://github.com/HolyArrs/HolyArrs/issues/2076), [@quinnuk](https://github.com/HolyArrs/HolyArrs/issues/1934), [@slukedev](https://github.com/HolyArrs/HolyArrs/issues/1103), [@TheCarrotStick](https://github.com/HolyArrs/HolyArrs/issues/1838), [@tim-bellette](https://github.com/HolyArrs/HolyArrs/issues/1802), [@wlatic](https://github.com/HolyArrs/HolyArrs/issues/1978), [@alexbaril1410-stack](https://github.com/alexbaril1410-stack), [@chesh](https://github.com/chesh), [@chesh1r3k](https://github.com/chesh1r3k), u/clayuk62, [@freemans32](https://github.com/freemans32), [@MJ-83](https://github.com/MJ-83), [@multinerd](https://github.com/multinerd), [@overeager](https://github.com/overeager), [@thommonz](https://github.com/thommonz) for the reports, ideas, fixes and plugins.
+
 ## [1.3.32] - 2026-12-08
 ### Added
 - The desktop selection bar has a Tags menu: add, remove, replace. ([#1692](https://github.com/HolyArrs/HolyArrs/issues/1692)) [@hateitwtf]
@@ -567,7 +835,7 @@ Thanks to [@Jaylouisw](https://github.com/HolyArrs/HolyArrs/pull/1019), [@wai-la
 - Sync fix only retimes subtitles HolyArrs saved. ([#837](https://github.com/HolyArrs/HolyArrs/issues/837))
 - Who watched what opens when two accounts share a name. ([#734](https://github.com/HolyArrs/HolyArrs/issues/734))
 ### Security
-- Thanks to Andreas DÃ¸hl for reporting the signing-key gap fixed in 1.3.2. ([#839](https://github.com/HolyArrs/HolyArrs/pull/839))
+- Thanks to Andreas DÃƒÂ¸hl for reporting the signing-key gap fixed in 1.3.2. ([#839](https://github.com/HolyArrs/HolyArrs/pull/839))
 
 ## [1.3.3] - 2026-11-26
 ### Fixed
@@ -784,7 +1052,7 @@ Thanks to [@dhruv1220](https://github.com/HolyArrs/HolyArrs/pull/812), [@NotCavn
 - tag-routed folders on two disks stop giving false warnings. ([#504](https://github.com/HolyArrs/HolyArrs/issues/504))
 - Movies and Shows on separate disks no longer warn about hardlinks. ([#664](https://github.com/HolyArrs/HolyArrs/issues/664))
 - iPlayarr and other SABnzbd-like apps pass Test. ([#663](https://github.com/HolyArrs/HolyArrs/issues/663))
-- accented titles like "PokÃ©mon" find results. ([#440](https://github.com/HolyArrs/HolyArrs/issues/440)) ([#509](https://github.com/HolyArrs/HolyArrs/issues/509))
+- accented titles like "PokÃƒÂ©mon" find results. ([#440](https://github.com/HolyArrs/HolyArrs/issues/440)) ([#509](https://github.com/HolyArrs/HolyArrs/issues/509))
 - apostrophes in show names no longer break Torznab searches. ([#271](https://github.com/HolyArrs/HolyArrs/issues/271))
 - shows with a non-Latin original name search their other names too. ([#537](https://github.com/HolyArrs/HolyArrs/issues/537))
 - releases with a local title plus the original title match. ([#484](https://github.com/HolyArrs/HolyArrs/issues/484))

@@ -37,7 +37,7 @@ func TestSetupPinFirstRunFlow(t *testing.T) {
 	}
 	_ = json.Unmarshal([]byte(body), &st)
 	if !st.NeedsSetup || strings.Join(st.SetupWays, ",") != "password,plex,jellyfin,emby" || strings.Join(st.Ways, ",") != "password" ||
-		setupPinKeys(t, body) != "min_password_length needs_setup safe_mode setup_ways ways" {
+		setupPinKeys(t, body) != "min_password_length needs_setup safe_mode setup_ways theme ways" {
 		t.Fatalf("state before: %s", body)
 	}
 	// Open to anyone before the owner exists, but nothing to finish yet.

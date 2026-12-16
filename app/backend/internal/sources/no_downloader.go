@@ -15,25 +15,36 @@ func NoDownloader(protocol string) string {
 	return "no " + protocol + " Downloader is set up"
 }
 
-// noDownloader passes over a Release no Downloader could take, so it is never
-// chosen and shown as sent while nothing can download it. It returns true when
-// it did.
+// autoOffWhy is why nothing is chosen while automatic downloads are off.
+const autoOffWhy = "automatic downloads are off"
+
+func (s *Searcher) autoOff(ctx context.Context) bool {
+	return Setting(ctx, s.Store.Read(), SettingAutoDownloads) == "false"
+}
+
+// noDownloader passes over a Release that must not be chosen on its own: no
+// Downloader could take it, or automatic downloads are off. It returns true
+// when it did.
 func (s *Searcher) noDownloader(ctx context.Context, protocol string, v *mediafiles.Verdict) bool {
-	if s.HasDownloader == nil || s.HasDownloader(ctx, protocol) {
-		return false
+	rule, why := "auto_off", autoOffWhy
+	if !s.autoOff(ctx) {
+		if s.HasDownloader == nil || s.HasDownloader(ctx, protocol) {
+			return false
+		}
+		rule, why = "no_downloader", NoDownloader(protocol)
 	}
 	v.Outcome = "passed_over"
 	v.HoldUntil = nil
-	v.Reasons = append(v.Reasons, mediafiles.Reason{Step: "rank", Rule: "no_downloader", Effect: "rank", Detail: NoDownloader(protocol)})
+	v.Reasons = append(v.Reasons, mediafiles.Reason{Step: "rank", Rule: rule, Effect: "rank", Detail: why})
 	return true
 }
 
 // blockedWhy is the reason a search chose nothing when the only passing
-// Releases had no Downloader to go to, or "".
+// Releases had no Downloader to go to or automatic downloads are off, or "".
 func blockedWhy(vs []mediafiles.Verdict) string {
 	for _, v := range vs {
 		for _, r := range v.Reasons {
-			if r.Rule == "no_downloader" {
+			if r.Rule == "no_downloader" || r.Rule == "auto_off" {
 				return r.Detail
 			}
 		}

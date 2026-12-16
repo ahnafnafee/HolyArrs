@@ -4,13 +4,14 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import Field from '#lib/ui/Field.svelte';
 	import { api, message } from '#lib/core/api.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 	import { bytes } from '#lib/core/format.ts';
 	import { followJob, type JobView } from '#lib/mediafiles/index.ts';
 	import type { OwnedTitle } from './title-owned.svelte.ts';
-	import { fileName, namePick, reasonKey, shiftGuess, type Leftover, type MatchEpisode, type ShiftGuess } from './leftovers.ts';
+	import { canOwnVersion, copyLine, cutName, fileName, isCopy, namePick, reasonKey, shiftGuess, type Leftover, type MatchEpisode, type ShiftGuess } from './leftovers.ts';
 
 	let { own }: { own: OwnedTitle } = $props();
 	const o = $derived(own.owned);
@@ -24,10 +25,16 @@
 	let busy = $state('');
 	let picked = $state<Leftover | null>(null);
 	let renameAsk = $state(false);
+	let doomed = $state<Leftover | null>(null);
+	let deleteOpen = $state(false);
 	let season = $state(1);
+	let cut = $state<Leftover | null>(null);
+	let cutOpen = $state(false);
+	let cutLabel = $state('');
 	const chosen = $state<number[]>([]);
 
 	const open = $derived(list.filter((l) => !l.dismissed));
+	const copies = $derived(open.filter(isCopy).length);
 	const alone = $derived(list.filter((l) => l.dismissed));
 	const guess = $derived<ShiftGuess | null>(o?.kind === 'show' ? shiftGuess(list, episodes) : null);
 	const seasons = $derived([...new Set(episodes.map((e) => e.season))].sort((a, b) => a - b));
@@ -141,6 +148,76 @@
 		}
 	}
 
+	function askDelete(l: Leftover) {
+		doomed = l;
+		deleteOpen = true;
+	}
+
+	// Deletes one extra copy: it goes to the holding folder, and Undo restores it from there.
+	async function deleteCopy() {
+		const x = o;
+		const l = doomed;
+		if (!x || !l) return;
+		busy = 'delete';
+		try {
+			const p = await api.del<{ held?: { file_id: number; deleted?: boolean }[] }>(`/titles/${x.id}/leftovers/${l.file_id}`);
+			deleteOpen = false;
+			list = list.filter((y) => y.file_id !== l.file_id);
+			if (!list.length) listOpen = false;
+			const held = (p?.held ?? []).filter((h) => !h.deleted).map((h) => h.file_id);
+			toasts.push(
+				t('discover.leftovers.copyDeleted'),
+				'ok',
+				held.length
+					? {
+							body: fileName(l.relative_path),
+							action: {
+								label: t('mediafiles.delete.undo'),
+								run: () =>
+									void api.post<{ results: { result: string }[] }>('/holding/restore', { ids: held }).then(
+										(r) => {
+											const bad = r.results.find((y) => y.result !== 'restored');
+											if (bad) toasts.push(t('mediafiles.delete.restoreFailed'), 'fail', { body: bad.result });
+											else void load(x.id);
+										},
+										(e) => toasts.push(t('mediafiles.delete.restoreFailed'), 'fail', { body: message(e) })
+									)
+							}
+						}
+					: { body: fileName(l.relative_path) }
+			);
+		} catch (e) {
+			toasts.push(t('discover.leftovers.deleteFailed'), 'fail', { body: message(e) });
+		} finally {
+			busy = '';
+		}
+	}
+
+	function askCut(l: Leftover) {
+		cut = l;
+		cutLabel = cutName(l.relative_path);
+		cutOpen = true;
+	}
+
+	// Makes a second cut of the movie its own Version in the same folder (#1790); nothing moves on disk.
+	async function makeVersion() {
+		const x = o;
+		const l = cut;
+		if (!x || !l) return;
+		busy = 'cut';
+		try {
+			const v = await api.post<{ label: string }>(`/titles/${x.id}/leftovers/${l.file_id}/version`, { label: cutLabel.trim() });
+			cutOpen = false;
+			await Promise.all([load(x.id), own.loadOwned(x.id, true)]);
+			if (!list.some((y) => !y.dismissed)) listOpen = false;
+			toasts.push(t('discover.leftovers.cutDone', { name: v.label }), 'ok', { body: t('discover.leftovers.cutDoneBody') });
+		} catch (e) {
+			toasts.push(t('discover.leftovers.cutFailed'), 'fail', { body: message(e) });
+		} finally {
+			busy = '';
+		}
+	}
+
 	function startMatch(l: Leftover) {
 		picked = l;
 		chosen.length = 0;
@@ -167,11 +244,11 @@
 	</button>{/if}
 	{#if open.length || alone.length}
 		<button type="button" class="lo-row" data-testid="leftovers-row" onclick={openList}>
-			<span><b>{t('discover.leftovers.title')}</b><small>{open.length ? t(open.length === 1 ? 'discover.leftovers.countOne' : 'discover.leftovers.countOther', { n: open.length }) : t('discover.leftovers.aloneCount', { n: alone.length })}</small></span><Icon name="chevronRight" size={16} />
+			<span><b>{t('discover.leftovers.title')}</b><small>{copies ? t(copies === 1 ? 'discover.leftovers.copiesOne' : 'discover.leftovers.copiesOther', { n: copies }) : open.length ? t(open.length === 1 ? 'discover.leftovers.countOne' : 'discover.leftovers.countOther', { n: open.length }) : t('discover.leftovers.aloneCount', { n: alone.length })}</small></span><Icon name="chevronRight" size={16} />
 		</button>
 	{/if}
 
-	<Sheet bind:open={listOpen} title={t('discover.leftovers.title')} description={t('discover.leftovers.intro')} size="lg">
+	<Sheet bind:open={listOpen} title={t('discover.leftovers.title')} description={t(o?.kind === 'movie' ? 'discover.leftovers.introMovie' : 'discover.leftovers.intro')} size="lg">
 		{#if renameAsk}
 			<div class="lo-bulk" data-testid="leftovers-rename">
 				<span><b>{t('discover.leftovers.renameAfter')}</b><small>{t('discover.leftovers.renameNote')}</small></span>
@@ -189,11 +266,13 @@
 				<li class="lo-item" data-testid="leftover">
 					<span class="lo-text">
 						<b title={l.relative_path}>{fileName(l.relative_path)}</b>
-						<small>{bytes(l.size)}{l.resolution ? ` · ${l.resolution}p` : ''} · {t(reasonKey(l), { n: l.dropped_season ?? 0 })}</small>
+						<small>{bytes(l.size)}{l.resolution ? ` · ${l.resolution}p` : ''} · {copyLine(l, o.kind) ? t(...copyLine(l, o.kind)!) : t(reasonKey(l), { n: l.dropped_season ?? 0 })}</small>
 					</span>
 					<span class="lo-acts">
 						<Button size="sm" variant="secondary" onclick={() => dismiss(l, true)}>{t('discover.leftovers.leaveAlone')}</Button>
 						<Button size="sm" variant="primary" busy={busy === 'match' && picked?.file_id === l.file_id} onclick={() => startMatch(l)}>{t('discover.leftovers.match')}</Button>
+						{#if canOwnVersion(l, o.kind) && !session.s.handsOff}<Button size="sm" variant="secondary" data-testid="leftover-cut" onclick={() => askCut(l)}>{t('discover.leftovers.cut')}</Button>{/if}
+						{#if isCopy(l) && !session.s.handsOff}<Button size="sm" variant="secondary" icon="trash" onclick={() => askDelete(l)}>{t('discover.leftovers.delete')}</Button>{/if}
 					</span>
 				</li>
 			{/each}
@@ -211,6 +290,26 @@
 				</ul>
 			{/if}
 		{/if}
+	</Sheet>
+
+	<Sheet bind:open={deleteOpen} title={t('discover.leftovers.deleteTitle')} description={doomed ? fileName(doomed.relative_path) : undefined}>
+		<p class="lo-hint">{t('discover.leftovers.deleteBody')}</p>
+		{#snippet footer()}
+			<div class="lo-confirm">
+				<Button variant="secondary" full onclick={() => (deleteOpen = false)}>{t('mediafiles.delete.cancel')}</Button>
+				<Button variant="destructive" full busy={busy === 'delete'} onclick={deleteCopy}>{busy === 'delete' ? t('mediafiles.delete.deleting') : t('discover.leftovers.deleteCopy')}</Button>
+			</div>
+		{/snippet}
+	</Sheet>
+
+	<Sheet bind:open={cutOpen} title={t('discover.leftovers.cutTitle')} description={cut ? fileName(cut.relative_path) : undefined}>
+		<p class="lo-hint">{t('discover.leftovers.cutBody')}</p>
+		<Field id="lo-cut-name" label={t('discover.leftovers.cutName')}>
+			<input id="lo-cut-name" class="input" bind:value={cutLabel} maxlength="40" placeholder={t('discover.leftovers.cutNamePlaceholder')} autocomplete="off" />
+		</Field>
+		{#snippet footer()}
+			<Button variant="primary" full busy={busy === 'cut'} data-testid="leftover-cut-save" onclick={makeVersion}>{t('discover.leftovers.cutSave')}</Button>
+		{/snippet}
 	</Sheet>
 
 	<Sheet bind:open={matchOpen} title={t('discover.leftovers.matchTitle')} description={picked ? fileName(picked.relative_path) : undefined}>
@@ -261,7 +360,7 @@
 	.lo-row span, .lo-text { display: grid; gap: 3px; min-width: 0; }
 	.lo-row b, .lo-text b { font: 600 15px/1.2 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.lo-row small, .lo-text small { color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); overflow-wrap: anywhere; }
-	.lo-bulk { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; margin-bottom: 12px; border-radius: 12px; background: var(--surface-2); }
+	.lo-bulk { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; margin-bottom: 12px; border-radius: var(--r-card); background: var(--surface-2); }
 	.lo-bulk span { display: grid; gap: 3px; min-width: 0; }
 	.lo-bulk b { font: 600 15px/1.2 var(--font-ui); }
 	.lo-bulk small { color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); }
@@ -269,13 +368,14 @@
 	.lo-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; }
 	.lo-item + .lo-item { box-shadow: inset 0 .5px 0 color-mix(in srgb, var(--text) 10%, transparent); }
 	.lo-acts { display: flex; gap: 8px; flex: none; }
+	.lo-confirm { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
 	.lo-alone { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 8px 0; border: 0; background: none; color: var(--text-muted); font: 600 13px/1.2 var(--font-ui); cursor: pointer; }
 	.lo-seasons { display: flex; flex-wrap: wrap; gap: 8px; }
-	.lo-seasons button { padding: 8px 14px; border: 0; border-radius: 999px; background: var(--surface-2); color: var(--text); font: 600 14px/1.2 var(--font-ui); cursor: pointer; }
+	.lo-seasons button { padding: 8px 14px; border: 0; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text); font: 600 14px/1.2 var(--font-ui); cursor: pointer; }
 	.lo-seasons button.on { background: var(--accent); color: var(--on-accent, #fff); }
 	.lo-hint { margin: 14px 0 6px; color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); }
 	.lo-hint.warn { color: var(--warn-text, var(--text)); }
-	.lo-eps label { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-radius: 10px; cursor: pointer; }
+	.lo-eps label { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-radius: var(--r-btn); cursor: pointer; }
 	.lo-eps label.on { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 	.lo-eps input { width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
 	.lo-preview { width: 100%; border-collapse: collapse; font: 500 14px/1.3 var(--font-ui); }
@@ -283,7 +383,7 @@
 	.lo-preview td { padding: 6px 0; box-shadow: inset 0 .5px 0 color-mix(in srgb, var(--text) 10%, transparent); font-variant-numeric: tabular-nums; }
 	@media (max-width: 560px) {
 		.lo-item { flex-direction: column; align-items: stretch; }
-		.lo-acts { display: grid; grid-template-columns: 1fr 1fr; }
+		.lo-acts { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; }
 		.lo-acts :global(.ui-btn) { width: 100%; }
 		.lo-bulk { flex-direction: column; align-items: stretch; }
 	}

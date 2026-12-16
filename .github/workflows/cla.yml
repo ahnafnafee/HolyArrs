@@ -106,6 +106,26 @@ jobs:
               }
               if (!c.author) unlinked.push(c.sha.slice(0, 7));
             }
+            // Co-authors credited with any other email: GitHub knows which account an email belongs to.
+            // Tool accounts and names with no account are never asked; the status names the latter.
+            const TOOLS = ['claude', 'copilot', 'cursoragent'];
+            const unknown = new Set();
+            const credits = `query($owner: String!, $repo: String!, $number: Int!, $after: String) {
+              repository(owner: $owner, name: $repo) { pullRequest(number: $number) {
+                commits(first: 50, after: $after) { pageInfo { hasNextPage endCursor }
+                  nodes { commit { authors(first: 50) { nodes { name user { databaseId login } } } } } } } } }`;
+            for (let after = null; ;) {
+              const page = (await github.graphql(credits, { owner, repo, number, after })).repository.pullRequest.commits;
+              for (const { commit } of page.nodes) {
+                // The first one is the commit's own author, handled above.
+                for (const { name, user } of commit.authors.nodes.slice(1)) {
+                  if (!user) unknown.add(name);
+                  else if (!user.login.endsWith('[bot]') && !TOOLS.includes(user.login.toLowerCase())) addPerson({ id: user.databaseId, login: user.login, type: 'User' });
+                }
+              }
+              if (!page.pageInfo.hasNextPage) break;
+              after = page.pageInfo.endCursor;
+            }
 
             // Read the agreements.
             const readFile = async () => {
@@ -126,6 +146,8 @@ jobs:
             // when runs overlap or a later comment arrives first.
             const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: number, per_page: 100 });
             const clean = (s) => s.trim().replace(/[.!\s]+$/, '').toLowerCase();
+            // The line may leave out "to it" and the "I" before "agree"; nothing looser counts.
+            const AGREES = [clean(SENTENCE), clean(SENTENCE).replace(/ to it$/, '')].flatMap((s) => [s, s.replace(' and i agree', ' and agree')]);
             // Email replies quote the whole thread under the agreement, so the first line counts.
             // Quoted lines (Quote reply) and code fences around the line are skipped.
             const firstLine = (s) => (s ?? '').split(/\r?\n/).map((l) => l.trim()).find((l) => l && !l.startsWith('>') && !l.startsWith('```')) ?? '';
@@ -133,7 +155,7 @@ jobs:
             const claSha = (await github.rest.repos.getContent({ owner, repo, path: '.github/CLA.md', ref: pr.base.repo.default_branch })).data.sha;
             const fresh = [];
             for (const c of comments) {
-              if (c.user && people.has(c.user.id) && !signed(c.user.id) && !fresh.some((f) => f.id === c.user.id) && clean(firstLine(c.body)) === clean(SENTENCE)) {
+              if (c.user && people.has(c.user.id) && !signed(c.user.id) && !fresh.some((f) => f.id === c.user.id) && AGREES.includes(clean(firstLine(c.body)))) {
                 fresh.push({ id: c.user.id, login: c.user.login, pull_request: number, comment: c.html_url, comment_id: c.id,
                   text: firstLine(c.body), signed_at: c.updated_at || c.created_at, cla_version: CLA_VERSION, cla_sha: claSha });
               }
@@ -181,7 +203,7 @@ jobs:
             const waiting = [...people.entries()].filter(([id]) => !signed(id));
             const done = !waiting.length && !unlinked.length;
             await status(done ? 'success' : 'failure', done
-              ? (people.size ? 'Everyone here agreed to the CLA' : 'Nothing to agree to: maintainer or bot')
+              ? (people.size ? 'Everyone here agreed to the CLA' : 'Nothing to agree to: maintainer or bot') + (unknown.size ? `; no account found for ${[...unknown].join(', ')}` : '')
               : waiting.length
                 ? `Waiting for ${waiting.map(([, l]) => '@' + l).join(', ')} to agree to the CLA`
                 : 'A commit is not linked to a GitHub account');

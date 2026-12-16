@@ -152,7 +152,7 @@
 	.words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 	.t { font: var(--t-headline); letter-spacing: -0.01em; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	a.t:hover { text-decoration: underline; text-underline-offset: 3px; }
-	a.t:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 4px; }
+	a.t:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: calc(4px * var(--radius-scale, 1)); }
 	.s { font: var(--t-footnote); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.act { flex: none; }
 	.act :global(.ui-ibtn.glass) { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }

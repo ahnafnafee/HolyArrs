@@ -23,6 +23,7 @@ var siteReason = map[string]string{
 	"blocked":        "Its address is on the local network, which this site may not reach.",
 	"unreadable":     "It answered with something HolyArrs could not read.",
 	"login_refused":  "It turned down the sign-in. Check the account, then test it.",
+	"refused":        "It turned HolyArrs away for now; it tries again on its own.",
 }
 
 // SourcesOffReason is why every Source shows as off while the Sources part

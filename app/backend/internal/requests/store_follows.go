@@ -27,7 +27,7 @@ const (
 		WHERE n.sent_at IS NULL GROUP BY n.title_id HAVING min(n.arrived_at) <= ? ORDER BY n.title_id`
 	sendAlbumNoticesSQL2 = "UPDATE new_album_notices SET sent_at = ? WHERE title_id = ? AND sent_at IS NULL"
 	sendAlbumNoticesSQL3 = "INSERT INTO messages (created_at, user_id, kind, text, title_id) VALUES (?, ?, 'new_albums', ?, ?)"
-	followersSQL         = `SELECT u.id, u.name, coalesce(x.email, ''), coalesce(x.discord_id, '')
+	followersSQL         = `SELECT u.id, u.name, coalesce(x.email, ''), coalesce(x.discord_id, ''), coalesce(x.pushover_key, '')
 		FROM follows f JOIN users u ON u.id = f.user_id LEFT JOIN user_ask_settings x ON x.user_id = u.id
 		WHERE f.title_id = ? AND u.state != 'disabled' AND coalesce(x.new_episodes, 1) = 1 ORDER BY u.id`
 )

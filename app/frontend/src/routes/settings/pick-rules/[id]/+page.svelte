@@ -13,7 +13,7 @@
 	import TagInput from '#lib/ui/TagInput.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
-	import { addBlockedGroup, applySize, applyStepSizes, moveTrait, blankBody, deviceFamilies, checkBody, copyName, fieldKey, frenchVersions, isMusic, isOwnTrait, kindChoices, languages, maxPoints, neverChoices, orderChoices, preferChoices, properChoices, sizeFields, stepLabel, stepSizeRows, tidyBody, toggleKind, traitLabel, traitsFor, usedWords, type RulesKind, type SizeFields, type StepSizeRow } from '#lib/downloads/index.ts';
+	import { addBlockedGroup, applySize, applyStepSizes, moveStepBlock, stepBlocks, toggleEqualAbove, moveTrait, blankBody, deviceFamilies, checkBody, copyName, fieldKey, frenchVersions, spanishVersions, isMusic, isOwnTrait, kindChoices, languages, maxPoints, neverChoices, orderChoices, preferChoices, properChoices, sizeFields, stepLabel, stepSizeRows, tidyBody, toggleKind, traitLabel, traitsFor, usedWords, type RulesKind, type SizeFields, type StepSizeRow } from '#lib/downloads/index.ts';
 	import type { OwnTrait, PickRulesBody, PickRulesDetail, PickRulesUse, TrashProfile, TrashResult } from '#lib/downloads/index.ts';
 	import { tick, untrack } from 'svelte';
 	import { page } from '$app/state';
@@ -23,6 +23,7 @@
 	import { to } from '#lib/core/paths.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
+	import type { LibraryFolder } from '#lib/core/types.ts';
 
 	// One set of Pick rules: name and kinds, quality steps and Good enough, traits and points, Must have and Never, size, waiting and language. "new" starts a set; ?from=<id> starts it as a copy of another.
 
@@ -32,11 +33,16 @@
 		body: PickRulesBody;
 		size: SizeFields;
 		steps: StepSizeRow[];
+		movieFolder: number;
+		showFolder: number;
 	}
 
 	// People without the settings permission see the rules but cannot change them.
 	const mayEdit = $derived(session.can('settings'));
-	let form = $state<Form>({ name: '', kinds: ['movie', 'show'], body: blankBody('movie'), size: { min: '', max: '' }, steps: [] });
+	let form = $state<Form>({ name: '', kinds: ['movie', 'show'], body: blankBody('movie'), size: { min: '', max: '' }, steps: [], movieFolder: 0, showFolder: 0 });
+	let folders = $state<LibraryFolder[]>([]);
+	// The folder choices shown: one for each video kind the set covers.
+	const folderKinds = $derived(([['movie', 'movieFolder', 'settings.index.title-defaults.td-movie-folder.library-folder-for-new-movies.label'], ['show', 'showFolder', 'settings.index.title-defaults.td-show-folder.library-folder-for-new-shows.label']] as const).filter(([k]) => form.kinds.includes(k) && folders.some((f) => f.kind === k)));
 	let id = $state<number | null>(null);
 	let preset = $state(false);
 	let savedName = $state('');
@@ -66,13 +72,20 @@
 
 	const music = $derived(isMusic(form.kinds));
 	const ladderOn = $derived(form.body.steps.filter((s) => s.allowed));
-	// Moves a quality step one place up (1, toward best) or down (-1); the list is stored low to high.
-	function moveStep(quality: string, by: 1 | -1) {
-		const steps = form.body.steps;
-		const i = steps.findIndex((s) => s.quality === quality);
-		const j = i + by;
-		if (i < 0 || j < 0 || j >= steps.length) return;
-		[steps[i], steps[j]] = [steps[j], steps[i]];
+	const blocks = $derived(stepBlocks(form.body));
+	// The row is rebuilt in its new box, so focus goes back to its button.
+	async function toggleEqual(quality: string) {
+		toggleEqualAbove(form.body, quality);
+		await tick();
+		document.querySelector<HTMLElement>(`[data-testid="step-equal-${quality}"]`)?.focus();
+	}
+	// Moves a block and keeps focus on the pressed arrow, or the other one once it hits the edge.
+	async function moveBlock(quality: string, by: 1 | -1) {
+		moveStepBlock(form.body, quality, by);
+		await tick();
+		const [a, b] = by > 0 ? ['up', 'down'] : ['down', 'up'];
+		const btn = (d: string) => document.querySelector<HTMLButtonElement>(`[data-testid="step-${d}-${quality}"]`);
+		(btn(a)?.disabled ? btn(b) : btn(a))?.focus();
 	}
 	const own = $derived(traitsFor(form.kinds, mine));
 	const checked = $derived(checkBody(form.name, form.kinds, tidyBody(form.body), mine));
@@ -103,6 +116,7 @@
 		gone = false;
 		try {
 			mine = (await api.get<{ own_traits: OwnTrait[] }>('/own-traits')).own_traits;
+			folders = (await api.get<{ library_folders: LibraryFolder[] }>('/library-folders')).library_folders.filter((f) => !f.look_only);
 			if (param === 'new') {
 				id = null;
 				preset = false;
@@ -110,9 +124,9 @@
 				savedName = '';
 				if (from) {
 					const d = await api.get<PickRulesDetail>(`/pick-rules/${encodeURIComponent(from)}`);
-					start({ name: copyName(d.name), kinds: [...d.kinds], body: structuredClone(d.body), ...sizesOf(d.body) });
+					start({ name: copyName(d.name), kinds: [...d.kinds], body: structuredClone(d.body), ...sizesOf(d.body), movieFolder: d.movie_folder_id ?? 0, showFolder: d.show_folder_id ?? 0 });
 				} else {
-					start({ name: '', kinds: ['movie', 'show'], body: blankBody('movie'), ...sizesOf(blankBody('movie')) });
+					start({ name: '', kinds: ['movie', 'show'], body: blankBody('movie'), ...sizesOf(blankBody('movie')), movieFolder: 0, showFolder: 0 });
 				}
 			} else {
 				const d = await api.get<PickRulesDetail>(`/pick-rules/${encodeURIComponent(param)}`);
@@ -131,7 +145,7 @@
 		preset = d.preset;
 		savedName = d.name;
 		inUse = d.in_use;
-		start({ name: d.name, kinds: [...d.kinds], body: structuredClone(d.body), ...sizesOf(d.body) });
+		start({ name: d.name, kinds: [...d.kinds], body: structuredClone(d.body), ...sizesOf(d.body), movieFolder: d.movie_folder_id ?? 0, showFolder: d.show_folder_id ?? 0 });
 	}
 
 	function setKind(kind: RulesKind, on: boolean) {
@@ -235,6 +249,10 @@
 		const w = form.body.language.french_versions ?? [];
 		form.body.language.french_versions = w.includes(v) ? w.filter((x) => x !== v) : [...w, v];
 	}
+	function toggleSpanish(v: string) {
+		const w = form.body.language.spanish_versions ?? [];
+		form.body.language.spanish_versions = w.includes(v) ? w.filter((x) => x !== v) : [...w, v];
+	}
 
 	function setSize(which: 'min' | 'max', v: string) {
 		form.size[which] = v.trim() === '' ? '' : Number(v);
@@ -290,6 +308,9 @@
 		(el?.matches('input, select, button') ? el : el?.querySelector<HTMLElement>('input, select, button'))?.focus({ preventScroll: true });
 	}
 
+	// A folder turned look-only since it was saved is no longer offered: it is cleared.
+	const offeredFolder = (fid: number) => (folders.some((f) => f.id === fid) ? fid : 0);
+
 	async function save(e: SubmitEvent) {
 		e.preventDefault();
 		tried = true;
@@ -303,7 +324,7 @@
 		}
 		busy = true;
 		try {
-			const payload = { name: form.name.trim(), kinds: form.kinds, body };
+			const payload = { name: form.name.trim(), kinds: form.kinds, body, movie_folder_id: offeredFolder(form.movieFolder), show_folder_id: offeredFolder(form.showFolder) };
 			if (id === null) {
 				const d = await api.post<PickRulesDetail>('/pick-rules', payload);
 				show(d);
@@ -376,23 +397,46 @@
 			{/if}
 		</SettingsCard>
 
+		{#if folderKinds.length}
+			<SettingsCard id="rules-folders" title={t('requests.add.folder')} description={t('settings.pickRuleEdit.foldersDesc')}>
+				{#each folderKinds as [k, field, l] (k)}
+					<Field id="pr-folder-{k}" label={t(l)}>
+						<select id="pr-folder-{k}" class="input" bind:value={form[field]}>
+							<option value={0}>{t('settings.pickRuleEdit.usualFolder')}</option>
+							{#each folders.filter((f) => f.kind === k) as f (f.id)}
+								<option value={f.id}>{f.label || f.path} ({f.path})</option>
+							{/each}
+						</select>
+					</Field>
+				{/each}
+			</SettingsCard>
+		{/if}
+
 		<SettingsCard id="rules-steps" title={t('settings.pickRuleEdit.steps')} description={t('settings.pickRuleEdit.stepsDesc')}>
 			<fieldset class="group" id="pr-steps" tabindex="-1">
 				<legend class="sr-only">{t('settings.pickRuleEdit.stepsLegend')}</legend>
 				<ul class="steps" data-testid="steps">
-					{#each [...form.body.steps].reverse() as s, i (s.quality)}
-						<li>
-							<label class="switch">
-								<input type="checkbox" role="switch" bind:checked={s.allowed} />
-								<span class="sw" aria-hidden="true"></span>
-								<span class="step-name">{stepLabel(s.quality)}{#if s.allowed && s.quality === form.body.good_enough_at}<span class="chip ok">{t('settings.pickRuleEdit.goodEnough')}</span>{/if}</span>
-							</label>
-							{#if mayEdit}
-								<span class="move">
-									<IconButton icon="chevronUp" size="sm" label={t('downloads.act.up')} tooltip={false} disabled={i === 0} onclick={() => moveStep(s.quality, 1)} data-testid="step-up-{s.quality}" />
-									<IconButton icon="chevronDown" size="sm" label={t('downloads.act.down')} tooltip={false} disabled={i === form.body.steps.length - 1} onclick={() => moveStep(s.quality, -1)} data-testid="step-down-{s.quality}" />
-								</span>
-							{/if}
+					{#each blocks as block, b (block[0].quality)}
+						<li class="block" class:equal={block.length > 1}>
+							{#if block.length > 1}<span class="hint equal-head">{t('settings.pickRuleEdit.equalGroup')}</span>{/if}
+							<ul>
+								{#each block as s, j (s.quality)}
+									<li class="step">
+										<label class="switch">
+											<input type="checkbox" role="switch" bind:checked={s.allowed} />
+											<span class="sw" aria-hidden="true"></span>
+											<span class="step-name">{stepLabel(s.quality)}{#if s.allowed && s.quality === form.body.good_enough_at}<span class="chip ok">{t('settings.pickRuleEdit.goodEnough')}</span>{/if}</span>
+										</label>
+										{#if mayEdit}
+											<span class="move">
+												<IconButton icon="equal" size="sm" class={b === 0 && j === 0 ? 'unused' : ''} label={t('settings.pickRuleEdit.equalAbove', { step: stepLabel(s.quality) })} tooltip={false} aria-pressed={j > 0} onclick={() => toggleEqual(s.quality)} data-testid="step-equal-{s.quality}" />
+												<IconButton icon="chevronUp" size="sm" class={j > 0 ? 'unused' : ''} label={t('downloads.act.up')} tooltip={false} disabled={b === 0} onclick={() => moveBlock(s.quality, 1)} data-testid="step-up-{s.quality}" />
+												<IconButton icon="chevronDown" size="sm" class={j > 0 ? 'unused' : ''} label={t('downloads.act.down')} tooltip={false} disabled={b === blocks.length - 1} onclick={() => moveBlock(s.quality, -1)} data-testid="step-down-{s.quality}" />
+											</span>
+										{/if}
+									</li>
+								{/each}
+							</ul>
 						</li>
 					{/each}
 				</ul>
@@ -406,6 +450,32 @@
 			<Field id="pr-good-enough-points" label={t('settings.pickRuleEdit.goodEnoughPoints')} hint={t('settings.pickRuleEdit.goodEnoughPointsHint')} error={errors.good_enough_points}>
 				<input id="pr-good-enough-points" class="input" type="number" min={-maxPoints} max={maxPoints} step="1" bind:value={form.body.good_enough_points} {...bad('good_enough_points')} />
 			</Field>
+		</SettingsCard>
+
+		<SettingsCard id="rules-wait" title={t('settings.pickRuleEdit.waiting')} description={t('settings.pickRuleEdit.waitingDesc')}>
+			<div class="field" id="pr-prefer">
+				<span class="label">{t('settings.pickRuleEdit.prefer')}</span>
+				<div><SegmentedControl label={t('settings.pickRuleEdit.prefer')} options={preferChoices} bind:value={form.body.protocol.prefer} /></div>
+				<span class="hint">{t('settings.pickRuleEdit.winsTie')}</span>
+			</div>
+			{#if form.body.protocol.prefer !== 'either'}
+				<label class="checkline">
+					<input id="pr-protocol-first" type="checkbox" bind:checked={form.body.protocol.first} />
+					<span><b>{t('settings.pickRuleEdit.protocolFirst')}</b><br /><span class="hint">{t('settings.pickRuleEdit.protocolFirstHint')}</span></span>
+				</label>
+			{/if}
+			<div class="pair">
+				<Field id="pr-wait-torrent" label={t('settings.pickRuleEdit.waitTorrent')} error={errors.wait_minutes_torrent} unit={t('health.unit.minutes')}>
+					<input id="pr-wait-torrent" class="input" type="number" min="0" max="10080" step="1" bind:value={form.body.protocol.wait_minutes_torrent} {...bad('wait_minutes_torrent')} />
+				</Field>
+				<Field id="pr-wait-usenet" label={t('settings.pickRuleEdit.waitUsenet')} error={errors.wait_minutes_usenet} unit={t('health.unit.minutes')}>
+					<input id="pr-wait-usenet" class="input" type="number" min="0" max="10080" step="1" bind:value={form.body.protocol.wait_minutes_usenet} {...bad('wait_minutes_usenet')} />
+				</Field>
+			</div>
+			<label class="checkline">
+				<input id="pr-skip-wait" type="checkbox" bind:checked={form.body.protocol.skip_wait_at_good_enough} />
+				<span><b>{t('settings.pickRuleEdit.skipWait')}</b></span>
+			</label>
 		</SettingsCard>
 
 		{#snippet options(list: string[])}
@@ -568,12 +638,57 @@
 			{/if}
 		</SettingsCard>
 
+		<SettingsCard id="rules-language" title={t('settings.pickRuleEdit.language')} description={t('settings.pickRuleEdit.languageDesc')}>
+			<div class="field">
+				<span class="label" id="lang-label">{t('settings.pickRuleEdit.languages')}</span>
+				<div class="chips" role="group" id="pr-languages" aria-labelledby="lang-label">
+					{#each languages as [code, l] (code)}<Chip label={l} selected={form.body.language.wanted.includes(code)} onclick={() => toggleLanguage(code)} />{/each}
+				</div>
+				{#if errors.language}<span class="field-error" id="pr-languages-error" role="alert">{errors.language}</span>{/if}
+			</div>
+			{#if form.body.language.wanted.includes('fr')}
+				<div class="field">
+					<span class="label" id="fr-version-label">{t('settings.pickRuleEdit.frenchVersions')}</span>
+					<div class="chips" role="group" id="pr-french-versions" aria-labelledby="fr-version-label" aria-describedby="fr-version-hint">
+						{#each frenchVersions as fv (fv)}<Chip label={fv} selected={form.body.language.french_versions?.includes(fv) ?? false} onclick={() => toggleFrench(fv)} />{/each}
+					</div>
+					<span class="hint" id="fr-version-hint">{t('settings.pickRuleEdit.frenchVersionsHint')}</span>
+				</div>
+			{/if}
+			{#if form.body.language.wanted.includes('es')}
+				<div class="field">
+					<span class="label" id="es-version-label">{t('settings.pickRuleEdit.spanishVersions')}</span>
+					<div class="chips" role="group" id="pr-spanish-versions" aria-labelledby="es-version-label" aria-describedby="es-version-hint">
+						{#each spanishVersions as [sv, l] (sv)}<Chip label={l} selected={form.body.language.spanish_versions?.includes(sv) ?? false} onclick={() => toggleSpanish(sv)} />{/each}
+					</div>
+					<span class="hint" id="es-version-hint">{t('settings.pickRuleEdit.spanishVersionsHint')}</span>
+				</div>
+			{/if}
+			<label class="checkline">
+				<input id="pr-original" type="checkbox" bind:checked={form.body.language.original_ok} />
+				<span><b>{t('settings.pickRuleEdit.original')}</b><br /><span class="hint">{t('settings.pickRuleEdit.originalHint')}</span></span>
+			</label>
+			{#if form.body.language.original_ok && form.body.language.wanted.length}
+				<Field id="pr-lang-wait" label={t('settings.pickRuleEdit.langWait')} hint={t('settings.pickRuleEdit.langWaitHint')} error={errors.wait_days} unit={t('health.unit.days')}>
+					<input id="pr-lang-wait" class="input" type="number" min="0" max="90" step="1" inputmode="numeric" placeholder="0" bind:value={form.body.language.wait_days} {...bad('wait_days')} />
+				</Field>
+			{/if}
+		</SettingsCard>
+
+		{#if !music}
+			<SettingsCard id="rules-sources" title={t('settings.pickRuleEdit.sourcesTitle')} description={t('settings.pickRuleEdit.sourcesDesc')}>
+				<Field id="pr-tags" label={t('settings.pickRuleEdit.tags')}>
+					<TagInput id="pr-tags" bind:value={form.body.tags} testid="pr-tags" />
+				</Field>
+			</SettingsCard>
+		{/if}
+
 		<SettingsCard id="rules-size" title={t('settings.pickRuleEdit.size')} description={music ? t('settings.pickRuleEdit.sizeMusic') : t('settings.pickRuleEdit.sizeVideo')}>
 			<div class="pair">
-				<Field id="pr-size-min" label={t('settings.pickRuleEdit.smallest')} error={errors.size_limits}>
+				<Field id="pr-size-min" label={t('settings.pickRuleEdit.smallest')} error={errors.size_limits} unit={t('health.unit.gbPerHour')}>
 					<input id="pr-size-min" class="input" type="number" min="0" step="0.01" inputmode="decimal" placeholder={t('settings.pickRuleEdit.noLimit')} value={form.size.min} oninput={(e) => setSize('min', e.currentTarget.value)} {...bad('size_limits')} />
 				</Field>
-				<Field id="pr-size-max" label={t('settings.pickRuleEdit.largest')}>
+				<Field id="pr-size-max" label={t('settings.pickRuleEdit.largest')} unit={t('health.unit.gbPerHour')}>
 					<input id="pr-size-max" class="input" type="number" min="0" step="0.01" inputmode="decimal" placeholder={t('settings.pickRuleEdit.noLimit')} value={form.size.max} oninput={(e) => setSize('max', e.currentTarget.value)} />
 				</Field>
 			</div>
@@ -584,11 +699,11 @@
 					{#each form.steps as r, i (r.step)}
 						<li>
 							<span class="step-size-name">{stepLabel(r.step)}</span>
-							<label class="sr-only" for="size-min-{i}">{stepLabel(r.step)}: {t('settings.pickRuleEdit.smallest')}</label>
+							<label class="sr-only" for="size-min-{i}">{stepLabel(r.step)}: {t('settings.pickRuleEdit.smallest')}, {t('health.unit.gbPerHour')}</label>
 							<input id="size-min-{i}" class="input points" type="number" min="0" step="0.01" inputmode="decimal" placeholder={t('settings.pickRuleEdit.noLimit')} value={r.min} oninput={(e) => setStepSize(i, 'min', e.currentTarget.value)} />
 							<label class="sr-only" for="size-pref-{i}">{stepLabel(r.step)}: {t('settings.pickRuleEdit.preferred')}</label>
 							<input id="size-pref-{i}" class="input points" type="number" min="0" step="0.01" inputmode="decimal" placeholder={t('settings.pickRuleEdit.noPreferred')} value={r.preferred} oninput={(e) => setStepSize(i, 'preferred', e.currentTarget.value)} />
-							<label class="sr-only" for="size-max-{i}">{stepLabel(r.step)}: {t('settings.pickRuleEdit.largest')}</label>
+							<label class="sr-only" for="size-max-{i}">{stepLabel(r.step)}: {t('settings.pickRuleEdit.largest')}, {t('health.unit.gbPerHour')}</label>
 							<input id="size-max-{i}" class="input points" type="number" min="0" step="0.01" inputmode="decimal" placeholder={t('settings.pickRuleEdit.noLimit')} value={r.max} oninput={(e) => setStepSize(i, 'max', e.currentTarget.value)} />
 							<IconButton icon="trash" label={t('settings.pickRuleEdit.removeStepSize', { step: stepLabel(r.step) })} tooltip={false} onclick={() => (form.steps = form.steps.filter((x) => x.step !== r.step))} />
 						</li>
@@ -608,68 +723,6 @@
 				<input id="pr-replace-small" type="checkbox" bind:checked={form.body.replace_under_min} />
 				<span><b>{t('settings.pickRuleEdit.replaceSmall')}</b><br /><span class="hint">{t('settings.pickRuleEdit.replaceSmallHint')}</span></span>
 			</label>
-		</SettingsCard>
-
-		<SettingsCard id="rules-wait" title={t('settings.pickRuleEdit.waiting')} description={t('settings.pickRuleEdit.waitingDesc')}>
-			<div class="field" id="pr-prefer">
-				<span class="label">{t('settings.pickRuleEdit.prefer')}</span>
-				<div><SegmentedControl label={t('settings.pickRuleEdit.prefer')} options={preferChoices} bind:value={form.body.protocol.prefer} /></div>
-				<span class="hint">{t('settings.pickRuleEdit.winsTie')}</span>
-			</div>
-			{#if form.body.protocol.prefer !== 'either'}
-				<label class="checkline">
-					<input id="pr-protocol-first" type="checkbox" bind:checked={form.body.protocol.first} />
-					<span><b>{t('settings.pickRuleEdit.protocolFirst')}</b><br /><span class="hint">{t('settings.pickRuleEdit.protocolFirstHint')}</span></span>
-				</label>
-			{/if}
-			<div class="pair">
-				<Field id="pr-wait-torrent" label={t('settings.pickRuleEdit.waitTorrent')} error={errors.wait_minutes_torrent}>
-					<input id="pr-wait-torrent" class="input" type="number" min="0" max="10080" step="1" bind:value={form.body.protocol.wait_minutes_torrent} {...bad('wait_minutes_torrent')} />
-				</Field>
-				<Field id="pr-wait-usenet" label={t('settings.pickRuleEdit.waitUsenet')} error={errors.wait_minutes_usenet}>
-					<input id="pr-wait-usenet" class="input" type="number" min="0" max="10080" step="1" bind:value={form.body.protocol.wait_minutes_usenet} {...bad('wait_minutes_usenet')} />
-				</Field>
-			</div>
-			<label class="checkline">
-				<input id="pr-skip-wait" type="checkbox" bind:checked={form.body.protocol.skip_wait_at_good_enough} />
-				<span><b>{t('settings.pickRuleEdit.skipWait')}</b></span>
-			</label>
-		</SettingsCard>
-
-		{#if !music}
-			<SettingsCard id="rules-sources" title={t('settings.pickRuleEdit.sourcesTitle')} description={t('settings.pickRuleEdit.sourcesDesc')}>
-				<Field id="pr-tags" label={t('settings.pickRuleEdit.tags')}>
-					<TagInput id="pr-tags" bind:value={form.body.tags} testid="pr-tags" />
-				</Field>
-			</SettingsCard>
-		{/if}
-
-		<SettingsCard id="rules-language" title={t('settings.pickRuleEdit.language')} description={t('settings.pickRuleEdit.languageDesc')}>
-			<div class="field">
-				<span class="label" id="lang-label">{t('settings.pickRuleEdit.languages')}</span>
-				<div class="chips" role="group" id="pr-languages" aria-labelledby="lang-label">
-					{#each languages as [code, l] (code)}<Chip label={l} selected={form.body.language.wanted.includes(code)} onclick={() => toggleLanguage(code)} />{/each}
-				</div>
-				{#if errors.language}<span class="field-error" id="pr-languages-error" role="alert">{errors.language}</span>{/if}
-			</div>
-			{#if form.body.language.wanted.includes('fr')}
-				<div class="field">
-					<span class="label" id="fr-version-label">{t('settings.pickRuleEdit.frenchVersions')}</span>
-					<div class="chips" role="group" id="pr-french-versions" aria-labelledby="fr-version-label" aria-describedby="fr-version-hint">
-						{#each frenchVersions as fv (fv)}<Chip label={fv} selected={form.body.language.french_versions?.includes(fv) ?? false} onclick={() => toggleFrench(fv)} />{/each}
-					</div>
-					<span class="hint" id="fr-version-hint">{t('settings.pickRuleEdit.frenchVersionsHint')}</span>
-				</div>
-			{/if}
-			<label class="checkline">
-				<input id="pr-original" type="checkbox" bind:checked={form.body.language.original_ok} />
-				<span><b>{t('settings.pickRuleEdit.original')}</b><br /><span class="hint">{t('settings.pickRuleEdit.originalHint')}</span></span>
-			</label>
-			{#if form.body.language.original_ok && form.body.language.wanted.length}
-				<Field id="pr-lang-wait" label={t('settings.pickRuleEdit.langWait')} hint={t('settings.pickRuleEdit.langWaitHint')} error={errors.wait_days}>
-					<input id="pr-lang-wait" class="input" type="number" min="0" max="90" step="1" inputmode="numeric" placeholder="0" bind:value={form.body.language.wait_days} {...bad('wait_days')} />
-				</Field>
-			{/if}
 		</SettingsCard>
 
 	</fieldset>
@@ -694,8 +747,13 @@
 	.box { align-items: center; padding: 0; }
 	.box input { margin-top: 0; }
 	.steps { display: flex; flex-direction: column; }
-	.steps li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-	.steps li + li { border-top: 1px solid var(--line); }
+	.step { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+	.block + .block, .step + .step { border-top: 1px solid var(--line); }
+	/* Steps that rank equal share one box. */
+	.block.equal { background: var(--surface-2); border-radius: var(--r-btn); padding-inline: 10px; margin-block: 6px; }
+	.block.equal, .block.equal + .block { border-top: 0; }
+	.equal-head { display: block; padding-top: 8px; }
+	.move :global(.unused) { visibility: hidden; }
 	.switch { flex: 1; min-width: 0; font: var(--t-callout); }
 	.move { display: flex; gap: 2px; flex: none; }
 	.traits { display: flex; flex-direction: column; gap: 8px; }

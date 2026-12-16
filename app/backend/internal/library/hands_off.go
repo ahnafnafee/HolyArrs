@@ -19,7 +19,7 @@ var folderErrs = map[string][2]error{
 
 // TitleFolder picks the Library folder a new title of kind (movie, show or
 // music) goes into: id when given (a pick by hand always wins), else the
-// storage groups' pick (see PlaceNewTitle), else the first real folder of
+// folder set on the Pick rules the add asked for, else the storage groups' pick (see PlaceNewTitle), else the first real folder of
 // the kind when no storage group holds one. rules is the Pick rules the add
 // asked for (0: none), downloadPaths the Downloader folders, unattended an
 // add nobody can be asked about; they only count for the storage groups. In hands-off mode a title with no folder of its
@@ -31,6 +31,9 @@ func TitleFolder(ctx context.Context, s *database.Store, id int64, kind string, 
 	db := s.Read()
 	hands = parts.HandsOff(ctx, db)
 	errs := folderErrs[kind]
+	if id == 0 && !hands {
+		id = RulesFolder(ctx, db, rules, kind)
+	}
 	if id == 0 && !hands {
 		p, err := PlaceNewTitle(ctx, s, PlaceRequest{Kind: kind, PickRulesID: rules, DownloadPaths: downloadPaths, Unattended: unattended}, false)
 		if err != nil || p.Used {

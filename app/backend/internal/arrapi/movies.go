@@ -3,6 +3,7 @@ package arrapi
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"path/filepath"
 	"strconv"
@@ -230,7 +231,20 @@ func mediaInfoOf(f mediafiles.File) map[string]any {
 	if len(f.Quality.HDR) > 0 {
 		info["videoDynamicRange"], info["videoDynamicRangeType"] = "HDR", strings.ToUpper(strings.Join(f.Quality.HDR, " "))
 	}
+	if secs := int(num("runtime_seconds")); secs > 0 {
+		info["runTime"] = runTimeText(secs)
+	}
 	return info
+}
+
+// runTimeText is a play length as the old apps write mediaInfo.runTime:
+// "1:26:20", or "48:00" under an hour.
+func runTimeText(secs int) string {
+	h, m, s := secs/3600, secs/60%60, secs%60
+	if h > 0 {
+		return fmt.Sprintf("%d:%02d:%02d", h, m, s)
+	}
+	return fmt.Sprintf("%d:%02d", m, s)
 }
 
 // qualityName is the old apps' quality name for a parser source and a
@@ -578,7 +592,7 @@ func (h *handler) addOneMovie(ctx context.Context, in movieIn, by domain.Actor) 
 	} else if id != 0 {
 		return 0, &exists, nil
 	}
-	folder, ok := h.folderByPath(ctx, in.RootFolderPath)
+	folder, ok := h.folderByPath(ctx, in.RootFolderPath, int64(in.QualityProfileID))
 	if !ok {
 		return 0, &failure{PropertyName: "RootFolderPath", ErrorMessage: "no movie Library folder has this path", AttemptedValue: in.RootFolderPath}, nil
 	}
@@ -618,7 +632,7 @@ func (h *handler) addOneMovie(ctx context.Context, in movieIn, by domain.Actor) 
 }
 
 // putMovie changes a movie already in the Library. The id comes from the
-// path or the body. Only monitored, the quality profile and the minimum
+// path or the body. Monitored, the quality profile, tags and the minimum
 // stage are taken. The folder stays as it is, because moves are done in
 // HolyArrs. An app sends a search as its own command.
 func (h *handler) putMovie(w http.ResponseWriter, r *http.Request) {
@@ -675,13 +689,18 @@ func (h *handler) putMovieOne(ctx context.Context, t mediafiles.Title, in movieI
 			return nil, err
 		}
 	}
+	if in.Tags != nil {
+		if err := applyTags(ctx, h.Store, []int64{t.ID}, tagIDs(in.Tags), "replace"); err != nil {
+			return nil, err
+		}
+	}
 	return nil, nil
 }
 
 // movieDetails fills the details Radarr always sends from what HolyArrs
 // keeps of a movie.
 func movieDetails(m *movie, t mediafiles.Title) {
-	m.OriginalTitle, m.CleanTitle, m.Certification, m.Studio = t.Name, cleanTitle(t.Name), t.Rating, t.Studio
+	m.OriginalTitle, m.CleanTitle, m.Certification, m.Studio = t.SearchName(), cleanTitle(t.SearchName()), t.Rating, t.Studio
 	if t.OriginalName != nil && *t.OriginalName != "" {
 		m.OriginalTitle = *t.OriginalName
 	}

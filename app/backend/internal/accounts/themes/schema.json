@@ -1,0 +1,124 @@
+{
+	"format": 1,
+	"maxBytes": 8192,
+	"idPattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+	"nameMax": 40,
+	"authorMax": 40,
+	"versionMax": 16,
+	"palette": ["bg", "surface-1", "surface-2", "surface-3", "inverse", "line", "line-strong", "text", "text-muted", "text-faint", "accent", "accent-text", "on-accent", "ok", "wait", "fail", "info", "scrim", "logo-red", "logo-grey", "logo-base", "logo-star", "logo-edge", "logo-ring", "logo-track"],
+	"mustRead": ["text", "text-muted", "accent-text"],
+	"readOn": ["bg", "surface-1"],
+	"minContrast": 4.5,
+	"type": {
+		"display": ["geist", "anton", "chakra", "vt323", "serif", "system"],
+		"ui": ["geist", "system"],
+		"weight": [400, 900, 700],
+		"uppercase": false,
+		"tracking": [-0.05, 0.2, 0]
+	},
+	"shape": {
+		"radius": [0, 24, 12],
+		"border": [1, 2, 1],
+		"shadow": ["soft", "none", "hard"],
+		"controls": ["modern", "square", "classic"]
+	},
+	"effects": {
+		"glass": false,
+		"glow": false,
+		"pattern": ["none", "grid", "dots"],
+		"motion": ["normal", "calm", "lively"],
+		"particles": ["none", "snow", "rain", "stars", "fireflies", "leaves", "orbs", "code", "aquarium"],
+		"amount": [0, 100, 50],
+		"logo": ["none", "santa-hat"],
+		"size": [0.5, 2.5, 1],
+		"speed": [0.2, 3, 1],
+		"tint": ["own", "accent", "text", "custom"]
+	},
+	"sections": {
+		"displayFont": {
+			"file": "asset:font",
+			"family": "text:40",
+			"widthEm": [0, 1, 0],
+			"min": [0, 64, 0],
+			"max": [0, 64, 0],
+			"rail": [0, 64, 0],
+			"tracking": [-0.05, 0.2, 0],
+			"weight": [0, 900, 0]
+		},
+		"edge": {
+			"ink": "colour",
+			"drop": "colour",
+			"hi": "colour",
+			"lo": "colour",
+			"hardShadow": "colour"
+		},
+		"surface": {
+			"bar": [0, 100, 62],
+			"sidebar": [0, 100, 62],
+			"veil": ["auto", "on", "off"],
+			"sheen": [0, 100, 0],
+			"barSheen": [0, 100, 0],
+			"rim": [0, 100, 0],
+			"shadow": "colour",
+			"drop": [0, 100, 0],
+			"dropY": [0, 40, 12],
+			"dropBlur": [0, 80, 40],
+			"lift": [0, 100, 0],
+			"liftNear": [0, 100, 0],
+			"floatingBars": false,
+			"floatBar": [0, 100, 45],
+			"ring": [0, 100, 14]
+		},
+		"decor": {
+			"iconTiles": ["rainbow", "accent"],
+			"pickedStyle": ["fill", "tint"],
+			"shelfHalo": false,
+			"accentFill": [40, 88, 88],
+			"hat": "asset:image",
+			"hatStill": "asset:image"
+		},
+		"particles": {
+			"drawMode": ["auto", "dark"],
+			"pace": [0, 3, 0],
+			"sprites": "dir",
+			"orbMix": [0, 100, 0]
+		},
+		"backdrop": {
+			"light": {
+				"image": "asset:image",
+				"phoneImage": "asset:image",
+				"video": "asset:video",
+				"card": "asset:image",
+				"anchor": ["50% 100%", "50% 50%", "50% 0%"],
+				"wash": [0, 100, 0],
+				"washMid": [0, 100, 0],
+				"washEnd": [0, 100, 0],
+				"washMidAt": [0, 100, 50],
+				"minimal": ["show", "hide"]
+			},
+			"dark": {
+				"image": "asset:image",
+				"phoneImage": "asset:image",
+				"video": "asset:video",
+				"card": "asset:image",
+				"anchor": ["50% 100%", "50% 50%", "50% 0%"],
+				"wash": [0, 100, 0],
+				"washMid": [0, 100, 0],
+				"washEnd": [0, 100, 0],
+				"washMidAt": [0, 100, 50],
+				"minimal": ["show", "hide"]
+			}
+		},
+		"sound": {
+			"ambient": "asset:audio",
+			"volume": [0, 1, 0.2]
+		}
+	},
+	"overridable": ["edge", "surface", "decor", "particles"],
+	"assets": {
+		"image": ["webp", "avif", "png"],
+		"video": ["mp4", "webm"],
+		"font": ["woff2"],
+		"audio": ["ogg"]
+	}
+}

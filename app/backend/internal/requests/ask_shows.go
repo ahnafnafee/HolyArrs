@@ -1,6 +1,7 @@
 package requests
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -82,6 +83,9 @@ func fits(o domain.Ask, want []int, wantEps []domain.AskEpisodes, futureOnly boo
 }
 
 func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []int, asked []domain.AskEpisodes, futureOnly bool, q QualityLine, retried bool) (Result, error) {
+	if err := partHidden(p, "show"); err != nil {
+		return Result{}, err
+	}
 	db := s.Store.Read()
 	fourK := q.ID == QualityFourK
 	if fourK && p.NoFourK {
@@ -118,6 +122,10 @@ func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []in
 	if futureOnly {
 		want, eps = []int{}, []domain.AskEpisodes{}
 	}
+	if q, err = s.animeLine(ctx, domain.Ask{Kind: "show", Ref: id, SourceIDs: sh.IDs}, q); err != nil {
+		return Result{}, err
+	}
+	fourK = q.ID == QualityFourK
 	open, err := openShowAsks(ctx, db, sh.IDs, q)
 	if err != nil {
 		return Result{}, err
@@ -157,6 +165,9 @@ func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []in
 			return Result{}, err
 		}
 		if keep && policy == "all" && (choice.String == library.SeasonsFuture || choice.String == library.SeasonsAll) {
+			if p4, l, ok := s.fourKInstead(ctx, p, tid, "show", q); ok {
+				return s.askShow(ctx, p4, id, seasons, asked, futureOnly, l, retried)
+			}
 			return Result{}, &InLibraryError{TitleID: tid, Show: true}
 		}
 	} else if vid != 0 {
@@ -171,6 +182,9 @@ func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []in
 			return Result{}, err
 		}
 		if len(missing) == 0 && len(missingEps) == 0 {
+			if p4, l, ok := s.fourKInstead(ctx, p, tid, "show", q); ok {
+				return s.askShow(ctx, p4, id, seasons, asked, futureOnly, l, retried)
+			}
 			ready, err := showReady(ctx, db, tid, vid, want, eps, s.now())
 			if err != nil {
 				return Result{}, err
@@ -184,6 +198,9 @@ func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []in
 		if on, err := mediaservers.OwnedOn(ctx, db, "show", sh.IDs); err != nil {
 			return Result{}, err
 		} else if len(on) > 0 {
+			if p4, l, ok := s.fourKInstead(ctx, p, tid, "show", q); ok {
+				return s.askShow(ctx, p4, id, seasons, asked, futureOnly, l, retried)
+			}
 			return Result{}, &InLibraryError{TitleID: tid, Ready: true, Show: true, Server: on[0]}
 		}
 	}
@@ -226,7 +243,7 @@ func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []in
 		if err := s.checkLimit(ctx, tx, p, KindShows); err != nil {
 			return err
 		}
-		if _, err := database.Insert(tx, "asks", viaPlugin(ctx, &a), p.actor()); err != nil {
+		if _, err := database.Insert(tx, "asks", viaPlugin(ctx, withFolder(ctx, &a)), p.actor()); err != nil {
 			return err
 		}
 		_, err = tx.Exec(askShowSQL2, a.ID, p.UserID, database.FormatTime(now))
@@ -240,7 +257,7 @@ func (s *Service) askShow(ctx context.Context, p Person, id string, seasons []in
 	}
 	s.event(ctx, &domain.Event{Actor: p.actor(), Kind: domain.EventAskMade, Summary: p.Name + " asked for " + label(a),
 		Data: map[string]any{"ask_id": a.ID, "show": id, "seasons": askSeasonWords(a), "asked_by": p.Name, "asked_by_ids": []int64{p.UserID}}, GroupKey: groupKey(a.ID)})
-	if s.autoApproves(ctx, p, fourK) {
+	if s.autoApproves(ctx, p, true, fourK) {
 		if got, _, err := s.decide(ctx, a.ID, p, ApproveOptions{}, true); err == nil {
 			return Result{Ask: got}, nil
 		} else {
@@ -354,6 +371,7 @@ func (s *Service) joinWiderWith(ctx context.Context, p Person, o domain.Ask, kin
 			}
 		}
 		grow(&cur)
+		withFolder(ctx, &cur)
 		if err := database.Update(tx, "asks", &cur, p.actor()); err != nil {
 			return err
 		}
@@ -376,7 +394,7 @@ func (s *Service) joinWiderWith(ctx context.Context, p Person, o domain.Ask, kin
 	}
 	s.event(ctx, &domain.Event{Actor: p.actor(), Kind: domain.EventAskJoined, TitleID: cur.TitleID, Summary: p.Name + " also asked for " + label(cur),
 		Data: d, GroupKey: groupKey(cur.ID)})
-	if s.autoApproves(ctx, p, cur.FourK) {
+	if s.autoApproves(ctx, p, true, cur.FourK) {
 		if got, _, err := s.decide(ctx, cur.ID, p, ApproveOptions{}, true); err == nil {
 			cur = got
 		}
@@ -485,9 +503,18 @@ func (s *Service) addShowForAsk(ctx context.Context, a domain.Ask, set Settings,
 	if err != nil {
 		return 0, false, err
 	}
-	if mine, ok := s.personPlace(ctx, a, set); ok {
+	mine, personal := s.personPlace(ctx, a, set)
+	if personal {
 		set = mine
-	} else if set, err = s.animePlace(ctx, a, set, opt, tid != 0); err != nil {
+	}
+	set, anime, err := s.animePlace(ctx, a, set, opt, tid != 0, personal)
+	if err != nil {
+		return 0, false, err
+	}
+	// A folder chosen for this ask (the person's own, anime, the request
+	// rules') stands before the one on its Pick rules.
+	chosenFolder := set.ShowLibraryFolderID
+	if set, err = s.withAddDefaults(ctx, a, set); err != nil {
 		return 0, false, err
 	}
 	if err := askedRules(ctx, s.Store.Read(), a, &opt, set.ShowFourKLibraryFolderID, set.ShowFourKPickRulesID, set.ShowLibraryFolderID); err != nil {
@@ -495,6 +522,9 @@ func (s *Service) addShowForAsk(ctx context.Context, a domain.Ask, set Settings,
 	}
 	if err := linePlace(ctx, s.Store.Read(), a, set, &opt); err != nil {
 		return 0, false, err
+	}
+	if !a.FourK && opt.LibraryFolderID == 0 && chosenFolder == 0 {
+		opt.LibraryFolderID = library.RulesFolder(ctx, s.Store.Read(), cmp.Or(opt.PickRulesID, set.ShowPickRulesID), "show")
 	}
 	kept := false
 	if tid != 0 {
@@ -521,6 +551,11 @@ func (s *Service) addShowForAsk(ctx context.Context, a domain.Ask, set Settings,
 		if o.PickRulesID == 0 {
 			o.PickRulesID = set.ShowPickRulesID
 		}
+		copies, err := s.askCopies(ctx, "show", set, anime)
+		if err != nil {
+			return 0, false, err
+		}
+		o.Copies = &copies
 		var dup *shows.ShowAlreadyAddedError
 		tid, _, err = shows.New(s.Library).AddShow(ctx, a.Ref, o, by.actor())
 		switch {

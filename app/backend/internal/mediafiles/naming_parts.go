@@ -32,6 +32,30 @@ func (s NamingSettings) For(part string) NamingSettings {
 	return s
 }
 
+// A show's own season folder choice; "" follows the naming setting.
+const (
+	SeasonFoldersOn  = "on"
+	SeasonFoldersOff = "off"
+)
+
+// ValidSeasonFolders says v is a show's season folder choice.
+func ValidSeasonFolders(v string) bool {
+	return v == "" || v == SeasonFoldersOn || v == SeasonFoldersOff
+}
+
+// ForShow gives s with SeasonFolders as the show t keeps it: its own
+// choice when it has one, else the naming setting. Every path built for
+// one show's episodes reads the naming settings through it.
+func (s NamingSettings) ForShow(t Title) NamingSettings {
+	switch t.SeasonFolders {
+	case SeasonFoldersOn:
+		s.SeasonFolders = true
+	case SeasonFoldersOff:
+		s.SeasonFolders = false
+	}
+	return s
+}
+
 // Validate says what is wrong with s, in plain words.
 func (s NamingSettings) Validate() error {
 	s.fillShows() // show patterns left empty take their default

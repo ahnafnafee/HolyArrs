@@ -26,6 +26,8 @@ type guardedEngine struct {
 	Engine
 	target outbound.Target
 	begin  func(context.Context, outbound.Target) (*outbound.Operation, error)
+	// keep says why a torrent's files must stay (another torrent uses them), or "".
+	keep func(ctx context.Context, id string) string
 }
 
 func (e adapterHTTPError) Error() string {
@@ -58,6 +60,9 @@ func (g *guardedEngine) Get(ctx context.Context, id string) (job Job, err error)
 func (g *guardedEngine) Remove(ctx context.Context, id string, files bool) error {
 	if isReadOnly(g.Engine) {
 		return ErrReadOnly
+	}
+	if files && g.keep != nil && g.keep(ctx, id) != "" {
+		files = false
 	}
 	return g.run(ctx, func() error { return g.Engine.Remove(ctx, id, files) })
 }

@@ -38,10 +38,10 @@
 	.fp { display: grid; gap: 6px; min-width: 0; }
 	.fp p { margin: 0; }
 	.fp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 600 13px/1.3 var(--font-ui); }
-	.fp-verdict { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-text); font: 700 11px/1 var(--font-ui); }
+	.fp-verdict { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: calc(99px * var(--radius-scale, 1)); background: var(--accent-soft); color: var(--accent-text); font: 700 11px/1 var(--font-ui); }
 	.fp-verdict.ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok-text); }
 	.fp-why { color: var(--text-muted); font: 500 12px/1.4 var(--font-ui); overflow-wrap: anywhere; }
 	.fp-traits { display: flex; flex-wrap: wrap; gap: 5px; }
-	.fp-trait { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; height: 22px; padding: 0 8px; border-radius: 5px; border: 1px solid color-mix(in srgb, var(--text) 28%, transparent); color: var(--text-muted); font: 600 11px/1 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.fp-trait { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; height: 22px; padding: 0 8px; border-radius: calc(5px * var(--radius-scale, 1)); border: 1px solid color-mix(in srgb, var(--text) 28%, transparent); color: var(--text-muted); font: 600 11px/1 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.fp-trait b { color: var(--text); font-variant-numeric: tabular-nums; }
 </style>

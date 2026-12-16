@@ -90,7 +90,7 @@ func TestTitlesOwnedAsksArePerPerson(t *testing.T) {
 		req = req.WithContext(webserver.ContextWith(req.Context(), who))
 		rec := httptest.NewRecorder()
 		m := http.NewServeMux()
-		(&mediafiles.OwnedHandlers{Store: r.st, KidMax: accounts.KidMax, RatingAllows: metadata.RatingAllows, KindOn: func(string) bool { return true }}).Routes(m)
+		(&mediafiles.OwnedHandlers{Store: r.st, KidMax: accounts.KidMax, KindOn: func(string) bool { return true }}).Routes(m)
 		m.ServeHTTP(rec, req)
 		var got struct {
 			Items []mediafiles.OwnedItem `json:"items"`
@@ -125,6 +125,9 @@ func TestKeptKeysBounded(t *testing.T) {
 	ctx := context.Background()
 	for i := range metadata.KeptPerPrefix + 5 {
 		metadata.KeepOnDisk(ctx, st, "extras|movie:"+lbItoa(int64(i+1)), metadata.TitleExtras{Scores: []metadata.OutsideScore{}})
+	}
+	if err := (metadata.LookupCache{Store: st}).TrimKind(ctx, "extras", metadata.KeptPerPrefix); err != nil {
+		t.Fatal(err)
 	}
 	var n int
 	if err := st.Read().QueryRow("SELECT count(*) FROM lookup_cache WHERE key LIKE 'extras|%'").Scan(&n); err != nil || n != metadata.KeptPerPrefix {

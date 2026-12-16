@@ -31,7 +31,7 @@ func (h *Handlers) artistPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Kid members get no music pages, as with the other music routes (explicit marks are incomplete).
-	if h.KidMax(r) != "" {
+	if h.KidMax(r).NoMusic() {
 		webserver.Fail(w, http.StatusForbidden, aboveLimit)
 		return
 	}
@@ -43,7 +43,7 @@ func (h *Handlers) artistPage(w http.ResponseWriter, r *http.Request) {
 	if !h.musicPageOpen(w) {
 		return
 	}
-	kid := h.KidMax(r) != ""
+	kid := h.KidMax(r).NoMusic()
 	ctx := metadata.MemberLookup(r.Context())
 	by := time.Now().Add(musicPageWait)
 	// Genres, links, similar artists and top songs need only the id: each

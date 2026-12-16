@@ -498,8 +498,8 @@ func (s *Service) adoptShowOne(ctx context.Context, lf mediafiles.LibraryFolder,
 	if keepHave {
 		seasons = library.SeasonsFuture
 	}
-	id, _, err := s.AddShow(ctx, c.ID, ShowAddOptions{LibraryFolderID: lf.ID, WhyAdded: "import", Adopt: a, KeepUpToDate: keep, SeasonsDiffer: c.SeasonsDiffer,
-		EpisodeOrder: c.EpisodeOrder, NewSeasons: c.NewSeasons, Seasons: seasons, KeepHave: keepHave}, by)
+	id, _, err := s.AddShow(ctx, c.ID, ShowAddOptions{MoreVersions: c.MoreVersions(), LibraryFolderID: lf.ID, WhyAdded: "import", Adopt: a, KeepUpToDate: keep, SeasonsDiffer: c.SeasonsDiffer,
+		EpisodeOrder: c.EpisodeOrder, NewSeasons: c.NewSeasons, SeasonFolders: c.SeasonFolders, Seasons: seasons, KeepHave: keepHave}, by)
 	if dup := (*ShowAlreadyAddedError)(nil); errors.As(err, &dup) {
 		// In the Library from another Library folder: this one is another Version.
 		r.TitleID = dup.TitleID
@@ -611,7 +611,7 @@ func (s *Service) recordFoundEpisodes(ctx context.Context, lf mediafiles.Library
 	// While a show's files wait to be placed because the old app numbers
 	// its seasons differently, none is linked by the numbers in its name;
 	// a file noted for that reason never is.
-	notes, oldNumbers := map[string]int64{}, map[int64]bool{}
+	notes, oldNumbers, otherwise := map[string]int64{}, map[int64]bool{}, map[int64]bool{}
 	waiting := mediafiles.SeasonsDiffer(ctx, db, t.ID) == 1
 	found, err := mediafiles.FoundNotes(ctx, db, v.ID)
 	if err != nil {
@@ -620,6 +620,9 @@ func (s *Service) recordFoundEpisodes(ctx context.Context, lf mediafiles.Library
 	for _, f := range found {
 		notes[strings.ToLower(f.Path)] = f.ID
 		oldNumbers[f.ID] = f.Reason == seasonsDiffer
+		// Its season is numbered another way: the numbers in its name
+		// never link it.
+		otherwise[f.ID] = f.Reason == mediafiles.ReasonNumberedOtherwise
 	}
 	var unknown []library.AdoptVideo
 	for _, vid := range library.ListVideosN(lf.Path, v.FolderName, maxShowVideos) {
@@ -630,6 +633,9 @@ func (s *Service) recordFoundEpisodes(ctx context.Context, lf mediafiles.Library
 	n := 0
 	for _, af := range mapEpisodeFiles(unknown, sh, order) {
 		note := notes[strings.ToLower(af.Path)]
+		if otherwise[note] {
+			continue
+		}
 		if note == 0 {
 			var exists int
 			_ = db.QueryRowContext(ctx, "SELECT count(*) FROM files WHERE version_id = ? AND relative_path = ?", v.ID, af.Path).Scan(&exists)
@@ -760,7 +766,7 @@ func leftoverReason(af library.AdoptEpisodeFile, slots int) string {
 		return "episode_not_listed"
 	case strings.Contains(af.Why, whyOtherLayout) || strings.Contains(af.Why, whyNumbersAlone):
 		// Other files of its season are numbered another way (outvoted, shaky).
-		return "season_numbered_otherwise"
+		return mediafiles.ReasonNumberedOtherwise
 	case strings.Contains(af.Why, "no episode numbers"):
 		return "no_episode_numbers"
 	case strings.Contains(af.Why, "whole seasons"):

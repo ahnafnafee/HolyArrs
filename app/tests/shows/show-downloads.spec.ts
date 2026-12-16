@@ -57,7 +57,8 @@ test('the Downloads screen names the show and the episodes each download covers'
 test('a finished episode is imported into its episode and the row says so', async () => {
 	const name = 'Harbour.Lights.S02E01.720p.WEB.H264-HOLYARRS';
 	mkdirSync(join(dl, name), { recursive: true });
-	writeFileSync(join(dl, name, `${name}.mkv`), 'episode');
+	// At the size the Downloader lists (1000), so it does not read as still being copied.
+	writeFileSync(join(dl, name, `${name}.mkv`), 'episode'.padEnd(1000, '.'));
 	await fetch(`${qbit}/set?hash=${hashOf(name)}&progress=1&state=stalledUP&save_path=${encodeURIComponent(dl)}&files=${encodeURIComponent(`${name}/${name}.mkv`)}`);
 	const r = row('Harbour.Lights.S02E01.720p');
 	// A finished download leaves the Active tab for Done.
@@ -102,11 +103,12 @@ test('the episode list shows points and filters to below good enough', async ({ 
 });
 
 test('a pack whose files cannot be placed waits on Needs a decision as one card', async () => {
-	// The pack reports two files that are not on the disk: neither can be
-	// placed, so both episodes need a decision.
+	// The pack reports a folder that is not here (a wrong path pair or mount):
+	// neither file can be placed, so both episodes need a decision. Files missing
+	// from a folder that is here only wait to arrive (#1330).
 	const name = 'Moss.Parade.S01.1080p.WEB-DL.H264-HOLYARRS';
 	const files = ['S01E01', 'S01E02'].map((e) => `${name}/Moss.Parade.${e}.1080p.WEB-DL.H264-HOLYARRS.mkv`).join('|');
-	await fetch(`${qbit}/set?hash=${hashOf(name)}&progress=1&state=stalledUP&save_path=${encodeURIComponent(dl)}&files=${encodeURIComponent(files)}`);
+	await fetch(`${qbit}/set?hash=${hashOf(name)}&progress=1&state=stalledUP&save_path=${encodeURIComponent(join(tmp, 'not-mounted'))}&files=${encodeURIComponent(files)}`);
 	// The last test left the Done tab open: a pack that needs a decision is under Problems › Review.
 	await page.goto('/downloads?show=problems.decide');
 	const pack = row('Moss.Parade.S01.1080p');
@@ -124,11 +126,14 @@ test('a pack whose files cannot be placed waits on Needs a decision as one card'
 	await expect(card.getByTestId('decision').first()).toContainText('Moss Parade S01E01 Green Start');
 	await card.getByTestId('decision').first().getByTestId('decision-why').click();
 	await expect(card.getByTestId('decision').first().getByTestId('decision-why-box')).toContainText('The import could not finish on its own.');
-	await expect(card.getByRole('button', { name: 'Search again for these episodes' })).toBeVisible();
+	// A missing folder can be put right, so Import again leads; the rest is under More.
+	await expect(card.getByTestId('decision-pack-fix')).toHaveText('Import again');
 	await card.getByRole('button', { name: /^More/ }).first().click();
-	for (const name of ['Add the pack to Turned down', 'Stop looking for these episodes']) await expect(page.getByRole('menuitem', { name })).toBeVisible();
+	for (const name of ['Search again for these episodes', 'Add the pack to Turned down', 'Stop looking for these episodes']) await expect(page.getByRole('menuitem', { name })).toBeVisible();
 	await page.keyboard.press('Escape');
-	await expect(card.getByTestId('decision').first().getByRole('link', { name: 'Choose a release by hand' })).toHaveAttribute('href', /\/library\/\d+\?tab=library&pick=1#h-rel$/);
+	await card.getByTestId('decision').first().getByRole('button', { name: /^More/ }).click();
+	await expect(page.getByRole('menuitem', { name: 'Choose a release by hand' })).toHaveAttribute('href', /\/library\/\d+\?tab=library&pick=1#h-rel$/);
+	await page.keyboard.press('Escape');
 	await axe(page, 'needs a decision with a pack');
 });
 
@@ -165,7 +170,7 @@ test('Settings > Naming and files shows the episode patterns with live examples'
 	await expect(page.getByRole('heading', { name: 'Show names' })).toBeVisible();
 	const ex = page.getByTestId('episode-examples');
 	await expect(ex).toContainText('Copper Valley (2025)/Season 1/Copper Valley - S01E02 - The Mill 1080p WEB.mkv');
-	await expect(ex).toContainText('S01E02-E03 - The Mill + Flood');
+	await expect(page.getByTestId('multi-style-example')).toContainText('S01E02-E03 - The Mill + Flood');
 	await page.getByRole('textbox', { name: 'Episode file name pattern' }).fill('{title} {episode}');
 	await expect(ex).toContainText('Copper Valley (2025)/Season 1/Copper Valley S01E02.mkv');
 	await page.getByRole('textbox', { name: 'Episode file name pattern' }).fill('{title} {quality}');

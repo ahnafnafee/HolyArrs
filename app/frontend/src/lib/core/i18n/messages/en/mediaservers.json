@@ -6,5 +6,8 @@
 	"mediaservers.owned.notRead": "Not read yet",
 	"mediaservers.owned.saved": "Saved",
 	"mediaservers.owned.savedReading": "Saved. Reading the libraries now",
-	"mediaservers.owned.saveFailed": "Couldn't save the owned libraries"
+	"mediaservers.owned.saveFailed": "Couldn't save the owned libraries",
+	"mediaservers.read.title": "Libraries HolyArrs reads",
+	"mediaservers.read.hint": "Watch history, default tracks and labels read only the libraries switched on here, to keep the load on Plex low.",
+	"mediaservers.read.saveFailed": "Couldn't save the libraries to read"
 }

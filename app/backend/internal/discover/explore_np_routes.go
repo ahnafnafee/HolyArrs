@@ -58,7 +58,7 @@ func (hd *Handlers) newHero(r *http.Request, pg newPage, me int64) ([]ItemView, 
 	}
 	// The trailer pass reads only Explore's pools: the titles this hero
 	// picks from are noted for its next round (no lookup here).
-	if hd.KidMax(r) == "" {
+	if hd.KidMax(r).Max == "" {
 		hd.NoteTrailers(metadata.TrailerLanguage(r), titles)
 	}
 	hd.HeroArt(r, vs)

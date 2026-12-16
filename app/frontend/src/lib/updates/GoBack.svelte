@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Words from '#lib/ui/Words.svelte';
+	import { copyText } from '#lib/ui/clipboard.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import { IMAGE, goBackBackup, imageTag, type BackupRow } from './update-notice.ts';
@@ -20,7 +21,7 @@
 
 	async function copy(text: string) {
 		try {
-			await navigator.clipboard.writeText(text);
+			if (!(await copyText(text))) throw new Error('copy');
 			toasts.push(t('updates.goBack.copied'), 'ok');
 		} catch {
 			toasts.push(t('updates.goBack.copyFailed'), 'fail', { body: t('updates.goBack.copyFailedBody') });

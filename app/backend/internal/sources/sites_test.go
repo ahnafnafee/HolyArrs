@@ -14,6 +14,8 @@ import (
 	"testing"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/sources/cards"
 )
 
 // siteServer serves one saved fixture and records each request.
@@ -127,7 +129,7 @@ func TestSubsPleaseSearch(t *testing.T) {
 	if len(seen) != 2 || !strings.Contains(seen[0], "f=search") || !strings.Contains(seen[0], "s=Sousou+no+Frieren") || !strings.Contains(seen[1], "f=latest") {
 		t.Fatalf("calls %v", seen)
 	}
-	if got, _ := parseSubsPlease([]byte("[]")); len(got) != 0 {
+	if got, _ := parseCard(cards.Builtin()["subsplease"], "https://example.org", []byte("[]")); len(got) != 0 {
 		t.Fatal("empty answer")
 	}
 }
@@ -304,7 +306,7 @@ func TestSiteSourceAdd(t *testing.T) {
 		Sites []Site `json:"sites"`
 	}
 	_ = json.Unmarshal(do(t, "GET", srv.URL+"/api/v1/sources/sites", "", 200), &sites)
-	if len(sites.Sites) != 6 {
+	if len(sites.Sites) != 20 {
 		t.Fatalf("sites %+v", sites)
 	}
 	var x SourceView
@@ -389,15 +391,25 @@ func TestKnabenFeedCategories(t *testing.T) {
 		{Query{feed: true, Categories: []int{2000, 2040, 5000, 5040}}, []int{3000000, 2000000}},
 		{Query{feed: true, Categories: []int{2000, 5000, 3000, 3040}}, []int{3000000, 2000000, 1000000}},
 		{Query{feed: true, Categories: []int{3000}}, []int{1000000}},
-		{Query{feed: true}, nil},
-		{Query{feed: true, Categories: []int{7000}}, nil},
-		{Query{TV: true}, []int{2000000}},
-		{Query{Music: true}, []int{1000000}},
-		{Query{}, []int{3000000}},
+		{Query{feed: true}, []int{3000000, 2000000, 1000000}},
+		{Query{feed: true, Categories: []int{7000}}, []int{3000000, 2000000, 1000000}},
+		{Query{TV: true, Title: "x"}, []int{2000000}},
+		{Query{Music: true, Artist: "x"}, []int{1000000}},
+		{Query{Title: "x"}, []int{3000000}},
 	}
+	knaben := cards.Builtin()["knaben"]
 	for _, c := range cases {
-		if got := knabenCategories(c.q); !slices.Equal(got, c.want) {
-			t.Errorf("%+v: got %v want %v", c.q, got, c.want)
+		b, _, err := cardRequest(knaben, "https://api.knaben.org", c.q, "")
+		var body struct {
+			Categories []int `json:"categories"`
+		}
+		if err == nil {
+			err = json.Unmarshal(b.Body, &body)
+		}
+		slices.Sort(body.Categories)
+		slices.Sort(c.want)
+		if err != nil || !slices.Equal(body.Categories, c.want) {
+			t.Errorf("%+v: got %v want %v (%v)", c.q, body.Categories, c.want, err)
 		}
 	}
 }

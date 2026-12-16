@@ -1,12 +1,14 @@
 export interface MediaServerView {
 	id: number;
 	name: string;
-	kind: 'plex' | 'jellyfin' | 'emby' | 'subsonic' | 'kodi' | 'silo';
+	// plugin: a media server a plugin serves, at plugin://<plugin id>, with no token.
+	kind: 'plex' | 'jellyfin' | 'emby' | 'subsonic' | 'kodi' | 'silo' | 'plugin';
 	url: string;
 	token: string;
 	// Sign-in name of a Subsonic-style music server or Kodi; only sent, never shown.
 	username?: string;
 	enabled: boolean;
+	monitor_playback?: boolean;
 	on_import: boolean;
 	on_rename: boolean;
 	on_delete: boolean;
@@ -23,6 +25,6 @@ export interface MediaServerView {
 // Where a Library title opens on one media server (GET /media-servers/watch-links).
 export interface WatchLink {
 	server: string;
-	kind: 'plex' | 'jellyfin' | 'emby' | 'silo';
+	kind: 'plex' | 'jellyfin' | 'emby' | 'silo' | 'plugin';
 	url: string;
 }

@@ -3,8 +3,10 @@ package sites
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -17,7 +19,27 @@ type assrtFake struct {
 	mu     sync.Mutex
 	token  string
 	status int // when set, every call answers with this status
-	asked  []string
+	// objects sends lists as objects keyed by position, skipping a key, and
+	// an empty list as {}, as the live site does.
+	objects bool
+	asked   []string
+}
+
+// list shapes a list the way the fake is set to send it.
+func (f *assrtFake) list(items []any) any {
+	if !f.objects {
+		return items
+	}
+	byKey := map[string]any{}
+	for i, it := range items {
+		if m, ok := it.(map[string]any); ok {
+			if files, ok := m["filelist"].([]any); ok {
+				m["filelist"] = f.list(files)
+			}
+		}
+		byKey[strconv.Itoa(i*2)] = it
+	}
+	return byKey
 }
 
 func (f *assrtFake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -63,7 +85,7 @@ func (f *assrtFake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			answer(map[string]any{"status": 101, "errmsg": "keyword too short"})
 			return
 		}
-		answer(map[string]any{"status": 0, "sub": map[string]any{"result": "succeed", "subs": subs}})
+		answer(map[string]any{"status": 0, "sub": map[string]any{"result": "succeed", "subs": f.list(subs)}})
 	case "/v1/sub/detail":
 		base := "http://" + r.Host + "/files/"
 		var sub map[string]any
@@ -84,10 +106,10 @@ func (f *assrtFake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case "702":
 			sub = map[string]any{"id": 702, "url": "http://elsewhere.example/x.srt", "filelist": []any{}}
 		default:
-			answer(map[string]any{"status": 0, "sub": map[string]any{"subs": []any{}}})
+			answer(map[string]any{"status": 0, "sub": map[string]any{"subs": f.list([]any{})}})
 			return
 		}
-		answer(map[string]any{"status": 0, "sub": map[string]any{"subs": []any{sub}}})
+		answer(map[string]any{"status": 0, "sub": map[string]any{"subs": f.list([]any{sub})}})
 	default:
 		http.NotFound(w, r)
 	}
@@ -201,5 +223,79 @@ func TestAssrtRelease(t *testing.T) {
 		if got := assrtRelease(in); got != want {
 			t.Errorf("%q: %q, want %q", in, got, want)
 		}
+	}
+}
+
+func TestAssrtListsSentAsObjects(t *testing.T) {
+	f := &assrtFake{token: fakeKey, objects: true}
+	s := assrtSite(t, f, fakeKey)
+	ctx := context.Background()
+	got, err := s.Search(ctx, Query{Kind: "episode", Title: "Quiet Harbour", Season: 1, Episode: 2, Languages: []string{"zh", "en"}})
+	if err != nil || len(got) != 3 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if got[0].Key != "601" {
+		t.Fatalf("entries should keep the order of their keys: %+v", got)
+	}
+	var zh Candidate
+	for _, c := range got {
+		if c.Key == "601" && c.Language == "zh" {
+			zh = c
+		}
+	}
+	body, err := s.Download(ctx, zh)
+	if err != nil || !strings.Contains(string(body), "e02-chs") {
+		t.Fatalf("%q %v", body, err)
+	}
+	none, err := s.Search(ctx, Query{Kind: "movie", Title: "Nothing Here", Year: 2001, Languages: []string{"zh"}})
+	if err != nil || len(none) != 0 {
+		t.Fatalf("an empty object is an empty search: %+v %v", none, err)
+	}
+	if _, err := s.Download(ctx, Candidate{Site: "Assrt", Key: "999", Language: "zh"}); err == nil {
+		t.Fatal("a set the site no longer has should fail")
+	}
+}
+
+func TestAssrtListShapes(t *testing.T) {
+	for _, tc := range []struct{ in, want string }{
+		{`[1,2]`, "[1 2]"},
+		{`{"10":3,"2":2,"0":1}`, "[1 2 3]"},
+		{`{}`, "[]"},
+		{`null`, "[]"},
+	} {
+		var l assrtList[int]
+		if err := json.Unmarshal([]byte(tc.in), &l); err != nil {
+			t.Fatalf("%s: %v", tc.in, err)
+		}
+		if got := fmt.Sprint([]int(l)); got != tc.want {
+			t.Fatalf("%s: got %s, want %s", tc.in, got, tc.want)
+		}
+	}
+	var l assrtList[int]
+	if err := json.Unmarshal([]byte(`"x"`), &l); err == nil {
+		t.Fatal("a string is not a list")
+	}
+}
+
+func TestAssrtEmptyLanguagesAsArray(t *testing.T) {
+	for _, tc := range []struct {
+		in   string
+		want int
+	}{
+		{`{"id":5,"lang":{"langlist":{"langchs":true}}}`, 1},
+		{`{"id":5,"lang":{"langlist":[]}}`, 0},
+		{`{"id":5,"lang":[]}`, 0},
+		{`{"id":5,"lang":{"langlist":null}}`, 0},
+		{`{"id":5,"lang":null}`, 0},
+		{`{"id":5}`, 0},
+	} {
+		var s assrtSub
+		if err := json.Unmarshal([]byte(tc.in), &s); err != nil || len(s.Lang.List) != tc.want {
+			t.Fatalf("%s: %v %v", tc.in, s.Lang.List, err)
+		}
+	}
+	var s assrtSub
+	if err := json.Unmarshal([]byte(`{"id":5,"lang":{"langlist":"x"}}`), &s); err == nil {
+		t.Fatal("a string is not a language list")
 	}
 }

@@ -175,3 +175,37 @@ func TestRecovered_PublishesSource(t *testing.T) {
 		t.Fatalf("topics %v", p.topics)
 	}
 }
+
+func TestSourceManualRecovery(t *testing.T) {
+	var up atomic.Bool
+	var calls atomic.Int32
+	f := seed(t, capsServer(t, &up, &calls))
+	recovered := 0
+	s := &Searcher{Store: f.s, OnRecovered: func(context.Context) { recovered++ }}
+	h := &Handlers{Store: f.s, Search: func() *Searcher { return s }}
+	run := func(try bool) {
+		t.Helper()
+		var src domain.Source
+		if err := database.Get(t.Context(), f.s.Read(), "sources", f.srcID, &src); err != nil {
+			t.Fatal(err)
+		}
+		w := httptest.NewRecorder()
+		h.runTest(w, httptest.NewRequest("POST", "/", nil), src, try)
+		if w.Code != http.StatusOK {
+			t.Fatal(w.Body.String())
+		}
+	}
+	for i, try := range []bool{false, true} {
+		up.Store(false)
+		run(try)
+		if recovered != i {
+			t.Fatal("failed test reported recovery")
+		}
+		up.Store(true)
+		run(try)
+		run(false)
+		if recovered != i+1 {
+			t.Fatalf("try=%v: %d recovery notifications, want %d", try, recovered, i+1)
+		}
+	}
+}

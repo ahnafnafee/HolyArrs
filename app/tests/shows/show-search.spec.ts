@@ -147,7 +147,8 @@ test('Settings > Search has the season pack choices', async () => {
 	await page.getByLabel('Season pack or single episodes').selectOption('rank');
 	await page.getByRole('button', { name: 'Save' }).click();
 	// Scan once the saved note is in, not while it fades in.
-	await expect(page.getByRole('status')).toContainText('Search settings saved');
+	await expect(page.getByRole('status').filter({ hasText: 'Search settings saved' })).toContainText('Search settings saved');
+	await page.evaluate(() => window.scrollTo(0, 0));
 	await axe(page, 'search settings');
 });
 
@@ -158,7 +159,9 @@ test('the show page searches from a phone', async ({ browser }) => {
 	await openShow(phone, 'Lantern Street');
 	await expect(phone.getByRole('button', { name: 'More actions', exact: true })).toBeVisible();
 	const s1 = await openSeason(phone, 'Season 1');
-	await s1.getByRole('button', { name: 'Choose a release for season 1' }).click();
+	// On a phone the season's search and choose live in its one ⋯ menu.
+	await s1.getByRole('button', { name: 'Season 1 tools' }).click();
+	await phone.getByRole('menuitem', { name: 'Choose a release for this season' }).click();
 	const panel = await sheetReleases(phone, 'Season 1');
 	await expect(panel.getByTestId('release').first()).toBeVisible({ timeout: 20_000 });
 	await noSidewaysScroll(phone);

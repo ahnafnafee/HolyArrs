@@ -67,7 +67,7 @@ func TestCalendarListsFollowedShowNotInLibrary(t *testing.T) {
 		return m
 	}
 	for i := 0; i < 2; i++ {
-		got := h.waitingEpisodes(context.Background(), from, to, "")
+		got := h.waitingEpisodes(context.Background(), from, to, metadata.View{})
 		if len(got) != 2 {
 			t.Fatalf("round %d: want 2 rows, got %+v", i, got)
 		}
@@ -86,12 +86,12 @@ func TestCalendarListsFollowedShowNotInLibrary(t *testing.T) {
 	if f.calls != 2 {
 		t.Fatalf("source asked %d times for 2 shows", f.calls)
 	}
-	if got := by(h.waitingEpisodes(context.Background(), from, to, "TV-PG")); len(got) != 1 || got["777"].Name == "" {
+	if got := by(h.waitingEpisodes(context.Background(), from, to, metadata.View{Max: "TV-PG"})); len(got) != 1 || got["777"].Name == "" {
 		t.Fatalf("kid limit TV-PG: %+v", got)
 	}
 	ex(`INSERT INTO titles (created_at, created_by, updated_at, updated_by, kind, name, sort_name, source_ids, metadata_source, why_added, state)
 		VALUES ('2026-01-03T00:00:00Z', 1, '2026-01-03T00:00:00Z', 1, 'show', 'Lantern', 'Lantern', '{"tmdb":"777"}', 'tmdb', 'by_hand', 'active')`)
-	if got := by(h.waitingEpisodes(context.Background(), from, to, "")); len(got) != 1 || got["888"].Name == "" {
+	if got := by(h.waitingEpisodes(context.Background(), from, to, metadata.View{})); len(got) != 1 || got["888"].Name == "" {
 		t.Fatalf("after Lantern is in the Library: %+v", got)
 	}
 }

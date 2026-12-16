@@ -69,7 +69,7 @@
 	.scores { margin: 0; padding: 0; list-style: none; }
 	li { color: var(--text); font-variant-numeric: tabular-nums; }
 	li.missing { opacity: .45; }
-	.mark { display: inline-flex; align-items: center; justify-content: center; flex: none; height: 18px; min-width: 18px; padding: 0 4px; border-radius: 4px; font: 800 10.5px/1 var(--font-ui); letter-spacing: .01em; }
+	.mark { display: inline-flex; align-items: center; justify-content: center; flex: none; height: 18px; min-width: 18px; padding: 0 4px; border-radius: calc(4px * var(--radius-scale, 1)); font: 800 10.5px/1 var(--font-ui); letter-spacing: .01em; }
 	.mark.imdb { background: #f5c518; color: #000; }
 	.mark.metacritic { background: #333; color: #ffcc34; }
 	.mark.letterboxd { background: #14181c; color: #40bcf4; }
@@ -77,7 +77,7 @@
 	.mark.rt_critics, .mark.rt_audience, .mark.tmdb { padding: 0; }
 	.mark.logo { padding: 0; background: none; color: var(--text); }
 	.mark.imdb, .mark.tmdb, .mark.letterboxd { padding: 0; background: none; }
-	.badge { display: inline-flex; align-items: center; height: 16px; padding: 0 4px; border-radius: 3px; font: 800 10px/1 var(--font-ui); letter-spacing: 0; }
+	.badge { display: inline-flex; align-items: center; height: 16px; padding: 0 4px; border-radius: calc(3px * var(--radius-scale, 1)); font: 800 10px/1 var(--font-ui); letter-spacing: 0; }
 	.imdb-badge { background: #f5c518; color: #000; }
 	.tmdb-badge { background: linear-gradient(90deg, #90cea1, #01b4e4); color: #0d253f; }
 	.v { font: 700 15px/1 var(--font-ui); }

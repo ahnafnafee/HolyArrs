@@ -13,7 +13,7 @@
 	"setup.addUserPasswordHint": "Add the username and password.",
 	"setup.folders": "Folders",
 	"setup.downloader": "Downloader",
-	"setup.source": "Source",
+	"setup.source": "Indexer",
 	"setup.alertsNeedKeyOne": "Alerts: 1 needs a key",
 	"setup.alertsNeedKey": "Alerts: {n} need a key",
 	"setup.folderNoAccess": "HolyArrs can't open this folder. Check its permissions.",

@@ -26,7 +26,7 @@
 <style>
 	.ff { display: flex; flex-direction: column; gap: 6px; }
 	/* One box like the saved folder rows: 44 px, same corners and line; the buttons sit inside it at the end. */
-	.box { display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 7px 0 12px; border-radius: 12px; border: 1px solid var(--g-line, var(--line)); background: var(--g-bg, var(--surface-1)); transition: border-color var(--dur-fast) var(--ease-out); }
+	.box { display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 7px 0 12px; border-radius: var(--r-card); border: 1px solid var(--g-line, var(--line)); background: var(--g-bg, var(--surface-1)); transition: border-color var(--dur-fast) var(--ease-out); }
 	.box:focus-within { border-color: var(--g-line-hover, var(--line-strong)); box-shadow: var(--focus-ring); }
 	.box.bad { border-color: color-mix(in srgb, var(--bad-text, #ff6b6b) 60%, transparent); }
 	.box input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: none; color: var(--text); font: 400 14px/1.3 var(--font-ui); padding: 0; }
@@ -34,7 +34,7 @@
 	.box input:focus-visible { background: none !important; border-color: transparent !important; }
 	.box input::placeholder { color: var(--text-muted); }
 	.tools { flex: none; display: flex; align-items: center; gap: 2px; }
-	.tb { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-muted); cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+	.tb { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; border-radius: calc(8px * var(--radius-scale, 1)); background: none; color: var(--text-muted); cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
 	.tb:hover:not(:disabled) { color: var(--text); background: color-mix(in srgb, var(--text) 10%, transparent); }
 	.tb:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.tb:disabled { opacity: 0.4; cursor: default; }

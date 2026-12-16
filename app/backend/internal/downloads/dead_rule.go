@@ -65,6 +65,9 @@ func (m *Manager) deadRule(ctx context.Context) {
 			if !ok {
 				continue
 			}
+			if keptByTag(j) {
+				continue
+			}
 			live[d.ID] = true
 			if d.StateReason != nil && *d.StateReason == StuckReason {
 				// The whole Downloader stopped: its connection, not this torrent.

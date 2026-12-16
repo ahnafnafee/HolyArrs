@@ -21,6 +21,10 @@ const (
 	CheckPass   = "pass"
 	CheckReview = "review"
 	CheckReject = "reject"
+	// CheckWait: still working on it, ask again later.
+	CheckWait = "wait"
+	// CheckReplace: import the files in Folder at Path instead.
+	CheckReplace = "replace"
 )
 
 const (
@@ -56,12 +60,20 @@ type ImportCheckJob struct {
 	Album      string             `json:"album,omitempty"`
 	Tracks     []ImportCheckTrack `json:"tracks,omitempty"`
 	Files      []ImportCheckFile  `json:"files,omitempty"`
+	// ImportFiles are the files HolyArrs would import: the videos and their
+	// side files. It is empty when some wanted part of the download would
+	// not import, and then there is nothing worth working on.
+	ImportFiles []ImportCheckFile `json:"import_files"`
 }
 
 // ImportCheckAnswer is the plugin's verdict.
 type ImportCheckAnswer struct {
 	Answer string `json:"answer"`
 	Reason string `json:"reason,omitempty"`
+	// Folder and Path (replace) name a folder of the plugin's own that
+	// holds the whole download as it should be imported.
+	Folder string `json:"folder,omitempty"`
+	Path   string `json:"path,omitempty"`
 }
 
 // CheckImport asks plugin about one finished download. An answer that is
@@ -69,6 +81,7 @@ type ImportCheckAnswer struct {
 func CheckImport(ctx context.Context, b *Broker, plugin string, job ImportCheckJob) (ImportCheckAnswer, error) {
 	job.Tracks = job.Tracks[:min(len(job.Tracks), importCheckMax)]
 	job.Files = job.Files[:min(len(job.Files), importCheckMax)]
+	job.ImportFiles = job.ImportFiles[:min(len(job.ImportFiles), importCheckMax)]
 	raw, err := b.Call(ctx, plugin, ImportCheck, "check", job, importCheckWait)
 	if err != nil {
 		return ImportCheckAnswer{}, err
@@ -79,9 +92,13 @@ func CheckImport(ctx context.Context, b *Broker, plugin string, job ImportCheckJ
 	}
 	a.Answer = strings.ToLower(strings.TrimSpace(a.Answer))
 	switch a.Answer {
-	case CheckPass, CheckReview, CheckReject:
+	case CheckPass, CheckReview, CheckReject, CheckWait:
+	case CheckReplace:
+		if a.Folder == "" || a.Path == "" {
+			return ImportCheckAnswer{}, errors.New("the plugin's answer named no folder to import")
+		}
 	default:
-		return ImportCheckAnswer{}, errors.New("the plugin's answer was not pass, review or reject")
+		return ImportCheckAnswer{}, errors.New("the plugin's answer was not pass, wait, replace, review or reject")
 	}
 	a.Reason = clip(a.Reason, 300)
 	return a, nil

@@ -31,13 +31,29 @@ describe('home', () => {
 		expect(healthFix('update')).toBe('/settings/this-app');
 	});
 
+	it('keeps the feed warning separate from a named Indexer problem', () => {
+		const health = [{ ...check('sources:feed', 'warning'), subject: 'Sources' }, check('source:1', 'warning')];
+		const groups = groupAttention(attention({ failed: [], decisions: [], health }));
+		expect(groups).toHaveLength(2);
+		expect(groups[0]).toMatchObject({ title: 'Indexers', href: '/settings/sources' });
+		expect(groups[0].reason).toContain('Turn on RSS monitoring');
+		expect(groups[0].items[0].detail).toBe(`Indexers: ${groups[0].reason}`);
+	});
+
+	it('shows the automatic search warning the same way', () => {
+		const groups = groupAttention(attention({ failed: [], decisions: [], health: [{ ...check('sources:auto', 'warning'), subject: 'Indexers' }] }));
+		expect(groups[0]).toMatchObject({ title: 'Indexers', href: '/settings/sources' });
+		expect(groups[0].reason).toContain('Turn on Automatic searches');
+		expect(groups[0].items[0].cause).toBe('health:sources:auto');
+	});
+
 	it('puts the title and the reason on one line, in the glossary words', () => {
 		const items = attention({
 			failed: [{ id: 1, title: 'Gladiator', title_id: 2, text: 'The Downloader says error.' }, { id: 2, title: 'Alien', title_id: 3, text: '' }],
 			decisions: [{ slot_id: 7, title: 'Harbour Lights', reason: 'Ran out.', episode: { label: 'S02E01' } }],
 			health: [check('s', 'error', 'source'), check('b', 'warning', 'backups')]
 		});
-		expect(items.map((i) => `${i.title} · ${i.reason}`)).toEqual(['Source · S not answering', 'Gladiator · download failed', 'Alien · download failed', 'Harbour Lights S02E01 · needs a decision', 'Backups · getting old']);
+		expect(items.map((i) => `${i.title} · ${i.reason}`)).toEqual(['Indexer · S not answering', 'Gladiator · download failed', 'Alien · download failed', 'Harbour Lights S02E01 · needs a decision', 'Backups · getting old']);
 		// What the Downloader said stays one tap away; an empty reason adds nothing.
 		expect(items[1].note).toBe('The Downloader says error.');
 		expect(items[2].note).toBeUndefined();
@@ -51,7 +67,7 @@ describe('home', () => {
 			health: [check('s1', 'error', 'source'), check('s2', 'error', 'source'), check('d', 'error', 'downloader'), check('w', 'warning', 'source')]
 		});
 		const rows = groupAttention(items);
-		expect(rows.map((r) => `${r.title} · ${r.reason}`)).toEqual(['2 Sources · S, S not answering', 'Downloader · S not answering', '2 downloads failed · Gladiator, Everything Everywhere All at Once', 'Source · S has a problem']);
+		expect(rows.map((r) => `${r.title} · ${r.reason}`)).toEqual(['2 Indexers · S, S not answering', 'Downloader · S not answering', '2 downloads failed · Gladiator, Everything Everywhere All at Once', 'Indexer · S has a problem']);
 		expect(rows.map((r) => r.items.length)).toEqual([2, 1, 2, 1]);
 		expect(rows[2]).toMatchObject({ tone: 'fail', word: 'Failed', href: '/downloads?show=problems.failed', action: 'Downloads' });
 		expect(rows.reduce((n, r) => n + r.items.length, 0)).toBe(items.length);
@@ -130,7 +146,7 @@ describe('home', () => {
 		expect(shownState(check('x', 'error'))).toBe('error');
 		expect(shownState({ state: 'error', confirmed: '' })).toBe('error');
 		const items = attention({ failed: [], decisions: [], health: [flaky, held] });
-		expect(items.map((i) => `${i.word} ${i.title} · ${i.reason}`)).toEqual(['Warning Source · S has a problem']);
+		expect(items.map((i) => `${i.word} ${i.title} · ${i.reason}`)).toEqual(['Warning Indexer · S has a problem']);
 	});
 
 	it('links the rows that do not fit to the page that holds them, counting rows', () => {
@@ -321,7 +337,7 @@ describe('System grid numbers', () => {
 		expect(partCount([{ state: 'ok' }, { state: 'disabled' }, { state: 'unreachable' }])).toEqual({ total: 3, on: 2, working: 1, off: 1, failing: 1 });
 		expect(partCount(null)).toEqual({ total: 0, on: 0, working: 0, off: 0, failing: 0 });
 	});
-	it('counts a failing Source as on but not working, the way the server reports it (paused, with a failing check)', () => {
+	it('counts a failing Indexer as on but not working, the way the server reports it (paused, with a failing check)', () => {
 		expect(partCount([{ state: 'enabled' }, { state: 'paused' }, { state: 'paused' }, { state: 'disabled' }], 2)).toEqual({ total: 4, on: 3, working: 1, off: 1, failing: 2 });
 		// A failing check on a part whose state still says enabled also takes it out of working.
 		expect(partCount([{ state: 'enabled' }, { state: 'enabled' }], 1)).toMatchObject({ on: 2, working: 1, failing: 1 });

@@ -17,5 +17,5 @@
 
 <style>
 	/* Black on white in every theme: phone cameras read that best. */
-	.qr { display: block; width: min(100%, 220px); height: auto; border-radius: 6px; }
+	.qr { display: block; width: min(100%, 220px); height: auto; border-radius: var(--r-sm); }
 </style>

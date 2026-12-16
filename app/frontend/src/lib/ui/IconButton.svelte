@@ -34,7 +34,7 @@
 
 <style>
 	.ui-ibtn { position: relative; display: inline-grid; place-items: center; flex: none; border-radius: 50%; border: 0; color: var(--text-muted); background: transparent; cursor: pointer; }
-	.sm { width: 30px; height: 30px; }
+	.sm { width: 32px; height: 32px; }
 	.md { width: 36px; height: 36px; }
 	.lg { width: 44px; height: 44px; }
 	.plain:hover { background: var(--surface-3); color: var(--text); }
@@ -48,11 +48,11 @@
 	.ui-ibtn:disabled { opacity: var(--disabled-opacity); cursor: not-allowed; }
 	.ui-ibtn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.ui-ibtn[aria-pressed='true'], .ui-ibtn[aria-expanded='true'] { background: var(--surface-3); color: var(--text); }
-	.count { position: absolute; top: -3px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: 999px; background: var(--accent-fill); color: var(--text-on-red); font: 600 11px/1 var(--font-ui); box-shadow: 0 0 0 2px var(--bg); }
+	.count { position: absolute; top: -3px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: var(--r-pill); background: var(--accent-fill); color: var(--text-on-red); font: 600 11px/1 var(--font-ui); box-shadow: 0 0 0 2px var(--bg); }
 	/* Tooltip is drawn in CSS so it needs no extra element. */
 	[data-tip]::after {
 		content: attr(data-tip); position: absolute; z-index: 60; left: 50%; top: calc(100% + 6px);
-		translate: -50% -2px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; pointer-events: none;
+		translate: -50% -2px; padding: 4px 8px; border-radius: var(--r-sm); white-space: nowrap; pointer-events: none;
 		background: var(--text); color: var(--bg); font: var(--t-footnote); opacity: 0;
 		transition: opacity var(--dur-fast) var(--ease-out) 0ms, translate var(--dur-fast) var(--ease-out) 0ms;
 	}

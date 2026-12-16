@@ -1,9 +1,12 @@
 <script lang="ts">
+	import { embedded } from '#lib/ui/embedded.ts';
 	import Words from '#lib/ui/Words.svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import { SkSettings } from '#lib/ui/sk/index.ts';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import FormActions from '#lib/ui/FormActions.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { runTone, runWord, busyNow, dot, every, groupSchedules, lastSeen, mayRun, skipLinks, skipWords, stateWords, unit, until, type LoopRow, type ScheduleRow } from '#lib/health/index.ts';
@@ -16,6 +19,8 @@
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { ago, dateTime, duration } from '#lib/core/format.ts';
 
+	// Shown inside Maintenance, this page leaves the tab title to it.
+	const inner = embedded();
 	let rows = $state<ScheduleRow[] | null>(null);
 	let loops = $state<LoopRow[]>([]);
 	let safeMode = $state(false);
@@ -71,9 +76,9 @@
 		for (const s of list) {
 			if (!watching[s.kind] || inLine(s)) continue;
 			delete watching[s.kind];
-			if (s.last_job === 'failed') toasts.push(t('settings.schedules.runFailed', { label: s.label }), 'fail', s.last_job_error ? { body: s.last_job_error } : undefined);
-			else if (s.last_job_note) toasts.push(t('settings.schedules.nothingToDo', { label: s.label }), 'ok', { body: skipWords(s.kind, s.last_job_note) });
-			else if (s.last_job) toasts.push(t('settings.schedules.finished', { label: s.label }), 'ok');
+			if (s.last_job === 'failed') toasts.push(t('settings.schedules.runFailed', { label: serverWords(s.label) }), 'fail', s.last_job_error ? { body: s.last_job_error } : undefined);
+			else if (s.last_job_note) toasts.push(t('settings.schedules.nothingToDo', { label: serverWords(s.label) }), 'ok', { body: skipWords(s.kind, s.last_job_note) });
+			else if (s.last_job) toasts.push(t('settings.schedules.finished', { label: serverWords(s.label) }), 'ok');
 		}
 	}
 
@@ -81,11 +86,11 @@
 		busy = s.kind;
 		try {
 			const r = await api.post<{ job_id: number; already: boolean }>(`/schedules/${s.kind}/run`);
-			toasts.push(r.already ? t('settings.schedules.alreadyQueued', { label: s.label }) : t('settings.schedules.started', { label: s.label }), 'ok');
+			toasts.push(r.already ? t('settings.schedules.alreadyQueued', { label: serverWords(s.label) }) : t('settings.schedules.started', { label: serverWords(s.label) }), 'ok');
 			watching[s.kind] = true;
 			await load();
 		} catch (e) {
-			toasts.push(t('settings.schedules.couldntStart', { label: s.label }), 'fail', { body: message(e) });
+			toasts.push(t('settings.schedules.couldntStart', { label: serverWords(s.label) }), 'fail', { body: message(e) });
 		} finally {
 			busy = null;
 		}
@@ -95,7 +100,7 @@
 		busy = s.kind;
 		try {
 			await api.put(`/schedules/${s.kind}`, { enabled });
-			toasts.push(enabled ? t('settings.schedules.autoOn', { label: s.label }) : t('settings.schedules.autoOff', { label: s.label }), 'ok');
+			toasts.push(enabled ? t('settings.schedules.autoOn', { label: serverWords(s.label) }) : t('settings.schedules.autoOff', { label: serverWords(s.label) }), 'ok');
 			await load();
 		} catch (e) {
 			toasts.push(t('settings.schedules.couldntSave'), 'fail', { body: message(e) });
@@ -124,7 +129,7 @@
 		const secs = Math.round(Number(amount) * unit(s.step_s).size);
 		try {
 			await api.put(`/schedules/${s.kind}`, { every_s: secs });
-			toasts.push(t('settings.schedules.saved', { label: s.label }), 'ok', { body: t('settings.schedules.runs', { every: every(secs) }) });
+			toasts.push(t('settings.schedules.saved', { label: serverWords(s.label) }), 'ok', { body: t('settings.schedules.runs', { every: every(secs) }) });
 			editing = null;
 			await load();
 		} catch (err) {
@@ -145,9 +150,9 @@
 	});
 </script>
 
-<svelte:head><title>{t('settings.schedules.title')} · HolyArrs</title></svelte:head>
+<svelte:head>{#if !inner}<title>{t('core.settings.schedules.label')} · HolyArrs</title>{/if}</svelte:head>
 
-<PageHeader title={t('settings.schedules.title')} />
+<PageHeader title={t('core.settings.schedules.label')} />
 
 {#if safeMode}<p class="notice warn">{t('settings.schedules.safeMode')}</p>{/if}
 
@@ -166,7 +171,7 @@
 				{#each running as s (s.kind)}
 					<li>
 						<span class="dot busy" aria-hidden="true"></span>
-						<b>{s.label}</b>
+						<b>{serverWords(s.label)}</b>
 						<span class="now-state">{s.state === 'running' ? t('settings.schedules.running') : t('settings.schedules.waiting')}</span>
 					</li>
 				{/each}
@@ -191,8 +196,8 @@
 									<div class="name">
 										<span class="dot {dot(s)}" title={stateWords[s.state]}><span class="sr-only">{stateWords[s.state]}</span></span>
 										<span class="name-copy">
-											<b>{s.label}</b>
-											<span class="about" title={s.about}>{s.about}</span>
+											<b>{serverWords(s.label)}</b>
+											<span class="about" title={serverWords(s.about)}>{serverWords(s.about)}</span>
 										</span>
 									</div>
 									<div class="meta">
@@ -206,10 +211,10 @@
 									</div>
 									<div class="acts">
 										{#if canRun && mayRun(s)}
-											<Button type="button" busy={spinning(s)} disabled={busy === s.kind || spinning(s)} onclick={() => runNow(s)} aria-label={t('settings.schedules.runLabel', { label: s.label })}>{t('settings.schedules.runNow')}</Button>
+											<Button type="button" busy={spinning(s)} disabled={busy === s.kind || spinning(s)} onclick={() => runNow(s)} aria-label={t('settings.schedules.runLabel', { label: serverWords(s.label) })}>{t('settings.schedules.runNow')}</Button>
 										{/if}
 										{#if canChange && editing !== s.kind}
-											<Button type="button" id="change-{s.kind}" onclick={() => edit(s)} aria-label={t('settings.schedules.changeLabel', { label: s.label })} aria-expanded="false" aria-controls="ed-{s.kind}">{t('settings.schedules.change')}</Button>
+											<Button type="button" id="change-{s.kind}" onclick={() => edit(s)} aria-label={t('settings.schedules.changeLabel', { label: serverWords(s.label) })} aria-expanded="false" aria-controls="ed-{s.kind}">{t('settings.schedules.change')}</Button>
 										{/if}
 									</div>
 								</div>
@@ -235,10 +240,10 @@
 								{/if}
 
 								{#if editing === s.kind}
-									<form class="editor" id="ed-{s.kind}" aria-label={t('settings.schedules.howOftenRuns', { label: s.label })} onsubmit={(e) => save(e, s)}>
+									<form class="editor" id="ed-{s.kind}" aria-label={t('settings.schedules.howOftenRuns', { label: serverWords(s.label) })} onsubmit={(e) => save(e, s)}>
 										<div class="ed-row">
 											<div class="ed-copy">
-												<span class="ed-about">{s.about}</span>
+												<span class="ed-about">{serverWords(s.about)}</span>
 												<label for="ev-{s.kind}">{t('settings.schedules.every', { unit: u.word })}</label>
 												<span class="hint">{t('settings.schedules.range', { min: s.min_s / u.size, max: s.max_s / u.size, unit: u.word })}</span>
 											</div>
@@ -262,11 +267,9 @@
 											</div>
 										{/if}
 										{#if editError}<p class="form-error" role="alert">{editError}</p>{/if}
-										<div class="ed-acts">
-											{#if s.settings}<a class="its" href={to(s.settings)}>{t('settings.schedules.settings')}<Icon name="chevronRight" size={14} /></a>{/if}
-											<Button variant="primary" type="submit" busy={busy === s.kind} disabled={busy === s.kind}>{t('settings.schedules.save')}</Button>
-											<Button variant="plain" type="button" onclick={() => closeEditor(s)}>{t('settings.schedules.cancel')}</Button>
-										</div>
+										<FormActions save={t('settings.schedules.save')} busy={busy === s.kind} oncancel={() => closeEditor(s)} cancelLabel={t('settings.schedules.cancel')}>
+											{#snippet start()}{#if s.settings}<a class="its" href={to(s.settings)}>{t('settings.schedules.settings')}<Icon name="chevronRight" size={14} /></a>{/if}{/snippet}
+										</FormActions>
 									</form>
 								{/if}
 							</li>
@@ -289,8 +292,8 @@
 								<div class="name">
 									<span class="dot {runTone(l.state) === 'ok' ? 'ok' : runTone(l.state) === 'fail' ? 'fail' : runTone(l.state) === 'wait' ? 'busy' : 'off'}" title={runWord(l)}><span class="sr-only">{runWord(l)}</span></span>
 									<span class="name-copy">
-										<b>{l.name}</b>
-										{#if l.reason}<span class="about" title={l.reason}>{l.reason}</span>{/if}
+										<b>{serverWords(l.name)}</b>
+										{#if l.reason}<span class="about" title={serverWords(l.reason)}>{serverWords(l.reason)}</span>{/if}
 									</span>
 								</div>
 								<div class="meta">
@@ -320,6 +323,13 @@
 	/* Same sheet as every other Settings section. */
 	.sched-card { container-type: inline-size; overflow: hidden; border: var(--sheet-edge); border-radius: var(--sheet-r); background: var(--sheet-bg); box-shadow: var(--sheet-shadow); }
 	.sched-card ul { margin: 0; padding: 0; list-style: none; }
+	/* Lined look: job tables lose their own frame; the column names keep their line and rows run to the page edge. */
+	:global(.settings-shell.settings-shell) .s-card, :global(.settings-shell.settings-shell) .sched-card, :global(.settings-shell.settings-shell) .now-card { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+	:global(.settings-shell.settings-shell) .cols { padding-inline: 0; }
+	:global(.settings-shell.settings-shell) .group-head { margin-inline: 0; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+	:global(.settings-shell.settings-shell) .line { padding-inline: 0; }
+	:global(.settings-shell.settings-shell) .now-card li { padding-inline: 0; }
+	:global(.settings-shell.settings-shell) li + li::before { left: 0; }
 
 	.now { margin-bottom: 22px; }
 	.now-card { padding: 4px 0; list-style: none; box-shadow: 0 0 0 1px color-mix(in srgb, var(--wait) 40%, var(--line)); }
@@ -365,11 +375,11 @@
 	.why { color: var(--text-muted); }
 	.why a { color: var(--accent-text); font-weight: 600; }
 	.took { color: var(--text-muted); }
-	.stale-note { padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--wait) 10%, transparent); color: var(--text); }
+	.stale-note { padding: 8px 10px; border-radius: var(--r-btn); background: color-mix(in srgb, var(--wait) 10%, transparent); color: var(--text); }
 
 	/* The interval editor opens under its row, like an inset sheet. */
 	li.open { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
-	.editor { display: grid; gap: 12px; margin: 0 12px 12px 36px; padding: 14px 16px; border-radius: 12px; background: var(--surface-1); box-shadow: 0 0 0 1px var(--line), 0 6px 20px -12px rgb(0 0 0 / 30%); animation: open var(--dur-fast, 160ms) var(--ease-out); }
+	.editor { display: grid; gap: 12px; margin: 0 12px 12px 36px; padding: 14px 16px; border-radius: var(--r-card); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line), 0 6px 20px -12px color-mix(in srgb, var(--shade, #000) 30%, transparent); animation: open var(--dur-fast, 160ms) var(--ease-out); }
 	@keyframes open { from { opacity: 0; transform: translateY(-4px); } }
 	.ed-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; justify-content: space-between; }
 	.ed-row + .ed-row { padding-top: 12px; border-top: 1px solid var(--line); }
@@ -377,7 +387,6 @@
 	.ed-about { margin-bottom: 6px; color: var(--text-muted); font: var(--t-footnote); font-weight: 400; }
 	.ed-copy label, .ed-copy b { font: var(--t-callout); font-weight: 600; }
 	.ed-row .input { width: 110px; flex: none; }
-	.ed-acts { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
 	.its { display: inline-flex; align-items: center; gap: 2px; margin-right: auto; color: var(--accent-text); font: var(--t-callout); font-weight: 600; }
 
 	/* Narrow cards (phones, small windows): name and actions on top, the times on one line under them with their labels showing. */

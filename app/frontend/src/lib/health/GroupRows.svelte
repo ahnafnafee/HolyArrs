@@ -49,11 +49,11 @@
 {/if}
 
 <style>
-	.prl { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface-1); }
+	.prl { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; background: var(--surface-1); }
 	.prl.flat { border: 0; border-radius: 0; background: none; }
 	.prl.flat .pr { padding: 0 2px; }
 	.prl.flat .pr:nth-child(even):not(.bad) { background: none; }
-	.prl.flat .pr.bad { margin: 0 -8px; padding: 0 8px 10px; border-radius: 8px; }
+	.prl.flat .pr.bad { margin: 0 -8px; padding: 0 8px 10px; border-radius: calc(8px * var(--radius-scale, 1)); }
 	.prl.compact .line { min-height: 38px; }
 	.pr { padding: 0 14px; border-top: 1px solid var(--line); }
 	.pr:first-child { border-top: 0; }

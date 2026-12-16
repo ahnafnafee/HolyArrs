@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -108,6 +109,73 @@ func TestAddVersionRules(t *testing.T) {
 	}
 }
 
+func TestVersionDownloaderRoutingCanBeSetAndCleared(t *testing.T) {
+	s := open(t)
+	ctx := context.Background()
+	hd, uhd := addFolder(t, s), addFolder(t, s)
+	var downloaderID int64
+	if err := s.Write(ctx, func(tx *sql.Tx) error {
+		d := &domain.Downloader{Name: "Version qBittorrent", Adapter: "qbittorrent", Protocol: "torrent",
+			URL: "http://127.0.0.1:8080", Category: "movies-4k", Priority: 1,
+			PathMap: []domain.PathMap{}, AfterImport: "leave", State: "ok", AllowLocal: true}
+		_, err := database.Insert(tx, "downloaders", d, domain.System)
+		downloaderID = d.ID
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	id, err := AddMovie(ctx, s, dune, AddOptions{LibraryFolderID: hd.ID,
+		MoreVersions: []VersionInput{{Label: "4K", LibraryFolderID: uhd.ID, DownloaderID: &downloaderID}}},
+		nil, now, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vs := versionsOf(t, s, id)
+	if len(vs) != 2 || vs[1].DownloaderID == nil || *vs[1].DownloaderID != downloaderID {
+		t.Fatalf("Version route was not saved: %+v", vs)
+	}
+
+	automatic := int64(0)
+	if _, err := EditVersion(ctx, s, id, vs[1].ID, VersionChange{DownloaderID: &automatic}, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	vs = versionsOf(t, s, id)
+	if vs[1].DownloaderID != nil {
+		t.Fatalf("zero should clear the Version route, got %v", *vs[1].DownloaderID)
+	}
+}
+
+func TestVersionDownloaderRejectsUnknownOrRemovedDownloaders(t *testing.T) {
+	s := open(t)
+	ctx := context.Background()
+	lf := addFolder(t, s)
+	titleID, err := AddMovie(ctx, s, future, AddOptions{}, nil, now, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	missing := int64(987654)
+	if _, err := AddVersion(ctx, s, titleID, VersionInput{Label: "4K", LibraryFolderID: lf.ID, DownloaderID: &missing}, nil, now, domain.System); !errors.Is(err, ErrVersionDownloader) {
+		t.Fatalf("unknown Downloader: %v", err)
+	}
+
+	var removedID int64
+	if err := s.Write(ctx, func(tx *sql.Tx) error {
+		d := &domain.Downloader{Name: "Removed qBittorrent", Adapter: "qbittorrent", Protocol: "torrent",
+			URL: "http://127.0.0.1:8081", Category: "movies-4k", Priority: 1,
+			PathMap: []domain.PathMap{}, AfterImport: "leave", State: "disabled", AllowLocal: true, Removed: true}
+		_, err := database.Insert(tx, "downloaders", d, domain.System)
+		removedID = d.ID
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := AddVersion(ctx, s, titleID, VersionInput{Label: "4K", LibraryFolderID: lf.ID, DownloaderID: &removedID}, nil, now, domain.System); !errors.Is(err, ErrVersionDownloader) {
+		t.Fatalf("removed Downloader: %v", err)
+	}
+}
+
 func TestRemoveVersion(t *testing.T) {
 	s := open(t)
 	ctx := context.Background()
@@ -156,5 +224,18 @@ func TestRemoveVersionRefusesWhileBusy(t *testing.T) {
 	exec("UPDATE files SET state = 'gone' WHERE version_id = ?", v.ID)
 	if err := RemoveVersion(ctx, s, id, v.ID, domain.System); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestVersionCategory(t *testing.T) {
+	for in, want := range map[string]string{"": "", "  movies-4k ": "movies-4k", "Movies 4K": "Movies 4K"} {
+		if got, err := versionCategory(in); err != nil || got != want {
+			t.Errorf("%q: %q, %v", in, got, err)
+		}
+	}
+	for _, in := range []string{"*", "a\nb", strings.Repeat("x", 65), "tv/4k", `a\\b`} {
+		if _, err := versionCategory(in); err == nil {
+			t.Errorf("%q accepted", in)
+		}
 	}
 }

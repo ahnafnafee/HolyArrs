@@ -33,7 +33,7 @@ func (a *handlers) ModuleRoutes(rt *webserver.Router) {
 func (a *handlers) sourceHandlers() *sources.Handlers {
 	a.sourceOnce.Do(func() {
 		h := &sources.Handlers{Store: a.s.Store, Vault: a.s.Secrets, Search: a.searcher, Bridges: a.s.Bridges, Queue: a.s.Queue,
-			Catalog: libraryCatalog{a}, OldApps: oldApps{a}, PartOn: a.partIsOn}
+			Catalog: libraryCatalog{a}, OldApps: oldApps{a}, Metadata: a.s.Metadata, PartOn: a.partIsOn}
 		if a.s.Live != nil {
 			h.Live = a.s.Live
 		}

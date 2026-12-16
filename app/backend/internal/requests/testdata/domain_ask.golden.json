@@ -57,5 +57,6 @@
   "QualityName": "s",
   "QualityRulesID": 7,
   "QualityExtra": true,
-  "ViaPlugin": "s"
+  "ViaPlugin": "s",
+  "LibraryFolderID": 7
 }

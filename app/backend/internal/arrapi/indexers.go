@@ -26,21 +26,20 @@ import (
 // Prowlarr's app sync. Prowlarr writes one Newznab or Torznab indexer into
 // each app for every indexer it has, all pointing at itself. It reads the
 // templates, tests, adds, reads back, rewrites when a value it manages
-// differs, and deletes. Each one it writes becomes a Source of this side's
-// kind.
+// differs, and deletes. Each one it writes becomes a Source, or joins the
+// one another app made for the same site (see indexers_sides.go).
 //
 // Such a Source may reach the local network, since Prowlarr usually lives
 // there. It arrives on, with the use flags Prowlarr sends, as the old apps
 // do. A person who pauses it keeps it paused. Only Sources made here are
 // listed, changed or deleted here.
 
-// The extras a Source made here keeps: the side that made it, what
-// Prowlarr last wrote without its key, and the name HolyArrs gave it. The
-// kept copy makes the next read compare equal, so Prowlarr does not write
-// it again and again.
+// The extras a Source made here keeps: the mark that an app made it and
+// the name HolyArrs gave it, beside what each app last wrote without its
+// key (bodyKey). The kept copy makes the next read compare equal, so
+// Prowlarr does not write it again and again.
 const (
 	extraSide = "old_app"
-	extraBody = "old_app_indexer"
 	extraName = "old_app_name"
 )
 
@@ -379,26 +378,15 @@ func (h *handler) mayWriteSources(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
-// ownSource reads a Source this side made. Any other gives
-// database.ErrNotFound.
-func (h *handler) ownSource(ctx context.Context, id int64) (domain.Source, error) {
-	var src domain.Source
-	if err := database.Get(ctx, h.Store.Read(), "sources", id, &src); err != nil {
-		return src, err
-	}
-	if src.Extra[extraSide] != h.side {
-		return src, database.ErrNotFound
-	}
-	return src, nil
-}
-
 // indexerOf answers a Source as an indexer: what Prowlarr last wrote,
 // with the values HolyArrs holds put back in. A value changed in HolyArrs
 // shows as changed, so Prowlarr writes its own again, as with the old
 // apps.
 func (h *handler) indexerOf(src domain.Source) map[string]any {
+	src = h.asSent(src)
+	kept := src.Extra[bodyKey(h.side)]
 	var m map[string]any
-	if b := src.Extra[extraBody]; b != "" {
+	if b := kept; b != "" {
 		_ = json.Unmarshal([]byte(b), &m)
 	}
 	if m == nil {
@@ -465,14 +453,14 @@ func (h *handler) indexerOf(src domain.Source) map[string]any {
 		}
 	}
 	name := src.Name
-	if sentName := valueStringOf(src.Extra[extraBody], "name"); sentName != "" && src.Name == src.Extra[extraName] {
+	if sentName := valueStringOf(kept, "name"); sentName != "" && src.Name == src.Extra[extraName] {
 		name = sentName
 	}
 	impl, contract, proto := implOf(src.Format)
 	if src.Protocol != "torrent" && src.Protocol != "usenet" {
 		proto = "unknown" // a plugin's own download type
 	}
-	m["id"], m["name"], m["implementation"], m["implementationName"], m["configContract"], m["protocol"] = src.ID, name, impl, impl, contract, proto
+	m["id"], m["name"], m["implementation"], m["implementationName"], m["configContract"], m["protocol"] = h.remoteID(src), name, impl, impl, contract, proto
 	m["priority"], m["enableRss"], m["enableAutomaticSearch"], m["enableInteractiveSearch"] = src.Priority, src.UseFor.Feed, src.UseFor.AutoSearch, src.UseFor.HandSearch
 	m["supportsRss"], m["supportsSearch"] = true, true
 	if _, ok := valueOf(m, "tags"); !ok {
@@ -491,7 +479,7 @@ func valueStringOf(kept, key string) string {
 }
 
 func (h *handler) listIndexers(w http.ResponseWriter, r *http.Request) {
-	srcs, err := database.Select[domain.Source](r.Context(), h.Store.Read(), "sources", "json_extract(extra, '$."+extraSide+"') = ? ORDER BY id", h.side)
+	srcs, err := database.Select[domain.Source](r.Context(), h.Store.Read(), "sources", "json_extract(extra, '$."+bodyKey(h.side)+"') IS NOT NULL ORDER BY id")
 	if err != nil {
 		internalError(w, err)
 		return
@@ -527,14 +515,13 @@ func cutName(s string, n int) string {
 }
 
 // pickName returns the Source name for an indexer. It is the name sent,
-// unless another Source has it, such as the same indexer on the other
-// side or one made by hand. Then this side's word goes after it.
+// unless another Source has it, such as one made by hand. Then this side's word goes after it.
 func (h *handler) pickName(ctx context.Context, want string, own int64) (string, bool) {
 	word := map[string]string{"sonarr": " (shows)", "radarr": " (movies)", "lidarr": " (music)"}[h.side]
 	// Each side keeps one indexer per name, as the old apps do: a second one
 	// is refused, never kept beside the first under another name. Prowlarr
 	// sends a site twice when two of its runs overlap (#1689).
-	if n, err := sources.CountSideNamed(ctx, h.Store.Read(), extraSide, extraBody, h.side, want, own); err != nil || n > 0 {
+	if n, err := sources.CountSideNamed(ctx, h.Store.Read(), bodyKey(h.side), want, own); err != nil || n > 0 {
 		return "", false
 	}
 	for _, n := range []string{cutName(want, 80), cutName(want, 80-len(word)) + word} {
@@ -631,7 +618,10 @@ func (h *handler) extras(old map[string]string, p push, name string) map[string]
 	for k, v := range old {
 		out[k] = v
 	}
-	out[extraSide], out[extraBody], out[extraName] = h.side, p.keep, name
+	if out[extraSide] == "" {
+		out[extraSide] = h.side
+	}
+	out[bodyKey(h.side)], out[extraName] = p.keep, name
 	return out
 }
 
@@ -665,16 +655,31 @@ func (h *handler) addIndexer(w http.ResponseWriter, r *http.Request) {
 	if !queryBool(r, "forceSave") && !h.tryPush(w, r, p, nil) {
 		return
 	}
+	sideWrite.Lock()
+	defer sideWrite.Unlock()
 	name, ok := h.pickName(ctx, p.name, 0)
 	if !ok {
 		refuse(w, failure{PropertyName: "Name", ErrorMessage: sources.ErrNameUsed.Error(), AttemptedValue: p.name})
+		return
+	}
+	if other, found, err := h.otherAppSource(ctx, p); err != nil {
+		internalError(w, err)
+		return
+	} else if found {
+		out, err := h.write(ctx, other, p, other.Name, other.Extra[extraName], actor(r))
+		if err != nil {
+			sourceFailure(w, err)
+			return
+		}
+		h.saved(out)
+		writeJSON(w, http.StatusCreated, h.indexerOf(out))
 		return
 	}
 	extra, _ := json.Marshal(h.extras(nil, p, name))
 	src, err := sources.Add(ctx, h.Store, h.Secrets, p.input(h.sourceKind(), name), actor(r), func(tx *sql.Tx, id int64) error {
 		// Checked again inside the write: two pushes of one site can both
 		// pass the check above before either is saved.
-		if n, err := sources.CountSideNamed(ctx, tx, extraSide, extraBody, h.side, p.name, id); err != nil || n > 0 {
+		if n, err := sources.CountSideNamed(ctx, tx, bodyKey(h.side), p.name, id); err != nil || n > 0 {
 			return cmp.Or(err, sources.ErrNameUsed)
 		}
 		return sources.SetExtraTx(tx, id, string(extra))
@@ -725,62 +730,42 @@ func (h *handler) putIndexer(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	keySame := h.keySame(ctx, src, p)
+	// The address or key is tested before the lock, as it can take a while.
+	if !queryBool(r, "forceSave") && (p.url != h.asSent(src).URL || !keySame) && !h.tryPush(w, r, p, &src) {
+		return
+	}
+	sideWrite.Lock()
+	defer sideWrite.Unlock()
+	if src, err = h.ownSource(ctx, id); err != nil {
+		internalError(w, err)
+		return
+	}
 	kind := h.sourceKind()
 	name := src.Name
-	if p.name != valueStringOf(src.Extra[extraBody], "name") || src.Name != src.Extra[extraName] {
+	if p.name != valueStringOf(src.Extra[bodyKey(h.side)], "name") || src.Name != src.Extra[extraName] {
 		if name, ok = h.pickName(ctx, p.name, src.ID); !ok {
 			refuse(w, failure{PropertyName: "Name", ErrorMessage: sources.ErrNameUsed.Error(), AttemptedValue: p.name})
 			return
 		}
 	}
-	keySame := h.keySame(ctx, src, p)
-	if name == src.Name && p.format == src.Format && p.url == src.URL && slices.Equal(p.cats, sortedInts(src.Categories[kind])) &&
-		(p.seeders == nil || src.MinSeeders != nil && *p.seeders == *src.MinSeeders) && (p.format != "torznab" || sameSeedGoal(p.seed, src.Limits.SeedGoal)) && p.priority == src.Priority && p.use == src.UseFor &&
-		src.AllowLocal && slices.Equal(src.Kinds, []string{kind}) && p.keep == src.Extra[extraBody] && name == src.Extra[extraName] && keySame {
+	// A name the other app already moved stays, and stays HolyArrs's own.
+	given := name
+	if name == src.Name && p.name == valueStringOf(src.Extra[bodyKey(h.side)], "name") {
+		given = src.Extra[extraName]
+	}
+	now := h.asSent(src)
+	if name == src.Name && p.format == src.Format && p.url == now.URL && slices.Equal(p.cats, sortedInts(src.Categories[kind])) &&
+		(p.seeders == nil || now.MinSeeders != nil && *p.seeders == *now.MinSeeders) && (p.format != "torznab" || sameSeedGoal(p.seed, now.Limits.SeedGoal)) && p.priority == now.Priority && p.use == now.UseFor &&
+		src.AllowLocal && sameKinds(src.Kinds, kindsOf(sidesOf(src.Extra))) && p.keep == src.Extra[bodyKey(h.side)] && keySame {
 		writeJSON(w, http.StatusAccepted, h.indexerOf(src))
 		return
 	}
-	if !queryBool(r, "forceSave") && (p.url != src.URL || !keySame) && !h.tryPush(w, r, p, &src) {
-		return
-	}
-	in := p.input(kind, name)
-	if p.format == "torznab" {
-		l := src.Limits
-		l.SeedGoal = p.seedOrEmpty()
-		in.Limits = &l
-	}
-	in.ClearKey = p.key == "" && !p.keepKey
-	out, err := sources.Change(ctx, h.Store, h.Secrets, src.ID, in, actor(r), func(_ *sql.Tx, s *domain.Source) error {
-		s.Extra = h.extras(s.Extra, p, name)
-		return nil
-	})
+	out, err := h.write(ctx, src, p, name, given, actor(r))
 	if err != nil {
 		sourceFailure(w, err)
 		return
 	}
 	h.saved(out)
 	writeJSON(w, http.StatusAccepted, h.indexerOf(out))
-}
-
-// deleteIndexer removes a Source made here. Any other id answers 404.
-func (h *handler) deleteIndexer(w http.ResponseWriter, r *http.Request) {
-	if !h.mayWriteSources(w, r) {
-		return
-	}
-	id, ok := pathID(w, r)
-	if !ok {
-		return
-	}
-	if _, err := h.ownSource(r.Context(), id); err != nil {
-		internalError(w, err)
-		return
-	}
-	if err := sources.Remove(r.Context(), h.Store, id); err != nil {
-		internalError(w, err)
-		return
-	}
-	if h.SourceRemoved != nil {
-		h.SourceRemoved(id)
-	}
-	writeJSON(w, http.StatusOK, map[string]any{})
 }

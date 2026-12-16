@@ -1,7 +1,7 @@
 // Lines the released app already showed in German read the same now: the list lines of a folder kept to tagged Sources have rules of their own and change nothing else.
 import { lang } from './i18n.svelte.ts';
 import { serverWords } from './server-words.ts';
-import de from './messages/de/server-lines.json';
+import de from './test-words/de/server-lines.json';
 import en from './messages/en/server-lines.json';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 

@@ -26,6 +26,7 @@ type fakeClient struct {
 	gets    int
 	panicN  int // how many of the next List calls panic
 	listErr error
+	delay   time.Duration // how long each List takes, after it is counted
 }
 
 func newFakeClient(js ...Job) *fakeClient {
@@ -44,8 +45,12 @@ func (f *fakeClient) Add(context.Context, AddRequest) (string, error) {
 }
 func (f *fakeClient) List(_ context.Context, category string) ([]Job, error) {
 	f.mu.Lock()
-	defer f.mu.Unlock()
 	f.lists++
+	delay := f.delay
+	f.mu.Unlock()
+	time.Sleep(delay)
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if f.panicN > 0 {
 		f.panicN--
 		panic("fake client fell over")
@@ -274,6 +279,147 @@ func TestSync_PollerPanicDegradesAndRecovers(t *testing.T) {
 		return c.Fresh && c.Running
 	})
 	waitUntil(t, "the fallback to clear", func() bool { return !r.s.Store.Current(r.dlID).Fallback })
+	cancel()
+	<-done
+}
+
+// Refresh must read every client at once, also while each one waits out a long wait, return only after that read, and do nothing when the reader is not running.
+func TestSync_RefreshReadsNow(t *testing.T) {
+	fastTimers(t)
+	r := newRig(t, own(0.2))
+	r.s.Refresh(context.Background())
+	time.Sleep(50 * time.Millisecond)
+	if n := r.client.listCount(); n != 0 {
+		t.Fatalf("%d calls from Refresh with the reader not started", n)
+	}
+	r.m.Active, r.m.Idle = time.Hour, time.Hour
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { r.s.Around(ctx, func(ctx context.Context) { <-ctx.Done() }); close(done) }()
+	waitUntil(t, "a first read", func() bool { return r.client.listCount() >= 1 })
+	n := r.client.listCount()
+	time.Sleep(300 * time.Millisecond)
+	if r.client.listCount() != n {
+		t.Fatal("a read came without a Refresh, so the wait is not long")
+	}
+	rctx, rcancel := context.WithTimeout(context.Background(), 5*time.Second)
+	r.s.Refresh(rctx)
+	timedOut := rctx.Err() != nil
+	rcancel()
+	if timedOut {
+		t.Fatal("Refresh waited out its deadline instead of returning after the read")
+	}
+	if r.client.listCount() <= n {
+		t.Fatal("Refresh returned before the client was read")
+	}
+	cancel()
+	<-done
+}
+
+// A client that refused the sign-in is not read by Refresh and not waited for; one that fails another way is read and then let go.
+func TestSync_RefreshSkipsRefusedSignIn(t *testing.T) {
+	fastTimers(t)
+	r := newRig(t, own(0.2))
+	r.m.Active, r.m.Idle = time.Hour, time.Hour
+	r.client.mu.Lock()
+	r.client.listErr = ErrAuth
+	r.client.mu.Unlock()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { r.s.Around(ctx, func(ctx context.Context) { <-ctx.Done() }); close(done) }()
+	waitUntil(t, "a refused read", func() bool { return r.client.listCount() >= 1 })
+	time.Sleep(50 * time.Millisecond)
+	n := r.client.listCount()
+	start := time.Now()
+	rctx, rcancel := context.WithTimeout(context.Background(), 3*time.Second)
+	r.s.Refresh(rctx)
+	rcancel()
+	time.Sleep(100 * time.Millisecond)
+	if took := time.Since(start); took > time.Second {
+		t.Fatalf("Refresh waited %v on a client that refused the sign-in", took)
+	}
+	if r.client.listCount() != n {
+		t.Fatal("Refresh read a client that refused the sign-in")
+	}
+	cancel()
+	<-done
+
+	r2 := newRig(t, own(0.2))
+	r2.m.Active, r2.m.Idle = time.Hour, time.Hour
+	r2.client.mu.Lock()
+	r2.client.listErr = errors.New("connection refused")
+	r2.client.mu.Unlock()
+	ctx2, cancel2 := context.WithCancel(context.Background())
+	done2 := make(chan struct{})
+	go func() { r2.s.Around(ctx2, func(ctx context.Context) { <-ctx.Done() }); close(done2) }()
+	waitUntil(t, "a failed read", func() bool { return r2.client.listCount() >= 1 })
+	m := r2.client.listCount()
+	rctx2, rcancel2 := context.WithTimeout(context.Background(), 5*time.Second)
+	r2.s.Refresh(rctx2)
+	late := rctx2.Err() != nil
+	rcancel2()
+	if late || r2.client.listCount() <= m {
+		t.Fatalf("a failing client was not read again by Refresh (timed out %v)", late)
+	}
+	cancel2()
+	<-done2
+}
+
+// A read already running when Refresh is pressed does not end the wait: Refresh returns only after a read that started after the press.
+func TestSync_RefreshWaitsPastReadInFlight(t *testing.T) {
+	fastTimers(t)
+	r := newRig(t, own(0.2))
+	r.m.Active, r.m.Idle = time.Hour, time.Hour
+	r.client.mu.Lock()
+	r.client.delay = 400 * time.Millisecond
+	r.client.mu.Unlock()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { r.s.Around(ctx, func(ctx context.Context) { <-ctx.Done() }); close(done) }()
+	waitUntil(t, "a read in flight", func() bool { return r.client.listCount() >= 1 })
+	n := r.client.listCount()
+	rctx, rcancel := context.WithTimeout(context.Background(), 5*time.Second)
+	r.s.Refresh(rctx)
+	late := rctx.Err() != nil
+	rcancel()
+	if late || r.client.listCount() <= n {
+		t.Fatalf("Refresh returned on the read already in flight (reads %d, before %d, timed out %v)", r.client.listCount(), n, late)
+	}
+	cancel()
+	<-done
+}
+
+// A Downloader removed while the reader was stopped must not make later presses wait out the deadline.
+func TestSync_RefreshForgetsRemovedWhileStopped(t *testing.T) {
+	fastTimers(t)
+	r := newRig(t, own(0.2))
+	r.m.Active, r.m.Idle = time.Hour, time.Hour
+	run := func() (context.CancelFunc, chan struct{}) {
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan struct{})
+		go func() { r.s.Around(ctx, func(ctx context.Context) { <-ctx.Done() }); close(done) }()
+		return cancel, done
+	}
+	cancel, done := run()
+	waitUntil(t, "a first read", func() bool { return r.client.listCount() >= 1 })
+	cancel()
+	<-done
+	if err := r.db.Write(context.Background(), func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE downloaders SET removed = 1 WHERE id = ?", r.dlID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	cancel, done = run()
+	waitUntil(t, "the reader running", r.s.On)
+	time.Sleep(100 * time.Millisecond)
+	start := time.Now()
+	rctx, rcancel := context.WithTimeout(context.Background(), 3*time.Second)
+	r.s.Refresh(rctx)
+	rcancel()
+	if took := time.Since(start); took > time.Second {
+		t.Fatalf("Refresh waited %v for a Downloader that is gone", took)
+	}
 	cancel()
 	<-done
 }

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Remote access: a forwarding plugin's state (Tailscale, NetBird, a tunnel), Connect (sign-in link and QR) while not connected, facts, and Disconnect / Sign out once connected. Refreshes every 5 s while shown.
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { copyText } from '#lib/ui/clipboard.ts';
 	import SettingsCard from '#lib/ui/SettingsCard.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
@@ -13,7 +14,8 @@
 	import { plainMessage as message } from '#lib/core/settings.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { dateTime } from '#lib/core/format.ts';
-	import { connectionLabel, remoteStateLabel, signOutNotice } from './view.ts';
+	import { connectionLabel, funnelProblem, publicAIAddress, remoteStateLabel, signOutNotice } from './view.ts';
+	import { to } from '#lib/core/paths.ts';
 	import type { Plugin, TailscaleStatus } from './types.ts';
 
 	let { plugin, canRun, onchange }: { plugin: Plugin; canRun: boolean; onchange: () => Promise<void> | void } = $props();
@@ -60,6 +62,51 @@
 	const stale = $derived(st?.state === 'login_expired' || st?.state === 'device_deleted');
 	// Stopped by the owner while still signed in reads as Reconnect, not Connect.
 	const paused = $derived(!plugin.running && !plugin.enabled && plugin.disabled_reason !== 'signed out by the owner');
+	// Tailscale Funnel for cloud AI apps (#1604): only the Tailscale plugin has it.
+	let funnelConfirm = $state(false);
+	let aiOn = $state<boolean | null>(null);
+	const funnelShown = $derived(plugin.id === 'tailscale' && (connected || !!st?.funnel_wanted));
+	const funnelOld = $derived(connected && !!st?.funnel_wanted && st?.funnel === undefined);
+	const funnelLive = $derived(connected && st?.funnel === 'on');
+	const funnelWhy = $derived(connected && st?.funnel_wanted ? funnelProblem(st) : '');
+	const aiAddress = $derived(publicAIAddress(st));
+	async function setFunnel(on: boolean) {
+		funnelConfirm = false;
+		if (busy) return;
+		busy = 'funnel';
+		try {
+			await api.post(`/plugins/${plugin.id}/remote/funnel`, { on });
+			toasts.push(t(on ? 'plugins.remoteFunnelOn' : 'plugins.remoteFunnelOff'), 'ok');
+		} catch (e) {
+			toasts.push(t('plugins.remoteFunnelFailed'), 'fail', { body: message(e) });
+		} finally {
+			await onchange();
+			await load();
+			busy = '';
+		}
+	}
+	function funnelClick(e: Event) {
+		const box = e.currentTarget as HTMLInputElement;
+		// Turning on asks first; the box shows the saved state until then.
+		box.checked = !!st?.funnel_wanted;
+		if (st?.funnel_wanted) void setFunnel(false);
+		else funnelConfirm = true;
+	}
+	async function copyAddress() {
+		try {
+			if (!(await copyText(aiAddress))) throw new Error('copy');
+			toasts.push(t('plugins.remoteFunnelCopied'), 'ok');
+		} catch {
+			/* Plain http has no clipboard; the address stays selectable. */
+		}
+	}
+	async function loadAI() {
+		try {
+			aiOn = (await api.get<{ enabled: boolean }>('/settings/ai')).enabled;
+		} catch {
+			aiOn = null;
+		}
+	}
 	function openSignIn() {
 		if (st?.login_url?.startsWith('https://')) window.open(st.login_url, '_blank', 'noopener,noreferrer');
 	}
@@ -89,6 +136,7 @@
 	}
 	onMount(() => {
 		void load();
+		if (plugin.id === 'tailscale') void loadAI();
 		const timer = setInterval(tick, 5000);
 		return () => clearInterval(timer);
 	});
@@ -138,6 +186,33 @@
 				</dl>
 			{/if}
 		{/if}
+		{#if funnelShown && st}
+			<div class="funnel" data-testid="remote-funnel">
+				<div class="srow">
+					<div class="txt"><span class="label">{t('plugins.remoteFunnel')}</span><span class="hint">{t('plugins.remoteFunnelAbout')}</span></div>
+					<div class="ctl">
+						<label class="switch">
+							<input type="checkbox" checked={!!st.funnel_wanted} disabled={!canRun || !!busy} onclick={funnelClick} data-testid="remote-funnel-switch" />
+							<span class="sw" aria-hidden="true"></span><span class="sr-only">{t('plugins.remoteFunnel')}</span>
+						</label>
+					</div>
+				</div>
+				{#if funnelOld}
+					<p class="small muted" data-testid="remote-funnel-update">{t('plugins.remoteFunnelUpdate')}</p>
+				{:else if funnelWhy}
+					<p class="small" role="status" data-testid="remote-funnel-why">{funnelWhy}</p>
+				{:else if funnelLive && aiAddress}
+					<div class="addr">
+						<span class="xs muted">{t('plugins.remoteFunnelAddress')}</span>
+						<div class="addr-row"><code class="mono" dir="ltr" data-testid="remote-funnel-address">{aiAddress}</code><Button size="sm" onclick={copyAddress}>{t('plugins.remoteFunnelCopy')}</Button></div>
+						<p class="xs muted">{t('plugins.remoteFunnelWait')}</p>
+					</div>
+				{/if}
+				{#if st.funnel_wanted && aiOn === false}
+					<div class="ai-off" data-testid="remote-funnel-ai-off"><p class="small">{t('plugins.remoteFunnelAIOff')}</p><Button size="sm" href={to('/settings/ai')}>{t('plugins.remoteFunnelAIOn')}</Button></div>
+				{/if}
+			</div>
+		{/if}
 		{#if notice}<p class="small" data-testid="remote-notice">{notice}</p>{/if}
 		<div class="acts">
 			{#if connected}
@@ -161,6 +236,13 @@
 	</div>
 </Sheet>
 
+<Sheet bind:open={funnelConfirm} size="sm" title={t('plugins.remoteFunnelConfirmTitle')} description={t('plugins.remoteFunnelConfirmAbout')}>
+	<div class="confirm-actions">
+		<Button variant="plain" onclick={() => (funnelConfirm = false)}>{t('plugins.cancel')}</Button>
+		<Button variant="primary" onclick={() => setFunnel(true)} data-testid="remote-funnel-confirm">{t('plugins.remoteFunnelTurnOn')}</Button>
+	</div>
+</Sheet>
+
 <Sheet bind:open={nameOpen} size="sm" title={t('plugins.remoteChangeName')} description={t('plugins.remoteChangeNameAbout')}>
 	<form class="name-form" onsubmit={(e) => { e.preventDefault(); void saveName(); }}>
 		<Field id="ts-name" label={t('plugins.remoteName')} hint={tailnet ? newName + tailnet : ''} error={nameError}>
@@ -180,6 +262,15 @@
 	.qr { width: 180px; max-width: 100%; }
 	.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px var(--s-3); margin: 0; }
 	.facts dd { margin: 0; overflow-wrap: anywhere; }
+	.funnel { display: grid; gap: var(--s-2); padding-top: var(--s-3); border-top: 1px solid var(--line); }
+	.srow { display: flex; gap: var(--s-3); align-items: center; justify-content: space-between; }
+	.txt { display: grid; gap: 2px; min-width: 0; }
+	.ctl { flex: none; }
+	.ai-off { display: grid; gap: var(--s-2); justify-items: start; }
+	.ai-off p { margin: 0; }
+	.addr { display: grid; gap: 4px; }
+	.addr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+	.addr-row code { overflow-wrap: anywhere; min-width: 0; }
 	.acts { display: flex; flex-wrap: wrap; gap: 8px; }
 	.confirm-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: var(--s-4); }
 	@media (max-width: 560px) {

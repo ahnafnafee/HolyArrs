@@ -1,6 +1,16 @@
 package importer
 
-import "testing"
+import (
+	"context"
+	"database/sql"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+)
 
 // Files held for Review before import: play length, video track, first audio.
 func TestHeldWhy(t *testing.T) {
@@ -53,5 +63,98 @@ func TestHeldWhy(t *testing.T) {
 		if got := heldWhy(c.facts, c.minutes, c.original, c.wanted); (got != "") != c.held {
 			t.Errorf("%s: heldWhy = %q, held want %v", c.name, got, c.held)
 		}
+	}
+}
+
+// LengthOff judges a file already in the Library by the same limits as a
+// download, whatever shape the stored play length has (#1968).
+func TestLengthOff(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		facts   map[string]any
+		minutes int
+		off     bool
+	}{
+		{"Henry Sugar: 86 min file, 39 min listing", map[string]any{"runtime_seconds": float64(86 * 60)}, 39, true},
+		{"read back from the database as float64, close", map[string]any{"runtime_seconds": float64(100 * 60)}, 100, false},
+		{"exactly 15 min short of 100", map[string]any{"runtime_seconds": 85 * 60}, 100, false},
+		{"one second shorter", map[string]any{"runtime_seconds": 85*60 - 1}, 100, true},
+		{"exactly 50 min long on 100", map[string]any{"runtime_seconds": 150 * 60}, 100, false},
+		{"one second longer", map[string]any{"runtime_seconds": 150*60 + 1}, 100, true},
+		{"a sample", map[string]any{"runtime_seconds": 60}, 100, true},
+		{"not inspected", map[string]any{}, 100, false},
+		{"nil facts", nil, 100, false},
+		{"text, not a number", map[string]any{"runtime_seconds": "5160"}, 100, false},
+		{"negative", map[string]any{"runtime_seconds": -5}, 100, false},
+		{"runtime unknown", map[string]any{"runtime_seconds": 5160}, 0, false},
+		{"short film under 20 min", map[string]any{"runtime_seconds": 5160}, 19, false},
+	} {
+		if got := LengthOff(c.facts, c.minutes); (got != "") != c.off {
+			t.Errorf("%s: %q", c.name, got)
+		}
+	}
+	if got := LengthOff(map[string]any{"runtime_seconds": 5160}, 39); got != "it plays 86 min but the title runs 39 min; check it is the right one" {
+		t.Errorf("message changed, the translations key on it: %q", got)
+	}
+}
+
+// What a movie's name promises decides whether a file without the title's
+// language is held, through a whole import (#2161).
+func TestImportHoldsOneLanguageFile(t *testing.T) {
+	const pre = "Dune.Part.Two.2024."
+	for _, c := range []struct {
+		what, name string
+		tracks     []string
+		held       bool
+		version    string
+	}{
+		{"picked by hand, knowing", pre + "POLISH.1080p.WEB.H264-GRP", []string{"pl"}, false, ""},
+		{"Multi-Subs is not audio", pre + "POLISH.MULTi-Subs.1080p.WEB.H264-GRP", []string{"pl"}, false, ""},
+		{"MULTi with one language", pre + "POLISH.MULTi.1080p.WEB.H264-GRP", []string{"pl"}, true, ""},
+		{"dual with one language", pre + "POLISH.DUAL.1080p.WEB.H264-GRP", []string{"pl"}, true, ""},
+		{"German DL without the original", pre + "German.DL.1080p.WEB.H264-GRP", []string{"de"}, true, ""},
+		{"no language in the name", pre + "1080p.WEB.H264-GRP", []string{"pl"}, true, ""},
+		{"MULTi that kept its promise", pre + "POLISH.MULTi.1080p.WEB.H264-GRP", []string{"pl", "en"}, false, ""},
+		{"German DL with an untagged track", pre + "German.DL.1080p.WEB.H264-GRP", []string{"de", ""}, false, ""},
+		{"a French Version's French file", pre + "MULTi.VFF.1080p.WEB.H264-GRP", []string{"fr"}, false, `["fr"]`},
+	} {
+		t.Run(c.what, func(t *testing.T) {
+			w := setup(t)
+			ctx := context.Background()
+			data, err := os.ReadFile(mkvFile(t, c.name+".mkv", c.tracks...))
+			if err != nil {
+				t.Fatal(err)
+			}
+			_ = os.Remove(filepath.Join(w.dl, relName+".mkv"))
+			if err := os.WriteFile(filepath.Join(w.dl, c.name+".mkv"), data, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			seen := `[{"name":"` + c.name + `.mkv","size":` + strconv.Itoa(len(data)) + `}]`
+			if err := w.s.Write(ctx, func(tx *sql.Tx) error {
+				if _, err := tx.Exec("UPDATE titles SET original_language = 'en'"); err != nil {
+					return err
+				}
+				if c.version != "" {
+					if _, err := tx.Exec("UPDATE versions SET audio_languages = ?", c.version); err != nil {
+						return err
+					}
+				}
+				_, err := tx.Exec("UPDATE downloads SET files_seen = ?", seen)
+				return err
+			}); err != nil {
+				t.Fatal(err)
+			}
+			imp, err := (&Importer{Store: w.s}).Import(ctx, w.dlID, false, domain.System)
+			if err != nil {
+				t.Fatal(err)
+			}
+			why := ""
+			if len(imp.Plan) == 1 {
+				why = strings.Join(imp.Plan[0].Why, "; ")
+			}
+			if held := strings.Contains(why, "the first audio track is"); held != c.held || (imp.State == "done") == c.held {
+				t.Errorf("state %s, why %q, want held %v", imp.State, why, c.held)
+			}
+		})
 	}
 }

@@ -7,9 +7,10 @@
 	import { tip } from './tip.ts';
 	import { actionName } from './action-name.ts';
 	import { KIND_TABS } from './size.ts';
+	import { NO_LABELS, type LabelKind, type LabelPick } from './manage.ts';
 
 	// Download toolbar: actions on the left, Library and Sources filters on the right. On phones one compact bar replaces it.
-	type Act = { key: string; icon: IconName; label: string; hint: string; disabled: boolean; run?: () => void; href?: string; more?: { label: string; onselect: () => void }[] };
+	type Act = { key: string; icon: IconName; label: string; hint: string; disabled: boolean; busy?: boolean; run?: () => void; href?: string; more?: { label: string; onselect: () => void }[] };
 	let {
 		kindOn = $bindable(''),
 		srcOn = $bindable(''),
@@ -17,6 +18,9 @@
 		trackAll = 0,
 		trackHosts = [],
 		trackProblems = 0,
+		labelOn = $bindable({ ...NO_LABELS }),
+		labelOpts = { who: [], category: [], tag: [] },
+		filteredCount,
 		kindCount,
 		srcCount,
 		actions,
@@ -36,6 +40,11 @@
 		trackAll?: number;
 		trackHosts?: { key: string; label: string; count: number }[];
 		trackProblems?: number;
+		labelOn?: LabelPick;
+		/** The people, categories and tags that can be picked. */
+		labelOpts?: Record<LabelKind, { key: string; label: string; count: number }[]>;
+		/** Rows left after every filter, for the Filters panel's Show button. */
+		filteredCount?: number;
 		kindCount: (k: string) => number;
 		srcCount: (k: string) => number;
 		actions: Act[];
@@ -74,21 +83,33 @@
 
 	// Phones use one compact bar. Start, Pause and Remove act on a picked row, so they live in its details.
 	let fOpen = $state(false);
-	// The Filters sheet closes once the screen grows past 640px.
+	// Wider screens keep Library and Network in the bar, so their Filters panel holds only the rest.
+	let phone = $state(false);
 	$effect(() => {
 		const mq = matchMedia('(max-width: 640px)');
-		const off = () => {
-			if (!mq.matches) fOpen = false;
+		const set = () => {
+			if (phone !== mq.matches) fOpen = false;
+			phone = mq.matches;
 		};
-		mq.addEventListener('change', off);
-		return () => mq.removeEventListener('change', off);
+		phone = mq.matches;
+		mq.addEventListener('change', set);
+		return () => mq.removeEventListener('change', set);
 	});
-	const fCount = $derived((kindOn ? 1 : 0) + (srcOn ? 1 : 0) + (trackOn ? 1 : 0));
+	const groups = $derived(
+		([
+			{ id: 'who', title: t('downloads.col.requested') },
+			{ id: 'category', title: t('downloads.col.category') },
+			{ id: 'tag', title: t('downloads.bar.tags') }
+		] as { id: LabelKind; title: string }[]).filter((g) => labelOpts[g.id].length)
+	);
+	const lCount = $derived(groups.filter((g) => labelOpts[g.id].some((o) => o.key === labelOn[g.id])).length);
+	const fCount = $derived((kindOn ? 1 : 0) + (srcOn ? 1 : 0) + (trackOn ? 1 : 0) + lCount);
 	const addAct = $derived(actions.find((a) => a.key === 'add'));
 	const clearAll = () => {
 		kindOn = '';
 		srcOn = '';
 		trackOn = '';
+		labelOn = { ...NO_LABELS };
 	};
 
 	// Moves one shared plate to the picked segment.
@@ -128,10 +149,10 @@
 			{#if a.href}
 				<a class="it act stk" href={a.href} aria-label={actionName(a)}><span class="ic"><Icon name={a.icon} size={20} /></span><span class="lb">{a.label}</span></a>
 			{:else}
-				<button type="button" class="it act stk" disabled={a.disabled} aria-label={actionName(a)} onclick={() => a.run?.()} data-testid="tb-{a.key}-btn"><span class="ic"><Icon name={a.icon} size={20} /></span><span class="lb">{a.label}</span></button>
+				<button type="button" class="it act stk" class:busy={a.busy} disabled={a.disabled} aria-busy={a.busy || undefined} aria-label={actionName(a)} onclick={() => a.run?.()} data-testid="tb-{a.key}-btn"><span class="ic"><Icon name={a.icon} size={20} /></span><span class="lb">{a.label}</span></button>
 			{/if}
 		</span>
-		{#if a.more}<TopMenu label={t('downloads.bar.moreActions', { key: a.key })} items={a.more} />{/if}
+		{#if a.more}<TopMenu label={t('downloads.bar.moreActions', { key: a.label })} items={a.more} />{/if}
 	</span>
 {/snippet}
 
@@ -168,6 +189,11 @@
 		{#if showSide || !watch}<div class="cap" class:sidecap={watch}>{#if showSide}{@render sideBtn()}{#if !watch}<span class="vr ph" aria-hidden="true"></span>{/if}{/if}{@render acts()}</div>{/if}
 		<DlFind bind:term {shown} {total} {searchKey} />
 		<div class="cap">{@render library()}</div><div class="cap">{@render srcs()}</div>
+		{#if groups.length}
+			<div class="cap"><button type="button" class="it fl stk more" class:on={lCount > 0} aria-haspopup="dialog" aria-label={lCount ? t('downloads.bar.filtersOn', { count: lCount }) : t('downloads.bar.filters')} onclick={() => (fOpen = true)} data-testid="dl-more-filters">
+				<span class="ic"><Icon name="sliders" size={20} />{#if lCount}<b class="fc dot">{lCount}</b>{/if}</span><span class="lb">{t('downloads.bar.filters')}</span>
+			</button></div>
+		{/if}
 	</div>
 	<div class="pbar" data-testid="dl-phonebar">
 		<button type="button" class="pbn" class:has={fCount > 0} aria-haspopup="dialog" aria-label={fCount ? t('downloads.bar.filtersOn', { count: fCount }) : t('downloads.bar.filters')} onclick={() => (fOpen = true)} data-testid="dl-filters-btn">
@@ -183,8 +209,9 @@
 	<button type="button" class="fo" class:on class:bad aria-pressed={on} onclick={pick} data-testid={tid} data-key={key}><span class="fl2">{label}</span>{#if n !== undefined}<b>{n}</b>{/if}<span class="ck" aria-hidden="true">{#if on}<Icon name="check" size={16} />{/if}</span></button>
 {/snippet}
 
-<Sheet bind:open={fOpen} title={t('downloads.bar.filters')} size="sm" placement="bottom">
+<Sheet bind:open={fOpen} title={t('downloads.bar.filters')} size="sm" placement={phone ? 'bottom' : 'center'}>
 	<div class="fs" data-testid="dl-filters-sheet">
+		{#if phone}
 		<section aria-label={t('downloads.bar.library')}><h3>{t('downloads.bar.library')}</h3><div class="fg">
 			{@render opt(!kindOn, t('downloads.bar.everything'), undefined, () => (kindOn = ''), 'dl-f-kind', '')}
 			{#each kinds as k (k.key)}{@render opt(kindOn === k.key, k.label, kindCount(k.key), () => (kindOn = k.key), 'dl-f-kind', k.key)}{/each}
@@ -200,16 +227,23 @@
 				{#if trackProblems}{@render opt(trackOn === 'p:any', t('downloads.bar.trackerProblems'), trackProblems, () => (trackOn = 'p:any'), 'dl-f-trk', 'p:any', true)}{/if}
 			</div></section>
 		{/if}
+		{/if}
+		{#each groups as g (g.id)}
+			<section aria-label={g.title}><h3>{g.title}</h3><div class="fg">
+				{@render opt(!labelOn[g.id], t('downloads.bar.everything'), undefined, () => (labelOn = { ...labelOn, [g.id]: '' }), `dl-f-${g.id}`, '')}
+				{#each labelOpts[g.id] as o (o.key)}{@render opt(labelOn[g.id] === o.key, o.label, o.count, () => (labelOn = { ...labelOn, [g.id]: o.key }), `dl-f-${g.id}`, o.key)}{/each}
+			</div></section>
+		{/each}
 	</div>
 	{#snippet footer()}
 		<button type="button" class="fbtn" disabled={!fCount} onclick={clearAll} data-testid="dl-filters-clear">{t('downloads.bar.clear')}</button>
-		<button type="button" class="fbtn pri" onclick={() => (fOpen = false)} data-testid="dl-filters-done">{t('downloads.bar.show', { count: shown })}</button>
+		<button type="button" class="fbtn pri" onclick={() => (fOpen = false)} data-testid="dl-filters-done">{t('downloads.bar.show', { count: filteredCount ?? shown })}</button>
 	{/snippet}
 </Sheet>
 
 <style>
 	.trw { position: relative; display: flex; align-items: stretch; }
-	.trk { display: grid; place-items: center; width: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--text-muted); font-size: 11px; cursor: pointer; }
+	.trk { display: grid; place-items: center; width: 32px; min-height: 32px; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--text-muted); font-size: 11px; cursor: pointer; }
 	.trk:hover, .trk.on { color: var(--text); background: var(--surface-3); }
 	.trk:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.dlbar { --ez: cubic-bezier(0.32, 0.72, 0, 1); flex: 1 1 0; min-width: 0; display: grid; gap: 4px; }
@@ -218,14 +252,14 @@
 	.grp, .seg { display: flex; flex: none; align-items: center; gap: 2px; padding: 0; margin: 0; border: 0; background: none; }
 	.aw, .tw2 { display: inline-flex; align-items: center; flex: none; }
 
-	.cap { display: flex; flex: none; align-items: center; height: 52px; box-sizing: border-box; padding: 3px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--surface-1) 72%, transparent); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 20px -10px rgb(0 0 0 / 0.35); }
+	.cap { display: flex; flex: none; align-items: center; height: 52px; box-sizing: border-box; padding: 3px; border: 1px solid var(--line); border-radius: calc(14px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--surface-1) 72%, transparent); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 20px -10px color-mix(in srgb, var(--shade, #000) 35%, transparent); }
 	.cap > .grp, .cap > .seg { height: 44px; min-height: 0; align-items: stretch; }
 	.dlbar .seg > .it, .dlbar .grp > .aw { margin: 0; }
 
 	.it { position: relative; z-index: 1; display: inline-flex; align-items: center; flex: none; gap: 6px; padding: 0 10px; border: 0; border-radius: var(--r-btn); background: none; color: var(--text); font: var(--t-footnote); white-space: nowrap; text-decoration: none; cursor: pointer; transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform 180ms var(--ez); }
 	.it .ic { position: relative; display: grid; place-items: center; color: inherit; transition: transform 180ms var(--ez); }
 	.it .lb { display: inline-flex; align-items: center; gap: 4px; }
-	.dlbar .it.stk { display: grid; grid-template-rows: 18px 12px; align-content: center; justify-items: center; gap: 3px; width: 68px; min-width: 0; height: 44px; padding: 0; border-radius: 10px; }
+	.dlbar .it.stk { display: grid; grid-template-rows: 18px 12px; align-content: center; justify-items: center; gap: 3px; width: 68px; min-width: 0; height: 44px; padding: 0; border-radius: var(--r-btn); }
 	.dlbar .it.stk .ic { height: 18px; }
 	.dlbar .it.stk .lb { font: 500 11px/1 var(--font-ui); letter-spacing: 0; color: var(--text-muted); transition: color 160ms var(--ease-out); }
 	.it:hover:not(:disabled) .lb { color: var(--text); }
@@ -234,20 +268,24 @@
 	.it:disabled { cursor: not-allowed; }
 	.dlbar .it:disabled .ic, .dlbar .it:disabled .lb { color: color-mix(in srgb, var(--text) 38%, transparent); }
 	.it:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	/* Busy: the icon turns until the action is done. */
+	.dlbar .it.busy { cursor: progress; }
+	.dlbar .it.busy .ic { animation: dlturn 0.8s linear infinite; }
+	@keyframes dlturn { to { transform: rotate(1turn); } }
 	.it.zero:not(.on) .ic { opacity: 0.55; }
 	.dlbar .it.on, .dlbar .it.on .lb { color: var(--text); font-weight: 500; }
 	.dlbar .it.on .ic { color: var(--text); }
 
 	.seg { position: relative; }
-	.plate { position: absolute; z-index: 0; left: 0; top: 0; width: var(--iw, 0); height: var(--ih, 0); border-radius: 10px; background: var(--seg-thumb); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgb(0 0 0 / 0.12), 0 2px 8px rgb(0 0 0 / 0.08); opacity: var(--io, 0); transform: translate(var(--ix, 0), var(--iy, 0)); transition: transform 320ms var(--ez), width 320ms var(--ez), opacity 160ms var(--ease-out); pointer-events: none; }
+	.plate { position: absolute; z-index: 0; left: 0; top: 0; width: var(--iw, 0); height: var(--ih, 0); border-radius: var(--r-btn); background: var(--seg-thumb); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px color-mix(in srgb, var(--shade, #000) 12%, transparent), 0 2px 8px color-mix(in srgb, var(--shade, #000) 8%, transparent); opacity: var(--io, 0); transform: translate(var(--ix, 0), var(--iy, 0)); transition: transform 320ms var(--ez), width 320ms var(--ez), opacity 160ms var(--ease-out); pointer-events: none; }
 	.dlbar .seg .it.on:hover { background: none; }
 	.dlbar .aw { position: relative; }
 	/* The corner caret keeps a 24px target (WCAG 2.2 target size); its arrow stays small. */
-	.dlbar .aw :global(.caret) { position: absolute; top: -1px; right: -1px; z-index: 2; width: 24px; height: 24px; min-width: 0; margin: 0; padding: 0; border-radius: 7px; opacity: 0.55; }
+	.dlbar .aw :global(.caret) { position: absolute; top: -1px; right: -1px; z-index: 2; width: 24px; height: 24px; min-width: 0; margin: 0; padding: 0; border-radius: calc(7px * var(--radius-scale, 1)); opacity: 0.55; }
 	.dlbar .aw :global(.caret:hover) { opacity: 1; background: color-mix(in srgb, var(--text) 10%, transparent); }
 	.dlbar .aw :global(.caret svg) { width: 11px; height: 11px; }
 
-	.dlbar .it.side { justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 10px; }
+	.dlbar .it.side { justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: var(--r-btn); }
 	.vr { flex: none; align-self: center; width: 1px; height: 26px; margin: 0 4px; background: var(--line); }
 
 	@media (min-width: 1100px) {
@@ -263,16 +301,17 @@
 		.row > :global(.dlfind), .sidecap, .dlbar .it.side, .vr.ph { display: none; }
 	}
 	.pbar { display: none; }
-	.pbn { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface-1) 72%, transparent); color: var(--text); font: 500 15px/1 var(--font-ui); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 160ms var(--ease-out), transform 160ms var(--ez); }
+	.pbn { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: color-mix(in srgb, var(--surface-1) 72%, transparent); color: var(--text); font: 500 15px/1 var(--font-ui); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 160ms var(--ease-out), transform 160ms var(--ez); }
 	.pbn:active { transform: scale(0.97); }
 	.pbn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.pbn.ico { justify-content: center; width: 44px; padding: 0; }
 	.pbn.has { border-color: var(--line-strong); background: var(--surface-2); }
-	.fc { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--text); color: var(--bg); font: 600 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+	.fc { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: var(--r-pill); background: var(--text); color: var(--bg); font: 600 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+	.fc.dot { position: absolute; top: -4px; left: 14px; min-width: 16px; height: 16px; font-size: 10px; }
 	.fs { display: grid; gap: 18px; }
 	.fs section { display: grid; gap: 6px; }
 	.fs h3 { margin: 0; color: var(--text-muted); font: 600 13px/1.2 var(--font-ui); }
-	.fg { display: grid; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); overflow: hidden; }
+	.fg { display: grid; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-2); overflow: hidden; }
 	.fo { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); font: var(--t-callout); text-align: left; cursor: pointer; }
 	.fo:first-child { border-top: 0; }
 	.fo:focus-visible { outline: none; box-shadow: inset var(--focus-ring); }
@@ -281,11 +320,11 @@
 	.fo .ck { display: grid; place-items: center; width: 18px; color: var(--accent-text, var(--text)); }
 	.fo.on { font-weight: 600; }
 	.fo.bad .fl2 { color: var(--fail-text); }
-	.fbtn { min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--text); font: 500 15px/1 var(--font-ui); cursor: pointer; }
+	.fbtn { min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: var(--r-card); background: none; color: var(--text); font: 500 15px/1 var(--font-ui); cursor: pointer; }
 	.fbtn:disabled { opacity: 0.45; cursor: default; }
 	.fbtn.pri { flex: 1; border-color: transparent; background: var(--text); color: var(--bg); }
 	.fbtn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	@media (min-width: 641px) and (max-width: 1099px) {
+	@media (min-width: 641px) and (max-width: 1279px) {
 		.dlbar .it.stk { width: 56px; }
 		.row > :global(.dlfind) { min-width: 160px; }
 	}
@@ -298,6 +337,7 @@
 	@media (prefers-reduced-motion: reduce) {
 		.pbn { transition: none; }
 		.it, .it .ic, .plate, .dlbar .it.stk .lb { transition: none; }
+		.dlbar .it.busy .ic { animation: none; opacity: 0.55; }
 		.dlbar .it:active:not(:disabled) { transform: none; }
 	}
 </style>

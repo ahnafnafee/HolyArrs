@@ -43,10 +43,15 @@ func AddStallTx(tx *sql.Tx, name string, at time.Time) (int, error) {
 	return n, err
 }
 
+// ClearStallTx ends the named Release's stall streak inside an open transaction.
+func ClearStallTx(tx *sql.Tx, name string) error {
+	_, err := tx.Exec(`DELETE FROM release_stalls WHERE name = ?`, name)
+	return err
+}
+
 // ClearStall ends the named Release's stall streak: one of its Downloads finished.
 func ClearStall(ctx context.Context, s *database.Store, name string) error {
 	return s.Write(ctx, func(tx *sql.Tx) error {
-		_, err := tx.Exec(`DELETE FROM release_stalls WHERE name = ?`, name)
-		return err
+		return ClearStallTx(tx, name)
 	})
 }

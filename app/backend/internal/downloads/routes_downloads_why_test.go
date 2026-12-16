@@ -36,7 +36,7 @@ func TestWhyCountsPlacingReasonsAsAStuckImport(t *testing.T) {
 		"a file with the same name that HolyArrs did not place is already in the folder; move it out of the folder, then import again",
 		"HolyArrs may not write to the folder this file goes to in the Library; give the user HolyArrs runs as (PUID and PGID) write access to it, then import again",
 		"the file could not be placed: hardlink failed (x), copy failed (y)",
-		"HolyArrs can't find the downloaded file where the Downloader says it is; check the path pair in Settings > Downloaders and that the download folder is mounted, then import again",
+		"HolyArrs can't find the downloaded file where the Downloader says it is; check the path pair in Settings › Downloaders and that the download folder is mounted, then import again",
 	} {
 		if got := why(r); got != "conflict" {
 			t.Errorf("%q: %s, want conflict", r, got)

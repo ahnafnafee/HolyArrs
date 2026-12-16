@@ -114,13 +114,13 @@ func peopleRig(t *testing.T, p metadata.Provider) (*httptest.Server, *database.S
 // testHandlers are discover Handlers on s and p with the program's wiring for a
 // signed-out owner (user 1, no age limit, every part on).
 func testHandlers(s *database.Store, p metadata.Provider) *Handlers {
-	mf := &mediafiles.Handlers{Deps: mediafiles.Deps{Store: s, Metadata: p, KidMax: func(*http.Request) string { return "" }}}
+	mf := &mediafiles.Handlers{Deps: mediafiles.Deps{Store: s, Metadata: p, KidMax: func(*http.Request) metadata.View { return metadata.View{} }}}
 	e := &Explore{}
 	e.Store = func() *database.Store { return s }
 	e.Metadata = func() metadata.Provider { return p }
 	e.KnownRating, e.LookupRating = mf.KnownRating, mf.LookupRating
 	h := &Handlers{Deps: Deps{Store: s, Metadata: p, Cache: &Cache{}, Explore: e,
-		KidMax: func(*http.Request) string { return "" }, UserID: func(*http.Request) int64 { return 1 },
+		KidMax: func(*http.Request) metadata.View { return metadata.View{} }, UserID: func(*http.Request) int64 { return 1 },
 		Actor:  func(*http.Request) domain.Actor { return domain.System },
 		PartOn: func(pt parts.Part) bool { return parts.PartOn(nil, pt) }, TitleAllowed: mf.TitleAllowed,
 		LibraryRating: mf.LibraryRating, KidItems: mf.KidItems, KidKnownFor: mf.KidKnownFor, LibraryMovieAllowed: mf.LibraryMovieAllowed,

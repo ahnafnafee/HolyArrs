@@ -173,6 +173,7 @@ export function discoverCard(d: ProviderItem, row: string): ExploreCard {
 		name: d.name,
 		year: d.year,
 		image: d.poster ?? null,
+		wide: d.backdrop ?? null,
 		subtitle: d.year ? String(d.year) : undefined,
 		titleId: d.in_library ? d.title_id : undefined,
 		ref: `tmdb:${d.tmdb_id}`,

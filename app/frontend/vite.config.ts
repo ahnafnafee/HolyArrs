@@ -29,7 +29,7 @@ export default defineConfig({
 	css: { postcss: { plugins: [motionSwitchCss()] } },
 	server: {
 		proxy: {
-			'/api': backend,
+			'/api': { target: backend, changeOrigin: false },
 			'/live': { target: backend, changeOrigin: false },
 			'/healthz': backend,
 			// AI app sign-in and the short AI address (the built app serves these itself).

@@ -281,7 +281,7 @@ func TestHiddenGenreLeavesBrowseAndGenreRows(t *testing.T) {
 	if err != nil || len(got) != 1 || got[0].TMDBID != "2" {
 		t.Fatalf("browse = %+v, %v", got, err)
 	}
-	pg, err := GenreRowPage(ctx, engine.Page{Head: []engine.Row{{ID: "r", Items: list}}}, "", h.KidItems, h.DropNeverAdd)
+	pg, err := GenreRowPage(ctx, engine.Page{Head: []engine.Row{{ID: "r", Items: list}}}, metadata.View{}, h.KidItems, h.DropNeverAdd)
 	if err != nil || len(pg.Head) != 1 || len(pg.Head[0].Items) != 1 || pg.Head[0].Items[0].TMDBID != "2" {
 		t.Fatalf("genre rows = %+v, %v", pg.Head, err)
 	}

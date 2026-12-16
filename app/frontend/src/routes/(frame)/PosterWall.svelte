@@ -21,7 +21,7 @@
 <style>
 	.pw { position: fixed; inset: 0 0 0 var(--space, 0px); z-index: -1; overflow: hidden; pointer-events: none; }
 	.tiles { position: absolute; inset: -60px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 14px; transform: rotate(-8deg) scale(1.15); filter: blur(22px) saturate(1.15); }
-	img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 10px; display: block; }
+	img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: var(--r-btn); display: block; }
 	.veil { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 58%, transparent), color-mix(in srgb, var(--bg) 70%, transparent)), radial-gradient(130% 90% at 50% 10%, transparent, color-mix(in srgb, var(--bg) 70%, transparent)); }
 	@media (max-width: 767px) { .pw { left: 0; } .tiles { grid-template-columns: repeat(4, 1fr); } }
 </style>

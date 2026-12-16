@@ -193,8 +193,18 @@ func TestByHandRefusesOutside(t *testing.T) {
 	if err := os.Rename(src, in); err != nil {
 		t.Fatal(err)
 	}
-	if sc, err := im.ScanByHand(ctx, place); err != nil || len(sc.Files) != 1 {
+	if sc, err := im.ScanByHand(ctx, place); err != nil || len(sc.Files) != 1 || sc.DeleteAtOnce {
 		t.Fatalf("scan inside %+v %v", sc, err)
+	}
+	// The scan says when a replaced file is deleted for good, so a member
+	// who may import but not read the file rules still gets the true warning.
+	rules := DefaultFileRules()
+	rules.DeleteAtOnce = true
+	if err := SaveFileRules(ctx, w.s, rules, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	if sc, err := im.ScanByHand(ctx, place); err != nil || !sc.DeleteAtOnce {
+		t.Fatalf("scan with delete at once %+v %v", sc, err)
 	}
 	res, err = im.ImportByHand(ctx, []ByHandItem{{Path: in, SlotID: w.slotID, Mode: "move"}}, domain.System)
 	if err != nil || res[0].Outcome != "placed" {

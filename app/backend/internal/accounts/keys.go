@@ -83,12 +83,17 @@ func (a *Auth) checkKey(ctx context.Context, k string) (webserver.Caller, bool) 
 		return webserver.Caller{}, false
 	}
 	var who webserver.Caller
-	keyID, used, scope, groups, perms, err := keyBy(ctx, a.s.Read(), sum(k), &who)
+	keyID, created, used, scope, groups, perms, err := keyBy(ctx, a.s.Read(), sum(k), &who)
 	if err != nil {
 		return webserver.Caller{}, false
 	}
 	a.fill(&who, perms)
 	who.Scopes = parseScopes(scope)
+	who.Via = "api_key"
+	if isApp(who) && appExpired(a.now(), created, used) {
+		_ = a.s.WriteCore(ctx, func(tx *sql.Tx) error { return deleteKeyByID(ctx, tx, keyID) })
+		return webserver.Caller{}, false
+	}
 	if slices.Contains(who.Scopes, webserver.ScopeMCP) {
 		who.MCPGroups = parseGroups(groups)
 	}
@@ -112,8 +117,11 @@ func scopeProblem(sc string) string {
 	if !slices.Contains(Scopes, sc) {
 		return "scopes are " + strings.Join(Scopes, ", ") + " (all includes read, write and admin)"
 	}
+	if sc == webserver.ScopeApp {
+		return "make app sign-ins with POST /api/v1/auth/app-tokens from a signed-in session, not here"
+	}
 	if sc == webserver.ScopeCompat {
-		return "make arr API keys in Settings > API (POST /api/v1/settings/old-app-api/keys/{side}), not here"
+		return "make arr API keys in Settings › API Keys (POST /api/v1/settings/old-app-api/keys/{side}), not here"
 	}
 	return ""
 }

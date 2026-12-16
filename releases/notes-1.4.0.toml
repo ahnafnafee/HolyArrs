@@ -1,0 +1,307 @@
+version = "1.4.0"
+theme = "Themes, 1080p and 4K side by side, and many more sites."
+images = [
+  {registry = "Docker Hub", name = "holyarrs/holyarrs"},
+]
+docs_url = ""
+known_issues = []
+security = [
+  "Built with Go 1.27.5 and golang.org/x/net 0.64.0, which fix eight security advisories. (#2098)",
+]
+community_plugins = [
+  {name = "Whisper Subtitles 1.4.4", repo = "https://github.com/mandopatriot/whisper-subtitles", github = "mandopatriot"},
+  {name = "Discord 1.2.0", repo = "https://github.com/NotCavnfox/holyarrs-discord", github = "NotCavnfox"},
+  {name = "Navidrome Now Playing", repo = "https://github.com/sysdumped/holyarrs-navidrome", github = "sysdumped"},
+  {name = "Music Checks", repo = "https://github.com/futureaeons/holyarrs-music-checks", github = "futureaeons"},
+  {name = "Fidelity 1.3.0", repo = "https://github.com/atocqueville/holyarrs-fidelity", github = "atocqueville"},
+  {name = "Home Assistant Sync", repo = "https://github.com/philliml74/ha-sync", github = "philliml74"},
+]
+credits = [
+  {github = "jcharette", link = "https://github.com/HolyArrs/HolyArrs/issues/1867", issues = [1867, 1869, 1865, 1863, 1860, 1938, 1782, 1741, 1999, 2002, 2004, 2035, 2090, 1930, 2157]},
+  {github = "sittingmongoose", link = "https://github.com/HolyArrs/HolyArrs/issues/1887", issues = [1887, 1886, 1971, 1975, 1982, 1958, 1959, 1960, 1961, 1965, 1972, 1884, 1880, 1852, 1851, 1850, 1849, 1848, 1847, 774]},
+  {github = "lantura", link = "https://github.com/HolyArrs/HolyArrs/issues/1941", issues = [1941, 2020, 2065, 2063, 2057, 2018, 1980, 1837, 1814, 1790]},
+  {github = "baptiste-gislot", link = "https://github.com/HolyArrs/HolyArrs/issues/1956", issues = [1956, 2019, 1310, 1309, 1301]},
+  {github = "grtn91", link = "https://github.com/HolyArrs/HolyArrs/issues/1937", issues = [1937, 1935, 1929, 1963, 1733]},
+  {github = "JulianAtkins", link = "https://github.com/HolyArrs/HolyArrs/issues/1527", issues = [1527, 1222, 1713, 715]},
+  {github = "almostepic89", link = "https://github.com/HolyArrs/HolyArrs/issues/1808", issues = [1808, 2043, 1942, 1604]},
+  {github = "wai-lau", link = "https://github.com/HolyArrs/HolyArrs/issues/1679", issues = [1679, 1678, 1256, 1322]},
+  {github = "RoggerFabri", link = "https://github.com/HolyArrs/HolyArrs/issues/1978", issues = [1978, 1977, 1940]},
+  {github = "tydude001", link = "https://github.com/HolyArrs/HolyArrs/issues/2046", issues = [2046, 1968, 1964]},
+  {github = "Sekaiji", link = "https://github.com/HolyArrs/HolyArrs/issues/1943", issues = [1943, 2028, 1180]},
+  {github = "Jaylouisw", link = "https://github.com/HolyArrs/HolyArrs/issues/1941", issues = [1941, 1940]},
+  {github = "mandopatriot", link = "https://github.com/HolyArrs/HolyArrs/issues/2098", issues = [2098]},
+  {github = "TommasoAmici", link = "https://github.com/HolyArrs/HolyArrs/issues/1993", issues = [1993, 1994]},
+  {github = "Harybo", link = "https://github.com/HolyArrs/HolyArrs/issues/457", issues = [457]},
+  {github = "espensgr", link = "https://github.com/HolyArrs/HolyArrs/issues/1067", issues = [1067, 444]},
+  {github = "echamings", link = "https://github.com/HolyArrs/HolyArrs/issues/444", issues = [444, 2067]},
+  {github = "maaximal", link = "https://github.com/HolyArrs/HolyArrs/issues/2109", issues = [2109]},
+  {github = "levaib-git", link = "https://github.com/HolyArrs/HolyArrs/issues/1911", issues = [1911]},
+  {github = "loadamasta", link = "https://github.com/HolyArrs/HolyArrs/issues/1871", issues = [1871]},
+  {github = "nisodex", link = "https://github.com/HolyArrs/HolyArrs/issues/2053", issues = [2053]},
+  {github = "JefCurtis", link = "https://github.com/HolyArrs/HolyArrs/issues/1859", issues = [1859]},
+  {github = "NickWalters", link = "https://github.com/HolyArrs/HolyArrs/issues/444", issues = [444]},
+  {github = "brydenryder1987-cyber", link = "https://github.com/HolyArrs/HolyArrs/issues/2048", issues = [2048]},
+  {github = "tim-bellette", link = "https://github.com/HolyArrs/HolyArrs/issues/1802", issues = [1802]},
+  {github = "TheCarrotStick", link = "https://github.com/HolyArrs/HolyArrs/issues/1838", issues = [1838]},
+  {github = "Krangh1337", link = "https://github.com/HolyArrs/HolyArrs/issues/1789", issues = [1789]},
+  {github = "slukedev", link = "https://github.com/HolyArrs/HolyArrs/issues/1103", issues = [1103]},
+  {github = "quinnuk", link = "https://github.com/HolyArrs/HolyArrs/issues/1934", issues = [1934]},
+  {github = "wlatic", link = "https://github.com/HolyArrs/HolyArrs/issues/1978", issues = [1978]},
+  {github = "michaelmassoni", link = "https://github.com/HolyArrs/HolyArrs/issues/2101", issues = [2101]},
+  {github = "Poncygit", link = "https://github.com/HolyArrs/HolyArrs/issues/2076", issues = [2076]},
+  {github = "lancewilhelm", link = "https://github.com/HolyArrs/HolyArrs/issues/853", issues = [853]},
+  {github = "ArChAnG3LsFuRy", link = "https://github.com/HolyArrs/HolyArrs/issues/1788", issues = [1788]},
+  {github = "alexneo2003", link = "https://github.com/HolyArrs/HolyArrs/issues/2107", issues = [2107]},
+  {github = "chesh1r3k", link = "https://github.com/chesh1r3k"},
+  {github = "freemans32", link = "https://github.com/freemans32"},
+  {github = "chesh", link = "https://github.com/chesh"},
+  {github = "thommonz", link = "https://github.com/thommonz"},
+  {github = "MJ-83", link = "https://github.com/MJ-83"},
+  {github = "overeager", link = "https://github.com/overeager"},
+  {github = "multinerd", link = "https://github.com/multinerd"},
+  {github = "alexbaril1410-stack", link = "https://github.com/alexbaril1410-stack"},
+  {name = "u/clayuk62", issues = []},
+]
+
+[[highlights]]
+line = "Themes: pick one, edit it, or build your own, with animated effects."
+issues = [1944, 1945, 1946, 2030, 2031, 2032, 2033, 1948]
+shot = "Settings, Appearance with the theme picker open and the editor beside it"
+
+[[highlights]]
+line = "Keep a 1080p and a 4K copy; anime gets its own quality."
+issues = [1887]
+shot = "Movies and TV defaults with Also keep a 4K copy switched on"
+
+[[highlights]]
+line = "Explore Filters: genres, dates, score and languages in an endless poster grid."
+issues = [2107]
+shot = "Explore with the Filters sheet open over the poster grid"
+
+[groups]
+Requests = [
+  "Approve a request with its quality, copies and folder in one sheet. (#1959)",
+  "Movie and show requests each have their own auto-approve switch. (#1958)",
+  "A person can always get both the standard and the 4K copy. (#492)",
+  "Outside lists can make Requests instead of adding to the Library. (#2037)",
+  "Requests sync with a WeTrakr watchlist. (#1987)",
+  "Simkl lists and watched marks. (#1469)",
+  "Arrived requests become the person's Jellyfin or Emby favourites. (#774)",
+  "Lists and watchlists skip titles already on your media server. (#1067)",
+  "Add for later: add a title without downloading it. (#1527)",
+  "Search by year, rating range, and genres in or out. (#1222)",
+  "Fixed: approved requests go to your default Library folder. (#2055)",
+  "Fixed: downloads that don't match a request stay off Requests. (#1805)",
+]
+Library = [
+  "Plex posters and backgrounds stay the same in Plex and HolyArrs. (#140)",
+  "File details show bitrate, HDR, Atmos and runtime; shows get badges. (#1886)",
+  "Filter by Library folder, resolution, or more than one copy. (#1632) (#1626) (#1631)",
+  "Each Library folder shows as its own row. (#1808)",
+  "Remove several titles and their files at once. (#1645)",
+  "Relink several renamed folders at once. (#1282)",
+  "Remove titles whose files were deleted outside HolyArrs. (#1781)",
+  "Keep two cuts of a movie in one folder. (#1790)",
+  "Find movie files whose length doesn't match the movie. (#2011)",
+  "Collections show their missing movies, with Add all missing. (#1203)",
+  "Save trailers beside movies and shows, in 4K if you like. (#1803)",
+  "Check your Library against the files on disk. (#1244)",
+  "Give a movie or show its own title. (#794)",
+  "Rename traits brought from your old apps. (#1980)",
+  "Choose where titles open from the Library. (#1701)",
+  "Clearer kept status, and keep single episodes. (#1431)",
+  "Replace or keep a file HolyArrs did not place. (#1236)",
+  "Fixed: big Libraries open, switch and search much faster. (#1975) (#1982) (#2109) (#1800) (#2002) (#2004) (#1930)",
+  "Letter folders can keep The, A and An. (#1288)",
+  "Storage groups: clearer choices and a folder tab per kind. (#1733)",
+  "Fixed: files are judged by their real codec and resolution. (#1814) (#2160)",
+  "Fixed: files you have no longer show as Missing. (#1744)",
+  "Fixed: a main copy that never held a file can be removed. (#1855)",
+  "Fixed: picking a holding folder no longer hangs without permission. (#1782)",
+  "Fixed: an unmounted share no longer loses imports or deleted files. (#1848) (#1849) (#1850)",
+  "Fixed: a move on NFS no longer loses the file. (#1847)",
+  "Fixed: deleting files takes the media server's artwork too. (#2063)",
+  "Fixed: Rescan finds names that changed only in letter case. (#2057)",
+  "Fixed: saving Naming no longer times out on a big Library. (#1880)",
+  "Fixed: long quality set names no longer overlap. (#1972)",
+  "Fixed: renames keep the release group after an indexer tag. (#1706)",
+  "Fixed: small look fixes across many pages. (#2027)",
+]
+Downloads = [
+  "One switch stops all automatic downloads. (#1501)",
+  "A Refresh button reads every Downloader now. (#1256)",
+  "Filter downloads by who asked, category and tag. (#799)",
+  "Cross-seeds show as one row; shared files are never deleted. (#800)",
+  "Set the category and Downloader per Version. (#1934)",
+  "Needs a decision shows the copy on disk beside the download. (#1938)",
+  "Get a held better copy from the title page, side by side. (#1937)",
+  "Keep stalled torrents seeding, or tag one holyarrs-keep. (#1867)",
+  "Import matched torrents added outside HolyArrs, if you like. (#1728)",
+  "Decypharr works as a qBittorrent or SABnzbd Downloader. (#444) (#2067)",
+  "Turn down and search again when the audio language is wrong. (#1253)",
+  "Set a torrent's piece order from the API and plugins. (#1625)",
+  "Fixed: after a stall, the next release skips that Downloader. (#2046)",
+  "Fixed: a grab waits for a resting Downloader, and lost grabs resend. (#1679) (#1678)",
+  "Fixed: a torrent removed right as it finished still imports. (#1751)",
+  "Fixed: Downloads counts the whole history, past the newest 100. (#1942)",
+  "Fixed: a finished download stays Done while its title upgrades. (#1929)",
+  "Fixed: clearing Held clears a stalled release too. (#1976)",
+  "Fixed: queued SABnzbd jobs are no longer failed as stalled. (#1986)",
+  "Fixed: the category after a replace covers cross-seeds too. (#1989)",
+  "Fixed: Stalled after saves above Try the next Release. (#1752)",
+  "Fixed: the Downloads page is faster on big queues. (#1999) (#2090)",
+]
+Indexers = [
+  "Fixed and new indexer sites arrive daily, without an app update. (#2104)",
+  "New built-in sites: ACG.RIP, EZTV, Internet Archive and Mikan. (#2072)",
+  "More built-in sites: 1337x, The Pirate Bay, LimeTorrents, Torrent9, TorrentDownload. (#1900) (#1894) (#1895) (#1901) (#1899)",
+  "Anime and more: Bangumi Moe, Tokyo Toshokan and BigFANGroup. (#1898) (#1897) (#1902)",
+  "Add any UNIT3D tracker; audio languages come from its MediaInfo. (#467)",
+  "Sources suggests sites to add and lists every built-in site. (#1103)",
+  "A freeleech-only option for a Source. (#1289)",
+  "Keep a Source back until the others find nothing. (#1041)",
+  "Follow release groups and see their new releases. (#1623)",
+  "Filter releases by the audio languages the indexer reports. (#1789)",
+  "Search asks a category's sub-categories too. (#715)",
+  "Release age shows in hours for the first 72 hours. (#1322)",
+  "Fixed: searches no longer download .torrent files they can't use. (#1719) (#2048)",
+  "Fixed: Prowlarr sites show once each. (#1748)",
+  "Fixed: a failing Source says why in the log. (#1871)",
+  "Fixed: deleted Source IDs are never reused. (#1729) (#1741)",
+  "Fixed: a Usenet post with a torrent's name is kept. (#1913)",
+  "Fixed: names like (CZ/EN) keep every language. (#1718)",
+  "Fixed: Check releases shows each quality rule once. (#1713)",
+]
+"Pick rules" = [
+  "Hand-made conditions, like the old apps' custom formats. (#457)",
+  "Castilian and Latino Spanish, and other dub choices. (#627)",
+  "Join quality steps that rank equal. (#1837)",
+  "Each quality set can have its own Library folder. (#1961)",
+  "Import a pack's lower file when the rules allow it. (#1180)",
+  "Save extra search words on a title. (#1978)",
+]
+Accounts = [
+  "Invites can share Plex libraries or copy an account's settings. (#502)",
+  "Library access per person: hide Movies, TV shows or Music. (#1346)",
+  "Trakt for each person: their own sign-in and watched marks. (#941)",
+  "Phone and TV apps can stay signed in. (#1676)",
+  "Fixed: sign-in works behind an Apache proxy at a sub-path. (#1350)",
+  "Fixed: the single sign-on callback can change after setup. (#1784)",
+]
+Health = [
+  "Status shows the public address HolyArrs, qBittorrent and Deluge use. (#1787)",
+  "A Prometheus /metrics endpoint. (#1310)",
+  "See the date each Library disk will be full. (#2019)",
+  "A daily summary Alert of what came in and what failed. (#1557)",
+  "Pushover alerts go to each person who asked. (#1028)",
+  "History filters by date range and event type. (#2034)",
+  "Status names the import from your old apps. (#2010)",
+  "The container log shows each step of a data update. (#1324)",
+  "Fixed: update logs show the backup's sha256. (#1783)",
+  "Fixed: backups no longer hold up writes while they copy. (#1852)",
+]
+Setup = [
+  "Settings has a side panel, clear sections and search. (#2154)",
+  "Set up HolyArrs from a config file. (#1115)",
+  "Your own keys can still use the HolyArrs server's extras. (#1325)",
+  "Name your own fake-IP ranges for trusted hosts. (#1508)",
+  "Cloud AI apps can connect through Tailscale Funnel. (#1604)",
+]
+Calendar = [
+  "Subscribe to your Calendar from Google, Apple or Thunderbird. (#1956)",
+  "Date dots are coloured by cinema, digital, disc or TV. (#2076)",
+  "See how much of each season is in your Library. (#1990)",
+  "Choose which movie release date the Calendar and Library use. (#1802)",
+]
+Shows = [
+  "Season folders on or off for each show. (#1301)",
+  "Season folders can use the show name. (#1320)",
+  "Rename files can rename show folders too. (#1646)",
+  "Get new seasons into another folder in one step. (#1620)",
+  "Switch a show's episodes to its 4K copy. (#1973)",
+  "Episodes are searched from their air time, early posts included. (#1700) (#1026)",
+  "Find missing episodes on shows not kept up to date. (#1985)",
+  "Shows on TheTVDB work without a key of your own. (#482)",
+  "Fixed: Sonarr imports keep each file on the right episode. (#2009)",
+  "Fixed: turned-off episodes no longer want a better copy. (#2065)",
+  "Fixed: \"[Cap.101]\" files match their episode. (#1828)",
+  "Fixed: seasons named in Czech or Slovak read right. (#1717)",
+  "Fixed: \"Doctor Who (2005)\" no longer gets the year twice. (#1909)",
+]
+Movies = [
+  "Stop or remove just one copy of a movie or show. (#1960)",
+  "Fixed: Beast no longer grabs The Beast. (#1911)",
+  "Fixed: anime-group release names work for movies. (#1977)",
+  "Fixed: a release dropping a word after the colon imports. (#1940)",
+  "Fixed: import by hand keeps the grabbed release name. (#1841)",
+  "Fixed: a stopped copy no longer takes releases from the feed. (#1854) (#1705)",
+  "Fixed: files adopted from disk get the play-length check. (#1968)",
+]
+Subtitles = [
+  "Search a language only with or without that audio. (#1941)",
+  "Better scoring for hash matches, unknown details and timing. (#2020)",
+  "New subtitle sites: SuperSubtitles and sous-titres.eu. (#1869) (#1309)",
+  "Turn subtitle search off for all movies or all shows. (#1027)",
+  "Shows can have their own default subtitle languages. (#804)",
+  "Copy details list external subtitle languages too. (#2018)",
+  "Fixed: a site at its limit no longer marks titles as searched. (#2101)",
+  "Fixed: OpenSubtitles.com no longer rests 12 hours as a wrong login. (#1963)",
+  "Fixed: Assrt, NapiProjekt and Napisy24 work again. (#2028) (#1861) (#1912)",
+  "Fixed: the subtitle search is much faster when few titles are due. (#1851)",
+]
+Music = [
+  "Import picks the artist from MusicBrainz IDs in the tags. (#742)",
+  "A disc format word for music folders. (#1293)",
+  "Artist results show while you type. (#1797)",
+  "Fixed: whole-album rips are turned down. (#2043)",
+]
+"Media servers" = [
+  "Opt-in Plex playback monitoring. (#853)",
+  "Kodi watch history is read, and watched marks are sent back. (#1993) (#1994)",
+  "Owned titles show their quality and can get better copies. (#2006)",
+  "Leaving soon shows in Jellyfin and Emby too. (#1725)",
+  "Clean-up rules can pick titles in a media server collection. (#1943)",
+  "Fixed: HolyArrs puts far less load on Plex. (#1971) (#1799)",
+]
+"Import from your old apps" = [
+  "Fixed: titles added while an import runs get their files linked. (#1884)",
+  "Fixed: the old apps' Propers and Repacks choice comes across. (#1935)",
+  "Fixed: feed and search choices and monitored seasons come across. (#1860)",
+  "Fixed: unmonitored movies stay off; 4K Sonarr choices come across. (#1965)",
+  "Fixed: requests from a Seerr backup keep their dates. (#1964)",
+  "Fixed: NZBGet folders are read and existing titles aren't fetched again. (#1906)",
+  "Fixed: replace warnings say when the old file is deleted. (#1816)",
+]
+Plugins = [
+  "Add-ons page with Plugins, Themes, Languages and Indexers tabs. (#1947)",
+  "Plugins can add an action to a title's menu. (#1788)",
+  "Plugin pages can open a HolyArrs page. (#1730)",
+  "The owner can open a plugin page to members and kids. (#1427)",
+  "Plugins can fill title details from your media server. (#1829)",
+  "Plugin download events carry the download ID. (#1627)",
+  "Plugin pages load their own scripts, styles, pictures and fonts. (#1896)",
+  "Plugin descriptions show in your language. (#1970)",
+  "Fixed: plugin installs work behind some proxies. (#1750)",
+  "Fixed: a quick plugin restart no longer hangs. (#2192)",
+]
+Apps = [
+  "arr API lists your Downloaders on /sonarr and /radarr. (#1838)",
+  "AI apps can ask for chosen seasons or episodes. (#992)",
+  "Fixed: arr API keeps tags on a single-title save. (#1865)",
+  "Fixed: the home screen app is named HolyArrs. (#1859)",
+]
+Translations = [
+  "HolyArrs is now in 75 languages, 25 of them new. (#1932)",
+  "Fixed: pages no longer mix English into other languages. (#2053)",
+  "Clearer words for Keep up to date and Not kept. (#1413)",
+]
+Install = [
+  "Unraid: the template no longer sets TZ; remove an old TZ entry. (#2041)",
+  "/config can sit on an SMB share, by opt-in. (#2111)",
+  "Fixed: an empty HOLYARRS_URL_BASE counts as not set. (#2040)",
+]
+
+[stats]
+issues_done = 215
+still_building = 0
+people_credited = 44

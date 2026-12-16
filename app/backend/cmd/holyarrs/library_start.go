@@ -24,6 +24,11 @@ func startLibraryChores(ctx context.Context, lib *library.Service, q *jobs.Queue
 		if _, err := lib.RejudgeAdopted(ctx); err != nil {
 			log.Printf("library: reading moved-over quality again: %v", err)
 		}
+		// Once per install (#1814): files are judged by the video codec the
+		// inspection read, not the one their name gives.
+		if _, err := lib.RejudgeInspectedCodec(ctx); err != nil {
+			log.Printf("library: judging by inspected codec: %v", err)
+		}
 	}()
 	// Once per install: a double file adopted before its name was read as two
 	// episodes gets its second one, so it is not searched for again.

@@ -4,6 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,6 +17,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
 func TestFollowShowGetsNewEpisodeNotices(t *testing.T) {
@@ -189,5 +193,35 @@ func TestAskersFollowOnceApproved(t *testing.T) {
 	}
 	if fs, _ := r.svc.Following(ctx, r.luis.UserID); len(fs) != 1 || fs[0].Kind != "movie" {
 		t.Fatalf("luis follows %+v", fs)
+	}
+}
+
+// esNames keeps a Spanish name for every title.
+type esNames struct{ *metadata.Static }
+
+func (esNames) KeptText(_ context.Context, _, _, lang string) (metadata.TitleText, bool) {
+	return metadata.TitleText{Name: "Serie de Laboratorio"}, lang == "es"
+}
+
+// The Following list names Library titles in the page's language (#2053).
+func TestMyFollowsInPageLanguage(t *testing.T) {
+	r := showRig(t)
+	ctx := context.Background()
+	tid, _, err := shows.New(r.svc.Library).AddShow(ctx, "tmdb:100", shows.ShowAddOptions{Seasons: "all"}, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.svc.Follow(ctx, r.bo, tid); err != nil {
+		t.Fatal(err)
+	}
+	h := &FollowHandlers{Svc: r.svc, Person: func(*http.Request) Person { return r.bo }, Metadata: esNames{metadata.Lab()}}
+	for lang, want := range map[string]string{"es": `"name":"Serie de Laboratorio"`, "en": `"name":"Lab Show"`} {
+		q := httptest.NewRequest("GET", "/api/v1/my/follows", nil)
+		q.Header.Set("X-HolyArrs-Language", lang)
+		w := httptest.NewRecorder()
+		h.myFollows(w, q)
+		if !strings.Contains(w.Body.String(), want) {
+			t.Fatalf("%s: %s", lang, w.Body.String())
+		}
 	}
 }

@@ -21,10 +21,21 @@ describe('library filters', () => {
 	it('counts a movie once in each matching status even with duplicate slots', () => {
 		const movie = title('Several copies', 'better_wanted', 'better_wanted', 'downloading', 'not_out_yet');
 		movie.slots[0].file = { State: 'missing' } as never;
-		expect(counts([movie])).toEqual({ all: 1, missing: 1, file_missing: 1, not_out_yet: 1, better: 1, have: 1 });
+		expect(counts([movie])).toEqual({ all: 1, missing: 1, gaps: 0, file_missing: 1, not_out_yet: 1, better: 1, have: 1 });
+	});
+	it('lists a show with missing episodes even when none is kept up to date', () => {
+		const show = { ...title('Look only'), kind: 'show' as const, slots: [], show: { missing: 0, gaps: 2, in_library: 1, not_out_yet: 0, better_wanted: 0 } as never };
+		expect(matches(show, 'missing')).toBe(false);
+		expect(matches(show, 'gaps')).toBe(true);
+	});
+	it('lists unkept episodes only when asked, without unkept specials', () => {
+		const ep = (season: number, keep: boolean) => ({ season, keep_up_to_date: keep, air_date: '2020-01-01T00:00:00Z', slots: [{ state: 'wanted' }] });
+		const eps = [ep(1, true), ep(1, false), ep(0, false)];
+		expect(missingEpisodes(eps)).toEqual([eps[0]]);
+		expect(missingEpisodes(eps, true)).toEqual([eps[0], eps[1]]);
 	});
 	it('counts each filter', () => {
-		expect(counts(ts)).toEqual({ all: 5, missing: 2, file_missing: 0, not_out_yet: 1, better: 1, have: 2 });
+		expect(counts(ts)).toEqual({ all: 5, missing: 2, gaps: 0, file_missing: 0, not_out_yet: 1, better: 1, have: 2 });
 	});
 	it('finds titles whose file is gone from disk, not ones still to download', () => {
 		const gone = title('Gone', 'in_library');
@@ -155,7 +166,7 @@ describe('library letters and quiet states', () => {
 		it('never shows Failed to members', () => {
 			expect(posterStatus(title('A', 'failed'), 'staff')).toEqual({ kind: 'failed', label: 'Failed — no reason recorded; open the title for details' });
 			expect(posterStatus(title('A', 'failed'), 'member')).toEqual({ kind: 'requested', label: 'Requested' });
-			expect(posterStatus({ ...title('A', 'failed'), asks: [{ state: 'approved' } as never] }, 'member')).toEqual({ kind: 'approved', label: 'Approved' });
+			expect(posterStatus({ ...title('A', 'failed'), asks: [{ state: 'approved' } as never] }, 'member')).toEqual({ kind: 'approved', label: 'Approved · looking for a copy' });
 		});
 
 		it('tells members a missing movie is on its way', () => {

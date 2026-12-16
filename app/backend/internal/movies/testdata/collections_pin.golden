@@ -4,6 +4,7 @@
     "source_id": "tmdb:726871",
     "name": "Dune Collection",
     "owned_titles": 2,
+    "keep_complete": false,
     "title_ids": [
       1,
       2
@@ -45,6 +46,7 @@
       "source_id": "tmdb:726871",
       "name": "Dune Collection",
       "owned_titles": 2,
+      "keep_complete": false,
       "title_ids": [
         1,
         2
@@ -54,7 +56,8 @@
       "id": 8,
       "source_id": "tmdb:1",
       "name": "No ids",
-      "owned_titles": 0
+      "owned_titles": 0,
+      "keep_complete": false
     }
   ],
   "review": {
@@ -63,6 +66,7 @@
       "source_id": "tmdb:726871",
       "name": "Dune Collection",
       "owned_titles": 2,
+      "keep_complete": false,
       "title_ids": [
         1,
         2

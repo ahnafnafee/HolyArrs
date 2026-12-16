@@ -70,6 +70,8 @@ type SourceLimits struct {
 	WindowSeconds     int `json:"window_seconds,omitempty"`
 	GapMS             int `json:"gap_ms,omitempty"`
 	TimeoutMS         int `json:"timeout_ms,omitempty"`
+	// FreeleechOnly refuses torrents the site counts against the ratio.
+	FreeleechOnly bool `json:"freeleech_only,omitempty"`
 	// SeedGoal is when a torrent from this Source has seeded enough; nil uses the Downloader's goal.
 	SeedGoal *SourceSeedGoal `json:"seed_goal,omitempty"`
 }
@@ -216,6 +218,9 @@ type Downloader struct {
 	// CategoriesImported are the categories an import set; a check makes a
 	// missing one in the client when the Downloader may be changed.
 	CategoriesImported []string `db:"categories_imported,json"`
+	// VersionCategories are the categories Versions have used; the database
+	// fills them in.
+	VersionCategories []string `db:"version_categories,json"`
 }
 
 // CategoryFor returns the category for a title kind (movie, show, artist).
@@ -235,10 +240,20 @@ func (d Downloader) CategoryFor(kind string) string {
 	return c
 }
 
-// Categories returns the main category and every set kind category, once each.
+// Categories returns every category whose downloads are this Downloader's:
+// its own and the ones Versions chose, once each.
 func (d Downloader) Categories() []string {
-	out := []string{d.Category}
-	for _, c := range []string{d.CategoryMovies, d.CategoryShows, d.CategoryMusic, d.CategoryAfterImport, d.CategoryAfterImportMovies, d.CategoryAfterImportShows, d.CategoryAfterImportMusic, d.CategoryAfterReplace} {
+	return addCategories(d.OwnCategories(), d.VersionCategories...)
+}
+
+// OwnCategories returns the main category and every set kind category, once
+// each: the ones set on the Downloader itself.
+func (d Downloader) OwnCategories() []string {
+	return addCategories([]string{d.Category}, d.CategoryMovies, d.CategoryShows, d.CategoryMusic, d.CategoryAfterImport, d.CategoryAfterImportMovies, d.CategoryAfterImportShows, d.CategoryAfterImportMusic, d.CategoryAfterReplace)
+}
+
+func addCategories(out []string, more ...string) []string {
+	for _, c := range more {
 		if c != "" && !slices.ContainsFunc(out, func(x string) bool { return strings.EqualFold(x, c) }) {
 			out = append(out, c)
 		}
@@ -294,6 +309,8 @@ type Download struct {
 	// PackFiles is set (not nil) for a season pack fetched a few episodes at a
 	// time, in episode order; empty while its file list is not known yet.
 	PackFiles []PackFile `db:"pack_files,json"`
+	// Category is the one it was sent with; empty for older Downloads.
+	Category string `db:"category"`
 }
 
 // User is a person who signs in: the one owner, admins and members.
@@ -322,22 +339,28 @@ type Setting struct {
 // OutsideList is a TMDB or Trakt list whose movies or shows are added on a schedule.
 type OutsideList struct {
 	Meta
-	Name            string     `db:"name"`
-	Kind            string     `db:"kind"`       // tmdb_list, trakt_list, mdblist_list
-	TitleKind       string     `db:"title_kind"` // movie, show
-	Ref             string     `db:"ref"`        // TMDB list number, or Trakt "user/slug"
-	LibraryFolderID int64      `db:"library_folder_id"`
-	PickRulesID     *int64     `db:"pick_rules_id"`
-	KeepUpToDate    bool       `db:"keep_up_to_date"`
-	SearchOnAdd     bool       `db:"search_on_add"`
-	ReleaseGate     string     `db:"release_gate"` // empty: the default
-	Seasons         string     `db:"seasons"`      // shows: all, future, latest, first, none
-	NewSeasons      string     `db:"new_seasons"`  // shows: all, none
-	Enabled         bool       `db:"enabled"`
-	SyncEveryHours  int        `db:"sync_every_hours"`
-	LastSyncedAt    *time.Time `db:"last_synced_at"`
-	LastResult      string     `db:"last_result"`
-	LastError       string     `db:"last_error"`
+	Name            string `db:"name"`
+	Kind            string `db:"kind"`       // tmdb_list, trakt_list, mdblist_list
+	TitleKind       string `db:"title_kind"` // movie, show
+	Ref             string `db:"ref"`        // TMDB list number, or Trakt "user/slug"
+	LibraryFolderID int64  `db:"library_folder_id"`
+	PickRulesID     *int64 `db:"pick_rules_id"`
+	KeepUpToDate    bool   `db:"keep_up_to_date"`
+	SearchOnAdd     bool   `db:"search_on_add"`
+	ReleaseGate     string `db:"release_gate"`  // empty: the default
+	MakeRequests    bool   `db:"make_requests"` // make Requests instead of adding
+	Seasons         string `db:"seasons"`       // shows: all, future, latest, first, none
+	NewSeasons      string `db:"new_seasons"`   // shows: all, none
+	// FourK says what the list adds also keeps a 4K copy: "" follows the
+	// Movies and TV defaults, on or off.
+	FourK                string     `db:"four_k"`
+	FourKLibraryFolderID int64      `db:"four_k_library_folder_id"`
+	FourKPickRulesID     int64      `db:"four_k_pick_rules_id"`
+	Enabled              bool       `db:"enabled"`
+	SyncEveryHours       int        `db:"sync_every_hours"`
+	LastSyncedAt         *time.Time `db:"last_synced_at"`
+	LastResult           string     `db:"last_result"`
+	LastError            string     `db:"last_error"`
 }
 
 // Ask states.
@@ -395,6 +418,9 @@ type Ask struct {
 	QualityExtra   bool   `db:"quality_extra"`
 	// ViaPlugin is the plugin that made the request for the person, nil for none.
 	ViaPlugin *string `db:"via_plugin"`
+	// LibraryFolderID is the Library folder chosen when asking (nil: the
+	// usual one); approving uses it unless the approver picks another.
+	LibraryFolderID *int64 `db:"library_folder_id"`
 }
 
 // Report states.
@@ -518,4 +544,6 @@ type MediaServer struct {
 	PlainPassword bool       `db:"plain_password"` // Subsonic: send the password itself (owner's choice, LDAP)
 	LastOKAt      *time.Time `db:"last_ok_at"`
 	LastError     string     `db:"last_error"`
+
+	MonitorPlayback bool `db:"monitor_playback"`
 }

@@ -20,6 +20,28 @@ func subTag(t string) bool {
 	return len(t) > 4 && (strings.HasSuffix(t, "sub") || strings.HasSuffix(t, "subs"))
 }
 
+// subList says the list of languages around toks[i] is about subtitles: a
+// subtitle word stands before or after the whole list ("CZ.EN.FR.SUBS").
+func subList(toks []string, i int, isSub func(string) bool) bool {
+	for _, step := range []int{-1, 1} {
+		j := i + step
+		for j >= 0 && j < len(toks) && (listedLangCodes[toks[j]] != "" || isLangWord(toks[j])) {
+			j += step
+		}
+		if j < 0 || j >= len(toks) {
+			continue
+		}
+		switch strings.ToLower(toks[j]) {
+		case "titulky", "tit", "napisy", "forced", "hardsub", "hardsubs", "hc":
+			return true
+		}
+		if isSub(toks[j]) {
+			return true
+		}
+	}
+	return false
+}
+
 // ReadsLanguage reports whether Release names can show the language code at all.
 func ReadsLanguage(code string) bool {
 	for _, words := range []map[string]string{langWords, moreLangWords} {

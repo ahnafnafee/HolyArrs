@@ -100,3 +100,48 @@ func TestMoveOverLookAgain(t *testing.T) {
 		t.Fatalf("after undo %+v", r)
 	}
 }
+
+// TestPropersAndRepacksCarriedOver verifies downloadPropersAndRepacks is read
+// from /config/mediamanagement and backup Config tables, and mapped onto
+// imported Pick rules' proper_policy.mode.
+func TestPropersAndRepacksCarriedOver(t *testing.T) {
+	u, key := radarrAPIWith(t, map[string]any{"/api/v3/config/mediamanagement": map[string]any{
+		"id": 1, "downloadPropersAndRepacks": "doNotPrefer",
+	}})
+	if s := read(t, api(Radarr, u, key)); s.Settings["download_propers_and_repacks"] != "doNotPrefer" {
+		t.Fatalf("radarr api settings = %+v", s.Settings)
+	}
+
+	p := filepath.Join(t.TempDir(), "sonarr.db")
+	makeDB(t, p, append(sonarrDB(false),
+		`CREATE TABLE Config (Id INTEGER PRIMARY KEY, Key TEXT, Value TEXT)`,
+		`INSERT INTO Config VALUES (1, 'autounmonitorpreviouslydownloadedepisodes', 'True')`,
+		`INSERT INTO Config VALUES (2, 'downloadpropersandrepacks', 'doNotUpgrade')`,
+	)...)
+	snap := read(t, file(Sonarr, p))
+	if snap.Settings["unkeep_deleted"] != true || snap.Settings["download_propers_and_repacks"] != "doNotUpgrade" {
+		t.Fatalf("sonarr backup settings = %+v", snap.Settings)
+	}
+
+	radarr := &Snapshot{
+		Kind:     Radarr,
+		Address:  "http://radarr.local",
+		Settings: map[string]any{"download_propers_and_repacks": "doNotPrefer"},
+		QualityProfiles: []Profile{{
+			ID: 1, Name: "HD", Qualities: []string{"WEBDL-1080p", "Bluray-1080p"},
+			CutoffQualities: []string{"Bluray-1080p"}, UpgradeAllowed: true,
+			Scores: map[string]int{"x265": 100},
+		}},
+		CustomFormats: []Named{{ID: 1, Name: "x265"}},
+	}
+	plan := BuildPlan([]Input{{1, radarr}}, Choices{})
+	var got string
+	for _, it := range plan.Group(GroupRules).Items {
+		if it.Rules != nil && it.Rules.Body != nil {
+			got = it.Rules.Body.ProperPolicy.Mode
+		}
+	}
+	if got != "ignore" {
+		t.Fatalf("planned proper_policy.mode = %q, want %q", got, "ignore")
+	}
+}

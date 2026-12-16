@@ -132,7 +132,7 @@
 		<!-- A new list starts at rank 1, not where the last one was scrolled to. -->
 		{#key `${row?.service ?? ''}|${type}|${genre?.id ?? ''}`}
 			<!-- While loading, the source line and chips keep their space so nothing below moves. -->
-			<Shelf {title} subtitle={source || (loading ? ' ' : undefined)} {tools} href={seeAll} item={ranked ? 'calc(var(--explore-item, 180px) / 0.68)' : 'var(--explore-item, 180px)'} items={cards} key={(c) => c.key} placeholder="poster">
+			<Shelf {title} subtitle={source || (loading ? ' ' : undefined)} {tools} href={seeAll} item={ranked ? 'calc(var(--explore-item, 180px) / 0.68)' : 'var(--explore-item, 180px)'} items={cards} waiting={loading} key={(c) => c.key} placeholder="poster">
 				{#snippet card(raw: Ranked)}
 					{@const c = owned ? { ...matchOwned(raw, owned), rank: raw.rank } : raw}
 					{@const mark = ownedMark(c, owned ? ownedTitle(c, owned) : undefined, who)}

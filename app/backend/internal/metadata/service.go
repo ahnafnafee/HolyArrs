@@ -121,15 +121,18 @@ func NewService(o ServiceOptions) (*Service, error) {
 	cl.Jar = nil
 	cl.Timeout = 18 * time.Second
 	if u.String() == DefaultServiceURL {
-		cl.Transport = pictureHost{next: cl.Transport, old: OldServiceURL + "/v1/img/", own: DefaultServiceURL + "/v1/img/"}
+		cl.Transport = pictureHost{next: cl.Transport, own: DefaultServiceURL + "/v1/img/"}
 	}
 	cl.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	u.Path = ""
 	return &Service{base: u.String(), access: o.Access, http: &cl}, nil
 }
 
+// serviceCallTimeout ends one call to the server, waits and re-asks included.
+const serviceCallTimeout = 18 * time.Second
+
 func serviceContext(ctx context.Context) (context.Context, context.CancelFunc) {
-	return context.WithTimeout(ctx, 18*time.Second)
+	return context.WithTimeout(ctx, serviceCallTimeout)
 }
 
 func serviceFallback(ctx context.Context, err error) bool {

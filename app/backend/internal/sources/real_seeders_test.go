@@ -211,16 +211,15 @@ func TestRealSeeders_NoListedSeedersGoesStraightToSecondPass(t *testing.T) {
 	}
 }
 
-func TestLearn_KnabenListedZeroLearnsHashInSecondPass(t *testing.T) {
-	h := hashN(62)
-	s := &Searcher{
-		LinkHash: func(context.Context, string, domain.Source) (string, bool, error) { return h, false, nil },
-		Scrape:   scrapeSaying(map[string]int{h: 4}),
-	}
-	all := []found{{item: Item{Title: "Hotel", Protocol: "torrent", Seeders: ptr(0), Link: "http://gluetun:9696/2/download?link=QVFyZWk"}}}
-	s.realSeeders(context.Background(), all)
-	if all[0].item.InfoHash != h || *all[0].item.Seeders != 4 {
-		t.Fatalf("item %+v", all[0].item)
+func scrapeSaying(real map[string]int) ScrapeFunc {
+	return func(_ context.Context, _, hashes []string) []map[string]ScrapeCounts {
+		m := map[string]ScrapeCounts{}
+		for _, h := range hashes {
+			if n, ok := real[h]; ok {
+				m[h] = ScrapeCounts{Seeders: n, Leechers: 1, Completed: 5}
+			}
+		}
+		return []map[string]ScrapeCounts{m}
 	}
 }
 

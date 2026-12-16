@@ -12,12 +12,12 @@ import (
 
 func TestFactsOfStoresHeaderFacts(t *testing.T) {
 	i := mediafiles.Info{Status: "complete", Container: "matroska", VideoCodec: "hevc", AudioLanguages: []string{"en"}, AudioTracks: 1,
-		AudioCodecs: []string{"eac3"}, AudioChannels: []int{6}, Width: 1920, Height: 800, FrameRate: 23.976023, BitDepth: 10, HDR: "HDR10",
+		AudioCodecs: []string{"eac3"}, AudioChannels: []int{6}, Width: 1920, Height: 800, FrameRate: 23.976023, BitDepth: 10, HDR: "DV+HDR10", DVProfile: 8,
 		Duration: 2*time.Hour + 500*time.Millisecond, Bitrate: 8_000_000,
 		SubtitleTracks: []mediafiles.SubtitleTrack{{Language: "en"}, {Language: "fr"}, {Language: "en", Forced: true}, {Language: ""}}}
 	f := factsOf(i)
 	want := map[string]any{"resolution": "1080p", "width": 1920, "height": 800, "runtime_seconds": 7201, "audio_channels": "5.1",
-		"audio_codec": "eac3", "hdr": "HDR10", "bit_depth": 10, "frame_rate": 23.976, "bitrate": int64(8_000_000),
+		"audio_codec": "eac3", "hdr": "DV+HDR10", "dv_profile": 8, "bit_depth": 10, "frame_rate": 23.976, "bitrate": int64(8_000_000),
 		"video_codec": "hevc", "container": "matroska", "facts_version": FactsVersion}
 	for k, v := range want {
 		if f[k] != v {
@@ -33,7 +33,7 @@ func TestFactsOfStoresHeaderFacts(t *testing.T) {
 			t.Errorf("unknown %s stored as %#v", k, bare[k])
 		}
 	}
-	if NeedsFacts(bare) || !NeedsFacts(map[string]any{"inspection_status": "complete"}) || NeedsFacts(map[string]any{"facts_version": json.Number("6")}) || !NeedsFacts(map[string]any{"facts_version": json.Number("5")}) {
+	if NeedsFacts(bare) || !NeedsFacts(map[string]any{"inspection_status": "complete"}) || NeedsFacts(map[string]any{"facts_version": json.Number("7")}) || !NeedsFacts(map[string]any{"facts_version": json.Number("6")}) {
 		t.Error("facts version check")
 	}
 	if channelWords(2) != "2.0" || channelWords(8) != "7.1" {

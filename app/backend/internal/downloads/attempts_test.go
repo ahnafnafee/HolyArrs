@@ -511,6 +511,11 @@ func TestOptionalJournalDoesNotBindReusedIDs(t *testing.T) {
 			if err := database.Get(ctx, w.s.Read(), "slots", w.slotID, &sl); err != nil {
 				t.Fatal(err)
 			}
+			// The new rows must be stamped later than the old ones; a coarse
+			// clock (Windows) can hand out the same time otherwise.
+			for !time.Now().UTC().After(rel.CreatedAt) || !time.Now().UTC().After(sl.CreatedAt) {
+				time.Sleep(time.Millisecond)
+			}
 			if err := w.s.Write(ctx, func(tx *sql.Tx) error {
 				if _, err := tx.Exec("UPDATE downloader_attempts SET state = ? WHERE id = ?", state, old.ID); err != nil {
 					return err

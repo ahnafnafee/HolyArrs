@@ -2,6 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { join } from 'node:path';
 import { moviesDir, noSidewaysScroll, owner, signIn, titleAction, openRequests, libraryKind, libraryView, openAdvanced, openFromSearch } from '../helpers/helpers.ts';
 import { axe } from '../helpers/axe.ts';
+import { api } from '../helpers/api.ts';
 
 // Music (2.3.4 to 2.3.8): the owner adds a music folder, looks at Settings >
 // Music, adds Tin Lanterns from Search (the fake MusicBrainz knows it and
@@ -69,11 +70,11 @@ test('the owner adds a music folder and looks at Settings > Music', async () => 
 	await openAdvanced(own);
 	await expect(own.getByRole('checkbox', { name: 'Live', exact: true })).not.toBeChecked();
 	await expect(own.getByLabel('Which Pressing an album follows')).toHaveValue('common');
-	await own.getByLabel('Cache answers for (hours)').fill('48');
+	await own.getByLabel('Cache answers for').fill('48');
 	await own.getByRole('button', { name: 'Save' }).click();
 	await expect(own.getByRole('status')).toContainText('Music settings saved');
 	await own.reload();
-	await expect(own.getByLabel('Cache answers for (hours)')).toHaveValue('48');
+	await expect(own.getByLabel('Cache answers for')).toHaveValue('48');
 	await axe(own, 'settings music');
 });
 
@@ -361,7 +362,7 @@ test('the owner approves from a phone: the artist is added with that single and 
 	expect(((await (await ivy.request.get('/api/v1/messages')).json()) as { messages: { text: string }[] }).messages.map((m) => m.text)).toContainEqual(expect.stringContaining('Moss Choir, Fern Hymns was approved by luis'));
 	await ivy.goto('/requests');
 	const mine = ivy.getByTestId('ask').filter({ hasText: 'Moss Choir' });
-	await expect(mine.getByTestId('ask-state')).toHaveText('Approved');
+	await expect(mine.getByTestId('ask-state')).toHaveText('Approved · looking for a copy');
 	// Members read who decided by display name only; setup filled luis's from the sign-in name.
 	await expect(mine.getByTestId('decided-by')).toContainText('Approved by luis');
 	await ivy.getByTestId('ask').filter({ hasText: 'Moss Choir' }).getByRole('link', { name: /Moss Choir/ }).click();
@@ -381,4 +382,36 @@ test('the owner approves from a phone: the artist is added with that single and 
 	await expect(ivy.getByTestId('chosen-pressing')).toHaveCount(0);
 	await expect(ivy.getByRole('checkbox')).toHaveCount(0);
 	await noSidewaysScroll(ivy);
+});
+
+// #2209: Lossless first with lossless turned off said "FLAC, MP3 320 until found".
+test('an edited ready-made music set says what it picks', async () => {
+	const call = await api(own);
+	const { pick_rules } = (await (await call('GET', '/pick-rules')).json()) as { pick_rules: { id: number; name: string }[] };
+	const id = pick_rules.find((r) => r.name === 'Lossless first')!.id;
+	const set = (await (await call('GET', `/pick-rules/${id}`)).json()) as { name: string; kinds: string[]; body: { steps: { quality: string; allowed: boolean }[] } };
+	const body = { ...set.body, steps: set.body.steps.map((s) => ({ ...s, allowed: s.quality.startsWith('lossy') })), good_enough_at: 'lossy_low' };
+	const size = own.viewportSize()!;
+	await artistLibraryPage(own, 'Tin Lanterns');
+	const url = own.url();
+	const row = own.getByTestId('quality-row');
+	try {
+		expect((await call('PUT', `/pick-rules/${id}`, { name: set.name, kinds: set.kinds, body })).ok()).toBe(true);
+		for (const width of [1280, 390, 320]) {
+			await own.setViewportSize({ width, height: 900 });
+			await own.goto(url);
+			await libraryTab(own);
+			await expect(row.locator('small')).toHaveText('Edited: Lossy, under 192 kbps to Lossy at its best (MP3 320 or V0). Good enough at Lossy, under 192 kbps', slow);
+			await expect(row.getByRole('radio', { name: 'Lossy, edited', exact: true })).toBeChecked();
+			const cut = await row.getByRole('radio').evaluateAll((bs) => bs.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent));
+			expect(cut, `cut off at ${width}`).toEqual([]);
+		}
+		await expect(own.getByText('Lossless first, edited', { exact: true })).toBeVisible();
+	} finally {
+		await own.setViewportSize(size);
+		expect((await call('PUT', `/pick-rules/${id}`, { name: set.name, kinds: set.kinds, body: set.body })).ok()).toBe(true);
+	}
+	await own.goto(url);
+	await libraryTab(own);
+	await expect(row.locator('small')).toHaveText('FLAC, MP3 320 until found', slow);
 });

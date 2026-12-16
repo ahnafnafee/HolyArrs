@@ -111,7 +111,7 @@ describe('app.html boot requests', () => {
 	});
 
 	it('with no saved language, sends the one the app shows (a browser language the app lacks shows English)', () => {
-		for (const langs of [['hu-HU'], ['hu-HU', 'de'], ['de-AT'], ['pt-PT'], ['zh-TW'], ['ar'], ['en-GB'], [], ['fil-PH'], ...LOCALES.map((l) => [l.code])]) {
+		for (const langs of [['hu-HU'], ['hu-HU', 'de'], ['de-AT'], ['pt-PT'], ['zh-TW'], ['ar'], ['en-GB'], [], ['fil-PH'], ['es-ES'], ['es-MX'], ['eu-ES'], ...LOCALES.map((l) => [l.code])]) {
 			expect(boot({ url: '/title/movie/693134', langs }).init, langs.join()).toEqual({
 				headers: { Accept: 'application/json', 'X-HolyArrs-Language': browserLocale(langs) },
 				credentials: 'same-origin'
@@ -135,7 +135,9 @@ describe('app.html boot requests', () => {
 	});
 
 	it('asks Library, a Library title, Requests and Downloads', () => {
-		expect(boot({ url: '/library' }).asked).toEqual(['/api/v1/auth/me', '/api/v1/titles?grid=1', '/api/v1/collections']);
+		expect(boot({ url: '/library' }).asked).toEqual(['/api/v1/auth/me', '/api/v1/titles?grid=1&kind=movie', '/api/v1/collections']);
+		expect(boot({ url: '/library?kind=show' }).asked).toEqual(['/api/v1/auth/me', '/api/v1/titles?grid=1&kind=show']);
+		expect(boot({ url: '/library', stored: { 'holyarrs.library-last-kind': 'artist' } }).asked).toEqual(['/api/v1/auth/me', '/api/v1/titles?grid=1&kind=artist']);
 		expect(boot({ url: '/library/294' }).asked).toEqual(['/api/v1/auth/me', '/api/v1/titles/294']);
 		expect(boot({ url: '/library/held' }).asked).toEqual(['/api/v1/auth/me']);
 		expect(boot({ url: '/requests' }).asked).toEqual(['/api/v1/auth/me', '/api/v1/asks']);

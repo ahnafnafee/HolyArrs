@@ -5,7 +5,7 @@
 	import Confirm from '#lib/ui/Confirm.svelte';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { api, message } from '#lib/core/api.ts';
+	import { ApiError, api, message } from '#lib/core/api.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 
 	// An AI app sent the person here to sign in: say what is asking and what it can do, then allow or cancel.
@@ -27,7 +27,8 @@
 			info = await api.get<Info>(`/auth/ai-connect?${query}`);
 			enabled = info.enabled;
 		} catch (e) {
-			error = message(e);
+			// A missing or old link answers 400 or 404: say that, not the server's raw text.
+			error = e instanceof ApiError && (e.status === 400 || e.status === 404) ? t('arrapi.ai.linkGone') : message(e);
 		}
 	});
 

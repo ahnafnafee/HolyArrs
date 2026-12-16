@@ -180,6 +180,12 @@ func tagByID(ctx context.Context, q database.Lister, id int64) (tag, error) {
 // the tags on, remove takes them off, replace leaves exactly these tags.
 // Ids no tag has are skipped.
 func applyTags(ctx context.Context, st *database.Store, titleIDs, tagIDs []int64, mode string) error {
+	if titleIDs == nil {
+		titleIDs = []int64{}
+	}
+	if tagIDs == nil {
+		tagIDs = []int64{}
+	}
 	titles, _ := json.Marshal(titleIDs)
 	tags, _ := json.Marshal(tagIDs)
 	return st.Write(ctx, func(tx *sql.Tx) error {

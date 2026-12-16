@@ -130,10 +130,10 @@ func TestEpisodeNameStyles(t *testing.T) {
 	s = NamingDefaults()
 	s.SpecialsFolder = "Season 00"
 	s.SeasonFolderPattern = "Season {season_padded}"
-	if got := SeasonFolder(s, 0); got != "Season 00" {
+	if got := SeasonFolder(s, NameFacts{}, 0); got != "Season 00" {
 		t.Errorf("specials: %q", got)
 	}
-	if got := SeasonFolder(s, 3); got != "Season 03" {
+	if got := SeasonFolder(s, NameFacts{}, 3); got != "Season 03" {
 		t.Errorf("padded: %q", got)
 	}
 	if err := s.Validate(); err != nil {

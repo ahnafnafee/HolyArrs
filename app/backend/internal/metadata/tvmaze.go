@@ -89,7 +89,7 @@ type mazeShow struct {
 // exact air instant only when TVMaze also knows the local air time (an
 // empty airtime means TVMaze filled the stamp in itself); a missing
 // airtime field is read as known, since the stamp is then all there is.
-// Without a known time the episode gets its day's end and timed false.
+// Without a known time the episode gets its day's start and timed false.
 func mazeAir(day string, airtime, stamp *string) (string, *time.Time, bool) {
 	airDay := ""
 	if t, ok := parseDay(day); ok {
@@ -104,8 +104,8 @@ func mazeAir(day string, airtime, stamp *string) (string, *time.Time, bool) {
 	if airDay == "" {
 		return "", nil, false
 	}
-	end, _ := dayEnd(airDay)
-	return airDay, end, false
+	start, _ := dayStart(airDay)
+	return airDay, start, false
 }
 
 func mazeStatus(s string) string {

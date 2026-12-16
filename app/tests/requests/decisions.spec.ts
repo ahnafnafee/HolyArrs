@@ -103,7 +103,7 @@ async function member(browser: Browser, name: string): Promise<Page> {
 	await p.getByLabel('Password', { exact: true }).fill(pw);
 	await p.getByLabel('Confirm password').fill(pw);
 	await p.getByRole('button', { name: 'Join and sign in' }).click();
-	await expect(p).toHaveURL(/\/$/);
+	await expect(p).toHaveURL(/\/$/, { timeout: 20_000 });
 	return p;
 }
 
@@ -236,6 +236,11 @@ test('a member asks for one album of an artist from its page', async ({ browser 
 test('4K: a member asks for a 4K copy of a movie and of one in the Library; the approver sees 4K', async ({ browser }) => {
 	test.setTimeout(120_000);
 	const gus = await member(browser, 'gus');
+	// New members start without the 4K permission; gus is given it.
+	const admin = await api(own);
+	const { users } = (await (await admin('GET', '/users')).json()) as { users: { id: number; name: string }[] };
+	const allowed = await admin('PUT', `/users/${users.find((u) => u.name === 'gus')!.id}`, { perms: ['ask', 'ask_four_k'] });
+	expect(allowed.ok(), await allowed.text()).toBe(true);
 	// Not in the Library: the Ask sheet's Quality row picks 4K, an ask of its own.
 	const ask = await askButton(gus, 'saffron', 'Saffron Tramline');
 	await ask.click();
@@ -295,6 +300,55 @@ test('4K: a member asks for a 4K copy of a movie and of one in the Library; the 
 		const r = await call('POST', `/asks/${a.id}/turn-down`, { note: '' });
 		expect(r.ok(), await r.text()).toBe(true);
 	}
+});
+
+test('approving picks the copies and the Library folder; an unticked 4K request is declined', async ({ browser }) => {
+	test.setTimeout(120_000);
+	const gil = await member(browser, 'gil');
+	// New members start without the 4K permission.
+	const admin = await api(own);
+	const { users } = (await (await admin('GET', '/users')).json()) as { users: { id: number; name: string }[] };
+	const allowed = await admin('PUT', `/users/${users.find((u) => u.name === 'gil')!.id}`, { perms: ['ask', 'ask_four_k'] });
+	expect(allowed.ok(), await allowed.text()).toBe(true);
+	const ask = await askButton(gil, 'heron', 'Heron Clockwork');
+	await ask.click();
+	const sheet = gil.getByRole('dialog', { name: /^Ask for Heron Clockwork/ });
+	await sheet.getByRole('button', { name: 'Ask for Heron Clockwork', exact: true }).click();
+	await expect(sheet).toBeHidden();
+	const asked = await (await api(gil))('POST', '/asks', { id: 'tmdb:900037', four_k: true });
+	expect(asked.ok(), await asked.text()).toBe(true);
+
+	const call = await api(own);
+	const path = join(tmp, 'old-movies');
+	mkdirSync(path, { recursive: true });
+	const made = await call('POST', '/library-folders', { path, kind: 'movie', label: 'Old movies' });
+	expect(made.ok(), await made.text()).toBe(true);
+
+	await own.goto('/requests');
+	await own.getByRole('button', { name: /^Waiting/ }).click();
+	await card(own, 'Heron Clockwork').first().getByRole('button', { name: /^Open Heron Clockwork/ }).click();
+	const win = own.getByRole('dialog', { name: 'Heron Clockwork' });
+	const main = win.getByTestId('copy-row').getByRole('checkbox', { name: 'Main copy' });
+	const uhd = win.getByTestId('copy-row').getByRole('checkbox', { name: '4K' });
+	await expect(main).toBeChecked();
+	await expect(uhd).toBeChecked();
+	await uhd.click();
+	await win.getByTestId('ask-folder').selectOption({ label: 'Old movies' });
+	await noSidewaysScroll(own);
+	await win.getByRole('button', { name: 'Approve', exact: true }).last().click();
+	// The toast says the 4K request goes with it.
+	await expect(own.getByText('4K declined')).toBeVisible();
+	// Leaving the page inside the Undo time still sends both, in order.
+	await own.keyboard.press('Escape');
+	await expect(win).toBeHidden();
+	await own.getByRole('link', { name: 'Home', exact: true }).first().click();
+	await expect(own).toHaveURL(/\/$/);
+
+	const states = async () => {
+		const { asks } = (await (await call('GET', '/asks')).json()) as { asks: { name: string; four_k?: boolean; state: string }[] };
+		return asks.filter((a) => a.name === 'Heron Clockwork').map((a) => `${a.four_k ? '4k' : 'main'}:${a.state === 'turned_down' ? 'turned_down' : 'approved'}`).sort();
+	};
+	await expect.poll(states, { timeout: 20_000 }).toEqual(['4k:turned_down', 'main:approved']);
 });
 
 test('a failed ask says why: the member and the approver read the reason', async ({ browser }) => {
@@ -419,20 +473,19 @@ test('Follow on title pages: a show, a movie that lands later, and an album not 
 	test.setTimeout(120_000);
 	const dot = await member(browser, 'dot');
 	// A show not in the Library: Follow asks for nothing and stays on after a reload.
+	// (The round bell has only its hover label since 1.4.0; what Follow does is checked below.)
 	await openFromSearch(dot, 'kestrel', 'Kestrel Shoals', 'show');
 	const bell = dot.getByTestId('title-detail').getByTestId('follow');
 	await expect(bell).toHaveAttribute('aria-pressed', 'false');
 	await expect(bell).toHaveText('Follow');
-	await expect(bell).toHaveAttribute('title', /Nothing is asked for/);
 	await bell.click();
 	await expect(bell).toHaveAttribute('aria-pressed', 'true');
 	await expect(bell).toHaveText('Following');
-	await expect(bell).toHaveAttribute('title', /Tap to stop/);
 	await dot.reload();
 	await expect(bell).toHaveAttribute('aria-pressed', 'true');
 	await noSidewaysScroll(dot);
 	await dot.goto('/requests');
-	await expect(dot.getByText('Nothing on the Requests page yet')).toBeVisible();
+	await expect(dot.getByText('No requests yet')).toBeVisible();
 
 	// A movie not in the Library: Follow waits for it, and dot is told once its file is in.
 	await openFromSearch(dot, 'cobalt', 'Cobalt Orrery');
@@ -440,7 +493,6 @@ test('Follow on title pages: a show, a movie that lands later, and an album not 
 	await expect(movieBell).toHaveAttribute('aria-pressed', 'false');
 	await movieBell.click();
 	await expect(movieBell).toHaveAttribute('aria-pressed', 'true');
-	await expect(movieBell).toHaveAttribute('title', /you hear when it is in the Library/);
 	const told = async () => ((await (await dot.request.get('/api/v1/messages')).json()) as { messages: { text: string }[] }).messages.some((m) => m.text.includes('Cobalt Orrery is in the Library'));
 	const ownCall = await api(own);
 	const cobalt = await inLibrary(ownCall, 900033, 'Cobalt Orrery');
@@ -759,7 +811,27 @@ test('an approved ask whose season is switched off says it is not kept up to dat
 // "Downloading now", then "Adding it to the Library" (or straight to Ready
 // when the import is quicker than the page's next read), never a percent.
 test('a member sees their request downloading, then added to the Library', async ({ browser }) => {
+	await downloadToLibrary(browser, 900604, 'Cobalt Weathervane', 2018, false);
+});
+
+// The same through a qBittorrent stand-in such as Decypharr or zurg: no
+// sync/maindata, bare file names, the file found at the torrent's content_path.
+test('a request downloaded through a qBittorrent stand-in is added to the Library', async ({ browser }) => {
+	await downloadToLibrary(browser, 900605, 'Saffron Ferrywheel', 2019, true);
+});
+
+async function downloadToLibrary(browser: Browser, tmdb: number, title: string, year: number, standin: boolean) {
 	test.setTimeout(120_000);
+	const qbit = `http://127.0.0.1:${qbitPort}`;
+	await fetch(`${qbit}/set?standin=${standin ? 'ext' : 0}`);
+	try {
+		await followDownload(browser, tmdb, title, year, standin);
+	} finally {
+		await fetch(`${qbit}/set?standin=0`);
+	}
+}
+
+async function followDownload(browser: Browser, tmdb: number, title: string, year: number, standin: boolean) {
 	const call = await api(own);
 	// The fake Source and qBittorrent, unless earlier projects added them; taken away at the end.
 	const mine: string[] = [];
@@ -778,12 +850,13 @@ test('a member sees their request downloading, then added to the Library', async
 		mine.push(`/downloaders/${((await r.json()) as { id: number }).id}`);
 	}
 
-	const odile = await member(browser, 'odile');
-	const made = await (await api(odile))('POST', '/asks', { id: 'tmdb:900604' });
+	// Each run asks as a new member of its own (names are taken once).
+	const odile = await member(browser, standin ? 'otto' : 'odile');
+	const made = await (await api(odile))('POST', '/asks', { id: `tmdb:${tmdb}` });
 	expect(made.status(), await made.text()).toBeLessThan(300);
 	const id = ((await made.json()) as { ask: { id: number } }).ask.id;
 	await odile.goto('/requests');
-	const card = odile.getByTestId('ask').filter({ hasText: 'Cobalt Weathervane' });
+	const card = odile.getByTestId('ask').filter({ hasText: title });
 	await expect(card.getByTestId('ask-state')).toHaveText('Requested');
 	expect((await call('POST', `/asks/${id}/approve`, {})).ok()).toBe(true);
 	await expect(card).toHaveCount(0, { timeout: 15_000 });
@@ -800,18 +873,22 @@ test('a member sees their request downloading, then added to the Library', async
 
 	// The download finishes with the movie file in its folder; HolyArrs imports it.
 	const qbit = `http://127.0.0.1:${qbitPort}`;
-	const prefix = movieReleaseHash(900604, 1).slice(0, 8);
+	const prefix = movieReleaseHash(tmdb, 1).slice(0, 8);
 	const hash = ((await (await fetch(`${qbit}/state`)).json()) as { added: string[] }).added.find((h) => h.startsWith(prefix));
-	expect(hash, 'a Cobalt Weathervane release went to qBittorrent').toBeTruthy();
-	const name = 'Cobalt.Weathervane.2018.1080p.WEB-DL.H264-HOLYARRS';
+	expect(hash, `a ${title} release went to qBittorrent`).toBeTruthy();
+	const name = `${title.replaceAll(' ', '.')}.${year}.1080p.WEB-DL.H264-HOLYARRS`;
 	const dl = join(dirname(fileURLToPath(import.meta.url)), '..', '.tmp', 'downloads');
-	rmSync(join(dl, name), { recursive: true, force: true });
-	mkdirSync(join(dl, name), { recursive: true });
+	// A stand-in such as Decypharr keeps a one-file download in a folder named like the file.
+	const folder = standin ? `${name}.mkv` : name;
+	rmSync(join(dl, folder), { recursive: true, force: true });
+	mkdirSync(join(dl, folder), { recursive: true });
 	// Big enough for the import's fake checks: 1 MB a minute of a 101-minute movie on disk
-	// (sparse, so quick), and a listed size near the Release's own.
-	writeFileSync(join(dl, name, `${name}.mkv`), '');
-	truncateSync(join(dl, name, `${name}.mkv`), 120 << 20);
-	const done = await fetch(`${qbit}/set?hash=${hash}&progress=1&state=stalledUP&save_path=${encodeURIComponent(dl)}&files=${encodeURIComponent(`${name}/${name}.mkv`)}&filesize=${3_900_000_000}`);
+	// (sparse, so quick), and over a tenth of the Release's own size (3.9 GB). The listed
+	// size is the size on disk: a file smaller than its listed size is still being copied.
+	const size = 400 << 20;
+	writeFileSync(join(dl, folder, `${name}.mkv`), '');
+	truncateSync(join(dl, folder, `${name}.mkv`), size);
+	const done = await fetch(`${qbit}/set?hash=${hash}&progress=1&state=stalledUP&save_path=${encodeURIComponent(dl)}&files=${encodeURIComponent(`${name}/${name}.mkv`)}&filesize=${size}`);
 	expect(done.ok).toBe(true);
 	await expect.poll(look, { timeout: 45_000, intervals: [250] }).toMatch(/^(Adding it to the Library|gone)$/);
 	await odile.getByRole('button', { name: /^Ready/ }).click();
@@ -824,11 +901,14 @@ test('a member sees their request downloading, then added to the Library', async
 	// Leave nothing for later projects: the movie, its torrent, and this test's Source and qBittorrent.
 	const titleId = ((await (await call('GET', `/asks?state=available`)).json()) as { asks: { id: number; title_id?: number }[] }).asks.find((a) => a.id === id)?.title_id;
 	expect(titleId, 'the approved ask has its title').toBeTruthy();
+	// The Library holds the downloaded movie file.
+	const { files } = (await (await call('GET', `/titles/${titleId}/copies`)).json()) as { files: { RelativePath: string }[] };
+	expect(files.map((f) => f.RelativePath.split(/[\\/]/).pop())).toEqual([expect.stringMatching(/\.mkv$/)]);
 	expect((await call('POST', `/titles/${titleId}/delete`, { delete_files: true, never_add: false, apply: true })).ok()).toBe(true);
 	await fetch(`${qbit}/api/v2/torrents/delete?hashes=${hash}`);
-	rmSync(join(dl, name), { recursive: true, force: true });
+	rmSync(join(dl, folder), { recursive: true, force: true });
 	for (const path of mine) {
 		const off = await call('DELETE', path);
 		expect(off.ok(), await off.text()).toBe(true);
 	}
-});
+}

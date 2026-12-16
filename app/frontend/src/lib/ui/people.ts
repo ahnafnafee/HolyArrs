@@ -79,7 +79,7 @@ export function byDecade(movies: PersonMovie[]): { label: string; movies: Person
 	const groups: { label: string; movies: PersonMovie[] }[] = [];
 	const at = new Map<string, number>();
 	for (const m of movies) {
-		const label = m.year ? `${Math.floor(m.year / 10) * 10}s` : t('ui.people.comingSoon');
+		const label = m.year ? t('ui.people.decade', { decade: Math.floor(m.year / 10) * 10 }) : t('ui.people.comingSoon');
 		let i = at.get(label);
 		if (i === undefined) {
 			i = groups.push({ label, movies: [] }) - 1;

@@ -95,3 +95,48 @@ func TestEqualStepsReplaceUnderMin(t *testing.T) {
 		}
 	}
 }
+
+// A file on a lower step of a group reaches good enough when the group does,
+// as the search judges it.
+func TestEqualStepsFileReachesGoodEnough(t *testing.T) {
+	b := GoodEveryday()
+	b.GoodEnoughAt = "1080p_bluray"
+	name := "Film.1999.1080p.WEB-DL.H264-X"
+	if ScoreFile(name, 0, nil, b).StepReached {
+		t.Fatal("web reached bluray without a group")
+	}
+	b.EqualSteps = [][]string{{"1080p_web", "1080p_bluray"}}
+	if !ScoreFile(name, 0, nil, b).StepReached {
+		t.Error("web in bluray's group did not reach good enough")
+	}
+}
+
+// Two imported groups can land on a shared step; they are then one group, as
+// the editor shows them.
+func TestEqualStepsSharedStepJoinsGroups(t *testing.T) {
+	b := GoodEveryday()
+	b.EqualSteps = [][]string{{"1080p_tv", "1080p_web"}, {"1080p_web", "1080p_bluray"}}
+	for _, s := range []string{"1080p_tv", "1080p_web", "1080p_bluray"} {
+		if got := rankStep(b, stepIndex(b, s)); got != stepIndex(b, "1080p_bluray") {
+			t.Errorf("%s ranks at %d, not with the group's best", s, got)
+		}
+	}
+}
+
+// A turned-off step in a group never lifts the group: a web file must not
+// count as remux once remux is turned off.
+func TestEqualStepsTurnedOffStepDoesNotLift(t *testing.T) {
+	b := GoodEveryday()
+	web, bluray := stepIndex(b, "1080p_web"), stepIndex(b, "1080p_bluray")
+	for i := range b.Steps {
+		b.Steps[i].Allowed = true
+	}
+	b.EqualSteps = [][]string{{"1080p_web", "1080p_bluray"}}
+	if got := rankStep(b, web); got != bluray {
+		t.Fatalf("web ranks at %d, want bluray %d", got, bluray)
+	}
+	b.Steps[bluray].Allowed = false
+	if got := rankStep(b, web); got != web {
+		t.Errorf("web ranks at %d with bluray off, want its own %d", got, web)
+	}
+}

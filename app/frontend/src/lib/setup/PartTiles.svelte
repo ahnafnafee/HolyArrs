@@ -33,7 +33,7 @@
 		gap: 10px;
 		min-height: 108px;
 		padding: 14px 8px;
-		border-radius: 16px;
+		border-radius: var(--r-panel);
 		border: 1px solid var(--line);
 		background: var(--surface-2);
 		color: var(--text-muted);

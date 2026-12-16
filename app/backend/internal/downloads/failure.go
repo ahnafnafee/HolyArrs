@@ -43,7 +43,21 @@ type RemoveChoice struct {
 	DeleteFiles bool `json:"delete_files"`
 	TurnDown    bool `json:"turn_down"`
 	SearchAgain bool `json:"search_again"`
+	// InClient is what happens in the Downloader: "remove" (with its files)
+	// or "leave". Empty keeps the old way: removed, files as DeleteFiles says.
+	InClient string `json:"in_client,omitempty"`
 }
+
+// stays reports whether the download stays in the Downloader.
+func (c RemoveChoice) stays() bool {
+	return c.InClient == InClientLeave
+}
+
+// The Remove dialog's choices for the Downloader.
+const (
+	InClientRemove = "remove"
+	InClientLeave  = "leave"
+)
 
 // MarkFailed fails an active download by hand. who is shown in the reason.
 func (m *Manager) MarkFailed(ctx context.Context, downloadID int64, by domain.Actor, who string) error {
@@ -87,7 +101,7 @@ func (m *Manager) Discard(ctx context.Context, downloadID int64) error {
 	if err := database.Get(ctx, m.Store.Read(), "downloaders", d.DownloaderID, &dr); err != nil {
 		return err
 	}
-	if ok, err := mediafiles.ImportRefused(ctx, m.Store.Read(), d.ID); err != nil || !ok {
+	if ok, err := mediafiles.ImportRefused(ctx, m.Store.Read(), d.ID, d.SlotIDs); err != nil || !ok {
 		return err
 	}
 	if dr.Protocol == "torrent" {
@@ -138,6 +152,9 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 	if d.State == "cleaned" {
 		// Already removed here: only a removal still waiting on the
 		// Downloader is asked again, with the files as now chosen.
+		if c.stays() {
+			return "", ErrNotActive
+		}
 		note, err := m.RetryRemoval(ctx, d.ID, c.DeleteFiles)
 		if errors.Is(err, ErrNoRemoval) {
 			err = ErrNotActive
@@ -167,6 +184,12 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 	if isActive(d.State) && !gone && readOnlyFor(dr) {
 		return "", ErrDownloaderReadOnly
 	}
+	switch c.InClient {
+	case InClientRemove:
+		c.DeleteFiles = true
+	case InClientLeave:
+		c.DeleteFiles = false
+	}
 	kept, later := "", false
 	if finishedState(d.State) && !gone {
 		if err := m.doneRemovable(ctx, dr, d, &c); err != nil {
@@ -174,6 +197,16 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 		}
 		if c.DeleteFiles {
 			if kept, later = m.doneKeepWhy(ctx, dr, d); kept != "" {
+				c.DeleteFiles = false
+			}
+		}
+	} else if c.DeleteFiles && !gone && d.ExternalID != "" {
+		// A cross-seed twin still in the client keeps the files.
+		if e, err := m.engine(ctx, dr); err == nil {
+			// A client that cannot list now is asked again when the removal is retried.
+			if kept = m.sharedKeep(ctx, e, dr, []string{d.ExternalID})[d.ExternalID]; kept == cantCheckShared {
+				kept = ""
+			} else if kept != "" {
 				c.DeleteFiles = false
 			}
 		}
@@ -286,7 +319,10 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 	} else {
 		m.eventWith(ctx, &next, "download_removed", said, extra)
 	}
-	if !gone && !later {
+	switch {
+	case gone || later:
+	case c.InClient == InClientLeave:
+	default:
 		note = m.removeFromClient(ctx, dr, d.ID, &next, c.DeleteFiles)
 	}
 	for _, sid := range freed {
@@ -523,11 +559,24 @@ func (m *Manager) failed(ctx context.Context, dr domain.Downloader, old, next do
 		}
 	}
 	m.eventWith(ctx, &next, kind, summary, extra)
-	if next.State == "failed" && st.removeFailed {
+	leave := next.State == "failed" && st.removeFailed && !st.removeStalled && (stalled || st.deadRule)
+	if leave {
+		m.event(ctx, &next, "download_changed", "Left in "+dr.Name+" to keep seeding (Remove stalled and dead torrents is off)")
+	}
+	if next.State == "failed" && st.removeFailed && !leave {
 		if e, err := m.engine(ctx, dr); err == nil {
 			// Keep the files when the client itself reported the failure, so the user can look at them.
 			// A stall keeps them too: the download may only have paused.
-			deleteFiles := !strings.HasPrefix(reason, clientSaysPrefix) && !stalled
+			deleteFiles, kept := !strings.HasPrefix(reason, clientSaysPrefix) && !stalled, ""
+			if deleteFiles {
+				if kept = m.sharedKeep(ctx, e, dr, []string{next.ExternalID})[next.ExternalID]; kept != "" {
+					deleteFiles = false
+				}
+			}
+			if kept != "" {
+				why := kept
+				m.event(ctx, &next, "download_changed", "Download removed; its files were kept: "+why)
+			}
 			if err := e.Remove(ctx, next.ExternalID, deleteFiles); err != nil && !errors.Is(err, ErrNotFound) {
 				m.event(ctx, &next, "download_not_removed", fmt.Sprintf("Could not remove the failed download from %s: %v", dr.Name, firstLine(err.Error())))
 			}
@@ -551,6 +600,7 @@ func (m *Manager) failed(ctx context.Context, dr domain.Downloader, old, next do
 func (m *Manager) failDead(ctx context.Context, dr domain.Downloader, d domain.Download, reason string, st settings) {
 	next := d
 	next.State, next.StateReason = "failed", &reason
+	st.deadRule = true
 	m.failed(ctx, dr, d, next, st, domain.System)
 }
 

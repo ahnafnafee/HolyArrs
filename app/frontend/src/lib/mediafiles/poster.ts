@@ -3,6 +3,9 @@ import type { LibState, LibStateKey } from './library-state.ts';
 import { t } from '../core/i18n/i18n.svelte.ts';
 import type { TitleView } from '../core/types.ts';
 import { date } from '../core/format.ts';
+import { tick } from 'svelte';
+import { reducedMotion } from '../core/motion.ts';
+import { DUR, EASE } from '../core/transitions.ts';
 
 export type BarTone = 'ok' | 'busy' | 'gap' | 'fail' | 'idle';
 export type PosterDetail = 'title' | 'status' | 'full';
@@ -136,4 +139,18 @@ export function flipFrom(a: { left: number; top: number; width: number }, b: { l
 	const s = b.width > 0 ? a.width / b.width : 1;
 	if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(s - 1) < 0.005) return null;
 	return `translate(${Math.round(dx)}px, ${Math.round(dy)}px) scale(${Math.round(s * 1000) / 1000})`;
+}
+
+/** Glides the posters on screen from where they were to where they land (size changes). */
+export async function glidePosters(gridEl: HTMLElement | undefined, change: () => void) {
+	const items = gridEl && !reducedMotion() ? [...gridEl.children].filter((el): el is HTMLElement => el instanceof HTMLElement) : [];
+	const vh = window.innerHeight;
+	const before = new Map(items.map((el) => [el, el.getBoundingClientRect()] as const).filter(([, r]) => r.bottom > -200 && r.top < vh + 200));
+	change();
+	await tick();
+	for (const [el, a] of before) {
+		const b = el.getBoundingClientRect();
+		const from = flipFrom(a, b);
+		if (from) el.animate([{ transform: from, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: DUR.base, easing: EASE.out });
+	}
 }

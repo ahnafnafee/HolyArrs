@@ -39,7 +39,9 @@ type fakeQbit struct {
 	old      bool
 	prio     []string
 	addFails bool
-	selected []string
+	// addConflict answers torrents/add with 409, as API 2.14+ does when nothing was added.
+	addConflict bool
+	selected    []string
 	// steps lists add, filePrio, start and delete calls in order; prioFails
 	// makes filePrio answer 500.
 	steps     []string
@@ -123,6 +125,11 @@ func (f *fakeQbit) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		if f.addFails {
 			_, _ = w.Write([]byte("Fails."))
+			return
+		}
+		if f.addConflict {
+			w.WriteHeader(http.StatusConflict)
+			_, _ = w.Write([]byte("Conflict"))
 			return
 		}
 		add := map[string]string{"urls": r.PostForm.Get("urls"), "category": r.PostForm.Get("category"), "savepath": r.PostForm.Get("savepath"),

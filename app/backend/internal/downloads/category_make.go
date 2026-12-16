@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/url"
 	"strings"
@@ -85,4 +86,26 @@ func madeImported(ctx context.Context, s *Sabnzbd, d domain.Downloader, c string
 		return false
 	}
 	return s.MakeCategory(ctx, c) == nil
+}
+
+// sabVersionCategory makes a Version's own category in SABnzbd before a send:
+// SABnzbd files a job with an unknown category under its default one, where
+// HolyArrs would not find it. A Downloader HolyArrs may not change is left alone.
+func (m *Manager) sabVersionCategory(ctx context.Context, d domain.Downloader) {
+	if d.Category == "" || hasCategory(d.OwnCategories(), d.Category) || readOnlyFor(d) {
+		return
+	}
+	e, err := m.engine(ctx, d)
+	if err != nil {
+		return
+	}
+	s, ok := rawEngine(e).(*Sabnzbd)
+	if !ok {
+		return
+	}
+	if has, err := s.HasCategory(ctx, d.Category); err == nil && !has {
+		if err := s.MakeCategory(ctx, d.Category); err != nil {
+			log.Printf("downloads: could not make category %q in %s: %v", d.Category, d.Name, err)
+		}
+	}
 }

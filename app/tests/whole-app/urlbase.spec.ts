@@ -45,11 +45,12 @@ test('the app works under /holyarrs behind a proxy', async ({ page }) => {
 
 	await page.goto(`${root}/settings`);
 	await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
-	// Settings home: open the Server card, then its This app capsule.
-	await page.getByTestId('settings-group').filter({ hasText: 'Server' }).click();
-	await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'This app', exact: true }).click();
+	// Settings home: open the System card, then its General page.
+	await page.getByTestId('settings-group').filter({ hasText: 'System' }).click();
+	await expect(page).toHaveURL(`${root}/settings/system`);
+	await page.locator('main').getByRole('link', { name: /^General/ }).click();
 	await expect(page).toHaveURL(`${root}/settings/this-app`);
-	await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'Logs', exact: true })).toHaveAttribute('href', '/holyarrs/settings/logs');
+	await expect(page.getByRole('navigation', { name: 'Main' }).first().getByRole('link', { name: /^Maintenance(, needs attention)?$/ })).toHaveAttribute('href', '/holyarrs/settings/health');
 	// The URL base in use is on Status, About.
 	await page.goto(`${root}/health?tab=about`);
 	await expect(page.getByTestId('url-base')).toContainText('/holyarrs');
@@ -71,7 +72,9 @@ test('the app works under /holyarrs behind a proxy', async ({ page }) => {
 	// Every Settings page and the main pages open under the base.
 	for (const p of ['/explore', '/health', '/requests', '/downloads', '/history', '/calendar', '/settings/library-folders', '/settings/naming', '/settings/downloaders', '/settings/sources', '/settings/search', '/settings/users', '/settings/sign-in', '/settings/appearance', '/settings/alerts', '/settings/api', '/settings/health', '/settings/logs', '/settings/this-app']) {
 		await page.goto(`${root}${p}`);
-		await expect(page).toHaveURL(new RegExp(`^${root}${p.replace(/[/]/g, '\/')}`));
+		// Settings > Logs now opens Status > Logs, still under the base.
+		const at = p === '/settings/logs' ? '/health?tab=logs' : p;
+		await expect(page).toHaveURL(new RegExp(`^${root}${at.replace(/[/?]/g, '\\$&')}`));
 		await expect(page.locator('main')).toBeVisible();
 	}
 

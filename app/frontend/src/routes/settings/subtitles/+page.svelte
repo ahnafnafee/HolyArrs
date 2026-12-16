@@ -13,7 +13,7 @@
 	import TestTag from '#lib/ui/TestTag.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
-	import { LanguageWants as WishEditor, langName, type CleanSteps, accountMissing, accountWords, kindCovers, siteBody, siteForm, siteState, translatorBody, wishProblem, type Language, type Translator, type TranslatorForm, type SiteForm, type SiteKind, type SiteView, type SubtitleSettings } from '#lib/subtitles/index.ts';
+	import { LanguageWants as WishEditor, langChoices, langName, type CleanSteps, accountMissing, accountWords, kindCovers, siteBody, siteForm, siteState, translatorBody, wishProblem, type Language, type Translator, type TranslatorForm, type SiteForm, type SiteKind, type SiteView, type SubtitleSettings } from '#lib/subtitles/index.ts';
 	import { onMount } from 'svelte';
 	import { testCount } from '#lib/core/test-tag.ts';
 	import { api } from '#lib/core/api.ts';
@@ -127,7 +127,7 @@
 	async function saveSettings(e: SubmitEvent) {
 		e.preventDefault();
 		if (!settings) return;
-		setError = wishProblem(settings.languages);
+		setError = wishProblem(settings.languages) || wishProblem(settings.show_languages ?? []);
 		if (setError) return;
 		setBusy = true;
 		try {
@@ -274,7 +274,7 @@
 	}
 </script>
 
-<svelte:head><title>{t('settings.subtitles.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.subtitles.label')} · HolyArrs</title></svelte:head>
 
 <PageHeader title={t('settings.subtitles.title')} />
 
@@ -286,8 +286,31 @@
 	{#if error}<LoadError hasData message={error} onretry={load} />{/if}
 	<form class="sc-form" id="subtitle-form" onsubmit={saveSettings} aria-label={t('settings.subtitles.defaultLangs')}>
 		<SettingsCard id="lang-card" title={t('settings.subtitles.defaultLangs')} description={t('settings.subtitles.defaultLangsDesc')}>
-			<WishEditor bind:wants={settings.languages} {langs} id="def" translate={trReady} />
-			{#if settings.languages.length}<p class="xs muted hint-block">
+			<!-- Same rows as every card: name on the left, controls and their hint on the right. -->
+			<label class="checkline">
+				<input type="checkbox" bind:checked={settings.search_movies} data-testid="subtitle-search-movies" />
+				<span><b>{t('settings.subtitles.searchMovies')}</b></span>
+			</label>
+			<label class="checkline">
+				<input type="checkbox" bind:checked={settings.search_shows} data-testid="subtitle-search-shows" />
+				<span><b>{t('settings.subtitles.searchShows')}</b></span>
+			</label>
+			<!-- A list for a kind that is not searched would do nothing, so it hides; its languages are kept. -->
+			{#if settings.search_movies || (settings.search_shows && !settings.show_languages)}
+				{#if settings.show_languages && settings.search_shows}<p><b>{t('settings.subtitles.movies')}</b></p>{/if}
+				<WishEditor bind:wants={settings.languages} {langs} id="def" translate={trReady} />
+			{/if}
+			{#if settings.search_movies && settings.search_shows}
+				<label class="checkline">
+					<input type="checkbox" checked={!!settings.show_languages} onchange={(e) => (settings!.show_languages = e.currentTarget.checked ? settings!.languages.map((w) => ({ ...w })) : null)} data-testid="subtitle-shows-own" />
+					<span><b>{t('settings.subtitles.showsOwn')}</b></span>
+				</label>
+			{/if}
+			{#if settings.show_languages && settings.search_shows}
+				<p><b>{t('settings.subtitles.shows')}</b></p>
+				<WishEditor bind:wants={settings.show_languages} {langs} id="def-shows" translate={trReady} />
+			{/if}
+			{#if settings.languages.length || settings.show_languages?.length}<p class="xs muted hint-block">
 				<b>{t('settings.subtitles.hiLabel')}</b> {t('settings.subtitles.hiText')}
 				<b>{t('settings.subtitles.forcedLabel')}</b> {t('settings.subtitles.forcedText')}
 			</p>{/if}
@@ -419,7 +442,7 @@
 						{/each}
 					</fieldset>
 				{/if}
-				<details class="more">
+				<details class="more" data-testid="site-limits">
 					<summary>{t('settings.subtitles.limits')}</summary>
 					<div class="two">
 						<Field id="st-gap" label={t('settings.subtitles.gap')}>
@@ -509,7 +532,7 @@
 			</label>
 			{#snippet advanced()}
 			<div class="two">
-				<Field id="s-hours" label={t('settings.subtitles.searchHours')}>
+				<Field id="s-hours" label={t('settings.subtitles.searchHours')} unit={t('health.unit.hours')}>
 					<input id="s-hours" form="subtitle-form" class="input narrow" type="number" min="1" max="168" bind:value={settings!.search_hours} />
 				</Field>
 				<Field id="s-batch" label={t('settings.subtitles.batch')} hint={t('settings.subtitles.batchHint')}>
@@ -522,10 +545,10 @@
 				</label>
 				{#if settings!.better}
 					<div class="two">
-						<Field id="b-hours" label={t('settings.subtitles.everyHours')}>
+						<Field id="b-hours" label={t('settings.subtitles.everyHours')} unit={t('health.unit.hours')}>
 							<input id="b-hours" form="subtitle-form" class="input narrow" type="number" min="6" max="168" bind:value={settings!.better_hours} />
 						</Field>
-						<Field id="b-days" label={t('settings.subtitles.lastDays')}>
+						<Field id="b-days" label={t('settings.subtitles.lastDays')} unit={t('health.unit.days')}>
 							<input id="b-days" form="subtitle-form" class="input narrow" type="number" min="0" max="30" bind:value={settings!.better_days} />
 						</Field>
 					</div>
@@ -560,7 +583,7 @@
 						<select id="clean-lang" class="input narrow" value={cleanLang} onchange={(e) => pickCleanLang(e.currentTarget.value)} data-testid="clean-lang">
 							{#each cleanRows as code (code)}<option value={code}>{cleanRowName(code)}</option>{/each}
 							<optgroup label={t('settings.subtitles.cleanAddLang')}>
-								{#each langs.filter((l) => !cleanRows.includes(l.code)) as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
+								{#each langChoices(langs).filter((l) => !cleanRows.includes(l.code)) as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
 							</optgroup>
 						</select>
 					</Field>
@@ -596,7 +619,7 @@
 				</p>
 				{#snippet advanced()}
 					<div class="three">
-						<Field id="sy-step" label={t('settings.subtitles.shift')}>
+						<Field id="sy-step" label={t('settings.subtitles.shift')} unit={t('health.unit.ms')}>
 							<input id="sy-step" form="subtitle-form" class="input narrow" type="number" min="10" max="60000" bind:value={settings!.sync_step_ms} />
 						</Field>
 						<Field id="sy-from" label={t('settings.subtitles.fpsFrom')}>
@@ -734,11 +757,15 @@
 			flex-direction: column;
 		}
 	}
-	/* No languages yet: the note and Add a language share one row. */
-	:global(#lang-card > .body:has(> .wants > li.none)) { flex-direction: row !important; flex-wrap: wrap; column-gap: 12px; align-items: center; justify-content: space-between; min-height: 64px; }
-	:global(#lang-card > .body:has(> .wants > li.none) > *) { margin: 0 !important; box-shadow: none !important; padding-block: 12px !important; }
-	:global(#lang-card > .body:has(> .wants > li.none) > .add) { padding-inline: 14px !important; }
+	/* Default languages reads top to bottom: toggles, then the list (or its empty note), then Add a language. */
+	:global(.settings-content #lang-card > .body) { display: flex !important; flex-direction: column !important; flex-wrap: nowrap !important; align-items: stretch !important; }
 	:global(#lang-card .add .ui-btn) { white-space: nowrap; }
 	/* With languages listed: Add a language sits with the rows (no line above it) and keeps room before the line below. */
 	:global(.settings-content #lang-card > .body > .add) { box-shadow: none !important; padding-bottom: 14px; }
+	/* Default languages reads top to bottom like the other cards: each toggle its own row, the hint and the list under it. */
+	.stack { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+	.kinds-toggles { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+	.stack { width: 100%; align-items: flex-start !important; justify-content: flex-start !important; }
+	.stack :global(.wants), .stack :global(.wants *) { text-align: start; justify-content: flex-start; }
+	.stack :global(.wants), .stack :global(.add) { margin: 0; text-align: start; }
 </style>

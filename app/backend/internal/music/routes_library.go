@@ -170,7 +170,7 @@ func (h LibraryHandlers) GetAlbum(w http.ResponseWriter, r *http.Request) {
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"album": sum, "title_id": p.TitleID, "pressings": views})
 }
 
-const albumHelp = `send {"include": true} to include just this album without changing album kinds; or {"keep_up_to_date": true or false} and/or {"pressing_id": <id of one of the album's Pressings>}, or {"keep_edition": <id of another of its Pressings>} to keep that edition as its own album too, and/or {"folder": "<one album folder inside the artist's folder>"} to link that folder's files to the album's tracks by hand; add "dry_run": true to see the track each file would take and the artist's folders, without linking (an empty folder lists only the folders)`
+const albumHelp = `send {"include": true} to include just this album without changing album kinds; or {"keep_up_to_date": true or false} and/or {"pressing_id": <id of one of the album's Pressings>} or {"edition": "<MusicBrainz release id of one of its Pressings, read first when not read yet>"}, or {"keep_edition": <id of another of its Pressings>} to keep that edition as its own album too, and/or {"folder": "<one album folder inside the artist's folder>"} to link that folder's files to the album's tracks by hand; add "dry_run": true to see the track each file would take and the artist's folders, without linking (an empty folder lists only the folders)`
 
 // SetAlbum answers PUT /api/v1/albums/{id}. A "folder" links that folder's
 // files to the album's tracks by hand, for a folder no scan could place: the
@@ -187,8 +187,34 @@ func (h LibraryHandlers) SetAlbum(w http.ResponseWriter, r *http.Request) {
 		Folder       *string `json:"folder"`
 		DryRun       bool    `json:"dry_run"`
 		KeepEdition  int64   `json:"keep_edition"`
+		Edition      string  `json:"edition"`
 	}
 	if !webserver.Decode(w, r, &body, albumHelp) {
+		return
+	}
+	if body.Edition != "" {
+		if body.Include || body.KeepUpToDate != nil || body.PressingID != 0 || body.Folder != nil || body.DryRun || body.KeepEdition != 0 || !metadata.ValidMBID(body.Edition) {
+			webserver.Fail(w, http.StatusBadRequest, albumHelp)
+			return
+		}
+		found, err := h.Library.ChooseEdition(r.Context(), p.ID, body.Edition, h.Actor(r))
+		if err == nil && !found {
+			err = library.ErrNoSuchPressing
+		}
+		if err != nil {
+			h.fail(w, err)
+			return
+		}
+		if err := database.Get(r.Context(), h.Store.Read(), "parts", p.ID, &p); err != nil {
+			webserver.Internal(w, "api", err)
+			return
+		}
+		sum, err := library.AlbumOf(r.Context(), h.Store.Read(), p)
+		if err != nil {
+			webserver.Internal(w, "api", err)
+			return
+		}
+		webserver.WriteJSON(w, http.StatusOK, sum)
 		return
 	}
 	if body.KeepEdition != 0 {

@@ -217,3 +217,58 @@ func TestWatchedByAnyone(t *testing.T) {
 		t.Fatalf("off %+v", got)
 	}
 }
+
+// Recent shows are the person's own, from the past year; movies, old plays
+// and other people's rows stay out, and nothing comes with history off.
+func TestRecentShows(t *testing.T) {
+	w, movie, show := mineWorld(t)
+	ctx, since := context.Background(), time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	got := func(user int64) []int64 {
+		t.Helper()
+		ids, err := RecentShows(ctx, w.s.Read(), user, since)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ids
+	}
+	date := func(at string) {
+		t.Helper()
+		if err := w.s.Write(ctx, func(tx *sql.Tx) error {
+			_, err := tx.Exec("UPDATE watch_state SET last_watched_at = ?", at)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	seen(t, w, "Plex", "22", "ana", movie, 0, 0)
+	seen(t, w, "Plex", "22", "ana", show, 1, 1)
+	for at, want := range map[string][]int64{"2026-03-01T10:00:00Z": {show}, "2025-12-31T23:00:00Z": nil} {
+		date(at)
+		if ids := got(7); !reflect.DeepEqual(ids, want) {
+			t.Errorf("last watched %s: %v, want %v", at, ids, want)
+		}
+	}
+	date("2026-03-01T10:00:00Z")
+	for _, user := range []int64{0, 8, 9} {
+		if ids := got(user); len(ids) != 0 {
+			t.Errorf("person %d got %v", user, ids)
+		}
+	}
+	if err := w.s.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.Exec(`INSERT INTO trakt_watch_state(user_id, account_name, title_id, kind, season, episode, plays, last_watched_at, read_at) VALUES (9, 'bo', ?, 'episode', 1, 1, 1, '2026-02-01T00:00:00Z', 't')`, show)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if ids := got(9); !reflect.DeepEqual(ids, []int64{show}) {
+		t.Errorf("Trakt only: %v", ids)
+	}
+	if err := w.s.Write(ctx, func(tx *sql.Tx) error {
+		return database.PutSetting(tx, watchGroup, watchKey, "off", domain.System, time.Now().UTC())
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if ids := got(7); len(ids) != 0 {
+		t.Errorf("history off: %v", ids)
+	}
+}

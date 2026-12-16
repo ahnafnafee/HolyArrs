@@ -19,13 +19,13 @@ func TestScore_FixedSet(t *testing.T) {
 		total   int
 		refused string
 	}{
-		{1, ep, sites.Candidate{Title: "Quiet Harbour", Season: 1, Episode: 2, MatchedByID: true, ReleaseNames: []string{"Quiet.Harbour.S01E02.1080p.WEB.h264-GRP"}}, 98, ""},
-		{2, ep, sites.Candidate{Title: "Quiet Harbour", Season: 1, Episode: 2, MatchedByID: true}, 90, ""},
+		{1, ep, sites.Candidate{Title: "Quiet Harbour", Season: 1, Episode: 2, MatchedByID: true, ReleaseNames: []string{"Quiet.Harbour.S01E02.1080p.WEB.h264-GRP"}}, 99, ""},
+		{2, ep, sites.Candidate{Title: "Quiet Harbour", Season: 1, Episode: 2, MatchedByID: true}, 91, ""},
 		{3, ep, sites.Candidate{Title: "Quiet Harbour", Season: 1, Episode: 3, MatchedByID: true}, 0, "wrong episode"},
-		{4, ep, sites.Candidate{Title: "Quiet Harbour", Season: 1, Episode: 2, MatchedByID: true, HearingImpaired: true}, 88, ""},
+		{4, ep, sites.Candidate{Title: "Quiet Harbour", Season: 1, Episode: 2, MatchedByID: true, HearingImpaired: true}, 89, ""},
 		{5, mv, sites.Candidate{ReleaseNames: []string{"The.Lantern.2010.1080p.BluRay.x264-GRP"}}, 97, ""},
-		{6, mv, sites.Candidate{ReleaseNames: []string{"The.Lantern.2010.720p.WEB.x264-OTHER"}}, 57, ""},
-		{7, mv, sites.Candidate{ReleaseNames: []string{"The.Lantern.2010.1080p.BluRay.x264-OTHER"}}, 72, ""},
+		{6, mv, sites.Candidate{ReleaseNames: []string{"The.Lantern.2010.720p.WEB.x264-OTHER"}}, 62, ""},
+		{7, mv, sites.Candidate{ReleaseNames: []string{"The.Lantern.2010.1080p.BluRay.x264-OTHER"}}, 77, ""},
 		{8, mv, sites.Candidate{ReleaseNames: []string{"The.Lantern.2011.1080p.BluRay.x264-GRP"}}, 0, "wrong year"},
 		{9, mv, sites.Candidate{ReleaseNames: []string{"Other.Movie.2010.1080p.BluRay.x264-GRP"}}, 0, "wrong title"},
 		{10, mv, sites.Candidate{Forced: true, ReleaseNames: []string{"The.Lantern.2010.1080p.BluRay.x264-GRP"}}, 0, "forced does not match the wish"},
@@ -40,8 +40,8 @@ func TestScore_FixedSet(t *testing.T) {
 			ranked = append(ranked, Scored{Candidate: sites.Candidate{Key: string(rune('0' + c.n))}, Score: s})
 		}
 	}
-	// Case 2 meets the episode pass mark exactly and case 4 falls short.
-	if pass.PassMark("episode") != 90 || 88 >= pass.PassMark("episode") {
+	// Case 2 passes the episode pass mark and case 4 falls short.
+	if pass.PassMark("episode") != 90 || 89 >= pass.PassMark("episode") {
 		t.Fatal("episode pass mark")
 	}
 	Rank(ranked)
@@ -63,20 +63,20 @@ func TestScore_Hints(t *testing.T) {
 	mv := Video{Kind: "movie", Title: "The Lantern", Aliases: []string{"La Linterna"}, Year: 2010, ReleaseName: "x", FPS: 23.976}
 	base := sites.Candidate{Title: "La Linterna", Year: 2010}
 	s := ScoreCandidate(mv, Want{Language: "en", HearingImpaired: HIOnly}, base)
-	if s.Total != 50 {
+	if s.Total != 53 {
 		t.Errorf("alias, not hi: %d", s.Total)
 	}
 	c := base
 	c.HearingImpaired, c.Trusted, c.FPS = true, true, 23.976
-	if s := ScoreCandidate(mv, Want{Language: "en", HearingImpaired: HIOnly}, c); s.Total != 56 {
+	if s := ScoreCandidate(mv, Want{Language: "en", HearingImpaired: HIOnly}, c); s.Total != 59 {
 		t.Errorf("hi, trusted, fps: %d %+v", s.Total, s.Parts)
 	}
 	c.FPS, c.Corrected = 25, false
-	if s := ScoreCandidate(mv, Want{Language: "en", HearingImpaired: HIEither}, c); s.Total != 55 {
+	if s := ScoreCandidate(mv, Want{Language: "en", HearingImpaired: HIEither}, c); s.Total != 53 {
 		t.Errorf("fps off: %d", s.Total)
 	}
 	// Every part is listed with the points it would give.
-	if len(s.Parts) != 11 {
+	if len(s.Parts) != 8 {
 		t.Errorf("movie parts: %d", len(s.Parts))
 	}
 }

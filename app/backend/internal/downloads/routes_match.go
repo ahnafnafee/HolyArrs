@@ -623,10 +623,12 @@ func (a *Web) pickMatch(w http.ResponseWriter, r *http.Request) {
 }
 
 // outsideHash says the hash is not tied to any HolyArrs download record in
-// that Downloader.
+// that Downloader. A plugin's keys count only as written: it may tell them
+// apart by case.
 func (a *Web) outsideHash(ctx context.Context, downloaderID int64, hash string) bool {
 	var n int
-	_ = a.Store.Read().QueryRowContext(ctx, "SELECT COUNT(*) FROM downloads WHERE downloader_id = ? AND lower(external_id) = ?",
-		downloaderID, strings.ToLower(hash)).Scan(&n)
+	_ = a.Store.Read().QueryRowContext(ctx, `SELECT COUNT(*) FROM downloads WHERE downloader_id = ? AND lower(external_id) = ?
+		AND (external_id = ? OR downloader_id NOT IN (SELECT id FROM downloaders WHERE adapter LIKE 'plugin%'))`,
+		downloaderID, strings.ToLower(hash), hash).Scan(&n)
 	return n == 0
 }

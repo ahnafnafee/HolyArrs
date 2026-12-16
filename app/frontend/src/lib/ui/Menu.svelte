@@ -15,7 +15,7 @@
 	let {
 		label,
 		items,
-		icon = 'more',
+		icon,
 		text,
 		trigger,
 		variant = 'icon',
@@ -24,7 +24,8 @@
 		width = 220,
 		open = $bindable(false),
 		tabindex,
-		portal = false
+		portal = true,
+		panelClass = ''
 	}: {
 		label: string;
 		items: MenuItem[];
@@ -39,10 +40,13 @@
 		tabindex?: number;
 		/** Moves the menu to the page's top level so a clipping or blurred parent cannot cut it off. */
 		portal?: boolean;
+		/** Extra class on the panel, for a surface that needs a denser menu. */
+		panelClass?: string;
 	} = $props();
 
 	// Set when the menu opens with ArrowUp so focus lands on the last entry.
 	let startAtEnd = false;
+	let pop = $state<ReturnType<typeof Popover>>();
 
 	// Focus the checked entry if there is one, so a radio menu opens on the current value.
 	function focusFirst(panel: HTMLElement) {
@@ -73,7 +77,8 @@
 		else if (e.key === 'ArrowUp') to = (i - 1 + list.length) % list.length;
 		else if (e.key === 'Home') to = 0;
 		else if (e.key === 'End') to = list.length - 1;
-		else if (e.key === 'Tab') open = false;
+		// Focus goes back to the menu button first, so Tab moves on from there and not from the top of the page.
+		else if (e.key === 'Tab') pop?.close();
 		if (to >= 0) {
 			e.preventDefault();
 			list[to]?.focus({ preventScroll: true });
@@ -91,7 +96,7 @@
 	}
 </script>
 
-<Popover {label} {icon} {text} {trigger} {variant} {align} {placement} {width} {tabindex} {portal} bind:open haspopup="menu" panelRole="none" onopen={focusFirst} ontriggerkey={triggerKey}>
+<Popover bind:this={pop} {label} icon={icon ?? (variant === 'icon' ? 'more' : undefined)} {text} {trigger} {variant} {align} {placement} {width} {tabindex} {portal} {panelClass} bind:open haspopup="menu" panelRole="none" onopen={focusFirst} ontriggerkey={triggerKey}>
 	{#snippet children(close)}
 		<div class="ui-menu" role="menu" aria-label={label} tabindex="-1" onkeydown={nav}>
 			{#each items as item, i (i)}
@@ -124,18 +129,21 @@
 
 <style>
 	.ui-menu { display: flex; flex-direction: column; outline: none; }
-	.item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding-inline: 8px 10px; border-radius: 8px; color: var(--text); font: var(--t-callout); font-size: 15px; text-align: start; }
-	.item:hover, .item:focus-visible { background: var(--surface-3); outline: none; box-shadow: none; }
+	/* One inset (the panel's 4px padding) for rows, headings and dividers, so text, highlight and lines share one edge. */
+	.item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding-inline: 8px; border-radius: calc(var(--menu-r) - 4px); color: var(--text); font: 400 13.5px/1.25 var(--font-ui); text-align: start; }
+	.item:hover, .item:focus-visible { background: var(--surface-2); outline: none; box-shadow: none; }
 	.item:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 	.item[aria-disabled='true'] { opacity: var(--disabled-opacity); cursor: not-allowed; }
 	.danger { color: var(--fail-text); }
-	.ic { width: 20px; display: grid; place-items: center; color: var(--text-muted); flex: none; }
+	.ic { width: 16px; display: grid; place-items: center; color: var(--text-muted); flex: none; }
+	.ic :global(svg) { width: 16px; height: 16px; }
 	.danger .ic { color: inherit; }
 	/* Long labels wrap onto a second line instead of being cut. */
-	.grow { flex: 1; min-width: 0; padding-block: 6px; overflow-wrap: break-word; }
-	.sep { height: 1px; margin: 5px 8px; background: var(--line); }
-	/* Left padding lines the heading up with item labels past the icon column. */
-	.heading { padding-block: 8px 4px; padding-inline: 38px 10px; color: var(--text-muted); font: var(--t-footnote); font-weight: 600; }
+	.grow { flex: 1; min-width: 0; padding-block: 4px; overflow-wrap: break-word; }
+	.sep { height: 1px; margin: 4px 0; border-radius: 1px; background: var(--line); }
+	/* Lines up with item labels past the 16px icon column (8 + 16 + 8). */
+	.heading { padding-block: 8px 2px; padding-inline: 32px 8px; color: var(--text-muted); font: 600 11px/1.3 var(--font-ui); }
+	.heading:first-child { padding-top: 4px; }
 	kbd { color: var(--text-muted); font: var(--t-footnote); }
 	/* Minimum touch target size. */
 	@media (pointer: coarse) { .item { min-height: 44px; } }

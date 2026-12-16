@@ -39,13 +39,15 @@ Messages about a request go to the people who asked, at their account address. E
 | Kind | Fields |
 | --- | --- |
 | Telegram | **Bot token** from @BotFather, **Chat ID** (user, group or channel ID, or `@channel`), optional **Topic ID** (in a group with Topics: the last number in the topic's link; empty posts to General). Message the bot or add it to the group first |
-| ntfy | **Server address** (empty means ntfy.sh), **Topic**, optional **Access token**. Anyone who knows the topic can read it |
+| ntfy | **Server address** (empty means ntfy.sh), **Topic**, optional **Access token**. Anyone who knows the topic can read it, including who asked for a title; pick a hard-to-guess name or use your own server |
 | Gotify | **Server address**, **App token** |
 | Pushover | **User key** (group keys work), **App token** |
 
 These four get the same short message as Discord: a title line and the details below it.
 
 Telegram sends it with the title's poster, or the album cover or artist photo for music. Request messages also say who asked and give a short description. Buttons under the message open the title on TMDB and IMDb, or on MusicBrainz for music. A message with no picture, with text too long for a photo caption, or whose photo Telegram refuses, arrives as text.
+
+ntfy sends the same picture as an attachment, with the same buttons, and request messages say who asked and give a short description. The ntfy app downloads the picture from where it is hosted, so your ntfy server does not need attachments turned on. A message with no picture, or that ntfy refuses with one, arrives as text. A phone that cannot reach the picture shows the text without it.
 
 ### Webhook
 

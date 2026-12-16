@@ -80,6 +80,32 @@ export function moveId(ids: number[], id: number, by: -1 | 1): number[] {
 	return out;
 }
 
+/** Like moveId, but steps over ids the filter leaves out, so a folder moves past the next one of its own kind while the others keep their places. */
+export function moveWithin(ids: number[], id: number, by: -1 | 1, keep: (id: number) => boolean): number[] {
+	const i = ids.indexOf(id);
+	if (i < 0) return ids;
+	let j = i + by;
+	while (j >= 0 && j < ids.length && !keep(ids[j])) j += by;
+	if (j < 0 || j >= ids.length) return ids;
+	const out = [...ids];
+	[out[i], out[j]] = [out[j], out[i]];
+	return out;
+}
+
+/** kindTabs is one tab per kind of folder, each counting the folders of that kind ticked in the group. */
+export function kindTabs(kinds: string[], ids: number[], kindOf: (id: number) => string, word: (kind: string) => string): { value: string; label: string }[] {
+	return kinds.map((k) => {
+		const n = ids.filter((id) => kindOf(id) === k).length;
+		return { value: k, label: n ? `${word(k)} (${n})` : word(k) };
+	});
+}
+
+/** openTab is the tab the editor shows: the current one while that kind still has folders, else the first kind the group holds, else the first kind. */
+export function openTab(kinds: string[], ids: number[], kindOf: (id: number) => string, current?: string): string {
+	if (current && kinds.includes(current)) return current;
+	return kinds.find((k) => ids.some((id) => kindOf(id) === k)) ?? kinds[0] ?? 'movie';
+}
+
 export const strategyWord = (s: Strategy) => t(`mediafiles.storage.strategy.${s}`);
 
 /** What the strategy does, shown under the choice. */

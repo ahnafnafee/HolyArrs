@@ -53,6 +53,6 @@ export function welcomeHead(s: HeadState): Head {
 		: !firstRun
 		? { h: t('welcome.whatDoYouUse'), p: t('welcome.youCanChangeThis') }
 		: step === 'done' && s.todo
-			? { h: t('welcome.holyarrsIsReady'), p: t('welcome.aFewThingsAre') }
+			? { h: t('welcome.almostReady', { n: s.todo }), p: t('welcome.aFewThingsAre') }
 			: stepHead(step);
 }

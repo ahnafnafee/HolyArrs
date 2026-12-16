@@ -2,6 +2,10 @@
 
 import { api, ApiError, type Client } from '../core/api.ts';
 import type { AskState, SlotView, TitleView } from '../core/types.ts';
+import type { Kind } from './library.ts';
+import { onSignedOut, session } from '../core/session.svelte.ts';
+import { appLanguage } from '../core/i18n/i18n.svelte.ts';
+import { live } from '../core/live.svelte.ts';
 
 // One row of the light owned list.
 export interface OwnedItem {
@@ -21,9 +25,44 @@ export async function libraryTitles(client: Client = api): Promise<TitleView[]> 
 	return (await client.warm<{ titles?: TitleView[] }>('/titles', LIBRARY_KEEP)).titles ?? [];
 }
 
+export function libraryGridPath(kind?: Kind): string {
+	return kind && kind !== 'all' ? '/titles?grid=1&kind=' + kind : '/titles?grid=1';
+}
+
+// The last grid read for each kind, so a switch between kinds shows its list at once.
+// A title is only ever held once: the whole Library replaces the kinds, and a kind replaces the whole.
+const grids = new Map<string, { titles: TitleView[]; who: string; at: number; changes: string }>();
+
+onSignedOut(() => grids.clear());
+
+// The same events the Library page reloads for make a kept list old; other live events (download progress) do not.
+let gridEvents = 0;
+for (const topic of ['title', 'slot', 'resync']) live.on(topic, () => gridEvents++);
+const changesNow = (client: Client) => `${client.changes?.() ?? 0}:${gridEvents}`;
+
+// Who the list was read for: the person, the language and what they may see (a Kid's age limit).
+export const gridWho = () => `${session.s.id} ${appLanguage()} ${session.s.role} ${session.s.maxRating} ${session.s.perms.join(',')}`;
+
 // The Library page's list: every title with what the grid draws, sorts and filters by; a title's own page reads the rest.
-export async function libraryGrid(client: Client = api): Promise<TitleView[]> {
-	return (await client.warm<{ titles?: TitleView[] }>('/titles?grid=1', LIBRARY_KEEP)).titles ?? [];
+// who names the person and language the list was read for; without it nothing is kept.
+export async function libraryGrid(client: Client = api, kind?: Kind, who = ''): Promise<TitleView[]> {
+	const path = libraryGridPath(kind), at = Date.now(), changes = changesNow(client);
+	const titles = (await client.warm<{ titles?: TitleView[] }>(path, LIBRARY_KEEP)).titles ?? [];
+	if (who) {
+		if (path === libraryGridPath()) grids.clear();
+		else grids.delete(libraryGridPath());
+		grids.set(path, { titles, who, at, changes });
+	}
+	return titles;
+}
+
+// The kept list that holds a kind (its own or the whole Library), if any. fresh is false once
+// something changed; without a live stream to say so, also after a minute. A list that is not
+// fresh is still shown at once, and read again behind it.
+export function keptGrid(client: Client, kind: Kind, who: string): { titles: TitleView[]; fresh: boolean } | undefined {
+	const kept = grids.get(libraryGridPath(kind)) ?? grids.get(libraryGridPath());
+	if (!kept || kept.who !== who) return undefined;
+	return { titles: kept.titles, fresh: kept.changes === changesNow(client) && (live.status.state === 'live' || Date.now() - kept.at < LIBRARY_KEEP) };
 }
 
 export async function libraryBrief(client: Client = api): Promise<TitleView[]> {

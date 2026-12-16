@@ -120,7 +120,12 @@ func (a *Auth) endSessions(ctx context.Context, userID int64, sid, keep string) 
 		if err != nil {
 			return err
 		}
-		n, err = res.RowsAffected()
+		if n, err = res.RowsAffected(); err != nil || sid != "" {
+			return err
+		}
+		// Signing out everywhere ends the phone and TV apps too (#1676).
+		apps, err := deleteAppTokensOf(ctx, tx, userID)
+		n += apps
 		return err
 	})
 	return n, err

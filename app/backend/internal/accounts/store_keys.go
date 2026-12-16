@@ -3,15 +3,16 @@ package accounts
 import (
 	"context"
 	"database/sql"
+	"errors"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 )
 
 // keyBy reads the API key behind a hash and its active person into who.
-func keyBy(ctx context.Context, q conn, hash string, who *webserver.Caller) (keyID int64, used sql.NullString, scope, groups, perms string, err error) {
-	err = q.QueryRowContext(ctx, `SELECT k.id, k.label, k.last_used_at, k.scope, k.mcp_groups, `+userCols+` FROM api_keys k JOIN users u ON u.id = k.owner_user_id
-		WHERE k.hash = ? AND u.state = 'active'`, hash).Scan(&keyID, &who.KeyLabel, &used, &scope, &groups, &who.UserID, &who.Name, &who.Role, &perms, &who.TwoFactor, &who.MaxRating, &who.RatingCountry)
-	return keyID, used, scope, groups, perms, err
+func keyBy(ctx context.Context, q conn, hash string, who *webserver.Caller) (keyID int64, created string, used sql.NullString, scope, groups, perms string, err error) {
+	err = q.QueryRowContext(ctx, `SELECT k.id, k.label, k.created_at, k.last_used_at, k.scope, k.mcp_groups, `+userCols+` FROM api_keys k JOIN users u ON u.id = k.owner_user_id
+		WHERE k.hash = ? AND u.state = 'active'`, hash).Scan(&keyID, &who.KeyLabel, &created, &used, &scope, &groups, &who.UserID, &who.Name, &who.Role, &perms, &who.TwoFactor, &who.MaxRating, &who.RatingCountry, hiddenParts{&who.HiddenParts})
+	return keyID, created, used, scope, groups, perms, err
 }
 
 // touchKey records that an API key was used.
@@ -37,8 +38,8 @@ func insertKey(ctx context.Context, q conn, now, actor string, ownerID int64, la
 // listKeyRows lists the keys the person may see: every key for the owner,
 // else their own.
 func listKeyRows(ctx context.Context, q conn, all bool, userID int64) (*sql.Rows, error) {
-	return q.QueryContext(ctx, "SELECT id, label, hint, created_at, last_used_at, scope, mcp_groups FROM api_keys WHERE ? OR owner_user_id = ? ORDER BY id",
-		all, userID)
+	return q.QueryContext(ctx, "SELECT id, label, hint, created_at, last_used_at, scope, mcp_groups FROM api_keys WHERE (? OR owner_user_id = ?) AND scope <> ? ORDER BY id",
+		all, userID, appScopeJSON)
 }
 
 // keyLabel is the label of an API key, "" when there is none.
@@ -51,7 +52,7 @@ func keyLabel(ctx context.Context, q conn, id int64) string {
 // deleteKey removes an API key the person owns, or any key for the owner,
 // and returns how many rows went.
 func deleteKey(ctx context.Context, q conn, id int64, all bool, userID int64) (int64, error) {
-	res, err := q.ExecContext(ctx, "DELETE FROM api_keys WHERE id = ? AND (? OR owner_user_id = ?)", id, all, userID)
+	res, err := q.ExecContext(ctx, "DELETE FROM api_keys WHERE id = ? AND (? OR owner_user_id = ?) AND scope <> ?", id, all, userID, appScopeJSON)
 	if err != nil {
 		return 0, err
 	}
@@ -121,4 +122,24 @@ func keyHashUsed(ctx context.Context, q conn, hash string) (bool, error) {
 func setKeyScope(ctx context.Context, q conn, id int64, scope, now, actor string) error {
 	_, err := q.ExecContext(ctx, "UPDATE api_keys SET scope = ?, updated_at = ?, updated_by = ? WHERE id = ?", scope, now, actor, id)
 	return err
+}
+
+// calendarKey is when the person's calendar link was made and last used;
+// created is "" when they have none.
+func calendarKey(ctx context.Context, q conn, userID int64) (created string, used sql.NullString, err error) {
+	err = q.QueryRowContext(ctx, "SELECT created_at, last_used_at FROM api_keys WHERE owner_user_id = ? AND label = ? AND scope = ? ORDER BY id DESC",
+		userID, calendarLinkLabel, calendarScopeJSON).Scan(&created, &used)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = nil
+	}
+	return created, used, err
+}
+
+// deleteCalendarKeys removes the person's calendar link and says how many went.
+func deleteCalendarKeys(ctx context.Context, q conn, userID int64) (int64, error) {
+	res, err := q.ExecContext(ctx, "DELETE FROM api_keys WHERE owner_user_id = ? AND label = ? AND scope = ?", userID, calendarLinkLabel, calendarScopeJSON)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
 }

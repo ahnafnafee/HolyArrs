@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -42,7 +43,16 @@ const (
 	SettingRemoveFailed    = "remove_failed"
 	SettingFailDangerous   = "fail_dangerous"
 	SettingReplaceVanished = "replace_vanished"
+	SettingRemoveStalled   = "remove_stalled"
 )
+
+// KeepTag on a torrent (a qBittorrent tag, a Transmission label) stops the stall
+// and dead torrent rules from giving up on it.
+const KeepTag = "holyarrs-keep"
+
+func keptByTag(j Job) bool {
+	return slices.ContainsFunc(j.Tags, func(t string) bool { return strings.EqualFold(t, KeepTag) })
+}
 
 // settings holds the Downloader settings (group links), read once per sync.
 type settings struct {
@@ -51,6 +61,11 @@ type settings struct {
 	removeFailed         bool
 	failDangerous        bool
 	replaceVanished      bool
+	earlyEpisodes        bool
+	// removeStalled off leaves stalled and dead torrents in the Downloader to seed.
+	removeStalled bool
+	// deadRule marks a failure from the dead or crawling torrent rule (set by failDead).
+	deadRule bool
 	// downloaderStuck is set per Downloader for one sync (see downloaderStuck).
 	downloaderStuck bool
 	// The dead or crawling torrent rule; zero is off.
@@ -96,7 +111,7 @@ func (m *Manager) Check(ctx context.Context, d domain.Downloader) (Health, error
 		// Only SABnzbd: qBittorrent makes a missing category on the first add.
 		// One the import set is made here, as the old apps' client had it.
 		if s, ok := rawEngine(e).(*Sabnzbd); ok {
-			for _, c := range d.Categories() {
+			for _, c := range d.OwnCategories() {
 				if c == "" || c == "*" {
 					continue
 				}
@@ -323,13 +338,14 @@ func (m *Manager) downloaderOK(ctx context.Context, d domain.Downloader) {
 		return err
 	})
 	m.publish("downloader", map[string]any{"id": d.ID, "state": "ok"})
+	m.wantResend(d.ID)
 	if d.FailCount > 0 && m.OnAnswering != nil {
 		m.OnAnswering(ctx)
 	}
 }
 
 func (m *Manager) settings(ctx context.Context) settings {
-	st := settings{stallAfter: 6 * time.Hour, actAfter: 24 * time.Hour, spacing: 2 * time.Second, removeFailed: true, failDangerous: true, replaceVanished: true}
+	st := settings{stallAfter: 6 * time.Hour, actAfter: 24 * time.Hour, spacing: 2 * time.Second, removeFailed: true, failDangerous: true, replaceVanished: true, removeStalled: true}
 	rows, err := m.Store.Read().QueryContext(ctx, "SELECT key, value FROM settings WHERE grp = 'links'")
 	if err == nil {
 		defer rows.Close()
@@ -354,10 +370,12 @@ func (m *Manager) settings(ctx context.Context) settings {
 				}
 			case SettingRemoveFailed:
 				st.removeFailed = v != "false"
-			case SettingFailDangerous:
-				st.failDangerous = v != "false"
 			case SettingReplaceVanished:
 				st.replaceVanished = v != "false"
+			case SettingRemoveStalled:
+				st.removeStalled = v != "false"
+			case SettingEarlyEpisodes:
+				st.earlyEpisodes = v == "true"
 			case SettingDeadMetadata:
 				if nerr == nil && n > 0 {
 					st.deadMetadata = time.Duration(n * float64(time.Minute))

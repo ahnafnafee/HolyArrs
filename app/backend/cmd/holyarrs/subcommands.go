@@ -22,6 +22,8 @@ func subcommand(args []string) (code int, ok bool) {
 		return importSecrets(args[1:], os.Stdout, os.Stderr), true
 	case updates.CheckCommand:
 		return updateCheckCmd(args[1:], os.Stderr), true
+	case "check-config":
+		return checkConfigCmd(args[1:], os.Stdout, os.Stderr), true
 	case "doctor":
 		return doctorCmd(args[1:], os.Stdout, os.Stderr), true
 	}

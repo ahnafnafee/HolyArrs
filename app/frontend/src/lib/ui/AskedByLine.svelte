@@ -33,8 +33,8 @@
 	/* Reset the button so it reads as dotted text. */
 	.t { all: unset; font: 500 14px/1.35 var(--font-ui); color: var(--text-muted); }
 	.t { cursor: pointer; text-decoration: underline dotted currentColor; text-underline-offset: 3px; }
-	.t:focus-visible { box-shadow: var(--focus-ring); border-radius: 4px; }
-	.pop { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; width: max-content; max-width: 100%; border-radius: 12px; color: var(--on-art); background: var(--on-art-scrim-mid); box-shadow: inset 0 0 0 1px var(--on-art-ring); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+	.t:focus-visible { box-shadow: var(--focus-ring); border-radius: calc(4px * var(--radius-scale, 1)); }
+	.pop { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; width: max-content; max-width: 100%; border-radius: var(--r-card); color: var(--on-art); background: var(--on-art-scrim-mid); box-shadow: inset 0 0 0 1px var(--on-art-ring); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 	.pop p { margin: 0; font: var(--t-caption); }
 	ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 	li { display: flex; align-items: center; gap: 8px; font: var(--t-caption); }

@@ -37,6 +37,9 @@ var standInFiles = map[string]bool{
 	// Writes MusicBrainz page links as Telegram buttons the user taps; it
 	// never fetches them.
 	"internal/alerts/telegram.go": true,
+	// Matches the owner MusicBrainz writes in an MP3's recording id frame;
+	// it makes no request.
+	"internal/importer/tags/tags.go": true,
 }
 
 // serverOnlyHosts are the sources only the metadata server ever asks, in

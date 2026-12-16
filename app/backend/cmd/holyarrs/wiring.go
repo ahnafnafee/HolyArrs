@@ -30,6 +30,10 @@ func routes(a *handlers, c config) http.Handler {
 	rt := webserver.NewRouter()
 	a.Routes(rt)
 	a.ModuleRoutes(rt)
+	m := rt.Mux()
+	// The routes a config file writes through: the part switches and the
+	// settings History, with no sign-in in front.
+	a.configAPI = a.settingsLog().Wrap(a.status.ForgetOnWrite(a.controls.PartGate(m, m)))
 	return webserver.UnderURLBase(c.URLBase, webserver.Compress(limitBodies(a.Chain(rt))))
 }
 

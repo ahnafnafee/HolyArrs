@@ -16,6 +16,10 @@ type Registry struct {
 	// nil, or a nil answer, means the plugin is not running.
 	Alive func(plugin string) context.Context
 
+	// detailsMissed is when the plugins last had no details for a title
+	// (kind|tmdb id); it is not asked again within detailsRetry.
+	detailsMissed sync.Map
+
 	mu      sync.Mutex
 	tools   map[string][]Tool
 	widgets map[string]Card
@@ -94,10 +98,26 @@ func (r *Registry) Widgets() []Widget {
 	return out
 }
 
+// Place is a spot in the sidebar: a section, and the row it goes after ("" for the top).
+type Place struct {
+	Section string `json:"section"`
+	After   string `json:"after,omitempty"`
+}
+
 // PluginPage is one page in the plugins menu.
 type PluginPage struct {
 	Plugin string `json:"plugin"`
+	// PluginName is the plugin's own name, shown with its title actions.
+	PluginName string `json:"plugin_name,omitempty"`
 	Page
+	// For and Kids are the owner's choice of who else may open it, told to
+	// the owner only.
+	For  string `json:"for,omitempty"`
+	Kids bool   `json:"kids,omitempty"`
+	// Pinned: the owner put it in the sidebar.
+	Pinned bool `json:"pinned,omitempty"`
+	// Place is where the owner put it, over the plugin's own suggestion.
+	Place *Place `json:"place,omitempty"`
 }
 
 // Pages lists the pages of plugins that still hold pages.add.

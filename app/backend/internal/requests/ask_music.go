@@ -33,6 +33,9 @@ var (
 // takes the new albums too); an artist already in the Library is asked only
 // for the albums it does not keep up to date yet.
 func (s *Service) AskArtist(ctx context.Context, p Person, id string, albums []string) (Result, error) {
+	if err := partHidden(p, "artist"); err != nil {
+		return Result{}, err
+	}
 	if p.MaxRating != "" {
 		return Result{}, overLimit(p, "artist", "")
 	}
@@ -47,6 +50,9 @@ func (s *Service) AskArtist(ctx context.Context, p Person, id string, albums []s
 // (a MusicBrainz release id) per album where the person picked one; the
 // approval chooses that edition for the album.
 func (s *Service) AskArtistEditions(ctx context.Context, p Person, id string, albums []string, editions map[string]string) (Result, error) {
+	if err := partHidden(p, "artist"); err != nil {
+		return Result{}, err
+	}
 	if p.MaxRating != "" {
 		return Result{}, overLimit(p, "artist", "")
 	}
@@ -138,7 +144,7 @@ func (s *Service) askArtist(ctx context.Context, p Person, mbid string, albums [
 		if err := s.checkLimit(ctx, tx, p, KindMusic); err != nil {
 			return err
 		}
-		if _, err := database.Insert(tx, "asks", viaPlugin(ctx, &a), p.actor()); err != nil {
+		if _, err := database.Insert(tx, "asks", viaPlugin(ctx, withFolder(ctx, &a)), p.actor()); err != nil {
 			return err
 		}
 		_, err = tx.Exec(askArtistSQL, a.ID, p.UserID, database.FormatTime(now))
@@ -152,7 +158,7 @@ func (s *Service) askArtist(ctx context.Context, p Person, mbid string, albums [
 	}
 	s.event(ctx, &domain.Event{Actor: p.actor(), Kind: domain.EventAskMade, Summary: p.Name + " asked for " + label(a),
 		Data: map[string]any{"ask_id": a.ID, "artist": a.Ref, "albums": albumWords(a.Albums), "asked_by": p.Name, "asked_by_ids": []int64{p.UserID}}, GroupKey: groupKey(a.ID)})
-	if s.autoApproves(ctx, p, false) {
+	if s.autoApproves(ctx, p, false, false) {
 		if got, _, err := s.decide(ctx, a.ID, p, ApproveOptions{}, true); err == nil {
 			return Result{Ask: got}, nil
 		} else {

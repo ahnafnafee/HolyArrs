@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/movies"
 )
 
@@ -74,7 +75,7 @@ func TestCollectionRemoveRecordsSignedInActor(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			a, s, cid, titleID := collectionAPI(t)
-			mux := collectionMux(&movies.Handlers{Lib: a.s.Library, KidMax: func(*http.Request) string { return "" }, AllowedTitleIDs: a.allowedTitleIDs})
+			mux := collectionMux(&movies.Handlers{Lib: a.s.Library, KidMax: func(*http.Request) metadata.View { return metadata.View{} }, AllowedTitleIDs: a.allowedTitleIDs})
 			base := "/api/v1/collections/" + itoa(cid)
 			w := serveCollection(mux, httptest.NewRequest(http.MethodPost, base+"/remove/preview", strings.NewReader(`{"title_ids":[`+itoa(titleID)+`]}`)))
 			var review movies.CollectionReview
@@ -106,8 +107,8 @@ func TestKidCollectionsFailClosedOnFilterError(t *testing.T) {
 	a, _, cid, _ := collectionAPI(t)
 	mux := collectionMux(&movies.Handlers{
 		Lib:    a.s.Library,
-		KidMax: func(*http.Request) string { return "PG" },
-		AllowedTitleIDs: func(context.Context, string, []int64) (map[int64]bool, error) {
+		KidMax: func(*http.Request) metadata.View { return metadata.View{Max: "PG"} },
+		AllowedTitleIDs: func(context.Context, metadata.View, []int64) (map[int64]bool, error) {
 			return nil, errors.New("boom")
 		},
 	})

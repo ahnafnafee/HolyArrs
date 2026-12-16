@@ -127,7 +127,7 @@ func echoHost(host string) string {
 }
 
 func hostRefusedMsg(host string) string {
-	return "Saving is blocked because HolyArrs doesn't know the name " + echoHost(host) + ". Open HolyArrs at its local address and add this name under Settings > Sign-in and security > Allowed host names, or add it to " + EnvAllowedHosts + "."
+	return "Saving is blocked because HolyArrs doesn't know the name " + echoHost(host) + ". Open HolyArrs at its local address and add this name under Settings › Sign-in › Allowed host names, or add it to " + EnvAllowedHosts + "."
 }
 
 // hostAllowed checks the Host header against IP addresses, localhost and

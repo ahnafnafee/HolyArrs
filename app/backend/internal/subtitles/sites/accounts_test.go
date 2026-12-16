@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -102,13 +103,104 @@ func TestOpenSubtitlesSignIn(t *testing.T) {
 	if _, err := none.Download(ctx, c); kindOf(err) != KindLoginRefused {
 		t.Fatalf("no account: %v", err)
 	}
-	// A wrong API key is refused on search as well.
+	// A refused sign-in keeps the status and what the site said.
+	var se *Error
+	if !errors.As(err, &se) || se.Status != 400 || !strings.Contains(se.Said, "invalid username/password") {
+		t.Errorf("sign-in answer not kept: %+v", se)
+	}
+	// A key the site turns away on search is refused for now, not a wrong
+	// login: the site answers the same way for a throttled or blocked key.
 	f2 := osFake()
 	srv := httptest.NewServer(f2)
 	t.Cleanup(srv.Close)
 	wk, _ := New("opensubtitles", Config{Name: "OS", URL: srv.URL, Key: "other-made-up", GapMS: 1, AllowLocal: true})
-	if _, err := wk.Search(ctx, Query{Kind: "movie", Title: "x", Languages: []string{"en"}}); kindOf(err) != KindLoginRefused {
+	_, err = wk.Search(ctx, Query{Kind: "movie", Title: "x", Languages: []string{"en"}})
+	if kindOf(err) != KindRefused || strings.Contains(err.Error(), "other-made-up") {
 		t.Fatalf("wrong key: %v", err)
+	}
+	if !errors.As(err, &se) || se.Status != 403 || se.Said != "You cannot consume this service" {
+		t.Errorf("search answer not kept: %+v", se)
+	}
+}
+
+// OpenSubtitles.com answers 401 or 403 to searches and downloads when it
+// throttles the API key or its gateway turns calls away. Only the sign-in, or
+// a token that a fresh sign-in does not fix, is a wrong login. Everything else
+// rests the site for an hour first, never 12 hours.
+func TestOpenSubtitlesRefusedIsNotLogin(t *testing.T) {
+	ctx := context.Background()
+	c := Candidate{Key: "101", Link: "101"}
+	for _, code := range []int{401, 403} {
+		f := osFake()
+		f.Turn, f.TurnSaid = code, "Throttle limit reached. Retry later."
+		s, _ := osSite(t, f, fakeUser, fakePass)
+		_, err := s.Search(ctx, Query{Kind: "movie", IMDb: "tt0000101", Languages: []string{"en"}})
+		var se *Error
+		if !errors.As(err, &se) || se.Kind != KindRefused || se.Status != code || se.Said != "Throttle limit reached. Retry later." {
+			t.Fatalf("search %d: %v", code, err)
+		}
+		if k, d := PauseFor(err, 1, time.Now()); k != KindRefused || d != time.Hour {
+			t.Errorf("search %d pause %s %v", code, k, d)
+		}
+		if !strings.Contains(err.Error(), "Throttle limit reached") {
+			t.Errorf("error leaves out what the site said: %v", err)
+		}
+		_, err = s.Download(ctx, c)
+		if kindOf(err) != KindRefused && !(code == 401 && kindOf(err) == KindLoginRefused) {
+			t.Fatalf("download %d: %v", code, err)
+		}
+		if code == 403 && kindOf(err) != KindRefused {
+			t.Fatalf("download 403: %v", err)
+		}
+	}
+	// A refused rest grows with failures in a row and stops at 6 hours.
+	err := &Error{Kind: KindRefused}
+	for n, want := range map[int]time.Duration{2: 2 * time.Hour, 3: 4 * time.Hour, 4: 6 * time.Hour, 9: 6 * time.Hour} {
+		if _, d := PauseFor(err, n, time.Now()); d != want {
+			t.Errorf("n=%d: %v, want %v", n, d, want)
+		}
+	}
+}
+
+// A refused token is replaced by one fresh sign-in. When the site refuses the
+// fresh token as well, that is a wrong login.
+func TestOpenSubtitlesFreshTokenRefused(t *testing.T) {
+	f := osFake()
+	f.RefuseTokens = true
+	s, _ := osSite(t, f, fakeUser, fakePass)
+	_, err := s.Download(context.Background(), Candidate{Key: "101", Link: "101"})
+	if kindOf(err) != KindLoginRefused || f.Logins != 2 {
+		t.Fatalf("%v logins %d", err, f.Logins)
+	}
+	var se *Error
+	if !errors.As(err, &se) || se.Status != 401 || se.Said != "token expired" {
+		t.Errorf("answer not kept: %+v", se)
+	}
+}
+
+// Other sites keep the shared rule: a 401 or 403 means the key or login.
+func TestGenericRefusalStaysLogin(t *testing.T) {
+	err := statusError(&http.Response{StatusCode: http.StatusForbidden, Status: "403 Forbidden"})
+	if kindOf(err) != KindLoginRefused {
+		t.Fatalf("%v", err)
+	}
+}
+
+func TestSiteSaid(t *testing.T) {
+	long := strings.Repeat("é", 150)
+	for body, want := range map[string]string{
+		`{"message":"You cannot consume this service"}`: "You cannot consume this service",
+		`{"error":"  too   many\nrequests "}`:           "too many requests",
+		`{"status":403}`:                                "",
+		"<html><title>Denied</title></html>":            "",
+		"Forbidden\nmore lines":                         "Forbidden",
+		"\xff\xfe":                                      "",
+		"":                                              "",
+		long:                                            strings.Repeat("é", 100) + "…",
+	} {
+		if got := siteSaid([]byte(body)); got != want {
+			t.Errorf("%q: %q, want %q", body, got, want)
+		}
 	}
 }
 
@@ -237,7 +329,9 @@ func TestOpenSubtitlesSignInEmailHint(t *testing.T) {
 		t.Fatalf("email: %v", err)
 	}
 	s, _ = osSite(t, osFake(), fakeUser, "wrong-made-up")
-	if err := s.(SignInChecker).CheckSignIn(context.Background()); kindOf(err) != KindLoginRefused || strings.Contains(err.Error(), "email") {
+	// The hint is ours alone; the site's own words may still mention email.
+	var se *Error
+	if err := s.(SignInChecker).CheckSignIn(context.Background()); !errors.As(err, &se) || se.Kind != KindLoginRefused || strings.Contains(se.Msg, "email") {
 		t.Fatalf("plain: %v", err)
 	}
 }

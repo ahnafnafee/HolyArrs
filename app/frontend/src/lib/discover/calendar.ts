@@ -25,6 +25,9 @@ export type ItemDot = 'have' | 'getting' | 'problem' | 'missing' | 'upcoming' | 
 const gettingStates = new Set(['searching', 'chosen', 'downloading', 'importing', 'held']);
 const problemStates = new Set(['failed', 'stalled', 'needs_a_decision', 'rejected']);
 
+/** Which of a movie's dates the Calendar shows; 'home' is the day it is out to watch. */
+export type MovieDate = 'home' | 'cinema' | 'digital' | 'physical';
+
 /** A movie's dates and whether a copy is in the Library, read from its title. */
 export interface MovieFacts {
 	cinema?: string;
@@ -126,7 +129,12 @@ export function monthGrid(year: number, month: number, entries: CalendarEntry[],
 	const byDay = new Map<string, CalendarEntry[]>();
 	for (const e of entries) {
 		const k = entryDay(e);
-		byDay.set(k, [...(byDay.get(k) ?? []), e]);
+		let list = byDay.get(k);
+		if (!list) {
+			list = [];
+			byDay.set(k, list);
+		}
+		list.push(e);
 	}
 	const out: GridDay[][] = [];
 	for (let w = 0; w < weeks; w++) {
@@ -139,6 +147,15 @@ export function monthGrid(year: number, month: number, entries: CalendarEntry[],
 		out.push(row);
 	}
 	return out;
+}
+
+/** The colours a day's dots can take: one per movie date type, one for shows, one for music. */
+export type DayMark = 'cinema' | 'digital' | 'physical' | 'episode' | 'album';
+const markOrder: DayMark[] = ['cinema', 'digital', 'physical', 'episode', 'album'];
+
+/** Which dot colours a set of dates needs, each once, in a fixed order. */
+export function dayMarks(entries: Pick<CalendarEntry, 'kind'>[]): DayMark[] {
+	return markOrder.filter((m) => entries.some((e) => e.kind === m));
 }
 
 /** Groups dates by calendar day for the list, in day order. */
@@ -181,6 +198,8 @@ export function weekRange(from: Date, to: Date, locale: string | undefined, now 
 }
 
 const viewKey = 'holyarrs.calendar-view';
+const movieDateKey = 'holyarrs.calendar-movie-date';
+const isMovieDate = (v: unknown): v is MovieDate => v === 'home' || v === 'cinema' || v === 'digital' || v === 'physical';
 
 /** Reads ?view=: cards or list. Old layout links still land somewhere sensible (now or 0, the old page, opens List; 1 to 5 open Cards). */
 export function viewFromAddress(v: string | null | undefined): CalendarView | null {
@@ -210,6 +229,33 @@ export function saveView(v: CalendarView, store: Pick<Storage, 'setItem'> | unde
 	}
 }
 
+/** The movie date to show: the address (?date=), else the one saved to the account, else this tab's, else the day it is out at home. */
+export function startMovieDate(address: string | null | undefined, store: Pick<Storage, 'getItem'> | undefined = globalThis.sessionStorage, saved: unknown = views.get('calendar.date')): MovieDate {
+	if (isMovieDate(address)) return address;
+	if (isMovieDate(saved)) return saved;
+	try {
+		const v = store?.getItem(movieDateKey);
+		return isMovieDate(v) ? v : 'home';
+	} catch {
+		return 'home';
+	}
+}
+
+/** Keeps the movie date for the session; a private window may refuse and that is fine. */
+export function saveMovieDate(v: MovieDate, store: Pick<Storage, 'setItem'> | undefined = globalThis.sessionStorage) {
+	try {
+		store?.setItem(movieDateKey, v);
+	} catch {
+		// Not kept for the session.
+	}
+}
+
+/** The address names the movie date only when it is not the usual one. */
+export function nameMovieDate(u: URL, v: MovieDate) {
+	if (v === 'home') u.searchParams.delete('date');
+	else u.searchParams.set('date', v);
+}
+
 /** The view the calendar opens on: the address, else the session's pick, else Cards. */
 export function startView(address: string | null | undefined, remembered: CalendarView | null): CalendarView {
 	return viewFromAddress(address) ?? remembered ?? 'cards';
@@ -229,7 +275,9 @@ export function itemDot(e: CalendarEntry, today = ymd(new Date())): ItemDot {
 	if (states.some((x) => gettingStates.has(x))) return 'getting';
 	if (states.some((x) => problemStates.has(x))) return 'problem';
 	if (e.title_id && e.keep_up_to_date === false) return 'notkept';
-	return entryDay(e) < today ? 'missing' : 'upcoming';
+	// A movie in cinemas is not missing while its home release is still ahead.
+	const out = e.kind === 'cinema' && e.home_date ? dayOf(e.home_date) : entryDay(e);
+	return out < today ? 'missing' : 'upcoming';
 }
 
 /** Whether the details window offers a search: anything not yet in the Library (a person may search ahead of the day, as in the old apps). */
@@ -267,8 +315,14 @@ export function movieFacts(t: Pick<TitleView, 'cinema_date' | 'digital_date' | '
 const homeKinds = new Set<CalendarEntry['kind']>(['digital', 'physical']);
 const isMovie = (e: Pick<CalendarEntry, 'kind'>) => e.kind === 'cinema' || homeKinds.has(e.kind);
 
-/** Keeps one date per movie: the day it can be watched at home (the earlier of its digital and disc dates), else its cinema date. The title's own dates decide when known, so a cinema date in view is dropped when the title says it is already out. */
-export function oneMovieDate(entries: CalendarEntry[], movies: Map<number, MovieFacts> = new Map()): CalendarEntry[] {
+/** The day a movie shows on, from its title's dates; a movie without the picked date has none. */
+export function movieDay(f: MovieFacts, pick: MovieDate = 'home'): string | undefined {
+	if (pick !== 'home') return f[pick];
+	return [f.digital, f.physical].filter((d): d is string => !!d).sort()[0] ?? f.cinema;
+}
+
+/** Keeps one date per movie. On 'home' that is the day it can be watched at home (the earlier of its digital and disc dates), else its cinema date: the title's own dates decide when known, so a cinema date in view is dropped when the title says it is already out. On any other pick only that date shows, and a movie without it is left off. */
+export function oneMovieDate(entries: CalendarEntry[], movies: Map<number, MovieFacts> = new Map(), pick: MovieDate = 'home'): CalendarEntry[] {
 	const home = new Map<number, string>();
 	for (const e of entries) {
 		if (!homeKinds.has(e.kind)) continue;
@@ -285,9 +339,8 @@ export function oneMovieDate(entries: CalendarEntry[], movies: Map<number, Movie
 		}
 		if (kept.has(e.title_id)) continue;
 		const f = movies.get(e.title_id);
-		const homeDays = f ? [f.digital, f.physical].filter((d): d is string => !!d).sort() : [];
-		const homeDay = f ? homeDays[0] : home.get(e.title_id);
-		const keep = homeDay ? homeKinds.has(e.kind) && dayOf(e.date) === homeDay : e.kind === 'cinema';
+		const homeDay = f ? [f.digital, f.physical].filter((d): d is string => !!d).sort()[0] : home.get(e.title_id);
+		const keep = pick !== 'home' ? e.kind === pick : homeDay ? homeKinds.has(e.kind) && dayOf(e.date) === homeDay : e.kind === 'cinema';
 		if (!keep) continue;
 		kept.add(e.title_id);
 		out.push(f?.have ? { ...e, state: 'in_library' } : e);

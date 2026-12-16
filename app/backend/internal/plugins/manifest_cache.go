@@ -63,6 +63,15 @@ func safeName(s string) bool {
 	return true
 }
 
+// DisplayName is the name in an installed plugin's signed manifest, or ""
+// when it has none on disk.
+func (e *Engine) DisplayName(id string) string {
+	if m := e.readManifest(id); m != nil {
+		return m.Name
+	}
+	return ""
+}
+
 func (e *Engine) readManifest(id string) *Manifest {
 	if !idRe.MatchString(id) {
 		return nil

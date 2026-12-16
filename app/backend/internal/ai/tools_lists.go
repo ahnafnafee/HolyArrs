@@ -50,7 +50,7 @@ func toolListLibrary(h *Handlers, r *http.Request, who webserver.Caller, args ma
 	if kind == "" {
 		return nil, failure{"send kind: movie, show or music"}
 	}
-	v, err := h.read(r, who, "/api/v1/titles?grid")
+	v, err := h.read(r, who, "/api/v1/titles?grid=1&kind="+kind)
 	if err != nil {
 		return nil, err
 	}

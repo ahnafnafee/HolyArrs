@@ -262,11 +262,11 @@
 	:global(.lp-panel) .lp-find { background: var(--surface-1); }
 	:global(html[data-tint] .lp-panel) .lp-find { background: color-mix(in srgb, var(--tint-bg, #1d1d22) 86%, #fff); }
 	.lp-find :global(svg) { position: absolute; inset-inline-start: 16px; color: var(--text-muted); pointer-events: none; }
-	input.lp-search { width: 100%; height: 36px; min-height: 36px; padding: 0 10px; padding-inline-start: 38px; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); font: var(--t-callout); font-size: 15px; box-shadow: none; }
+	input.lp-search { width: 100%; height: 36px; min-height: 36px; padding: 0 10px; padding-inline-start: 38px; border: 0; border-radius: calc(8px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); font: var(--t-callout); font-size: 15px; box-shadow: none; }
 	input.lp-search::placeholder { color: var(--text-faint, var(--text-muted)); }
 	input.lp-search:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
 	.list { display: flex; flex-direction: column; outline: none; }
-	.item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding-inline: 8px 10px; border-radius: 8px; color: var(--text); font: var(--t-callout); font-size: 15px; text-align: start; cursor: pointer; }
+	.item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding-inline: 8px 10px; border-radius: calc(8px * var(--radius-scale, 1)); color: var(--text); font: var(--t-callout); font-size: 15px; text-align: start; cursor: pointer; }
 	.item:hover, .item.soft { background: var(--surface-3); }
 	.item.ring { background: var(--surface-3); box-shadow: inset 0 0 0 2px var(--accent); }
 	.ic { width: 20px; display: grid; place-items: center; color: var(--text-muted); flex: none; }

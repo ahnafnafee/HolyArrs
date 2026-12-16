@@ -374,7 +374,7 @@ func (h *Handlers) personCredits(r *http.Request, w http.ResponseWriter) (metada
 	h.KidKnownFor(r.Context(), max, &person)
 	filtered := credits.Movies[:0]
 	for _, c := range credits.Movies {
-		if (role == "all" || hasRole(c.Roles, role)) && (max == "" || h.LibraryMovieAllowed(r.Context(), max, c.Movie.IDs["tmdb"])) {
+		if (role == "all" || hasRole(c.Roles, role)) && (max.Max == "" && !max.Hides("movie") || max.Max != "" && h.LibraryMovieAllowed(r.Context(), max, c.Movie.IDs["tmdb"])) {
 			filtered = append(filtered, c)
 		}
 	}
@@ -418,7 +418,7 @@ func (h *Handlers) getPerson(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().UTC()
 	stats := peopleStats(credits.Movies, now)
 	// TV credits only count for members without a Kid limit (a Kid sees Library movies only).
-	if c, ok := metadata.PersonShowCounterFor(r.Context(), h.Metadata); ok && h.KidMax(r) == "" {
+	if c, ok := metadata.PersonShowCounterFor(r.Context(), h.Metadata); ok && h.KidMax(r).Max == "" && !h.KidMax(r).Hides("show") {
 		if n, err := c.PersonShowCount(r.Context(), "tmdb:"+r.PathValue("id")); err == nil && n > 0 {
 			stats.Shows, stats.Titles = n, stats.Films+n
 		}

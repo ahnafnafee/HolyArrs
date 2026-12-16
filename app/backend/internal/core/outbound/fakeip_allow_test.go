@@ -11,14 +11,15 @@ import (
 	"testing"
 )
 
-// The app proxy stands in for the network: it records the address the
-// policy let through for a name that resolves into the fake range.
-func TestBuiltinDialerAllowsFakeIPForBuiltinHostsOnly(t *testing.T) {
+// proxyStandIn turns on an app proxy that stands in for the network: the
+// channel gets the address the policy let through.
+func proxyStandIn(t *testing.T) <-chan string {
+	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer ln.Close()
+	t.Cleanup(func() { ln.Close() })
 	got := make(chan string, 16)
 	go func() {
 		for {
@@ -42,7 +43,13 @@ func TestBuiltinDialerAllowsFakeIPForBuiltinHostsOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	SetProxy(p)
-	defer SetProxy(nil)
+	t.Cleanup(func() { SetProxy(nil) })
+	return got
+}
+
+// A name that resolves into the fake range.
+func TestBuiltinDialerAllowsFakeIPForBuiltinHostsOnly(t *testing.T) {
+	got := proxyStandIn(t)
 	old := lookup
 	defer func() { lookup = old }()
 	answer := "198.18.0.5"

@@ -9,6 +9,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
 // OwnedItem is one entry of GET /api/v1/titles/owned: a Library title (or
@@ -51,10 +52,8 @@ type OwnedHandlers struct {
 	Store *database.Store
 	// KindOn says whether a title kind's part is on (an album is an artist).
 	KindOn func(kind string) bool
-	// KidMax is the caller's age limit ("" none).
-	KidMax func(*http.Request) string
-	// RatingAllows says whether a rating fits under max for a kind.
-	RatingAllows func(max, kind, rating string) bool
+	// KidMax is what the caller may see (age limit, hidden parts).
+	KidMax func(*http.Request) metadata.View
 }
 
 // Routes mounts GET /api/v1/titles/owned.
@@ -94,7 +93,7 @@ func (a *OwnedHandlers) titlesOwned(w http.ResponseWriter, r *http.Request) {
 			webserver.Internal(w, "api", err)
 			return
 		}
-		if !on(it.Kind) || !a.RatingAllows(max, strings.Replace(it.Kind, "album", "artist", 1), rating) {
+		if !on(it.Kind) || !max.Allows(strings.Replace(it.Kind, "album", "artist", 1), rating) {
 			continue
 		}
 		if it.Kind == "artist" || it.Kind == "album" {

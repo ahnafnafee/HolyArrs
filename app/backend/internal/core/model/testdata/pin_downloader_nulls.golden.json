@@ -40,5 +40,6 @@
   "CategoryAfterImportMusic": "",
   "CategoryAfterReplace": "",
   "OwnOnly": false,
-  "CategoriesImported": null
+  "CategoriesImported": null,
+  "VersionCategories": null
 }

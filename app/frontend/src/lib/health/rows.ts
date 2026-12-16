@@ -89,7 +89,7 @@ const checkFix: Record<string, string> = {
 	no_downloader: '/settings/downloaders',
 	same_downloader: '/settings/downloaders',
 	people_check: '/settings/media-servers',
-	plugin_import_check: '/settings/plugins'
+	plugin_import_check: '/add-ons'
 };
 const checkName: Record<string, string> = {
 	get library_folder() { return t('health.check.folder'); },
@@ -224,7 +224,7 @@ export function buildRows(i: StatusInput): StatusRow[] {
 			name: checkTitle(c),
 			tone,
 			word: tone === 'ok' ? t('health.word.working') : tone === 'wait' ? t('health.state.warning') : t('health.word.broken'),
-			reason: c.kind === 'config_folder' && c.state !== 'ok' ? t('health.check.configSteps') : c.kind === 'save_folder' && c.state !== 'ok' ? t('health.check.saveFolderWhy', { app: c.subject }) : c.kind === 'no_downloader' && c.state !== 'ok' ? t(c.subject === 'usenet' ? 'health.check.noUsenetDl' : 'health.check.noTorrentDl') : c.kind === 'same_downloader' && c.state !== 'ok' ? sameDownloaderWhy(c) : c.key === 'backups:key' && c.state === 'ok' && c.message ? keyKitNote(c.message) : c.message,
+			reason: c.kind === 'config_folder' && c.state !== 'ok' ? t('health.check.configSteps') : c.kind === 'save_folder' && c.state !== 'ok' ? t('health.check.saveFolderWhy', { app: c.subject }) : c.kind === 'no_downloader' && c.state !== 'ok' ? t(c.subject === 'usenet' ? 'health.check.noUsenetDl' : 'health.check.noTorrentDl') : c.kind === 'same_downloader' && c.state !== 'ok' ? sameDownloaderWhy(c) : c.key === 'backups:key' && c.state === 'ok' && c.message ? keyKitNote(c.message) : serverWords(c.message),
 			at: c.checked_at || c.since,
 			fix: checkFix[c.kind] || undefined,
 			check: { kind: 'checks' },
@@ -258,7 +258,7 @@ export function buildRows(i: StatusInput): StatusRow[] {
 		rows.push({
 			group: 'jobs',
 			key: `job:${s.kind}`,
-			name: s.label,
+			name: serverWords(s.label),
 			...jobTone(s, i.now),
 			at: s.last_job_ended || s.last_run,
 			lastRun: lastSeen(s).at,
@@ -320,7 +320,7 @@ export function stopped(r: Pick<StatusRow, 'word'>): boolean {
 function checkTitle(c: Pick<HealthCheck, 'kind' | 'subject'>): string {
 	const n = checkName[c.kind];
 	if (c.kind === 'no_downloader') return c.subject === 'usenet' ? t('health.check.usenetDl') : t('health.check.torrentDl');
-	if (!c.subject || c.subject === n || c.kind === 'waiting_downloads' || c.kind === 'clear_waiting' || c.kind.startsWith('config_')) return n;
+	if (!c.subject || c.subject === n || (c.kind === 'backups' && c.subject === 'Backups') || c.kind === 'waiting_downloads' || c.kind === 'clear_waiting' || c.kind.startsWith('config_')) return n;
 	return c.kind === 'update' ? c.subject : `${n} ${c.subject}`;
 }
 

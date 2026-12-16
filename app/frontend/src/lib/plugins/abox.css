@@ -1,0 +1,18 @@
+/* One fixed action box for add-on rows (Plugins, Themes, Languages): the Install button's size in every state, so nothing shifts.
+   One action fills it; two split it into a wide main action and a narrow second segment. */
+.abox { display: inline-flex; width: 136px; height: 32px; gap: 2px; flex: none; }
+.abox > * { flex: 1 1 auto; height: 100%; min-width: 0; max-width: none; box-sizing: border-box; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.abox > .x.x { overflow: visible; flex: 0 0 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.abox.split > :first-child:first-child { border-start-end-radius: 0; border-end-end-radius: 0; }
+.abox.split > .x.x { border-start-start-radius: 0; border-end-start-radius: 0; }
+.abox > .x .ui-pop, .abox > .x .ui-pop > .trigger { width: 100%; height: 100%; }
+.abox > .x .ui-pop > .trigger { justify-content: center; padding: 0; border: 0; border-radius: inherit; background: none; box-shadow: none; color: inherit; cursor: pointer; }
+.abox > .x .ui-pop { border-radius: inherit; }
+.abox > .x svg { width: 14px; height: 14px; }
+.abox > .x .ui-pop > .trigger:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: -2px; }
+/* A long translated label takes a second line instead of being cut at both ends. */
+.abox > .get.get.get:not(.x) { white-space: normal; overflow-wrap: anywhere; line-height: 14px; text-align: center; }
+.abox > .get > :is(svg, .spin) { flex: none; }
+.abox.split > .get.get.get:not(.x) { padding-inline: 8px; }
+/* In a list that has split rows, a full-width action centres its words on the same line as the split rows' wide part. */
+:is(ul, ol):has(.abox.split) .abox:not(.split) > :only-child { padding-inline: 0 36px; }

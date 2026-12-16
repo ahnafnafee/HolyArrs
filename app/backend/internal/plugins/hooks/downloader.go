@@ -110,10 +110,15 @@ func (e *PluginEngine) Remove(ctx context.Context, id string, deleteFiles bool) 
 		return nil
 	}
 	if low := strings.ToLower(err.Error()); strings.Contains(low, "not supported") || strings.Contains(low, "unsupported") {
-		return errors.Join(err, downloads.ErrNotSupported)
+		return notOffered{err}
 	}
 	return err
 }
+
+// notOffered is downloads.ErrNotSupported that reads as the plugin's own reason.
+type notOffered struct{ error }
+
+func (notOffered) Is(target error) bool { return target == downloads.ErrNotSupported }
 
 // PauseItem pauses one download.
 func (e *PluginEngine) PauseItem(ctx context.Context, id string) error {

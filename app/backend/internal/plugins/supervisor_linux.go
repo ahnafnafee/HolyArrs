@@ -99,8 +99,17 @@ func (s *netSupervisor) loop() {
 			}
 			return
 		}
-		errno := s.decide(&req)
-		resp := seccompResp{ID: req.ID, Error: -int32(errno)}
+		var val int64
+		var errno unix.Errno
+		if req.Nr == unix.SYS_SOCKET {
+			val, errno = s.socket(&req)
+		} else {
+			errno = s.decide(&req)
+		}
+		if errno == errAnswered {
+			continue // ADDFD with SEND already answered
+		}
+		resp := seccompResp{ID: req.ID, Val: val, Error: -int32(errno)}
 		_ = ioctlPtr(s.fd, unix.SECCOMP_IOCTL_NOTIF_SEND, unsafe.Pointer(&resp))
 	}
 }
@@ -147,6 +156,54 @@ func (s *netSupervisor) decide(req *seccompNotif) unix.Errno {
 		return unix.EACCES
 	}
 	return placeSocket(s.fd, req.ID, sockfd, flags, dst.Addr().Is6() && !dst.Addr().Is4In6(), to, dst.Port(), viaProxy, s.proxy)
+}
+
+// errAnswered marks a notification ADDFD already answered.
+const errAnswered = unix.Errno(^uintptr(0) >> 1)
+
+// socket makes a graphics card plugin's TCP socket, which the filter sends
+// here because such a plugin may listen (see buildFilterFor). The socket is
+// ours, bound to the loopback address before the plugin gets it, so it can
+// never listen on the network: a second bind fails, and a connect swaps it
+// for a connected one (placeSocket).
+func (s *netSupervisor) socket(req *seccompNotif) (int64, unix.Errno) {
+	family, typ, proto := int(int32(req.Args[0])), int(int32(req.Args[1])), int(int32(req.Args[2]))
+	sock, err := unix.Socket(family, typ|unix.SOCK_CLOEXEC, proto)
+	if err != nil {
+		var errno unix.Errno
+		if errors.As(err, &errno) {
+			return 0, errno
+		}
+		return 0, unix.ENOBUFS
+	}
+	defer unix.Close(sock)
+	var local unix.Sockaddr = &unix.SockaddrInet4{Addr: [4]byte{127, 0, 0, 1}}
+	if family == unix.AF_INET6 {
+		local = &unix.SockaddrInet6{Addr: netip.IPv6Loopback().As16()}
+	}
+	if err := unix.Bind(sock, local); err != nil {
+		return 0, unix.EAFNOSUPPORT // no loopback for this family; Go then tries the other
+	}
+	if !s.valid(req.ID) {
+		return 0, unix.EACCES
+	}
+	add := seccompAddfd{ID: req.ID, Flags: unix.SECCOMP_ADDFD_FLAG_SEND, SrcFD: uint32(sock)}
+	if typ&unix.SOCK_CLOEXEC != 0 {
+		add.NewFDFlags = unix.O_CLOEXEC
+	}
+	// SEND (Linux 5.14) installs the fd and answers in one step, so a signal
+	// in between cannot leave a stray fd behind; older kernels answer apart.
+	fd, _, e := unix.Syscall(unix.SYS_IOCTL, uintptr(s.fd), seccompIoctlAddfd, uintptr(unsafe.Pointer(&add)))
+	if e == unix.EINVAL {
+		add.Flags = 0
+		fd, _, e = unix.Syscall(unix.SYS_IOCTL, uintptr(s.fd), seccompIoctlAddfd, uintptr(unsafe.Pointer(&add)))
+	} else if e == 0 {
+		return int64(fd), errAnswered
+	}
+	if e != 0 {
+		return 0, unix.EMFILE
+	}
+	return int64(fd), 0
 }
 
 // placeSocket connects a new socket of ours to `to` and puts it at the

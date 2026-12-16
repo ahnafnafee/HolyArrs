@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { ask } from '#lib/ui/ask.svelte.ts';
+	import { copyText } from '#lib/ui/clipboard.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import SettingsCard from '#lib/ui/SettingsCard.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -60,7 +61,7 @@
 	async function copy() {
 		if (!fresh) return;
 		try {
-			await navigator.clipboard.writeText(fresh.key);
+			if (!(await copyText(fresh.key))) throw new Error('copy');
 			toasts.push(t('arrapi.keys.copied'), 'ok');
 		} catch {
 			toasts.push(t('arrapi.keys.copyFail'), 'fail', { body: t('arrapi.keys.copyFailBody') });

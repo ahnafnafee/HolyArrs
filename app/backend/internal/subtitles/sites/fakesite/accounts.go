@@ -30,6 +30,13 @@ type OpenSubs struct {
 	Expire bool
 	// Hostile, when set, is the raw body of every search answer.
 	Hostile string
+	// Turn, when set, is the status every search and download answers with,
+	// as when the site throttles the API key or its gateway turns calls away.
+	// TurnSaid is the message sent with it.
+	Turn     int
+	TurnSaid string
+	// RefuseTokens makes every download refuse its token, even a fresh one.
+	RefuseTokens bool
 	// LinkHost, when set, is the host download links point at instead of the
 	// fake itself.
 	LinkHost string
@@ -64,6 +71,11 @@ func (o *OpenSubs) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		o.tokens[tok] = true
 		writeJSON(w, http.StatusOK, map[string]any{"token": tok, "status": 200, "user": map[string]any{"allowed_downloads": o.Quota, "vip": false}})
+	case o.Turn != 0 && (strings.HasSuffix(r.URL.Path, "/subtitles") || strings.HasSuffix(r.URL.Path, "/download")):
+		if strings.HasSuffix(r.URL.Path, "/subtitles") {
+			o.Searches++
+		}
+		writeJSON(w, o.Turn, map[string]any{"message": o.TurnSaid})
 	case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/subtitles"):
 		o.Searches++
 		if o.Hostile != "" {
@@ -78,7 +90,7 @@ func (o *OpenSubs) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			o.Expire = false
 			delete(o.tokens, tok)
 		}
-		if !o.tokens[tok] {
+		if !o.tokens[tok] || o.RefuseTokens {
 			writeJSON(w, http.StatusUnauthorized, map[string]any{"message": "token expired"})
 			return
 		}
@@ -162,6 +174,13 @@ type Subdl struct {
 	Downloads int
 	// Hostile, when set, is the raw body of every search answer.
 	Hostile string
+	// Turn, when set, is the status every search and download answers with,
+	// as when the site throttles the API key or its gateway turns calls away.
+	// TurnSaid is the message sent with it.
+	Turn     int
+	TurnSaid string
+	// RefuseTokens makes every download refuse its token, even a fresh one.
+	RefuseTokens bool
 }
 
 func (s *Subdl) ServeHTTP(w http.ResponseWriter, r *http.Request) {

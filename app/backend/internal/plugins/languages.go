@@ -22,8 +22,9 @@ import (
 
 // LanguageCodes are the languages that come as signed packs. English is
 // built into the app and never is one.
-var LanguageCodes = []string{"es", "pt-br", "pt-pt", "fr", "de", "it", "nl", "sv", "nb", "da", "fi", "ru", "uk", "pl", "cs", "hu", "ro", "el",
-	"sk", "bg", "sr", "hr", "ca", "lt", "lv", "et", "is", "zh-cn", "zh-tw", "ja", "ko", "hi", "bn", "ta", "id", "ms", "fil", "vi", "th", "tr", "he", "fa", "ar"}
+var LanguageCodes = []string{"es", "es-419", "pt-br", "pt-pt", "fr", "de", "it", "nl", "sv", "nb", "da", "fi", "ru", "uk", "pl", "cs", "hu", "ro", "el",
+	"sk", "bg", "sr", "hr", "bs", "sl", "ca", "eu", "lt", "lv", "et", "is", "zh-cn", "zh-tw", "ja", "ko", "hi", "bn", "ta", "te", "ml", "id", "ms", "fil", "vi", "th", "tr", "he", "fa", "ar",
+	"ur", "ps", "mr", "gu", "kn", "pa", "ne", "si", "my", "km", "am", "sw", "zu", "af", "uz", "kk", "az", "ka", "hy", "mn", "sq", "mk", "gl", "cy", "fr-ca"}
 
 // Size caps for a pack: packed as sent, and unpacked.
 const (
@@ -87,7 +88,12 @@ type LanguageRow struct {
 	Version string `json:"version,omitempty"`
 	Size    int64  `json:"size,omitempty"`
 	Error   string `json:"error,omitempty"`
+	// Downloads is how often the pack was downloaded, from stats.json, when known.
+	Downloads *int64 `json:"downloads,omitempty"`
 }
+
+// englishSize is about what the built-in English text weighs.
+const englishSize = 225 * 1024
 
 const langStateFile = "state.json"
 
@@ -203,10 +209,14 @@ func (l *Languages) Current(code string) bool {
 
 // List shows English, then every pack language with its state.
 func (l *Languages) List() []LanguageRow {
+	var stats map[string]Stat
+	if l.Engine != nil && l.Engine.ListURL != "" {
+		stats = l.Engine.stats() // the same public file the Plugins page reads
+	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	st := l.load()
-	rows := []LanguageRow{{Code: "en", State: "built_in"}}
+	rows := []LanguageRow{{Code: "en", State: "built_in", Size: englishSize}}
 	for _, c := range LanguageCodes {
 		r := LanguageRow{Code: c, State: "available"}
 		if p, ok := st.Packs[c]; ok {
@@ -219,6 +229,7 @@ func (l *Languages) List() []LanguageRow {
 		} else if f, ok := l.fails[c]; ok && r.State != "installed" {
 			r.State, r.Error = "failed", f.reason
 		}
+		r.Downloads = stats["language-"+c].Downloads
 		rows = append(rows, r)
 	}
 	return rows

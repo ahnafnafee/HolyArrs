@@ -14,7 +14,7 @@ import (
 // comes back with the key's last-used time and their stored permissions.
 func (a *Auth) arrKeyOwner(ctx context.Context, side, hash string) (who webserver.Caller, used sql.NullString, perms string, err error) {
 	err = a.s.Read().QueryRowContext(ctx, `SELECT k.last_used_at, `+userCols+` FROM compat_keys k JOIN users u ON u.id = k.owner_user_id
-		WHERE k.side = ? AND k.hash = ? AND u.state = 'active'`, side, hash).Scan(&used, &who.UserID, &who.Name, &who.Role, &perms, &who.TwoFactor, &who.MaxRating, &who.RatingCountry)
+		WHERE k.side = ? AND k.hash = ? AND u.state = 'active'`, side, hash).Scan(&used, &who.UserID, &who.Name, &who.Role, &perms, &who.TwoFactor, &who.MaxRating, &who.RatingCountry, hiddenParts{&who.HiddenParts})
 	return who, used, perms, err
 }
 

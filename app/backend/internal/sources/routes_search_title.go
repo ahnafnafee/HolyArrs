@@ -40,7 +40,7 @@ func (in TitleSearchIn) AddWords(params map[string]any) (key, msg string) {
 	if in.Choose == nil || *in.Choose {
 		return "", "words are for a search that lists the Releases to choose from (choose false)"
 	}
-	w, ok := CleanSearchWords(*in.Words)
+	w, ok := mediafiles.CleanSearchWords(*in.Words)
 	if !ok {
 		return "", "type at least 3 letters or digits, and at most 120 characters"
 	}
@@ -90,7 +90,7 @@ func (h *TitleSearchHandlers) searchTitle(w http.ResponseWriter, r *http.Request
 		return
 	}
 	var in TitleSearchIn
-	if r.ContentLength != 0 && !webserver.Decode(w, r, &in, `body is {"choose": bool, "slot_id": int, "words": string}, all optional; for a show also "item_id", "season" and "version_id"; for an artist "album_id", "item_id" and "version_id"`) {
+	if !webserver.DecodeOptional(w, r, &in, `body is {"choose": bool, "slot_id": int, "words": string}, all optional; for a show also "item_id", "season" and "version_id"; for an artist "album_id", "item_id" and "version_id"`) {
 		return
 	}
 	in.Query = textQuery(Query{Title: in.Query})
@@ -114,7 +114,7 @@ func (h *TitleSearchHandlers) searchTitle(w http.ResponseWriter, r *http.Request
 		webserver.Internal(w, "sources", err)
 		return
 	} else if !ok {
-		webserver.Fail(w, http.StatusConflict, "No Source to search. Add one or turn one on in Settings > Sources.")
+		webserver.Fail(w, http.StatusConflict, "No Indexer to search. Add one or turn one on in Settings › Indexers.")
 		return
 	}
 	if t.Kind == "show" {

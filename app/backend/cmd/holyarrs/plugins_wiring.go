@@ -62,6 +62,25 @@ func newLanguages(c config, pe *plugins.Engine, upgraded func() bool) *plugins.L
 	return &plugins.Languages{Dir: filepath.Join(c.ConfigDir, "languages"), Engine: pe, Upgraded: upgraded}
 }
 
+// defaultThemeListURL is the folder the signed theme list is fetched from:
+// themes.json, stats.json and themes/<id>-<version>.theme sit under it.
+const defaultThemeListURL = "https://themes.holyarrs.com/"
+
+// newThemePacks keeps the theme packs in <config>/themes, checked with the
+// theme list's own pinned keys (lab builds add the lab key). Nothing is
+// fetched until someone opens the theme list or installs.
+func newThemePacks(c config, pe *plugins.Engine, au *accounts.Auth) *plugins.ThemePacks {
+	keys := plugins.PinnedThemeKeys()
+	for _, k := range labPluginKeys() {
+		if b, err := base64.StdEncoding.DecodeString(k); err == nil && len(b) == ed25519.PublicKeySize {
+			keys = append(keys, ed25519.PublicKey(b))
+		}
+	}
+	packs := &plugins.ThemePacks{Dir: filepath.Join(c.ConfigDir, "themes"), ListURL: c.ThemeListURL, Keys: keys, Engine: pe}
+	au.SetThemePacks(packs.Themes)
+	return packs
+}
+
 // languageWait is how long the first start of a new version waits for the
 // language packs before the app opens.
 const languageWait = 10 * time.Second
@@ -148,7 +167,7 @@ func newPluginEngine(c config) *plugins.Engine {
 	}
 	return &plugins.Engine{Dir: filepath.Join(c.ConfigDir, "plugins"), ListURL: c.PluginListURL, Keys: keys, Runner: run, NoFileLock: noLock, NoCaps: noCaps, FileLockReason: limits.FileLockReason,
 		NoNetLock: noNet, NetLockReason: limits.NetLockReason,
-		HTTP: &http.Client{Timeout: 5 * time.Minute, CheckRedirect: plugins.RedirectGuard(c.PluginListURL)}}
+		HTTP: &http.Client{Timeout: 5 * time.Minute, CheckRedirect: plugins.RedirectGuard(c.PluginListURL), Transport: labTransport()}}
 }
 
 // tellPlugins hands a Library message to the plugins that asked for its

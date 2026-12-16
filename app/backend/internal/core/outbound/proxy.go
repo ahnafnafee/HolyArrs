@@ -209,10 +209,15 @@ func (d *Dialer) checked(ctx context.Context, host string) (net.IP, error) {
 		}
 		ips = got
 	}
+	fake := false
 	for _, ip := range ips {
 		if ip != nil && d.allow(ip) {
 			return ip, nil
 		}
+		fake = fake || (IsFakeIP(ip) && !MetadataIP(ip))
+	}
+	if fake { // named like a direct dial's refusal, so Status shows the host
+		return nil, errFakeIPAddr
 	}
 	return nil, ErrAddressRefused
 }

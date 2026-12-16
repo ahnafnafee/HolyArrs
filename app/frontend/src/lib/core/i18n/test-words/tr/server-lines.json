@@ -1,0 +1,5 @@
+{
+	"server.migrate.sabnzbd": "SABnzbd",
+	"server.health.downloader-for": "İndirici:",
+	"server.discover.s-e": "S{season}E{episode} · {date}"
+}

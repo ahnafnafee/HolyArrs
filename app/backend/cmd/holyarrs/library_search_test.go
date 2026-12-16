@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -91,4 +92,28 @@ func TestLibrarySearch(t *testing.T) {
 		t.Fatalf("kid sees %q: %s", lbMentionsBlocked(body), body)
 	}
 	k.owner.call("GET", "/api/v1/library/search?q=x&kind=nope", "", 400)
+}
+
+// The copy block (file ids, codec, protected) is for people who manage the
+// Library, in Search as in the Library list.
+func TestLibrarySearchHidesCopyFromViewers(t *testing.T) {
+	k := lbNewKidRig(t)
+	err := k.st.Write(context.Background(), func(tx *sql.Tx) error {
+		var vid int64
+		if err := tx.QueryRow("SELECT id FROM versions WHERE title_id = ? LIMIT 1", k.ids["Gentle Meadow"]).Scan(&vid); err != nil {
+			return err
+		}
+		_, err := tx.Exec(`INSERT INTO files (created_at, created_by, updated_at, updated_by, slot_ids, version_id, relative_path, size, added_at, origin, placed_by, state, role)
+			VALUES ('2026-01-01T00:00:00Z','{}','2026-01-01T00:00:00Z','{}','[]',?,'a.mkv',5,'2026-01-01T00:00:00Z','imported','copy','present','main')`, vid)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body := string(k.kai.call("GET", "/api/v1/library/search?q=gentle", "", 200)); strings.Contains(body, `"copy":`) {
+		t.Fatalf("a Kid gets the copy block: %s", body)
+	}
+	if body := string(k.owner.call("GET", "/api/v1/library/search?q=gentle", "", 200)); !strings.Contains(body, `"copy":`) {
+		t.Fatalf("the owner lost the copy block: %s", body)
+	}
 }

@@ -15,7 +15,7 @@ You need the **Change settings** permission. First-run setup adds one folder; ad
 
 ## Add a folder
 
-1. Open **Settings > Library folders**.
+1. Open **Settings > Libraries > Folders**.
 2. Select **Add a folder**. The **Add a Library folder** card opens.
 3. Under **Holds**, pick **Movies**, **Shows** or **Music**.
 4. Enter the full path as HolyArrs sees it under **Folder path**.
@@ -23,6 +23,10 @@ You need the **Change settings** permission. First-run setup adds one folder; ad
 6. Select **Add**. You should see the folder in its group with free space and a health state.
 
 To manage which titles appear on **Leaving soon**, search Settings for **Leaving soon** and open **Clean-up rules**.
+
+A rule with **Show them as Leaving soon in Plex, Jellyfin and Emby** turned on puts a `Leaving soon` label on its titles in Plex and adds them to a `Leaving soon` collection in Jellyfin and Emby. HolyArrs takes off only what it put on. Both happen on the daily clean-up run, so a title you keep, or a rule you turn off, clears on the next run.
+
+A rule can also pick titles that are **In a media server collection named** what you type, such as `Ask for deletion`. Make that collection in Plex, Jellyfin, Emby or Silo and add movies or shows to it; anyone your server lets add to it can put a title up for deletion. The titles still wait on Leaving soon, go to Recently deleted, and follow every other limit. Taking a title out of the collection takes it off Leaving soon on the next run. While a media server cannot be read, its titles are held and nothing is deleted for them.
 
 :::tip
 For instant moves, keep downloads and media under one shared parent folder on one disk, such as `/data/downloads` and `/data/media/movies`. Separate `/movies`, `/tv`, `/music` and `/downloads` mounts make every import a full copy. The layout is in [Folders and hardlinks](../start/folders.md). To switch an existing setup, see [Move to one data folder](move-to-one-folder.md).
@@ -46,10 +50,35 @@ Under 100 MB free adds a low space note. Imports work until the disk fills.
 
 New in 1.1.3. Each folder can start new titles with its own quality, such as 4K for a `/movies-4k` folder.
 
-1. On the folder's card in **Settings > Library folders**, select the **Quality** row.
-2. Pick a quality, or **Use the default** to follow the default for that kind of title.
+1. On the folder's card in **Settings > Libraries > Folders**, select the **Quality** row.
+2. Pick a quality, or **Use the default** to follow the default for that kind of title. The defaults are the **Quality** choices in **Settings > Movies and TV defaults**.
 
 The row shows the quality in use, with "default" next to it when the folder follows the default. Titles already in the folder keep theirs; change one on its title page.
+
+## Give a quality its own folder
+
+A quality can name the folder its new movies and shows go to, such as `/movies-4k` for 4K.
+
+1. Open **Settings > Quality** and open a set.
+2. Under **Library folder**, pick a folder for new movies and for new shows, or leave **Usual folder**.
+3. Save.
+
+New titles and second copies on that quality go there, whether you add them by hand, approve a request, or they come from an Outside list or a Plex watchlist. A folder you pick yourself wins, and so does a folder set under Request rules or for a person. An Outside list keeps the folder saved on it; picking a quality in its form picks that quality's folder. Titles already in the Library stay where they are.
+
+## Look-only folders
+
+Tick **Look only: never change files here** on a folder for files another app manages, like `.strm` links. HolyArrs lists what is there but never downloads into the folder, and never renames, moves or deletes anything in it.
+
+To keep just one file from being replaced, use **Protect this copy** instead. HolyArrs can still rename and move that file.
+
+| | Look only | Protect this copy |
+|---|---|---|
+| Covers | The whole folder | One movie or episode file |
+| Downloads and upgrades | None | Never replaces that file |
+| Rename and move | Never | Allowed |
+| Delete | Never | Remove protection first, or confirm it when you delete the title |
+
+The full comparison is in [Protected copies](protected-copies.md#protect-this-copy-or-look-only).
 
 ## Change a folder's path
 
@@ -57,7 +86,7 @@ New in 1.1.0. Use it when the files already sit somewhere else: a new mount poin
 
 1. Move the folder on disk yourself, with everything inside it as it is.
 2. Make sure HolyArrs sees the new place. In Docker, mount it and recreate the container.
-3. On the folder's row in **Settings > Library folders**, select **Change path**.
+3. On the folder's row in **Settings > Libraries > Folders**, select **Change path**.
 4. Type the new path as HolyArrs sees it, such as `/data/media/movies`, and save.
 
 HolyArrs checks that every file it knows in this folder is at the new path, with the same size. If one is not, nothing changes and the message names the first file that is missing or different. When all are there, HolyArrs saves the new path and runs the folder check again. It moves and renames nothing on disk.
@@ -68,17 +97,17 @@ The step-by-step guide for a whole setup is [Move to one data folder](move-to-on
 
 Storage groups put Library folders on different drives together, so new titles fill them for you. They start off. Without them, a new title goes to the first folder of its kind.
 
-1. Open **Settings > Library folders** and find **Storage groups**.
+1. Open **Settings > Libraries > Folders** and find **Storage groups**.
 2. Tick **Use storage groups**. The groups show only while this is on.
 3. Select **Add a group**.
 4. Enter a **Name**, such as `Main storage`.
 5. Under **How a folder is picked**, choose one:
-   - **Most free space**: the folder with the most free bytes.
-   - **Highest free space percentage**: the folder whose drive is the least full.
-   - **Round robin**: the folders in turn, in the group's **Order**.
+   - **Most free space (GB)**: the folder whose drive has the most gigabytes free, whatever the drive's size. 1 TB free on a 4 TB drive beats 500 GB free on a 1 TB drive. Best when the drives are about the same size.
+   - **Largest share free (%)**: the folder whose drive has the largest share of its size still free. 500 GB free on a 1 TB drive (50%) beats 1 TB free on a 4 TB drive (25%). Drives of different sizes fill up evenly.
+   - **Round robin**: the folders in turn, in the group's **Order**, then from the top again. It spreads titles by count, not by size.
    - **Manual: you pick**: HolyArrs asks you to choose one of the group's folders. The add box then starts on the group's first folder and names the group under **Library folder**.
 6. Set **Free space to keep (GB)**. A folder whose drive would have less left is skipped.
-7. Tick the **Folders** that belong to the group, then select **Save**.
+7. Under **Folders**, tick the ones that belong to the group, then select **Save**. With folders of more than one kind, a tab for each kind (**Movies**, **Shows**, **Music**) shows its folders and their **Order**; the number on a tab counts the folders ticked there.
 
 A new group is tried after the others. The chip on each group shows its priority: groups are tried from 1 up. Use **Up** and **Down** on a group to change its place. No two groups share a priority.
 
@@ -88,7 +117,7 @@ With **Automatic (storage groups)** picked, the add box shows under the folder w
 
 Under the groups, **Where a new title goes now** names the folder the next movie, show or artist would get.
 
-For example, **Main storage** with priority 1 holds `H:` and `I:` with **Most free space**, and **Secondary storage** with priority 2 holds `K:` and `E:` with **Manual: you pick**. New movies go to `H:` or `I:`, whichever has more room. Once neither keeps enough free space, HolyArrs asks you to pick `K:` or `E:`.
+For example, **Main storage** with priority 1 holds `H:` and `I:` with **Most free space (GB)**, and **Secondary storage** with priority 2 holds `K:` and `E:` with **Manual: you pick**. New movies go to `H:` or `I:`, whichever has more room. Once neither keeps enough free space, HolyArrs asks you to pick `K:` or `E:`.
 
 A folder is skipped when it is missing, read-only or look-only, when its drive is short of space after the downloads still running into it, or when it has its own quality and the title asks for another. If no group has a folder left, the add stops and the message names each folder and why.
 
@@ -99,6 +128,10 @@ A folder you pick when you add a title always wins. Titles already in the Librar
 **Rename** changes the name you see. Nothing moves on disk.
 
 The trash button removes the folder from HolyArrs and leaves every file in place. HolyArrs refuses while titles in the Library use the folder. Move those titles first. Titles you deleted from the Library don't count. They stay in History.
+
+When removing a title with **Delete files**, a file already deleted outside HolyArrs does not block removal if the Library folder is readable. That missing file is not added to **Recently deleted**; copies still on disk follow the usual holding rules.
+
+Deleting a show, season, episodes, movie or album with its files also takes the artwork and metadata a media server wrote for them, such as thumbnails, posters, covers and `.nfo` files. A folder's own artwork goes only once no video or track of it is left, and then the emptied folder is removed. Files loose in a Library folder keep their artwork. They go to **Recently deleted** with the video and come back with it. Files with other names stay.
 
 HolyArrs also keeps the folder while deleted files in it can still be restored from **Recently deleted**. Remove it once their holding days are over, or delete its `.holyarrs-replaced` folder on disk. A folder that is gone from disk has nothing left to restore, so it can always be removed once no title in the Library uses it.
 
@@ -130,6 +163,9 @@ HolyArrs also keeps the folder while deleted files in it can still be restored f
 **Symptom:** cannot remove a folder.
 **Fix:** move its titles to another folder first. If it says deleted files can still be restored, wait until their holding days are over, or delete the folder's `.holyarrs-replaced` folder on disk. If an outside list adds to it, point that list at another folder.
 
+**Symptom:** a delete or upgrade reports "permission denied" for `.holyarrs-replaced`.
+**Fix:** check that the user running HolyArrs can read and write the Library folder and its `.holyarrs-replaced` holding folder, then try again.
+
 ## For experts
 
 <details class="ha-more"><summary>Folder rules</summary>
@@ -144,13 +180,26 @@ A Library folder must exist, be a folder, be a full path, be writable, and not s
 
 - your Library folders,
 - the folders your Downloaders save into, as HolyArrs sees them: `HOLYARRS_SAVE_PATH` and the HolyArrs side of each Downloader path pair,
-- the **Extra import folders** on **Settings > Library folders**.
+- the **Extra import folders** on **Settings > Libraries > Folders**.
 
 Files are placed like automatic imports: a link when the file and the Library folder are on the same drive (no extra space used), otherwise a real copy. The original stays where it was.
 
 Type one full path per line, such as `/imports` or `D:\Imports`. Up to 32. A whole disk such as `/` or `C:\` is refused.
 
 Only the owner, or an admin signed in with a password, can change the list. An API key also needs the admin scope. Others see **Owner and admins only**.
+
+</details>
+
+<details class="ha-more"><summary>Check files against disk</summary>
+
+If files were moved or deleted outside HolyArrs, it may still think they are there, and a folder cannot be removed. On **Settings > Libraries > Folders**, press **Check files against disk** on the folder.
+
+The check only looks. It lists files that are gone, files that are back, and titles with no file left on the disk. You choose what to fix, and confirm each step:
+
+- **Mark as missing** and **Mark as found** update the records, as a rescan does.
+- **Remove from Library** removes the titles you tick. No file on disk is deleted.
+
+If a drive or share is not mounted, mount it first and check again.
 
 </details>
 

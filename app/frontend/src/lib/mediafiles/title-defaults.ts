@@ -59,16 +59,48 @@ export function rulesFor(rules: PickRulesView[], kind: TitleKind): PickRulesView
 	return rules.filter((r) => !r.kinds.length || r.kinds.includes(kind));
 }
 
+// The folder set on the Pick rules for a new title of kind, while it can take one; else 0.
+export function rulesFolder(rules: PickRulesView[], rulesId: number, folders: { id: number; look_only?: boolean }[], kind: TitleKind): number {
+	const id = rules.find((r) => r.id === rulesId)?.[`${kind}_folder_id`];
+	return folders.some((f) => f.id === id && !f.look_only) ? (id as number) : 0;
+}
+
+// The folder choice after other Pick rules are picked: their folder, else back to the usual one when
+// the choice had come from the rules before. byRules says the choice came from the rules.
+export function folderForRules(current: number, byRules: boolean, rules: PickRulesView[], rulesId: number, folders: { id: number; look_only?: boolean }[], kind: TitleKind, usual: () => number): { folderId: number; byRules: boolean } {
+	const own = rulesFolder(rules, rulesId, folders, kind);
+	if (own) return { folderId: own, byRules: true };
+	return { folderId: byRules ? usual() : current, byRules: false };
+}
+
 // A saved default only counts while it is still on offer; otherwise use a healthy folder and that folder's own rules.
 export function startChoices(defaults: TitleDefaults | null | undefined, folders: LibraryFolder[], rules: PickRulesView[], kind: TitleKind): StartChoices {
 	const d = defaults?.[kind] ?? builtInDefaults[kind];
 	const fs = foldersFor(folders, kind);
 	const rs = rulesFor(rules, kind);
-	// A saved folder wins; else the storage groups pick when one holds a folder of the kind; else a healthy folder.
+	// The default Pick rules' folder wins; else the saved folder; else the storage groups pick when one holds a folder of the kind; else a healthy folder.
 	const folderId = offered(d.library_folder_id, fs) ? d.library_folder_id : grouped(fs, kind) ? autoFolder : (fs.find((f) => f.health === 'ok')?.id ?? fs[0]?.id ?? 0);
 	const own = fs.find((f) => f.id === folderId)?.default_pick_rules_id;
 	const rulesId = offered(d.pick_rules_id, rs) ? d.pick_rules_id : offered(own, rs) ? (own as number) : (rs[0]?.id ?? 0);
-	return { folderId, rulesId, keep: d.keep_up_to_date, searchOnAdd: d.search_on_add };
+	return { folderId: rulesFolder(rs, rulesId, fs, kind) || folderId, rulesId, keep: d.keep_up_to_date, searchOnAdd: d.search_on_add };
+}
+
+// The Quality shown on Movies and TV defaults. Hands-off mode with no Library folder of the kind has no
+// folder quality to follow, so that choice is left out and the set an add would use shows instead.
+export function defaultsQuality(defaults: TitleDefaults, folders: LibraryFolder[], rules: PickRulesView[], kind: TitleKind, handsOff: boolean): { folderOwn: boolean; value: number } {
+	const folderOwn = !handsOff || foldersFor(folders, kind).length > 0;
+	return { folderOwn, value: folderOwn ? defaults[kind].pick_rules_id : startChoices(defaults, folders, rules, kind).rulesId };
+}
+
+// The second Version the saved defaults give a new title of kind, or null when they keep one only
+// (or there are no 4K Pick rules to add it on). A zero folder leaves the add's own guess.
+export function defaultSecond(defaults: TitleDefaults | null | undefined, folders: { id: number }[], rules: PickRulesView[], kind: TitleKind): { rulesId: number; folderId: number } | null {
+	const d = defaults?.[kind];
+	if (!d?.four_k) return null;
+	const rs = rulesFor(rules, kind);
+	const rulesId = offered(d.four_k_pick_rules_id, rs) ? d.four_k_pick_rules_id! : (rs.find((r) => r.name.toLowerCase() === '4k')?.id ?? 0);
+	if (!rulesId) return null;
+	return { rulesId, folderId: offered(d.four_k_library_folder_id, folders) ? d.four_k_library_folder_id! : 0 };
 }
 
 // The add dialogs remember the last Search when added choice per kind in the saved defaults.

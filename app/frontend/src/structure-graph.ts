@@ -93,7 +93,7 @@ const ROUTES: [RegExp, string][] = [
 	[/^routes\/settings\/api/, 'arrapi'],
 	[/^routes\/settings\/(backups|danger)/, 'backups'],
 	[/^routes\/settings\/storage/, 'storage'],
-	[/^routes\/plugins\b/, 'plugins'],
+	[/^routes\/(add-ons|plugins)\b/, 'plugins'],
 	[/^routes\/(status|health)\b|^routes\/settings\/(health|logs|this-app|schedules)/, 'health'],
 	[/^routes\/settings\/move/, 'migrate'],
 	[/^routes\/settings\/media-servers/, 'mediaservers'],

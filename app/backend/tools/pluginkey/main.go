@@ -149,7 +149,7 @@ func runKeygen(args []string) error {
 func runSign(args []string) error {
 	fs := flag.NewFlagSet("sign", flag.ExitOnError)
 	key := fs.String("key", "", "plugin-signing.key")
-	kind := fs.String("kind", "", "plugins, plugins_test, blocklist or languages")
+	kind := fs.String("kind", "", "plugins, plugins_test, blocklist, languages or themes")
 	in := fs.String("in", "", "payload JSON")
 	out := fs.String("out", "", "signed list to write")
 	minCounter := fs.Uint64("min-counter", 0, "the payload counter must be above this")
@@ -392,8 +392,8 @@ func loadKey(path string, pass []byte) (ed25519.PrivateKey, error) {
 
 // sign signs the payload in inPath and writes the signed list to outPath.
 func sign(keyPath string, pass []byte, kind, inPath, outPath string, minCounter uint64) error {
-	if kind != plugins.KindPlugins && kind != plugins.KindTest && kind != plugins.KindBlocklist && kind != plugins.KindLanguages {
-		return errors.New("-kind must be plugins, plugins_test, blocklist or languages")
+	if kind != plugins.KindPlugins && kind != plugins.KindTest && kind != plugins.KindBlocklist && kind != plugins.KindLanguages && kind != plugins.KindThemes {
+		return errors.New("-kind must be plugins, plugins_test, blocklist, languages or themes")
 	}
 	raw, err := os.ReadFile(inPath)
 	if err != nil {

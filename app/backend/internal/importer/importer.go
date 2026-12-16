@@ -14,7 +14,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"unicode"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
@@ -198,54 +197,6 @@ func Scan(root string) ([]Candidate, error) {
 		return nil
 	})
 	return out, err
-}
-
-func isSample(path string, p releasename.Result) bool {
-	if p.Has("sample") {
-		return true
-	}
-	for _, part := range strings.Split(filepath.ToSlash(strings.ToLower(path)), "/") {
-		if part == "sample" || part == "samples" {
-			return true
-		}
-	}
-	base := strings.ToLower(strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)))
-	for _, w := range strings.FieldsFunc(base, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
-		if w == "sample" {
-			return true
-		}
-	}
-	return false
-}
-
-func sampleByLength(facts map[string]any, minutes int) bool {
-	secs := factInt(facts, "runtime_seconds")
-	if secs <= 0 {
-		return false
-	}
-	if secs < 15 {
-		return true
-	}
-	if minutes <= 0 {
-		return false
-	}
-	least := 15
-	switch {
-	case minutes > 30:
-		least = 10 * 60
-	case minutes > 10:
-		least = 5 * 60
-	case minutes > 3:
-		least = 90
-	}
-	return secs < least
-}
-
-func lengthWords(secs int) string {
-	if secs < 120 {
-		return strconv.Itoa(secs) + " seconds"
-	}
-	return strconv.Itoa(secs/60) + " minutes"
 }
 
 func confidence(c releasename.Conf) float64 {
@@ -586,6 +537,13 @@ func place(s mediafiles.PlanStep, ops Ops, resumeFrom time.Time) mediafiles.Plac
 		return r
 	}
 	if errors.Is(linkErr, fs.ErrExist) {
+		if s.Move && sameFile(s.SourceFile, s.TargetPath) {
+			// The move linked the target but could not drop the source
+			// (#1847): the file is in place, the download keeps its name.
+			r.Outcome, r.PlacedBy = "placed", "hardlink"
+			r.Error = moveNote
+			return r
+		}
 		r.Outcome, r.Error = "refused", "a file appeared at the target"
 		return r
 	}
@@ -691,10 +649,18 @@ type Importer struct {
 	// Check asks the plugins that check finished downloads before an
 	// import places anything; nil asks none.
 	Check func(ctx context.Context, ask CheckAsk) CheckAnswer
+	// CheckOn says whether a plugin would look at a download now: one that
+	// checks imports is running, or one that holds downloads when it cannot
+	// answer is set up. Nil, with Check set, counts as yes.
+	CheckOn func() bool
 	// OnReplaced runs once an upgrade replaced a Library file: root is its
 	// Library folder and rel its path there before, so the torrent that gave
 	// it can move to its category for replaced torrents.
 	OnReplaced func(ctx context.Context, root, rel string)
+	// OnReplacedFiles runs once per import with every Library file that import
+	// replaced, carrying its pre-removal FileInfo so cross-seeds and adopted
+	// torrents can be matched in one torrent-list pass.
+	OnReplacedFiles func(ctx context.Context, files []ReplacedFile)
 	// OnFilesGone runs when a finished download's files were all taken by
 	// another app before the import, so a rescan can link the copy that app
 	// placed in the Title's folder.

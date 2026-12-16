@@ -11,7 +11,7 @@ import { seasonWords } from '#lib/shows/index.ts';
 import { albumWords } from '#lib/music/index.ts';
 import { decided as decidedRaw, decidedWho } from '#lib/core/plain.ts';
 import { to } from '#lib/core/paths.ts';
-import { ago } from '#lib/core/format.ts';
+import { ago, date } from '#lib/core/format.ts';
 import type { TitleLive } from './live.ts';
 import { session } from '#lib/core/session.svelte.ts';
 import { looksLikeId } from '#lib/core/plain.ts';
@@ -75,10 +75,11 @@ export function createAskCards(ctx: { approver: boolean; titleLive: Map<number, 
 			case 'waiting_on_admin':
 				return t('requests.cards.step.waitingAdmin');
 			case 'not_out':
-				return t('requests.cards.step.notOut');
+				return a.step.out_at ? t('requests.cards.step.outOn', { date: date(a.step.out_at) }) : t('requests.cards.step.notOut');
 			case 'not_kept':
 				return t('requests.cards.step.notKept');
 			case 'waiting':
+				if (a.step.failed) return t('requests.cards.step.failed');
 				return a.step.searched_at ? t('requests.cards.step.nothingYet', { ago: ago(a.step.searched_at) }) : t('requests.cards.step.notLooked');
 		}
 		return '';

@@ -81,6 +81,14 @@ type PlainQuery struct {
 	YearTo   int      `json:"year_to,omitempty"`
 	Genres   []string `json:"genres"`
 	People   []string `json:"people"`
+	// MinRating is the lowest score out of 10 ("rated 7+"); 0 means any.
+	MinRating float64 `json:"min_rating,omitempty"`
+	// MaxRating is the highest score out of 10; 0 means any.
+	MaxRating float64 `json:"max_rating,omitempty"`
+	// Without are kinds of titles left out: animation, anime or kids.
+	Without []string `json:"without"`
+	// Series asks for the whole film series of the named movie ("harry potter collection").
+	Series bool `json:"series,omitempty"`
 	// Words are things the title is about, like "robot", matched in the overview.
 	Words []string `json:"words"`
 }
@@ -91,13 +99,14 @@ func ParsePlainWords(text string) PlainQuery {
 	if r := []rune(text); len(r) > maxRunes {
 		text = strings.TrimSpace(string(r[:maxRunes]))
 	}
-	q := PlainQuery{Text: text, Plain: true, Name: text, Genres: []string{}, People: []string{}, Words: []string{}}
+	q := PlainQuery{Text: text, Plain: true, Name: text, Genres: []string{}, People: []string{}, Words: []string{}, Without: []string{}}
 	raw := tokens(text)
 	if len(raw) > maxTokens {
 		raw = raw[:maxTokens]
 	}
-	// A single word like "2012" or "Alien" is a title, not a description.
-	if len(raw) < 2 && !allGenres(raw) {
+	// A single word like "2012" or "Alien" is a title, not a description;
+	// a lone decade like "80s" is a description.
+	if len(raw) < 2 && !allGenres(raw) && (len(raw) == 0 || decade(strings.ToLower(raw[0])) == 0) {
 		return q
 	}
 	low := make([]string, len(raw))
@@ -120,6 +129,25 @@ func ParsePlainWords(text string) PlainQuery {
 			next = low[i+1]
 		}
 		switch {
+		case without[w] && leftOut[next] != "":
+			// "no kids or anime": every left-out word in the run.
+			for j := i + 1; j < len(low) && (leftOut[low[j]] != "" || ((low[j] == "or" || low[j] == "and" || low[j] == "nor") && j+1 < len(low) && leftOut[low[j+1]] != "")); j++ {
+				used[j] = true
+				if x := leftOut[low[j]]; x != "" {
+					q.addWithout(x)
+				}
+			}
+		case ratingLead[w]:
+			if n, j := ratingAfter(low, i+1); n > 0 {
+				q.MinRating = n
+				for k := i + 1; k < j; k++ {
+					used[k] = true
+				}
+			} else {
+				name = append(name, raw[i])
+			}
+		case seriesWords[w]:
+			q.Series = true
 		case w == "show" && next == "me":
 			used[i+1] = true
 		case w == "science" && next == "fiction":
@@ -133,6 +161,16 @@ func ParsePlainWords(text string) PlainQuery {
 			q.addGenre(genres[w])
 		case decade(w) > 0:
 			q.YearFrom, q.YearTo = decade(w), decade(w)+9
+		case yearSpan(w) != [2]int{}:
+			q.YearFrom, q.YearTo = yearSpan(w)[0], yearSpan(w)[1]
+		case spanAt(low, i) > 0:
+			// "from 1972 to 1982", "between 1972 and 1982", "1972 to 1982"
+			j := spanAt(low, i)
+			a, b := year(low[j-3]), year(low[j-1])
+			q.YearFrom, q.YearTo = min(a, b), max(a, b)
+			for k := i + 1; k < j; k++ {
+				used[k] = true
+			}
 		case (w == "from" || w == "in" || w == "of" || w == "around") && year(next) > 0:
 			used[i+1] = true
 			q.YearFrom, q.YearTo = year(next), year(next)
@@ -224,6 +262,85 @@ func (q *PlainQuery) addWord(w string) {
 	q.Words = append(q.Words, w)
 }
 
+// without holds the words that leave something out ("no anime").
+var without = map[string]bool{"no": true, "not": true, "without": true, "exclude": true, "excluding": true, "except": true, "minus": true, "skip": true}
+
+// leftOut maps the words after "no" to what is left out.
+var leftOut = map[string]string{
+	"anime": "anime", "animation": "animation", "animated": "animation", "cartoon": "animation", "cartoons": "animation",
+	"kids": "kids", "kid": "kids", "children": "kids", "childrens": "kids", "family": "kids",
+}
+
+// ratingLead holds the words a minimum score follows ("rated 7", "rating over 6").
+var ratingLead = map[string]bool{"rated": true, "rating": true, "score": true, "scored": true}
+
+// seriesWords ask for a whole film series.
+var seriesWords = map[string]bool{"collection": true, "franchise": true, "saga": true}
+
+// ratingAfter reads a score 1-10 from low[i:], skipping words like "at
+// least" or "above", and returns it with the index after it (0 when none).
+func ratingAfter(low []string, i int) (float64, int) {
+	for ; i < len(low) && i < 8; i++ {
+		switch low[i] {
+		case "at", "least", "above", "over", "of", "min", "minimum", "imdb", "tmdb", "a", "is", "than", "more":
+			continue
+		}
+		n, err := strconv.Atoi(strings.TrimSuffix(low[i], "+"))
+		if err != nil || n < 1 || n > 10 {
+			return 0, 0
+		}
+		j := i + 1
+		if j < len(low) && (low[j] == "stars" || low[j] == "star" || low[j] == "plus" || low[j] == "and") {
+			if low[j] == "and" && j+1 < len(low) && (low[j+1] == "up" || low[j+1] == "above") {
+				j++
+			}
+			j++
+		}
+		return float64(n), j
+	}
+	return 0, 0
+}
+
+// spanAt reads a year range starting at low[i] ("from 1972 to 1982",
+// "between 1972 and 1982" or "1972 to 1982") and returns the index after
+// it, or 0.
+func spanAt(low []string, i int) int {
+	j := i
+	if low[i] == "from" || low[i] == "between" {
+		j++
+	}
+	if j+2 >= len(low) || year(low[j]) == 0 || year(low[j+2]) == 0 {
+		return 0
+	}
+	switch low[j+1] {
+	case "to", "and", "through", "till", "until", "thru":
+		return j + 3
+	}
+	return 0
+}
+
+// yearSpan reads "1972-1982" as a range, or the zero pair.
+func yearSpan(w string) [2]int {
+	a, b, ok := strings.Cut(w, "-")
+	if !ok || year(a) == 0 || year(b) == 0 {
+		return [2]int{}
+	}
+	return [2]int{min(year(a), year(b)), max(year(a), year(b))}
+}
+
+// ratingOK reports whether a score follows at low[i:].
+func ratingOK(low []string, i int) bool { n, _ := ratingAfter(low, i); return n > 0 }
+
+// addWithout adds w once.
+func (q *PlainQuery) addWithout(w string) {
+	for _, x := range q.Without {
+		if x == w {
+			return
+		}
+	}
+	q.Without = append(q.Without, w)
+}
+
 // described reports whether the text describes a title instead of naming it.
 // Only some cues count, so a plain title that holds a common word stays a name.
 func described(low []string) bool {
@@ -240,9 +357,13 @@ func described(low []string) bool {
 			return true
 		case decade(w) > 0:
 			return true
-		case (w == "from" || w == "in" || w == "after" || w == "before" || w == "since" || w == "around") && year(next) > 0:
+		case (w == "from" || w == "in" || w == "after" || w == "before" || w == "since" || w == "around" || w == "between") && year(next) > 0:
+			return true
+		case yearSpan(w) != [2]int{} || spanAt(low, i) > 0:
 			return true
 		case w == "starring" || w == "featuring" || w == "about":
+			return true
+		case without[w] && leftOut[next] != "", ratingLead[w] && ratingOK(low, i+1), seriesWords[w]:
 			return true
 		}
 	}

@@ -224,3 +224,18 @@ func TestAfterImportCategoryRefusalIsBadRequest(t *testing.T) {
 		}
 	}
 }
+
+// A torrent still downloading keeps its category when an episode it gave is replaced.
+func TestMoveReplacedWaitsForTheRestOfThePack(t *testing.T) {
+	w, m, id, e := replacedDownload(t, "Dune (2024)/Dune.mkv")
+	w.exec(t, "UPDATE downloads SET state = 'downloading', slot_ids = '[1, 999]' WHERE id = ?", id)
+	m.MoveReplaced(context.Background(), replRoot, "Dune (2024)/Dune.mkv")
+	if len(e.moves) != 0 {
+		t.Fatalf("moved while downloading: %v", e.moves)
+	}
+	w.exec(t, "UPDATE downloads SET state = 'finished' WHERE id = ?", id)
+	m.MoveReplaced(context.Background(), replRoot, "Dune (2024)/Dune.mkv")
+	if len(e.moves) != 1 {
+		t.Fatalf("moves %v", e.moves)
+	}
+}

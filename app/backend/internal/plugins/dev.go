@@ -143,6 +143,7 @@ func (e *Engine) InstallDev(ctx context.Context, id string, approve ...ApproveIn
 		return nil, err
 	}
 	e.saveManifest(id, raw)
+	e.saveThemes(ctx, id, m, func(rel string) ([]byte, error) { return readDevFile(filepath.Join(e.DevDir(), id), rel) })
 	if fresh {
 		var ap *ApproveInput
 		if len(approve) > 0 {

@@ -47,7 +47,7 @@
 						ondrop={(e) => { e.preventDefault(); drop(i); }}
 						ondragend={() => (dragFrom = dragOver = null)}
 					>
-						<label><input type="checkbox" checked={c.on} onchange={() => toggle(i)} /> <span class="lab"><span>{c.label}</span>{#if c.on && cut.includes(c.id)}<small class="cut">{t('mediafiles.columns.hiddenAtWidth')}</small>{/if}</span></label>
+						<label><input type="checkbox" aria-label={c.label} checked={c.on} onchange={() => toggle(i)} /> <span class="lab"><span>{c.label}</span>{#if c.on && cut.includes(c.id)}<small class="cut">{t('mediafiles.columns.hiddenAtWidth')}</small>{/if}</span></label>
 						<button type="button" class="grip" aria-label={t('mediafiles.columns.move', { label: c.label })} onkeydown={(e) => handleKey(e, i)}><Icon name="menu" size={15} /></button>
 					</li>
 				{/each}
@@ -62,7 +62,7 @@
 	.chooser { display: flex; flex-direction: column; gap: 4px; }
 	.head { margin: 2px 8px 6px; font: var(--t-footnote); font-weight: 600; color: var(--text-muted); }
 	ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
-	li { display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 2px 0 8px; border-radius: 8px; cursor: grab; }
+	li { display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 2px 0 8px; border-radius: calc(8px * var(--radius-scale, 1)); cursor: grab; }
 	li:hover { background: var(--surface-3); }
 	li.over { box-shadow: inset 0 2px 0 var(--accent); }
 	li.dragging { opacity: .45; }
@@ -71,7 +71,7 @@
 	.cut, .note { font: var(--t-caption); color: var(--text-muted); letter-spacing: 0; }
 	.note { margin: -4px 8px 6px; }
 	input { width: 16px; height: 16px; accent-color: var(--accent); }
-	.grip { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; color: var(--text-muted); cursor: grab; }
+	.grip { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text-muted); cursor: grab; }
 	.grip:focus-visible, .reset:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	/* Sticky so Reset stays reachable when the list scrolls. */
 	.reset { margin-top: 4px; padding: 8px; border: 0; border-top: 1px solid var(--line); color: var(--accent); font: var(--t-callout); text-align: left; cursor: pointer; position: sticky; bottom: -6px; margin-bottom: -6px; padding-bottom: 14px; background: var(--surface-1); z-index: 1; }

@@ -50,6 +50,8 @@ const (
 var riskyRoutes = map[string]bool{
 	// Passwords and two-factor sign-in, mine and other people's.
 	"POST /api/v1/auth/password":                true,
+	// A new app sign-in lasts long, so it asks for a fresh password.
+	"POST /api/v1/auth/app-tokens": true,
 	"POST /api/v1/auth/two-factor/setup":        true,
 	"POST /api/v1/auth/two-factor/enable":       true,
 	"POST /api/v1/auth/two-factor/disable":      true,
@@ -77,6 +79,8 @@ var riskyRoutes = map[string]bool{
 	"DELETE /api/v1/backups/{name}": true,
 	"POST /api/v1/backups/restore":  true,
 	"POST /api/v1/system/key-kit":   true, // the master key itself
+	// Putting the AI connection on the internet (Tailscale Funnel, #1604).
+	"POST /api/v1/plugins/{id}/remote/funnel": true,
 	// Single sign-on, trusted proxy and Plex links.
 	"GET /api/v1/auth/sso":                  true,
 	"PUT /api/v1/auth/sso":                  true,
@@ -148,7 +152,7 @@ func recentLocalExempt(pattern string, who webserver.Caller) bool {
 	// The Downloads detail panel: admin scope keeps them off read-only API keys,
 	// but a signed-in manager reading a torrent needs no fresh password.
 	case "GET /api/v1/downloads/{id}/swarm", "GET /api/v1/downloads/{id}/detail",
-		"GET /api/v1/downloads/{id}/files",
+		"GET /api/v1/downloads/{id}/files", "GET /api/v1/downloads/{id}/piece-order",
 		"GET /api/v1/downloaders/{id}/items/{hash}/detail", "GET /api/v1/downloaders/{id}/items/{hash}/swarm",
 		"GET /api/v1/downloaders/{id}/items/{hash}/files",
 		"GET /api/v1/downloaders/{id}/items/{hash}/usenet", "GET /api/v1/downloads/{id}/usenet":
@@ -285,4 +289,14 @@ func (a *Auth) setupDone(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"done": true})
+}
+
+// hideSetupCard hides the Finish setup card until the next restart.
+func (a *Auth) hideSetupCard(w http.ResponseWriter, r *http.Request) {
+	if who, ok := webserver.From(r.Context()); !ok || who.Role != webserver.RoleOwner {
+		fail(w, http.StatusForbidden, "only the owner finishes first-run setup")
+		return
+	}
+	a.setupCardHidden.Store(true)
+	w.WriteHeader(http.StatusNoContent)
 }

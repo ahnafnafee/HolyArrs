@@ -205,9 +205,9 @@ func TestTMDBShows(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkLabShow(t, "tmdb", s)
-	// TMDB knows the day only: the episode counts as aired once that day
-	// has ended in UTC.
-	if got := ep(s, 1, 1).AirDate; !got.Equal(at("2025-01-06T00:00:00Z")) {
+	// TMDB knows the day only: the episode is looked for from the start of
+	// that day in UTC.
+	if got := ep(s, 1, 1).AirDate; !got.Equal(at("2025-01-05T00:00:00Z")) {
 		t.Fatalf("pilot air time %v", got)
 	}
 	if ep(s, 1, 1).Runtime != 44 || s.Runtime != 42 {

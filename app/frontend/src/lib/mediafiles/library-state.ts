@@ -1,9 +1,8 @@
 // Works out the one state a Library title shows: its label, tone, icon and sort rank.
 
-import type { TitleView } from '../core/types.ts';
+import type { SeasonSummary, ShowInfo, TitleView } from '../core/types.ts';
 import type { StatusKind } from '#lib/ui/StatusPill.svelte';
 import type { IconName } from '#lib/ui/Icon.svelte';
-import { quality } from '#lib/ui/title-cards.ts';
 import { serverWords } from '../core/i18n/server-words.ts';
 import { date } from '../core/format.ts';
 import { t as tr } from '../core/i18n/i18n.svelte.ts';
@@ -22,6 +21,8 @@ export interface LibState {
 	icon: IconName;
 	pill: StatusKind;
 	percent?: number;
+	// In library with only part of what is out (a show missing aired episodes): the dot is half full.
+	half?: boolean;
 	rank: number;
 }
 
@@ -59,13 +60,68 @@ export function libraryState(t: TitleView, now = Date.now()): LibState | null {
 	return movieState(t, now);
 }
 
-// A show that is off as a whole but still keeps a season or an episode up to date.
-export function partlyKept(t: TitleView): boolean {
-	return t.kind === 'show' && !t.keep_up_to_date && (t.show?.seasons ?? []).some((x) => !x.dropped && (x.keep_up_to_date || (x.kept ?? 0) > 0));
+// A show's keep, as the server looks for episodes: only when the show, the season and the episode are all on
+// (#1431). A season is fully kept when it is on with every episode (or no episodes yet), partly when only some are.
+// The show is Not kept while its own switch is off, whatever is still ticked; Fully kept when every season after the
+// specials is; Partly kept when some are, or when it only waits for seasons to come.
+type SeasonTicks = Pick<SeasonSummary, 'number' | 'keep_up_to_date' | 'kept' | 'dropped'> & { episodes?: number };
+
+export function seasonLook(x: SeasonTicks): KeepLook {
+	if (!x.keep_up_to_date) return 'off';
+	const kept = x.kept ?? 0;
+	if (x.episodes === undefined || x.episodes === 0) return 'on';
+	return kept >= x.episodes ? 'on' : kept > 0 ? 'part' : 'off';
 }
 
-// Not kept, or kept in part when a season or episode still is.
-const notKept = (t: TitleView) => make('not_kept', tr(partlyKept(t) ? 'mediafiles.state.keptInPart' : 'mediafiles.state.notKept'));
+function showLook(t: TitleView): KeepLook {
+	if (!t.keep_up_to_date) return 'off';
+	const seasons = (t.show?.seasons ?? []).filter((x) => !x.dropped);
+	if (seasons.filter((x) => x.number > 0).every((x) => seasonLook(x) === 'on')) return 'on';
+	return seasons.some((x) => seasonLook(x) !== 'off') || t.show?.new_seasons === 'all' ? 'part' : 'off';
+}
+
+// A show with some of it ticked but not all.
+export function partlyKept(t: TitleView): boolean {
+	return t.kind === 'show' && showLook(t) === 'part';
+}
+
+// Episodes out so far; specials count only when kept up to date.
+export function airedEpisodes(s: ShowInfo): number {
+	if (!s.seasons?.length) return Math.max(0, s.episodes - s.not_out_yet);
+	return s.seasons.reduce((n, x) => n + (x.number > 0 || x.keep_up_to_date ? x.aired : 0), 0);
+}
+
+// Every episode the show page lists, aired or not, by the same specials rule.
+export function allEpisodes(s: ShowInfo): number {
+	if (!s.seasons?.length) return s.episodes;
+	return s.seasons.reduce((n, x) => n + (x.number > 0 || x.keep_up_to_date ? x.episodes : 0), 0);
+}
+
+// The quality a title is kept at (its quality profile), named on the kept bell. The status leaves it out: the
+// Quality column says it.
+export const wantedQuality = (t: Pick<TitleView, 'pick_rules_name'>): string | undefined => t.pick_rules_name || undefined;
+
+// Not kept up to date and nothing there: the status says Missing, as for a kept title, but it keeps the quiet not_kept
+// state, so it is no problem to fix and sorts with the other titles that are switched off. Whether a title is kept is
+// the bell's to say (keepLook), not the status's.
+const notKept = () => make('not_kept', tr('mediafiles.state.missing'));
+
+// The kept bell: on (kept up to date), part (a show with some of it ticked) or off.
+export type KeepLook = 'on' | 'part' | 'off';
+
+export function keepLook(t: TitleView): KeepLook {
+	if (t.kind === 'show') return showLook(t);
+	return t.keep_up_to_date ? 'on' : 'off';
+}
+
+// The bell's words: Kept up to date · 4K, Not kept up to date · 4K, or Partly kept up to date.
+export function keepWords(t: TitleView): string {
+	const look = keepLook(t);
+	if (look === 'part') return tr('mediafiles.keep.part');
+	const q = wantedQuality(t);
+	if (look === 'on') return q ? tr('mediafiles.keep.onQ', { q }) : tr('mediafiles.poster.kept');
+	return q ? tr('mediafiles.keep.offQ', { q }) : tr('mediafiles.poster.notKept');
+}
 
 // Anything ranked at or above Better copy needs attention.
 export function isProblem(s: LibState | null): boolean {
@@ -114,11 +170,11 @@ function movieState(t: TitleView, now: number): LibState {
 		return make('downloading', tr('mediafiles.state.downloadingPct', { p }), p);
 	}
 	if (slots.some((s) => s.file?.State === 'missing')) return make('missing_file', tr('mediafiles.state.missingFile'));
-	const q = quality(t);
-	if (st('better_wanted')) return make('better_wanted', q ? tr('mediafiles.state.betterCopyQ', { q }) : tr('mediafiles.state.betterCopy'));
+	if (st('better_wanted')) return make('better_wanted', tr('mediafiles.state.betterCopy'));
 	const has = slots.some((s) => s.state === 'in_library' || s.state === 'no_hardlink' || !!s.file);
-	if (!t.keep_up_to_date) return make('not_kept', has && q ? tr('mediafiles.state.notKeptQ', { q }) : tr('mediafiles.state.notKept'));
-	if (has) return make('in_library', q ? tr('mediafiles.state.inLibraryQ', { q }) : tr('mediafiles.state.inLibrary'));
+	// A file there is In library, kept up to date or not; the quality is the Quality column's to show.
+	if (has) return make('in_library', tr('mediafiles.state.inLibrary'));
+	if (!t.keep_up_to_date) return notKept();
 	const ask = askState(askOf(t));
 	if (ask) return ask;
 	if (st('not_out_yet') || st('waiting')) {
@@ -139,16 +195,14 @@ function groupState(t: TitleView, now: number): LibState | null {
 	const failed = s.failed ?? 0;
 	if (failed > 0) return make('failed', tr('mediafiles.state.failedN', { n: failed }));
 	if (dl > 0) return make('downloading', tr('mediafiles.state.downloadingN', { n: dl }));
-	if (!s.in_library && !s.missing && !s.not_out_yet && !s.better_wanted && !askOf(t)) return t.keep_up_to_date ? null : notKept(t);
+	// A show is kept when anything in it is ticked (keepLook); an artist by its own switch.
+	const kept = show ? keepLook(t) !== 'off' : t.keep_up_to_date;
+	if (!s.in_library && !s.missing && !s.not_out_yet && !s.better_wanted && !askOf(t)) return kept ? null : notKept();
 	if (s.in_library === 0 && s.missing === 0) {
 		const ask = askState(askOf(t));
 		if (ask) return ask;
 	}
-	if (!t.keep_up_to_date && s.missing === 0) return notKept(t);
-	if (show && t.show) {
-		const kept = t.show.seasons.filter((x) => x.keep_up_to_date && !x.dropped);
-		if (kept.length > 0 && kept.every((x) => x.number === 0)) return make('specials_only', tr('mediafiles.state.specialsOnly', { n: t.show.in_library }));
-	}
+	if (!kept && s.missing === 0) return s.in_library > 0 ? inLibrary(t) : notKept();
 	if (s.missing > 0) return make('missing', tr('mediafiles.state.missingN', { n: s.missing }));
 	if (s.better_wanted > 0) return make('better_wanted', tr('mediafiles.state.betterCopyN', { n: s.better_wanted }));
 	if (s.in_library === 0) {
@@ -158,8 +212,18 @@ function groupState(t: TitleView, now: number): LibState | null {
 		if (ask) return ask;
 		return make('missing', tr('mediafiles.state.missing'));
 	}
-	if (show && t.show?.status === 'ended') return make('ended', tr('mediafiles.state.completeEnded'));
-	return make('up_to_date', tr('mediafiles.state.complete'));
+	return inLibrary(t);
+}
+
+// Whatever a show or artist has in the library is In library; a show also says how many episodes of
+// its episodes (In library · 10/20, counted as the show page counts them), with a half dot while an aired one is not there. Whether it is finished is the
+// Ended column's to say, and whether it is kept the bell's.
+function inLibrary(t: TitleView): LibState {
+	const st = make('in_library', tr('mediafiles.state.inLibrary'));
+	if (t.kind !== 'show' || !t.show) return st;
+	const have = t.show.in_library, out = airedEpisodes(t.show);
+	if (out <= 0) return st;
+	return { ...st, label: tr('mediafiles.state.inLibraryOf', { have, total: allEpisodes(t.show) }), ...(have < out ? { half: true } : {}) };
 }
 
 // Keep the existing urgency ordering, but show the recorded causes instead

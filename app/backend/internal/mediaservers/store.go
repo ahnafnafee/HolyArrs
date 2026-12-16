@@ -6,6 +6,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
 // listServers returns every media server by name.
@@ -31,6 +32,13 @@ func insertServer(tx *sql.Tx, m *domain.MediaServer, by domain.Actor) error {
 }
 
 func updateServer(tx *sql.Tx, m *domain.MediaServer, by domain.Actor) error {
+	// A server switched off says nothing about what it holds; the next read
+	// after switching it on fills this again.
+	if !m.Enabled {
+		if err := mediafiles.ReplaceServerCopies(tx, m.ID, nil); err != nil {
+			return err
+		}
+	}
 	return database.Update(tx, "media_servers", m, by)
 }
 

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { RESET_CMD } from './reset-owner.ts';
+	import { copyText } from '#lib/ui/clipboard.ts';
 	import { closePlexWindow, openPlexWindow, sendToPlex } from './plex-window.ts';
 	import Words from '#lib/ui/Words.svelte';
 	import { ltr, t } from '#lib/core/i18n/i18n.svelte.ts';
@@ -103,7 +104,7 @@
 
 	async function copyCodes() {
 		try {
-			await navigator.clipboard.writeText(codes.join('\n'));
+			if (!(await copyText(codes.join('\n')))) throw new Error('copy');
 			toasts.push(t('accounts.security.copied'), 'ok');
 		} catch {
 			toasts.push(t('accounts.sso.copyFailed'), 'fail', { body: t('accounts.security.writeDown') });
@@ -245,7 +246,7 @@
 	let resetCopied = $state(false);
 	async function copyReset() {
 		try {
-			await navigator.clipboard.writeText(RESET_CMD);
+			if (!(await copyText(RESET_CMD))) throw new Error('copy');
 			resetCopied = true;
 			setTimeout(() => (resetCopied = false), 1500);
 		} catch {
@@ -413,7 +414,7 @@
 	.codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 2px 12px; margin: 8px 0; list-style: none; padding: 0; }
 	.steps { margin: 0 0 0 var(--s-5); display: grid; gap: 6px; list-style: decimal; }
 	.key { display: block; margin-top: 6px; padding: 8px 10px; background: var(--surface-2); border-radius: var(--r-sm); overflow-wrap: anywhere; }
-	.cmd { font-size: 12px; padding: 1px 6px; border-radius: 6px; background: var(--surface-2); white-space: nowrap; }
+	.cmd { font-size: 12px; padding: 1px 6px; border-radius: var(--r-sm); background: var(--surface-2); white-space: nowrap; }
 		.six { max-width: none; flex: 1; }
 	@media (max-width: 600px) {
 		.six { max-width: none; flex: 1; }

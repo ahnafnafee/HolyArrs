@@ -21,8 +21,10 @@ func TestDlPinDownloadsViewLargeLibrary(t *testing.T) {
 	if err := json.Unmarshal(b, &v); err != nil {
 		t.Fatal(err)
 	}
-	if len(v.Downloads) != 500 {
-		t.Fatalf("%d rows, want 500", len(v.Downloads))
+	// The limit is for finished history only (#1954): every row here is
+	// still downloading, so all are sent.
+	if len(v.Downloads) != dlPinLib {
+		t.Fatalf("%d rows, want %d", len(v.Downloads), dlPinLib)
 	}
 	for i, r := range v.Downloads {
 		wantID := w.order[len(w.order)-1-i]
@@ -31,15 +33,15 @@ func TestDlPinDownloadsViewLargeLibrary(t *testing.T) {
 		}
 		dlPinCheckRow(t, r, w.want[r.ID], true)
 	}
-	// Default page is 100 rows.
+	// The default page of 100 history rows still sends every open download.
 	_, b = w.get(t, w.owner, "/api/v1/downloads/view")
 	var d dlPinView
 	_ = json.Unmarshal(b, &d)
-	if len(d.Downloads) != 100 {
-		t.Fatalf("default page %d rows, want 100", len(d.Downloads))
+	if len(d.Downloads) != dlPinLib {
+		t.Fatalf("default page %d rows, want %d", len(d.Downloads), dlPinLib)
 	}
 	// Totals count the downloading speed of every row.
-	if v.Totals.Speed != 500*100 {
+	if v.Totals.Speed != dlPinLib*100 {
 		t.Fatalf("totals %+v", v.Totals)
 	}
 }
@@ -169,9 +171,10 @@ func TestDlPinRowOwnersNullPartner(t *testing.T) {
 			t.Fatalf("download %d requested by %q", r.ID, r.RequestedBy)
 		}
 	}
-	// Every third title was added by ana: of the newest 500 ids.
+	// Every third title was added by ana; every row is still downloading,
+	// so all are sent past the limit (#1954).
 	want := 0
-	for i := dlPinLib - 500; i < dlPinLib; i++ {
+	for i := 0; i < dlPinLib; i++ {
 		if i%3 == 0 {
 			want++
 		}
@@ -238,7 +241,7 @@ func TestDlPinDownloadsViewShape(t *testing.T) {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
-	if got := strings.Join(keys, ","); got != "clients,downloads,next_cursor,outside_rest,outside_total,totals" {
+	if got := strings.Join(keys, ","); got != "clients,downloads,next_cursor,outside_rest,outside_total,own_rest,totals" {
 		t.Fatalf("top-level keys %s", got)
 	}
 	var rows []map[string]any
@@ -251,7 +254,7 @@ func TestDlPinDownloadsViewShape(t *testing.T) {
 		rk = append(rk, k)
 	}
 	sort.Strings(rk)
-	const want = "active,can_act,downloader,downloader_id,downloader_kind,eta,hash,id,kind,label,live_key,name,peers,phase,progress,protocol,seeds,size,slot_state,source_id,source_name,speed,state,text,title,title_id,up_speed,updated_at,version,year"
+	const want = "active,automatic,can_act,downloader,downloader_id,downloader_kind,eta,hash,id,kind,label,live_key,name,peers,phase,progress,protocol,seeds,size,slot_state,source_id,source_name,speed,state,text,title,title_id,up_speed,updated_at,version,year"
 	if got := strings.Join(rk, ","); got != want {
 		t.Fatalf("row keys\n got %s\nwant %s", got, want)
 	}

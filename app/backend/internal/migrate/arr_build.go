@@ -153,12 +153,17 @@ func (r arrReader) build(in *arrRows) *Snapshot {
 			Reason: clip(str(m["message"]), 300), Episodes: blockedEpisodes(m["episodes"])})
 	}
 	if rows := in.sets["media"]; len(rows) > 0 {
-		v := first(rows[0], "autounmonitorpreviouslydownloadedmovies", "autounmonitorpreviouslydownloadedepisodes")
-		if v != nil {
+		setSetting := func(key string, val any) {
 			if s.Settings == nil {
 				s.Settings = map[string]any{}
 			}
-			s.Settings["unkeep_deleted"] = boolean(v)
+			s.Settings[key] = val
+		}
+		if v := first(rows[0], "autounmonitorpreviouslydownloadedmovies", "autounmonitorpreviouslydownloadedepisodes"); v != nil {
+			setSetting("unkeep_deleted", boolean(v))
+		}
+		if v := str(rows[0]["downloadpropersandrepacks"]); v != "" {
+			setSetting("download_propers_and_repacks", v)
 		}
 	}
 	for _, m := range in.sets["appprofiles"] {
@@ -288,7 +293,9 @@ func (r arrReader) title(m map[string]any, profileName map[int64]string, labels 
 	case Sonarr:
 		t.Kind, t.Name, t.Year = "show", str(m["title"]), int(num(m["year"]))
 		t.Extra["show_type"] = str(m["seriestype"])
-		t.Extra["season_folder"] = boolean(m["seasonfolder"])
+		if v, ok := m["seasonfolder"]; ok && v != nil {
+			t.Extra["season_folder"] = boolean(v)
+		}
 		if v := str(m["monitornewitems"]); v != "" {
 			t.Extra["new_seasons"] = v
 		}

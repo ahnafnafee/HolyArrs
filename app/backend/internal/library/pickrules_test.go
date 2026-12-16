@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
@@ -243,5 +244,71 @@ func TestPickRulesUsedByShowList(t *testing.T) {
 	}
 	if _, err := UpdatePickRules(ctx, s, both.ID, PickRulesInput{Name: "Both", Kinds: []string{"show"}, Body: mediafiles.GoodEveryday()}, domain.System); err != nil {
 		t.Fatalf("drop unused movie: %v", err)
+	}
+}
+
+// TestPickRulesRemovedTitlesDontCount: a removed title is hidden, so its
+// Version must not block deleting the rule (#2257).
+func TestPickRulesRemovedTitlesDontCount(t *testing.T) {
+	s := open(t)
+	ctx := context.Background()
+	p, _ := CreatePickRules(ctx, s, PickRulesInput{Name: "Mine", Kinds: []string{"movie"}, Body: mediafiles.GoodEveryday()}, domain.System)
+	addFolder(t, s)
+	if _, err := AddMovie(ctx, s, dune, AddOptions{PickRulesID: p.ID}, nil, now, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	if err := DeletePickRules(ctx, s, p.ID, domain.System); !errors.Is(err, ErrPickRulesInUse) {
+		t.Fatalf("visible title must block: %v", err)
+	}
+	if err := s.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE titles SET state = 'removed'")
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if u, err := PickRulesUse(ctx, s, p.ID); err != nil || u.Total() != 0 {
+		t.Fatalf("use %+v %v", u, err)
+	}
+	if m, err := PickRulesUses(ctx, s); err != nil || m[p.ID].Total() != 0 {
+		t.Fatalf("uses %+v %v", m[p.ID], err)
+	}
+	if err := DeletePickRules(ctx, s, p.ID, domain.System); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	// The hidden Version moved to a rule made for movies, not a music one.
+	var kinds string
+	if err := s.Read().QueryRow(`SELECT r.kinds FROM versions v JOIN pick_rules r ON r.id = v.pick_rules_id`).Scan(&kinds); err != nil || !strings.Contains(kinds, "movie") {
+		t.Fatalf("moved to %q %v", kinds, err)
+	}
+}
+
+// TestPickRulesRemovedArtistMovesToMusicRule: a removed artist's kept Version
+// lands on a music rule, so bringing the artist back stays on its own ladder.
+func TestPickRulesRemovedArtistMovesToMusicRule(t *testing.T) {
+	s := open(t)
+	ctx := context.Background()
+	p, _ := CreatePickRules(ctx, s, PickRulesInput{Name: "Mine", Kinds: []string{"music"}, Body: mediafiles.LosslessFirst()}, domain.System)
+	m, _ := CreatePickRules(ctx, s, PickRulesInput{Name: "Films", Kinds: []string{"movie"}, Body: mediafiles.GoodEveryday()}, domain.System)
+	addFolder(t, s)
+	if _, err := AddMovie(ctx, s, dune, AddOptions{PickRulesID: m.ID}, nil, now, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	// Stand the kept row in for a removed artist on the music rule.
+	err := s.Write(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.Exec("UPDATE titles SET kind = 'artist', state = 'removed'"); err != nil {
+			return err
+		}
+		_, err := tx.Exec("UPDATE versions SET pick_rules_id = ?", p.ID)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := DeletePickRules(ctx, s, p.ID, domain.System); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	var kinds string
+	if err := s.Read().QueryRow(`SELECT r.kinds FROM versions v JOIN pick_rules r ON r.id = v.pick_rules_id`).Scan(&kinds); err != nil || !strings.Contains(kinds, "music") {
+		t.Fatalf("moved to %q %v", kinds, err)
 	}
 }

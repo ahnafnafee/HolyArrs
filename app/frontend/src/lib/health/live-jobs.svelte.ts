@@ -1,5 +1,6 @@
 // Live job feed for the Jobs tab: active jobs, recent runs and a one second clock, shared by the views.
 import { t as say } from '#lib/core/i18n/i18n.svelte.ts';
+import { serverWords } from '#lib/core/i18n/server-words.ts';
 import { api } from '../core/api.ts';
 import { live } from '../core/live.svelte.ts';
 import type { ActiveJob } from './types.ts';
@@ -58,7 +59,11 @@ export class LiveJobs {
 
 	// Falls back to the kind with spaces when no row names it.
 	nameOf(kind: string): string {
-		return this.names[kind] ?? kind.replace(/_/g, ' ');
+		// A Job without a schedule has no row, and its finished runs carry only the kind.
+		if (kind === 'migrate_move') return say('core.settings.move.label');
+		if (kind === 'migrate_undo') return say('settings.move.undoMove');
+		// Names are kept as the server sends them and shown in the picked language.
+		return serverWords(this.names[kind] ?? kind.replace(/_/g, ' '));
 	}
 	learn(rows: StatusRow[]) {
 		for (const r of rows) {
@@ -85,7 +90,7 @@ export class LiveJobs {
 	// Newest first.
 	finished = $derived(this.history.filter((j) => j.EndedAt && j.State !== 'running' && j.State !== 'queued').sort((a, b) => t(b.EndedAt) - t(a.EndedAt)));
 	log = $derived.by((): LogEntry[] => {
-		const now: LogEntry[] = this.running.map((j) => ({ key: `r${j.id}`, at: t(j.started_at ?? j.queued_at), name: j.label, text: j.note || say('health.live.working'), tone: 'info' }));
+		const now: LogEntry[] = this.running.map((j) => ({ key: `r${j.id}`, at: t(j.started_at ?? j.queued_at), name: this.nameOf(j.kind), text: j.note || say('health.live.working'), tone: 'info' }));
 		const past: LogEntry[] = this.finished.slice(0, 12).map((j) => ({
 			key: `h${j.ID}`,
 			at: t(j.EndedAt),

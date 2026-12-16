@@ -13,7 +13,7 @@
 .settings-content > .ui-settings + .ui-settings { margin-top: 0 !important; }
 
 .settings-content .ui-settings {
-	border-radius: 12px;
+	border-radius: calc(12px * var(--radius-scale, 1));
 	transition: box-shadow var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
 }
 .settings-content .ui-settings > header { padding: 12px 14px 2px; }
@@ -68,7 +68,7 @@
 .settings-content .srow > .txt > :is(.label, label) { font: var(--t-callout); font-weight: 400; color: var(--text); }
 .settings-content .srow > .txt > .hint { color: var(--text-muted); }
 .settings-content .srow > .ctl { justify-self: end; display: flex; align-items: center; gap: 8px; min-width: 0; }
-.settings-content .srow > .ctl > .input { width: 260px; height: 40px; padding-block: 0; }
+.settings-content .srow > .ctl > .input { width: 300px; height: 40px; padding-block: 0; }
 .settings-content .srow > .below { grid-column: 1 / -1; padding-top: 8px; min-width: 0; }
 .settings-content .srow .switch { margin: 0; min-height: 36px; }
 .settings-content .srow > .txt > label { display: block; margin: 0; }
@@ -107,26 +107,57 @@
 .settings-content .sc-form { grid-template-columns: minmax(0, 1fr) !important; }
 .settings-content > section.ui-settings:last-of-type:nth-of-type(odd) { grid-column: auto; }
 /* Fields a page sets side by side stack instead: a label-left row in a half or third of a card squeezes both halves. */
-.settings-content :is(.ui-settings, .card) :is(.two, .three, .pair, .kind-row, .row):has(> .field) {
+.settings-content :is(.ui-settings, .card, .ui-sheet) :is(.two, .three, .pair, .kind-row, .row):has(> .field) {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 0;
 }
 /* The pane's own width decides (not the window's): with the settings sidebar open a wide window can still leave a narrow pane, so label and control only sit side by side when the pane has room for both; otherwise they stack. */
 @container settings (min-width: 600px) {
-	.settings-content :is(.ui-settings, .card) .field {
+	.settings-content :is(.ui-settings, .card, .ui-sheet) .field {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
 		column-gap: 24px;
+		grid-auto-flow: row dense;
+		row-gap: 1px;
 		align-items: center;
-		padding: 8px 0;
+		min-height: 52px;
+		box-sizing: border-box;
+		padding: 7px 0;
 		border-top: 1px solid var(--line);
 	}
-	.settings-content :is(.ui-settings, .card) .field:first-child { border-top: 0; }
-	.settings-content :is(.ui-settings, .card) .field + .field { margin-top: 0; }
-	.settings-content :is(.ui-settings, .card) .field > :first-child { grid-column: 1; grid-row: 1 / span 3; font: var(--t-callout); font-weight: 400; color: var(--text); }
-	.settings-content :is(.ui-settings, .card) .field > :not(:first-child) { grid-column: 2; min-width: 0; }
+	.settings-content :is(.ui-settings, .card, .ui-sheet) .field:first-child { border-top: 0; }
+	.settings-content :is(.ui-settings, .card, .ui-sheet) .field + .field { margin-top: 0; }
+	.settings-content :is(.ui-settings, .card, .ui-sheet) .field > :first-child { grid-column: 1; align-self: end; font: var(--t-callout); font-weight: 400; color: var(--text); }
+	.settings-content :is(.ui-settings, .card, .ui-sheet) .field > :not(:first-child) { grid-column: 2; grid-row: span 2; min-width: 0; }
+	/* Help sits under the label on the left, like .srow. */
+	.settings-content :is(.ui-settings, .card, .ui-sheet) .field > .hint:not(:first-child) { grid-column: 1; grid-row: auto; align-self: start; }
+	.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(:has(> .hint)) > :first-child { grid-row: span 2; align-self: center; }
 }
+/* Side panels are their own box: rows when the panel is wide enough, stacked when narrow. */
+.settings-content .ui-sheet .body { container: settings / inline-size; }
+/* Headings inside a box (groups of rows): the one in-box group label (SettingGroup's legend, h3), the same look as a box's own section heading. */
+.settings-content :is(.ui-settings, .ui-sheet) h3,
+.settings-content :is(.ui-settings, .ui-sheet) .ui-group > .ui-group-label { margin: 0; padding: 16px 0 8px; font: 600 15px/1.35 var(--font-ui); letter-spacing: normal; text-transform: none; color: var(--text-muted); }
+.settings-content .ui-group { border: 0; margin: 0; padding: 0; min-width: 0; }
+
+/* One row for every setting at any depth (fields, switch lines, inside groups, Advanced and side panels): the same padding and minimum height, label and help centred against the control, one control column (half the row) with the same left and right edge. Dropdowns, text and number boxes fill the column; switches sit at its right edge. */
+.settings-content :is(section.ui-settings, .ui-sheet) :is(.body, .adv-body) :is(.field, .checkline:not(.box)):not(.ask *, .row-fields *, .pm *) {
+	min-height: 64px;
+	padding-block: 14px;
+	margin: 0;
+	box-sizing: border-box;
+}
+.settings-content :is(section.ui-settings, .ui-sheet) .field:not(.ask *, .row-fields *) > :is(input.input, select.input, .input.narrow, input.input[type='number']) { width: 100%; max-width: none; }
+.settings-content :is(section.ui-settings, .ui-sheet) .field:not(.ask *, .row-fields *) > :not(:first-child, .hint, .field-error) { justify-self: stretch; min-width: 0; }
+.settings-content :is(section.ui-settings, .ui-sheet) .checkline:not(.box) > span { align-self: center; }
+.settings-content :is(section.ui-settings, .ui-sheet) .field:not(.ask *, .row-fields *) > .ui-seg,
+.settings-content :is(section.ui-settings, .ui-sheet) .field:not(.ask *, .row-fields *) > span > .ui-seg { display: grid; width: 100%; box-sizing: border-box; }
+.settings-content :is(section.ui-settings, .ui-sheet) .field:not(.ask *, .row-fields *) > span:has(> .ui-seg) { display: block; }
+/* Hairline between rows inside a group, Advanced, and the side panels, like the top-level rows. */
+.settings-content :is(section.ui-settings, .ui-sheet) :is(.ui-group, .adv-body, [data-testid]) > :is(.field, .checkline:not(.box)) + :is(.field, .checkline:not(.box)) { border-top: 1px solid var(--line); }
+/* Advanced continues the rows with the same side padding and no extra gap below. */
+.settings-content section.ui-settings > .advanced > .adv-body { padding-bottom: 0 !important; gap: 0; }
 
 /* On/off rows: every checkbox line reads like a switch row, text on the left and the switch on the right, so a card never mixes ticks and switches. The real checkbox is drawn as the switch. A row of choices (.box, such as Movies / TV shows / Music) keeps its ticks. */
 .settings-content .checkline:not(.box) {
@@ -164,3 +195,145 @@
 @media (prefers-reduced-motion: reduce) {
 	.settings-content .checkline:not(.box) > input[type='checkbox'] { transition: none; }
 }
+@media (max-width: 767px) {
+	/* Phones: Advanced rows keep the same side padding as the rows above them. */
+	.settings-content section.ui-settings > .advanced > .adv-body,
+	.settings-content section.ui-settings > .body > details:not(.advanced) { padding-inline: 14px !important; }
+}
+
+/* ===== The Settings style: no frames, right-aligned labels, one control size (was the trial look "Lined"). .settings-shell.settings-shell keeps these rules above the base ones. ===== */
+/* Settings rows: one wide control width (--c-w) and height (--c-h) for every dropdown, text and number box; a field's unit
+   ("hours", "MB") sits inside the box at its end in muted text; help text sits under the control in the control column. */
+.settings-shell.settings-shell .settings-content.settings-content.settings-content { --c-h: 36px; --c-gap: 24px; }
+@media (pointer: coarse) { .settings-shell.settings-shell .settings-content.settings-content.settings-content { --c-h: 44px; } }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > :is(input.input.input:not([type='checkbox'], [type='radio']), select.input.input:not([multiple])),
+.settings-shell.settings-shell .settings-content.settings-content.settings-content .srow > .ctl > :is(input.input.input:not([type='checkbox'], [type='radio']), select.input.input:not([multiple])) {
+	width: 100% !important; min-width: 0 !important; max-width: none !important; height: var(--c-h) !important; min-height: var(--c-h) !important;
+	box-sizing: border-box; border-radius: 8px; padding-block: 0; justify-self: stretch; text-align: start;
+}
+.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > input.input[type='number'] { appearance: textfield; -moz-appearance: textfield; }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field > input.input[type='number']::-webkit-inner-spin-button,
+.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field > input.input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *):has(> .field-unit) > input.input.input { padding-inline-end: 96px; }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > .field-unit { position: relative; z-index: 1; justify-self: end; align-self: center; max-width: 88px; overflow: hidden; padding-inline-end: 12px; color: var(--text-muted); font: 400 14px/1 var(--font-ui); white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > .hint { margin: 0; }
+/* Phone: label, then the control full width (unit inside), then help. */
+@container settings (max-width: 599.98px) {
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; row-gap: 6px; align-items: start; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > * { grid-column: 1 !important; grid-row: auto !important; justify-self: stretch; text-align: start !important; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > :first-child { grid-row: 1 !important; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > :nth-child(2),
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > .field-unit { grid-row: 2 !important; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > .field-unit { justify-self: end; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > .hint { grid-row: 3 !important; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > .field-error { grid-row: 4 !important; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content .srow { grid-template-columns: minmax(0, 1fr) !important; row-gap: 6px; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content .srow > .ctl { justify-self: stretch !important; width: 100% !important; justify-content: flex-start; }
+}
+/* No frames. Each box title and group name is a plain heading with a thin full-width line under it. Labels sit in a
+   fixed left column (--l-w), right-aligned against the control; controls share one wide width (--c-w) with help under them; a switch
+   has its help on the same line beside it. Long path and pattern boxes (mono) get more room. */
+.settings-shell.settings-shell .settings-content.settings-content.settings-content { --l-w: 304px; --c-w: 360px; --c-wide: 560px; --c-gap: 20px; }
+.settings-shell.settings-shell .settings-content { row-gap: 32px; }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings { background: none; box-shadow: none; border-radius: 0; overflow: visible; }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings.danger > header h2 { color: var(--fail-text); }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings > header { padding: 0 0 8px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings > header h2 { font: 600 18px/1.3 var(--font-ui); color: var(--text); }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings > :is(.body, footer) { padding: 0 !important; gap: 0; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings :is(.body, .ui-group, .adv-body, form) > :where(:not(.ui-btn, .input)) { box-shadow: none !important; border-top: 0 !important; background: none; }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings :is(.body, .adv-body) :is(.field, .checkline:not(.box), .srow):not(.ask *, .row-fields *, .pm *) { min-height: 0 !important; padding: 8px 0 !important; }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings .ui-group { display: block; padding: 0 !important; margin-top: 24px; }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings .ui-group > .ui-group-label { float: none; display: block; width: 100%; box-sizing: border-box; margin: 0 0 4px; padding: 0; border: 0; font: 600 15px/1.3 var(--font-ui); color: var(--text-muted); }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings > .advanced { margin: 24px 0 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings > .advanced > summary { padding: 0 0 6px; min-height: 0; border: 0 !important;  box-shadow: none; color: var(--text-muted); font: 600 15px/1.3 var(--font-ui); }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings > .advanced > .adv-body { padding: 8px 0 0 !important; border: 0; background: none; }
+@media (pointer: coarse) { .settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings > .advanced > summary { min-height: 44px; } }
+@container settings (min-width: 600px) {
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) { display: grid !important; grid-template-columns: var(--l-w) minmax(0, var(--c-w)) !important; grid-template-rows: minmax(var(--c-h), auto); column-gap: var(--c-gap) !important; row-gap: 4px; align-items: start; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *):has(> input.input.mono) { grid-template-columns: var(--l-w) minmax(0, var(--c-wide)) !important; }
+	/* A select grows past the control column when its longest choice needs it. */
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > select.input.input:not([multiple]) { width: max-content !important; min-width: 100% !important; max-width: min(var(--c-wide), calc(100cqw - var(--l-w) - var(--c-gap) - 40px)) !important; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > * { grid-column: 2 !important; grid-row: auto !important; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > :first-child { grid-column: 1 !important; grid-row: 1 !important; align-self: center !important; justify-self: end; text-align: end; font-weight: 400 !important; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > :nth-child(2),
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > .field-unit { grid-row: 1 !important; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > .hint { grid-row: 2 !important; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > .field-error { grid-row: 3 !important; }
+	/* Switch lines: bold words right-aligned in the label column, then the switch, then its help on the same line. */
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings .checkline:not(.box):not(.ask *, .row-fields *, .pm *) { display: grid !important; grid-template-columns: var(--l-w) auto minmax(0, 1fr); column-gap: var(--c-gap); align-items: center; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings .checkline:not(.box):not(.ask *, .row-fields *, .pm *) > span { display: contents; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings .checkline:not(.box):not(.ask *, .row-fields *, .pm *) > span > br { display: none; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings .checkline:not(.box):not(.ask *, .row-fields *, .pm *) > span > :is(b, strong) { grid-column: 1; grid-row: 1; justify-self: end; text-align: end; font-weight: 400; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings .checkline:not(.box):not(.ask *, .row-fields *, .pm *) > input[type='checkbox'] { grid-column: 2; grid-row: 1; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings .checkline:not(.box):not(.ask *, .row-fields *, .pm *) > span > .hint { grid-column: 3; grid-row: 1; max-width: 60ch; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content .srow { display: grid !important; grid-template-columns: var(--l-w) minmax(0, var(--c-w)) !important; column-gap: var(--c-gap) !important; row-gap: 4px; align-items: center; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content .srow > .txt { display: contents; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content .srow > .txt > :is(.label, label) { grid-column: 1; grid-row: 1; justify-self: end; text-align: end; font-weight: 400 !important; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content .srow > .txt > .hint { grid-column: 2; grid-row: 2; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content .srow > .txt > .hint ~ .hint { grid-row: 3; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content .srow > .txt > .hint ~ .hint ~ .hint { grid-row: 4; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings .srow > .ctl { grid-column: 2; grid-row: 1; width: 100% !important; max-width: none; justify-self: stretch; justify-content: flex-start; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content .srow:has(> .ctl .switch) { grid-template-columns: var(--l-w) auto minmax(0, 1fr) !important; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content .srow:has(> .ctl .switch) > .txt > .hint { grid-column: 3; grid-row: 1; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content .srow:has(> .ctl .switch) > .txt > .hint ~ .hint { grid-row: 2; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content .srow:has(> .ctl .switch) > .txt > .hint ~ .hint ~ .hint { grid-row: 3; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content .srow > .below { grid-column: 2 / -1; }
+}
+@container settings (max-width: 599.98px) {
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > :first-child { font-weight: 400 !important; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings .checkline:not(.box):not(.ask *, .row-fields *, .pm *) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 6px; align-items: center; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings .checkline:not(.box):not(.ask *, .row-fields *, .pm *) > span { display: contents; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings .checkline:not(.box):not(.ask *, .row-fields *, .pm *) > span > br { display: none; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings .checkline:not(.box):not(.ask *, .row-fields *, .pm *) > span > :is(b, strong) { grid-column: 1; grid-row: 1; font-weight: 400; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings .checkline:not(.box):not(.ask *, .row-fields *, .pm *) > input[type='checkbox'] { grid-column: 2; grid-row: 1; justify-self: end; }
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings .checkline:not(.box):not(.ask *, .row-fields *, .pm *) > span > .hint { grid-column: 1 / -1; grid-row: 2; }
+}
+/* A loose help line under a run of fields (e.g. the slow-download pair) sits in the control column too. */
+@container settings (min-width: 600px) {
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings :is(.body, .adv-body, .ui-group) > p.hint { padding-inline-start: calc(var(--l-w) + var(--c-gap)) !important; max-width: calc(var(--l-w) + var(--c-gap) + var(--c-w)); box-sizing: border-box; }
+}
+/* no frame at any depth. Hand-built boxes (.card) read like sections; rows inside groups, Advanced and nested blocks lose their
+   hairlines and side insets so every label column lines up with the page. */
+.settings-shell.settings-shell .settings-content.settings-content.settings-content .card { background: none; box-shadow: none; border: 0; border-radius: 0; padding-inline: 0; }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content .card > :is(h2, .h2, header):first-child { padding: 0 0 8px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(section.ui-settings, .card, .ui-sheet) :is(.field, .checkline:not(.box), .srow):not(.ask *, .row-fields *, .pm *) { border-top: 0 !important; box-shadow: none !important; padding-inline: 0 !important; background: none; }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings :is(.body, .adv-body) > :not(.field, .checkline, .srow) { padding-inline: 0 !important; }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings .ui-group > :not(legend) { padding-inline: 0 !important; }
+/* pattern boxes (Naming) hold a "?" at their end and their own example under them; they get the wide path width. */
+@container settings (min-width: 600px) {
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *):has(> .pat) { grid-template-columns: var(--l-w) minmax(0, var(--c-wide)) !important; }
+}
+.settings-shell.settings-shell .settings-content.settings-content.settings-content .field > .pat .pat-box > input.input { height: var(--c-h); min-height: var(--c-h); border-radius: 8px; }
+/* tables inside sections (folder paths of a Downloader) lose their frame; the column names keep one line. */
+.settings-shell.settings-shell .settings-content.settings-content.settings-content .pm-wrap { border-radius: 0; box-shadow: none; }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content .pm :is(th, td):first-child { padding-inline-start: 0; }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content .pm :is(th, td):last-child { padding-inline-end: 0; }
+/* lists, tables and empty notes inside Settings lose their frame too; rows keep their hairlines. */
+.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-tablewrap, .ui-empty, ul.fl) { border: 0; border-radius: 0; background: none; box-shadow: none; }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content .ui-empty { padding-inline: 0; }
+@container settings (min-width: 600px) {
+	.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *):has(> textarea.input.mono) { grid-template-columns: var(--l-w) minmax(0, var(--c-wide)) !important; }
+}
+/* nested fieldsets (Sign-in ways) and the request quality lines sit on the page's left edge with no tile behind them. */
+.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings fieldset:not(.ui-group) { padding-inline: 0; margin-inline: 0; border: 0; }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content .q-box { padding-inline: 0; border-radius: 0; background: none; border-bottom: 1px solid var(--line); }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content .q-box .input { background: var(--input-bg, var(--surface-1)); }
+/* Type: row labels 14px regular in the text colour; help 13px muted; section titles 18px semibold with the line. */
+.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) .field:not(.ask *, .row-fields *, .pm *) > :first-child,
+.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings .checkline:not(.box):not(.ask *, .row-fields *, .pm *) > span > :is(b, strong),
+.settings-shell.settings-shell .settings-content.settings-content.settings-content .srow > .txt > :is(.label, label) { font-size: 14px !important; font-weight: 400 !important; line-height: 1.35; color: var(--text); }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content :is(.ui-settings, .card, .ui-sheet) :is(.field, .checkline, .srow .txt) .hint { font-size: 13px; line-height: 1.4; color: var(--text-muted); }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content .card > :is(h2, .h2) { font: 600 18px/1.3 var(--font-ui); }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content .hint:not(.ask *) { font-size: 13px; line-height: 1.4; }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings :is(.ui-group, fieldset:not(.ui-group)):not(:first-child) { margin-top: 24px; }
+/* Copyable commands and addresses (API page): mono text on the page with its copy button, no filled box. */
+.settings-shell.settings-shell .settings-content.settings-content.settings-content .cmd { background: none; padding-inline: 0; border-radius: 0; }
+/* Group titles and Advanced read as section titles too: 18px semibold, text colour, full-width line under them (Advanced keeps its chevron). */
+.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings :is(.ui-group > .ui-group-label, fieldset > legend) { display: block; width: 100%; box-sizing: border-box; margin: 0 0 8px; padding: 0 0 8px; border: 0; border-bottom: 1px solid var(--line) !important; font: 600 18px/1.3 var(--font-ui); color: var(--text); }
+.settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings > .advanced > summary { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0; }
+/* One fold for extra settings everywhere: "Advanced" in the quiet 15px muted style, not a second card title. */
+/* Particle themes put a band of the page colour behind a section's heading (settings +layout.svelte). Give the words their room above them again (none at the sides, so the heading lines up with the rows), and keep its bottom corners square so the line under the heading runs straight. */
+:root[data-particles]:not([data-particles-off], [data-particles-idle], [data-motion='reduce']) .settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings > header { padding: 6px 0 8px; border-radius: var(--r-sm) var(--r-sm) 0 0; }
+/* Frosted Glass draws a sheet behind each section (tokens.css): keep the words off its edges. The sheet already keeps particles off the words, so the heading needs no band. */
+:root[data-frosted]:not([data-look='minimal']) .settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings { padding: 16px 18px; border-radius: calc(12px * var(--radius-scale, 1)); }
+:root[data-frosted]:not([data-look='minimal']) .settings-shell.settings-shell .settings-content.settings-content.settings-content section.ui-settings > header { padding: 0 0 8px; border-radius: 0; background: none; }

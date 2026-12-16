@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -169,6 +170,27 @@ func TestSeerrBackup(t *testing.T) {
 	makeDB(t, bad, `CREATE TABLE "user" (id INTEGER)`)
 	if _, err := Read(context.Background(), file(Seerr, bad)); !errors.Is(err, ErrWrongApp) {
 		t.Fatalf("not seerr: %v", err)
+	}
+}
+
+func TestBackupDatetimeColumnsKeepTheirDates(t *testing.T) {
+	stmts := seerrDB(true)
+	for i, s := range stmts {
+		if strings.HasPrefix(s, "CREATE TABLE media_request") || strings.HasPrefix(s, `CREATE TABLE "user"`) {
+			stmts[i] = strings.ReplaceAll(s, "createdAt TEXT", "createdAt datetime")
+			stmts[i] = strings.ReplaceAll(stmts[i], "updatedAt TEXT", "updatedAt datetime")
+		}
+	}
+	dir := t.TempDir()
+	makeDB(t, filepath.Join(mkdir(t, filepath.Join(dir, "db")), "db.sqlite3"), stmts...)
+	s := read(t, file(Seerr, dir))
+	if len(s.Requests) != 3 {
+		t.Fatalf("requests %+v", s.Requests)
+	}
+	for _, r := range s.Requests {
+		if r.Created == "" || r.Updated == "" {
+			t.Errorf("request %d lost its dates: created %q updated %q", r.SourceID, r.Created, r.Updated)
+		}
 	}
 }
 

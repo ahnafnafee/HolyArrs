@@ -1,4 +1,4 @@
-import { addDays, rangeChunks, titlesFromAddress, itemDot, oneMovieDate, movieFacts, followsOk, followerNames, withFollow, startFollows, readFollows, saveFollows, type MovieFacts, byDay, monthGrid, monthRange, shiftMonth, ymd, weekStart, readView, saveView, startView, viewFromAddress, entryArt, bannerArt, canSearch, searchBody, missingToSearch, type BannerEntry } from './calendar.ts';
+import { dayMarks, addDays, rangeChunks, titlesFromAddress, itemDot, oneMovieDate, movieFacts, followsOk, followerNames, withFollow, startFollows, readFollows, saveFollows, type MovieFacts, byDay, monthGrid, monthRange, shiftMonth, ymd, weekStart, readView, saveView, startView, viewFromAddress, entryArt, bannerArt, startMovieDate, saveMovieDate, movieDay, canSearch, searchBody, missingToSearch, type BannerEntry } from './calendar.ts';
 import { describe, expect, it } from 'vitest';
 import type { CalendarEntry } from '../core/types.ts';
 
@@ -34,6 +34,15 @@ describe('calendar', () => {
 		expect(shiftMonth(2026, 11, 1)).toEqual({ year: 2027, month: 0 });
 		expect(shiftMonth(2026, 0, -1)).toEqual({ year: 2025, month: 11 });
 		expect(ymd(new Date(2026, 0, 5))).toBe('2026-01-05');
+	});
+
+	it('preserves order for dense days without quadratic spreads', () => {
+		const entries = Array.from({ length: 2000 }, (_, i) => e(i + 1, 'cinema', '2026-10-13T00:00:00Z'));
+		const g = monthGrid(2026, 9, entries, '2026-10-13');
+		const d13 = g.flat().find((d) => d.day === '2026-10-13')!;
+		expect(d13.items).toHaveLength(2000);
+		expect(d13.items[0].title_id).toBe(1);
+		expect(d13.items[1999].title_id).toBe(2000);
 	});
 });
 
@@ -154,6 +163,29 @@ describe('one date per movie', () => {
 		expect(itemDot(out[0], '2026-11-10')).toBe('have');
 		expect(movieFacts({ cinema_date: '2026-11-01T00:00:00Z', slots: [{ state: 'in_library' } as never] })).toMatchObject({ cinema: '2026-11-01', have: true });
 	});
+	it('shows only the picked date, leaving off a movie without it', () => {
+		const list = [mv(1, 'cinema', '2026-11-01'), mv(1, 'digital', '2026-12-01'), mv(1, 'physical', '2026-12-20'), mv(2, 'cinema', '2026-11-05')];
+		const kinds = (pick: 'cinema' | 'digital' | 'physical') => oneMovieDate(list, new Map(), pick).map((x) => [x.title_id, x.kind]);
+		expect(kinds('physical')).toEqual([[1, 'physical']]);
+		expect(kinds('digital')).toEqual([[1, 'digital']]);
+		expect(kinds('cinema')).toEqual([[1, 'cinema'], [2, 'cinema']]);
+		const facts: MovieFacts = { cinema: '2026-11-01', physical: '2026-12-20', have: false };
+		expect([movieDay(facts), movieDay(facts, 'cinema'), movieDay(facts, 'digital')]).toEqual(['2026-12-20', '2026-11-01', undefined]);
+	});
+	it('does not call a movie missing on its cinema day while its home release is ahead', () => {
+		const inCinemas: CalendarEntry = { ...mv(1, 'cinema', '2026-11-01'), home_date: '2027-01-05T00:00:00Z' };
+		expect(itemDot(inCinemas, '2026-12-01')).toBe('upcoming');
+		expect(itemDot(inCinemas, '2027-02-01')).toBe('missing');
+	});
+	it('takes the movie date from the address, then the account, then the tab, else the home release', () => {
+		const m = new Map<string, string>();
+		const store = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+		expect(startMovieDate(null, store, undefined)).toBe('home');
+		saveMovieDate('digital', store);
+		expect(startMovieDate('nonsense', store, undefined)).toBe('digital');
+		expect(startMovieDate(null, store, 'cinema')).toBe('cinema');
+		expect(startMovieDate('physical', store, 'cinema')).toBe('physical');
+	});
 });
 
 describe('follows', () => {
@@ -229,5 +261,14 @@ describe('bannerArt', () => {
 	});
 	it('music: the artist wide picture, else the cover', () => {
 		expect(bannerArt({ title_id: 2, name: 'A', kind: 'album', date: '2026-10-20', banner: 'w', poster: 'c', still: 's' }).images).toEqual(['w', 'c']);
+	});
+});
+
+describe('dayMarks', () => {
+	it('gives each kind of date on a day one dot, in a fixed order', () => {
+		const day = (...kinds: CalendarEntry['kind'][]) => kinds.map((kind) => ({ kind }));
+		expect(dayMarks(day('album', 'physical', 'episode', 'cinema', 'episode', 'digital'))).toEqual(['cinema', 'digital', 'physical', 'episode', 'album']);
+		expect(dayMarks(day('digital', 'digital'))).toEqual(['digital']);
+		expect(dayMarks([])).toEqual([]);
 	});
 });

@@ -37,7 +37,7 @@ func showSources(v *secrets.Vault, hosted *metadata.Hosted) metadata.ShowSources
 	return metadata.ShowSources{
 		"tmdb":   tmdb,
 		"tvmaze": maze,
-		"tvdb":   metadata.TVDBOrTMDB{TVDB: tvdbSource(v, hosted), TMDB: tmdb},
+		"tvdb":   metadata.TVDBOrTMDB{TVDB: tvdbSource(v, hosted), Hosted: metadata.HostedTVDB{Service: hosted.Service}, TMDB: tmdb},
 	}
 }
 

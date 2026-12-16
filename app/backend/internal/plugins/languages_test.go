@@ -362,7 +362,7 @@ func TestLanguageHandlers(t *testing.T) {
 		Languages []plugins.LanguageRow `json:"languages"`
 	}
 	w = do("GET", "/api/v1/languages")
-	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || len(got.Languages) != 44 {
+	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || len(got.Languages) != 75 {
 		t.Fatalf("list: %v %d", err, len(got.Languages))
 	}
 	if w := do("DELETE", "/api/v1/languages/de"); w.Code != http.StatusOK {
@@ -450,6 +450,13 @@ func TestLanguagesListShowsSizeBeforeInstall(t *testing.T) {
 	l.LoadSizes(context.Background())
 	if r := l.List()[indexOf(l.List(), "fr")]; r.State != "available" || r.Size != 4321 {
 		t.Fatalf("fr row %+v", r)
+	}
+}
+
+func TestLanguagesListEnglishSize(t *testing.T) {
+	rows := newLanguages(t, newPackServer(t), "1.2.1").List()
+	if en := rows[indexOf(rows, "en")]; en.Size != 225*1024 {
+		t.Fatalf("en row %+v", en)
 	}
 }
 

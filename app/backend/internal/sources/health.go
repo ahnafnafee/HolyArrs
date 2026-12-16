@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"log"
+	"sync"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -140,14 +142,35 @@ func HealthOf(src domain.Source) Health {
 // It drops calls older than the keep time and the oldest ones past maxCallsPerSource.
 func Record(ctx context.Context, s *database.Store, sourceID int64, op string, took time.Duration, err error) {
 	kind := ""
-	if err != nil {
+	if err == nil {
+		lastLogged.Delete(sourceID)
+	} else {
 		kind = KindDown
 		var se *Error
 		if errors.As(err, &se) {
 			kind = se.Kind
+		} else {
+			// Other errors may carry the address and its key: log the kind only.
+			se = &Error{Kind: kind, Msg: "no details"}
 		}
+		logFailedCall(ctx, s, sourceID, op, se)
 	}
 	storeCall(ctx, s, sourceID, op, took, err == nil, kind, time.Now().UTC())
+}
+
+// lastLogged holds, per Source id, the last failure put in the log.
+var lastLogged sync.Map
+
+// logFailedCall puts why a call failed in the log, so a person can see it
+// and paste it. Msg never holds the address or a key; the Source's own words
+// may be in it, so it is quoted and cut. A Source that keeps failing the same way is logged once, until a call
+// works or the reason changes, so a down site does not fill the log.
+func logFailedCall(ctx context.Context, s *database.Store, sourceID int64, op string, se *Error) {
+	why := se.Kind + ": " + se.Msg
+	if old, ok := lastLogged.Swap(sourceID, why); ok && old == why {
+		return
+	}
+	log.Printf("sources: %s: %s failed (%s): %q", SourceName(ctx, s.Read(), sourceID), op, se.Kind, clip(se.Msg, 300))
 }
 
 // Summarise reads the last day of calls for every Source, by id.

@@ -497,7 +497,7 @@ func (h *Handlers) musicBrowseGate(w http.ResponseWriter, r *http.Request, empty
 		webserver.Fail(w, http.StatusNotFound, "music is turned off")
 		return false
 	}
-	if h.KidMax(r) != "" {
+	if h.KidMax(r).NoMusic() {
 		webserver.WriteJSON(w, http.StatusOK, empty)
 		return false
 	}
@@ -529,7 +529,7 @@ func (h *Handlers) musicBrowsePage(w http.ResponseWriter, r *http.Request) {
 
 // serveTplPage writes one engine page (shared with the genre route).
 func (h *Handlers) serveTplPage(w http.ResponseWriter, r *http.Request, kind, slug string) bool {
-	if h.KidMax(r) != "" {
+	if h.KidMax(r).NoMusic() {
 		webserver.WriteJSON(w, http.StatusOK, map[string]any{"kid": true, "v2": true, "genres": []string{}, "genre": slug, "hero": nil, "rows": []MusicRow{}})
 		return true
 	}

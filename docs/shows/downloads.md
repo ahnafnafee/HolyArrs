@@ -40,6 +40,19 @@ Torrent files are hardlinked when the download and the Library share a disk: the
 A download fills one Version. For a show kept in HD and 4K, each pack goes to its own Version's folder, for example `Copper Valley (2025)` and `Copper Valley (2025) [4K]`.
 :::
 
+## Watch a pack's first episodes while it downloads
+
+A season pack can take hours. With this on, qBittorrent fetches the next two episodes first, and each episode joins your Library about a minute after its own file is complete. It is off until you turn it on.
+
+1. Open **Settings > Download Handling**.
+2. Turn on **Import a pack's episodes as each one finishes** and save.
+
+You should see finished episodes in your Library while the others still say downloading. The rest follow as they finish, and no episode is imported twice. qBittorrent keeps seeding.
+
+- **Your own file priorities win.** If you set a priority on an episode in the torrent, HolyArrs leaves the order to you.
+- **These wait for the whole torrent as before:** other Downloaders, hands-off mode, downloads a plugin checks, path pairs that place links, and torrents qBittorrent keeps in a separate folder until they are done.
+- A read-only Downloader still imports early, but HolyArrs does not change its file order.
+
 ## Get a season pack a few episodes at a time
 
 When the only release for a season is a whole-season pack, HolyArrs can take a few episodes from it at a time instead of the whole season. You keep the disk space for what you are about to watch.
@@ -67,6 +80,8 @@ Good to know:
 ## Settle episodes in Review
 
 An episode lands in **Review** (shown as Needs a decision in History) when HolyArrs ran out of releases, or a file it did not place already sits where the episode should go. After a failed download, **Keep waiting** under **When a download fails and nothing else passes** (Settings > Downloaders) keeps looking for the episode instead of sending it to Review.
+
+When a file HolyArrs did not place already has the episode's name, the card offers two choices. **Keep the one there** links that file to the episode and changes nothing on disk. **Replace it** moves that file to Recently deleted, where you can bring it back, and imports the download in its place. If the import fails, the file goes back where it was. Neither choice is offered in a Look-only folder.
 
 For one episode, pick one:
 
@@ -132,8 +147,8 @@ Fix: none needed. Watch an episode or press **Get the next 2 episodes**.
 | --- | --- | --- |
 | Show folder pattern | `{title} ({year})` | Your media server wants another layout. Applies to shows added from now on. |
 | `{title_first}` in a pattern | Not used. Puts the first letter of the sorted title in a name, such as `{title_first}/{title} ({year})` for A to Z folders. | You keep shows in letter folders. |
-| A folder for each season | On | You want every episode in the show folder. |
-| Season folder pattern | `Season {season}` | You prefer `Season 01` or similar. |
+| A folder for each season | On | You want every episode in the show folder. A show's own **Season folders** choice in its Edit dialog wins over this. |
+| Season folder pattern | `Season {season}` | You prefer `Season 01`, or the show name first (`{title} Season {season_padded}`). It takes `{title}`, `{sort_title}`, `{year}` and the ids. |
 | Episode file name pattern | `{title} - {episode} - {episode_title} {quality}` | Your media server wants another name. |
 | Folder for specials (season 0) | `Specials` | Your media server expects `Season 00`. |
 | For shows ordered by air day | `{title} - {air_date} - {episode_title} {quality}` | Talk shows and news need another layout. |

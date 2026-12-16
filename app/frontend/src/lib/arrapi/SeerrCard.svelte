@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { ask } from '#lib/ui/ask.svelte.ts';
+	import { copyText } from '#lib/ui/clipboard.ts';
 	import Words from '#lib/ui/Words.svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import SettingsCard from '#lib/ui/SettingsCard.svelte';
@@ -90,7 +91,7 @@
 
 	async function copy(text: string, done: string) {
 		try {
-			await navigator.clipboard.writeText(text);
+			if (!(await copyText(text))) throw new Error('copy');
 			toasts.push(done, 'ok');
 		} catch {
 			toasts.push(t('arrapi.seerr.copyFail'), 'fail', { body: t('arrapi.seerr.copyFailBody') });

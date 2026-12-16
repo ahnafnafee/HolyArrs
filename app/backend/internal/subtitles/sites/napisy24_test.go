@@ -158,3 +158,27 @@ func TestNapisy24NeedsOwnAccount(t *testing.T) {
 		t.Fatalf("%+v %v asked=%d", got, err, len(f.asked))
 	}
 }
+
+// A site test reaches Napisy24 even though its test search never does, so a
+// refused login, or an account without API access, fails the test.
+func TestNapisy24CheckSignIn(t *testing.T) {
+	ctx := context.Background()
+	for status, want := range map[string]string{
+		"OK-0||":            "",
+		"login error":       KindLoginRefused,
+		"<html>oops</html>": KindUnreadable,
+	} {
+		f := &n24Fake{status: status}
+		s := n24Site(t, f)
+		if _, err := s.Search(ctx, Query{Kind: "movie", Title: "Big Buck Bunny", Year: 2008, Languages: []string{"en"}}); err != nil {
+			t.Fatalf("%q: test search %v", status, err)
+		}
+		err := s.(SignInChecker).CheckSignIn(ctx)
+		if kindOf(err) != want || len(f.asked) != 1 {
+			t.Errorf("%q: %v asked=%d", status, err, len(f.asked))
+		}
+		if want == KindLoginRefused && !strings.Contains(err.Error(), "API access") {
+			t.Errorf("%q: %v does not say the account needs API access", status, err)
+		}
+	}
+}

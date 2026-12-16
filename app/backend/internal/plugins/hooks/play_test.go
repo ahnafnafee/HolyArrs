@@ -23,6 +23,7 @@ func playRig(t *testing.T) (*rig, map[string][]string) {
 	}
 	grants := map[string][]string{"player": {"media.stream", "pages.add"}}
 	g := newRig(t, grants)
+	g.h.Access = func(string, string) (string, bool) { return "everyone", false }
 	g.h.StreamFile = func(_ context.Context, pl string, id int64) (string, error) {
 		if pl == "player" && id == 7 {
 			return movie, nil

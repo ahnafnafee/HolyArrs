@@ -88,3 +88,25 @@ func TestAPIKeyUseIsRecordedAtFirstUseAndAfterAnHour(t *testing.T) {
 		t.Fatalf("key use after hour = %v, want %s", used, database.FormatTime(f.clock.now()))
 	}
 }
+
+// Rotating a live cookie writes the sessions table. Signing in with the
+// replacement must still revalidate the same Home response for this owner.
+func TestSessionRotationPreservesHomeRevision(t *testing.T) {
+	f := setup(t, Options{})
+	c := client(t)
+	setupOwner(t, f, c)
+	first := c.Jar.Cookies(mustURL(f.srv.URL))[0].Value
+	tag := f.s.HomeTag()
+	main := f.s.MainTag()
+	f.clock.add(RotateEvery + time.Minute)
+	resp, _ := call(t, c, http.MethodGet, f.srv.URL+"/api/v1/titles", "", nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("poll status %d", resp.StatusCode)
+	}
+	if c.Jar.Cookies(mustURL(f.srv.URL))[0].Value == first || f.s.MainTag() == main {
+		t.Fatal("expected a committed session rotation")
+	}
+	if f.s.HomeTag() != tag {
+		t.Fatal("session-only rotation invalidated Home")
+	}
+}

@@ -1,33 +1,15 @@
 package sources
 
 import (
-	"context"
-	"encoding/xml"
 	"fmt"
-	"net/http"
-	"net/url"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 )
 
-// Nyaa serves anime torrents through its RSS, which gives each torrent's
-// seeders, info hash and size. A search asks the anime categories, best
-// seeded first; the plain list is the newest uploads.
-
-// nyaaAnime is Nyaa's anime category, with all its sub-categories;
-// nyaaMusicVideo (anime music videos) is one of them and is left out.
-const (
-	nyaaAnime      = "1_0"
-	nyaaMusicVideo = "1_1"
-)
-
-// nyaaTracker is Nyaa's own tracker, put in each magnet so a Downloader
-// finds the swarm without the torrent file.
-const nyaaTracker = "http://nyaa.tracker.wf:7777/announce"
+// Nyaa is read through its site card. Its episode wording and the short
+// memory of its answers are here.
 
 // nyaaText is what Nyaa is searched with. Anime episodes are named
 // "Show - 05" or "Show S2 - 05", not S01E05, so an episode is asked for by
@@ -60,44 +42,19 @@ func nyaaText(q Query) string {
 	return t
 }
 
-// nyaaAddress is the RSS address for a search, or for the newest list.
-func nyaaAddress(base string, q Query) string {
-	v := url.Values{"page": {"rss"}, "c": {nyaaAnime}, "f": {"0"}}
-	if !q.feed {
-		v.Set("q", nyaaText(q))
-		v.Set("s", "seeders")
-		v.Set("o", "desc")
+// keepAnswer remembers what the site answered to the search at address u.
+func (c *Client) keepAnswer(u string, items []Item) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.nyaaRecent == nil {
+		c.nyaaRecent = map[string]nyaaAnswer{}
 	}
-	return base + "/?" + v.Encode()
-}
-
-func (c *Client) nyaaSearch(ctx context.Context, base string, q Query) ([]Item, error) {
-	if q.Music {
-		return nil, nil
-	}
-	if !q.feed && nyaaText(q) == "" {
-		return nil, ErrNothingToSearch
-	}
-	u := nyaaAddress(base, q)
-	raw, err := c.send(ctx, http.MethodGet, u, nil, nil)
-	if err != nil {
-		return nil, err
-	}
-	items, err := parseNyaa(raw)
-	if err == nil && !q.feed {
-		c.mu.Lock()
-		if c.nyaaRecent == nil {
-			c.nyaaRecent = map[string]nyaaAnswer{}
+	for k, a := range c.nyaaRecent {
+		if time.Since(a.at) >= nyaaRepeat {
+			delete(c.nyaaRecent, k)
 		}
-		for k, a := range c.nyaaRecent {
-			if time.Since(a.at) >= nyaaRepeat {
-				delete(c.nyaaRecent, k)
-			}
-		}
-		c.nyaaRecent[u] = nyaaAnswer{at: time.Now(), items: slices.Clone(items)}
-		c.mu.Unlock()
 	}
-	return items, err
+	c.nyaaRecent[u] = nyaaAnswer{at: time.Now(), items: slices.Clone(items)}
 }
 
 // nyaaRepeat is how long Nyaa's answer to a search is used again for the
@@ -112,62 +69,12 @@ type nyaaAnswer struct {
 	items []Item
 }
 
-// nyaaAgain gives the answer of the same search sent within nyaaRepeat.
-func (c *Client) nyaaAgain(u string) ([]Item, bool) {
+// answerAgain gives the answer of the same search sent within nyaaRepeat.
+func (c *Client) answerAgain(u string) ([]Item, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if a, ok := c.nyaaRecent[u]; ok && time.Since(a.at) < nyaaRepeat {
 		return slices.Clone(a.items), true
 	}
 	return nil, false
-}
-
-func parseNyaa(raw []byte) ([]Item, error) {
-	var x struct {
-		XMLName xml.Name `xml:"rss"`
-		Items   []struct {
-			Title    string `xml:"title"`
-			Link     string `xml:"link"`
-			GUID     string `xml:"guid"`
-			PubDate  string `xml:"pubDate"`
-			Seeders  string `xml:"seeders"`
-			Leechers string `xml:"leechers"`
-			InfoHash string `xml:"infoHash"`
-			Category string `xml:"categoryId"`
-			Size     string `xml:"size"`
-		} `xml:"channel>item"`
-	}
-	if err := xml.Unmarshal(raw, &x); err != nil {
-		return nil, &Error{Kind: KindBroken, Msg: "Nyaa answered with something that is not its RSS list"}
-	}
-	out := make([]Item, 0, len(x.Items))
-	for _, e := range x.Items {
-		name := strings.TrimSpace(e.Title)
-		if name == "" || strings.TrimSpace(e.Category) == nyaaMusicVideo {
-			continue
-		}
-		it := Item{Title: name, GUID: strings.TrimSpace(e.GUID), Protocol: "torrent", Size: parseSize(e.Size)}
-		if hash := strings.ToLower(strings.TrimSpace(e.InfoHash)); releasename.ValidInfoHash(hash) {
-			it.InfoHash = hash
-			it.Link = "magnet:?xt=urn:btih:" + hash + "&dn=" + url.QueryEscape(name) + "&tr=" + url.QueryEscape(nyaaTracker)
-		} else {
-			it.Link = webLink(e.Link)
-		}
-		if it.Link == "" {
-			continue
-		}
-		if it.GUID == "" {
-			it.GUID = it.Link
-		}
-		it.InfoURL = webLink(e.GUID)
-		if s, err := strconv.Atoi(strings.TrimSpace(e.Seeders)); err == nil {
-			l, _ := strconv.Atoi(strings.TrimSpace(e.Leechers))
-			it.Seeders, it.Peers = intPtr(s), intPtr(s+l)
-		}
-		if t, err := time.Parse(time.RFC1123Z, strings.TrimSpace(e.PubDate)); err == nil {
-			it.Published = t.UTC()
-		}
-		out = append(out, it)
-	}
-	return out, nil
 }

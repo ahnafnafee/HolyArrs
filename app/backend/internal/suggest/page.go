@@ -27,9 +27,9 @@ const SpreadWindow = 4
 // one row's id, and a slot without data is skipped. Explore shows new things
 // only, so Just arrived, Your asks and Coming soon stay on Home.
 var headOrders = map[string][]string{
-	"all":    {TypeTopServices, TypeTopPicks, TypeTrending, TypeBecauseHave, TypeBest, TypeBecauseAsked, TypeHousehold},
-	"movies": {TypeTopServices, TypeTopPicks, TypeCollection, TypeTrending, TypeBecauseHave, TypeBest, TypeCinemas, TypeHousehold},
-	"shows":  {TypeTopServices, TypeTopPicks, TypeNewSeasons, TypeTrending, TypeBecauseHave, TypeReturning, TypeHousehold},
+	"all":    {TypeTopServices, TypeTopPicks, TypeReady, TypeTrending, TypeBecauseHave, TypeBest, TypeBecauseAsked, TypeHousehold},
+	"movies": {TypeTopServices, TypeTopPicks, TypeReady, TypeCollection, TypeTrending, TypeBecauseHave, TypeBest, TypeCinemas, TypeHousehold},
+	"shows":  {TypeTopServices, TypeTopPicks, TypeReady, TypeNewSeasons, TypeTrending, TypeBecauseHave, TypeReturning, TypeHousehold},
 }
 
 // coldOrder is the head before there is any taste (under 3 seeds): the
@@ -40,7 +40,7 @@ var coldOrder = []string{TypeTopServices, TypeTrending, TypeBest, TypePopularGen
 var kidOrder = []string{TypeTopServices, TypeTopPicks, TypePopularGenre + ":" + KidGenres[0], TypePopularGenre + ":" + KidGenres[1], TypeBecauseHave, TypeHousehold}
 
 // fixedRowTypes are pool rows that only show in their own head slot.
-var fixedRowTypes = map[string]bool{TypeTopPicks: true, TypeTrending: true, TypeCollection: true, TypeCinemas: true, TypeNewSeasons: true, TypeReturning: true}
+var fixedRowTypes = map[string]bool{TypeTopPicks: true, TypeTrending: true, TypeCollection: true, TypeCinemas: true, TypeNewSeasons: true, TypeReturning: true, TypeReady: true}
 
 // Page is one member's assembled Explore page.
 type Page struct {

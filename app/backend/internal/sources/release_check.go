@@ -116,7 +116,7 @@ func (s *Searcher) HandleCheck(ctx context.Context, r *jobs.Run) error {
 		return fmt.Errorf("pick rules %d: %w", rulesID, err)
 	}
 	c.ti, c.ver.PickRulesID, c.listing = ti, rulesID, true
-	q := Query{Title: ti.Name, IMDb: ti.SourceIDs["imdb"], Aliases: ti.Aliases}
+	q := Query{Title: ti.SearchName(), IMDb: ti.SourceIDs["imdb"], Aliases: ti.SearchAliases()}
 	if ti.Year != nil {
 		q.Year = *ti.Year
 	}
@@ -153,6 +153,9 @@ func (s *Searcher) HandleCheck(ctx context.Context, r *jobs.Run) error {
 		}
 		x := domain.Release{ID: int64(i + 1), SourceID: f.src.ID, Name: f.item.Title, Protocol: f.item.Protocol, Size: f.item.Size,
 			Seeders: f.item.Seeders, Peers: f.item.Peers, State: "judged", FoundBy: "hand_search", Parsed: toMap(rels[i].Parse), Verdict: toMap(v)}
+		if rels[i].WholeMinutes > 0 {
+			x.Parsed[runtimeKey] = rels[i].WholeMinutes
+		}
 		if !f.item.Published.IsZero() {
 			p := f.item.Published
 			x.PublishedAt = &p

@@ -73,6 +73,11 @@ func (m *Manager) retryRemoval(ctx context.Context, p pendingRemoval, byPerson b
 			return notAnswering
 		}
 		deleteFiles = kept == ""
+	} else if deleteFiles {
+		// A twin may have come since the removal was asked.
+		if kept = m.sharedKeep(ctx, e, dr, []string{p.external})[p.external]; kept != "" {
+			deleteFiles = false
+		}
 	}
 	// A refusal (a read only Downloader) also ends once the Downloader no
 	// longer has the job, removed there by hand.

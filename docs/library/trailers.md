@@ -15,6 +15,25 @@ It is on by default and applies to everyone. Off means nothing plays by itself a
 
 Trailers never play by themselves for Kid accounts, with **Reduce motion** on (hover growth and slow zoom stop too), on 2G or 3G connections, or when the browser asks to save data.
 
+## Save trailer files
+
+HolyArrs can download each trailer and keep it with your files, so Plex, Jellyfin and Emby play it themselves, offline too.
+
+1. Open **Settings > Libraries > Folders**.
+2. In the **Trailer files** card, switch on **Movies**, **Shows** or both.
+3. Pick the **Picture quality** (4K, 1080p or 720p; 4K trailers are AV1 and much bigger, and a trailer with no 4K copy is saved in 1080p) and the **Audio language**.
+
+| Title | Where the file goes |
+|---|---|
+| Movie | Next to the movie file, as `Name (Year)-trailer.mp4` |
+| Show | `Trailers/Name.mp4` inside the show's folder |
+
+It is off until you turn it on. Titles you already have are filled in a few at a time, up to 10 every 15 minutes. A title that already has a trailer file is left alone.
+
+For one title, open its page and press **Download** in the **Trailer** row. This works with the switches off too. **Download again** replaces the file HolyArrs saved.
+
+Deleting a title with its files also deletes the trailer HolyArrs saved. Trailer files you added yourself stay.
+
 ## Where trailers play
 
 | Place | When |
@@ -44,7 +63,7 @@ One video plays at a time, muted. The sound button at the bottom right turns sou
 <details class="ha-more"><summary>Where a trailer comes from</summary>
 
 1. The metadata server lists the title's YouTube trailers: official trailer first, then teaser, your language before English. Clips never play.
-2. HolyArrs reads the video's direct address from YouTube. It downloads nothing and never signs in.
+2. HolyArrs reads the video's direct address from YouTube. Playing downloads nothing to keep, and HolyArrs never signs in.
 3. Your browser plays that address. When it cannot, or needs it for sound, HolyArrs passes the stream through without storing it.
 4. If that fails, the privacy-enhanced YouTube embed plays, then the moving backdrops.
 

@@ -100,6 +100,10 @@ func (c LookupCache) CapTo(ctx context.Context, max int64) (int64, error) {
 				keys = append(keys, k)
 				freed += sz
 			}
+			if err := rows.Err(); err != nil {
+				_ = rows.Close()
+				return err
+			}
 			_ = rows.Close()
 			for _, k := range keys {
 				res, err := tx.Exec("DELETE FROM lookup_cache WHERE key = ?", k)

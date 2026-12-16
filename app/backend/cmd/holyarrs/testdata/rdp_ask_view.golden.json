@@ -74,7 +74,9 @@
     "kind": "s",
     "text": "s",
     "searched_at": "2026-10-13T12:00:00Z",
-    "next_search": "2026-10-13T12:00:00Z"
+    "next_search": "2026-10-13T12:00:00Z",
+    "failed": true,
+    "out_at": "2026-10-13T12:00:00Z"
   },
   "download": {
     "phase": "s",
@@ -89,6 +91,7 @@
   "adding": true,
   "mine": true,
   "via_plugin": "s",
+  "library_folder_id": 7,
   "owned_on": [
     "s"
   ]

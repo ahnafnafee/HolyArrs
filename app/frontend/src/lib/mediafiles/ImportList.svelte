@@ -215,7 +215,7 @@
 
 <style>
 	.il { --unbg: color-mix(in srgb, var(--wait) 7%, transparent); container-type: inline-size; min-width: 0; font: var(--t-callout); color: var(--text); }
-	.sheet { position: relative; border-radius: 20px; background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b) 420px); box-shadow: var(--edge), var(--drop); overflow: clip; }
+	.sheet { position: relative; border-radius: var(--r-modal); background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b) 420px); box-shadow: var(--edge), var(--drop); overflow: clip; }
 	.hd { min-height: 40px; align-items: center; background: color-mix(in srgb, var(--text) 3%, transparent); border-bottom: 1px solid var(--line); color: color-mix(in srgb, var(--text) 78%, transparent); font: 600 12px/1 var(--font-ui); }
 	.item { position: relative; transition: background-color var(--dur-fast) var(--ease-out); }
 	.item + .item::before { content: ''; position: absolute; top: 0; inset-inline: 14px; height: 1px; background: var(--line); }
@@ -224,8 +224,8 @@
 	.tk { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 	input.tk { cursor: pointer; }
 	input.tk:disabled { cursor: default; opacity: 0.45; }
-	input.tk:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 4px; }
-	.pill { display: inline-flex; align-items: center; justify-self: start; max-width: 100%; height: 22px; padding: 0 8px; border-radius: 999px; overflow: hidden; text-overflow: ellipsis; font: 600 12px/1 var(--font-ui); white-space: nowrap; font-variant-numeric: tabular-nums; }
+	input.tk:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: calc(4px * var(--radius-scale, 1)); }
+	.pill { display: inline-flex; align-items: center; justify-self: start; max-width: 100%; height: 22px; padding: 0 8px; border-radius: var(--r-pill); overflow: hidden; text-overflow: ellipsis; font: 600 12px/1 var(--font-ui); white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.pill.ok { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok-text); }
 	.pill.un { background: color-mix(in srgb, var(--wait) 14%, transparent); color: var(--wait-text); }
 	.pill.off { background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-muted); }
@@ -250,7 +250,7 @@
 	.c-fd { min-width: 0; }
 	.pkfull { display: block; margin-top: 4px; color: var(--text-muted); font: var(--t-footnote); overflow-wrap: anywhere; }
 	.tx { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-	.thumb { width: 32px; border-radius: 5px; box-shadow: 0 0 0 1px var(--line); }
+	.thumb { width: 32px; border-radius: calc(5px * var(--radius-scale, 1)); box-shadow: 0 0 0 1px var(--line); }
 
 	/* Rows: the Library's ledger, 54px a folder. */
 	.v-rows .row { display: grid; grid-template-columns: 28px 36px minmax(140px, 1.1fr) minmax(120px, 1fr) 128px minmax(200px, 260px); gap: 0 12px; align-items: center; padding-inline: 14px 12px; }
@@ -268,7 +268,7 @@
 	.v-banners .item { min-height: calc(var(--bw) / var(--bratio) + 16px); padding-block: 8px; box-sizing: border-box; }
 	.v-banners .item + .item::before { inset-inline-start: calc(var(--bw) + 58px); inset-inline-end: 16px; }
 	.c-st2 { display: none; }
-	.ban { display: block; min-width: 0; --banner-r: 12px; border-radius: 12px; box-shadow: 0 1px 2px rgb(20 24 40 / 12%), 0 10px 18px -12px rgb(20 24 40 / 50%); aspect-ratio: var(--bratio); background: var(--surface-2); overflow: hidden; }
+	.ban { display: block; min-width: 0; --banner-r: calc(12px * var(--radius-scale, 1)); border-radius: var(--r-card); box-shadow: 0 1px 2px rgb(20 24 40 / 12%), 0 10px 18px -12px rgb(20 24 40 / 50%); aspect-ratio: var(--bratio); background: var(--surface-2); overflow: hidden; }
 	@container (max-width: 980px) {
 		.v-banners .row { grid-template-columns: 28px min(var(--bw), 34cqw) minmax(0, 1fr) minmax(160px, 220px); }
 		.v-banners .hd > :nth-child(4), .v-banners .c-st { display: none; }
@@ -281,14 +281,14 @@
 	.grid.sz-s { gap: 18px 14px; }
 	.card { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 	.pw { position: relative; }
-	.wall { width: 100%; border-radius: 12px; box-shadow: 0 1px 2px rgb(20 24 40 / 12%), 0 10px 18px -12px rgb(20 24 40 / 50%); }
+	.wall { width: 100%; border-radius: var(--r-card); box-shadow: 0 1px 2px rgb(20 24 40 / 12%), 0 10px 18px -12px rgb(20 24 40 / 50%); }
 	.card.unr { background: none; }
 	.card.unr .wall { box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 4px color-mix(in srgb, var(--wait) 75%, transparent), 0 10px 18px -12px rgb(20 24 40 / 50%); }
-	.ovl { position: absolute; top: 8px; inset-inline-start: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: color-mix(in srgb, var(--surface-1) 88%, transparent); box-shadow: 0 1px 3px rgb(0 0 0 / 25%); backdrop-filter: blur(6px); }
+	.ovl { position: absolute; top: 8px; inset-inline-start: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: calc(9px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--surface-1) 88%, transparent); box-shadow: 0 1px 3px color-mix(in srgb, var(--shade, #000) 25%, transparent); backdrop-filter: blur(6px); }
 	.ovl > span.tk { display: none; }
 	.ovl:has(> span.tk) { display: none; }
 	.ovr { position: absolute; bottom: 8px; inset-inline: 8px; display: flex; pointer-events: none; }
-	.ovr .pill { box-shadow: 0 1px 3px rgb(0 0 0 / 25%); background: color-mix(in srgb, var(--surface-1) 92%, transparent); }
+	.ovr .pill { box-shadow: 0 1px 3px color-mix(in srgb, var(--shade, #000) 25%, transparent); background: color-mix(in srgb, var(--surface-1) 92%, transparent); }
 	.card .tl { margin-top: 4px; }
 	.sz-s .tl b { font-size: 13px; }
 	.card .pk { height: 32px; margin-top: 2px; font-size: 12.5px; }
@@ -296,7 +296,7 @@
 	/* Overview: a bigger poster, the facts, and the match at the side. */
 	.v-overview .row { display: grid; grid-template-columns: 28px 104px minmax(0, 1fr) minmax(220px, 280px); gap: 0 18px; align-items: start; padding-block: 16px; padding-inline: 14px 18px; }
 	.v-overview .row > .tk { margin-top: 6px; }
-	.op { width: 104px; border-radius: 10px; box-shadow: 0 1px 2px rgb(20 24 40 / 12%), 0 10px 18px -12px rgb(20 24 40 / 50%); }
+	.op { width: 104px; border-radius: var(--r-btn); box-shadow: 0 1px 2px rgb(20 24 40 / 12%), 0 10px 18px -12px rgb(20 24 40 / 50%); }
 	.tline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
 	dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 8px 0 0; font: var(--t-footnote); }
 	dt { color: var(--text-muted); }

@@ -119,7 +119,7 @@ func (c *countingReader) QueryRowContext(ctx context.Context, q string, args ...
 }
 
 // 4.8.11 review: the calendar's episodes are read with a fixed number of
-// queries (items, shows, Slots), however many episodes the range holds.
+// queries (items, shows, Slots, season counts), however many episodes the range holds.
 func TestCalendarEpisodesQueriesDoNotGrow(t *testing.T) {
 	svc, s, _, _ := addShowService(t)
 	ctx := context.Background()
@@ -137,7 +137,7 @@ func TestCalendarEpisodesQueriesDoNotGrow(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(es) == 0 || c.rows != 3 || c.one != 0 {
+		if len(es) == 0 || c.rows != 4 || c.one != 0 {
 			t.Fatalf("%d days: %d episodes, %d queries, %d single-row queries", days, len(es), c.rows, c.one)
 		}
 		for _, e := range es {

@@ -402,8 +402,8 @@
 	.name { margin: 0; font: var(--t-title3); letter-spacing: var(--t-title3-track); text-shadow: 0 1px 8px var(--on-art-scrim-mid); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.t { font: var(--t-subhead); font-variant-numeric: tabular-nums; color: var(--on-art-soft); min-width: 40px; text-align: center; }
 	.seek { flex: 1; min-width: 0; height: 28px; appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer; }
-	.seek::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--on-art) var(--p), var(--on-art-fill-hover) var(--p)); }
-	.seek::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--on-art) var(--p), var(--on-art-fill-hover) var(--p)); }
+	.seek::-webkit-slider-runnable-track { height: 4px; border-radius: calc(2px * var(--radius-scale, 1)); background: linear-gradient(to right, var(--on-art) var(--p), var(--on-art-fill-hover) var(--p)); }
+	.seek::-moz-range-track { height: 4px; border-radius: calc(2px * var(--radius-scale, 1)); background: linear-gradient(to right, var(--on-art) var(--p), var(--on-art-fill-hover) var(--p)); }
 	.seek::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--on-art); box-shadow: 0 1px 4px var(--on-art-scrim-mid); transition: transform var(--dur-fast) var(--ease-out); }
 	.seek::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--on-art); }
 	.seek:hover::-webkit-slider-thumb { transform: scale(1.2); }

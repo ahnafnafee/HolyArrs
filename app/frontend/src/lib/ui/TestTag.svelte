@@ -23,7 +23,7 @@
 
 <style>
 	/* fallback colours keep the pill readable outside the themed page */
-	.testtag { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px; font: 500 12px/1.2 var(--font-ui); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+	.testtag { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: var(--r-pill); font: 500 12px/1.2 var(--font-ui); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 	.testtag.ok { color: var(--ok-text, #30d158); border: 1px solid color-mix(in srgb, var(--ok-text, #30d158) 40%, transparent); }
 	.testtag.bad { color: var(--fail-text, #ff6961); border: 1px solid color-mix(in srgb, var(--fail-text, #ff6961) 40%, transparent); }
 </style>

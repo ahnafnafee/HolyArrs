@@ -2,6 +2,7 @@ import { ApiError } from '../core/api.ts';
 import { detailPath } from '../core/paths.ts';
 import { shownScore } from '../core/rating.ts';
 import { t } from '../core/i18n/i18n.svelte.ts';
+import { serverWords } from '../core/i18n/server-words.ts';
 import type { AskBrief, Hide, LookupMovie, LookupShow, TitleView } from '../core/types.ts';
 
 /** A movie lookup in the Library also says which request lines its copies answer ("main" for the plain copy). */
@@ -38,6 +39,8 @@ export interface TitleDetails {
 	genres: string[];
 	runtime?: number;
 	rating?: string;
+	/** The age rating of the reader's country, by app language, where it differs from rating (shown only; Kids limits read rating). */
+	ratings?: Record<string, string>;
 	network?: string;
 	cast: DetailPerson[];
 	similar: DetailCard[];
@@ -58,8 +61,15 @@ export interface TitleDetails {
 	hides?: Hide[];
 	/** The media servers holding it in a library counted as owned. */
 	ownedOn?: string[];
+	/** The quality that server holds of it; upgrade: a better copy can be asked for. */
+	serverCopy?: { quality: string; upgrade: boolean };
 	/** Built from what HolyArrs stores because the metadata server did not answer: no cast, similar titles or scores. */
 	partial?: boolean;
+}
+
+function serverCopyOf(v: unknown): TitleDetails['serverCopy'] {
+	const c = v as { quality?: unknown; upgrade?: unknown } | undefined;
+	return c && typeof c.quality === 'string' && c.quality ? { quality: c.quality, upgrade: c.upgrade === true } : undefined;
 }
 
 // Kept so a title page can paint at once from what search already knew.
@@ -107,7 +117,9 @@ export function fromMetadata(kind: DetailKind, tmdb: string, raw: Raw): TitleDet
 			.filter((s) => s.tmdb && s.name),
 		titleId: num(raw.title_id),
 		ownedOn: Array.isArray(raw.owned_on) && raw.owned_on.length ? raw.owned_on.filter((x): x is string => typeof x === 'string') : undefined,
+		serverCopy: serverCopyOf(raw.server_copy),
 		hidden: raw.hidden === true || undefined,
+		partial: raw.partial === true || undefined,
 		hides: Array.isArray(raw.hides) ? (raw.hides as Hide[]) : undefined
 	};
 }
@@ -175,7 +187,7 @@ export async function loadDetails(get: Get, kind: DetailKind, tmdb: string, sign
 	if (down) return { ...(found ?? fromLibrary(kind, tmdb, await get<TitleView>(`/titles/${libraryId}`, signal))), partial: true };
 	if (!meta) return found;
 	if (!found) return meta;
-	return { ...found, ...meta, name: meta.name || found.name, overview: meta.overview ?? found.overview, poster: meta.poster ?? found.poster, year: meta.year ?? found.year, titleId: found.titleId ?? meta.titleId, neverAdd: found.neverAdd, ask: found.ask, ask4k: found.ask4k, has4k: found.has4k, copies: found.copies, lineAsks: found.lineAsks, movie: found.movie, show: found.show, hidden: meta.hidden || found.hidden, hides: meta.hides, ownedOn: meta.ownedOn ?? found.ownedOn };
+	return { ...found, ...meta, name: meta.name || found.name, overview: meta.overview ?? found.overview, poster: meta.poster ?? found.poster, year: meta.year ?? found.year, titleId: found.titleId ?? meta.titleId, neverAdd: found.neverAdd, ask: found.ask, ask4k: found.ask4k, has4k: found.has4k, copies: found.copies, lineAsks: found.lineAsks, movie: found.movie, show: found.show, hidden: meta.hidden || found.hidden, hides: meta.hides, ownedOn: meta.ownedOn ?? found.ownedOn, serverCopy: meta.serverCopy };
 }
 
 export function fourKOffer(d: Pick<TitleDetails, 'kind' | 'titleId' | 'neverAdd' | 'ask' | 'ask4k' | 'has4k'>): 'ask' | 'asked' | null {
@@ -191,7 +203,7 @@ export function metaLine(d: Pick<TitleDetails, 'kind' | 'year' | 'runtime' | 'ge
 	else out.push(t('metadata.details.movie'));
 	if (d.runtime) out.push(d.runtime >= 60 ? `${Math.floor(d.runtime / 60)}h ${d.runtime % 60 ? `${d.runtime % 60}m` : ''}`.trim() : `${d.runtime}m`);
 	if (d.network) out.push(d.network);
-	return [...out, ...d.genres.slice(0, 3)];
+	return [...out, ...d.genres.slice(0, 3).map((g) => serverWords(g))];
 }
 
 export function installHeroPrefetch(preload: (backdrop: string | null | undefined) => void): () => void {

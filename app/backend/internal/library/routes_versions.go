@@ -61,8 +61,12 @@ func (h *VersionHandlers) addVersion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in VersionInput
-	if !webserver.Decode(w, r, &in, `send {"label": "4K"} with optional pick_rules_id, library_folder_id, keep_up_to_date`) {
+	if !webserver.Decode(w, r, &in, `send {"label": "4K"} with optional pick_rules_id, library_folder_id, keep_up_to_date, downloader_id, category`) {
 		return
+	}
+	if in.LibraryFolderID == 0 {
+		// Else AddVersion puts it with the main copy.
+		in.LibraryFolderID = RulesFolder(r.Context(), h.Store.Read(), in.PickRulesID, t.Kind)
 	}
 	v, err := AddVersion(r.Context(), h.Store, t.ID, in, h.DownloadPaths(r), h.Lib.Clock(), actor(r))
 	if err != nil {
@@ -90,7 +94,7 @@ func (h *VersionHandlers) editVersion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var c VersionChange
-	if !webserver.Decode(w, r, &c, `send any of label, pick_rules_id, keep_up_to_date, edition, audio_languages, new_episodes (follow, want or skip)`) {
+	if !webserver.Decode(w, r, &c, `send any of label, pick_rules_id, keep_up_to_date, downloader_id (0 clears), category, edition, audio_languages, new_episodes (follow, want or skip)`) {
 		return
 	}
 	v, err := EditVersion(r.Context(), h.Store, t.ID, vid, c, actor(r))
@@ -114,7 +118,7 @@ func (h *VersionHandlers) deleteVersion(w http.ResponseWriter, r *http.Request) 
 	}
 	var v mediafiles.Version
 	_ = database.Get(r.Context(), h.Store.Read(), "versions", vid, &v)
-	if err := RemoveVersionByHand(r.Context(), h.Store, t.ID, vid, actor(r)); err != nil {
+	if err := RemoveVersionAsked(r.Context(), h.Store, t.ID, vid, r.URL.Query().Get("held") == "drop", actor(r)); err != nil {
 		h.Fail(w, err)
 		return
 	}

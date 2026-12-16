@@ -32,6 +32,7 @@ Writing code for HolyArrs? Go to [For developers](#for-developers).
 | Importing from other apps | [Import from other apps](migrate/index.md), [how HolyArrs reads them](migrate/what-is-read.md) |
 | Older apps' API | [Connect Seerr, Overseerr, Bazarr and others](reference/old-app-api.md) |
 | AI apps (held back) | [MCP plugin](reference/ai.md) |
+| Set up from a file | [Config file](run/config-file.md) |
 | Backups | [Backups](run/backups.md) |
 | Health | [Health checks](run/health.md), [logs](run/logs.md), [schedules](run/schedules.md) |
 | Updates | [Updates](run/updates.md) |
@@ -78,7 +79,7 @@ A changing number or token is in square brackets.
 | Import a library, Rename files | `/library/import`, `/library/rename` | Organising [movies](movies/organise.md), [shows](shows/organise.md), [music](music/organise.md) |
 | Missing subtitles | `/library/missing-subtitles` | [Subtitles](library/subtitles.md) |
 | Allow an AI app | `/ai` | [MCP plugin](reference/ai.md) (held back) |
-| Plugins | `/plugins` | [Plugins](run/plugins.md) |
+| Add-ons (Plugins, Themes, Languages and Indexers tabs) | `/add-ons`, `/add-ons/themes`, `/add-ons/languages`, `/add-ons/indexers` (the old `/plugins` addresses forward) | [Plugins](run/plugins.md) |
 | Settings | `/settings` | [Home and Settings](start/home-and-settings.md#settings) |
 | Request rules | `/settings/requests` | [Weekly limits and Request rules](requests/settings.md) |
 | AI apps | `/settings/ai` | [MCP plugin](reference/ai.md) (held back) |

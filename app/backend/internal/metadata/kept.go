@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -14,8 +15,8 @@ import (
 // refreshed long before (in the background, on view).
 const keptOnDisk = 30 * 24 * time.Hour
 
-// KeptPerPrefix caps the rows each kind of kept answer ("extras|",
-// "wiki|", "details|") holds in lookup_cache; the oldest go first.
+// KeptPerPrefix is about how many rows each kind of kept answer ("extras|",
+// "wiki|", "details|") holds in lookup_cache; capKept drops the oldest.
 var KeptPerPrefix = 20000
 
 // Kept is an outside answer read back from lookup_cache with when it was
@@ -34,7 +35,7 @@ func KeepOnDisk[T any](ctx context.Context, store *database.Store, key string, v
 	if b, err := json.Marshal(Kept[T]{V: v, At: now}); err == nil {
 		ctx := context.WithoutCancel(ctx)
 		_ = LookupCache{Store: store}.Put(ctx, key, b, now, now.Add(keptOnDisk))
-		capKept(ctx, store, key)
+		capKept(store, key)
 	}
 }
 
@@ -80,11 +81,25 @@ func DigitsOnly(s string) bool {
 	return true
 }
 
-// capKept drops the oldest rows of key's prefix past KeptPerPrefix.
-func capKept(ctx context.Context, store *database.Store, key string) {
-	prefix, _, ok := strings.Cut(key, "|")
+// keptTrimEvery is how many saves of one kind go by between two trims.
+// Reading and sorting a full kind on every save held up the writer.
+const keptTrimEvery = 500
+
+// keptSaves counts the saves of each kind since the start.
+var keptSaves sync.Map // kind -> *atomic.Int64
+
+// capKept holds key's kind near KeptPerPrefix: every keptTrimEvery saves the
+// oldest rows past it go, in the background.
+func capKept(store *database.Store, key string) {
+	kind, _, ok := strings.Cut(key, "|")
 	if !ok {
 		return
 	}
-	_ = LookupCache{Store: store}.TrimPrefix(ctx, prefix+"|", KeptPerPrefix)
+	n, _ := keptSaves.LoadOrStore(kind, new(atomic.Int64))
+	if n.(*atomic.Int64).Add(1)%keptTrimEvery != 0 {
+		return
+	}
+	RefreshOnce("trim|"+kind, func(ctx context.Context) {
+		_ = LookupCache{Store: store}.TrimKind(ctx, kind, KeptPerPrefix)
+	})
 }

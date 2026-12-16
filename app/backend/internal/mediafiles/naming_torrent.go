@@ -1,6 +1,7 @@
 package mediafiles
 
 import (
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 	"regexp"
 	"strconv"
 	"strings"
@@ -47,3 +48,7 @@ func (f NameFacts) WithTorrent(name string) NameFacts {
 	f.Torrent = name
 	return f
 }
+
+// siteless is a release name for a file name: without the site's tag some
+// trackers put in front, which names the site, not the release (#1558).
+func siteless(name string) string { return releasename.StripSitePrefix(name) }

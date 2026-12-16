@@ -49,25 +49,29 @@ const (
 )
 
 var ScheduleInfos = map[string]ScheduleInfo{
-	"refresh_titles":        {"Refresh movie details", "Reads names, dates and artwork of every movie again from TMDB.", 6 * schHour, 7 * schDay, schHour, ""},
-	"refresh_shows":         {"Refresh show details", "Reads seasons, episodes and air dates of every show again.", 6 * schHour, 7 * schDay, schHour, ""},
-	"refresh_artists":       {"Refresh artist details", "Reads albums and Pressings of every artist again from MusicBrainz.", 6 * schHour, 7 * schDay, schHour, ""},
-	"artist_pictures":       {"Find artist pictures", "Fills missing artist photos, wide backgrounds and logos from the HolyArrs metadata server.", schHour, 7 * schDay, schHour, ""},
-	"check_library_folders": {"Check Library folders", "Checks that every Library folder is there and has free space. The write and hardlink test runs at start-up, on Run now and when folders change.", schHour, schDay, schHour, ""},
-	"sync_outside_lists":    {"Read Outside lists", "Adds what TMDB and Trakt lists hold now.", 15 * schMinute, schDay, 5 * schMinute, ""},
-	"check_bridges":         {"Check Jackett", "Keeps the Sources from a connected Jackett in step with its sites.", 6 * schHour, 7 * schDay, schHour, "/settings/sources"},
-	"sync_plex_watchlists":  {"Read Plex watchlists", "Asks for what is new on the Plex watchlists of people who turned it on.", 3 * schMinute, schHour, schMinute, "/settings/requests"},
-	"feed_check":            {"Feed check", "Reads the newest Releases of every Source with a feed.", 10 * schMinute, 120 * schMinute, schMinute, "/settings/search"},
-	"grab_held":             {"Try Held releases again", "Sends Held releases whose wait is over.", schMinute, schHour, schMinute, ""},
-	"search_missing":        {"Search for missing", "Searches the Sources for missing titles, a few at a time.", 6 * schHour, 7 * schDay, schHour, "/settings/search"},
-	"rescan_library":        {"Rescan the Library", "Looks for files added, changed or removed by hand.", 6 * schHour, 7 * schDay, schHour, ""},
-	"clean_holding":         {"Clean the holding folder", "Removes deleted files whose keep time is over.", 6 * schHour, 7 * schDay, schHour, ""},
-	"cleanup_rules":         {"Run clean-up rules", "Marks titles that clean-up rules pick as Leaving soon and deletes them once their wait is over.", 6 * schHour, 7 * schDay, schHour, "/settings/library-folders"},
-	"health_check":          {"Health checks", "Library folders, free space, Sources, Downloaders, backups and the update check.", schMinute, schDay, schMinute, "/settings/this-app"},
-	"clean_releases":        {"Clean up old Releases", "Removes search results older than 14 days that were not picked, held, turned down or sent.", 6 * schHour, 7 * schDay, schHour, ""},
-	"clean_history":         {"Clean up History", "Removes History Events older than their keep time.", 6 * schHour, 7 * schDay, schHour, "/settings/this-app"},
-	"subtitle_missing":      {"Look for missing subtitles", "Searches the subtitle sites for every file missing a wished language.", schHour, 7 * schDay, schHour, "/settings/subtitles"},
-	"subtitle_better":       {"Look for better subtitles", "Searches again for subtitles under their Pass mark.", 6 * schHour, 7 * schDay, schHour, "/settings/subtitles"},
+	"refresh_titles":          {Label: "Refresh movie details", About: "Reads names, dates and artwork of every movie again from TMDB.", Min: 6 * schHour, Max: 7 * schDay, Step: schHour},
+	"refresh_shows":           {Label: "Refresh show details", About: "Reads seasons, episodes and air dates of every show again.", Min: 6 * schHour, Max: 7 * schDay, Step: schHour},
+	"refresh_artists":         {Label: "Refresh artist details", About: "Reads albums and Pressings of every artist again from MusicBrainz.", Min: 6 * schHour, Max: 7 * schDay, Step: schHour},
+	"artist_pictures":         {Label: "Find artist pictures", About: "Fills missing artist photos, wide backgrounds and logos from the HolyArrs metadata server.", Min: schHour, Max: 7 * schDay, Step: schHour},
+	"check_library_folders":   {Label: "Check Library folders", About: "Checks that every Library folder is there and has free space. The write and hardlink test runs at start-up, on Run now and when folders change.", Min: schHour, Max: schDay, Step: schHour},
+	"sync_outside_lists":      {Label: "Read Outside lists", About: "Adds what TMDB and Trakt lists hold now.", Min: 15 * schMinute, Max: schDay, Step: 5 * schMinute},
+	"check_bridges":           {Label: "Check Jackett", About: "Keeps the Sources from a connected Jackett in step with its sites.", Min: 6 * schHour, Max: 7 * schDay, Step: schHour, Settings: "/settings/sources"},
+	"sync_plex_watchlists":    {Label: "Read Plex watchlists", About: "Asks for what is new on the Plex watchlists of people who turned it on.", Min: 3 * schMinute, Max: schHour, Step: schMinute, Settings: "/settings/requests"},
+	"sync_wetrakr_watchlists": {Label: "Read WeTrakr watchlists", About: "Asks for what is new on the WeTrakr watchlists of people who turned it on.", Min: 15 * schMinute, Max: schDay, Step: 5 * schMinute, Settings: "/settings/requests"},
+	"feed_check":              {Label: "Feed check", About: "Reads the newest Releases of every Source with a feed.", Min: 10 * schMinute, Max: 120 * schMinute, Step: schMinute, Settings: "/settings/search"},
+	"grab_held":               {Label: "Try Held releases again", About: "Sends Held releases whose wait is over.", Min: schMinute, Max: schHour, Step: schMinute},
+	"search_missing":          {Label: "Search for missing", About: "Searches the Sources for missing titles, a few at a time.", Min: 6 * schHour, Max: 7 * schDay, Step: schHour, Settings: "/settings/search"},
+	"rescan_library":          {Label: "Rescan the Library", About: "Looks for files added, changed or removed by hand.", Min: 6 * schHour, Max: 7 * schDay, Step: schHour},
+	"clean_holding":           {Label: "Clean the holding folder", About: "Removes deleted files whose keep time is over.", Min: 6 * schHour, Max: 7 * schDay, Step: schHour},
+	"cleanup_rules":           {Label: "Run clean-up rules", About: "Marks titles that clean-up rules pick as Leaving soon and deletes them once their wait is over.", Min: 6 * schHour, Max: 7 * schDay, Step: schHour, Settings: "/settings/library-folders"},
+	"health_check":            {Label: "Health checks", About: "Library folders, free space, Sources, Downloaders, backups and the update check.", Min: schMinute, Max: schDay, Step: schMinute, Settings: "/settings/this-app"},
+	"clean_releases":          {Label: "Clean up old Releases", About: "Removes search results older than 14 days that were not picked, held, turned down or sent.", Min: 6 * schHour, Max: 7 * schDay, Step: schHour},
+	"clean_history":           {Label: "Clean up History", About: "Removes History Events older than their keep time.", Min: 6 * schHour, Max: 7 * schDay, Step: schHour, Settings: "/settings/this-app"},
+	"subtitle_missing":        {Label: "Look for missing subtitles", About: "Searches the subtitle sites for every file missing a wished language.", Min: schHour, Max: 7 * schDay, Step: schHour, Settings: "/settings/subtitles"},
+	"subtitle_better":         {Label: "Look for better subtitles", About: "Searches again for subtitles under their Pass mark.", Min: 6 * schHour, Max: 7 * schDay, Step: schHour, Settings: "/settings/subtitles"},
+	// Started by a person, with no schedule: listed for their names only.
+	"migrate_move": {Label: "Import from other apps"},
+	"migrate_undo": {Label: "Undo import"},
 }
 
 // ScheduleView is one scheduled Job kind on the Schedules page.
@@ -122,7 +126,58 @@ func (h *ScheduleHandlers) kindOn(kind string) (string, bool) {
 	return "", true
 }
 
-func (h *ScheduleHandlers) scheduleView(ctx context.Context, db *sql.DB, sc domain.Schedule) (ScheduleView, error) {
+const scheduleLiveCountsSQL = `SELECT kind, count(*), coalesce(sum(state = 'running'), 0)
+FROM jobs
+WHERE state IN ('queued', 'running')
+GROUP BY kind`
+
+// scheduleLatestFinishedWhere is the newest finished Job of every schedule,
+// or of one kind when its argument is not "".
+// One lookup per kind in the jobs_finished index: a GROUP BY over jobs would
+// read the whole Job history.
+const scheduleLatestFinishedWhere = `id IN (SELECT (SELECT j.id FROM jobs j
+	WHERE j.kind = s.kind AND j.state IN ('done', 'failed', 'cancelled')
+	ORDER BY j.id DESC LIMIT 1) FROM schedules s WHERE ? IN ('', s.kind))`
+
+type scheduleLiveCount struct {
+	live    int
+	running int
+}
+
+func loadScheduleLiveCounts(ctx context.Context, db *sql.DB) (map[string]scheduleLiveCount, error) {
+	rows, err := db.QueryContext(ctx, scheduleLiveCountsSQL)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	counts := make(map[string]scheduleLiveCount)
+	for rows.Next() {
+		var kind string
+		var c scheduleLiveCount
+		if err := rows.Scan(&kind, &c.live, &c.running); err != nil {
+			return nil, err
+		}
+		counts[kind] = c
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return counts, nil
+}
+
+func loadScheduleLatestFinished(ctx context.Context, db *sql.DB, only string) (map[string]domain.Job, error) {
+	jobs, err := database.Select[domain.Job](ctx, db, "jobs", scheduleLatestFinishedWhere, only)
+	if err != nil {
+		return nil, err
+	}
+	latest := make(map[string]domain.Job, len(jobs))
+	for _, j := range jobs {
+		latest[j.Kind] = j
+	}
+	return latest, nil
+}
+
+func (h *ScheduleHandlers) buildScheduleView(sc domain.Schedule, live, running int, last *domain.Job) ScheduleView {
 	info, ok := ScheduleInfos[sc.Kind]
 	if !ok {
 		info = ScheduleInfo{Label: strings.ReplaceAll(sc.Kind, "_", " "), Min: schMinute, Max: 7 * schDay, Step: schMinute}
@@ -139,11 +194,6 @@ func (h *ScheduleHandlers) scheduleView(ctx context.Context, db *sql.DB, sc doma
 	if h.Queue != nil {
 		v.NextRun = h.Queue.EffectiveScheduleNext(sc)
 	}
-	var live int
-	var running int
-	if err := db.QueryRowContext(ctx, "SELECT count(*), coalesce(sum(state = 'running'), 0) FROM jobs WHERE kind = ? AND state IN ('queued', 'running')", sc.Kind).Scan(&live, &running); err != nil {
-		return v, err
-	}
 	switch {
 	case running > 0:
 		v.State = "running"
@@ -155,25 +205,47 @@ func (h *ScheduleHandlers) scheduleView(ctx context.Context, db *sql.DB, sc doma
 	} else if !sc.Enabled && v.State == "waiting" {
 		v.State = "off"
 	}
-	jobs, err := database.Select[domain.Job](ctx, db, "jobs", "kind = ? AND state IN ('done', 'failed', 'cancelled') ORDER BY id DESC LIMIT 1", sc.Kind)
-	if err != nil {
-		return v, err
-	}
-	if len(jobs) == 1 {
-		j := jobs[0]
-		v.LastJob, v.LastJobEnded = j.State, j.EndedAt
-		if j.Error != nil {
-			v.LastJobError = logs.RedactPatterns(j.Error.Message)
+	if last != nil {
+		v.LastJob, v.LastJobEnded = last.State, last.EndedAt
+		if last.Error != nil {
+			v.LastJobError = logs.RedactPatterns(last.Error.Message)
 		}
-		if note, ok := j.Result["skipped"].(string); ok {
+		if note, ok := last.Result["skipped"].(string); ok {
 			v.LastJobNote = note
 		}
-		if j.StartedAt != nil && j.EndedAt != nil && !j.EndedAt.Before(*j.StartedAt) {
-			secs := j.EndedAt.Sub(*j.StartedAt).Seconds()
+		if last.StartedAt != nil && last.EndedAt != nil && !last.EndedAt.Before(*last.StartedAt) {
+			secs := last.EndedAt.Sub(*last.StartedAt).Seconds()
 			v.LastJobSeconds = &secs
 		}
 	}
-	return v, nil
+	return v
+}
+
+// scheduleViews answers scs in order, reading their Jobs together.
+func (h *ScheduleHandlers) scheduleViews(ctx context.Context, scs ...domain.Schedule) ([]ScheduleView, error) {
+	db := h.Store.Read()
+	counts, err := loadScheduleLiveCounts(ctx, db)
+	if err != nil {
+		return nil, err
+	}
+	only := ""
+	if len(scs) == 1 {
+		only = scs[0].Kind
+	}
+	latest, err := loadScheduleLatestFinished(ctx, db, only)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]ScheduleView, 0, len(scs))
+	for _, sc := range scs {
+		c := counts[sc.Kind]
+		var last *domain.Job
+		if j, ok := latest[sc.Kind]; ok {
+			last = &j
+		}
+		out = append(out, h.buildScheduleView(sc, c.live, c.running, last))
+	}
+	return out, nil
 }
 
 // LoopView is one supervised background loop on the Schedules page.
@@ -185,20 +257,15 @@ type LoopView struct {
 // listSchedules answers every scheduled Job kind and every background
 // loop the supervisor runs, with last and next run and state.
 func (h *ScheduleHandlers) listSchedules(w http.ResponseWriter, r *http.Request) {
-	db := h.Store.Read()
-	scs, err := database.Select[domain.Schedule](r.Context(), db, "schedules", "1=1 ORDER BY id")
+	scs, err := database.Select[domain.Schedule](r.Context(), h.Store.Read(), "schedules", "1=1 ORDER BY id")
 	if err != nil {
 		webserver.Internal(w, "api", err)
 		return
 	}
-	out := []ScheduleView{}
-	for _, sc := range scs {
-		v, err := h.scheduleView(r.Context(), db, sc)
-		if err != nil {
-			webserver.Internal(w, "api", err)
-			return
-		}
-		out = append(out, v)
+	out, err := h.scheduleViews(r.Context(), scs...)
+	if err != nil {
+		webserver.Internal(w, "api", err)
+		return
 	}
 	loops := []LoopView{}
 	if h.States != nil {
@@ -350,12 +417,12 @@ func (h *ScheduleHandlers) putSchedule(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	v, err := h.scheduleView(r.Context(), h.Store.Read(), sc)
+	out, err := h.scheduleViews(r.Context(), sc)
 	if err != nil {
 		webserver.Internal(w, "api", err)
 		return
 	}
-	webserver.WriteJSON(w, http.StatusOK, v)
+	webserver.WriteJSON(w, http.StatusOK, out[0])
 }
 
 // span says a number of seconds in minutes, hours or days.

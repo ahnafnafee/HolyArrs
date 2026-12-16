@@ -110,7 +110,7 @@ func (h *Handlers) popularPool(ctx context.Context, p metadata.PeopleProvider, p
 	}
 	boost := map[string]bool{}
 	for _, id := range []string{"library", "hot"} {
-		if s, err := h.peopleShelf(ctx, id, "", p); err == nil {
+		if s, err := h.peopleShelf(ctx, id, metadata.View{}, p); err == nil {
 			for _, sp := range s.People {
 				boost[sp.ID] = true
 			}

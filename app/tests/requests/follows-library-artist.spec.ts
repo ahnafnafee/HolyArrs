@@ -87,5 +87,5 @@ test('a member follows a Library artist: Following stays after a reload and noth
 	// Following asks for nothing.
 	expect(await asked()).toBe(0);
 	await ada.goto('/requests');
-	await expect(ada.getByText('Nothing on the Requests page yet')).toBeVisible();
+	await expect(ada.getByText('No requests yet')).toBeVisible();
 });

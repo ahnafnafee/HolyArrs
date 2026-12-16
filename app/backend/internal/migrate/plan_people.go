@@ -59,7 +59,8 @@ func (b *builder) people(s *Snapshot) {
 		}
 		add("ask", has("REQUEST") || pp.Role != "member")
 		add("ask_four_k", has("REQUEST_4K") || has("REQUEST_4K_MOVIE") && has("REQUEST_4K_TV"))
-		add("auto_approve", has("AUTO_APPROVE"))
+		add("auto_approve", has("AUTO_APPROVE") || has("AUTO_APPROVE_MOVIE"))
+		add("auto_approve_shows", has("AUTO_APPROVE") || has("AUTO_APPROVE_TV"))
 		add("auto_approve_four_k", has("AUTO_APPROVE_4K") || has("AUTO_APPROVE_4K_MOVIE") && has("AUTO_APPROVE_4K_TV"))
 		add("approve", has("MANAGE_REQUESTS"))
 		add("settings", has("MANAGE_SETTINGS") && pp.Role == "admin")
@@ -69,7 +70,7 @@ func (b *builder) people(s *Snapshot) {
 		var dropped []string
 		for _, p := range u.Permissions {
 			switch p {
-			case "ADMIN", "REQUEST", "AUTO_APPROVE", "MANAGE_REQUESTS", "MANAGE_SETTINGS", "AUTO_APPROVE_4K", "REQUEST_4K":
+			case "ADMIN", "REQUEST", "AUTO_APPROVE", "AUTO_APPROVE_MOVIE", "AUTO_APPROVE_TV", "MANAGE_REQUESTS", "MANAGE_SETTINGS", "AUTO_APPROVE_4K", "REQUEST_4K":
 				continue
 			case "REQUEST_4K_MOVIE", "REQUEST_4K_TV":
 				// Both halves together became the ask-for-4K permission above.
@@ -191,6 +192,8 @@ func (b *builder) people(s *Snapshot) {
 	recognized["availability_delay"] = s.Kind == Radarr
 	// The "unmonitor deleted" switch is a file rule (fileRules).
 	recognized["unkeep_deleted"] = s.Kind == Radarr || s.Kind == Sonarr
+	// Propers and repacks policy is applied to imported Pick rules (importedRules).
+	recognized["download_propers_and_repacks"] = s.Kind == Radarr || s.Kind == Sonarr
 	keys := make([]string, 0, len(s.Settings))
 	for k := range s.Settings {
 		keys = append(keys, k)
@@ -200,7 +203,7 @@ func (b *builder) people(s *Snapshot) {
 		if recognized[k] {
 			continue
 		}
-		b.not(GroupPeople, b.from("settings", -1)+"."+k, k, "app-wide settings of the old app are not imported; set the Request defaults under Settings > Request rules")
+		b.not(GroupPeople, b.from("settings", -1)+"."+k, k, "app-wide settings of the old app are not imported; set the Request defaults under Settings › Requests")
 	}
 }
 
@@ -486,13 +489,13 @@ func (b *builder) leftBehind(s *Snapshot) {
 		// added again by hand: its link is not brought over yet. It comes before
 		// the other-instance case, since Radarr's custom list kind is RadarrListImport.
 		case strings.HasPrefix(kind, "mdblist") || strings.Contains(strings.ToLower(setStr(l.Settings, "url", "listUrl")), "mdblist.com"): // not imdblist
-			why = "HolyArrs reads MDBList lists; add it again under Settings > Outside lists"
+			why = "HolyArrs reads MDBList lists; add it again under Settings › Lists & Tracking"
 		case strings.Contains(kind, "radarr") || strings.Contains(kind, "sonarr"):
 			why = "HolyArrs is one app; it does not copy from another instance"
 		// Best effort: the TMDB list kind and the Trakt list kinds other than
 		// popular lists can be added again here; the other kinds cannot.
 		case kind == "tmdblistimport" || (strings.Contains(kind, "trakt") && !strings.Contains(kind, "popular")):
-			why = "HolyArrs reads TMDB lists and public Trakt lists; add it again under Settings > Outside lists"
+			why = "HolyArrs reads TMDB lists and public Trakt lists; add it again under Settings › Lists & Tracking"
 			if strings.Contains(kind, "trakt") {
 				why += " (a private list needs Sign in with Trakt there)"
 			}
@@ -612,9 +615,9 @@ func (b *builder) outsideList(app Kind, i int, l Provider) bool {
 	}
 	norm, err := requests.NormalListRef(kind, ref)
 	if err != nil {
-		why := "its TMDB list number did not come over; add it again under Settings > Outside lists"
+		why := "its TMDB list number did not come over; add it again under Settings › Lists & Tracking"
 		if kind == requests.ListTrakt {
-			why = "its Trakt user or list name did not come over; add it again under Settings > Outside lists"
+			why = "its Trakt user or list name did not come over; add it again under Settings › Lists & Tracking"
 		}
 		b.not(GroupLists, from, l.Name, why)
 		return true
@@ -688,7 +691,7 @@ func (b *builder) outsideList(app Kind, i int, l Provider) bool {
 		key = "outside_list:" + kind + ":show:" + strings.ToLower(norm)
 	}
 	b.add(GroupLists, Item{Key: key, Name: name, From: from, Detail: detail,
-		Why: "added paused, like Sources and Downloaders: check its folder and Pick rules, then turn it on", OutsideList: op})
+		Why: "added paused, like Indexers and Downloaders: check its folder and quality set, then turn it on", OutsideList: op})
 	return true
 }
 

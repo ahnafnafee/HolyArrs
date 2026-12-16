@@ -29,6 +29,8 @@ type DiscoverItem struct {
 	VoteAverage float64 `json:"-"`
 	VoteCount   int     `json:"-"`
 	Released    string  `json:"-"` // YYYY-MM-DD
+	// Lang is the original language (ISO 639-1), to tell anime from other animation.
+	Lang string `json:"lang,omitempty"`
 }
 
 // Discoverer lists discover rows and looks up details pages. Kind is
@@ -80,6 +82,7 @@ type tmdbListItem struct {
 	VoteAverage  float64 `json:"vote_average"`
 	VoteCount    int     `json:"vote_count"`
 	MediaType    string  `json:"media_type"`
+	Language     string  `json:"original_language"`
 }
 
 func tvPath(kind string) string {
@@ -121,7 +124,7 @@ func (t *TMDB) items(kind string, list []tmdbListItem, names map[int64]string, n
 			continue
 		}
 		it := DiscoverItem{TMDBID: strconv.FormatInt(m.ID, 10), Kind: kind, Name: m.Title, Overview: m.Overview, Genres: []string{},
-			Year: yearOf(m.ReleaseDate), Released: m.ReleaseDate, Popularity: m.Popularity, VoteAverage: m.VoteAverage, VoteCount: m.VoteCount}
+			Year: yearOf(m.ReleaseDate), Released: m.ReleaseDate, Lang: m.Language, Popularity: m.Popularity, VoteAverage: m.VoteAverage, VoteCount: m.VoteCount}
 		if kind == "show" {
 			it.Name, it.Year, it.Released = m.Name, yearOf(m.FirstAirDate), m.FirstAirDate
 		}
@@ -219,5 +222,5 @@ func (t *TMDB) Discover(ctx context.Context, row, kind, ref, genre string) ([]Di
 // movies of a collection.
 const (
 	maxStreaming  = 8
-	maxCollection = 20
+	maxCollection = 200
 )

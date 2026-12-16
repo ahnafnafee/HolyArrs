@@ -426,3 +426,32 @@ func TestFileFactsAudioAndHDR(t *testing.T) {
 		t.Fatalf("mono: audio %q channels %q", fa.Audio, fa.Channels)
 	}
 }
+
+func TestFileFactsStoredGroup(t *testing.T) {
+	year := 2024
+	for _, c := range []struct{ release, group string }{
+		{"Tracker.2024.S02E02.Ontological.Shock.1080p.AMZN.WEB-DL.DDP5.1.H.264-NTb-4P", "NTb"},
+		{"Tracker.2024.S03E04.No.Man's.Land.1080p.AMZN.WEB-DL.DDP5.1.H.264-playWEB;", "playWEB"},
+	} {
+		rel, g := c.release, c.group
+		f := mediafiles.File{ReleaseName: &rel, Group: &g, RelativePath: "Tracker (2024)/Season 02/x.mkv"}
+		if fa := fileFacts(mediafiles.Title{Name: "Tracker", Year: &year}, f); fa.Group != c.group {
+			t.Fatalf("%s: group %q, want %q", c.release, fa.Group, c.group)
+		}
+		ep := []importer.Episode{{Ref: mediafiles.EpisodeRef{Season: 2, Episode: 2}}}
+		if fa := episodeFacts(mediafiles.Title{Name: "Tracker", Year: &year}, f, ep); fa.Group != c.group {
+			t.Fatalf("%s: episode group %q, want %q", c.release, fa.Group, c.group)
+		}
+	}
+	rel := "Old.Film.1950.1080p.BluRay.FLAC.x264-GROUP"
+	f := mediafiles.File{ReleaseName: &rel, RelativePath: "Old Film (1950)/x.mkv"}
+	if fa := fileFacts(mediafiles.Title{Name: "Old Film", Year: &year}, f); fa.Group != "GROUP" {
+		t.Fatalf("no stored group: %q", fa.Group)
+	}
+	// A group stored by an older version from an indexer tag is not used.
+	bad, rel2 := "4P", "Tracker.2024.S02E02.1080p.WEB-DL.H.264-NTb-4P"
+	f = mediafiles.File{ReleaseName: &rel2, Group: &bad, RelativePath: "Tracker (2024)/Season 02/x.mkv"}
+	if fa := fileFacts(mediafiles.Title{Name: "Tracker", Year: &year}, f); fa.Group != "NTb" {
+		t.Fatalf("stored indexer tag: %q", fa.Group)
+	}
+}

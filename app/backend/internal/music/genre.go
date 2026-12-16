@@ -105,7 +105,7 @@ func (h *Handlers) musicGenrePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Music has no ratings, so a Kid limit shows none of it.
-	if h.KidMax(r) != "" {
+	if h.KidMax(r).NoMusic() {
 		webserver.WriteJSON(w, http.StatusOK, map[string]any{"kid": true, "v2": true, "genres": []string{}, "genre": slug, "hero": nil, "rows": []MusicRow{}})
 		return
 	}

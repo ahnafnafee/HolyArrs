@@ -1,0 +1,60 @@
+[
+ {
+  "Id": "idle",
+  "UserName": "Alex"
+ },
+ {
+  "Id": "ec0422984eee69ebc3f82f20a6817aae",
+  "UserId": "b499be550dc54eb8bcd320effc1cb7f0",
+  "RemoteEndPoint": "172.17.0.1",
+  "PlayState": {
+   "PositionTicks": 60007211,
+   "CanSeek": true,
+   "IsPaused": false,
+   "IsMuted": false,
+   "MediaSourceId": "mediasource_12",
+   "PlayMethod": "Transcode",
+   "RepeatMode": "RepeatNone",
+   "SleepTimerMode": "None",
+   "SubtitleOffset": 0,
+   "Shuffle": false,
+   "PlaybackRate": 1
+  },
+  "UserName": "Alex",
+  "DeviceName": "TV",
+  "NowPlayingItem": {
+   "Id": "12",
+   "Type": "Episode",
+   "Name": "Severance - S01E01",
+   "SeriesName": "Severance",
+   "SeriesId": "10",
+   "RunTimeTicks": 6000230000,
+   "ProviderIds": {},
+   "Path": "/m/tv/Severance (2022)/Season 01/Severance - S01E01.mkv",
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Index": 0,
+     "Codec": "h264",
+     "Height": 720
+    },
+    {
+     "Type": "Audio",
+     "Index": 1,
+     "Codec": "aac",
+     "Height": null
+    }
+   ]
+  },
+  "TranscodingInfo": {
+   "AudioCodec": "aac",
+   "VideoCodec": "h264",
+   "Container": "ts",
+   "IsVideoDirect": false,
+   "IsAudioDirect": true,
+   "Bitrate": 492000,
+   "Height": 240,
+   "VideoEncoderIsHardware": false
+  }
+ }
+]

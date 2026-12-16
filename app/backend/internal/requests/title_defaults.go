@@ -45,6 +45,11 @@ func KindDefaultsFor(ctx context.Context, db *sql.DB, kind string, sent map[stri
 	if _, ok := sent["pick_rules_id"]; !ok && saved[kind+"_pick_rules_id"] && library.UsableDefault(ctx, db, "pick_rules", kind, kd.PickRulesID) {
 		*rules = kd.PickRulesID
 	}
+	if _, ok := sent["library_folder_id"]; !ok {
+		if id := library.RulesFolder(ctx, db, *rules, kind); id != 0 {
+			*folder = id
+		}
+	}
 	if _, ok := sent["keep_up_to_date"]; !ok && saved[kind+"_keep_up_to_date"] {
 		v := kd.KeepUpToDate
 		*keep = &v

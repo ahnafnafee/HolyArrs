@@ -3,6 +3,7 @@ package mediaservers
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -121,16 +122,35 @@ func TestJellyGive(t *testing.T) {
 	}
 }
 
+// plexFakeItem is one movie or episode the fake server holds: its key, the
+// stamp the library list gives it, and the id of its one file part with the
+// tracks below.
+type plexFakeItem struct {
+	key, part, stamp string
+}
+
 // plexTrackServer plays Plex with one movie (key 50, part 900) and one show
-// (key 7) with one episode (key 70, part 700).
+// (key 7) with one episode (key 70, part 700). Stamps can be moved and
+// episodes added to stand for a library that changed; meta counts the reads of
+// each item's files and lists the reads of the show's episode list.
 type plexTrackServer struct {
 	*httptest.Server
-	mu   sync.Mutex
-	puts []string
+	mu     sync.Mutex
+	puts   []string
+	meta   map[string]int
+	lists  int
+	movie  plexFakeItem
+	show   string // the show's own stamp
+	leaves []plexFakeItem
 }
 
 func newPlexTrackServer(t *testing.T) *plexTrackServer {
-	p := &plexTrackServer{}
+	p := &plexTrackServer{
+		meta:   map[string]int{},
+		movie:  plexFakeItem{key: "50", part: "900", stamp: "100"},
+		show:   "200",
+		leaves: []plexFakeItem{{key: "70", part: "700", stamp: "300"}},
+	}
 	part := func(id string) string {
 		return `<Media><Part id="` + id + `"><Stream id="` + id + `1" streamType="2" languageCode="eng" selected="1"/><Stream id="` + id + `2" streamType="2" languageCode="jpn"/><Stream id="` + id + `3" streamType="3" languageCode="eng"/></Part></Media>`
 	}
@@ -145,15 +165,39 @@ func newPlexTrackServer(t *testing.T) *plexTrackServer {
 		case r.Method == http.MethodGet && r.URL.Path == "/library/sections":
 			_, _ = w.Write([]byte(`<MediaContainer><Directory key="1" type="movie" title="Movies"/><Directory key="2" type="show" title="TV"/></MediaContainer>`))
 		case r.URL.Path == "/library/sections/1/all":
-			_, _ = w.Write([]byte(`<MediaContainer><Video ratingKey="50"><Guid id="tmdb://603"/></Video></MediaContainer>`))
+			_, _ = fmt.Fprintf(w, `<MediaContainer totalSize="1"><Video ratingKey="%s" updatedAt="%s"><Guid id="tmdb://603"/></Video></MediaContainer>`, p.movie.key, p.movie.stamp)
+		case r.URL.Path == "/library/sections/2/all" && r.URL.Query().Get("type") == "4":
+			if r.URL.Query().Get("X-Plex-Container-Size") != "0" {
+				p.lists++
+			}
+			var b strings.Builder
+			_, _ = fmt.Fprintf(&b, `<MediaContainer totalSize="%d">`, len(p.leaves)+1)
+			for _, e := range p.leaves {
+				_, _ = fmt.Fprintf(&b, `<Video ratingKey="%s" grandparentRatingKey="7" updatedAt="%s"/>`, e.key, e.stamp)
+			}
+			// An episode of a show that is not in the Library is never read.
+			b.WriteString(`<Video ratingKey="90" grandparentRatingKey="9" updatedAt="1"/>`)
+			b.WriteString("</MediaContainer>")
+			_, _ = w.Write([]byte(b.String()))
 		case r.URL.Path == "/library/sections/2/all":
-			_, _ = w.Write([]byte(`<MediaContainer><Directory ratingKey="7"><Guid id="tvdb://100"/></Directory></MediaContainer>`))
-		case r.URL.Path == "/library/metadata/7/allLeaves":
-			_, _ = w.Write([]byte(`<MediaContainer><Video ratingKey="70"/></MediaContainer>`))
-		case r.URL.Path == "/library/metadata/50":
-			_, _ = w.Write([]byte(`<MediaContainer><Video ratingKey="50">` + part("900") + `</Video></MediaContainer>`))
-		case r.URL.Path == "/library/metadata/70":
-			_, _ = w.Write([]byte(`<MediaContainer><Video ratingKey="70">` + part("700") + `</Video></MediaContainer>`))
+			_, _ = fmt.Fprintf(w, `<MediaContainer totalSize="2"><Directory ratingKey="7" updatedAt="%s"><Guid id="tvdb://100"/></Directory><Directory ratingKey="9"><Guid id="tvdb://999"/></Directory></MediaContainer>`, p.show)
+		case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/library/metadata/"):
+			key := strings.TrimPrefix(r.URL.Path, "/library/metadata/")
+			partID := ""
+			if key == p.movie.key {
+				partID = p.movie.part
+			}
+			for _, e := range p.leaves {
+				if e.key == key {
+					partID = e.part
+				}
+			}
+			if partID == "" {
+				w.WriteHeader(http.StatusNotFound)
+				return
+			}
+			p.meta[key]++
+			_, _ = w.Write([]byte(`<MediaContainer><Video ratingKey="` + key + `">` + part(partID) + `</Video></MediaContainer>`))
 		case r.Method == http.MethodPut && strings.HasPrefix(r.URL.Path, "/library/parts/"):
 			p.puts = append(p.puts, r.URL.Path+"?"+r.URL.RawQuery)
 		default:
@@ -270,5 +314,91 @@ func TestDefaultTracksJellyfin(t *testing.T) {
 	}
 	if n, _ := l.SetDefaultTracks(ctx); n != 0 || posts != 2 {
 		t.Errorf("again: %d posts %d", n, posts)
+	}
+}
+
+// An unchanged library costs one list per library and no item reads, and a
+// pass keeps the items it has already looked at when the library changes.
+func TestDefaultTracksPlexUnchangedItems(t *testing.T) {
+	w := newWorld(t)
+	watchTitles(t, w)
+	p := newPlexTrackServer(t)
+	if _, err := Add(context.Background(), w.s, w.v, Input{Name: "Plex", Kind: "plex", URL: p.URL, Token: tok}, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	l := &Linker{Store: w.s, Vault: w.v, Langs: testLangs}
+	ctx := context.Background()
+	set := TrackSettings{Enabled: true, Audio: []string{"ja"}, Subtitles: []string{"en"}}
+	if err := SaveTrackSettings(ctx, w.s, set, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	// First pass reads the movie, the show's episode list and the episode.
+	if n, err := l.SetDefaultTracks(ctx); err != nil || n != 2 || p.meta["50"] != 1 || p.meta["70"] != 1 || p.lists != 1 {
+		t.Fatalf("first: %d %v meta %v lists %d", n, err, p.meta, p.lists)
+	}
+	// Second pass: nothing changed, so only the library and episode lists are read.
+	if n, err := l.SetDefaultTracks(ctx); err != nil || n != 0 || p.meta["50"] != 1 || p.meta["70"] != 1 || p.lists != 2 {
+		t.Fatalf("again: %d %v meta %v lists %d", n, err, p.meta, p.lists)
+	}
+	// A movie whose stamp moved is read again, and its file is not set again
+	// when what it starts with is already what the lists want.
+	p.mu.Lock()
+	p.movie.stamp = "101"
+	p.mu.Unlock()
+	if n, err := l.SetDefaultTracks(ctx); err != nil || n != 0 || p.meta["50"] != 2 || p.meta["70"] != 1 || p.lists != 3 {
+		t.Fatalf("movie moved: %d %v meta %v lists %d", n, err, p.meta, p.lists)
+	}
+	// A new episode is in the next episode list: the
+	// episode already looked at is not read, and only the new one is set.
+	p.mu.Lock()
+	p.leaves = append(p.leaves, plexFakeItem{key: "71", part: "701", stamp: "301"})
+	p.mu.Unlock()
+	if n, err := l.SetDefaultTracks(ctx); err != nil || n != 1 || p.meta["70"] != 1 || p.meta["71"] != 1 || p.lists != 4 {
+		t.Fatalf("episode added: %d %v meta %v lists %d", n, err, p.meta, p.lists)
+	}
+	// A replaced episode file moves only that episode's stamp, not the show's
+	// or the episode count: it is read again, and only it.
+	p.mu.Lock()
+	p.leaves[0].stamp = "302"
+	p.mu.Unlock()
+	if n, err := l.SetDefaultTracks(ctx); err != nil || n != 0 || p.meta["70"] != 2 || p.meta["71"] != 1 || p.meta["90"] != 0 {
+		t.Fatalf("episode upgraded: %d %v meta %v", n, err, p.meta)
+	}
+	// And then it settles again.
+	if n, err := l.SetDefaultTracks(ctx); err != nil || n != 0 || p.meta["70"] != 2 || p.meta["71"] != 1 {
+		t.Fatalf("settled: %d %v meta %v lists %d", n, err, p.meta, p.lists)
+	}
+}
+
+// An item where no language on the lists matches is marked too, so it is not
+// read again on the next pass, and a changed list looks at it once more (#1799).
+func TestDefaultTracksPlexNoMatchMarked(t *testing.T) {
+	w := newWorld(t)
+	watchTitles(t, w)
+	p := newPlexTrackServer(t)
+	if _, err := Add(context.Background(), w.s, w.v, Input{Name: "Plex", Kind: "plex", URL: p.URL, Token: tok}, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	l := &Linker{Store: w.s, Vault: w.v, Langs: testLangs}
+	ctx := context.Background()
+	set := TrackSettings{Enabled: true, Audio: []string{"fr"}, Subtitles: []string{"de"}}
+	if err := SaveTrackSettings(ctx, w.s, set, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := l.SetDefaultTracks(ctx); err != nil || n != 0 || p.meta["50"] != 1 || p.meta["70"] != 1 || len(p.puts) != 0 {
+		t.Fatalf("first: %d %v meta %v puts %v", n, err, p.meta, p.puts)
+	}
+	if n, err := l.SetDefaultTracks(ctx); err != nil || n != 0 || p.meta["50"] != 1 || p.meta["70"] != 1 {
+		t.Fatalf("again: %d %v meta %v", n, err, p.meta)
+	}
+	set.Audio = []string{"it"}
+	if err := SaveTrackSettings(ctx, w.s, set, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := l.SetDefaultTracks(ctx); err != nil || n != 0 || p.meta["50"] != 2 || p.meta["70"] != 2 {
+		t.Fatalf("new list: %d %v meta %v", n, err, p.meta)
+	}
+	if n, err := l.SetDefaultTracks(ctx); err != nil || n != 0 || p.meta["50"] != 2 || p.meta["70"] != 2 {
+		t.Fatalf("settled: %d %v meta %v", n, err, p.meta)
 	}
 }

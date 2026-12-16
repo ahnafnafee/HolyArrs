@@ -1,6 +1,6 @@
 // The Calendar's moving around: jumping to a day, the arrows, endless scrolling both ways and keeping the place on screen.
 import { rebaseBar } from './scroll-bar.svelte.ts';
-import { entryKey, pickLoadFrom, shiftMonth, weekStart, addDays, monthRange, oneMovieDate, ymd, saveView, type CalendarView } from './calendar.ts';
+import { entryKey, pickLoadFrom, shiftMonth, weekStart, addDays, monthRange, oneMovieDate, movieDay, ymd, saveView, type CalendarView } from './calendar.ts';
 import { tick, untrack } from 'svelte';
 import { page } from '$app/state';
 import { afterNavigate, replaceState } from '$app/navigation';
@@ -12,7 +12,7 @@ import type { CalendarEntry } from '#lib/core/types.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 import { views } from '#lib/core/views.svelte.ts';
 
-export type CalendarAnswer = { dates: CalendarEntry[] | null; my_follows?: number; people?: number };
+export type CalendarAnswer = { dates: CalendarEntry[] | null; my_follows?: number; people?: number; personal?: boolean };
 
 export function createCalendarScroll(ctx: any) {
 	function jump(d: Date) {
@@ -31,7 +31,7 @@ export function createCalendarScroll(ctx: any) {
 		if (ctx.which !== 'all' && ctx.which !== 'movies') return '';
 		let best = '';
 		for (const f of ctx.movies.values()) {
-			const d = [f.digital, f.physical].filter((x): x is string => !!x).sort()[0] ?? f.cinema;
+			const d = movieDay(f, ctx.movieDate);
 			if (d && d < day && d > best) best = d;
 		}
 		return best;
@@ -75,7 +75,7 @@ export function createCalendarScroll(ctx: any) {
 		const from = from0 ?? ctx.active ?? ymd(weekStart(ctx.askedMonth ?? ctx.now));
 		const fromWeek = ymd(weekStart(new Date(from + 'T00:00:00')));
 		const target = addDays(new Date(fromWeek + 'T00:00:00'), 7 * n);
-		// How far back a step may load: a year from today, or for a linked month further back than that, down to the nearest earlier movie date in the Library (its day out to watch, else its cinema day).
+		// How far back a step may load: a year from today, or for a linked month further back than that, down to the nearest earlier movie date in the Library (the date picked for movies).
 		let lo = ctx.start < ctx.earliest ? ctx.start : ctx.earliest;
 		// Only when the week asked for is before the days loaded: steps inside them never load.
 		if (n < 0 && ctx.start < ctx.earliest && !far && ymd(target) < ctx.firstDay) {
@@ -211,7 +211,7 @@ export function createCalendarScroll(ctx: any) {
 	let monthAsk = '';
 	const miniDates = $derived.by(() => {
 		const keys = new Set(ctx.shown.map(entryKey));
-		return [...ctx.shown, ...oneMovieDate(monthDates, ctx.movies).filter((e) => ctx.picked(e) && !keys.has(entryKey(e)))];
+		return [...ctx.shown, ...oneMovieDate(monthDates, ctx.movies, ctx.movieDate).filter((e) => ctx.picked(e) && !keys.has(entryKey(e)))];
 	});
 	// A day not loaded yet (from the small month) loads first, then the page glides to it.
 	let goTo: string | null = null;

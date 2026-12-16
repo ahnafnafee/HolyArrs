@@ -170,6 +170,21 @@ func (s ownSpec) language(p releasename.Result) (hit, known bool) {
 	switch want {
 	case "any":
 		return true, true
+	case "es-419", "es-es":
+		// Spanish of one region, read from the name (a file's tracks
+		// rarely say the region). "Except" fits any other language or the
+		// other region.
+		region := releasename.SpanishLatin
+		if want == "es-es" {
+			region = releasename.SpanishSpain
+		}
+		sv := releasename.SpanishVersion(p.Original)
+		spanish := slices.ContainsFunc(langs, func(l string) bool { return SameLanguage(l, "es") })
+		if !s.except {
+			return spanish && (sv == region || sv == releasename.SpanishBoth), true
+		}
+		other := slices.ContainsFunc(langs, func(l string) bool { return !SameLanguage(l, "es") })
+		return other || spanish && sv != "" && sv != region, true
 	case "original":
 		if p.OriginalLanguage == "" {
 			// Not known: it is in no list, so it never fits (negate turns

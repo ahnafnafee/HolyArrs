@@ -140,7 +140,7 @@ func (h *Handlers) PoolPage(p engine.Pool, member int64, sw, region string, m en
 // their minimum go.
 func (h *Handlers) ExploreViews(ctx context.Context, r *http.Request, rows []engine.Row) ([]ExploreRowView, error) {
 	rows = h.partsOnPage(engine.Page{Head: rows}).Head
-	if max := h.KidMax(r); max != "" {
+	if max := h.KidMax(r); max.Limited() {
 		var all []metadata.DiscoverItem
 		for _, row := range rows {
 			for _, it := range row.Items {
@@ -154,6 +154,7 @@ func (h *Handlers) ExploreViews(ctx context.Context, r *http.Request, rows []eng
 		rows = engine.Page{Head: rows}.Filter(func(it engine.Item) bool { return ok[it.Key()] }).Head
 	}
 	me := h.UserID(r)
+	seeds := h.seedNames(r, rows)
 	out := []ExploreRowView{}
 	for _, row := range rows {
 		items := make([]metadata.DiscoverItem, 0, len(row.Items))
@@ -180,9 +181,39 @@ func (h *Handlers) ExploreViews(ctx context.Context, r *http.Request, rows []eng
 			// A {count} title must state the count the row shows.
 			row.Title, row.Subtitle, row.Layer = row.Plain, "", engine.LayerPlain
 		}
+		// Only a name said once: a short one ("Up") may also be part of another word.
+		if n := seeds[row.Seed]; n != "" && strings.Count(row.Title, row.SeedName) == 1 {
+			row.Title = strings.Replace(row.Title, row.SeedName, n, 1)
+		}
 		out = append(out, ExploreRowView{ID: row.ID, Type: row.Type, Title: row.Title, Subtitle: row.Subtitle, TitleLayer: row.Layer, Wide: row.Wide, Items: joined})
 	}
 	return out, nil
+}
+
+// seedNames gives the names of the titles the because rows start from in the
+// asking page's language, by seed key ("movie:603"). A title without kept
+// text, or whose name the user set, is left out.
+func (h *Handlers) seedNames(r *http.Request, rows []engine.Row) map[string]string {
+	lang := metadata.TextLanguage(r)
+	if lang == "en" || h.Metadata == nil {
+		return nil
+	}
+	var refs [][2]string
+	for _, row := range rows {
+		if kind, id, ok := strings.Cut(row.Seed, ":"); ok && id != "" && row.SeedName != "" {
+			refs = append(refs, [2]string{kind, id})
+		}
+	}
+	out := map[string]string{}
+	for ref, n := range metadata.KeptNames(r.Context(), h.Metadata, refs, lang) {
+		var own bool
+		err := h.Store.Read().QueryRowContext(r.Context(), `SELECT EXISTS (SELECT 1 FROM titles WHERE custom_name IS NOT NULL AND kind = ?
+			AND CAST(json_extract(source_ids, '$.tmdb') AS TEXT) = ?)`, ref[0], ref[1]).Scan(&own)
+		if err == nil && !own {
+			out[ref[0]+":"+ref[1]] = n
+		}
+	}
+	return out
 }
 
 // exploreCount adds to the member's measuring counts for row types.

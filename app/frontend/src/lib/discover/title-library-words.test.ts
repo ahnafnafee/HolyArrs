@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { airWords, dayWords, epTone, emptySearchKey, getAllMissingShown, nothingQueuedKey, searchQueued, showOffHint } from './title-library-words.ts';
+import { airWords, dayWords, finaleEpisode, epTone, emptySearchKey, getAllMissingShown, nothingQueuedKey, searchQueued, showOffHint } from './title-library-words.ts';
 
 describe('dayWords', () => {
 	const zone = process.env.TZ;
@@ -143,5 +143,19 @@ describe('emptySearchKey', () => {
 		expect(emptySearchKey({ job_ids: [] }, show([]))).toBe('shows.page.nothingToSearch');
 		expect(emptySearchKey({ job_ids: [] }, show([se(false, 0, 0), se(true, 10)]))).toBe('shows.page.nothingToSearch');
 		expect(emptySearchKey({ job_ids: [] }, { ...show([se(false, 0)]), keep_up_to_date: false })).toBe('discover.titleLibrary.turnShowOnHint');
+	});
+});
+
+describe('finaleEpisode', () => {
+	const eps = (...n: number[]) => n.map((episode) => ({ episode }));
+	it('is the highest episode number, not the count', () => {
+		expect(finaleEpisode(2, eps(1, 2, 3, 4, 6, 7, 8, 9, 10))).toBe(10);
+		expect(finaleEpisode(2, [...eps(1, 2, 3), { episode: 4, dropped: true }])).toBe(3);
+		expect(finaleEpisode(2, [...eps(1, 2), { episode: 30, outside_order: true }])).toBe(2);
+	});
+	it('marks none for specials or a one-episode season', () => {
+		expect(finaleEpisode(0, eps(1, 2, 3))).toBe(0);
+		expect(finaleEpisode(3, eps(1))).toBe(0);
+		expect(finaleEpisode(3, [])).toBe(0);
 	});
 });

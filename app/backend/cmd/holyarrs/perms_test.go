@@ -144,7 +144,9 @@ func TestMemberIsRefusedEveryStaffRoute(t *testing.T) {
 			continue
 		}
 		st, body := signed(method, fill.Replace(path), "{}", mem, memCSRF)
-		if st != http.StatusForbidden {
+		// /metrics sits outside /api, so a refused GET there is sent home
+		// like a page instead of answered 403.
+		if st != http.StatusForbidden && !(path == "/metrics" && st == http.StatusSeeOther) {
 			t.Errorf("member %s: %d %s", pattern, st, body)
 		}
 		checked++

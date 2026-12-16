@@ -21,7 +21,7 @@ type FolderOf func(plugin, file string) (name, rel string, ok bool)
 // that folder don't count. Everyone else's Slots stay as they were.
 func AddPluginFiles(ctx context.Context, db *sql.DB, slots map[int64][]shows.EpisodeSlot, folderOf FolderOf) {
 	who, ok := webserver.From(ctx)
-	if !ok || who.Via != "plugin" || who.PluginID == "" || folderOf == nil {
+	if !ok || !who.IsPlugin() || who.PluginID == "" || folderOf == nil {
 		return
 	}
 	var ids []int64

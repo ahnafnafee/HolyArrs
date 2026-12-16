@@ -46,6 +46,9 @@ export const tmdbMovies = [
 	// Import files by hand picks another title (library-import.spec.ts): a file named Tamarind Quay that is really Ochre Bandstand.
 	{ id: 900040, title: 'Tamarind Quay', release_date: '2013-06-06', imdb_id: 'tt9000400', overview: 'A quay where the spice ships never quite dock.', dates: [[3, '2013-06-06'], [4, '2013-08-01']] },
 	{ id: 900041, title: 'Ochre Bandstand', release_date: '2012-08-08', imdb_id: 'tt9000410', overview: 'A park bandstand that plays the weather.', dates: [[3, '2012-08-08'], [4, '2012-10-01']] },
+	// Folder extras (folder-extras.spec.ts) only: movies no other spec adds, so the import brings them in fresh.
+	{ id: 900046, title: 'Opal Weathercock', release_date: '2014-03-03', imdb_id: 'tt9000460', overview: 'A weathercock that points to tomorrow.', dates: [[3, '2014-03-03'], [4, '2014-05-01']] },
+	{ id: 900047, title: 'Linden Carousel', release_date: '2012-05-05', imdb_id: 'tt9000470', overview: 'A carousel whose horses remember every rider.', dates: [[3, '2012-05-05'], [4, '2012-07-01']] },
 	// Only the Library select bar tests use these (library-bulk.spec.ts).
 	{ id: 900451, title: 'Bramble Foundry', release_date: '2016-02-12', imdb_id: 'tt9004510', overview: 'A foundry that casts bells out of hedgerow thorns.', dates: [[3, '2016-02-12'], [4, '2016-04-01']] },
 	{ id: 900452, title: 'Lichen Postcard', release_date: '2013-11-03', imdb_id: 'tt9004520', overview: 'A postcard that grows a new picture every spring.', dates: [[3, '2013-11-03'], [4, '2014-01-10']] },
@@ -53,6 +56,8 @@ export const tmdbMovies = [
 	{ id: 900271, title: 'Hollow Compass', release_date: '2015-02-02', imdb_id: 'tt9002710', overview: 'A compass that points at whatever was lost last.', dates: [[3, '2015-02-02'], [4, '2015-04-01']] },
 	// Only mediaservers/open-in.spec.ts uses this one: the fake Jellyfin holds it.
 	{ id: 900415, title: 'Saffron Lighthouse', release_date: '2016-05-05', imdb_id: 'tt9004150', overview: 'A lighthouse that shines only for ships carrying spices.', dates: [[3, '2016-05-05'], [4, '2016-07-01']] },
+	// Only mediaservers/server-quality.spec.ts uses this one: the fake Jellyfin's owned library holds a 720p copy.
+	{ id: 900416, title: 'Cobalt Belvedere', release_date: '2015-03-03', imdb_id: 'tt9004160', overview: 'A garden lookout that shows tomorrow from the top step.', dates: [[3, '2015-03-03'], [4, '2015-05-01']] },
 	{ id: 900272, title: 'Brass Meadow', release_date: '2014-06-06', imdb_id: 'tt9002720', overview: 'A meadow of brass flowers that ring in the wind.', dates: [[3, '2014-06-06'], [4, '2014-08-01']] },
 	// Only plex-watchlist.spec.ts uses these: asked from the watchlist, already in the Library, added after Movies is off.
 	{ id: 900102, title: 'Rowan Semaphore', release_date: '2012-04-04', imdb_id: 'tt9001020', overview: 'Flags on a hilltop that answer before anyone asks.', dates: [[3, '2012-04-04'], [4, '2012-06-01']] },
@@ -74,7 +79,9 @@ export const tmdbMovies = [
 	// Only decisions.spec.ts: approved, nothing found for it; its steps show live.
 	{ id: 900603, title: 'Rook Lantern', release_date: '2017-02-02', imdb_id: 'tt9006030', overview: 'A lantern a rook carries across the moor each night.', dates: [[3, '2017-02-02'], [4, '2017-04-01']] },
 	// Only decisions.spec.ts: approved, found and downloaded; the member sees each step.
-	{ id: 900604, title: 'Cobalt Weathervane', release_date: '2018-03-03', imdb_id: 'tt9006040', overview: 'A weathervane that points to whoever is lost.', dates: [[3, '2018-03-03'], [4, '2018-05-01']] }
+	{ id: 900604, title: 'Cobalt Weathervane', release_date: '2018-03-03', imdb_id: 'tt9006040', overview: 'A weathervane that points to whoever is lost.', dates: [[3, '2018-03-03'], [4, '2018-05-01']] },
+	// Only decisions.spec.ts: the same, through a qBittorrent stand-in such as Decypharr.
+	{ id: 900605, title: 'Saffron Ferrywheel', release_date: '2019-04-04', imdb_id: 'tt9006050', overview: 'A ferry that turns like a wheel between two banks.', dates: [[3, '2019-04-04'], [4, '2019-06-01']] }
 ];
 
 /**

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -30,6 +31,9 @@ type OldProfile struct {
 	// Sizes is the old app's size table (shared by all its profiles);
 	// empty leaves the size limits out.
 	Sizes []OldQualitySize
+	// ProperMode is the Pick rules proper_policy.mode mapped from the old
+	// app's downloadPropersAndRepacks setting; empty keeps the preset default.
+	ProperMode string
 }
 
 // OldQualitySize is one row of an old app's size table, in MB a minute;
@@ -90,6 +94,21 @@ func OldSizeLimits(rows []OldQualitySize) map[string]mediafiles.SizeLimit {
 // ClampPoints keeps points inside the Pick rules bound.
 func ClampPoints(n int) int { return max(-TrashMaxPoints, min(TrashMaxPoints, n)) }
 
+// OldProperMode maps a Sonarr or Radarr downloadPropersAndRepacks value
+// to a Pick rules proper_policy.mode, or "" when unknown.
+func OldProperMode(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "preferandupgrade":
+		return "take_any"
+	case "donotupgrade":
+		return "prefer_only"
+	case "donotprefer":
+		return "ignore"
+	default:
+		return ""
+	}
+}
+
 // OldProfileRules builds the Pick rules body an old app's profile asks
 // for, without its traits: its allowed qualities as steps, its cutoff as
 // Good enough, its score settings as the points thresholds and its
@@ -100,6 +119,9 @@ func OldProfileRules(p OldProfile) (mediafiles.PickRulesBody, []string) {
 		body = mediafiles.FourK()
 	}
 	body.Traits = nil
+	if p.ProperMode != "" {
+		body.ProperPolicy = mediafiles.ProperPolicy{Mode: p.ProperMode}
+	}
 	var notes []string
 	// The old apps keep size limits per quality and refuse no traits of
 	// their own, so the ready-made rules' limits and refusals are left out.
@@ -150,6 +172,8 @@ func OldProfileRules(p OldProfile) (mediafiles.PickRulesBody, []string) {
 		body.Language = mediafiles.LanguageRule{Wanted: []string{}, OriginalOK: true}
 	case "", "any", "unknown":
 		body.Language = every
+	case "spanish (latino)":
+		body.Language = mediafiles.LanguageRule{Wanted: []string{"es"}, SpanishVersions: []string{releasename.SpanishLatin}}
 	default:
 		want := body
 		// Pick rules read Portuguese (Brazil) as Portuguese, as release names do.

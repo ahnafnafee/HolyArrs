@@ -1,0 +1,61 @@
+[
+ {
+  "Id": "idle",
+  "UserName": "Alex"
+ },
+ {
+  "Id": "d9e0590c108b47b6e285ca06dd4c8f77",
+  "UserId": "98a0089ecf254b29b99048aace28130f",
+  "RemoteEndPoint": "172.18.0.1",
+  "PlayState": {
+   "PositionTicks": 10000000,
+   "CanSeek": false,
+   "IsPaused": false,
+   "IsMuted": false,
+   "MediaSourceId": "04a001098d59aed8b6e3ec92dac54b88",
+   "PlayMethod": "Transcode",
+   "RepeatMode": "RepeatNone",
+   "PlaybackOrder": "Default"
+  },
+  "UserName": "Alex",
+  "DeviceName": "TV",
+  "NowPlayingItem": {
+   "Id": "04a001098d59aed8b6e3ec92dac54b88",
+   "Type": "Movie",
+   "Name": "Dune: Part Two",
+   "SeriesName": null,
+   "SeriesId": null,
+   "RunTimeTicks": 12000210000,
+   "ProviderIds": {
+    "Imdb": "tt15239678",
+    "Tmdb": "693134",
+    "TmdbCollection": "726871"
+   },
+   "Path": "/data/media/movies/Dune - Part Two (2024)/Dune.Part.Two.2024.1080p.WEB.H264-HOLYARRS.mkv",
+   "MediaStreams": [
+    {
+     "Type": "Video",
+     "Index": 0,
+     "Codec": "h264",
+     "Height": 1080
+    },
+    {
+     "Type": "Audio",
+     "Index": 1,
+     "Codec": "aac",
+     "Height": null
+    }
+   ]
+  },
+  "TranscodingInfo": {
+   "AudioCodec": "aac",
+   "VideoCodec": "h264",
+   "Container": "ts",
+   "IsVideoDirect": false,
+   "IsAudioDirect": true,
+   "Bitrate": 180512,
+   "Height": 120,
+   "HardwareAccelerationType": "none"
+  }
+ }
+]

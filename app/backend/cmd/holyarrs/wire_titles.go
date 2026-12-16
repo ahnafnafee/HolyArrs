@@ -3,20 +3,19 @@ package main
 import (
 	"context"
 	"errors"
-
-	"github.com/HolyArrs/holyarrs/app/backend/internal/discover"
-	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
-	"github.com/HolyArrs/holyarrs/app/backend/internal/shows"
-
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
-
-	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
+	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/parts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
-
+	"github.com/HolyArrs/holyarrs/app/backend/internal/discover"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/shows"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/subtitles"
 )
 
@@ -67,30 +66,71 @@ func (a *handlers) tv() *discover.ViewHandlers {
 // publishTitle sends the changed title to live pages (discover.PublishTitle).
 func (a *handlers) publishTitle(r *http.Request, id int64) { a.tv().PublishTitle(r.Context(), id) }
 
+func (a *handlers) titlesTag(r *http.Request) string {
+	who, signed := webserver.From(r.Context())
+	kid := a.kidMax(r)
+	safeMode := a.s.Parts != nil && a.s.Parts.SafeMode
+	return webserver.TagFor(
+		"titles",
+		a.s.Store.MainTag(),
+		r.URL.RawQuery,
+		fmt.Sprintf("%t:%d:%s:%d:%t:%t:%s", signed, who.UserID, who.Role, who.KeyID, who.Has(webserver.PermManageLibrary), who.Has(webserver.PermApprove), strings.Join(who.HiddenParts, ",")),
+		kid.Max+":"+strings.Join(kid.Hidden, ","),
+		metadata.TextLanguage(r),
+		fmt.Sprintf("%t:%t:%t:%t", safeMode, a.partIsOn(parts.Movies), a.partIsOn(parts.Shows), a.partIsOn(parts.Music)),
+		strconv.FormatInt(time.Now().UTC().Truncate(time.Minute).Unix(), 10),
+	)
+}
+
 func (a *handlers) listTitles(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query().Get("q")
-	ts, err := mediafiles.SearchTitles(r.Context(), a.s.Store, query)
+	kind := strings.TrimSpace(r.URL.Query().Get("kind"))
+	if kind != "" && kind != "movie" && kind != "show" && kind != "artist" {
+		webserver.Fail(w, http.StatusBadRequest, "kind must be movie, show or artist")
+		return
+	}
+	wantBrief := r.URL.Query().Has("brief")
+	var tag string
+	if !wantBrief {
+		tag = a.titlesTag(r)
+		webserver.CacheHeaders(w, "", false)
+		if webserver.Unchanged(w, r, tag) {
+			return
+		}
+	}
+	if kind != "" {
+		if p, ok := parts.ForTitleKind(kind); ok && !a.partIsOn(p) && !a.s.Parts.SafeMode {
+			webserver.CacheHeaders(w, "", false)
+			webserver.WriteKeyedJSON(w, r, tag, map[string]any{"titles": []TitleView{}})
+			return
+		}
+	}
+	ts, err := mediafiles.SearchTitlesOfKind(r.Context(), a.s.Store, query, kind)
 	if errors.Is(err, mediafiles.ErrTitleSearchQuery) {
 		webserver.Fail(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	if err != nil {
+		if r.Context().Err() != nil {
+			return
+		}
 		webserver.Internal(w, "api", err)
 		return
 	}
-	if r.URL.Query().Has("brief") {
+	if wantBrief {
 		a.listTitlesBrief(w, r, ts)
 		return
 	}
 	if len(ts) == 0 {
 		webserver.CacheHeaders(w, "", false)
-		webserver.WriteTaggedJSON(w, r, map[string]any{"titles": []TitleView{}})
+		webserver.WriteKeyedJSON(w, r, tag, map[string]any{"titles": []TitleView{}})
 		return
 	}
 	// A narrow search reads facts for its matches only; a wide one (over
-	// 1000 titles) reads the whole Library, which is faster at that size.
-	var selection mediafiles.TitleSelection
-	if strings.TrimSpace(query) != "" && len(ts) <= 1000 {
+	// 1000 titles) reads every Title of the asked kind, which is faster at
+	// that size.
+	selection := mediafiles.SelectTitleKind(kind)
+	if (strings.TrimSpace(query) != "" || kind != "") && len(ts) <= 1000 {
 		selection = mediafiles.SelectTitleIDs(ts)
 	}
 	out := []TitleView{}
@@ -99,14 +139,30 @@ func (a *handlers) listTitles(w http.ResponseWriter, r *http.Request) {
 	manage := !signed || who.Has(webserver.PermManageLibrary)
 	ctx, err := discover.WithTitleFacts(discover.WithLookupMemo(r.Context()), a.s.Store.Read(), selection)
 	if err == nil {
-		ctx, err = a.tv().WithTitleBatch(ctx, selection)
+		if wantGrid {
+			ctx, err = a.tv().WithTitleBatchGrid(ctx, selection)
+		} else {
+			ctx, err = a.tv().WithTitleBatch(ctx, selection)
+		}
+	}
+	if err == nil {
+		ctx, err = discover.WithShowBatch(ctx, a.s.Store.Read(), ts)
+	}
+	if err == nil && wantGrid && (kind == "" || kind == "show") {
+		err = discover.WithShowResolutions(ctx, a.s.Store.Read(), selection)
 	}
 	if err != nil {
+		if r.Context().Err() != nil {
+			return
+		}
 		webserver.Internal(w, "api", err)
 		return
 	}
 	fillText := discover.TitleTextFiller(r, a.s.Metadata, ts)
 	for _, t := range ts {
+		if r.Context().Err() != nil {
+			return
+		}
 		if p, ok := parts.ForTitleKind(t.Kind); ok && !a.partIsOn(p) && !a.s.Parts.SafeMode {
 			continue // its part is off: hidden, not removed (safe mode lists every title)
 		}
@@ -115,6 +171,9 @@ func (a *handlers) listTitles(w http.ResponseWriter, r *http.Request) {
 		}
 		v, err := a.titleView(ctx, t)
 		if err != nil {
+			if r.Context().Err() != nil {
+				return
+			}
 			webserver.Internal(w, "api", err)
 			return
 		}
@@ -126,17 +185,23 @@ func (a *handlers) listTitles(w http.ResponseWriter, r *http.Request) {
 			v.Copy = nil
 		}
 		if wantGrid {
-			grid = append(grid, gridOf(v))
+			g := gridOf(v)
+			g.Resolutions = discover.ShowResolutions(ctx, t.ID)
+			g.ExtraCopies = discover.ExtraCopies(ctx, t.ID)
+			grid = append(grid, g)
 			continue
 		}
 		out = append(out, v)
 	}
-	webserver.CacheHeaders(w, "", false)
-	if wantGrid {
-		webserver.WriteTaggedJSON(w, r, map[string]any{"titles": grid})
+	if r.Context().Err() != nil {
 		return
 	}
-	webserver.WriteTaggedJSON(w, r, map[string]any{"titles": out})
+	webserver.CacheHeaders(w, "", false)
+	if wantGrid {
+		webserver.WriteKeyedJSON(w, r, tag, map[string]any{"titles": grid})
+		return
+	}
+	webserver.WriteKeyedJSON(w, r, tag, map[string]any{"titles": out})
 }
 
 func (a *handlers) titleID(w http.ResponseWriter, r *http.Request) (mediafiles.Title, bool) {

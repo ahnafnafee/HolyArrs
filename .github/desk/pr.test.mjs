@@ -116,7 +116,7 @@ test('test_pr_fork_no_checkout', () => {
   const job = /^  pr:\n([\s\S]*)/m.exec(yml);
   assert.ok(job, 'pr job exists');
   assert.match(job[1], /github\.event_name == 'pull_request_target'/);
-  assert.match(yml, /pull_request_target:\n\s+types: \[opened, reopened, closed, synchronize, edited\]/);
+  assert.match(yml, /pull_request_target:\n\s+types: \[opened, reopened, closed, synchronize, edited, labeled, unlabeled, assigned, unassigned, milestoned, demilestoned, ready_for_review, converted_to_draft\]/);
 });
 
 test('test_pr_outsider_does_not_touch_issues', () => {

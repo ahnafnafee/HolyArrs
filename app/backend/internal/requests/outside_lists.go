@@ -22,6 +22,7 @@ const (
 	ListTMDB        = "tmdb_list"
 	ListTrakt       = "trakt_list"
 	ListMDBList     = "mdblist_list"
+	ListSimkl       = "simkl_list"
 	OutsideListSync = "sync_outside_lists"
 )
 
@@ -31,15 +32,16 @@ const SeasonsFirst = "first"
 
 // Errors returned when a list is saved or read.
 var (
-	ErrName       = errors.New("a list needs a name of at most 80 characters")
-	ErrNameTaken  = errors.New("another Outside list has that name")
-	ErrKind       = errors.New("kind must be tmdb_list, trakt_list or mdblist_list")
-	ErrRef        = errors.New("for TMDB give the list number or its link; for Trakt give user/list, user/watchlist, a chart (trending, popular, anticipated, boxoffice, watched-weekly) or the link; for MDBList give user/list or the link")
-	ErrEvery      = errors.New("sync_every_hours must be between 6 and 168")
-	ErrTitleKind  = errors.New("title_kind must be movie or show")
-	ErrSeasons    = errors.New("seasons must be all, future, latest, first or none, and new_seasons all or none")
-	ErrRulesKind  = errors.New("those Pick rules are not for this kind of list: pick rules made for its movies or shows")
-	ErrNoTraktKey = errors.New("add your Trakt key (the client id of your Trakt app) in Outside lists settings first")
+	ErrName        = errors.New("a list needs a name of at most 80 characters")
+	ErrNameTaken   = errors.New("another Outside list has that name")
+	ErrKind        = errors.New("kind must be tmdb_list, trakt_list or mdblist_list")
+	ErrRef         = errors.New("for TMDB give the list number or its link; for Trakt give user/list, user/watchlist, a chart (trending, popular, anticipated, boxoffice, watched-weekly) or the link; for MDBList give user/list or the link")
+	ErrEvery       = errors.New("sync_every_hours must be between 6 and 168")
+	ErrTitleKind   = errors.New("title_kind must be movie or show")
+	ErrSeasons     = errors.New("seasons must be all, future, latest, first or none, and new_seasons all or none")
+	ErrRulesKind   = errors.New("those Pick rules are not for this kind of list: pick rules made for its movies or shows")
+	ErrFourKChoice = errors.New("the 4K choice must be empty, on or off")
+	ErrNoTraktKey  = errors.New("add your Trakt key (the client id of your Trakt app) in Outside lists settings first")
 )
 
 // Patterns for the list links and short forms people paste.
@@ -64,11 +66,19 @@ type OutsideListInput struct {
 	PickRulesID     int64  `json:"pick_rules_id"`
 	KeepUpToDate    *bool  `json:"keep_up_to_date"`
 	SearchOnAdd     bool   `json:"search_on_add"`
-	ReleaseGate     string `json:"release_gate"`
-	Seasons         string `json:"seasons"`
-	NewSeasons      string `json:"new_seasons"`
-	Enabled         *bool  `json:"enabled"`
-	SyncEveryHours  int    `json:"sync_every_hours"`
+	// MakeRequests makes Requests instead of adding to the Library; an edit
+	// that leaves it out keeps what the list already does.
+	MakeRequests *bool `json:"make_requests"`
+	// FourK ("" follows the Movies and TV defaults, on, off) and where the
+	// 4K copy goes; an edit that leaves them out keeps them.
+	FourK                *string `json:"four_k"`
+	FourKLibraryFolderID *int64  `json:"four_k_library_folder_id"`
+	FourKPickRulesID     *int64  `json:"four_k_pick_rules_id"`
+	ReleaseGate          string  `json:"release_gate"`
+	Seasons              string  `json:"seasons"`
+	NewSeasons           string  `json:"new_seasons"`
+	Enabled              *bool   `json:"enabled"`
+	SyncEveryHours       int     `json:"sync_every_hours"`
 }
 
 // NormalListRef turns what a person pasted into the stored list reference.
@@ -88,6 +98,10 @@ func NormalListRef(kind, ref string) (string, error) {
 		}
 		if m := traktPair.FindStringSubmatch(ref); m != nil {
 			return ref, nil
+		}
+	case ListSimkl:
+		if s := strings.ToLower(ref); simklStatus(s) {
+			return s, nil
 		}
 	case ListMDBList:
 		if m := mdblistURL.FindStringSubmatch(ref); m != nil {
@@ -229,6 +243,9 @@ func fill(ctx context.Context, tx *sql.Tx, in OutsideListInput, l *domain.Outsid
 	}
 	folder := in.LibraryFolderID
 	if folder == 0 {
+		folder = library.RulesFolder(ctx, tx, in.PickRulesID, kind)
+	}
+	if folder == 0 {
 		if err := tx.QueryRow(fillSQL, kind).Scan(&folder); errors.Is(err, sql.ErrNoRows) {
 			return noFolder
 		} else if err != nil {
@@ -258,6 +275,9 @@ func fill(ctx context.Context, tx *sql.Tx, in OutsideListInput, l *domain.Outsid
 		id := in.PickRulesID
 		rules = &id
 	}
+	if err := fillFourK(ctx, tx, in, kind, l); err != nil {
+		return err
+	}
 	var taken int
 	if err := tx.QueryRow(fillSQL2, name, l.ID).Scan(&taken); err != nil {
 		return err
@@ -270,6 +290,42 @@ func fill(ctx context.Context, tx *sql.Tx, in OutsideListInput, l *domain.Outsid
 	l.Enabled = in.Enabled == nil || *in.Enabled
 	l.SearchOnAdd, l.ReleaseGate, l.SyncEveryHours = in.SearchOnAdd, gate, every
 	l.Seasons, l.NewSeasons = seasons, newSeasons
+	if in.MakeRequests != nil {
+		l.MakeRequests = *in.MakeRequests
+	}
+	return nil
+}
+
+// fillFourK checks the list's own 4K choice and writes it into l.
+func fillFourK(ctx context.Context, tx *sql.Tx, in OutsideListInput, kind string, l *domain.OutsideList) error {
+	choice, folder, rules := l.FourK, l.FourKLibraryFolderID, l.FourKPickRulesID
+	if in.FourK != nil {
+		choice = *in.FourK
+	}
+	if in.FourKLibraryFolderID != nil {
+		folder = *in.FourKLibraryFolderID
+	}
+	if in.FourKPickRulesID != nil {
+		rules = *in.FourKPickRulesID
+	}
+	if choice != "" && choice != FourKOn && choice != FourKOff {
+		return ErrFourKChoice
+	}
+	if choice != FourKOn {
+		folder, rules = 0, 0
+	}
+	if folder != 0 && !library.UsableDefault(ctx, tx, "library_folders", kind, folder) {
+		if kind == "show" {
+			return library.ErrNotShowFolder
+		}
+		return library.ErrNotMovieFolder
+	}
+	if rules != 0 {
+		if err := library.PickRulesFor(tx, &rules, kind); err != nil {
+			return err
+		}
+	}
+	l.FourK, l.FourKLibraryFolderID, l.FourKPickRulesID = choice, folder, rules
 	return nil
 }
 
@@ -279,10 +335,17 @@ func due(l domain.OutsideList, now time.Time) bool {
 }
 
 // describe words a sync result for the list's last_result field.
-func describe(r OutsideListResult) string {
-	s := fmt.Sprintf("%d on the list, %d added, %d already in the Library, %d on the Never-add list", r.Found, r.Added, r.Already, r.NeverAdd)
+func describe(r OutsideListResult, asking bool) string {
+	did, n, already := "added", r.Added, "already in the Library"
+	if asking {
+		did, n, already = "requested", r.Requested, "already in the Library or requested"
+	}
+	s := fmt.Sprintf("%d on the list, %d %s, %d %s, %d on the Never-add list", r.Found, n, did, r.Already, already, r.NeverAdd)
 	if r.Failed > 0 {
 		s += fmt.Sprintf(", %d could not be added", r.Failed)
+	}
+	if r.Owned > 0 {
+		s += fmt.Sprintf(", %d skipped as already on a media server", r.Owned)
 	}
 	if r.Skipped > 0 {
 		s += fmt.Sprintf(", %d without an id to look up", r.Skipped)

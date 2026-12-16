@@ -197,7 +197,8 @@ func (a *Web) lastActivity(downloaderID int64, hash string) int64 {
 	if a.DLSync == nil {
 		return 0
 	}
-	return a.DLSync.Store.Current(downloaderID).Items[strings.ToLower(hash)].LastActivity
+	j, _ := a.DLSync.Store.Item(downloaderID, strings.ToLower(hash))
+	return j.LastActivity
 }
 
 // writeTorrentLog stores lines and keeps the newest torrentLogCap.

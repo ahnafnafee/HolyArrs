@@ -93,11 +93,65 @@ func TestStore_NilSafeAndFreshness(t *testing.T) {
 	if slow.Current(1).Fresh {
 		t.Fatal("ceiling not applied")
 	}
-	// Current returns a copy, so editing it must not change the store.
-	c := s.Current(1)
-	delete(c.Items, "a")
-	if len(s.Current(1).Items) != 1 {
-		t.Fatal("Current handed out the store's map")
+}
+
+// Readers share a fresh snapshot's map, so nothing may edit it: a later read
+// replaces it, and the zero speeds of a late snapshot go into a copy.
+func TestStore_SharedItemsNeverChange(t *testing.T) {
+	now := time.Date(2026, 10, 31, 12, 0, 0, 0, time.UTC)
+	s := &Store{Floor: 2 * time.Second, Now: func() time.Time { return now }}
+	s.Update(1, 0, []Job{{ID: "a", State: StateDownloading, Speed: 9}, {ID: "b"}}, now)
+	cur, view := s.Current(1).Items, s.View(1).Items
+	if n := testing.AllocsPerRun(20, func() { s.Current(1); s.View(1) }); n != 0 {
+		t.Fatalf("reading a fresh snapshot allocated %.0f times", n)
+	}
+	now = now.Add(time.Minute)
+	if j := s.Current(1).Items["a"]; j.Speed != 0 {
+		t.Fatalf("late snapshot kept its speed: %+v", j)
+	}
+	s.Fail(1, 0)
+	s.Load(1, []Job{{ID: "c"}})
+	s.Update(1, 1, []Job{{ID: "a", Speed: 1}}, now)
+	s.Drop(1)
+	for _, m := range []map[string]Job{cur, view} {
+		if len(m) != 2 || m["a"].Speed != 9 {
+			t.Fatalf("a snapshot already handed out changed: %+v", m)
+		}
+	}
+}
+
+// Comparing reuses one pair of jobs, so nothing may carry over from one item
+// to the next, and every exported field must still be seen.
+func TestDiff_EveryFieldAloneIsSeen(t *testing.T) {
+	prev, cur := map[string]Job{}, map[string]Job{}
+	for _, f := range jobFields {
+		var j Job
+		v := reflect.ValueOf(&j).Elem().FieldByIndex(f.Index)
+		switch v.Kind() {
+		case reflect.String:
+			v.SetString("x")
+		case reflect.Int, reflect.Int64:
+			v.SetInt(7)
+		case reflect.Float64:
+			v.SetFloat(0.5)
+		case reflect.Slice:
+			v.Set(reflect.MakeSlice(v.Type(), 1, 1))
+		case reflect.Pointer:
+			v.Set(reflect.New(v.Type().Elem()))
+		default:
+			t.Fatalf("add a value for %s (%s)", f.Name, v.Kind())
+		}
+		prev[f.Name], cur[f.Name] = Job{ID: f.Name}, j
+		prev["same "+f.Name], cur["same "+f.Name] = j, j
+	}
+	ch := Diff(prev, cur)
+	if len(ch.Changed) != len(jobFields) || len(ch.Transitions) != 1 || len(ch.Added)+len(ch.Removed) != 0 {
+		t.Fatalf("%+v", ch)
+	}
+	for _, c := range ch.Changed {
+		if len(c.Fields) != 1 || c.Fields[0] != c.ID {
+			t.Fatalf("only %s changed, got %v", c.ID, c.Fields)
+		}
 	}
 }
 

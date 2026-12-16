@@ -247,7 +247,7 @@
 	.form-error {
 		margin-top: var(--gap, 20px);
 		padding: 10px 14px;
-		border-radius: 12px;
+		border-radius: var(--r-card);
 		background: rgb(255 69 58 / 0.12);
 		border: 1px solid rgb(255 69 58 / 0.26);
 		color: #ffb3ad;

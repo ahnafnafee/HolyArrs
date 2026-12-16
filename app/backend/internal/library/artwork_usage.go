@@ -7,6 +7,18 @@ import (
 	"time"
 )
 
+// keptSet lists the pictures with a .keep- marker from a listing already
+// made, so a large cache needs no extra look-up per picture.
+func keptSet(es []os.DirEntry) map[string]bool {
+	kept := map[string]bool{}
+	for _, e := range es {
+		if name, ok := strings.CutPrefix(e.Name(), ".keep-"); ok {
+			kept[name] = true
+		}
+	}
+	return kept
+}
+
 // Usage counts the pictures the cache holds that it may drop, and their bytes.
 // A plugin's picture (it can't be fetched again) is not counted.
 func (c *ArtworkCache) Usage() (files int, bytes int64) {
@@ -14,8 +26,9 @@ func (c *ArtworkCache) Usage() (files int, bytes int64) {
 	if err != nil {
 		return 0, 0
 	}
+	kept := keptSet(es)
 	for _, e := range es {
-		if e.IsDir() || strings.HasPrefix(e.Name(), ".") || c.isKept(e.Name()) {
+		if e.IsDir() || strings.HasPrefix(e.Name(), ".") || kept[e.Name()] {
 			continue
 		}
 		if in, err := e.Info(); err == nil {
@@ -36,9 +49,10 @@ func (c *ArtworkCache) Clear(since time.Time) (files int, bytes int64) {
 	if err != nil {
 		return 0, 0
 	}
+	kept := keptSet(es)
 	for _, e := range es {
 		name := e.Name()
-		if e.IsDir() || strings.HasPrefix(name, ".") || c.isKept(name) {
+		if e.IsDir() || strings.HasPrefix(name, ".") || kept[name] {
 			continue
 		}
 		in, err := e.Info()
@@ -56,9 +70,4 @@ func (c *ArtworkCache) Clear(since time.Time) (files int, bytes int64) {
 	c.counted = false // count again at the next download
 	c.mu.Unlock()
 	return files, bytes
-}
-
-func (c *ArtworkCache) isKept(name string) bool {
-	_, err := os.Stat(filepath.Join(c.Dir, keepName(name)))
-	return err == nil
 }

@@ -29,8 +29,8 @@
 </nav>
 
 <style>
-	.rail { position: sticky; top: 84px; display: flex; flex-direction: column; align-items: stretch; padding: 4px 0; border-radius: 999px; background: var(--surface-1); box-shadow: var(--shadow-card); }
-	.rail-l { display: grid; place-items: center; min-height: 24px; /* WCAG 2.5.8: each letter is at least a 24px target. */ padding: 0; border: 0; border-radius: 6px; background: none; color: var(--text); font: 600 11px/1 var(--font-ui); cursor: pointer; }
+	.rail { position: sticky; top: 84px; display: flex; flex-direction: column; align-items: stretch; padding: 4px 0; border-radius: var(--r-pill); background: var(--surface-1); box-shadow: var(--shadow-card); }
+	.rail-l { display: grid; place-items: center; min-height: 24px; /* WCAG 2.5.8: each letter is at least a 24px target. */ padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); font: 600 11px/1 var(--font-ui); cursor: pointer; }
 	.rail-l:hover:not(:disabled) { background: var(--surface-2); color: var(--accent); }
 	.rail-l:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.rail-l:disabled { color: var(--text-muted); opacity: .45; cursor: default; }

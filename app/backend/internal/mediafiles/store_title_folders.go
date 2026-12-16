@@ -28,6 +28,33 @@ func TitleFolders(ctx context.Context, db database.Lister, titleID int64) ([]str
 	return out, rows.Err()
 }
 
+// SlotFolders returns the folders of the versions of a title that hold the
+// given slots, as TitleFolders gives them.
+func SlotFolders(ctx context.Context, db database.Lister, titleID int64, slotIDs []int64) ([]string, error) {
+	if len(slotIDs) == 0 {
+		return nil, nil
+	}
+	ids, err := json.Marshal(slotIDs)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.QueryContext(ctx, `SELECT lf.path, v.folder_name FROM versions v JOIN library_folders lf ON lf.id = v.library_folder_id
+		WHERE v.title_id = ? AND lf.stand_in = 0 AND v.id IN (SELECT s.version_id FROM slots s WHERE s.id IN (SELECT value FROM json_each(?)))
+		ORDER BY v.is_main DESC, v.id`, titleID, string(ids))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var root, folder string
+		if rows.Scan(&root, &folder) == nil && folder != "" {
+			out = append(out, filepath.Join(root, folder))
+		}
+	}
+	return out, rows.Err()
+}
+
 // FolderSourceTags lists, for each title, every copy (Version) with the tags
 // of its Library folder when that folder asks only tagged Sources; a copy in
 // any other folder has no tags. titleID 0 reads every title. While no folder
@@ -124,5 +151,17 @@ func TitleArtwork(ctx context.Context, db database.Querier, titleID int64) ([]st
 // SetTitleArtwork writes a title's artwork entries (JSON) with who and when.
 func SetTitleArtwork(ctx context.Context, tx *sql.Tx, titleID int64, art, now, by string) error {
 	_, err := tx.ExecContext(ctx, "UPDATE titles SET artwork = ?, updated_at = ?, updated_by = ? WHERE id = ?", art, now, by, titleID)
+	return err
+}
+
+// TitleImageLinks reads a title's stored backdrop and poster address.
+func TitleImageLinks(ctx context.Context, q database.Querier, titleID int64) (backdrop, poster string, err error) {
+	err = q.QueryRowContext(ctx, "SELECT backdrop, poster_url FROM titles WHERE id = ?", titleID).Scan(&backdrop, &poster)
+	return backdrop, poster, err
+}
+
+// SetTitleBackdrop stores a title's backdrop link.
+func SetTitleBackdrop(ctx context.Context, tx *sql.Tx, titleID int64, link, now, actor string) error {
+	_, err := tx.ExecContext(ctx, "UPDATE titles SET backdrop = ?, updated_at = ?, updated_by = ? WHERE id = ?", link, now, actor, titleID)
 	return err
 }

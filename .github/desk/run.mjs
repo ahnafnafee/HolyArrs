@@ -48,7 +48,11 @@ async function reactedByUs(github, commentId) {
   return groups.some((g) => ['THUMBS_UP', 'HEART'].includes(g.content) && g.reactors.nodes.some((u) => u?.login === OWNER_LOGIN));
 }
 
-// Row 18: the newest Desk move CoderLuii made by hand (not through an app).
+// Events that mean the issue changed; any of them after a hand Desk move lets the bot recompute.
+const CHANGES = new Set(['labeled', 'unlabeled', 'milestoned', 'demilestoned', 'typed', 'untyped', 'issue_type_added', 'issue_type_changed', 'issue_type_removed', 'commented']);
+
+// Row 18: the newest Desk move CoderLuii made by hand (not through an app), or null
+// when a label, milestone, type or comment change came after it.
 export async function lastManualDeskAt(github, owner, repo, number) {
   const url = `GET /repos/{owner}/{repo}/issues/{number}/timeline`;
   let res = await github.request(url, { owner, repo, number, per_page: 100 });
@@ -61,8 +65,9 @@ export async function lastManualDeskAt(github, owner, repo, number) {
     // A short last page may hold only the newest few events: read the one before too.
     if (res.data.length < 20 && n > 1) events.push(...(await github.request(url, { owner, repo, number, per_page: 100, page: n - 1 })).data);
   } else events.push(...res.data);
-  let at = null;
+  let at = null, changed = null;
   for (const e of events) {
+    if (CHANGES.has(e.event) && e.created_at && (!changed || e.created_at > changed)) changed = e.created_at;
     // Roadmap moves never count. The timeline doesn't always say which field changed; when it
     // does and it's Roadmap, skip it. Roadmap writes by the bot carry performed_via_github_app anyway.
     const roadmapEvent = /IFSS_kgDOAwfbSA|"Roadmap"/.test(JSON.stringify(e.issue_field ?? e.field ?? e.issue_field_value ?? ''));
@@ -70,7 +75,7 @@ export async function lastManualDeskAt(github, owner, repo, number) {
       if (!at || e.created_at > at) at = e.created_at;
     }
   }
-  return at;
+  return at && (!changed || at > changed) ? at : null;
 }
 
 function toIssue(node, comment, opts = {}) {
@@ -186,13 +191,14 @@ async function listIssues(github, owner, repo, states, since) {
 }
 
 // Open issues, plus issues touched in the last 31 days (a day of slack for row 12).
-export async function syncAll(github, owner, repo, { dry = false, log = console.log, now = new Date() } = {}) {
+// force: a manual run that resets every card, ignoring hand moves (row 18).
+export async function syncAll(github, owner, repo, { dry = false, log = console.log, now = new Date(), force = false } = {}) {
   const since = new Date(now.getTime() - 31 * DAY).toISOString();
   const nodes = [...(await listIssues(github, owner, repo, ['OPEN'], null)), ...(await listIssues(github, owner, repo, ['CLOSED'], since))];
   let changed = 0, unknown = 0, closedLabels = 0;
   const counts = {}, roadmapCounts = {};
   for (const node of nodes) {
-    const { issue, d } = await decideNode(github, owner, repo, node, now);
+    const { issue, d } = await decideNode(github, owner, repo, node, now, { force });
     // Closed issues get their stage label when they close (the issue event).
     // The sweep leaves their labels alone, so switching the bot on never
     // relabels the existing closed history in bulk.

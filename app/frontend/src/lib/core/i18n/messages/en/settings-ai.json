@@ -14,7 +14,7 @@
 	"settings.ai.shownOnce": "{name}: it's shown only once. If you lose it, make a new one.",
 	"settings.ai.copy": "Copy",
 	"settings.ai.close": "Close",
-	"settings.ai.title": "AI apps",
+	"settings.ai.title": "AI Apps",
 	"settings.ai.intro": "AI apps like Claude, ChatGPT or Cursor can check your library, calendar and downloads, and request titles for you. They can only do what you allow, and every request they make shows in History.",
 	"settings.ai.letConnect": "Let AI apps connect",
 	"settings.ai.ownerOnly": "Only the owner can turn this on or off.",

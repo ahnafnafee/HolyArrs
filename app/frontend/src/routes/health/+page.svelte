@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '../(frame)/settings-content.css';
 	// Status: is every linked part working, and did every background job run? Reads only the existing health, schedules, lists, alerts and metadata routes.
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -8,7 +9,7 @@
 	import type { HealthChecks, HealthStates, ScheduleRow } from '#lib/health/index.ts';
 	import type { OutsideList } from '#lib/requests/index.ts';
 	import { Updates } from '#lib/updates/index.ts';
-	import { HealthSections as Sections, buildRows, groupOrder, groupRows, headline, type StatusInput, type StatusRow } from '#lib/health/index.ts';
+	import { HealthSections as Sections, IpCard, buildRows, groupOrder, groupRows, headline, type StatusInput, type StatusRow } from '#lib/health/index.ts';
 	import { onMount } from 'svelte';
 	import { markCopiesExpected } from '#lib/alerts/index.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
@@ -23,7 +24,7 @@
 	import { testLabel } from '#lib/core/test-tag.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 
-	const tab = $derived(['jobs', 'updates', 'support', 'about'].find((t) => t === page.url.searchParams.get('tab')) ?? 'parts');
+	const tab = $derived(['jobs', 'logs', 'updates', 'support', 'about'].find((t) => t === page.url.searchParams.get('tab')) ?? 'parts');
 	let input = $state<StatusInput | null>(null);
 	// The trailers check is the YouTube reader's state; it is not a part, so it is not a row.
 	const reader = $derived(input?.checks?.find((c) => (c.kind as string) === 'trailers'));
@@ -214,7 +215,7 @@
 <div class="status" class:jobs={tab === 'jobs'} data-testid="status-page">
 	<PageHeader title={t('health.page.header')} subtitle={input ? top : undefined}>
 		{#snippet actions()}
-			{#if canAct && tab !== 'updates'}
+			{#if canAct && tab !== 'updates' && tab !== 'logs'}
 				<Button onclick={checkAll} busy={running.has('all')} disabled={running.has('all')} data-testid="status-check-all">{t('health.page.checkAgain')}</Button>
 			{/if}
 		{/snippet}
@@ -231,6 +232,7 @@
 					<Sections {groups} {tab} ontab={setTab} {canAct} {busy} oncheck={check} oncopies={copies} {labelOf} {reader} {failed} {hidden} {checkRuns}>
 						{#snippet updates(p)}<Updates {...p} />{/snippet}
 					</Sections>
+					{#if tab === 'parts' && canAct}<IpCard />{/if}
 				</div>
 			{/if}
 		</PageLoader>

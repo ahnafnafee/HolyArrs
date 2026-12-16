@@ -107,3 +107,19 @@ func TestNameCheckOnlyThatTitle(t *testing.T) {
 		t.Fatalf("matched outside the chosen title: %+v", out.Title)
 	}
 }
+
+// A present file whose quality cannot be read is still a file: the name check
+// says the Version has one (#1744).
+func TestNameCheckUnscoredFileCounts(t *testing.T) {
+	f := seed(t, "http://127.0.0.1:1")
+	var ver int64
+	if err := f.s.Read().QueryRow("SELECT version_id FROM slots WHERE id = ?", f.slotID).Scan(&ver); err != nil {
+		t.Fatal(err)
+	}
+	addFile(t, showFix{fixture: f, verID: ver}, f.slotID, "holiday clip")
+	srv := routesServer(t, f.s, nil)
+	out := postNameCheck(t, srv.URL, `{"name":"Dune.Part.Two.2024.1080p.BluRay.x264-GROUP"}`, http.StatusOK)
+	if len(out.Copies) != 1 || !out.Copies[0].HasFile {
+		t.Fatalf("copies = %+v", out.Copies)
+	}
+}

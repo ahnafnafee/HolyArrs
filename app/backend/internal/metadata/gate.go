@@ -219,7 +219,7 @@ func (g *Gate) refused(code int, retryAfter string, body []byte) {
 
 func (g *Gate) RoundTrip(req *http.Request) (*http.Response, error) {
 	ahead := gateAhead(req)
-	if !g.Modes.Server() {
+	if !g.allowed(req) {
 		g.count(req, ahead, "off")
 		if req.Body != nil {
 			_ = req.Body.Close()
@@ -244,7 +244,7 @@ func (g *Gate) RoundTrip(req *http.Request) (*http.Response, error) {
 			Header: h, Body: io.NopCloser(strings.NewReader(body)), ContentLength: int64(len(body)), Request: req}, nil
 	}
 	// Asked again after the wait: the mode may have changed meanwhile.
-	if !g.Modes.Server() {
+	if !g.allowed(req) {
 		g.count(req, ahead, "off")
 		return nil, ErrSourceOff
 	}
@@ -271,6 +271,42 @@ func (g *Gate) RoundTrip(req *http.Request) (*http.Response, error) {
 		}
 	}
 	return resp, nil
+}
+
+// extraPaths are what Your own keys may ask the server for, by extra: a path
+// goes only while its extra is ticked, and the sign-up ("" below) while any
+// is. Nothing else: pictures, artists and albums stay off.
+var extraPaths = []struct{ path, id string }{
+	{"/v1/installations", ""},
+	{"/v1/lists/service-top", "streaming"},
+	{"/v1/wikidata/title/", "wiki"}, {"/v1/wikidata/person/", "wiki"}, {"/v1/wikidata/award-winners", "wiki"},
+	{"/v1/anime/map", "anime"},
+	{"/v1/music/charts", "charts"}, {"/v1/music/charts/", "charts"}, {"/v1/music/new", "charts"}, {"/v1/lists/music-trending", "charts"}, {"/v1/music/lists/shelves", "charts"},
+}
+
+// allowed says the mode lets this request go to the server.
+func (g *Gate) allowed(req *http.Request) bool {
+	if g.Modes.Server() {
+		return true
+	}
+	if !g.Modes.Extras() {
+		return false
+	}
+	// The server's address may carry a path of its own.
+	path := req.URL.Path
+	// No climbing out of an allowed path ("/v1/anime/map/../tmdb").
+	if strings.Contains(path, "..") || strings.Contains(req.URL.RawPath, "%") {
+		return false
+	}
+	if i := strings.Index(path, "/v1/"); i >= 0 {
+		path = path[i:]
+	}
+	for _, e := range extraPaths {
+		if path == e.path || strings.HasSuffix(e.path, "/") && strings.HasPrefix(path, e.path) {
+			return e.id == "" || g.Modes.ExtraOn(e.id)
+		}
+	}
+	return false
 }
 
 type gatePassedKey struct{}

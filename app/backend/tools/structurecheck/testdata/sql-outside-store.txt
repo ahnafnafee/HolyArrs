@@ -7,6 +7,7 @@ app/backend/internal/alerts/shows.go
 app/backend/internal/core/jobs/jobs.go
 app/backend/internal/core/jobs/schedule.go
 app/backend/internal/core/parts/control.go
+app/backend/internal/core/parts/import_pause.go
 app/backend/internal/core/secrets/secrets.go
 app/backend/internal/discover/calendar.go
 app/backend/internal/discover/calendar_waiting.go
@@ -31,6 +32,7 @@ app/backend/internal/discover/title_track_slots.go
 app/backend/internal/discover/title_view.go
 app/backend/internal/discover/trailer_pass.go
 app/backend/internal/discover/trailer_wants.go
+app/backend/internal/downloads/adopt_outside.go
 app/backend/internal/downloads/attempts.go
 app/backend/internal/downloads/client_choice.go
 app/backend/internal/downloads/downloader_settings.go
@@ -67,7 +69,9 @@ app/backend/internal/importer/fake.go
 app/backend/internal/importer/import_run.go
 app/backend/internal/importer/importer.go
 app/backend/internal/importer/manual.go
+app/backend/internal/importer/pack_lower.go
 app/backend/internal/importer/reconcile_music.go
+app/backend/internal/importer/replace_taken.go
 app/backend/internal/importer/rules.go
 app/backend/internal/importer/shows_helpers.go
 app/backend/internal/importer/shows_import.go
@@ -75,12 +79,14 @@ app/backend/internal/importer/upgrade.go
 app/backend/internal/importer/watch_folders.go
 app/backend/internal/library/adopt.go
 app/backend/internal/library/adopt_scan.go
+app/backend/internal/library/adopt_version.go
 app/backend/internal/library/adoptcopy.go
 app/backend/internal/library/adoptmusic.go
 app/backend/internal/library/artist.go
 app/backend/internal/library/artist_sync.go
 app/backend/internal/library/artistpictures.go
 app/backend/internal/library/artistrefresh.go
+app/backend/internal/library/bulk.go
 app/backend/internal/library/delete.go
 app/backend/internal/library/deleteshows.go
 app/backend/internal/library/edit.go
@@ -97,10 +103,13 @@ app/backend/internal/library/placeholderheal.go
 app/backend/internal/library/protected.go
 app/backend/internal/library/reconcilemusic.go
 app/backend/internal/library/refresh.go
+app/backend/internal/library/calendar.go
 app/backend/internal/library/refreshall.go
 app/backend/internal/library/rename.go
 app/backend/internal/library/rename_apply.go
+app/backend/internal/library/repoint_folders.go
 app/backend/internal/library/routes_versions.go
+app/backend/internal/library/series_complete.go
 app/backend/internal/library/service.go
 app/backend/internal/library/show_shared.go
 app/backend/internal/library/standin.go
@@ -119,6 +128,7 @@ app/backend/internal/migrate/apply_items.go
 app/backend/internal/migrate/apply_settings.go
 app/backend/internal/migrate/apply_titles.go
 app/backend/internal/migrate/backup_files.go
+app/backend/internal/migrate/link_empty.go
 app/backend/internal/migrate/moves.go
 app/backend/internal/migrate/past_history.go
 app/backend/internal/movies/collections.go
@@ -154,10 +164,13 @@ app/backend/internal/shows/adopt.go
 app/backend/internal/shows/episode_labels.go
 app/backend/internal/shows/event_page.go
 app/backend/internal/shows/history_events.go
+app/backend/internal/shows/keep_ticks.go
 app/backend/internal/shows/refresh.go
 app/backend/internal/shows/schedule.go
 app/backend/internal/shows/service.go
 app/backend/internal/shows/show_info.go
+app/backend/internal/sources/followed_groups.go
+app/backend/internal/sources/followed_groups_routes.go
 app/backend/internal/sources/release_keep.go
 app/backend/internal/sources/reuse_after_fail.go
 app/backend/internal/sources/store.go

@@ -74,6 +74,7 @@ type Control struct {
 	// handsOff: hands-off mode is on, so Subtitles is off whatever the
 	// part switches say (not saved as a switch).
 	handsOff bool
+	imp      importCache
 }
 
 // entry is one stage this Control starts and stops.
@@ -658,10 +659,13 @@ func (c *Control) Statuses() []jobs.Status {
 }
 
 // Active reports whether any part is off or held (the queue's fast path).
-func (c *Control) Active() bool { return c.active.Load() }
+func (c *Control) Active() bool { return c.active.Load() || c.importOn() }
 
 // KindOff reports whether scheduled Jobs of kind are not to be queued.
 func (c *Control) KindOff(kind string) bool {
+	if ImportPauseKinds[kind] && c.importOn() {
+		return true
+	}
 	if HandsOffKinds[kind] && c.HandsOffOn() {
 		return true
 	}
@@ -676,9 +680,9 @@ func (c *Control) KindOff(kind string) bool {
 // an owner that is off (title-decided kinds are not listed).
 func (c *Control) OffKinds() []string {
 	var out []string
-	hands := c.HandsOffOn()
+	hands, imp := c.HandsOffOn(), c.importOn()
 	for k, o := range startup.OwnersOf(startup.JobOwners) {
-		if (o != ByTitle && !c.OwnerOn(o)) || (hands && HandsOffKinds[k]) {
+		if (o != ByTitle && !c.OwnerOn(o)) || (hands && HandsOffKinds[k]) || (imp && ImportPauseKinds[k]) {
 			out = append(out, k)
 		}
 	}
@@ -687,6 +691,9 @@ func (c *Control) OffKinds() []string {
 
 // Held reports whether a queued Job must wait because its part is off.
 func (c *Control) Held(ctx context.Context, db database.Querier, kind string, subject *domain.Subject) bool {
+	if ImportPauseKinds[kind] && c.importOn() {
+		return true
+	}
 	if HandsOffKinds[kind] && c.HandsOffOn() {
 		return true
 	}

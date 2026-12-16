@@ -37,7 +37,7 @@ func (h *Handlers) checkSources(w http.ResponseWriter, r *http.Request) {
 		Query string `json:"query"`
 		Kind  string `json:"kind"`
 	}
-	if r.ContentLength != 0 && !webserver.Decode(w, r, &in, "send {query, kind}") {
+	if !webserver.DecodeOptional(w, r, &in, "send {query, kind}") {
 		return
 	}
 	q := strings.TrimSpace(in.Query)

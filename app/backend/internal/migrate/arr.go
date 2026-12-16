@@ -386,8 +386,11 @@ func (r arrReader) fromBackup(ctx context.Context, src Source) (*arrRows, error)
 			switch k := strings.ToLower(str(m["key"])); {
 			case k == "availabilitydelay" && r.kind == Radarr:
 				out.sets["indexerconfig"] = []map[string]any{{"availabilitydelay": m["value"]}}
-			case k == "autounmonitorpreviouslydownloadedmovies" && r.kind == Radarr, k == "autounmonitorpreviouslydownloadedepisodes" && r.kind == Sonarr:
-				out.sets["media"] = []map[string]any{{k: m["value"]}}
+			case k == "autounmonitorpreviouslydownloadedmovies" && r.kind == Radarr, k == "autounmonitorpreviouslydownloadedepisodes" && r.kind == Sonarr, k == "downloadpropersandrepacks":
+				if len(out.sets["media"]) == 0 {
+					out.sets["media"] = []map[string]any{{}}
+				}
+				out.sets["media"][0][k] = m["value"]
 			}
 		}
 	}

@@ -36,7 +36,7 @@
 	.poster {
 		position: relative;
 		aspect-ratio: var(--poster-ratio);
-		border-radius: 6px;
+		border-radius: var(--r-sm);
 		overflow: hidden;
 		background:
 			linear-gradient(145deg, color-mix(in srgb, var(--ha-steel) 26%, transparent), transparent 58%),

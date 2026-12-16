@@ -112,7 +112,7 @@ func TestMoveMainCopyInItsOwnFolderIgnoresTheFourKName(t *testing.T) {
 		t.Fatalf("move %+v", mv)
 	}
 	var rel string
-	if err := l.st.Read().QueryRow("SELECT f.relative_path FROM files f JOIN versions v ON v.id = f.version_id WHERE v.is_main = 1").Scan(&rel); err != nil {
+	if err := l.st.Read().QueryRow("SELECT f.relative_path FROM files f JOIN versions v ON v.id = f.version_id JOIN slots s ON s.file_id = f.id WHERE v.is_main = 1").Scan(&rel); err != nil {
 		t.Fatalf("%v: %+v", err, lineOf(t, mv.Report, "title:movie:tmdb:603"))
 	}
 	if filepath.Base(filepath.FromSlash(rel)) != "Feature.mkv" {

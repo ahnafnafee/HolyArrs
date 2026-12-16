@@ -1,8 +1,10 @@
 <script lang="ts">
 	import PluginCards from '#lib/ui/PluginCards.svelte';
-	import { titleSections, type PluginCard } from '#lib/ui/plugin-cards.ts';
-	import { t, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
+	import { pluginPages, titleSections, withPluginActions, type PluginCard, type PluginPageEntry } from '#lib/ui/plugin-cards.ts';
+	import { t, appLocale, lang as appLang } from '#lib/core/i18n/i18n.svelte.ts';
 	import '#lib/ui/title-page.css';
+	import { serverWords } from '#lib/core/i18n/server-words.ts';
+	import { countryName, langName, statusWord } from './title-words.ts';
 	import PageLoader from '#lib/ui/PageLoader.svelte';
 	import TitleHero, { richMetadata, runtimeWords, type RichMeta } from '#lib/ui/TitleHero.svelte';
 	import ActionButton from '#lib/ui/ActionButton.svelte';
@@ -13,7 +15,7 @@
 	import { ownedOnWords, tmdbArtName } from '#lib/ui/title-cards.ts';
 	import { loadExtras, ratingLinks, scoreName, type OutsideScore, type RatingIDs } from '#lib/ui/outside-ratings.ts';
 	import { ratingPicks, shownRatings } from '#lib/ui/rating-picks.svelte.ts';
-	import { loadWikiFacts, type WikiAward } from '#lib/ui/wiki-facts.ts';
+	import { awardWord, loadWikiFacts, type WikiAward } from '#lib/ui/wiki-facts.ts';
 	import ActionMenu from '#lib/ui/ActionMenu.svelte';
 	import PersonCircle from '#lib/ui/PersonCircle.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -38,6 +40,8 @@
 	import { goto, replaceState, snapshot } from '$app/navigation';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
+	import { theme as look, usePoster } from '#lib/accounts/index.ts';
+	import { sized } from '#lib/core/tmdb-image.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { api, message, ApiError } from '#lib/core/api.ts';
 	import { session } from '#lib/core/session.svelte.ts';
@@ -55,6 +59,9 @@
 	import { chosenToast, LeavingBadge } from '#lib/mediafiles/index.ts';
 	import type { Choice, ReleaseView } from '#lib/core/types.ts';
 	import { hiddenPill, type Hide } from './hidden.ts';
+	import { neverAddEntries } from './never-add.ts';
+	import { createLibraryLanding } from '#lib/ui/library-landing.ts';
+	const land = createLibraryLanding(() => own.landOnOpen);
 
 
 	// The one title page for a movie or show, wherever it is opened from (/title/<kind>/<tmdb> and /library/<id> both render it). Not in the Library: Add (people who manage it) or Ask (members). In the Library: the same page with its Library tab.
@@ -84,6 +91,19 @@
 	const own = createOwnedTitle();
 	const manage = $derived(own.manage);
 	const owned = $derived(own.owned);
+	// "Accent from the poster": this title's poster colours the buttons and links while the page is open.
+	$effect(() => {
+		const src = look.posterAccent && details?.poster ? sized(details.poster, 'poster', 92) : '';
+		if (!src) return;
+		const img = new Image();
+		img.crossOrigin = 'anonymous';
+		img.onload = () => usePoster(img);
+		img.src = src;
+		return () => {
+			img.onload = null;
+			usePoster(null);
+		};
+	});
 	const ownState = $derived(own.ownState);
 	const ownBadges = $derived(own.ownBadges);
 	const ownTab = $derived(own.ownTab);
@@ -109,7 +129,11 @@
 		if (mayHide) loadPeople();
 	});
 	const hideItem = $derived<MenuItem>({ label: t('discover.hidden.menu'), icon: 'eyeOff', onselect: () => { loadPeople(); hideOpen = true; } });
-	const titleMenu = $derived<MenuItem[]>(mayHide ? [...moreMenu, ...(moreMenu.length ? [{ kind: 'separator' as const }] : []), hideItem] : moreMenu);
+	const ownMenu = $derived<MenuItem[]>(mayHide ? [...moreMenu, ...(moreMenu.length ? [{ kind: 'separator' as const }] : []), hideItem] : moreMenu);
+	let actionPages = $state<PluginPageEntry[]>([]);
+	void pluginPages().then((p) => (actionPages = p));
+	const ownShown = $derived(manage || mayReport || mayHide);
+	const titleMenu = $derived(owned && (details?.kind === 'movie' || details?.kind === 'show') ? withPluginActions(ownShown ? ownMenu : [], actionPages, details.kind, owned.id) : ownShown ? ownMenu : []);
 	const hiddenShown = (d: TitleDetails) => mayHide && !!(d.hides?.length || d.hidden);
 	function hidesChanged(next: Hide[]) {
 		if (!details) return;
@@ -129,6 +153,8 @@
 	const mayAsk = $derived(session.can('ask') && !manage);
 	// A media server holds it in a library counted as owned, though the Library does not.
 	const ownedOn = $derived(!owned && details?.ownedOn?.length ? details.ownedOn[0] : undefined);
+	const serverCopy = $derived(ownedOn ? details?.serverCopy : undefined);
+	const upgrade = $derived(!!serverCopy?.upgrade);
 	// A show in the Library can still be asked for the seasons it does not keep up to date.
 	const kept = $derived(owned ? keptSeasons(owned) : []);
 	const complete = $derived(owned ? completeSeasons(owned) : []);
@@ -310,7 +336,10 @@
 		allowing = true;
 		try {
 			const { never_add } = await api.get<{ never_add: NeverAddEntry[] }>('/never-add');
-			for (const n of never_add.filter((x) => (x.kind || 'movie') === d.kind && x.ids.tmdb === d.tmdb)) await api.del(`/never-add/${n.id}`);
+			// Owned: the Library title's ids too, so an entry brought over from an old app (TVDB or IMDb only) is found.
+			const hits = neverAddEntries(never_add, d.kind, { ...(owned?.ids ?? {}), tmdb: d.tmdb });
+			// None left (taken off elsewhere meanwhile): the title is allowed either way.
+			for (const n of hits) await api.del(`/never-add/${n.id}`);
 			if (details) details = { ...details, neverAdd: false };
 			toasts.push(t('settings.outsideLists.allowedAgain', { name: d.name }), 'ok');
 		} catch (err) {
@@ -374,27 +403,14 @@
 	const networkOf = (d: TitleDetails) => d.network ?? d.show?.network ?? '';
 	// The hero says what it is (year, length or seasons, genres, age rating, scores); the details under the story say only what the hero does not.
 	const personHref = (id?: string) => (id ? to(`/people/${id.replace(/^tmdb:/, '')}`) : undefined);
+	// Crew rows carry the role code; actors carry their character's name.
+	const crewWord = (role?: string) => (role === 'creator' ? t('discover.titlePage.role.creator') : role === 'director' ? t('discover.titlePage.role.director') : role);
 	/** The director (movies) or creators (shows). */
 	const makers = $derived((info?.crew ?? []).filter((p) => p.role === (kind === 'show' ? 'creator' : 'director')));
 	const madeBy = $derived(kind === 'show' ? t('discover.titlePage.createdBy') : t('discover.titlePage.directedBy'));
 	const stars = $derived((details?.cast ?? []).slice(0, 3).map((p) => ({ name: p.name, id: p.id })));
 	const heroFacts = (d: TitleDetails) =>
-		[d.year ? String(d.year) : '', d.kind === 'show' && regular ? `${regular} ${regular === 1 ? 'season' : 'seasons'}` : d.kind === 'movie' ? runtimeWords(d.runtime) : '', ...d.genres.slice(0, d.kind === 'show' ? 2 : 3)].filter(Boolean);
-	const langName = (code?: string) => {
-		if (!code) return '';
-		try {
-			return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code;
-		} catch {
-			return code;
-		}
-	};
-	const countryName = (code: string) => {
-		try {
-			return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code;
-		} catch {
-			return code;
-		}
-	};
+		[d.year ? String(d.year) : '', d.kind === 'show' && regular ? t(regular === 1 ? 'home.season' : 'home.seasons', { n: regular }) : d.kind === 'movie' ? runtimeWords(d.runtime) : '', ...d.genres.slice(0, d.kind === 'show' ? 2 : 3).map((g) => serverWords(g))].filter(Boolean);
 	const lang = $derived(langName(info?.originalLanguage));
 	const countries = $derived((info?.originCountry ?? []).map(countryName));
 	const network = $derived(details ? networkOf(details) : '');
@@ -414,7 +430,6 @@
 	// The second row of facts: dates, where the title stands, studio, money, awards, original title.
 	const fmtDay = (d?: string) => (d ? new Date(`${d}T00:00:00Z`).toLocaleDateString(appLocale(), { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : '');
 	const money = (n?: number) => (n ? new Intl.NumberFormat(appLocale('en-US'), { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 }).format(n) : '');
-	const statusWord = (s?: string) => (!s || s === 'Released' ? '' : s.charAt(0) + s.slice(1).toLowerCase());
 	// Award badges ("3 Oscars"), in the hero or under it with the facts line.
 	let awards = $state<WikiAward[]>([]);
 	let awardBadges = $state<string[]>([]);
@@ -437,7 +452,8 @@
 	const topScores = $derived(picked.scores);
 	const topTmdb = $derived(picked.tmdb);
 	const tags = $derived((info?.keywords ?? []).slice(0, 10));
-	const cert = $derived(details ? (rich?.certification ?? certOf(details.rating) ?? '') : '');
+	// The reader's own country's rating first (Spain's "7", not "PG"), then the US one.
+	const cert = $derived(details ? (details.ratings?.[appLang.value] ?? rich?.certification ?? certOf(details.rating) ?? '') : '');
 	// About band: every score this title has (first is the big one), the award count, and three fact columns.
 	const allScores = $derived.by(() => {
 		const out: { name: string; value: string; votes: string }[] = [];
@@ -522,7 +538,9 @@
 	{@const d = details}
 	<article class="tp" data-testid="title-detail">
 		<TitleHero
-			title={d.name}
+			trailerFirst={!owned && manage && !d.neverAdd}
+			title={owned?.custom_name ? owned.name : d.name}
+			originalName={owned?.custom_name ? owned.provider_name : undefined}
 			kind={d.kind}
 			tmdb={d.tmdb}
 			poster={d.poster}
@@ -535,27 +553,31 @@
 			showFacts={false}
 			ratings={false}
 			tagline={info?.tagline}
-			certification={rich?.certification ?? certOf(d.rating)}
+			certification={cert || undefined}
 			score={rich?.score ?? scoreOf(d.rating)}
 			status={hiddenShown(d) ? 'turned_down' : ownedOn ? 'in_library' : d.neverAdd || d.ask ? heroPill(d).kind : undefined}
 			statusLabel={hiddenShown(d) ? hiddenPill(d.hides ?? [], people) : ownedOn ? ownedOnWords(ownedOn) : d.neverAdd || d.ask ? heroPill(d).label : undefined}
 			vtName={tmdbArtName(d.kind, d.tmdb)}
 		>
-			{#snippet byline()}{#if owned}<AskedByLine {askers} /><LeavingBadge titleId={owned.id} />{#if ownState.kind !== 'have' && ownState.kind !== 'downloading'}<SearchOutcomeLine titleId={owned.id} />{/if}{/if}{/snippet}
+			{#snippet byline()}{#if ownedOn && serverCopy}<span data-testid="server-copy">{t('discover.titlePage.serverQuality', { server: ownedOn, quality: serverCopy.quality })}</span>{:else if owned}<AskedByLine {askers} /><LeavingBadge titleId={owned.id} />{#if ownState.kind !== 'have' && ownState.kind !== 'downloading'}<SearchOutcomeLine titleId={owned.id} />{/if}{/if}{/snippet}
 			{#snippet actions()}
 				{#if owned}
 					<ActionButton icon={ownState.kind === 'have' ? 'check' : ownState.kind === 'failed' ? 'refresh' : ownState.kind === 'downloading' ? 'download' : 'search'} label={ownState.label} caption={ownState.kind === 'failed' && manage ? t('discover.titlePage.retry') : ownState.kind === 'missing' && manage ? t('discover.titlePage.searchNow') : ownState.label} primary onclick={() => (manage && (ownState.kind === 'failed' || ownState.kind === 'missing') ? own.ownRun('search') : own.setTab('library'))} data-testid="hero-library" />
 					{#if manage && ownState.kind !== 'missing'}<WatchLinks titleId={owned.id} />{/if}
-					{#if manage || mayReport || mayHide}<ActionMenu label={t('discover.titlePage.moreActions')} caption={t('discover.titlePage.more')} icon="more" items={titleMenu} />{/if}
+					{#if own.held.length}<ActionButton icon="star" pill label={t('mediafiles.heldBetter.title')} caption={t('mediafiles.filter.better')} onclick={() => (own.heldOpen = true)} data-testid="hero-better-copy" />{/if}
+					{#if ownShown || titleMenu.length}<ActionMenu label={t('discover.titlePage.moreActions')} caption={t('discover.titlePage.more')} icon="more" items={titleMenu} />{/if}
 					{#if mayAsk}{#if oneButton}{@render askCopyButton(d)}{:else}{@render ask4kButton(d)}{/if}{/if}
+					{#if manage && d.neverAdd && (d.kind === 'movie' || d.kind === 'show')}
+						<ActionButton icon="check" pill label={t('discover.titlePage.allowAgainLabel', { name: d.name })} caption={t('discover.titlePage.allowAgain')} disabled={allowing} onclick={() => allowAgain(d)} data-testid="hero-allow-again" />
+					{/if}
 					{#if mayAsk && d.kind === 'show' && d.show && !d.neverAdd && (askable.length > 0 || copyMissing(showCopyLines, d.copies ?? []))}
 						<ActionButton icon="wish" pill label={t('discover.titlePage.askFor', { name: d.name })} caption={t('discover.titlePage.request')} onclick={() => askShow?.open(d.show as LookupShow, kept, complete)} data-testid="hero-ask-seasons" />
 					{/if}
 				{:else if manage && !d.neverAdd}
 					{#if d.kind === 'movie' && d.movie}
-						<ActionButton icon="plus" label={t('discover.titlePage.addToTheLibrary', { name: d.name })} caption={t('discover.titlePage.addToLibrary')} primary onclick={() => addMovie?.open(d.movie as LookupMovie)} />
+						<ActionButton icon="plus" label={upgrade ? t('discover.titlePage.getBetterCopyOf', { name: d.name }) : t('discover.titlePage.addToTheLibrary', { name: d.name })} caption={upgrade ? t('discover.titlePage.betterCopy') : t('discover.titlePage.addToLibrary')} onclick={() => addMovie?.open(d.movie as LookupMovie, { upgrade })} />
 					{:else if d.kind === 'show' && d.show}
-						<ActionButton icon="plus" label={t('discover.titlePage.addToTheLibrary', { name: d.name })} caption={t('discover.titlePage.addToLibrary')} primary onclick={() => addShow?.open(d.show as LookupShow)} />
+						<ActionButton icon="plus" label={upgrade ? t('discover.titlePage.getBetterCopyOf', { name: d.name }) : t('discover.titlePage.addToTheLibrary', { name: d.name })} caption={upgrade ? t('discover.titlePage.betterCopy') : t('discover.titlePage.addToLibrary')} onclick={() => addShow?.open(d.show as LookupShow, { upgrade })} />
 					{/if}
 				{:else if manage && d.neverAdd && (d.kind === 'movie' || d.kind === 'show')}
 					<ActionButton icon="check" label={t('discover.titlePage.allowAgainLabel', { name: d.name })} caption={t('discover.titlePage.allowAgain')} primary disabled={allowing} onclick={() => allowAgain(d)} data-testid="hero-allow-again" />
@@ -587,7 +609,7 @@
 			{#if d.cast.length}
 				<Shelf title={t('discover.titlePage.castAndCrew')} item="112px" anchor="title-cast" whole onseeall={() => (allCast = true)}>
 					{#each d.cast.slice(0, 12) as p, i (p.name + i)}
-						<PersonCircle name={p.name} role={p.role} image={p.image} href={personHref(p.id)} />
+						<PersonCircle name={p.name} role={crewWord(p.role)} image={p.image} href={personHref(p.id)} />
 					{/each}
 				</Shelf>
 			{/if}
@@ -617,7 +639,7 @@
 			{#if tags.length}<ul class="tagchips quiet" data-testid="title-tags">{#each tags.slice(0, 5) as t (t)}<li>{t}</li>{/each}</ul>{/if}
 		{/snippet}
 		{#snippet ownTabBar()}
-			<div class="own-tabs" role="tablist" data-testid="own-tabs">
+			<div use:land id="h-library" class="own-tabs" role="tablist" data-testid="own-tabs">
 				{#each ownTabs as tab (tab.v)}
 					<button type="button" role="tab" aria-selected={ownTab === tab.v} tabindex={ownTab === tab.v ? 0 : -1} class:on={ownTab === tab.v} onclick={() => own.setTab(tab.v)} onkeydown={(e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const el = e.currentTarget as HTMLElement; const i = ownTabs.findIndex((x) => x.v === ownTab); const next = ownTabs[(i + d + ownTabs.length) % ownTabs.length]; own.setTab(next.v); requestAnimationFrame(() => el.parentElement?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus()); }}>
 						{tab.label}{#if tab.count}<span class="own-count">{tab.count}</span>{/if}{#if tab.alert}<span class="own-badge" aria-hidden="true">!</span><span class="sr-only">{t('discover.titlePage.needsAttention')}</span>{/if}
@@ -641,7 +663,7 @@
 			<dl class="side-credits">
 				{#if makers.length}<div><dt>{madeBy}</dt><dd>{@render names(makers, 2)}</dd></div>{/if}
 				{#if stars.length}<div><dt>{t('discover.titlePage.starring')}</dt><dd>{@render names(stars, 3)}</dd></div>{/if}
-				{#if d.genres.length}<div><dt>{t('discover.titlePage.genres')}</dt><dd>{d.genres.slice(0, 3).join(', ')}</dd></div>{/if}
+				{#if d.genres.length}<div><dt>{t('discover.titlePage.genres')}</dt><dd>{d.genres.slice(0, 3).map((g) => serverWords(g)).join(', ')}</dd></div>{/if}
 				{#if info?.contentNotes.length}<div data-testid="title-content-notes"><dt>{t('discover.titlePage.contains')}</dt><dd>{info.contentNotes.join(', ')}</dd></div>{/if}
 				{#if network}<div><dt>{t('discover.titlePage.network')}</dt><dd>{network}</dd></div>
 				{:else if info?.studios.length}<div><dt>{t('discover.titlePage.studio')}</dt><dd>{info.studios[0]}</dd></div>{/if}
@@ -669,7 +691,7 @@
 					{:else}
 					<article class="atv-card">
 						<h3>{d.name}</h3>
-						<p class="atv-cap">{d.genres.slice(0, 2).join(', ') || (d.kind === 'show' ? t('discover.titlePage.tvShow') : t('discover.titlePage.movie'))}</p>
+						<p class="atv-cap">{d.genres.slice(0, 2).map((g) => serverWords(g)).join(', ') || (d.kind === 'show' ? t('discover.titlePage.tvShow') : t('discover.titlePage.movie'))}</p>
 						{#if d.overview}<p class="atv-text clamp">{d.overview}</p>{/if}
 					</article>
 					{/if}
@@ -681,7 +703,7 @@
 					{/if}
 					{#if awards.length}
 						<article class="atv-card">
-							<h3>{awardBadges[0] ?? t('discover.titlePage.winsCount', { n: awardWins })}</h3>
+							<h3>{awardBadges[0] ? awardWord(awardBadges[0]) : t('discover.titlePage.winsCount', { n: awardWins })}</h3>
 								<dl class="atv-rows">
 									<div><dt>{t('discover.titlePage.wins')}</dt><dd>{awardWins}</dd></div>
 									<div><dt>{t('discover.titlePage.nominations')}</dt><dd>{awards.length - awardWins}</dd></div>
@@ -698,7 +720,7 @@
 		<Sheet bind:open={allCast} title={t('discover.titlePage.castAndCrew')} size="lg">
 			<ul class="all-grid people">
 				{#each d.cast as p, i (p.name + i)}
-					<li><PersonCircle name={p.name} role={p.role} image={p.image} href={personHref(p.id)} /></li>
+					<li><PersonCircle name={p.name} role={crewWord(p.role)} image={p.image} href={personHref(p.id)} /></li>
 				{/each}
 			</ul>
 		</Sheet>
@@ -729,7 +751,7 @@
 	.own-tabs button { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 0; background: none; color: var(--text-muted); font: 600 14px/1 var(--font-ui); cursor: pointer; }
 	.own-tabs button.on { color: var(--text); }
 	.own-count { color: var(--text-muted); font: 600 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
-	.own-tabs { border-bottom: 1px solid var(--line); }
+	.own-tabs { border-bottom: 1px solid var(--line); scroll-margin-top: calc(var(--topbar, 56px) + 16px); }
 	.own-tabs button { border-bottom: 2px solid transparent; transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }
 	.own-tabs button:hover { color: var(--text); }
 	.own-tabs button.on { border-bottom-color: var(--text); }
@@ -751,7 +773,7 @@
 	.side-credits div { display: flex; flex-wrap: wrap; gap: 0 6px; }
 	.side-credits dd { margin: 0; color: var(--text); }
 	@media (max-width: 899px) { .side { grid-template-columns: minmax(0, 1fr); } }
-	.calm-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; color: var(--text-muted); font: 500 15.5px/1.4 var(--font-ui); }
+	.calm-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; color: var(--text-muted); font: 500 15.5px/1.4 var(--font-ui); min-height: 1.4em; }
 	.d-left .tagchips.quiet { margin-top: -6px; }
 	.atv { position: relative; margin-top: 32px; padding: 32px 0 40px; background: var(--atv-band); box-shadow: 0 0 0 100vmax var(--atv-band); clip-path: inset(0 -100vmax -100vmax -100vmax); --atv-band: color-mix(in srgb, var(--text) 7%, var(--bg)); --atv-card: rgb(255 255 255 / 10%); }
 	:global([data-theme='light']) .atv { --atv-band: color-mix(in srgb, var(--text) 5%, var(--bg)); --atv-card: var(--bg); }
@@ -760,7 +782,7 @@
 	.atv-scores :global(.list .v) { color: var(--text-muted); font: 400 15px/20px var(--font-ui); font-variant-numeric: tabular-nums; }
 	.atv-h { margin: 0 0 13px; color: var(--text); font: 700 17px/21px var(--font-ui); }
 	.atv-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-	.atv-card { min-width: 0; padding: 14px 16px 16px; border-radius: 12px; background: var(--atv-card); }
+	.atv-card { min-width: 0; padding: 14px 16px 16px; border-radius: var(--r-card); background: var(--atv-card); }
 	.atv-card h3 { margin: 0; padding-bottom: 8px; color: var(--text); font: 700 17px/21px var(--font-ui); }
 	.atv-cap { margin: 0; padding-bottom: 5px; color: var(--text-muted); font: 400 11px/14px var(--font-ui); text-transform: uppercase; }
 	.atv-text { margin: 0; color: var(--text-muted); font: 400 15px/20px var(--font-ui); }
@@ -780,7 +802,7 @@
 	@media (max-width: 767px) and (pointer: coarse) { .tagchips.out-links li { min-height: 44px; } }
 	@media (max-width: 899px) { .atv-cards { grid-template-columns: minmax(0, 1fr); } .atv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; } }
 	.tagchips.quiet li { background: none; border: 1px solid var(--line); color: var(--text-muted); font-size: 12px; }
-	.fb { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: 5px; border: 1.5px solid currentColor; font: 700 11.5px/1 var(--font-ui); letter-spacing: .03em; white-space: nowrap; }
+	.fb { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: calc(5px * var(--radius-scale, 1)); border: 1.5px solid currentColor; font: 700 11.5px/1 var(--font-ui); letter-spacing: .03em; white-space: nowrap; }
 	.tagchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-	.tagchips li { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); font: 500 13px/1 var(--font-ui); }
+	.tagchips li { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--text); font: 500 13px/1 var(--font-ui); }
 </style>

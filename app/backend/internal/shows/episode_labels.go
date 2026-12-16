@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
 )
@@ -24,16 +23,15 @@ func (h *Handlers) EpisodeLabels(ctx context.Context, slotIDs []int64) string {
 	if len(slotIDs) == 0 {
 		return ""
 	}
-	db := h.Store.Read()
+	items, err := mediafiles.SlotItemsOf(ctx, h.Store.Read(), slotIDs)
+	if err != nil {
+		return ""
+	}
 	var labels []string
 	seasons := map[int]int{}
 	for _, id := range slotIDs {
-		var it mediafiles.Item
-		var itemID int64
-		if db.QueryRowContext(ctx, "SELECT item_id FROM slots WHERE id = ?", id).Scan(&itemID) != nil {
-			continue
-		}
-		if database.Get(ctx, db, "items", itemID, &it) != nil || it.Kind != "episode" {
+		it, ok := items[id]
+		if !ok || it.Kind != "episode" {
 			continue
 		}
 		l := sources.EpisodeLabel(it)

@@ -105,6 +105,23 @@ export function sameTracks<T extends { tracks: unknown[] }>(a: T, b: T): boolean
 /** The pauses of the quiet re-asks for an answer still filling in (Explore music, artist search). */
 export const FILLING_REASK_MS = [1500, 2500, 4000, 6000, 9000];
 
+/** What to show for an answer that may still be filling in: null (still looking) while it is filling and empty, else the answer. While it fills, the quiet re-asks run behind and every newer answer, then the last one when the pauses run out, goes to `take`, so a search never settles on "nothing found" while the lookup is still running. */
+export function showWhileFilling<T>(
+	first: T,
+	empty: (v: T) => boolean,
+	ask: () => Promise<T>,
+	take: (v: T) => void,
+	signal?: AbortSignal,
+	waits: number[] = FILLING_REASK_MS,
+	wait: (ms: number, signal: AbortSignal) => Promise<void> = sleep
+): T | null {
+	if (!isFilling(first)) return first;
+	void reaskWhileFilling(first, ask, take, signal, waits, wait).then((last) => {
+		if (!signal?.aborted) take(last);
+	});
+	return empty(first) ? null : first;
+}
+
 /** Asks again after each pause while the last answer is still filling in ("partial" or "pending"), handing every newer answer to `take`. What is shown stays until a newer answer arrives, so nothing jumps. */
 export async function reaskWhileFilling<T>(
 	first: T,

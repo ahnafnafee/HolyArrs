@@ -100,13 +100,16 @@ func (m tmdbMovie) dates() (cinema, digital, physical *time.Time) {
 }
 
 // certification is the US certification, preferring the cinema release.
-func (m tmdbMovie) certification() string {
+func (m tmdbMovie) certification() string { return m.certificationIn("US") }
+
+// certificationIn is one country's certification, preferring the cinema release.
+func (m tmdbMovie) certificationIn(country string) string {
 	if m.ReleaseDates == nil {
 		return ""
 	}
 	best, bestType := "", 0
 	for _, c := range m.ReleaseDates.Results {
-		if c.Country != "US" {
+		if c.Country != country {
 			continue
 		}
 		for _, d := range c.Dates {

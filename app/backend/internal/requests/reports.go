@@ -347,7 +347,7 @@ func (s *Service) reportSlot(ctx context.Context, r domain.Report) *int64 {
 // tellReporter leaves the reporter a message and sends them the Alert.
 func (s *Service) tellReporter(ctx context.Context, r domain.Report, v ReportView, by Person) {
 	var p person
-	err := s.Store.Read().QueryRowContext(ctx, tellReporterSQL, *r.MadeBy).Scan(&p.ID, &p.Name, &p.Email, &p.DiscordID)
+	err := s.Store.Read().QueryRowContext(ctx, tellReporterSQL, *r.MadeBy).Scan(&p.ID, &p.Name, &p.Email, &p.DiscordID, &p.PushoverKey)
 	if err != nil {
 		return
 	}
@@ -364,7 +364,7 @@ func (s *Service) tellReporter(ctx context.Context, r domain.Report, v ReportVie
 		log.Printf("asks: report %d message: %v", r.ID, err)
 	}
 	s.send(ctx, alerts.Message{Moment: alerts.MomentFixed, Subject: "Fixed: " + v.label(), Text: text,
-		People: []alerts.Person{{Name: p.Name, Email: p.Email, DiscordID: p.DiscordID}}, Report: v.alert()})
+		People: []alerts.Person{{Name: p.Name, Email: p.Email, DiscordID: p.DiscordID, PushoverKey: p.PushoverKey}}, Report: v.alert()})
 }
 
 // ListReports lists reports, newest first, open ones before fixed ones.

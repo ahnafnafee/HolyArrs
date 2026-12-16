@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -30,6 +31,8 @@ func ReadNaming(ctx context.Context, db database.Lister) (NamingSettings, error)
 			s.GroupByGenre = v == "true"
 		case "group_by_letter":
 			s.GroupByLetter = v == "true"
+		case "letter_keep_articles":
+			s.LetterKeepArticles = v == "true"
 		case "show_group_by_letter":
 			s.ShowGroupByLetter = v == "true"
 		case "colon":
@@ -141,6 +144,13 @@ func ReadNaming(ctx context.Context, db database.Lister) (NamingSettings, error)
 	return s, nil
 }
 
+// namingGen counts naming saves; it moves inside each save's write, so
+// work planned from older settings can tell a newer save came in (#1880).
+var namingGen atomic.Int64
+
+// NamingGen is the naming save count; read it inside a write to compare.
+func NamingGen() int64 { return namingGen.Load() }
+
 // PutNamingSettings stores valid naming settings. then, when given, runs in the same
 // transaction (the move tool marks its change there).
 func PutNamingSettings(ctx context.Context, st *database.Store, s NamingSettings, by database.Actor, then ...func(tx *sql.Tx) error) error {
@@ -155,10 +165,11 @@ func PutNamingSettings(ctx context.Context, st *database.Store, s NamingSettings
 		s.MusicAdoptScanLimit = DefaultMusicAdoptScanLimit
 	}
 	return st.Write(ctx, func(tx *sql.Tx) error {
+		namingGen.Add(1)
 		now := time.Now()
 		for k, v := range map[string]string{"file_pattern": s.FilePattern, "folder_pattern": s.FolderPattern, "colon": s.Colon,
 			"illegal": s.Illegal, "rename_on_import": fmt.Sprint(s.RenameOnImport), "group_by_genre": fmt.Sprint(s.GroupByGenre),
-			"group_by_letter": fmt.Sprint(s.GroupByLetter), "show_group_by_letter": fmt.Sprint(s.ShowGroupByLetter),
+			"group_by_letter": fmt.Sprint(s.GroupByLetter), "show_group_by_letter": fmt.Sprint(s.ShowGroupByLetter), "letter_keep_articles": fmt.Sprint(s.LetterKeepArticles),
 			"show_colon": s.ShowColon, "show_illegal": s.ShowIllegal, "show_rename_on_import": fmt.Sprint(s.ShowRenameOnImport),
 			"music_colon": s.MusicColon, "music_illegal": s.MusicIllegal, "music_rename_on_import": fmt.Sprint(s.MusicRenameOnImport),
 			"adopt_scan_limit": strconv.Itoa(s.AdoptScanLimit), "music_adopt_scan_limit": strconv.Itoa(s.MusicAdoptScanLimit), "show_folder_pattern": s.ShowFolderPattern, "season_folders": fmt.Sprint(s.SeasonFolders),

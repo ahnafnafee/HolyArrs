@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
@@ -31,6 +32,8 @@ const (
 type Handlers struct {
 	Store  *database.Store
 	Engine *Engine
+	// IP reads the public addresses (nil: no IP check).
+	IP *IPCheck
 	// States is the supervisor's stage registry (may be nil).
 	States *jobs.Registry
 	// SafeMode says the app started with only the core.
@@ -54,6 +57,9 @@ type DiskView struct {
 	Label string `json:"label"`
 	Free  int64  `json:"free_bytes"`
 	Total int64  `json:"total_bytes"`
+	// FullOn is the day the disk is full at its pace (year-month-day), left out
+	// when it is not filling or there are too few readings.
+	FullOn string `json:"full_on,omitempty"`
 }
 
 // Routes adds the health check routes.
@@ -64,6 +70,7 @@ func (h *Handlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/v1/health/disks", h.disks)
 	m.HandleFunc("GET /api/v1/settings/health", h.getSettings)
 	m.HandleFunc("PUT /api/v1/settings/health", h.putSettings)
+	h.ipRoutes(m)
 }
 
 // NotOwner says whether the caller is signed in and is not the owner.
@@ -171,6 +178,10 @@ func (h *Handlers) disks(w http.ResponseWriter, r *http.Request) {
 	out := []DiskView{}
 	for _, d := range ds {
 		d.Free, d.Total = importer.FreeSpace(d.Path), importer.DiskSize(d.Path)
+		now := time.Now().UTC()
+		if days, ok := daysToFull(r.Context(), h.Store.Read(), d.Path, d.Free, now); ok {
+			d.FullOn = now.AddDate(0, 0, days).Format(time.DateOnly)
+		}
 		out = append(out, d)
 	}
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"disks": out})

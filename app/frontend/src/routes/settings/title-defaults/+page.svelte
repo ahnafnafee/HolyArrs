@@ -7,7 +7,7 @@
 	import SettingsCard from '#lib/ui/SettingsCard.svelte';
 	import SaveBar from '#lib/ui/SaveBar.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
-	import { savedDefaults, changedParts, foldersFor, gateChoices, grouped, rulesFor } from '#lib/mediafiles/index.ts';
+	import { savedDefaults, changedParts, foldersFor, gateChoices, grouped, rulesFor, defaultsQuality } from '#lib/mediafiles/index.ts';
 	import { detailsSources, episodeOrders, seasonChoices } from '#lib/shows/index.ts';
 	import type { GateDefaults, TitleDefaults } from '#lib/mediafiles/index.ts';
 	import type { ShowSettings } from '#lib/shows/index.ts';
@@ -44,6 +44,9 @@
 	const showFolders = $derived(foldersFor(folders, 'show'));
 	const movieRules = $derived(rulesFor(rules, 'movie'));
 	const showRules = $derived(rulesFor(rules, 'show'));
+
+	const movieQuality = $derived(form && defaultsQuality(form.defaults, folders, rules, 'movie', session.s.handsOff));
+	const showQuality = $derived(form && defaultsQuality(form.defaults, folders, rules, 'show', session.s.handsOff));
 
 	// TheTVDB answers only with the owner's own key; null means the page could not tell, so nothing is held back.
 	let tvdbReady = $state<boolean | null>(null);
@@ -102,9 +105,9 @@
 	}
 </script>
 
-<svelte:head><title>{t('settings.titleDefaults.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.titleDefaults.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('settings.titleDefaults.title')} />
+<PageHeader title={t('core.settings.titleDefaults.label')} />
 
 {#if loading && !form}
 	<SkSettings rows={4} />
@@ -124,8 +127,8 @@
 				</select>
 			</Field>
 			<Field id="td-movie-rules" label={t('settings.titleDefaults.quality')}>
-				<select id="td-movie-rules" class="input" bind:value={form.defaults.movie.pick_rules_id}>
-					<option value={0}>{t('settings.titleDefaults.folderQuality')}</option>
+				<select id="td-movie-rules" class="input" value={movieQuality?.value} onchange={(e) => (form!.defaults.movie.pick_rules_id = Number(e.currentTarget.value))}>
+					{#if movieQuality?.folderOwn}<option value={0}>{t('settings.titleDefaults.folderQuality')}</option>{/if}
 					{#each movieRules as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
 				</select>
 			</Field>
@@ -137,6 +140,24 @@
 				<input id="td-movie-search" type="checkbox" bind:checked={form.defaults.movie.search_on_add} />
 				<span><b>{t('settings.titleDefaults.search')}</b></span>
 			</label>
+			<label class="checkline">
+				<input id="td-movie-4k" type="checkbox" bind:checked={form.defaults.movie.four_k} />
+				<span><b>{t('settings.titleDefaults.fourK')}</b><br /><span class="hint">{t('settings.titleDefaults.fourKHint')}</span></span>
+			</label>
+			{#if form.defaults.movie.four_k}
+				<Field id="td-movie-4k-folder" label={t('settings.titleDefaults.fourKFolder')}>
+					<select id="td-movie-4k-folder" class="input" bind:value={form.defaults.movie.four_k_library_folder_id}>
+						<option value={0}>{t('settings.titleDefaults.fourKSameFolder')}</option>
+						{#each movieFolders as f (f.id)}<option value={f.id}>{f.label || f.path} ({f.path})</option>{/each}
+					</select>
+				</Field>
+				<Field id="td-movie-4k-rules" label={t('settings.titleDefaults.fourKQuality')}>
+					<select id="td-movie-4k-rules" class="input" bind:value={form.defaults.movie.four_k_pick_rules_id}>
+						<option value={0}>{t('settings.titleDefaults.fourKNamed')}</option>
+						{#each movieRules as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
+					</select>
+				</Field>
+			{/if}
 			{#snippet advanced()}
 				<Field id="td-gate" label={t('settings.titleDefaults.gate')} hint={gateChoices.find(([g]) => g === form?.gate.release_gate)?.[2]}>
 					<select id="td-gate" class="input" bind:value={form!.gate.release_gate}>
@@ -157,8 +178,8 @@
 				</select>
 			</Field>
 			<Field id="td-show-rules" label={t('settings.titleDefaults.quality')}>
-				<select id="td-show-rules" class="input" bind:value={form.defaults.show.pick_rules_id}>
-					<option value={0}>{t('settings.titleDefaults.folderQuality')}</option>
+				<select id="td-show-rules" class="input" value={showQuality?.value} onchange={(e) => (form!.defaults.show.pick_rules_id = Number(e.currentTarget.value))}>
+					{#if showQuality?.folderOwn}<option value={0}>{t('settings.titleDefaults.folderQuality')}</option>{/if}
 					{#each showRules as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
 				</select>
 			</Field>
@@ -170,6 +191,24 @@
 				<input id="td-show-search" type="checkbox" bind:checked={form.defaults.show.search_on_add} />
 				<span><b>{t('settings.titleDefaults.search')}</b><br /><span class="hint">{t('settings.titleDefaults.searchHint')}</span></span>
 			</label>
+			<label class="checkline">
+				<input id="td-show-4k" type="checkbox" bind:checked={form.defaults.show.four_k} />
+				<span><b>{t('settings.titleDefaults.fourK')}</b><br /><span class="hint">{t('settings.titleDefaults.fourKHint')}</span></span>
+			</label>
+			{#if form.defaults.show.four_k}
+				<Field id="td-show-4k-folder" label={t('settings.titleDefaults.fourKFolder')}>
+					<select id="td-show-4k-folder" class="input" bind:value={form.defaults.show.four_k_library_folder_id}>
+						<option value={0}>{t('settings.titleDefaults.fourKSameFolder')}</option>
+						{#each showFolders as f (f.id)}<option value={f.id}>{f.label || f.path} ({f.path})</option>{/each}
+					</select>
+				</Field>
+				<Field id="td-show-4k-rules" label={t('settings.titleDefaults.fourKQuality')}>
+					<select id="td-show-4k-rules" class="input" bind:value={form.defaults.show.four_k_pick_rules_id}>
+						<option value={0}>{t('settings.titleDefaults.fourKNamed')}</option>
+						{#each showRules as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
+					</select>
+				</Field>
+			{/if}
 			{#snippet advanced()}
 				<Field id="td-seasons" label={t('settings.titleDefaults.seasons')} hint={seasonChoices.find(([v]) => v === form?.shows.season_choice)?.[2]}>
 					<select id="td-seasons" class="input" bind:value={form!.shows.season_choice}>

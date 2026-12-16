@@ -1,0 +1,6 @@
+{
+	"server.migrate.sabnzbd": "SABnzbd",
+	"server.metadata.the-metadata-server-is-slow-right": "मेटाडेटा सर्वर अभी धीमा है। यह अपने आप ठीक हो जाएगा।",
+	"server.importer.no-file-in-the-download-matched-3": "डाउनलोड की कोई भी फ़ाइल इस फ़िल्म से मेल नहीं खाई; फ़ाइलें हाथ से मिलाएँ",
+	"server.discover.s-e": "S{season}E{episode} · {date}"
+}

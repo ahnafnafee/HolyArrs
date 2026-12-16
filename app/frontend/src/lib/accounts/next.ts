@@ -21,9 +21,9 @@ export function signInNext(params: { get(key: string): string | null }): string 
 	return safeNext(n);
 }
 
-/** What other pages hand the sign-in page through this tab's storage (never the address): an invite join's two-factor ticket, and an import that stopped because the sign-in ended. Each is read once. */
-export function takeHandoff(): { ticket: string; importPaused: boolean } {
-	const out = { ticket: '', importPaused: false };
+/** What other pages hand the sign-in page through this tab's storage (never the address): an invite join's two-factor ticket, an import that stopped because the sign-in ended, and that the session ended while the app was open (said once, in the sign-in box). Each is read once. */
+export function takeHandoff(): { ticket: string; importPaused: boolean; signedOut: boolean } {
+	const out = { ticket: '', importPaused: false, signedOut: false };
 	try {
 		const saved = sessionStorage.getItem('holyarrs-2fa-ticket');
 		if (saved) {
@@ -34,6 +34,8 @@ export function takeHandoff(): { ticket: string; importPaused: boolean } {
 			sessionStorage.removeItem('holyarrs-import-paused');
 			out.importPaused = true;
 		}
+		out.signedOut = sessionStorage.getItem('holyarrs-signed-out') === '1';
+		sessionStorage.removeItem('holyarrs-signed-out');
 	} catch {
 		// No storage: they sign in again.
 	}

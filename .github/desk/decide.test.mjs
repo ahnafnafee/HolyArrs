@@ -289,3 +289,13 @@ test('test_roadmap_follows_hand_held_desk', () => {
   assert.equal(down.desk, undefined);
   assert.equal(down.roadmap, null);
 });
+
+// Desk "Bugs": a confirmed bug not in a release yet, before Voting.
+test('test_bugs_confirmed_bug_without_release', () => {
+  check(base(), { desk: 'Bugs', add: [], remove: [] });
+  check(base({ milestone: 'Later' }), { desk: 'Bugs', add: [], remove: [] });
+  check(base({ milestone: '1.3.40' }), { desk: 'Scheduled', add: [], remove: [] });
+  check(base({ labels: ['❓ Needs info'] }), { desk: 'Waiting', add: [], remove: [] });
+  check(base({ type: 'Feature' }), { desk: 'Planned', add: [], remove: [] });
+  assert.equal(decide(base()).roadmap, 'Bugs');
+});

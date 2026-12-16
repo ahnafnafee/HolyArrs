@@ -34,7 +34,7 @@ type scheduleProbeWork struct {
 // are left alone. Re-enabling plans one future pass from now.
 func (q *Queue) UpdateSchedule(ctx context.Context, kind string, every *int64, enabled *bool, by database.Actor, now time.Time) error {
 	var cancelled []Job
-	err := q.s.Write(ctx, func(tx *sql.Tx) error {
+	err := q.s.WriteBookkeeping(ctx, func(tx *sql.Tx) error {
 		scs, err := database.Select[Schedule](ctx, tx, "schedules", "kind = ?", kind)
 		if err != nil {
 			return err
@@ -173,7 +173,7 @@ type scheduleCheck struct {
 // last_run, next_run and updated_at alone, so the schedule's history and
 // fingerprint stay as they were.
 func (q *Queue) recordScheduleCheck(ctx context.Context, sc Schedule, now time.Time, reason SkipReason) error {
-	return q.s.Write(ctx, func(tx *sql.Tx) error {
+	return q.s.WriteBookkeeping(ctx, func(tx *sql.Tx) error {
 		_, err := tx.Exec("UPDATE schedules SET last_checked = ?, last_skip = ? WHERE id = ?", database.FormatTime(now), string(reason), sc.ID)
 		return err
 	})
@@ -379,7 +379,7 @@ func (q *Queue) enqueueSchedule(ctx context.Context, before Schedule, now time.T
 	var id int64
 	var created bool
 	var job *Job
-	err = q.s.Write(ctx, func(tx *sql.Tx) error {
+	err = q.s.WriteBookkeeping(ctx, func(tx *sql.Tx) error {
 		var current Schedule
 		if err := database.Get(ctx, tx, "schedules", before.ID, &current); err != nil {
 			return err

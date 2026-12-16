@@ -165,7 +165,7 @@
 	@media (max-width: 559px) { .mgt { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
 	.tile.on { box-shadow: 0 0 0 2px var(--bg, #0b0708), 0 0 0 4px #d0202a; }
 	.tile {
-		position: relative; isolation: isolate; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; color: #fff;
+		position: relative; isolation: isolate; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-card); color: #fff;
 		background: linear-gradient(135deg, var(--g, var(--mg-charcoal)), color-mix(in srgb, var(--g, var(--mg-charcoal)) 55%, #000));
 		transition: transform var(--dur-slow) var(--ease-out), box-shadow var(--dur-slow) var(--ease-out);
 	}

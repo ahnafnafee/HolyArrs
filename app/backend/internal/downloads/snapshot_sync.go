@@ -64,6 +64,14 @@ type Sync struct {
 	kicks   map[int64]chan struct{}
 	pollers map[int64]context.CancelFunc
 	onNow   bool
+	// begun numbers each client's reads as they start and reads holds the
+	// number of the last one that finished; readDone is closed after each,
+	// so Refresh can wait for a read that started after the press. held
+	// marks a client stopped after a refused sign-in, which no kick reads.
+	begun    map[int64]uint64
+	reads    map[int64]uint64
+	readDone chan struct{}
+	held     map[int64]bool
 }
 
 // SnapshotManager is what the reader needs from Manager.
@@ -132,6 +140,87 @@ func (s *Sync) Watched() {
 	if was || !s.started.Load() {
 		return
 	}
+	s.kickAll()
+}
+
+// Refresh reads every client now, also one waiting out a widened retry, for
+// the Refresh button on the Downloads page, and returns once each has
+// finished that read or ctx ends. A client stopped after a refused sign-in is
+// not waited for. It does nothing when the reader is not running.
+func (s *Sync) Refresh(ctx context.Context) {
+	if s == nil || !s.started.Load() {
+		return
+	}
+	s.mu.Lock()
+	want := map[int64]uint64{}
+	for id := range s.kicks {
+		if !s.held[id] {
+			want[id] = s.begun[id]
+		}
+	}
+	s.mu.Unlock()
+	s.kickAll()
+	for {
+		s.mu.Lock()
+		left := false
+		for id, n := range want {
+			if s.kicks[id] != nil && !s.held[id] && s.reads[id] <= n {
+				left = true
+				break
+			}
+		}
+		done := s.readDone
+		s.mu.Unlock()
+		if !left {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-done:
+		}
+	}
+}
+
+// beginRead numbers a read of one client as it starts.
+func (s *Sync) beginRead(id int64) uint64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.begun[id]++
+	return s.begun[id]
+}
+
+// noteRead records that read n of one client finished and wakes Refresh.
+// A poller that was stopped meanwhile (its kick channel is no longer the
+// client's) records nothing.
+func (s *Sync) noteRead(id int64, kick chan struct{}, n uint64, held bool) {
+	s.mu.Lock()
+	if s.kicks[id] != kick {
+		s.mu.Unlock()
+		return
+	}
+	s.reads[id] = max(s.reads[id], n)
+	s.held[id] = held
+	s.wakeLocked()
+	s.mu.Unlock()
+}
+
+// wakeLocked wakes every Refresh waiting; s.mu is held.
+func (s *Sync) wakeLocked() {
+	close(s.readDone)
+	s.readDone = make(chan struct{})
+}
+
+// forgetLocked drops one client's reader state; s.mu is held.
+func (s *Sync) forgetLocked(id int64) {
+	delete(s.kicks, id)
+	delete(s.begun, id)
+	delete(s.reads, id)
+	delete(s.held, id)
+}
+
+// kickAll signals every poller, without blocking on a busy one.
+func (s *Sync) kickAll() {
 	s.mu.Lock()
 	ks := make([]chan struct{}, 0, len(s.kicks))
 	for _, k := range s.kicks {
@@ -269,6 +358,9 @@ func (s *Sync) init() {
 	if s.pollers == nil {
 		s.pollers = map[int64]context.CancelFunc{}
 	}
+	if s.reads == nil {
+		s.begun, s.reads, s.held, s.readDone = map[int64]uint64{}, map[int64]uint64{}, map[int64]bool{}, make(chan struct{})
+	}
 	if s.persist == nil {
 		s.persist = &persister{db: s.DB, lines: s.Lines, now: s.now}
 	}
@@ -334,6 +426,10 @@ func (s *Sync) stopPollers() {
 	for id, cancel := range s.pollers {
 		cancel()
 		delete(s.pollers, id)
+		s.forgetLocked(id)
+	}
+	if s.readDone != nil {
+		s.wakeLocked()
 	}
 }
 
@@ -369,7 +465,8 @@ func (s *Sync) ensurePollers(ctx context.Context, wg *sync.WaitGroup) {
 		if !live[id] {
 			cancel()
 			delete(s.pollers, id)
-			delete(s.kicks, id)
+			s.forgetLocked(id)
+			s.wakeLocked()
 			s.Store.Drop(id)
 		}
 	}
@@ -434,20 +531,24 @@ func (s *Sync) poll(ctx context.Context, id int64, kick chan struct{}) {
 		}
 		n := s.active(ctx, id)
 		every := s.cadence(d, n)
-		if s.Store.Current(id).Fallback {
+		if s.Store.Meta(id).Fallback {
 			// The Manager reads this client itself, so ask for one recovery read
 			// per its own interval.
 			every = s.Manager.Interval(n)
 		}
 		s.Store.SetFloor(id, every)
 		last = s.now()
+		num := s.beginRead(id)
 		err := s.read(ctx, d)
+		if ctx.Err() == nil {
+			s.noteRead(id, kick, num, errors.Is(err, ErrAuth))
+		}
 		switch {
 		case err == nil:
 			fails = 0
 			// Recompute from the new items, so a torrent that just started
 			// moving speeds up the next wait at once.
-			if !s.Store.Current(id).Fallback {
+			if !s.Store.Meta(id).Fallback {
 				every = s.cadence(d, n)
 				s.Store.SetFloor(id, every)
 			}
@@ -460,6 +561,11 @@ func (s *Sync) poll(ctx context.Context, id int64, kick chan struct{}) {
 					return
 				}
 			}
+			s.mu.Lock()
+			if s.kicks[id] == kick {
+				s.held[id] = false
+			}
+			s.mu.Unlock()
 			wait = 0
 			continue
 		case ctx.Err() != nil:
@@ -467,7 +573,7 @@ func (s *Sync) poll(ctx context.Context, id int64, kick chan struct{}) {
 		default:
 			fails++
 		}
-		wait = widen(every, fails, s.Store.Current(id).Shared)
+		wait = widen(every, fails, s.Store.Meta(id).Shared)
 	}
 }
 
@@ -514,14 +620,7 @@ func (s *Sync) following(ctx context.Context, id int64) []string {
 
 // cadence returns the client's read interval for its current load.
 func (s *Sync) cadence(d domain.Downloader, n int) time.Duration {
-	snap := s.Store.Current(d.ID)
-	outside := false
-	for _, j := range snap.Items {
-		if j.State == StateDownloading {
-			outside = true
-			break
-		}
-	}
+	outside := s.Store.HasDownloading(d.ID)
 	return Cadence(d.Adapter, n, s.Store.Viewer(), outside, s.Manager.Interval(1), s.Manager.Interval(0))
 }
 

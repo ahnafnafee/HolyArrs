@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { englishName, installedCodes, languageAction, languageCard, sortLanguageRows, LANGUAGE_PACKS_VERSION } from './languages.ts';
+import { englishName, installedCodes, languageAction, matchLanguage, sortLanguageRows } from './languages.ts';
 import type { LanguageRow } from '#lib/core/i18n/language-packs.svelte.ts';
 
 const rows: LanguageRow[] = [
@@ -23,32 +23,30 @@ describe('language pack cards', () => {
 	});
 });
 
-describe('language packs card and focus', () => {
-	it('is one plugin card: counts packs and installed ones, English left out', () => {
-		expect(languageCard(new Set(['en', 'de', 'fr']), '', 'all', 'all')).toEqual({ n: 43, installed: 2 });
-		expect(languageCard(null, '', 'all', 'all')).toEqual({ n: 43, installed: 0 });
-	});
-	it('shows the card when the search names a language or language packs, on the All tab only', () => {
-		expect(languageCard(null, 'GERM', 'all', 'all')).not.toBeNull();
-		expect(languageCard(null, 'deu', 'all', 'all')).not.toBeNull();
-		expect(languageCard(null, 'language', 'all', 'all', 'Language packs')).not.toBeNull();
-		expect(languageCard(null, 'tailscale', 'all', 'all', 'Language packs')).toBeNull();
-		expect(languageCard(null, '', 'cat:network', 'all')).toBeNull();
-		expect(languageCard(null, '', 'all', 'updates')).toBeNull();
-		expect(languageCard(null, '', 'all', 'installed')).toBeNull();
-		expect(languageCard(new Set(['en', 'de']), '', 'all', 'installed')).not.toBeNull();
+describe('language search and focus', () => {
+	it('finds a language by its own name, English name or code', () => {
+		expect(matchLanguage('de', 'GERM')).toBe(true);
+		expect(matchLanguage('de', 'deu')).toBe(true);
+		expect(matchLanguage('de', ' de ')).toBe(true);
+		expect(matchLanguage('de', 'tailscale')).toBe(false);
 	});
 	it('finds the button in the card of the language just changed', () => {
 		const seen: string[] = [];
 		const root = { querySelector: (sel: string) => (seen.push(sel), null) } as unknown as ParentNode;
 		expect(languageAction(root, 'pt-br')).toBeNull();
-		expect(seen[0]).toContain('[data-code="pt-br"]');
+		expect(seen[0]).toContain('[data-id="pt-br"]');
 		expect(seen[0]).toContain('button');
 	});
 });
 
-describe('Language Packs version', () => {
-	it('is its own plugin version, never the app build the packs fit', () => {
-		expect(LANGUAGE_PACKS_VERSION).toBe('1.0.0');
+import { languageAfterRemove } from './languages.ts';
+describe('removing the language in use', () => {
+	it('goes back to the newest earlier language still installed', () => {
+		expect(languageAfterRemove(['fr', 'de', 'es'], 'fr', ['en', 'de', 'es'])).toBe('de');
+		expect(languageAfterRemove(['fr', 'ja', 'es'], 'fr', ['en', 'es'])).toBe('es');
+	});
+	it('falls back to English when no earlier one is left', () => {
+		expect(languageAfterRemove(['fr'], 'fr', ['en'])).toBe('en');
+		expect(languageAfterRemove([], 'fr', ['en', 'de'])).toBe('en');
 	});
 });

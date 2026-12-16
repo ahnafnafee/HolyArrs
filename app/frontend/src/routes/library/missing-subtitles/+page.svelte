@@ -6,7 +6,7 @@
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import ProgressBar from '#lib/ui/ProgressBar.svelte';
 	import { titleArt, pager, LibraryToolPage } from '#lib/mediafiles/index.ts';
-	import { jobsDone, langName, missingName, missingQuery, missingWords, wantLabel, type Language, type MissingRow, type MissingTitle } from '#lib/subtitles/index.ts';
+	import { jobsDone, langChoices, langName, titleChoices, missingName, missingQuery, missingWords, wantLabel, type Language, type MissingRow, type MissingTitle } from '#lib/subtitles/index.ts';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -158,7 +158,7 @@
 		<span class="tp-cap">
 			<select aria-label={tr('library.missingSubs.language')} bind:value={language} onchange={filter}>
 				<option value="">{tr('library.missingSubs.every')}</option>
-				{#each langs as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
+				{#each langChoices(langs) as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
 			</select>
 		</span>
 		<span class="tp-cap">
@@ -171,7 +171,7 @@
 		<span class="tp-cap">
 			<select aria-label={tr('library.missingSubs.movieOrShow')} bind:value={title} onchange={filter}>
 				<option value={0}>{tr('library.missingSubs.all')}</option>
-				{#each titles as t (t.id)}<option value={t.id}>{t.name} ({t.count})</option>{/each}
+				{#each titleChoices(titles) as t (t.id)}<option value={t.id}>{t.name} ({t.count})</option>{/each}
 			</select>
 		</span>
 		<span class="tp-gap"></span>

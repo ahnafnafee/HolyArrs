@@ -1,5 +1,5 @@
 import { groupDates } from './calendar-groups.ts';
-import { episodeName, cardLines, rowWords, channelShown, clockTime, episodeWords, fakeEpisodeName, movieCaption, musicCaption, ordinal, runLength, seriesLine, whereOut, type CaptionLook } from './calendar-captions.ts';
+import { episodeName, cardLines, rowWords, channelShown, clockTime, episodeWords, fakeEpisodeName, movieCaption, musicCaption, ordinal, runLength, seriesLine, whereOut, type CaptionLook, seasonCount } from './calendar-captions.ts';
 import { describe, expect, it } from 'vitest';
 import type { CalendarEntry } from '../core/types.ts';
 
@@ -104,5 +104,21 @@ describe('episodeName', () => {
 		expect(episodeName('November 17, 2026 - Daniel Susskind')).toBe('Daniel Susskind');
 		expect(episodeName('November 17, 2026')).toBe('');
 		expect(episodeName('Part One - The Return')).toBe('Part One - The Return');
+	});
+});
+
+describe('season count', () => {
+	const ep = (season: number, have?: number, total?: number) => ({ title_id: 1, name: 'x', kind: 'episode' as const, date: '2026-01-01', season, season_have: have, season_total: total });
+	const of = (...eps: ReturnType<typeof ep>[]) => seasonCount({ lead: eps[0], entries: eps });
+	it('says how much of the season is in the Library', () => {
+		expect(of(ep(2, 3, 10))).toEqual({ full: false, words: '3 of 10 in the Library' });
+		expect(of(ep(2, undefined, 10))?.words).toBe('0 of 10 in the Library');
+		expect(of(ep(2, 8, 8))).toEqual({ full: true, words: 'Full season in the Library' });
+	});
+	it('stays quiet with no count or across two seasons', () => {
+		expect(of(ep(2))).toBeNull();
+		expect(of(ep(1, 1, 2), ep(2, 1, 2))).toBeNull();
+		// A followed show not in the Library yet has a total but no Library line.
+		expect(of({ ...ep(2, undefined, 10), title_id: 0 })).toBeNull();
 	});
 });

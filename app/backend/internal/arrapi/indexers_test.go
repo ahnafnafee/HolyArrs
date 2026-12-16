@@ -272,6 +272,17 @@ func TestIndexerWriteTellsTheApp(t *testing.T) {
 	if len(removed) != 0 {
 		t.Fatalf("removed too early: %v", removed)
 	}
+	// A Source kept back for when the others find nothing stays kept back after a sync.
+	if err := st.Write(context.Background(), func(tx *sql.Tx) error {
+		_, err := tx.Exec(`UPDATE sources SET extra = json_set(extra, '$.only_if_empty', '1') WHERE id = ?`, made.ID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	fieldRows(body)[0]["value"] = "http://prowlarr:9696/6/"
+	if rec = send("PUT", "/sonarr/api/v3/indexer/"+id+"?forceSave=true", body); rec.Code != 202 || stateOf().Extra["only_if_empty"] != "1" {
+		t.Fatalf("kept back: %d %s extra %v", rec.Code, rec.Body, stateOf().Extra)
+	}
 	if rec = send("DELETE", "/sonarr/api/v3/indexer/"+id, nil); rec.Code != 200 || !slices.Equal(removed, []int64{made.ID}) {
 		t.Fatalf("delete: %d %s removed %v", rec.Code, rec.Body, removed)
 	}

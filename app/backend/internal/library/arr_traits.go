@@ -27,9 +27,10 @@ func SavePushedTrait(ctx context.Context, st *database.Store, side, sourceID, na
 		if specs == nil {
 			specs = []mediafiles.OwnSpec{}
 		}
-		t.Name, err = freeTraitName(tx, name, side, t.ID)
-		if err != nil {
-			return err
+		if !t.Renamed {
+			if t.Name, err = freeTraitName(tx, name, side, t.ID); err != nil {
+				return err
+			}
 		}
 		t.Match, t.Terms, t.Specs = "name", []string{}, specs
 		if t.ID != 0 {

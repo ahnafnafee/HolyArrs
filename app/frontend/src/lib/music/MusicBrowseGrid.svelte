@@ -25,7 +25,7 @@
 	.mbg:not(:has(li:not([hidden]))) { display: none; }
 	header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 	h2 { font: var(--t-title2); letter-spacing: var(--t-title2-track); }
-	.all { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; flex: none; color: var(--accent-text); font: var(--t-callout); font-weight: 500; border-radius: 6px; }
+	.all { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; flex: none; color: var(--accent-text); font: var(--t-callout); font-weight: 500; border-radius: var(--r-sm); }
 	.all:hover { text-decoration: underline; text-underline-offset: 3px; }
 	.all:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 </style>

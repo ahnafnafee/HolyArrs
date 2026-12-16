@@ -16,6 +16,8 @@ const (
 	KindBlocklist = "blocklist"
 	// KindLanguages lists the signed language packs (text only, no program).
 	KindLanguages = "languages"
+	// KindThemes lists the signed theme packs (colours and pictures, no program).
+	KindThemes = "themes"
 	// KindTest is the list of test versions: signed like the plugin list,
 	// with its own counter, and only read for plugins whose owner asked
 	// for test versions. Older apps never fetch it.
@@ -62,6 +64,10 @@ type Entry struct {
 	FileURL string `json:"file_url,omitempty"`
 	// Size is the file's size in bytes, shown before install. Optional.
 	Size int64 `json:"size,omitempty"`
+	// Name is shown before install (theme packs). Optional.
+	Name string `json:"name,omitempty"`
+	// MinAppVersion is the oldest app that can use this entry (theme packs). Optional.
+	MinAppVersion string `json:"min_app_version,omitempty"`
 }
 
 // VerifyList checks the signature with pub, the kind, and that the counter is
@@ -107,7 +113,7 @@ func VerifyList(pub ed25519.PublicKey, data []byte, kind string, lastCounter uin
 	}
 	for i, e := range l.Entries {
 		if (listed && (e.ID == "" || e.Version == "" || e.SHA256 == "" || e.ManifestSHA256 == "")) ||
-			(kind == KindLanguages && (e.ID == "" || e.Version == "" || e.SHA256 == "")) {
+			((kind == KindLanguages || kind == KindThemes) && (e.ID == "" || e.Version == "" || e.SHA256 == "")) {
 			return nil, fmt.Errorf("%w: entry %d is incomplete", ErrListFormat, i)
 		}
 		if e.ID == "" && e.SHA256 == "" {
@@ -116,6 +122,9 @@ func VerifyList(pub ed25519.PublicKey, data []byte, kind string, lastCounter uin
 		if (e.ID != "" && !idRe.MatchString(e.ID)) || (e.Version != "" && !semverRe.MatchString(e.Version)) ||
 			(e.SHA256 != "" && !validSHA256(e.SHA256)) || (e.ManifestSHA256 != "" && !validSHA256(e.ManifestSHA256)) {
 			return nil, fmt.Errorf("%w: entry %d has a bad id, version or hash", ErrListFormat, i)
+		}
+		if e.MinAppVersion != "" && !semverRe.MatchString(e.MinAppVersion) {
+			return nil, fmt.Errorf("%w: entry %d has a bad min_app_version", ErrListFormat, i)
 		}
 		if e.FileURL != "" {
 			if u, err := url.Parse(e.FileURL); err != nil || u.Scheme != "https" || u.Host == "" {

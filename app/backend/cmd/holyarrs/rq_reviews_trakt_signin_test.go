@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -68,12 +69,26 @@ func TestMetadataReviewsTraktSignIn(t *testing.T) {
 	prov := &metadata.TMDB{BaseURL: tm.URL + "/3", Access: func(context.Context) (string, error) { return "x", nil }, Gap: time.Millisecond}
 	srv := httptest.NewServer(buildHandlers(services{Store: s, Metadata: prov, Version: "test", Secrets: v, TraktBase: tk.URL}).Handler())
 	t.Cleanup(srv.Close)
+	// The owner's own Trakt sign-in (one per person).
+	if err := s.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.Exec(`INSERT INTO users(id, created_at, created_by, updated_at, updated_by, name, role, password_hash) VALUES (1, 't', '{}', 't', '{}', 'luis', 'owner', 'x')`)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
 	signIn := func(token string) {
-		for k, val := range map[string]string{"trakt_oauth_access": token, "trakt_oauth_refresh": "R_FOR_TEST_ONLY",
-			"trakt_oauth_expires": time.Now().Add(48 * time.Hour).UTC().Format(time.RFC3339)} {
-			if err := v.SetSetting(ctx, metadata.TraktKeyGroup, k, val, database.System); err != nil {
-				t.Fatal(err)
-			}
+		pair, _ := json.Marshal(map[string]string{"access_token": token, "refresh_token": "R_FOR_TEST_ONLY"})
+		id, err := v.Put(ctx, "trakt_tokens", string(pair))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := s.Write(ctx, func(tx *sql.Tx) error {
+			_, err := tx.Exec(`INSERT INTO trakt_people(user_id, tokens_secret, expires_at, history_on, updated_at) VALUES (1, ?, ?, 1, 't')
+				ON CONFLICT(user_id) DO UPDATE SET tokens_secret = excluded.tokens_secret, expires_at = excluded.expires_at`,
+				id, time.Now().Add(48*time.Hour).UTC().Format(time.RFC3339))
+			return err
+		}); err != nil {
+			t.Fatal(err)
 		}
 	}
 	sources := func() int {
@@ -109,8 +124,9 @@ func TestMetadataReviewsTraktSignIn(t *testing.T) {
 	if traktCalls != before {
 		t.Fatalf("Trakt asked %d more times after it refused the token", traktCalls-before)
 	}
-	if tok, _ := v.Setting(ctx, metadata.TraktKeyGroup, "trakt_oauth_access"); tok != "SIGNIN_FREE_FOR_TEST_ONLY" {
-		t.Fatalf("the sign-in was ended: %q", tok)
+	var kept sql.NullInt64
+	if err := s.Read().QueryRow("SELECT tokens_secret FROM trakt_people WHERE user_id = 1").Scan(&kept); err != nil || !kept.Valid {
+		t.Fatalf("the sign-in was ended: %v", err)
 	}
 
 	// A new sign-in (VIP again) opens the tab again.

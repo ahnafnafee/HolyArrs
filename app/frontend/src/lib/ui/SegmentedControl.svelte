@@ -60,13 +60,15 @@
 {#if announce}<span class="sr-only" aria-live="polite">{said}</span>{/if}
 
 <style>
-	.ui-seg { position: relative; flex: none; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; border-radius: 10px; background: var(--surface-2); isolation: isolate; max-width: 100%; }
-	.thumb { position: absolute; z-index: -1; top: 2px; bottom: 2px; inset-inline-start: 2px; width: calc((100% - 4px) / var(--n)); border-radius: 8px; background: var(--seg-thumb); box-shadow: 0 1px 2px rgb(0 0 0 / 12%), 0 0 0 .5px rgb(0 0 0 / 4%); transform: translateX(calc(100% * var(--i) * var(--dir, 1))); transition: transform var(--dur) var(--ease-spring); }
-	button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 0 14px; border-radius: 8px; color: var(--text-muted); font: var(--t-subhead); font-size: 14px; line-height: 1.15; text-align: center; white-space: normal; padding-block: 4px; transition: color var(--dur-fast) var(--ease-out); }
+	.ui-seg { position: relative; flex: none; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; border-radius: var(--r-btn); background: var(--surface-2); isolation: isolate; max-width: 100%; }
+	.thumb { position: absolute; z-index: -1; top: 2px; bottom: 2px; inset-inline-start: 2px; width: calc((100% - 4px) / var(--n)); border-radius: calc(8px * var(--radius-scale, 1)); background: var(--seg-thumb); box-shadow: 0 1px 2px rgb(0 0 0 / 12%), 0 0 0 .5px rgb(0 0 0 / 4%); transform: translateX(calc(100% * var(--i) * var(--dir, 1))); transition: transform var(--dur) var(--ease-spring); }
+	button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 0 14px; border-radius: calc(8px * var(--radius-scale, 1)); color: var(--text-muted); font: var(--t-subhead); font-size: 14px; line-height: 1.15; text-align: center; white-space: normal; padding-block: 4px; transition: color var(--dur-fast) var(--ease-out); }
 	/* Each segment is as wide as its words; when space runs out the words wrap to a second line, never cut off with dots. */
 	button { min-width: min-content; }
 	.none .thumb { opacity: 0; }
 	button span { overflow-wrap: normal; }
+	/* Fixed bar: a name stays on one line, so CJK names never break per character; the wrap bar handles long sets. */
+	.ui-seg:not(.wrap) button span { white-space: nowrap; }
 	@media (max-width: 420px) { button { padding: 4px 8px; font-size: 13px; } }
 	/* Wrapping bar: no sliding thumb, the picked segment carries the fill itself. Each name also holds its bold width, so picking never re-wraps the rows. */
 	.wrap { display: flex; flex-wrap: wrap; gap: 4px 0; }
@@ -77,6 +79,8 @@
 	.wrap button[aria-checked='true'] { background: var(--seg-thumb); box-shadow: 0 1px 2px rgb(0 0 0 / 12%), 0 0 0 .5px rgb(0 0 0 / 4%); }
 	button[aria-disabled='true'] { opacity: 0.45; cursor: default; }
 	button[aria-checked='true'] { color: var(--text); font-weight: 600; }
+	/* Unpicked segments lighten under the mouse, like the other tab bars. */
+	@media (hover: hover) { button:not([aria-checked='true'], [aria-disabled='true']):hover { color: var(--text); } }
 	button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	/* Only the picked segment takes focus in a wrapping bar: it shows the ring over its own fill. */
 	.wrap button[aria-checked='true']:focus-visible { box-shadow: var(--focus-ring), 0 1px 2px rgb(0 0 0 / 12%); }

@@ -11,20 +11,27 @@ import (
 )
 
 // chooseRelease sends a Release a person picked. Body (optional):
-// {"force": bool, "slot_id": int}.
+// {"force": bool, "slot_id": int, "slot_ids": [int]}; slot_ids keeps a pack to those Slots.
 func (h *Handlers) chooseRelease(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	if !ok {
 		return
 	}
 	var in struct {
-		Force  bool  `json:"force"`
-		SlotID int64 `json:"slot_id"`
+		Force   bool    `json:"force"`
+		SlotID  int64   `json:"slot_id"`
+		SlotIDs []int64 `json:"slot_ids"`
 	}
-	if r.ContentLength != 0 && !webserver.Decode(w, r, &in, `body is {"force": bool, "slot_id": int}, both optional`) {
+	if !webserver.DecodeOptional(w, r, &in, `body is {"force": bool, "slot_id": int, "slot_ids": [int]}, all optional`) {
 		return
 	}
-	ch, err := h.search().Choose(r.Context(), id, in.SlotID, in.Force, actorOf(r))
+	var ch Choice
+	var err error
+	if len(in.SlotIDs) > 0 {
+		ch, err = h.search().ChooseFor(r.Context(), id, in.SlotIDs, in.Force, actorOf(r))
+	} else {
+		ch, err = h.search().Choose(r.Context(), id, in.SlotID, in.Force, actorOf(r))
+	}
 	if err != nil {
 		SearchError(w, err)
 		return
@@ -46,7 +53,7 @@ func (h *Handlers) turnDownRelease(w http.ResponseWriter, r *http.Request) {
 		SlotID     int64  `json:"slot_id"`
 		BlockGroup bool   `json:"block_group"`
 	}
-	if r.ContentLength != 0 && !webserver.Decode(w, r, &in, `body is {"reason": text, "slot_id": int, "block_group": bool}, all optional`) {
+	if !webserver.DecodeOptional(w, r, &in, `body is {"reason": text, "slot_id": int, "block_group": bool}, all optional`) {
 		return
 	}
 	if len(in.Reason) > 500 {
@@ -74,6 +81,7 @@ func (h *Handlers) turnDownRelease(w http.ResponseWriter, r *http.Request) {
 	}
 	v := []ReleaseView{releaseView(rel)}
 	h.named(r.Context(), v)
+	h.localTitles(r, v)
 	webserver.WriteJSON(w, http.StatusOK, v[0])
 }
 
@@ -90,6 +98,7 @@ func (h *Handlers) listState(state string) http.HandlerFunc {
 			out = append(out, releaseView(x.Release))
 		}
 		h.named(r.Context(), out)
+		h.localTitles(r, out)
 		webserver.WriteJSON(w, http.StatusOK, map[string]any{"releases": out, "total": total, "limit": n, "offset": off})
 	}
 }

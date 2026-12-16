@@ -1,5 +1,6 @@
 <script lang="ts">
 	import PersonText from '#lib/ui/PersonText.svelte';
+	import { copyText } from '#lib/ui/clipboard.ts';
 	import { personText } from '#lib/core/plain.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
@@ -26,7 +27,7 @@
 	const titleLink = $derived(v?.actions.find((a) => a.key === 'title'));
 	async function copy(path: string) {
 		try {
-			await navigator.clipboard.writeText(path);
+			if (!(await copyText(path))) throw new Error('copy');
 			toasts.push(t('downloads.hes.copied'), 'ok');
 		} catch {
 			toasts.push(t('downloads.hes.copyFailed'), 'fail', { body: t('updates.goBack.copyFailedBody') });
@@ -78,7 +79,7 @@
 	.head > :global(.ui-ibtn) { flex: none; margin: -4px -4px 0 0; }
 	.art { flex: none; width: 56px; --poster-ratio: 2 / 3; }
 	.art.square { --poster-ratio: 1; }
-	.art :global(.poster) { border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
+	.art :global(.poster) { border-radius: var(--r-btn); box-shadow: 0 0 0 1px var(--line); }
 	.hw { flex: 1; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
 	.ttl { margin: 4px 0 0; color: var(--text); font: var(--t-title3); letter-spacing: var(--t-title3-track); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 	.sub { width: 100%; margin: 2px 0 0; color: var(--text-muted); font: var(--t-footnote); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -104,7 +105,7 @@
 	.pf .ago { color: var(--text-muted); }
 	.path { display: inline-flex; align-items: flex-start; gap: 4px; min-width: 0; max-width: 100%; }
 	.pv { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-	.cp { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-top: -4px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--text-muted); cursor: pointer; }
+	.cp { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-top: -4px; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--text-muted); cursor: pointer; }
 	.cp:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.acts { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 	.acts :global(.da) { flex-direction: column; align-items: stretch; }

@@ -5,6 +5,7 @@
 	import { episodeNamed } from '#lib/core/episodes.ts';
 	// Show detail page: episodes by season, staff tools, requests and history.
 	import Button from '#lib/ui/Button.svelte';
+	import { OwnTitleField, ownName } from '#lib/mediafiles/index.ts';
 	import AskedByLine from '#lib/ui/AskedByLine.svelte';
 	import { loadAskedBy, type AskedByAnswer } from '#lib/ui/asked-by.ts';
 	import TitleHero, { richMetadata, shortFolder, type RichMeta } from '#lib/ui/TitleHero.svelte';
@@ -12,8 +13,10 @@
 	import FollowButton from '#lib/ui/FollowButton.svelte';
 	import ActionButton from '#lib/ui/ActionButton.svelte';
 	import ActionMenu from '#lib/ui/ActionMenu.svelte';
+	import { pluginPages, withPluginActions, type PluginPageEntry } from '#lib/ui/plugin-cards.ts';
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
+	import SeasonFolderTree from './SeasonFolderTree.svelte';
 	import StatusPill from '#lib/ui/StatusPill.svelte';
 	import Chip from '#lib/ui/Chip.svelte';
 	import Skeleton from '#lib/ui/Skeleton.svelte';
@@ -113,7 +116,10 @@
 	let eNew = $state('all');
 	// Season packs: 0 gets the whole season, 1 to 10 that many episodes ahead.
 	let ePack = $state(0);
+	// Season folders: '' follows the naming setting; files move only with Rename files.
+	let eFolders = $state<'' | 'on' | 'off'>('');
 	let eSource = $state('tmdb');
+	let eName = $state('');
 	let editError = $state('');
 	let saving = $state(false);
 	let again: ReturnType<typeof setTimeout> | undefined;
@@ -122,6 +128,9 @@
 	const staff = $derived(session.can('manage_library'));
 	const show = $derived(title.show);
 	const order = $derived(show?.episode_order ?? 'aired');
+	// The example tree under the Season folders choice: what the show's folder looks like with it.
+	const foldersOn = $derived(eFolders === 'on' || (eFolders === '' && (show?.naming_season_folders ?? true)));
+	const showFolderName = $derived(title.versions.find((v) => v.main)?.folder_path.split(/[\\/]/).filter(Boolean).pop() || title.name);
 	// Routine events stay off this card; the History page lists them all.
 	const historyRows = $derived(groupDownloads(history.filter((e) => !isRoutine(e.Kind))).slice(0, 8));
 	const historyTitles = $derived(new Map([[title.id, title]]));
@@ -130,11 +139,13 @@
 	const curSeason = $derived(show?.seasons.find((x) => x.number === cur));
 	const statusWord = (s: string): string => ({ running: t('shows.page.running'), ended: t('shows.page.ended'), announced: t('shows.page.announced') })[s] ?? s;
 	const heroMeta = $derived([title.year ? String(title.year) : '', show?.seasons.length ? t(show.seasons.length === 1 ? 'shows.page.seasonCountOne' : 'shows.page.seasonCountOther', { n: show.seasons.length }) : '', show?.network ?? '', show ? statusWord(show.status) : '', ...(title.genres?.length ? title.genres : (rich?.genres ?? [])).slice(0, 2)].filter(Boolean));
-	const heroBadges = $derived(qualityBadges(title.slots.map((s) => s.file)));
+	const heroBadges = $derived(qualityBadges(title.show_files ?? []));
 	const nextWords = $derived(show?.next_air_date ? date(show.next_air_date) : '');
 	const heroKind = $derived(show?.missing ? 'missing' : show?.in_library ? 'in_library' : show?.not_out_yet ? 'coming_soon' : 'missing');
 	// Staff also see how many episodes are missing.
 	const heroWords = $derived(audienceStatus(!staff && show?.in_library ? 'in_library' : heroKind, staff ? 'staff' : 'member', { tracked: true, titleKind: 'show' }));
+	let actionPages = $state<PluginPageEntry[]>([]);
+	void pluginPages().then((p) => (actionPages = p));
 	const heroItems = $derived<MenuItem[]>([
 		{ label: t('shows.search.now'), icon: 'search', onselect: searchShow, disabled: searching === 'show' },
 		{ label: t('shows.sheet.keep'), checked: title.keep_up_to_date, disabled: busy === 'show', onselect: () => setKeep(!title.keep_up_to_date) },
@@ -146,6 +157,8 @@
 		{ kind: 'separator' },
 		{ label: t('shows.page.deleteShow'), icon: 'trash', destructive: true, onselect: () => deleter?.open() }
 	]);
+	// Plugin actions sit under the staff's own entries; anyone else gets just them.
+	const moreItems = $derived(withPluginActions(staff ? heroItems : [], actionPages, 'show', title.id));
 
 	$effect(() => {
 		const id = title?.id;
@@ -437,7 +450,9 @@
 		eOrder = show?.episode_order ?? 'aired';
 		eNew = show?.new_seasons ?? 'all';
 		ePack = show?.pack_window ?? 0;
+		eFolders = show?.season_folders ?? '';
 		eSource = show?.details_source ?? 'tmdb';
+		eName = title.custom_name ? title.name : '';
 		editDialog?.showModal();
 		if (!rules.length) {
 			try {
@@ -454,7 +469,7 @@
 		saving = true;
 		editError = '';
 		try {
-			const body: Record<string, unknown> = { episode_order: eOrder, new_seasons: eNew, pack_window: packWindowValue(ePack), details_source: eSource };
+			const body: Record<string, unknown> = { episode_order: eOrder, new_seasons: eNew, pack_window: packWindowValue(ePack), season_folders: eFolders, details_source: eSource, custom_name: ownName(eName, title) };
 			if (eRules) body.pick_rules_id = eRules;
 			onchange((await api.put<{ title: TitleView }>(`/titles/${title.id}`, body)).title);
 			editDialog?.close();
@@ -506,6 +521,7 @@
 <div class="tp">
 <TitleHero
 	title={title.name}
+	originalName={title.custom_name ? title.provider_name : undefined}
 	kind="show"
 	tmdb={realTmdb}
 	poster={title.artwork[0] ?? rich?.poster}
@@ -532,10 +548,11 @@
 	{#snippet actions()}
 		{#if staff}
 			<ActionButton icon="library" label={t('shows.page.goLibrary')} caption={t('shows.page.inLibraryCaption')} primary onclick={toLibrary} data-testid="hero-library" />
-			<ActionMenu label={t('shows.page.moreActions')} caption={t('shows.page.more')} icon="more" items={heroItems} />
+			<ActionMenu label={t('shows.page.moreActions')} caption={t('shows.page.more')} icon="more" items={moreItems} />
 		{:else if session.can('ask')}
 			<ActionButton icon="wish" label={t('shows.page.askSeasons')} primary onclick={askMore} data-testid="ask-seasons-more" />
 		{/if}
+		{#if !staff && moreItems.length}<ActionMenu label={t('shows.page.moreActions')} caption={t('shows.page.more')} icon="more" items={moreItems} />{/if}
 		<FollowButton titleId={title.id} kind="show" />
 	{/snippet}
 </TitleHero>
@@ -608,7 +625,7 @@
 		{#if show?.network}<dt>{t('shows.page.network')}</dt><dd>{show.network}</dd>{/if}
 		{#if show?.status}<dt>{t('shows.page.status')}</dt><dd>{statusWord(show.status)}</dd>{/if}
 		{#if title.rating ?? rich?.certification}<dt>{t('shows.page.rated')}</dt><dd>{title.rating ?? rich?.certification}</dd>{/if}
-		{#if title.genres?.length}<dt>{t('shows.page.genres')}</dt><dd>{title.genres.join(', ')}</dd>{/if}
+		{#if title.genres?.length}<dt>{t('shows.page.genres')}</dt><dd>{title.genres.map((g) => serverWords(g)).join(', ')}</dd>{/if}
 	</dl>
 </TitleSection>
 
@@ -696,7 +713,7 @@
 	{#if renameOpen}
 		<h2 id="rename-show-title" class="h2">{t('shows.page.renameTitle', { name: title.name })}</h2>
 		<p class="small muted">{t('shows.page.renameNote')}</p>
-		<RenamePreview titleId={title.id} onDone={() => void reload()} />
+		<RenamePreview titleId={title.id} show onDone={() => void reload()} />
 		<div class="row modal-actions">
 			<Button variant="plain" onclick={() => renameDialog?.close()}>{t('shows.page.close')}</Button>
 		</div>
@@ -706,7 +723,8 @@
 <dialog bind:this={editDialog} aria-labelledby="edit-show-title" class="modal">
 	<form onsubmit={saveEdit}>
 		<h2 id="edit-show-title" class="h2">{t('shows.page.editTitle', { name: title.name })}</h2>
-		<div class="field" style="margin-top: var(--s-5)">
+		<div style="margin-top: var(--s-5)"><OwnTitleField bind:value={eName} original={title.provider_name || title.name} /></div>
+		<div class="field">
 			<label for="e-rules">{t('shows.page.pickRules')}{title.versions.length > 1 ? ` ${t('shows.page.mainVersionParen')}` : ''}</label>
 			<select id="e-rules" class="input" bind:value={eRules}>
 				{#each rules as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
@@ -738,6 +756,16 @@
 				</label>
 				<span class="hint">{t('shows.page.packHint', { n: packWindowValue(ePack) })}</span>
 			{/if}
+		</div>
+		<div class="field">
+			<label for="e-folders">{t('shows.page.seasonFolders')}</label>
+			<select id="e-folders" class="input" bind:value={eFolders}>
+				<option value="">{t('shows.page.seasonFoldersFollow')}</option>
+				<option value="on">{t('shows.page.seasonFoldersOn')}</option>
+				<option value="off">{t('shows.page.seasonFoldersOff')}</option>
+			</select>
+			<SeasonFolderTree show={showFolderName} season={show?.season_folder_name ?? ''} on={foldersOn} />
+			<span class="hint">{t('shows.page.seasonFoldersRename')}</span>
 		</div>
 		<div class="field">
 			<label for="e-source">{t('shows.page.detailsFrom')}</label>

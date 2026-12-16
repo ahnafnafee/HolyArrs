@@ -42,7 +42,7 @@
 	import { inbox } from '#lib/core/inbox.svelte.ts';
 	import type { DownloadRow } from '#lib/core/types.ts';
 	import type { Ask, LibraryFolder } from '#lib/core/types.ts';
-	import type { Counts } from '#lib/requests/index.ts';
+	import { coalesce, type Counts } from '#lib/requests/index.ts';
 
 	// Home is "my stuff": the server sends the row order per person (GET /home); every row hides when it has nothing.
 	let loaded = $state(false);
@@ -161,18 +161,43 @@
 		return { kind: type === 'home_soon' ? 'coming' : 'new_season', text: serverWords(c.line) };
 	}
 
-	async function loadHome() {
+	let readingHome: Promise<void> | undefined;
+	function loadHome() {
+		return (readingHome ??= readHome().finally(() => { readingHome = undefined; }));
+	}
+	async function readHome() {
 		try {
-			home = await api.get<HomeAnswer>('/home', AbortSignal.timeout(10000));
+			const answer = await api.get<HomeAnswer>('/home', AbortSignal.any([visit.signal, AbortSignal.timeout(10000)]));
+			if (visit.signal.aborted) return;
+			home = answer;
 			failed = false;
 		} catch {
-			failed = true;
+			if (!visit.signal.aborted) failed = true;
 		}
 	}
 
-	async function loadAll() {
-		// Render Home as soon as its own data arrives. Art and status can fill in separately.
+	// Wait for every read in this pass before starting the one requested by later events.
+	// Retry awaits the pass it requested, even if another event arrives during that pass.
+	let lastRead = Promise.resolve();
+	let scheduled = false;
+	function loadAll(): Promise<void> {
+		if (!scheduled && !visit.signal.aborted) {
+			scheduled = true;
+			lastRead = lastRead.then(runScheduled, runScheduled);
+		}
+		return lastRead;
+	}
+	async function runScheduled() {
+		scheduled = false;
+		if (!visit.signal.aborted) await readAll();
+	}
+
+	async function readAll() {
+		// A live change may have arrived after a progress poll began. Read again after it settles.
+		if (readingHome) await readingHome;
+		if (visit.signal.aborted) return;
 		const homeRead = loadHome().then(() => {
+			if (visit.signal.aborted) return;
 			loaded = true;
 			if (home?.rows?.includes('welcome')) void loadPicks();
 		});
@@ -181,17 +206,18 @@
 
 		// Keep secondary requests out of the sign-in transition.
 		await afterHandoff();
-		const signal = AbortSignal.timeout(10000);
+		if (visit.signal.aborted) return;
 		const [fo, dl, he, ch, as, wa] = await Promise.allSettled([
-			manager ? api.get<{ library_folders: LibraryFolder[] }>('/library-folders', signal) : Promise.resolve(null),
+			manager ? api.get<{ library_folders: LibraryFolder[] }>('/library-folders', visit.signal) : Promise.resolve(null),
 			// Members may only read the Library and their own asks; the rest needs manage_library.
-			manager ? api.get<{ downloads: DownloadRow[] }>(homeDownloadsURL, signal) : Promise.resolve(null),
-			manager ? api.get<Health>('/health', signal) : Promise.resolve(null),
+			manager ? api.get<{ downloads: DownloadRow[] }>(homeDownloadsURL, visit.signal) : Promise.resolve(null),
+			manager ? api.get<Health>('/health', visit.signal) : Promise.resolve(null),
 			// The checks need manage_library only; people without Settings get Status links instead of Fix.
-			manager ? api.get<HealthChecks>('/health/checks', signal) : Promise.resolve(null),
-			canAsk ? api.get<{ asks: Ask[]; counts: Counts }>('/asks?mine=1', signal) : Promise.resolve(null),
-			canAsk && approver && !session.kid ? api.get<{ asks: Ask[]; total: number }>('/asks?state=asked&limit=20', signal) : Promise.resolve(null)
+			manager ? api.get<HealthChecks>('/health/checks', visit.signal) : Promise.resolve(null),
+			canAsk ? api.get<{ asks: Ask[]; counts: Counts }>('/asks?mine=1', visit.signal) : Promise.resolve(null),
+			canAsk && approver && !session.kid ? api.get<{ asks: Ask[]; total: number }>('/asks?state=asked&limit=20', visit.signal) : Promise.resolve(null)
 		]);
+		if (visit.signal.aborted) return;
 		if (fo.status === 'fulfilled' && fo.value) folders = fo.value.library_folders;
 		if (dl.status === 'fulfilled' && dl.value) downloads = dl.value.downloads ?? [];
 		if (he.status === 'fulfilled' && he.value) health = he.value;
@@ -212,15 +238,15 @@
 	const AGAIN_EVERY = 3000;
 	const AGAIN_FOR = 120000;
 	// Set once Home is left: the waits and the asking-again stop, so a left page is not kept alive by its timers.
-	let gone = false;
+	const visit = new AbortController();
 	const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 	async function untilFull<T extends { building: boolean }>(read: () => Promise<T | null>, full: (v: T) => boolean, keep: (v: T) => void): Promise<void> {
 		const stop = Date.now() + AGAIN_FOR;
-		for (;;) {
+		while (!visit.signal.aborted) {
 			const got = await read().catch(() => null);
-			if (gone) return;
+			if (visit.signal.aborted) return;
 			if (got) keep(got);
-			if ((got && (full(got) || !got.building)) || Date.now() > stop || gone) return;
+			if ((got && (full(got) || !got.building)) || Date.now() > stop) return;
 			await pause(AGAIN_EVERY);
 		}
 	}
@@ -231,7 +257,7 @@
 		picksTried = true;
 		const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 		await untilFull(
-			() => api.get<HeadAnswer>(headPath({ type: 'all', tz })).then((a) => ({ building: !!a.building, rows: welcomeRows(a.head ?? []) })),
+			() => api.get<HeadAnswer>(headPath({ type: 'all', tz }), visit.signal).then((a) => ({ building: !!a.building, rows: welcomeRows(a.head ?? []) })),
 			(r) => r.rows.length > 0,
 			(r) => (picks = r.rows)
 		);
@@ -241,7 +267,7 @@
 	let artReady: Promise<void> | undefined;
 	function loadTileArt(): Promise<void> {
 		return untilFull(
-			() => api.get<NewAnswer>(newPath('all', 0)).then((a) => {
+			() => api.get<NewAnswer>(newPath('all', 0), visit.signal).then((a) => {
 				const pop = (a.hero ?? []).map((h) => h.backdrop).filter((b): b is string => !!b).slice(0, 3);
 				const soon = (a.rail ?? []).flatMap((d) => d.items).filter((i) => i.upcoming && i.poster).map((i) => i.poster as string);
 				// Coming this week on an empty Library: New & Popular's releases from today to six days on (already within the Kid limit).
@@ -253,7 +279,7 @@
 			(a) => a.art.pop.length > 0 && a.art.soon.length > 0,
 			(a) => (tileArt = { ...a.art, building: a.building })
 		).finally(() => {
-			if (!gone) tileArt = tilesSettled(tileArt);
+			if (!visit.signal.aborted) tileArt = tilesSettled(tileArt);
 		});
 	}
 
@@ -314,11 +340,7 @@
 		void loadAll();
 		// The greeting's time of day and "today" move on without a fetch.
 		const clock = setInterval(() => (now = new Date()), 300000);
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		const soonLoad = () => {
-			clearTimeout(timer);
-			timer = setTimeout(loadAll, 250);
-		};
+		const soonLoad = coalesce(loadAll, 250);
 		// A download's progress ticks every few seconds; Home re-reads on a new state, or at most once a minute for progress.
 		const seen = new Map<number, string>();
 		let lastTick = Date.now();
@@ -329,8 +351,8 @@
 		};
 		const offs = [live.on('title', soonLoad), live.on('import', soonLoad), live.on('resync', soonLoad), live.on('health', soonLoad), live.on('ask', soonLoad), live.on('ask_removed', soonLoad), live.on('download', onDownload)];
 		return () => {
-			gone = true;
-			clearTimeout(timer);
+			visit.abort();
+			soonLoad.cancel();
 			clearInterval(clock);
 			offs.forEach((off) => off());
 		};
@@ -346,7 +368,7 @@
 
 <div class="home">
 	<div class="top">
-		<p class="greet" data-testid="home-greeting">{greeting}</p>
+		<p class="greet page-title" data-testid="home-greeting">{greeting}</p>
 		<!-- The page's own heading, for screen readers and for the small title bar phones show once the greeting has scrolled away. -->
 		<PageHeader title={t('home.home')} />
 		<div class="top-row">
@@ -357,12 +379,12 @@
 				{#if failed && !home}{:else if overview.shown === 'system'}{#if disk.sysNote}<span class="dot {attentionView.worst}" aria-hidden="true"></span>{disk.sysNote}{/if}{:else}{news}{/if}
 			</p>
 			<div class="acts">
+				{#if !(welcomeOn && owner)}<FinishSetupCard steps={attentionView.setupParts} />{/if}
 				<span class="wide-only"><Button variant="secondary" icon="search" href={to('/search')}>{t('home.search')}</Button><Button variant="secondary" icon="compass" href={to('/explore')}>{t('home.explore')}</Button></span>
 				<span class="phone-only"><IconButton icon="search" label={t('home.search')} variant="tinted" size="lg" href={to('/search')} tooltip={false} /><IconButton icon="compass" label={t('home.explore')} variant="tinted" size="lg" href={to('/explore')} tooltip={false} /></span>
 			</div>
 		</div>
 	</div>
-	<div class="finish-setup"><FinishSetupCard /></div>
 
 	{#if failed && !home && loaded}
 		<LoadError hasData={false} message={t('home.couldNotLoadHome')} onretry={retry} busy={retrying} />
@@ -490,8 +512,6 @@
 </div>
 
 <style>
-	.finish-setup:empty { display: none; }
-	.finish-setup { margin-bottom: var(--s-4); }
 	/* The same sizes as Explore: 279px wide cards at a 1536px window, 5px gaps on wide rows, one 32px rhythm between blocks. The sheet colours live here so the tiles and the Welcome card share them. */
 	.home {
 		container: home / inline-size; --title-item: max(200px, calc((100vw - 96px) / 5.16)); --poster-item: 168px; --home-gap: 32px; display: flex; flex-direction: column; gap: var(--home-gap); padding-bottom: 48px;
@@ -517,24 +537,21 @@
 	.note .dot.ok { background: var(--ok); }
 	.note .dot.wait { background: var(--wait); }
 	.note .dot.fail { background: var(--fail); }
-	.acts { margin-inline-start: auto; display: flex; }
+	.acts { margin-inline-start: auto; display: flex; gap: 8px; }
 	.wide-only { display: flex; gap: 8px; }
 	.phone-only { display: none; gap: 8px; }
 
 	/* The tile is the flat Settings card: the panel colour and a hairline. */
 	.tile {
-		position: relative; isolation: isolate; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 16px 18px; border: 0; border-radius: 20px; overflow: hidden;
+		position: relative; isolation: isolate; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 16px 18px; border: 0; border-radius: calc(20px * var(--radius-scale)); overflow: hidden;
 		color: var(--text); text-align: start; font: inherit; background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop);
 		transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
 	}
 	a.tile { cursor: pointer; }
-	.tile.wide { grid-column: span 2; }
-	.tile.tall { grid-row: span 2; }
-	.tile.banner { grid-column: 1 / -1; }
 	.sm { margin-top: 5px; font: var(--t-footnote); color: var(--text-muted); overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
 	.sm.two > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.sk { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
-	.sk i { display: block; height: 12px; border-radius: 6px; background: var(--sk-base); }
+	.sk i { display: block; height: 12px; border-radius: var(--r-sm); background: var(--sk-base); }
 	.sk i + i { width: 60%; }
 
 	/* Picture tiles: the picture fills the tile; a glass pill says what it is and the title sits on a dark fade at the foot (white in both themes). */
@@ -553,7 +570,7 @@
 	/* A dark wordmark (black letters made for light posters) is drawn white, its shape unchanged, like on the title page. */
 	.pic .logo:global(.dark) { filter: brightness(0) invert(1) drop-shadow(0 2px 10px rgb(0 0 0 / 50%)); }
 	.pic .sm { color: rgb(255 255 255 / 86%); font: 600 12px / 1.3 var(--font-ui); -webkit-line-clamp: 1; line-clamp: 1; }
-	.ask-stack img { width: 38px; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 7px; margin-inline-start: -12px; background: var(--surface-3); box-shadow: 0 0 0 2.5px var(--sheet-b), 0 6px 14px -4px rgb(0 0 0 / 35%); }
+	.ask-stack img { width: 38px; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: calc(7px * var(--radius-scale, 1)); margin-inline-start: -12px; background: var(--surface-3); box-shadow: 0 0 0 2.5px var(--sheet-b), 0 6px 14px -4px color-mix(in srgb, var(--shade, #000) 35%, transparent); }
 	.ask-stack img:first-child { margin-inline-start: 0; }
 	.flow span { font: var(--t-footnote); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.dl-list span { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -561,15 +578,13 @@
 
 	/* Two columns (a narrow window, a tablet, a phone): the big tiles keep their two-by-two, the tall one becomes one row, an odd last tile spans the row, and everything inside a tile takes its compact size (the rows are 132px here). */
 	@container home (max-width: 900px) {
-		.tile.tall { grid-row: span 1; }
-		.tile.fill { grid-column: span 2; }
-		.tile { padding: 12px 14px; border-radius: 18px; }
+		.tile { padding: 12px 14px; border-radius: calc(18px * var(--radius-scale)); }
 		.pill { top: 10px; inset-inline-start: 10px; }
 		.pic .nm { font-size: 18px; }
 		.pic.big .nm { font-size: 26px; }
 		.pic.big .logo { max-height: 72px; }
 		.sm { line-height: 1.3; }
-		.ask-stack img { width: 32px; margin-inline-start: -10px; border-radius: 6px; }
+		.ask-stack img { width: 32px; margin-inline-start: -10px; border-radius: var(--r-sm); }
 }
 	/* Phones: the big tiles have less room, so two downloads show and the problem rows keep only their arrow. */
 	@container home (max-width: 560px) {
@@ -578,12 +593,23 @@
 	@container home (max-width: 340px) {
 		.tile { padding-inline: 12px; }
 }
+	/* The smallest phones: tighter gaps and no icons in the switch keep the three round buttons on its row. */
+	@media (max-width: 374px) {
+		.top-row { column-gap: 8px; }
+		.acts, .phone-only { gap: 4px; }
+		.top-row :global(.ui-seg button svg) { display: none; }
+	}
+	/* One row: where the labelled buttons would wrap under the switch, they become round icons and the note moves below. */
+	@container home (max-width: 760px) {
+		.wide-only { display: none; }
+		.phone-only { display: flex; }
+		.note { order: 3; flex-basis: 100%; }
+		.note:empty:not(.pending) { display: none; }
+	}
 	/* Phones: Search and Explore become two round buttons beside the switch; the note goes under them and keeps its line when there is a switch, so Home and System start at the same height. */
 	@media (max-width: 767px) {
 		.home { --home-gap: 26px; --poster-item: 54vw; --title-item: calc((100cqi - var(--shelf-gap)) / 1.6 / .78); }
 		.greet { font-size: 28px; }
-		.wide-only { display: none; }
-		.phone-only { display: flex; }
 		.top-row :global(.ui-seg) { flex: 1; }
 		.top-row :global(.ui-seg button) { min-height: 44px; }
 		.note { order: 3; flex-basis: 100%; font: var(--t-subhead); min-height: 1.35em; }
@@ -593,18 +619,18 @@
 	.up { display: flex; flex-direction: column; gap: 12px; }
 	.up-head { display: flex; align-items: baseline; gap: 12px; }
 	.up-head h2 { font: var(--t-title2); letter-spacing: var(--t-title2-track); }
-	.up-more { position: relative; margin-inline-start: auto; display: inline-flex; align-items: center; gap: 2px; min-height: 32px; color: var(--accent-text); font: var(--t-subhead); font-weight: 600; border-radius: 8px; }
+	.up-more { position: relative; margin-inline-start: auto; display: inline-flex; align-items: center; gap: 2px; min-height: 32px; color: var(--accent-text); font: var(--t-subhead); font-weight: 600; border-radius: calc(8px * var(--radius-scale, 1)); }
 	.up-more::after { content: ''; position: absolute; inset: -6px 0; }
 	.up-more:hover { text-decoration: underline; text-underline-offset: 3px; }
-	.up-list { list-style: none; margin: 0; padding: 6px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 6px; border-radius: 20px; background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop); }
+	.up-list { list-style: none; margin: 0; padding: 6px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 6px; border-radius: calc(20px * var(--radius-scale)); background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop); }
 	.up-list li { min-width: 0; }
 	.up-list li:nth-child(n + 3) { box-shadow: inset 0 1px 0 var(--line); }
 	/* An odd last line takes the whole width, so the sheet has no empty half. */
 	.up-list li:last-child:nth-child(odd) { grid-column: 1 / -1; }
-	.up-line { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 10px; border-radius: 14px; color: inherit; transition: background var(--dur-fast) var(--ease-out); }
+	.up-line { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 10px; border-radius: calc(14px * var(--radius-scale, 1)); color: inherit; transition: background var(--dur-fast) var(--ease-out); }
 	.up-line:hover { background: var(--well); }
 	.up-line:focus-visible, .up-more:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.up-th { flex: none; width: 68px; aspect-ratio: 16 / 9; display: grid; place-items: center; border-radius: 8px; overflow: hidden; background: var(--surface-3); color: var(--text-faint); box-shadow: 0 0 0 1px var(--line); }
+	.up-th { flex: none; width: 68px; aspect-ratio: 16 / 9; display: grid; place-items: center; border-radius: calc(8px * var(--radius-scale, 1)); overflow: hidden; background: var(--surface-3); color: var(--text-faint); box-shadow: 0 0 0 1px var(--line); }
 	.up-th img { width: 100%; height: 100%; object-fit: cover; object-position: center 28%; }
 	.up-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 	.up-t b { font: 600 14px / 1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -612,20 +638,20 @@
 	.up-when { flex: none; font: 600 12px / 1.2 var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 	.up-when.now { color: var(--accent-text); }
 	@container home (max-width: 700px) {
-		.up-list { grid-template-columns: minmax(0, 1fr); border-radius: 18px; }
+		.up-list { grid-template-columns: minmax(0, 1fr); border-radius: calc(18px * var(--radius-scale)); }
 		.up-list li:nth-child(n + 2) { box-shadow: inset 0 1px 0 var(--line); }
 		.up-list li:nth-child(n + 5) { display: none; }
 		.up-th { width: 60px; }
 }
 
 	/* The Welcome card and the first-ask prompt are the same sheet as the tiles. Before setup the card is compact: a head line, the bar and the steps side by side. */
-	.setup { display: flex; flex-direction: column; gap: 12px; padding: clamp(16px, 2.4vw, 22px); border-radius: 20px; background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop); }
+	.setup { display: flex; flex-direction: column; gap: 12px; padding: clamp(16px, 2.4vw, 22px); border-radius: calc(20px * var(--radius-scale)); background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop); }
 	.setup-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
 	.setup-title { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 	.kicker { color: var(--text-muted); font: var(--t-subhead); font-variant-numeric: tabular-nums; }
 	.setup h2 { font: var(--t-title2); letter-spacing: var(--t-title2-track); }
 	.segs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; width: 100%; }
-	.segs i { height: 4px; border-radius: 2px; background: var(--track); }
+	.segs i { height: 4px; border-radius: calc(2px * var(--radius-scale, 1)); background: var(--track); }
 	.segs i.on { background: var(--ok); }
 	.steps { list-style: none; margin: 0 -10px -6px; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; }
 	.steps li { min-width: 0; }
@@ -644,7 +670,7 @@
 		.welcome-acts :global(a) { flex: 1 0 auto; white-space: nowrap; }
 	}
 
-	.prompt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: clamp(18px, 3vw, 28px); border-radius: 20px; background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop); }
+	.prompt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: clamp(18px, 3vw, 28px); border-radius: calc(20px * var(--radius-scale)); background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop); }
 	.prompt h2 { font: var(--t-title2); letter-spacing: var(--t-title2-track); }
 	.prompt p { color: var(--text-muted); max-width: 56ch; margin-top: 4px; }
 

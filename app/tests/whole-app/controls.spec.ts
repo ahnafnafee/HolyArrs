@@ -30,10 +30,9 @@ async function confirm(label: RegExp) {
 
 test('turn a part off and on, a refused switch, and the Events', async () => {
 	await page.goto('/settings');
-	// Settings home: open the Library card, then its Parts capsule.
-	await page.getByTestId('settings-group').filter({ hasText: 'Library' }).click();
-	await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'Parts', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'Parts', level: 1 })).toBeVisible();
+	// Settings side panel: System > Features.
+	await page.getByRole('navigation', { name: 'Main' }).first().getByRole('link', { name: 'Features', exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'Features', level: 1 })).toBeVisible();
 	await expect(page.getByTestId('part')).toHaveCount(6);
 	await expect(part('Sources')).toContainText('When off: Automatic searches stop');
 	await expect(part('Music')).toContainText('When off: Artist and album pages');
@@ -93,9 +92,9 @@ test('pause and resume a stage, reconnect a linked app', async () => {
 });
 
 test('the whole-app restart asks first and can be cancelled', async () => {
-	// It lives on System > Danger zone; Parts links there.
-	await page.getByTestId('settings-links').getByRole('link', { name: /Danger zone/ }).click();
-	await expect(page.getByRole('heading', { name: 'Danger zone', level: 1 })).toBeVisible();
+	// It lives on System > Restart & Shut Down; Parts links there.
+	await page.getByTestId('settings-links').getByRole('link', { name: /Restart & Shut Down/ }).click();
+	await expect(page.getByRole('heading', { name: 'Restart & Shut Down', level: 1 })).toBeVisible();
 	const app = page.getByTestId('control-app');
 	await expect(app).toContainText("Docker's restart policy");
 	await app.getByRole('button', { name: 'Restart HolyArrs' }).click();
@@ -106,7 +105,7 @@ test('the whole-app restart asks first and can be cancelled', async () => {
 	await expect(box).toHaveCount(0);
 	// Still running.
 	await page.reload();
-	await expect(page.getByRole('heading', { name: 'Danger zone', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Restart & Shut Down', level: 1 })).toBeVisible();
 });
 
 test('the parts step turns parts off, and everything comes back', async () => {
@@ -141,7 +140,7 @@ test('both screens at phone width, and accessibility', async ({ browser }) => {
 	const phone = await ctx.newPage();
 	await signIn(phone, owner());
 	for (const [path, heading] of [
-		['/settings/parts', 'Parts'],
+		['/settings/parts', 'Features'],
 		['/welcome', 'What do you use?']
 	]) {
 		await phone.goto(path);

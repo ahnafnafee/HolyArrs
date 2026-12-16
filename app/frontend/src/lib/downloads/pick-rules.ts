@@ -1,5 +1,6 @@
 // Words and checks for the Pick rules editor, kept apart from the pages so they can be tested. The checks mirror the server's so a mistake shows at once; the server still has the last word.
 import { t as say } from '#lib/core/i18n/i18n.svelte.ts';
+import type { PickRulesStep } from '../core/types.ts';
 import type { OwnTrait, PickRulesBody, PickRulesSize, PickRulesUse } from './types.ts';
 
 export type RulesKind = 'movie' | 'show' | 'music';
@@ -20,7 +21,7 @@ export const videoLadder = [
 /** The music quality ladder, low to high. */
 export const musicLadder = ['lossy_low', 'lossy_mid', 'lossy_high', 'lossless', 'lossless_hires'];
 
-const videoTraits = ['hevc', 'ddp_audio', 'web_dl', 'upscaled', 'dubbed_only', 'hardcoded_subs', '3d', 'cam', 'telesync', 'remux', 'av1', 'dv', 'hdr10', 'hdr10plus', 'atmos', 'h264', 'dts_audio', 'truehd_audio', 'dv_no_fallback', 'sdr_4k'];
+const videoTraits = ['hevc', 'ddp_audio', 'web_dl', 'upscaled', 'dubbed_only', 'audio_description', 'hardcoded_subs', '3d', 'cam', 'telesync', 'remux', 'av1', 'dv', 'hdr10', 'hdr10plus', 'atmos', 'h264', 'dts_audio', 'truehd_audio', 'dv_no_fallback', 'sdr_4k'];
 const musicTraits = ['cd_source', 'web_source', 'vinyl_source', 'log_cue', 'hires', 'mp3', 'aac', 'opus', 'vorbis', 'flac', 'alac', 'single_image', 'lossy_transcode', 'deluxe'];
 
 /** Traits that can only be in Never. */
@@ -32,6 +33,8 @@ export const optionalNever = ['packed'];
 /** Languages HolyArrs can tell apart in a Release name. */
 /** French dub versions Pick rules can ask for. */
 export const frenchVersions = ['VFF', 'VFQ', 'VFI', 'VF2'] as const;
+/** Spanish dubs a Pick rule may ask for: Castilian (Spain) and Latino. */
+export const spanishVersions: [string, string][] = [tup<[string, string]>('CAST', () => say('settings.pickRuleEdit.spanishCast')), tup<[string, string]>('LAT', () => say('settings.pickRuleEdit.spanishLat'))];
 
 /** Device families Pick rules can play on, as the server knows them. */
 export const deviceFamilies = ['apple_tv', 'fire_tv', 'roku', 'chromecast', 'web_browser'] as const;
@@ -193,6 +196,65 @@ export function checkOwnTrait(name: string, terms: string[]): Record<string, str
 	return err;
 }
 
+/** Condition kinds a person may build a trait from, in the order shown. */
+export const specKinds = ['name', 'group', 'language', 'source', 'resolution', 'size', 'release_type', 'edition', 'year'] as const;
+export type SpecKind = (typeof specKinds)[number];
+export const specSources = ['cam', 'telesync', 'telecine', 'workprint', 'dvd', 'tv', 'web_dl', 'web_rip', 'bluray', 'remux', 'disc_image'] as const;
+export const specResolutions = ['2160', '1080', '720', '576', '540', '480', '360'] as const;
+export const releaseTypes = ['single', 'multi', 'season_pack'] as const;
+/** Language values a condition takes besides the plain languages. */
+export const specLanguageExtras = ['original', 'es-es', 'es-419'] as const;
+export const maxConditions = 20;
+
+/** One condition row in the trait sheet. */
+export interface SpecRow {
+	kind: SpecKind;
+	value: string;
+	lo: string;
+	hi: string;
+	negate: boolean;
+	required: boolean;
+}
+
+/** A blank row of a kind, with a usable first value for the pick lists. */
+export function blankSpec(kind: SpecKind = 'name'): SpecRow {
+	const first: Partial<Record<SpecKind, string>> = { language: 'original', source: 'web_dl', resolution: '1080', release_type: 'season_pack' };
+	return { kind, value: first[kind] ?? '', lo: '', hi: '', negate: false, required: false };
+}
+
+/** Reads a stored condition back into a row. */
+export function specRow(s: { kind: string; value: string; negate?: boolean; required?: boolean }): SpecRow {
+	const kind = (s.kind === 'modifier' ? 'source' : s.kind) as SpecKind;
+	const r: SpecRow = { ...blankSpec(kind), value: s.value, negate: !!s.negate, required: !!s.required };
+	if (kind === 'size' || kind === 'year') {
+		const [lo = '', hi = ''] = s.value.split('-');
+		r.lo = lo === '0' ? '' : lo;
+		r.hi = hi === '0' ? '' : hi;
+		r.value = '';
+	}
+	return r;
+}
+
+/** A row as the server takes it. */
+export function specOf(r: SpecRow): { kind: string; value: string; negate: boolean; required: boolean; name: string } {
+	const value = r.kind === 'size' ? sizeTerm(r.lo, r.hi) : r.kind === 'year' ? `${r.lo.trim()}-${r.hi.trim()}` : r.value.trim();
+	return { kind: r.kind, value, negate: r.negate, required: r.required, name: '' };
+}
+
+/** Finds rows the server would refuse: the index of the first and why. Patterns are left to the server. */
+export function checkSpecs(rows: SpecRow[]): { at: number; text: string } | null {
+	if (rows.length === 0 || rows.length > maxConditions) return { at: -1, text: say('downloads.ot.err.conditions') };
+	for (const [i, r] of rows.entries()) {
+		if ((r.kind === 'name' || r.kind === 'group' || r.kind === 'edition') && !r.value.trim()) return { at: i, text: say('downloads.ot.err.value') };
+		if (r.kind === 'size' && Object.keys(checkSizeTrait('x', r.lo, r.hi)).length) return { at: i, text: say('downloads.pr.err.sizeRange') };
+		if (r.kind === 'year') {
+			const a = Number(r.lo), b = Number(r.hi);
+			if (!Number.isInteger(a) || !Number.isInteger(b) || a <= 0 || b < a || b > 9999) return { at: i, text: say('downloads.ot.err.years') };
+		}
+	}
+	return null;
+}
+
 /** A size trait's one term, "over-upto" in GB; an empty end is open. */
 export function sizeTerm(over: string, upTo: string): string {
 	return `${over.trim()}-${upTo.trim()}`;
@@ -351,6 +413,7 @@ export function tidyBody(body: PickRulesBody): PickRulesBody {
 	if (langWait) b.language.wait_days = langWait;
 	else delete b.language.wait_days;
 	if (!b.language.french_versions?.length || !b.language.wanted.includes('fr')) delete b.language.french_versions;
+	if (!b.language.spanish_versions?.length || !b.language.wanted.includes('es')) delete b.language.spanish_versions;
 	const days = whole(b.proper_policy.max_age_days);
 	if (days) b.proper_policy.max_age_days = days;
 	else delete b.proper_policy.max_age_days;
@@ -434,7 +497,8 @@ const nested: Record<string, string> = {
 	'protocol.skip_wait_at_good_enough': 'prefer',
 	'proper_policy.max_age_days': 'max_age_days',
 	'language.wait_days': 'wait_days',
-	'language.french_versions': 'language'
+	'language.french_versions': 'language',
+	'language.spanish_versions': 'language'
 };
 
 /** Maps the field a server error names (such as "body.steps[2].quality") to the field on the page. */
@@ -485,4 +549,56 @@ export function addBlockedGroup(list: string[] | undefined, raw: string): string
 	const have = list ?? [];
 	if (!g || have.some((x) => x.toLowerCase() === g.toLowerCase())) return have;
 	return [...have, g];
+}
+
+/**
+ * The steps best first, those that rank equal (equal_steps) together at the
+ * place of their best, as the server ranks them.
+ */
+export function stepBlocks(body: PickRulesBody): PickRulesStep[][] {
+	let groups: string[][] = [];
+	for (const g of body.equal_steps ?? []) {
+		const joined = groups.filter((x) => x.some((q) => g.includes(q)));
+		groups = [...groups.filter((x) => !joined.includes(x)), [...g, ...joined.flat()]];
+	}
+	const out: PickRulesStep[][] = [];
+	const seen = new Set<string>();
+	const best = [...body.steps].reverse();
+	for (const s of best) {
+		if (seen.has(s.quality)) continue;
+		const group = groups.find((g) => g.includes(s.quality));
+		const block = group ? best.filter((x) => group.includes(x.quality)) : [s];
+		for (const x of block) seen.add(x.quality);
+		out.push(block);
+	}
+	return out;
+}
+
+function writeBlocks(body: PickRulesBody, blocks: PickRulesStep[][]) {
+	body.steps = blocks.flat().reverse();
+	const groups = blocks.filter((b) => b.length > 1).map((b) => b.map((s) => s.quality).reverse()).reverse();
+	if (groups.length) body.equal_steps = groups;
+	else delete body.equal_steps;
+}
+
+/** Makes a step rank equal to the one shown above it, or ends that. */
+export function toggleEqualAbove(body: PickRulesBody, quality: string) {
+	const blocks = stepBlocks(body);
+	const i = blocks.findIndex((b) => b.some((s) => s.quality === quality));
+	if (i < 0) return;
+	const j = blocks[i].findIndex((s) => s.quality === quality);
+	if (j > 0) blocks.splice(i, 1, blocks[i].slice(0, j), blocks[i].slice(j));
+	else if (i > 0) blocks.splice(i - 1, 2, [...blocks[i - 1], ...blocks[i]]);
+	else return;
+	writeBlocks(body, blocks);
+}
+
+/** Moves a step, with those equal to it, one place up (1, toward best) or down (-1). */
+export function moveStepBlock(body: PickRulesBody, quality: string, by: 1 | -1) {
+	const blocks = stepBlocks(body);
+	const i = blocks.findIndex((b) => b.some((s) => s.quality === quality));
+	const j = i - by;
+	if (i < 0 || j < 0 || j >= blocks.length) return;
+	[blocks[i], blocks[j]] = [blocks[j], blocks[i]];
+	writeBlocks(body, blocks);
 }

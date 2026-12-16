@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/discover"
 
@@ -45,6 +46,18 @@ func (a *handlers) serverArtLink(u string) string {
 }
 
 func (a *handlers) serverArtwork(w http.ResponseWriter, r *http.Request) {
+	// A title's picture follows the title: 404 above a Kid's limit or in a
+	// Library part hidden from the person, as the title itself answers.
+	if v := a.kidMax(r); v.Limited() && strings.HasPrefix(r.PathValue("kind"), "title-") {
+		kind, id, _ := strings.Cut(r.PathValue("id"), "-")
+		if kind == "tv" {
+			kind = "show"
+		}
+		if !a.mf.KidAllowed(r.Context(), v, []ratingRef{{Kind: kind, TMDBID: id}}, 1)[0] {
+			http.NotFound(w, r)
+			return
+		}
+	}
 	var c *library.ArtworkCache
 	if a.s.Library != nil {
 		c = a.s.Library.Artwork

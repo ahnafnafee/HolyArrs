@@ -96,7 +96,8 @@ test('Movie page: dates, why, file, refresh and edit', async () => {
 	await page.goto('/library');
 	await page.locator('[data-testid="library-card"], [data-testid="library-row"]', { hasText: 'Paper Harbour' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Paper Harbour');
-	await expect(page.getByRole('heading', { name: 'About' })).toBeVisible();
+	// From the Library a title opens on its Library tab (#1737).
+	await expect(page.getByRole('tab', { name: 'Library', exact: true })).toHaveAttribute('aria-selected', 'true');
 	// The Library tab holds the file; a movie's Versions are its File cards (84547ff28).
 	const lib = await openLibraryTab(page);
 	// Out and kept up to date: HolyArrs is looking, so no gate line (it shows only while HolyArrs waits).
@@ -185,7 +186,11 @@ test('add a movie with a second 4K Version; the Movie page shows both and can ad
 	await page.getByTestId('ask-yes').click();
 	await expect(versions).toHaveCount(2);
 	await expect(page.getByRole('button', { name: 'Remove Main' })).toHaveCount(0);
-	await expect(page.getByRole('button', { name: /^Version actions for Main/ })).toHaveCount(0);
+	// The main copy has its download settings, never Remove.
+	await page.getByRole('button', { name: /^Version actions for Main/ }).click();
+	await expect(page.getByRole('menuitem', { name: 'Download settings' })).toBeVisible();
+	await expect(page.getByRole('menuitem', { name: /^Remove/ })).toHaveCount(0);
+	await page.keyboard.press('Escape');
 });
 
 test('Back restores the query and results after opening a movie from Search', async () => {

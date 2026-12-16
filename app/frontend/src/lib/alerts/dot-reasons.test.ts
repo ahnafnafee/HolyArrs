@@ -11,7 +11,7 @@ describe('dotReasons', () => {
 	});
 
 	it('names each Settings item with a link to its page, worst first', () => {
-		const bad: Attention = { text: 'Library folders: /media cannot be reached', href: '/settings/library-folders', group: 'library', severity: 'error' };
+		const bad: Attention = { text: 'Folders: /media cannot be reached', href: '/settings/library-folders', group: 'library', severity: 'error' };
 		const got = dotReasons({ ...none, settings: [kit, bad] });
 		expect(got.map((r) => [r.title, r.href, r.tone])).toEqual([
 			['/media cannot be reached', '/settings/library-folders', 'fail'],

@@ -4,17 +4,21 @@ import (
 	"bytes"
 	"io"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 )
 
 // pictureHost makes the server's answers name pictures on the address this
-// install talks to. The server still writes them with its first address;
-// the rest of the app only takes pictures under its own.
+// install talks to. The server may write them with another of its
+// addresses; the rest of the app only takes pictures under its own.
 type pictureHost struct {
-	next     http.RoundTripper
-	old, own string
+	next http.RoundTripper
+	own  string // the install's picture store, "https://host/v1/img/"
 }
+
+// pictureLink is a picture store address on any host.
+var pictureLink = regexp.MustCompile(`https://[A-Za-z0-9.-]+(?::[0-9]+)?/v1/img/`)
 
 func (p pictureHost) RoundTrip(req *http.Request) (*http.Response, error) {
 	next := p.next
@@ -40,19 +44,10 @@ func (p pictureHost) RoundTrip(req *http.Request) (*http.Response, error) {
 		return resp, nil
 	}
 	_ = resp.Body.Close()
-	body := bytes.ReplaceAll(head, []byte(p.old), []byte(p.own))
+	own := []byte(p.own)
+	body := pictureLink.ReplaceAllFunc(head, func([]byte) []byte { return own })
 	resp.Body = io.NopCloser(bytes.NewReader(body))
 	resp.ContentLength = int64(len(body))
 	resp.Header.Set("Content-Length", strconv.Itoa(len(body)))
 	return resp, nil
-}
-
-// OldPictures is the first address's picture store when base is the
-// official server (a dead address otherwise): pictures saved before the address
-// changed still load from it.
-func OldPictures(base string) string {
-	if base != DefaultServiceURL {
-		return "https://invalid.invalid/"
-	}
-	return OldServiceURL + "/v1/img/"
 }

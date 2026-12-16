@@ -1,0 +1,12 @@
+{
+	"server.discover.new-show": "Nuova serie",
+	"server.migrate.sabnzbd": "SABnzbd",
+	"server.music.in-country": "in {name}",
+	"server.discover.new-movie": "Nuovo film",
+	"server.discover.new-season-badge": "Nuova stagione",
+	"server.discover.new-episode-mon": "Nuovo episodio · lun",
+	"server.discover.coming-friday": "Arriva venerdì",
+	"server.downloads.download-2": "Download: {reason}",
+	"server.discover.s-e": "S{season}E{episode} · {date}",
+	"server.musictitles.top": "Top {neighbor}"
+}

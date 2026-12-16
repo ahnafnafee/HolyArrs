@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -146,5 +147,40 @@ func TestMatchAutoAdd(t *testing.T) {
 	}
 	if out, _, err := x.dl.MatchLinkOnly(ctx, 1, "iiii", "Arrival_2016_Bluray-1080p", "holyarrs"); err != nil || out != LinkNotMedia {
 		t.Fatalf("person not media changed: %q %v", out, err)
+	}
+}
+
+// #1884: while an import from the old apps runs, downloads auto-add waits
+// (the sure match is only suggested); once the import is done the same
+// item is matched again and added.
+func TestMatchAutoAddWaitsForImport(t *testing.T) {
+	t.Parallel()
+	x := seed41(t, mediafiles.SlotDownloading, "downloading")
+	ctx := context.Background()
+	exec41(t, x.s, `INSERT INTO settings (grp, key, value, created_at, created_by, updated_at, updated_by) VALUES ('links', 'downloads_auto_add', 'true', '', '{}', '', '{}')`)
+	var adds int
+	var newID int64
+	_ = x.s.Read().QueryRow("SELECT id FROM titles ORDER BY id LIMIT 1").Scan(&newID)
+	exec41(t, x.s, `UPDATE titles SET source_ids = '{}', kind = 'movie'`)
+	x.dl.Match.AddMovie = func(ctx context.Context, id string) (int64, error) {
+		adds++
+		exec41(t, x.s, `UPDATE titles SET source_ids = '{"tmdb":"329865"}' WHERE id = `+fmt.Sprint(newID))
+		return newID, nil
+	}
+	x.dl.Match.SearchMovies = func(context.Context, string, int) ([]metadata.Movie, error) {
+		return []metadata.Movie{{Name: "Arrival", Year: 2016, IDs: map[string]string{"tmdb": "329865"}}}, nil
+	}
+	jid, _, err := jobs.New(x.s, jobs.Options{}).Enqueue(ctx, "migrate_move", nil, nil, "", domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec41(t, x.s, `INSERT INTO moves (id, created_at, owner_id, state, job_id) VALUES (1, '2026-12-09T00:00:00Z', 1, 'running', `+fmt.Sprint(jid)+`)`)
+	const hash = "ffff000000000000000000000000000000000000"
+	if out, _, err := x.dl.MatchLinkOnly(ctx, 1, hash, "Arrival.2016.1080p.BluRay.x264-GRP", "holyarrs"); err != nil || out != "suggested" || adds != 0 {
+		t.Fatalf("during the import: %q %v adds %d", out, err, adds)
+	}
+	exec41(t, x.s, `UPDATE moves SET state = 'done' WHERE id = 1`)
+	if out, tid, err := x.dl.MatchLinkOnly(ctx, 1, hash, "Arrival.2016.1080p.BluRay.x264-GRP", "holyarrs"); err != nil || out != LinkLinked || tid != newID || adds != 1 {
+		t.Fatalf("after the import: %q %d %v adds %d", out, tid, err, adds)
 	}
 }

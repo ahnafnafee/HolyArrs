@@ -40,6 +40,8 @@ export interface ByHandScan {
 	path: string;
 	files: ByHandFile[];
 	more: boolean;
+	/** A file this import replaces is deleted for good, not held in Recently deleted. */
+	delete_at_once?: boolean;
 }
 
 export interface ByHandResult {

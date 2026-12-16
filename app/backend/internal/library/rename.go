@@ -3,6 +3,7 @@ package library
 import (
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -55,6 +56,10 @@ type RenameStep struct {
 	// FolderKept says why a movie folder the naming pattern would rename
 	// keeps its old name (#1502); the file itself may still be renamed.
 	FolderKept string `json:"folder_kept,omitempty"`
+	// FolderFrom and FolderTo are the show folder this File's show moves
+	// from and to, when the rename also renames show folders.
+	FolderFrom string `json:"folder_from,omitempty"`
+	FolderTo   string `json:"folder_to,omitempty"`
 	root       string
 	// restyle marks a folder change that no word from the file asks for
 	// (#1633): only a rename the user confirms makes it.
@@ -80,12 +85,26 @@ type SubtitleMove struct {
 // the same name, listed .idx first; a .sub with no .idx goes alone only
 // when it is clearly text, else it is left where it is.
 func besideSubtitles(root, rel string) [][]string {
+	return besideSubtitlesWith(root, rel, nil)
+}
+
+// readDir, when set, lists the entries of dir that may belong to the video
+// named base (a rename plan reads each folder once).
+func besideSubtitlesWith(root, rel string, readDir func(dir, base string) ([]os.DirEntry, bool)) [][]string {
 	dir := filepath.Join(root, filepath.FromSlash(path.Dir(rel)))
-	ents, err := os.ReadDir(dir)
-	if err != nil {
-		return nil
-	}
 	base := strings.TrimSuffix(path.Base(rel), path.Ext(rel))
+	var ents []os.DirEntry
+	if readDir != nil {
+		var ok bool
+		if ents, ok = readDir(dir, base); !ok {
+			return nil
+		}
+	} else {
+		var err error
+		if ents, err = os.ReadDir(dir); err != nil {
+			return nil
+		}
+	}
 	idx := map[string]string{} // lower-case stem of each .idx: its name
 	var longer []string        // lower-case stems of other videos named base.something (a flat folder)
 	for _, e := range ents {
@@ -145,11 +164,11 @@ func textSub(p string) bool {
 // planSubtitles works out where each subtitle beside a renamed video goes:
 // the video's new name, then the same language and tags. The files of a
 // pair are skipped together when either cannot move.
-func planSubtitles(root, from, to string, taken map[string]bool) []SubtitleMove {
+func planSubtitles(root, from, to string, taken map[string]bool, readDir func(dir, base string) ([]os.DirEntry, bool)) []SubtitleMove {
 	oldBase := strings.TrimSuffix(path.Base(from), path.Ext(from))
 	newBase := strings.TrimSuffix(path.Base(to), path.Ext(to))
 	var out []SubtitleMove
-	for _, group := range besideSubtitles(root, from) {
+	for _, group := range besideSubtitlesWith(root, from, readDir) {
 		ms := make([]SubtitleMove, len(group))
 		skip := ""
 		for i, sub := range group {
@@ -202,6 +221,9 @@ var renameCrash func(stage string) error
 // finer of the two (DTS-HD MA against the inspection's DTS).
 func addMediaLabels(f mediafiles.File, fa *mediafiles.NameFacts) {
 	fa.AddMedia(f.MediaInfo)
+	if f.Group != nil && strings.TrimSpace(*f.Group) != "" && !releasename.IsRepostMark(*f.Group) {
+		fa.Group = strings.TrimSpace(*f.Group)
+	}
 	if v, ok := f.MediaInfo["french_version"].(string); ok {
 		fa.AddFrenchVersion(v)
 	}
@@ -236,16 +258,23 @@ func fileFacts(t mediafiles.Title, f mediafiles.File) mediafiles.NameFacts {
 }
 
 // fileEpisodes lists the episodes a File holds, in episode order.
-func fileEpisodes(ctx context.Context, db Reader, f mediafiles.File) ([]importer.Episode, error) {
+func fileEpisodes(ctx context.Context, db Reader, f mediafiles.File, slotItems map[int64]mediafiles.Item) ([]importer.Episode, error) {
 	var out []importer.Episode
 	for _, sid := range f.SlotIDs {
 		var it mediafiles.Item
-		var itemID int64
-		if err := db.QueryRowContext(ctx, "SELECT item_id FROM slots WHERE id = ?", sid).Scan(&itemID); err != nil {
-			continue
-		}
-		if err := database.Get(ctx, db, "items", itemID, &it); err != nil {
-			return nil, err
+		if slotItems != nil {
+			var ok bool
+			if it, ok = slotItems[sid]; !ok {
+				continue
+			}
+		} else {
+			var itemID int64
+			if err := db.QueryRowContext(ctx, "SELECT item_id FROM slots WHERE id = ?", sid).Scan(&itemID); err != nil {
+				continue
+			}
+			if err := database.Get(ctx, db, "items", itemID, &it); err != nil {
+				return nil, err
+			}
 		}
 		e := importer.Episode{Ref: mediafiles.EpisodeRef{ItemID: it.ID}, SlotID: sid}
 		if it.Numbers.Season != nil {
@@ -317,17 +346,24 @@ type albumFacts struct {
 // trackFacts are the naming facts of a track File in the Library: its
 // track (the first Slot's), album (and its id) and artist. ok is false for
 // a File that holds no track.
-func trackFacts(ctx context.Context, db Reader, t mediafiles.Title, f mediafiles.File, cache map[int64]albumFacts) (mediafiles.TrackFacts, int64, bool, error) {
+func trackFacts(ctx context.Context, db Reader, t mediafiles.Title, f mediafiles.File, cache map[int64]albumFacts, slotItems map[int64]mediafiles.Item) (mediafiles.TrackFacts, int64, bool, error) {
 	if len(f.SlotIDs) == 0 {
 		return mediafiles.TrackFacts{}, 0, false, nil
 	}
 	var it mediafiles.Item
-	var itemID int64
-	if err := db.QueryRowContext(ctx, "SELECT item_id FROM slots WHERE id = ?", f.SlotIDs[0]).Scan(&itemID); err != nil {
-		return mediafiles.TrackFacts{}, 0, false, nil
-	}
-	if err := database.Get(ctx, db, "items", itemID, &it); err != nil {
-		return mediafiles.TrackFacts{}, 0, false, err
+	if slotItems != nil {
+		var ok bool
+		if it, ok = slotItems[f.SlotIDs[0]]; !ok {
+			return mediafiles.TrackFacts{}, 0, false, nil
+		}
+	} else {
+		var itemID int64
+		if err := db.QueryRowContext(ctx, "SELECT item_id FROM slots WHERE id = ?", f.SlotIDs[0]).Scan(&itemID); err != nil {
+			return mediafiles.TrackFacts{}, 0, false, nil
+		}
+		if err := database.Get(ctx, db, "items", itemID, &it); err != nil {
+			return mediafiles.TrackFacts{}, 0, false, err
+		}
 	}
 	if it.Kind != "track" || it.PartID == nil {
 		return mediafiles.TrackFacts{}, 0, false, nil
@@ -360,21 +396,32 @@ func trackFacts(ctx context.Context, db Reader, t mediafiles.Title, f mediafiles
 // (every Title when titleIDs is empty) under the naming settings. Files that
 // would keep their name are left out. Nothing on disk changes.
 func PlanRename(ctx context.Context, db Reader, titleIDs []int64) ([]RenameStep, error) {
+	return PlanRenameWith(ctx, db, titleIDs, false)
+}
+
+// PlanRenameWith is PlanRename that, with showFolders, also moves each
+// show to the folder the show folder pattern gives.
+func PlanRenameWith(ctx context.Context, db Reader, titleIDs []int64, showFolders bool) ([]RenameStep, error) {
 	ns, err := mediafiles.ReadNaming(ctx, db)
 	if err != nil {
 		return nil, err
 	}
-	return planRename(ctx, db, ns, titleIDs)
+	return planRename(ctx, db, ns, titleIDs, showFolders)
 }
 
 // PlanRenameHashed is PlanRename with the plan hash a rename must be
 // asked with, so it does only what this preview showed.
 func PlanRenameHashed(ctx context.Context, db Reader, titleIDs []int64) ([]RenameStep, string, error) {
+	return PlanRenameHashedWith(ctx, db, titleIDs, false)
+}
+
+// PlanRenameHashedWith is PlanRenameHashed with the show folder choice.
+func PlanRenameHashedWith(ctx context.Context, db Reader, titleIDs []int64, showFolders bool) ([]RenameStep, string, error) {
 	ns, err := mediafiles.ReadNaming(ctx, db)
 	if err != nil {
 		return nil, "", err
 	}
-	plan, err := planRename(ctx, db, ns, titleIDs)
+	plan, err := planRename(ctx, db, ns, titleIDs, showFolders)
 	if err != nil {
 		return nil, "", err
 	}
@@ -397,7 +444,7 @@ func planHash(plan []RenameStep, ns mediafiles.NamingSettings) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-func planRename(ctx context.Context, db Reader, ns mediafiles.NamingSettings, titleIDs []int64) ([]RenameStep, error) {
+func planRename(ctx context.Context, db Reader, ns mediafiles.NamingSettings, titleIDs []int64, showFolders bool) ([]RenameStep, error) {
 	where, args := "state != 'removed' ORDER BY sort_name, id", []any{}
 	if len(titleIDs) > 0 {
 		where = "state != 'removed' AND id IN (" + strings.TrimSuffix(strings.Repeat("?,", len(titleIDs)), ",") + ") ORDER BY sort_name, id"
@@ -411,22 +458,66 @@ func planRename(ctx context.Context, db Reader, ns mediafiles.NamingSettings, ti
 	}
 	out := []RenameStep{}
 	claimed := map[string]int64{} // new movie folder -> the Version moving into it
+	var sf *showFolderPlan
+	if showFolders {
+		if sf, err = newShowFolderPlan(ctx, db); err != nil {
+			return nil, err
+		}
+	}
+	filesByTitle, rows, err := mainFiles(ctx, db, titles)
+	if err != nil {
+		return nil, err
+	}
+	if sf != nil {
+		rows.liveFolders = sf.folders
+		if err := sf.preloadBusy(ctx, db, ns, titles, rows); err != nil {
+			return nil, err
+		}
+	}
 	for _, t := range titles {
-		files, err := database.Select[mediafiles.File](ctx, db, "files",
-			"state = 'present' AND role = 'main' AND version_id IN (SELECT id FROM versions WHERE title_id = ?) ORDER BY id", t.ID)
+		files := filesByTitle[t.ID]
+		if sf == nil || t.Kind != "show" {
+			steps, err := planTitle(ctx, db, ns, t, files, claimed, nil, rows)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, steps...)
+			continue
+		}
+		steps, err := sf.plan(ctx, db, ns, t, files, claimed, rows)
 		if err != nil {
 			return nil, err
 		}
+		out = append(out, steps...)
+	}
+	return out, nil
+}
+
+// planTitle plans the main Files of one Title. folders, when set, holds
+// the new show folder of each Version (by id) or why it keeps its own.
+func planTitle(ctx context.Context, db Reader, ns mediafiles.NamingSettings, t mediafiles.Title, files []mediafiles.File, claimed map[string]int64, folders map[int64]folderChoice, rows *planRows) ([]RenameStep, error) {
+	out := []RenameStep{}
+	{
 		taken := map[string]bool{}
 		albums := map[int64]albumFacts{}
+		versions, folderRows := rows.versions, rows.folders
+		if versions == nil {
+			versions, folderRows = map[int64]mediafiles.Version{}, map[int64]mediafiles.LibraryFolder{}
+		}
 		for _, f := range files {
-			var v mediafiles.Version
-			var lf mediafiles.LibraryFolder
-			if err := database.Get(ctx, db, "versions", f.VersionID, &v); err != nil {
-				return nil, err
+			v, ok := versions[f.VersionID]
+			if !ok {
+				if err := database.Get(ctx, db, "versions", f.VersionID, &v); err != nil {
+					return nil, err
+				}
+				versions[f.VersionID] = v
 			}
-			if err := database.Get(ctx, db, "library_folders", v.LibraryFolderID, &lf); err != nil {
-				return nil, err
+			lf, ok := folderRows[v.LibraryFolderID]
+			if !ok {
+				if err := database.Get(ctx, db, "library_folders", v.LibraryFolderID, &lf); err != nil {
+					return nil, err
+				}
+				folderRows[v.LibraryFolderID] = lf
 			}
 			if lf.LookOnly {
 				continue // HolyArrs never renames in a look-only folder
@@ -439,15 +530,16 @@ func planRename(ctx context.Context, db Reader, ns mediafiles.NamingSettings, ti
 				to = path.Join(v.FolderName, importer.NameWithEdition(ns, mediafiles.FileName(ns, facts), facts.Edition))
 			}
 			if t.Kind == "movie" {
-				moved, why, restyle := movieFolderMove(ns, t, v, lf.Path, f.RelativePath, to, facts)
+				moved, why, restyle := movieFolderMove(ns, t, v, lf.Path, f.RelativePath, to, facts, rows)
 				st.FolderKept, st.restyle = why, restyle
 				if moved != to {
 					// Two Versions never move into one new folder.
 					k := strings.ToLower(lf.Path + "|" + path.Dir(moved))
-					var owner int64 // another Version already holds that folder name, even with no folder on disk
-					_ = db.QueryRowContext(ctx, `SELECT id FROM versions WHERE library_folder_id = ? AND id != ? AND lower(folder_name) = lower(?)
-						AND title_id IN (SELECT id FROM titles WHERE state != 'removed') LIMIT 1`, lf.ID, v.ID, path.Dir(moved)).Scan(&owner)
-					if owner != 0 {
+					used, err := rows.folderUsedByOther(ctx, db, lf.ID, v.ID, path.Dir(moved))
+					if err != nil {
+						return nil, err
+					}
+					if used {
 						st.FolderKept = "the folder keeps its name " + path.Base(v.FolderName) + ": another movie or copy already uses the folder " + path.Base(path.Dir(moved))
 					} else if other, ok := claimed[k]; !ok || other == v.ID {
 						claimed[k] = v.ID
@@ -460,19 +552,36 @@ func planRename(ctx context.Context, db Reader, ns mediafiles.NamingSettings, ti
 			if t.Kind == "show" {
 				// An episode file: show folder, season folder, episode name,
 				// the same function the import uses.
-				eps, err := fileEpisodes(ctx, db, f)
+				eps, err := fileEpisodes(ctx, db, f, rows.slotItems)
 				if err != nil {
 					return nil, err
 				}
 				if len(eps) == 0 {
 					continue
 				}
-				to = mediafiles.EpisodePath(ns, v.FolderName, episodeFacts(t, f, eps))
+				folder := v.FolderName
+				if c, ok := folders[v.ID]; ok {
+					if c.to != "" {
+						folder = c.to
+						st.FolderFrom, st.FolderTo = v.FolderName, c.to
+					}
+					st.FolderKept = c.kept
+				}
+				// The show's own season folder choice. A file straight in the
+				// show folder joins a season folder already on disk under
+				// another spelling, as an import does, so no season is split.
+				sns := ns.ForShow(t)
+				ef := episodeFacts(t, f, eps)
+				season := mediafiles.SeasonFolder(sns, ef.NameFacts, ef.Season)
+				if path.Dir(f.RelativePath) == v.FolderName {
+					season = importer.ExistingSeasonFolder(filepath.Join(lf.Path, filepath.FromSlash(v.FolderName)), ef.Season, season)
+				}
+				to = path.Join(folder, season, mediafiles.EpisodeFile(sns, ef))
 			}
 			if t.Kind == "artist" {
 				// A track file: artist folder, album folder, disc folder,
 				// track name, the same function the album import uses.
-				tf, partID, ok, err := trackFacts(ctx, db, t, f, albums)
+				tf, partID, ok, err := trackFacts(ctx, db, t, f, albums, rows.slotItems)
 				if err != nil {
 					return nil, err
 				}
@@ -497,15 +606,15 @@ func planRename(ctx context.Context, db Reader, ns mediafiles.NamingSettings, ti
 				st.Skip = "another file in this rename gets the same name"
 			case importer.PathTooLong(toAbs) != "":
 				st.Skip = importer.PathTooLong(toAbs)
-			case !importer.InsideReal(lf.Path, filepath.Dir(fromAbs)) || !importer.InsideReal(lf.Path, filepath.Dir(toAbs)):
+			case !rows.insideReal(lf.Path, filepath.Dir(fromAbs)) || !rows.insideReal(lf.Path, filepath.Dir(toAbs)):
 				st.Skip = "a link leads the file or its new name outside the Library folder"
 			default:
-				if _, err := os.Stat(lf.Path); err != nil {
+				if !rows.statRootOK(lf.Path) {
 					st.Skip = "the Library folder cannot be reached"
-				} else if _, err := os.Stat(fromAbs); err != nil {
+				} else if self, err := os.Stat(fromAbs); err != nil {
 					st.Skip = "the file is not on disk"
 				} else if other, err := os.Stat(toAbs); err == nil {
-					if self, _ := os.Stat(fromAbs); !os.SameFile(self, other) {
+					if !os.SameFile(self, other) {
 						st.Skip = "a file named " + path.Base(to) + " is already there"
 					}
 				}
@@ -514,7 +623,7 @@ func planRename(ctx context.Context, db Reader, ns mediafiles.NamingSettings, ti
 				st.To = to
 				taken[strings.ToLower(to)] = true
 				if t.Kind != "artist" { // music has no subtitles
-					st.Subtitles = planSubtitles(lf.Path, f.RelativePath, to, taken)
+					st.Subtitles = planSubtitles(lf.Path, f.RelativePath, to, taken, rows.readDir)
 				}
 			}
 			out = append(out, st)
@@ -540,132 +649,51 @@ func (s *Service) ApplyRename(ctx context.Context, plan []RenameStep, jobID int6
 // move (a folder with that name is already there, or the folder holds
 // another video or a link), it returns to and why, so the preview and the log
 // can say it. restyle is true when the new name needs no word from the file
-// (such as {quality}): an import never makes that change by itself. A
-// folder shared with other movies keeps its name.
-func movieFolderMove(ns mediafiles.NamingSettings, t mediafiles.Title, v mediafiles.Version, root, from, to string, facts mediafiles.NameFacts) (string, string, bool) {
-	dir := v.FolderName
-	if dir == "" {
-		return to, "", false
+// moveSubtitleRows points a show's subtitle rows and open subtitle saves
+// under its old folder at the new one, in the folder step's transaction.
+func moveSubtitleRows(ctx context.Context, tx *sql.Tx, versionID int64, oldRel, toRel, now string, moved func(string) (string, bool)) error {
+	if err := mediafiles.RewritePaths(ctx, tx, `SELECT id, relative_path FROM subtitles WHERE relative_path IS NOT NULL
+		AND file_id IN (SELECT id FROM files WHERE version_id = ?)`,
+		"UPDATE subtitles SET relative_path = ?, updated_at = '"+now+"' WHERE id = ?", versionID, moved); err != nil {
+		return err
 	}
-	parent, base := path.Dir(dir), path.Base(dir)
-	facts.Genre = firstGenre(t.Genres)
-	restyle := false
-	if nb := mediafiles.Folder(ns, facts); nb != mediafiles.Folder(ns, mediafiles.NameFacts{Title: facts.Title, Year: facts.Year, TMDB: facts.TMDB, TVDB: facts.TVDB, IMDB: facts.IMDB, Genre: facts.Genre}) {
-		base = nb // the pattern holds words from the file
-	} else if !v.SharedFolder {
-		// A second copy keeps the [label] that tells its folder apart.
-		if l := " [" + v.Label + "]"; !v.IsMain && strings.HasSuffix(base, l) {
-			nb += l
-		}
-		restyle, base = nb != base, nb
+	return mediafiles.RewritePaths(ctx, tx, `SELECT id, relative_path FROM subtitle_saves WHERE file_id IN (SELECT id FROM files WHERE version_id = ?)`,
+		"UPDATE subtitle_saves SET relative_path = ? WHERE id = ?", versionID, func(p string) (string, bool) {
+			if !strings.HasPrefix(p, oldRel+"/") {
+				return "", false
+			}
+			return toRel + p[len(oldRel):], true
+		})
+}
+
+const openSubtitleSavesBatchSQL = `SELECT f.version_id, COUNT(*)
+	FROM subtitle_saves ss
+	CROSS JOIN files f ON f.id = ss.file_id
+	WHERE f.version_id IN (SELECT value FROM json_each(?))
+	GROUP BY f.version_id`
+
+// openSubtitleSavesByVersion counts open subtitle saves per Version ID in one query.
+func openSubtitleSavesByVersion(ctx context.Context, db Reader, versionIDs []int64) (map[int64]int, error) {
+	out := map[int64]int{}
+	if len(versionIDs) == 0 {
+		return out, nil
 	}
-	if parent == "." {
-		if g := mediafiles.MovieGroupFolderFor(ns, facts); g != "" {
-			parent = g
-		}
-	}
-	nd := path.Join(parent, base)
-	if nd == dir {
-		return to, "", false
-	}
-	keep := "the folder keeps its name " + path.Base(dir) + ": "
-	if path.Dir(from) != dir || path.Dir(to) != dir {
-		return to, keep + "the file is not straight inside its movie folder", restyle
-	}
-	if other, err := os.Stat(filepath.Join(root, filepath.FromSlash(nd))); err == nil {
-		if self, _ := os.Stat(filepath.Join(root, filepath.FromSlash(dir))); !os.SameFile(self, other) {
-			return to, keep + "a folder named " + path.Base(nd) + " is already there", restyle
-		} else if strings.EqualFold(nd, dir) {
-			// Only the case differs on a disk that ignores case: moving
-			// the file would not change the folder's name.
-			return to, "", false
-		}
-	}
-	ents, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(dir)))
+	raw, err := json.Marshal(versionIDs)
 	if err != nil {
-		return to, keep + "the folder cannot be read", restyle
+		return nil, err
 	}
-	stem := strings.TrimSuffix(path.Base(from), path.Ext(from))
-	for _, e := range ents {
-		n := e.Name()
-		if n == path.Base(from) || e.Type().IsRegular() && (subtitleNames().IsBeside(stem, n) || isOwnIDFile(filepath.Join(root, filepath.FromSlash(dir), n))) {
-			continue
-		}
-		if ok, why := movesWithMovie(filepath.Join(root, filepath.FromSlash(dir)), e); !ok {
-			return to, keep + why, restyle
-		}
+	rows, err := db.QueryContext(ctx, openSubtitleSavesBatchSQL, string(raw))
+	if err != nil {
+		return nil, err
 	}
-	return path.Join(nd, path.Base(to)), "", restyle
-}
-
-// extraVideoDirs are the extras folders media servers (Plex, Jellyfin,
-// Emby, Kodi) know beside a movie: videos inside them are extras.
-var extraVideoDirs = map[string]bool{
-	"extras": true, "featurettes": true, "behind the scenes": true, "deleted scenes": true, "interviews": true,
-	"scenes": true, "shorts": true, "trailers": true, "other": true, "clips": true, "sample": true, "samples": true,
-	"backdrops": true, "theme-music": true, "extrafanart": true, "extrathumbs": true, ".actors": true,
-}
-
-// extraVideoEnds are the name endings media servers read as an extra video
-// beside a movie (Jellyfin and Emby's -trailer, -sample...).
-var extraVideoEnds = []string{"-trailer", ".trailer", "-sample", ".sample", "-scene", "-clip", "-interview",
-	"-behindthescenes", "-deleted", "-deletedscene", "-featurette", "-short", "-other", "-extra"}
-
-// isExtraVideo says a video file's name marks it as an extra of the movie.
-func isExtraVideo(name string) bool {
-	stem := strings.ToLower(strings.TrimSuffix(name, path.Ext(name)))
-	if stem == "sample" || stem == "trailer" {
-		return true
+	defer rows.Close()
+	for rows.Next() {
+		var vid int64
+		var n int
+		if err := rows.Scan(&vid, &n); err != nil {
+			return nil, err
+		}
+		out[vid] = n
 	}
-	for _, e := range extraVideoEnds {
-		if strings.HasSuffix(stem, e) {
-			return true
-		}
-	}
-	return false
-}
-
-// movesWithMovie says whether an entry of a movie folder moves with the
-// folder (#1502), the way Radarr moves the whole folder: every file and
-// folder does, except another video (a second movie or version that is
-// not named as an extra), a folder holding one outside the known extras
-// folders, and links (they may point anywhere). dir is the folder's path.
-// It returns the reason when the entry keeps the folder where it is.
-func movesWithMovie(dir string, e os.DirEntry) (bool, string) {
-	n := e.Name()
-	switch {
-	case e.Type()&os.ModeSymlink != 0 || !e.IsDir() && !e.Type().IsRegular():
-		return false, "it also holds " + n + ", a link"
-	case e.IsDir():
-		if extraVideoDirs[strings.ToLower(n)] {
-			return true, ""
-		}
-		if v := firstVideo(filepath.Join(dir, n)); v != "" {
-			return false, "it also holds " + path.Join(n, v) + ", another video"
-		}
-		return true, ""
-	case importer.IsVideo(path.Ext(n)) && !isExtraVideo(n):
-		return false, "it also holds " + n + ", another video"
-	}
-	return true, ""
-}
-
-// firstVideo returns the first video (or link) found under d, relative to
-// it, or "" when there is none. It stops after a few thousand entries and
-// then answers as if one was found, so a huge folder stays put.
-func firstVideo(d string) string {
-	found, seen := "", 0
-	_ = filepath.WalkDir(d, func(p string, e os.DirEntry, err error) error {
-		if seen++; err != nil || seen > 5000 {
-			found = "a folder too large to check"
-			return filepath.SkipAll
-		}
-		if p != d && (e.Type()&os.ModeSymlink != 0 || !e.IsDir() && importer.IsVideo(path.Ext(e.Name()))) {
-			found, _ = filepath.Rel(d, p)
-			found = filepath.ToSlash(found)
-			return filepath.SkipAll
-		}
-		return nil
-	})
-	return found
+	return out, rows.Err()
 }

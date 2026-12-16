@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"strconv"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -36,6 +37,81 @@ func SlotNames(ctx context.Context, q database.Querier, slotID int64) (titleID i
 	err = q.QueryRowContext(ctx, `SELECT t.id, t.name, v.label FROM slots s JOIN items i ON i.id = s.item_id JOIN titles t ON t.id = i.title_id
 		JOIN versions v ON v.id = s.version_id WHERE s.id = ?`, slotID).Scan(&titleID, &title, &version)
 	return
+}
+
+// SlotName holds the Title and Version names and Title kind for a Slot.
+type SlotName struct {
+	TitleID int64
+	Title   string
+	Version string
+	Kind    string
+}
+
+// SlotNamesBatch returns Title and Version names and Title kind keyed by slot ID.
+func SlotNamesBatch(ctx context.Context, q database.Lister, slotIDs []int64) (map[int64]SlotName, error) {
+	out := make(map[int64]SlotName, len(slotIDs))
+	if len(slotIDs) == 0 {
+		return out, nil
+	}
+	raw, err := json.Marshal(slotIDs)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := q.QueryContext(ctx, `SELECT s.id, t.id, t.name, v.label, t.kind
+		FROM slots s
+		JOIN items i ON i.id = s.item_id
+		JOIN titles t ON t.id = i.title_id
+		JOIN versions v ON v.id = s.version_id
+		WHERE s.id IN (SELECT value FROM json_each(?))`, string(raw))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var sid int64
+		var sn SlotName
+		if err := rows.Scan(&sid, &sn.TitleID, &sn.Title, &sn.Version, &sn.Kind); err != nil {
+			return nil, err
+		}
+		out[sid] = sn
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SlotAlbumNames returns the album Part name for each track Slot in slotIDs.
+func SlotAlbumNames(ctx context.Context, q database.Lister, slotIDs []int64) (map[int64]string, error) {
+	out := make(map[int64]string, len(slotIDs))
+	if len(slotIDs) == 0 {
+		return out, nil
+	}
+	raw, err := json.Marshal(slotIDs)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := q.QueryContext(ctx, `SELECT s.id, p.name
+		FROM slots s
+		JOIN items i ON i.id = s.item_id
+		JOIN parts p ON p.id = i.part_id
+		WHERE s.id IN (SELECT value FROM json_each(?)) AND i.kind = 'track'`, string(raw))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var sid int64
+		var name string
+		if err := rows.Scan(&sid, &name); err != nil {
+			return nil, err
+		}
+		out[sid] = name
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // HeldSlot is a Slot that holds a Release, and whether it has a file.
@@ -121,24 +197,31 @@ func SlotsSearchingBefore(ctx context.Context, q database.Lister, before time.Ti
 }
 
 // KindWanted says whether an active Title of the kind has a Slot looking for
-// a Release (wanted, better wanted or holding one).
-func KindWanted(ctx context.Context, q database.Querier, kind string) bool {
+// a Release (wanted, better wanted or holding one), or not out yet and
+// airing by soon (see soonSQL).
+func KindWanted(ctx context.Context, q database.Querier, kind, soon string) bool {
 	var wanted bool
-	_ = q.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM slots s JOIN items i ON i.id = s.item_id JOIN titles t ON t.id = i.title_id
-		WHERE t.kind = ? AND t.state = 'active' AND s.state IN ('wanted', 'better_wanted', 'held'))`, kind).Scan(&wanted)
+	_ = q.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM slots sl JOIN items i ON i.id = sl.item_id JOIN titles t ON t.id = i.title_id
+		WHERE t.kind = ? AND t.state = 'active' AND (sl.state IN ('wanted', 'better_wanted', 'held') OR `+soonSQL+`))`, kind, soon).Scan(&wanted)
 	return wanted
 }
 
-// LookingSlotsOfTitle lists a Title's Slots in one of three states, by id.
-func LookingSlotsOfTitle(ctx context.Context, q database.Lister, titleID int64, states [3]string) ([]Slot, error) {
-	return database.Select[Slot](ctx, q, "slots", `state IN (?, ?, ?) AND item_id IN (
-			SELECT id FROM items WHERE title_id = ?) ORDER BY id`, states[0], states[1], states[2], titleID)
+// soonSQL matches a Slot not out yet whose Item airs by the time given
+// (sl and i name the Slot and its Item), so a feed can catch a release
+// posted a little before the air time. An empty time matches nothing.
+const soonSQL = `(sl.state = 'not_out_yet' AND i.air_date IS NOT NULL AND i.air_date <= ?)`
+
+// LookingSlotsOfTitle lists a Title's Slots in one of three states, and its
+// Slots not out yet that air by soon (see soonSQL), by id.
+func LookingSlotsOfTitle(ctx context.Context, q database.Lister, titleID int64, states [3]string, soon string) ([]Slot, error) {
+	return database.Select[Slot](ctx, q, "slots", `id IN (SELECT sl.id FROM slots sl JOIN items i ON i.id = sl.item_id
+			WHERE i.title_id = ? AND (sl.state IN (?, ?, ?) OR `+soonSQL+`)) ORDER BY id`, titleID, states[0], states[1], states[2], soon)
 }
 
 // TitlesLooking lists the active Titles that have a Slot in one of three
 // states, by sort name.
-func TitlesLooking(ctx context.Context, q database.Lister, states [3]string) ([]Title, error) {
-	return database.Select[Title](ctx, q, "titles", titlesLookingWhere, states[0], states[1], states[2])
+func TitlesLooking(ctx context.Context, q database.Lister, states [3]string, soon string) ([]Title, error) {
+	return database.Select[Title](ctx, q, "titles", titlesLookingWhere, states[0], states[1], states[2], soon)
 }
 
 // titlesLookingWhere reads the looking Slots once, as a list of Title ids.
@@ -147,15 +230,15 @@ func TitlesLooking(ctx context.Context, q database.Lister, states [3]string) ([]
 const titlesLookingWhere = `state = 'active' AND id IN (
 		SELECT i.title_id FROM slots sl JOIN items i ON i.id = sl.item_id
 		JOIN versions v ON v.id = sl.version_id
-		WHERE sl.state IN (?, ?, ?) AND NOT ` + LookOnlySQL + `) ORDER BY sort_name, id`
+		WHERE (sl.state IN (?, ?, ?) OR ` + soonSQL + `) AND NOT ` + LookOnlySQL + `) ORDER BY sort_name, id`
 
 // LookingRuleTags maps each Title with a Slot in one of these states to the
 // tags of the Pick rules those Slots use.
-func LookingRuleTags(ctx context.Context, q database.Lister, states [3]string) (map[int64][]string, error) {
+func LookingRuleTags(ctx context.Context, q database.Lister, states [3]string, soon string) (map[int64][]string, error) {
 	rows, err := q.QueryContext(ctx, `SELECT DISTINCT i.title_id, t.value FROM slots sl
 		JOIN items i ON i.id = sl.item_id JOIN versions v ON v.id = sl.version_id
 		JOIN pick_rules p ON p.id = v.pick_rules_id, json_each(p.body, '$.tags') t
-		WHERE sl.state IN (?, ?, ?) AND t.type = 'text'`, states[0], states[1], states[2])
+		WHERE (sl.state IN (?, ?, ?) OR `+soonSQL+`) AND t.type = 'text'`, states[0], states[1], states[2], soon)
 	if err != nil {
 		return nil, err
 	}
@@ -186,6 +269,20 @@ func HeldSlotDue(ctx context.Context, q database.Querier, now time.Time) (bool, 
 func HeldSlotsDue(ctx context.Context, q database.Lister, now time.Time) ([]Slot, error) {
 	return database.Select[Slot](ctx, q, "slots",
 		"state = 'held' AND held_release_id IS NOT NULL AND next_try_at <= ? ORDER BY next_try_at, id", database.FormatTime(now))
+}
+
+// HeldSlotsWaiting lists the Slots that hold a Release on a timed wait that
+// is not over yet.
+func HeldSlotsWaiting(ctx context.Context, q database.Lister, now time.Time) ([]Slot, error) {
+	return database.Select[Slot](ctx, q, "slots",
+		"state = 'held' AND held_release_id IS NOT NULL AND next_try_at > ? ORDER BY id", database.FormatTime(now))
+}
+
+// SlotHasFileTx says whether a Slot has a file in place.
+func SlotHasFileTx(tx *sql.Tx, slotID int64) (bool, error) {
+	var has bool
+	err := tx.QueryRow("SELECT file_id IS NOT NULL FROM slots WHERE id = ?", slotID).Scan(&has)
+	return has, err
 }
 
 // ItemTitleID is the Title an Item belongs to.
@@ -239,8 +336,42 @@ func LoadTitle(ctx context.Context, q database.Querier, id int64, dest *Title) e
 }
 
 // LoadPickRules reads one set of pick rules by id into dest.
+// A set whose own protocol rule is untouched follows the simple wait rule
+// on Settings > Downloaders (SettingPreferKind, SettingWaitOtherMinutes).
 func LoadPickRules(ctx context.Context, q database.Querier, id int64, dest *PickRules) error {
-	return database.Get(ctx, q, "pick_rules", id, dest)
+	if err := database.Get(ctx, q, "pick_rules", id, dest); err != nil {
+		return err
+	}
+	applyGrabWait(ctx, q, &dest.Body.Protocol)
+	return nil
+}
+
+// The simple wait rule: which kind is preferred and how long the other waits.
+const (
+	SettingPreferKind       = "prefer_kind"        // usenet, torrent or either
+	SettingWaitOtherMinutes = "wait_other_minutes" // 0 to 10080
+)
+
+// applyGrabWait sets p from the simple wait rule when p is the default.
+func applyGrabWait(ctx context.Context, q database.Querier, p *ProtocolRule) {
+	if (p.Prefer != "" && p.Prefer != "either") || p.WaitMinutesTorrent != 0 || p.WaitMinutesUsenet != 0 {
+		return
+	}
+	pref, _ := database.Setting(ctx, q, "what_to_pick", SettingPreferKind)
+	wait, _ := database.Setting(ctx, q, "what_to_pick", SettingWaitOtherMinutes)
+	if pref != "usenet" && pref != "torrent" {
+		return
+	}
+	p.Prefer = pref
+	n, err := strconv.Atoi(wait)
+	if err != nil || n <= 0 {
+		return
+	}
+	if pref == "usenet" {
+		p.WaitMinutesTorrent = min(n, 10080)
+	} else {
+		p.WaitMinutesUsenet = min(n, 10080)
+	}
 }
 
 // LoadPart reads one Part (a season or an album) by id into dest.
@@ -409,4 +540,10 @@ func TitlesBySourceID(ctx context.Context, q database.Lister) (map[string]int64,
 		}
 	}
 	return out, rows.Err()
+}
+
+// HeldSlotsOfTitle lists a Title's Slots that wait on a held Release.
+func HeldSlotsOfTitle(ctx context.Context, q database.Lister, titleID int64) ([]Slot, error) {
+	return database.Select[Slot](ctx, q, "slots",
+		"state = 'held' AND held_release_id IS NOT NULL AND item_id IN (SELECT id FROM items WHERE title_id = ?) ORDER BY id", titleID)
 }

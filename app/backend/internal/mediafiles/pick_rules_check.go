@@ -43,7 +43,7 @@ const (
 var policyIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
 
 var (
-	videoTraits = traitSet("hevc", "ddp_audio", "web_dl", "upscaled", "dubbed_only", "hardcoded_subs", "3d", "cam", "telesync", "remux", "av1", "dv", "hdr10", "hdr10plus", "atmos",
+	videoTraits = traitSet("hevc", "ddp_audio", "web_dl", "upscaled", "dubbed_only", "audio_description", "hardcoded_subs", "3d", "cam", "telesync", "remux", "av1", "dv", "hdr10", "hdr10plus", "atmos",
 		"h264", "dts_audio", "truehd_audio", "dv_no_fallback", "sdr_4k")
 	musicTraits       = traitSet("cd_source", "web_source", "vinyl_source", "log_cue", "hires", "mp3", "aac", "opus", "vorbis", "flac", "alac", "single_image", "lossy_transcode", "deluxe")
 	checkSafetyTraits = traitSet("sample", "executable", "password_protected", "disc_image", "packed")
@@ -232,6 +232,13 @@ func CheckPickRules(name string, kinds []string, b PickRulesBody) error {
 			return fieldErr("body.language.french_versions", "Unknown or repeated French version %q.", v)
 		}
 		seenFV[v] = true
+	}
+	seenSV := map[string]bool{}
+	for _, v := range b.Language.SpanishVersions {
+		if !slices.Contains(spanishVersionChoices, v) || seenSV[v] {
+			return fieldErr("body.language.spanish_versions", "Unknown or repeated Spanish version %q.", v)
+		}
+		seenSV[v] = true
 	}
 	if b.Order != "quality_then_points" && b.Order != "points_then_quality" {
 		return fieldErr("body.order", "Order must be quality_then_points or points_then_quality.")

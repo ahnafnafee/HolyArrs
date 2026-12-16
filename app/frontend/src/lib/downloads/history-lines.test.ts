@@ -3,7 +3,7 @@ import { groupDownloads } from './history.ts';
 import { describe, expect, it } from 'vitest';
 import { lang } from '../core/i18n/i18n.svelte.ts';
 import { serverWords } from '../core/i18n/server-words.ts';
-import de from '../core/i18n/messages/de/server-lines.json';
+import de from '../core/i18n/test-words/de/server-lines.json';
 import en from '../core/i18n/messages/en/server-lines.json';
 import type { EventRecord } from '../core/types.ts';
 
@@ -271,5 +271,12 @@ describe('a newer release (#1554)', () => {
 	it('says which one is out, without repeating this version (#1554)', () => {
 		const msg = 'HolyArrs 1.3.27 is out (this is 1.3.23)';
 		expect(eventText(ev('health_broken', { TitleID: undefined, title_name: undefined, Summary: msg, Data: { check: 'update', state: 'warning', subject: 'HolyArrs 1.3.23', message: msg } }), ctx).line).toBe('HolyArrs 1.3.27 is out');
+	});
+});
+
+describe('a title shown in another language (#2053)', () => {
+	it('takes the English title off the stored summary', () => {
+		const e = ev('episodes_removed', { title_name: 'La casa', title_original: 'The House', Summary: 'The House: removed 2 episodes' });
+		expect(eventText(e, {}).line).toBe('Removed 2 episodes');
 	});
 });

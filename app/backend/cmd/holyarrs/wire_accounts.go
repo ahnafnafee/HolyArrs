@@ -8,27 +8,34 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/health"
+	setupmod "github.com/HolyArrs/holyarrs/app/backend/internal/setup"
 )
 
 // startAuth makes the sign-in guard from the environment, with the owner and
 // API key it asks for. serve calls it before the routes are served, so the
 // wizard never gets the chance to hand a fresh install to its first visitor.
-func startAuth(ctx context.Context, s *database.Store, vault *secrets.Vault, c config, unmapped bool) (*accounts.Auth, error) {
+func startAuth(ctx context.Context, s *database.Store, vault *secrets.Vault, c config, unmapped bool) (*accounts.Auth, *setupmod.ConfigFile, error) {
 	sso, err := accounts.SSOFromEnv(c.URLBase)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	setup, err := accounts.ReadEnvSetup()
+	env, err := accounts.ReadEnvSetup()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	au := accounts.New(s, accounts.Options{Vault: vault, SafeMode: c.SafeMode, SSO: sso, ConfigUnmapped: unmapped,
 		DiscreetSignin: func(ctx context.Context) bool { return health.DiscreetSigninOn(ctx, s) }})
-	if err := au.ApplyEnvSetup(ctx, setup); err != nil {
+	if err := au.ApplyEnvSetup(ctx, env); err != nil {
 		au.Close()
-		return nil, err
+		return nil, nil, err
 	}
-	return au, nil
+	// Read here, so a bad file stops the start before anything is served.
+	file, err := readConfigFile(ctx, s)
+	if err != nil {
+		au.Close()
+		return nil, nil, err
+	}
+	return au, file, nil
 }
 
 // authRefused holds the plain failure page for an owner or API key variable a

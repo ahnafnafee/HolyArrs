@@ -90,7 +90,7 @@
 	.caret[aria-expanded='true'] { background: var(--surface-3); color: var(--text); }
 	.tm { position: fixed; inset: auto; margin: 0; min-width: 190px; max-height: calc(100vh - 16px); overflow: auto; padding: 4px; border: 1px solid var(--line); border-radius: var(--r-card, 10px); background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-lift); }
 	.tm:popover-open { display: grid; gap: 2px; }
-	.mi2 { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; width: 100%; min-height: 36px; padding: 6px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: var(--t-callout); text-align: left; cursor: pointer; }
+	.mi2 { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; width: 100%; min-height: 36px; padding: 6px 10px; border: 0; border-radius: calc(8px * var(--radius-scale, 1)); background: none; color: var(--text); font: var(--t-callout); text-align: left; cursor: pointer; }
 	.mi2 .h { color: var(--text-muted); font: var(--t-caption); white-space: nowrap; }
 	.mi2:hover, .mi2:focus-visible { background: var(--surface-3); outline: none; }
 	.mi2:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }

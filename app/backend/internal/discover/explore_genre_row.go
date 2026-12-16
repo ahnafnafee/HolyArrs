@@ -9,8 +9,8 @@ import (
 
 // GenreRowPage drops the titles a row would not show this person: above a
 // Kid's rating limit (max, "" for none), or marked never-add.
-func GenreRowPage(ctx context.Context, pg engine.Page, max string,
-	kidItems func(ctx context.Context, max string, items []metadata.DiscoverItem, n int) []metadata.DiscoverItem,
+func GenreRowPage(ctx context.Context, pg engine.Page, max metadata.View,
+	kidItems func(ctx context.Context, max metadata.View, items []metadata.DiscoverItem, n int) []metadata.DiscoverItem,
 	dropNeverAdd func(ctx context.Context, items []metadata.DiscoverItem) ([]metadata.DiscoverItem, error),
 ) (engine.Page, error) {
 	var all []metadata.DiscoverItem
@@ -21,7 +21,7 @@ func GenreRowPage(ctx context.Context, pg engine.Page, max string,
 			}
 		}
 	}
-	if max != "" {
+	if max.Limited() {
 		all = kidItems(ctx, max, all, 0)
 	}
 	all, err := dropNeverAdd(ctx, all)

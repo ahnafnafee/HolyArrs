@@ -26,7 +26,7 @@ test('movie detail refresh can be turned off, survives reload, and can be run by
 	await movie.getByRole('button', { name: 'Change how often Refresh movie details runs' }).click();
 	await movie.getByRole('button', { name: 'Turn off automatic refresh' }).click();
 	await expect(movie).toHaveAttribute('data-state', 'off');
-	await expect(movie.getByTestId('movie-refresh-off-note')).toContainText('can become stale');
+	await expect(movie.getByTestId('movie-refresh-off-note')).toContainText('can get out of date');
 	await expect(movie.getByRole('button', { name: 'Run Refresh movie details now' })).toBeVisible();
 
 	await page.reload();

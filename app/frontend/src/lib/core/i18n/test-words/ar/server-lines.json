@@ -1,0 +1,22 @@
+{
+	"server.accounts.the-server-did-not-answer-ask": "خادم {kind} لم يرد؛ اسأل المالك",
+	"server.accounts.this-account-is-turned-off-on": "هذا الحساب متوقف على خادم {kind}",
+	"server.accounts.too-many-failed-sign-ins-wait": "محاولات تسجيل دخول فاشلة كثيرة؛ انتظر قليلًا وحاول مرة أخرى",
+	"server.accounts.wrong-name-or-password-line": "اسم أو كلمة مرور خاطئة",
+	"server.migrate.sabnzbd": "SABnzbd",
+	"server.migrate.left-out-was-left-unchecked-check": "مستبعد: {attnfolder} مضبوط على \"لا تنقلهم\"؛ اختر له مجلدًا واستورد مجددًا",
+	"server.accounts.something-answered-but-it-does-not": "ورد ردّ، لكنه لا يبدو أنه {word}.",
+	"server.accounts.that-address-did-not-answer-like": "هذا العنوان لم يرد كما يرد {word}؛ تحقق منه وحاول مرة أخرى",
+	"server.accounts.the-server-did-not-answer-at": "لم يرد الخادم على هذا العنوان.",
+	"server.mediaservers.paste-the-server-s-token-plex": "الصق رمز الخادم (Plex) أو مفتاح API (Jellyfin، Emby)",
+	"server.mediaservers.reading-the-server-answer-failed": "تعذّرت قراءة رد الخادم",
+	"server.mediaservers.the-address-must-be-an-http": "يجب أن يكون العنوان رابط http أو https فيه اسم مضيف، مثل http://192.168.1.10:32400",
+	"server.mediaservers.the-server-answered": "ردّ الخادم بـ {code}",
+	"server.mediaservers.the-server-did-not-answer": "لم يرد الخادم",
+	"server.mediaservers.the-server-is-on-the-local": "الخادم على الشبكة المحلية، وغير مسموح بالوصول إليها",
+	"server.mediaservers.the-server-turned-down-the-token-line": "رفض الخادم الرمز",
+	"server.mediaservers.the-server-s-answer-was-too": "رد الخادم أكبر من أن يُقرأ",
+	"server.mediaservers.the-token-could-not-be-read": "تعذّرت قراءة الرمز",
+	"server.accounts.your-account-is-turned-off-on": "حسابك متوقف على خادم {word}. اطلب ممن يدير الخادم أن يعيد تفعيله.",
+	"server.discover.s-e": "S{season}E{episode} · {date}"
+}

@@ -7,6 +7,14 @@ import { describe, expect, it } from 'vitest';
 const dec = (o: Record<string, unknown>) => ({ kind: 'movie', why: 'conflict', download_id: 7, reason: '', ...o }) as Parameters<typeof decisionFix>[0];
 
 describe('decision fix', () => {
+	it('leads a file HolyArrs did not place in the way with Replace it (#1236)', () => {
+		const reason = 'A file with the same name that HolyArrs did not place is already in the folder; move it out of the folder, then import again.';
+		expect(decisionFix(dec({ reason, in_the_way: true }))).toBe('replace');
+		expect(decisionFix(dec({ kind: 'show', reason, in_the_way: true }))).toBe('replace');
+		// No download or nothing in the way any more: the old lead stays.
+		expect(decisionFix(dec({ reason, in_the_way: true, download_id: undefined }))).not.toBe('replace');
+		expect(decisionFix(dec({ reason }))).not.toBe('replace');
+	});
 	it('leads a refused outside file with Import by hand on the folder and names it', () => {
 		// The exact text /api/v1/needs-decision sends: capital first letter and a full stop.
 		const reason = 'HolyArrs refused Show.S01E01.mkv: the Downloader reported a file outside the download folder.';
@@ -20,7 +28,7 @@ describe('decision fix', () => {
 		try {
 			lang.value = 'en';
 			expect(refusedLine(reason)).toBe(reason);
-			const de = Object.assign({}, ...Object.values(import.meta.glob<{ default: Record<string, string> }>('../core/i18n/messages/de/server-lines.json', { eager: true })).map((f) => f.default));
+			const de = Object.assign({}, ...Object.values(import.meta.glob<{ default: Record<string, string> }>('../core/i18n/test-words/de/server-lines.json', { eager: true })).map((f) => f.default));
 			lang.value = 'de';
 			lang.words = { ...(en as Record<string, string>), ...de };
 			expect(refusedLine(reason)).toBe('HolyArrs hat Show.S01E01.mkv abgelehnt: Der Downloader meldete eine Datei außerhalb des Download-Ordners.');
@@ -35,7 +43,7 @@ describe('decision fix', () => {
 		expect(decisionFix(dec({ reason: 'Edition is unknown; confirm the edition or choose an unconstrained Version.' }))).toBe('edition');
 	});
 	it('sends a missing save folder to Settings > Downloaders', () => {
-		const reason = "HolyArrs can't read this download's files: HOLYARRS_SAVE_PATH is not set and SABnzbd has no path pair. Set HOLYARRS_SAVE_PATH if both apps see the same download folder, or add a path pair in Settings > Downloaders, then import again";
+		const reason = "HolyArrs can't read this download's files: HOLYARRS_SAVE_PATH is not set and SABnzbd has no path pair. Set HOLYARRS_SAVE_PATH if both apps see the same download folder, or add a path pair in Settings › Downloaders, then import again";
 		expect(decisionFix(dec({ reason }))).toBe('folder');
 		expect(decisionFix(dec({ kind: 'show', why: 'unreadable', reason }))).toBe('folder');
 		expect(reasonKind(dec({ reason }))).toBe('plain');
@@ -89,10 +97,10 @@ describe('decision fix', () => {
 		expect(reasonKind(dec({ why: 'taken', reason: 'x' }))).toBe('taken');
 	});
 	it('offers Import again for a reason the person fixes outside HolyArrs', () => {
-		const pair = "HolyArrs can't find the downloaded file where the Downloader says it is; check the path pair in Settings > Downloaders and that the download folder is mounted, then import again";
+		const pair = "HolyArrs can't find the downloaded file where the Downloader says it is; check the path pair in Settings › Downloaders and that the download folder is mounted, then import again";
 		const read = 'HolyArrs may not read the downloaded file; give the user HolyArrs runs as (PUID and PGID) read access to the file and the folder it is in, then import again';
 		const write = 'HolyArrs may not write to the folder this file goes to in the Library; give the user HolyArrs runs as (PUID and PGID) write access to it, then import again';
-		const save = "HolyArrs can't read this download's files: HOLYARRS_SAVE_PATH is not set and SABnzbd has no path pair. Set HOLYARRS_SAVE_PATH if both apps see the same download folder, or add a path pair in Settings > Downloaders, then import again";
+		const save = "HolyArrs can't read this download's files: HOLYARRS_SAVE_PATH is not set and SABnzbd has no path pair. Set HOLYARRS_SAVE_PATH if both apps see the same download folder, or add a path pair in Settings › Downloaders, then import again";
 		const slow = 'reading the download folder took too long; try again';
 		for (const kind of ['movie', 'show', 'artist']) {
 			expect(decisionFix(dec({ kind, reason: slow }))).toBe('again');
@@ -139,8 +147,8 @@ describe('decision fix', () => {
 		expect(reasonKind(reason(taken))).toBe('plain');
 		expect(decisionFix(reason(taken))).toBe('import');
 		expect(reasonKind(reason('HolyArrs may not write to the folder this file goes to in the Library; give the user HolyArrs runs as (PUID and PGID) write access to it, then import again'))).toBe('plain');
-		expect(reasonKind(dec({ why: 'conflict', import_file: 'a.mkv', import_folder: '/d', reason: "HolyArrs can't find the downloaded file where the Downloader says it is; check the path pair in Settings > Downloaders and that the download folder is mounted, then import again" }))).toBe('plain');
-		expect(decisionFix(dec({ why: 'conflict', import_file: 'a.mkv', import_folder: '/d', reason: "HolyArrs can't find the downloaded file where the Downloader says it is; check the path pair in Settings > Downloaders and that the download folder is mounted, then import again" }))).toBe('folder');
+		expect(reasonKind(dec({ why: 'conflict', import_file: 'a.mkv', import_folder: '/d', reason: "HolyArrs can't find the downloaded file where the Downloader says it is; check the path pair in Settings › Downloaders and that the download folder is mounted, then import again" }))).toBe('plain');
+		expect(decisionFix(dec({ why: 'conflict', import_file: 'a.mkv', import_folder: '/d', reason: "HolyArrs can't find the downloaded file where the Downloader says it is; check the path pair in Settings › Downloaders and that the download folder is mounted, then import again" }))).toBe('folder');
 		expect(reasonWords(taken)).toBe(taken);
 		const start = { value: lang.value, words: lang.words };
 		lang.value = 'de';
@@ -152,7 +160,7 @@ describe('decision fix', () => {
 		lang.words = start.words;
 	});
 	it('keeps the cut-down lead of a system reason in the picked language', () => {
-		const de = Object.assign({}, ...Object.values(import.meta.glob<{ default: Record<string, string> }>('../core/i18n/messages/de/server-lines.json', { eager: true })).map((f) => f.default));
+		const de = Object.assign({}, ...Object.values(import.meta.glob<{ default: Record<string, string> }>('../core/i18n/test-words/de/server-lines.json', { eager: true })).map((f) => f.default));
 		const start = { value: lang.value, words: lang.words };
 		lang.value = 'de';
 		lang.words = de;
@@ -162,20 +170,20 @@ describe('decision fix', () => {
 		lang.value = start.value;
 		lang.words = start.words;
 	});
-	const packs = import.meta.glob<{ default: Record<string, string> }>('../core/i18n/messages/*/server-lines.json', { eager: true });
-	const pack = (code: string) => ({ ...packs[`../core/i18n/messages/${code}/server-lines.json`].default });
+	const packs = import.meta.glob<{ default: Record<string, string> }>('../core/i18n/test-words/*/server-lines.json', { eager: true });
+	const pack = (code: string) => ({ ...packs[`../core/i18n/test-words/${code}/server-lines.json`].default });
 	it('shows the unread-files line and the no-match lines wholly in German, ending as the English one does', () => {
 		const start = { value: lang.value, words: lang.words };
 		lang.value = 'de';
 		lang.words = pack('de');
-		const unread = reasonWords("HolyArrs can't read this download's files: HOLYARRS_SAVE_PATH is not set and SABnzbd has no path pair. Set HOLYARRS_SAVE_PATH if both apps see the same download folder, or add a path pair in Settings > Downloaders, then import again.");
-		expect(unread).toBe('HolyArrs kann die Dateien dieses Downloads nicht lesen: HOLYARRS_SAVE_PATH ist nicht gesetzt und für SABnzbd gibt es kein Pfadpaar. Setze HOLYARRS_SAVE_PATH, wenn beide Apps denselben Download-Ordner sehen, oder füge unter Einstellungen > Downloader ein Pfadpaar hinzu, und importiere erneut.');
+		const unread = reasonWords("HolyArrs can't read this download's files: HOLYARRS_SAVE_PATH is not set and SABnzbd has no path pair. Set HOLYARRS_SAVE_PATH if both apps see the same download folder, or add a path pair in Settings › Downloaders, then import again.");
+		expect(unread).toBe('HolyArrs kann die Dateien dieses Downloads nicht lesen: HOLYARRS_SAVE_PATH ist nicht gesetzt und SABnzbd hat kein Pfadpaar. Setze HOLYARRS_SAVE_PATH, wenn beide Apps denselben Download-Ordner sehen, oder füge unter Einstellungen › Downloader ein Pfadpaar hinzu, dann importiere erneut.');
 		expect(unread).not.toMatch(/\b(can't|read|path pair|Settings|import again|the Downloader)\b/);
-		expect(reasonWords("HolyArrs can't read this download's files: HOLYARRS_SAVE_PATH is not set and the Downloader has no path pair. Set HOLYARRS_SAVE_PATH if both apps see the same download folder, or add a path pair in Settings > Downloaders, then import again.")).toMatch(/für den Downloader gibt es kein Pfadpaar.+erneut\.$/);
+		expect(reasonWords("HolyArrs can't read this download's files: HOLYARRS_SAVE_PATH is not set and the Downloader has no path pair. Set HOLYARRS_SAVE_PATH if both apps see the same download folder, or add a path pair in Settings › Downloaders, then import again.")).toMatch(/der Downloader hat kein Pfadpaar.+erneut\.$/);
 		expect(reasonWords('No file in the download matched this movie; match the files by hand.')).toBe('Keine Datei im Download passt zu diesem Film; ordne die Dateien von Hand zu.');
 		expect(reasonWords('No file in the download matched an episode; match the files by hand.')).toBe('Keine Datei im Download passt zu einer Episode; ordne die Dateien von Hand zu.');
 		expect(reasonWords('No file in the download matched a track; match the files by hand.')).toBe('Keine Datei im Download passt zu einem Titel; ordne die Dateien von Hand zu.');
-		expect(reasonWords("HolyArrs can't find the downloaded file where the Downloader says it is; check the path pair in Settings > Downloaders and that the download folder is mounted, then import again.")).toMatch(/importiere erneut\.$/);
+		expect(reasonWords("HolyArrs can't find the downloaded file where the Downloader says it is; check the path pair in Settings › Downloaders and that the download folder is mounted, then import again.")).toMatch(/importiere erneut\.$/);
 		lang.value = start.value;
 		lang.words = start.words;
 	});
@@ -211,7 +219,7 @@ describe('album or season card', () => {
 	const tracks = (reason: (i: number) => string, id = (_: number) => 7) => Array.from({ length: 8 }, (_, i) => dec({ kind: 'artist', why: 'unreadable', download_id: id(i), reason: reason(i) }));
 	it('leads with Import again when all 8 tracks wait on the same line Import again answers', () => {
 		expect(packImportAgain(tracks(() => write))).toBe(true);
-		for (const r of ['reading the download folder took too long; try again', 'the file could not be placed: something went wrong; see the log', "HolyArrs can't read this download's files: HOLYARRS_SAVE_PATH is not set and SABnzbd has no path pair. Set HOLYARRS_SAVE_PATH if both apps see the same download folder, or add a path pair in Settings > Downloaders, then import again"])
+		for (const r of ['reading the download folder took too long; try again', 'the file could not be placed: something went wrong; see the log', "HolyArrs can't read this download's files: HOLYARRS_SAVE_PATH is not set and SABnzbd has no path pair. Set HOLYARRS_SAVE_PATH if both apps see the same download folder, or add a path pair in Settings › Downloaders, then import again"])
 			expect(packImportAgain(tracks(() => r))).toBe(true);
 	});
 	it("keeps today's lead when the reasons differ or none allows Import again", () => {
@@ -234,7 +242,7 @@ describe('Import again when no file matched', () => {
 });
 
 describe('Import again beside the lead fix', () => {
-	const notThere = "HolyArrs can't find the downloaded file where the Downloader says it is; check the path pair in Settings > Downloaders and that the download folder is mounted, then import again";
+	const notThere = "HolyArrs can't find the downloaded file where the Downloader says it is; check the path pair in Settings › Downloaders and that the download folder is mounted, then import again";
 	const cases: [string, Record<string, unknown>, boolean][] = [
 		['files not there yet: Open Downloaders leads, Import again beside it', { reason: notThere }, true],
 		['no file matched: Import files by hand leads, Import again beside it', { kind: 'show', why: 'ran_out', import_folder: '/dl/x', reason: 'no file in the download matched an episode; match the files by hand' }, true],

@@ -1,4 +1,9 @@
 <script lang="ts">
+	import { miniShell } from '#lib/ui/mini-shell.svelte.ts';
+	import MiniShell from './(frame)/MiniShell.svelte';
+	// The theme previews draw the app's frame from here (lib parts cannot import pages).
+	miniShell.part = MiniShell;
+	import BrandMark from '#lib/ui/BrandMark.svelte';
 	import { t, startLang, langPack } from '#lib/core/i18n/i18n.svelte.ts';
 	import { resolve } from '$app/paths';
 	import { personName } from '#lib/core/plain.ts';
@@ -6,7 +11,9 @@
 	setBase(resolve('/(home)'));
 	import { to, appPath } from '#lib/core/paths.ts';
 	import '../app.css';
-	import { onMount, tick, type Snippet } from 'svelte';
+	// Retro and own themes may ask for Anton titles; the browser fetches the file only when a page uses it.
+	import '#lib/ui/anton.css';
+	import { onMount, setContext, tick, type Snippet } from 'svelte';
 	import { navigating, page, updated } from '$app/state';
 	import { afterNavigate, beforeNavigate, goto, onNavigate, preloadCode } from '$app/navigation';
 	import { hideReconnecting, loaderReady, navEnded, navWatch, reconnectWatch, showReconnecting } from '#lib/core/loader.ts';
@@ -17,17 +24,19 @@
 	import Theater from './(frame)/Theater.svelte';
 	import { theater } from '#lib/core/trailer/theater.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
-	import { keepPersonPic, theme, setTheme, type ThemeChoice, backdrop, loadProfile, forgetProfile, profile, LanguagePackNotice } from '#lib/accounts/index.ts';
+	import { keepPersonPic, theme, setTheme, type ThemeChoice, backdrop, loadProfile, forgetProfile, profile, LanguagePackNotice, loadAccountTheme, useSigninTheme, recentThemes, knownTheme, switchTheme, loadOwnThemes, ThemeParticles } from '#lib/accounts/index.ts';
 	import { fetchMissing } from '#lib/core/i18n/language-packs.svelte.ts';
 	import { live } from '#lib/core/live.svelte.ts';
 	import { dlPush, decisions, refreshDecisions, activeDownloads, refreshActiveDownloads, resetActiveDownloads, dlTop } from '#lib/downloads/index.ts';
 	import { alertsPanel, toasts } from '#lib/core/toasts.svelte.ts';
-	import { sections as settingsPages } from '#lib/core/settings.ts';
+	import { sections as settingsPages, grouped as settingsGrouped, visible as settingsVisible, groupPath as settingsGroupPath, sectionFor as settingsSectionFor } from '#lib/core/settings.ts';
 	import { decisionPins, feedPins, startBellFeeds } from './(frame)/bell-feeds.svelte.ts';
 	import { inbox, refreshInbox } from '#lib/core/inbox.svelte.ts';
 	import { partsNow, refreshParts, offPartName } from '#lib/mediafiles/index.ts';
-	import { settingsNow, refreshSettingsStatus, needsAttention, dotReasons, DotList, alertFixes, alertItems, bellBadge, bellUrgent } from '#lib/alerts/index.ts';
+	import { settingsNow, pageState, refreshSettingsStatus, needsAttention, dotReasons, DotList, alertFixes, alertItems, bellBadge, bellUrgent } from '#lib/alerts/index.ts';
+	import { playbackSources, forgetPlaybackSources, refreshPlaybackSources } from '#lib/mediaservers/index.ts';
 	import { navigateWithTransition } from '#lib/core/motion.ts';
+	import { loadUISettings } from '#lib/core/trailer/autoplay.svelte.ts';
 	import { installPersonPrefetch, installHeroAhead, checkHero, installScrollBar, showBar, arrived, leaving } from '#lib/discover/index.ts';
 	import { forgetMusicPrefetch, installMusicPrefetch, prefetchMusicOnScreen, installArtistVideoPrefetch } from '#lib/music/index.ts';
 	import { installHeroPrefetch } from '#lib/metadata/index.ts';
@@ -46,6 +55,8 @@
 	import SegmentedControl from '#lib/ui/SegmentedControl.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import { trackInputModality } from './(frame)/focus.ts';
+	import type { PluginPageEntry } from '#lib/ui/plugin-cards.ts';
+	import { forgetPluginPages, pagesNow, refreshPluginPages, SIDEBAR_ROWS, type SidebarRows } from '#lib/ui/plugin-pages.svelte.ts';
 	import { focusField, pluginScope, rememberReturn, searchField } from '#lib/core/search-field.svelte.ts';
 	import AskHost from './(frame)/AskHost.svelte';
 	import { openedAtRoot, openingHere } from './(frame)/opening.ts';
@@ -58,7 +69,8 @@
 		writeSidebarPref,
 		type Need,
 		type ShellMode,
-		type SidebarPref
+		type SidebarPref,
+		type NavSection
 	} from './(frame)/nav.ts';
 
 	let { children }: { children: Snippet } = $props();
@@ -105,6 +117,15 @@
 			.filter(([, part]) => partsNow.answer?.parts.find((p) => p.part === part)?.on !== false)
 			.map(([k]) => k)
 	);
+	$effect(() => {
+		if (session.s.state !== 'signed_in' || !allowed('owner')) {
+			forgetPlaybackSources();
+			return;
+		}
+		void refreshPlaybackSources();
+		window.addEventListener('focus', refreshPlaybackSources);
+		return () => window.removeEventListener('focus', refreshPlaybackSources);
+	});
 	const sections = $derived(
 		buildNav({
 			allowed: (n) => allowed(n),
@@ -115,12 +136,25 @@
 			active: activeDownloads,
 			unread: inbox.unread,
 			kid: session.kid,
-			settingsAttention
+			settingsAttention,
+			playbackEnabled: playbackSources.servers.length > 0,
+			pages: pagesNow.list
 		})
 	);
-	const allItems = $derived(sections.flatMap((s) => s.items));
 	const path = $derived(appPath(page.url.pathname));
-	const here = $derived(currentHref(allItems, path, (page.shallow?.url ?? page.url).searchParams));
+	// Inside Settings the menu shows the Settings sections and their pages instead of the app's; the landing's "‹ Home" link is the way out. Profile shows only while you are in it.
+	const inSettings = $derived(path === '/settings' || path.startsWith('/settings/'));
+	const settingsMenu = $derived.by((): NavSection[] => {
+		if (!inSettings) return [];
+		const open = settingsVisible(settingsPages, (p) => session.can(p)).filter((s) => !offPartName(partsNow.answer, s.href));
+		const inProfile = settingsSectionFor(open, path)?.group === 'profile' || path === settingsGroupPath('profile');
+		return settingsGrouped(open)
+			.filter((g) => (g.group.id === 'profile') === inProfile)
+			.map((g) => ({ id: `settings-${g.group.id}` as const, label: g.group.label, icon: g.group.icon, items: g.items.map((s) => ({ href: s.href, label: s.label, icon: s.icon, need: null, ...(settingsNow.answer && pageState(settingsNow.answer, s.href).state === 'attention' ? { dot: true } : {}) })) }));
+	});
+	const menu = $derived(inSettings ? settingsMenu : sections);
+	const allItems = $derived(sections.flatMap((s) => s.items));
+	const here = $derived(inSettings ? (settingsMenu.flatMap((s) => s.items).find((i) => path === i.href || path.startsWith(i.href + '/'))?.href ?? null) : currentHref(allItems, path, (page.shallow?.url ?? page.url).searchParams));
 	const brandHref = $derived(to(homeHref()));
 
 	// The Library remembers the last view per kind for this tab.
@@ -201,6 +235,13 @@
 		if (session.s.state === 'signed_in' && session.s.id != null) void loadProfile();
 		else if (session.s.state === 'signed_out') forgetProfile();
 	});
+	// The account's theme follows the person to every device; before sign-in the server default shows, unless this device has its own pick.
+	$effect(() => {
+		if (session.s.state === 'signed_in' && session.s.id != null) {
+			void loadAccountTheme();
+			void loadOwnThemes().catch(() => {});
+		} else if (session.s.state === 'signed_out') useSigninTheme(session.s.signinTheme);
+	});
 	onMount(installArtistVideoPrefetch);
 	onMount(() => installHeroPrefetch(preloadHero));
 	// Music heroes on hover and focus, title heroes on focus, and the next card in a row.
@@ -213,7 +254,7 @@
 	onMount(() => {
 		void session.load();
 		readLibraryResumeLinks();
-		const mq = [matchMedia('(min-width: 768px)'), matchMedia('(min-width: 1024px)')];
+		const mq = [matchMedia('(min-width: 768px)'), matchMedia('(min-width: 1120px)')];
 		const sync = () => {
 			mode = shellMode(window.innerWidth);
 			if (mode !== 'tablet') overlayOpen = false;
@@ -247,7 +288,7 @@
 			if (!path.startsWith('/search')) rememberReturn();
 			const shown = focusField(true);
 			// On Plugins the field filters the plugin grid, so it stays on the page.
-			if (pluginScope.on && path.startsWith('/plugins') && shown) return;
+			if (pluginScope.on && path.startsWith('/add-ons') && shown) return;
 			// A key press means a keyboard is there: when no field showed yet (phones), focus the Search page's field once it opens, so typed words are not lost.
 			if (!path.startsWith('/search')) void goto(to(shown && searchField.term.trim() ? `/search?q=${encodeURIComponent(searchField.term.trim())}` : '/search'), { reset: !shown }).then(() => { if (!shown) void tick().then(() => focusField()); });
 		} else if (e.key === 'Escape' && overlayOpen) {
@@ -259,6 +300,10 @@
 	const intoSearch = (n: { from: { url: URL } | null; to: { url: URL } | null }) => !!n.to && n.to.url.pathname.endsWith('/search') && !n.from?.url.pathname.endsWith('/search');
 	// Leaving the sign-in page is covered by the Orbit hand-off, so no cross-fade under it.
 	const fromLogin = (n: { from: { url: URL } | null }) => !!n.from?.url.pathname.endsWith('/login');
+	// Only a signed-in person may read the UI settings; signing in does not reload the page.
+	$effect(() => {
+		if (session.s.state === 'signed_in') void loadUISettings();
+	});
 	onNavigate((navigation) => (theater.landing || intoSearch(navigation) || fromLogin(navigation) ? undefined : navigateWithTransition(navigation)));
 	// The loading screen from app.html leaves once the session is known; slow page changes get a small one.
 	$effect(() => {
@@ -323,8 +368,39 @@
 	});
 	const unseenAlerts = $derived(bellBadge(openFixes, toasts.unseen()));
 	const hasFailAlert = $derived(bellUrgent(openFixes, toasts.past.some((p) => p.fresh && p.tone === 'fail')));
+	// Plugin pages: the pinned ones sit in the sidebar. Read at sign-in, when this window comes back and every
+	// minute, so a pin goes with a stopped plugin and comes back with it. The Add-ons page reads them after each change.
+	// Keyed on the person: signing in over a no-login network visit swaps people without a sign-out.
+	const pagesFor = $derived(session.s.state === 'signed_in' ? `${session.s.via}:${session.s.id}:${session.s.role}` : '');
+	$effect(() => {
+		forgetPluginPages();
+		if (!pagesFor) return;
+		const read = () => void refreshPluginPages();
+		read();
+		const t = setInterval(read, 60_000);
+		window.addEventListener('focus', read);
+		return () => {
+			clearInterval(t);
+			window.removeEventListener('focus', read);
+		};
+	});
+	// Plugin pages the owner opened to this person. The owner reaches every page from its plugin's card.
+	// Pinned pages are left out: a spot is named by a row of the app's own.
+	setContext<SidebarRows>(SIDEBAR_ROWS, () => sections.filter((s) => !s.id.startsWith('plugin-')).map((s) => ({ id: s.id, label: s.label, items: s.items.filter((i) => !i.href.startsWith('/add-ons/')) })));
+	const sharedPages = $derived(session.s.state === 'signed_in' && session.s.role !== 'owner' ? pagesNow.list : []);
+	const pageHref = (p: PluginPageEntry) => to(`/add-ons/${encodeURIComponent(p.plugin)}/${encodeURIComponent(p.id)}`);
+	// The last three themes used here, the one in use first when it is not among them.
+	const recentMenu = $derived.by<MenuItem[]>(() => {
+		void theme.id;
+		const ids = [...new Set([theme.id, ...recentThemes()])].slice(0, 3);
+		return ids.flatMap((id) => {
+			const f = knownTheme(id);
+			return f ? [{ label: f.name, checked: theme.id === id, onselect: () => switchTheme({ id, file: f }) } as MenuItem] : [];
+		});
+	});
 	const accountItems = $derived<MenuItem[]>([
 		{ label: t('frame.layout.account'), icon: 'user', href: to('/account') },
+		...(sharedPages.some((p) => !p.pinned) ? [{ kind: 'separator' } as MenuItem, { kind: 'heading', label: t('frame.layout.pluginPages') } as MenuItem, ...sharedPages.filter((p) => !p.pinned).map((p): MenuItem => ({ label: p.title, icon: 'grid', href: pageHref(p) }))] : []),
 		// Support sits on the Status page, so only accounts that can open Status see it.
 		...(pageAllowed('/health') ? [{ label: t('frame.layout.support'), icon: 'heart' as const, href: to('/health?tab=support') }] : []),
 		{ kind: 'separator' },
@@ -332,6 +408,10 @@
 		{ label: t('frame.layout.light'), checked: theme.choice === 'light', onselect: () => setTheme('light') },
 		{ label: t('frame.layout.dark'), checked: theme.choice === 'dark', onselect: () => setTheme('dark') },
 		{ label: t('frame.layout.system'), checked: theme.choice === 'system', onselect: () => setTheme('system') },
+		{ kind: 'separator' },
+		{ kind: 'heading', label: t('frame.layout.theme') },
+		...recentMenu,
+		{ label: t('frame.layout.allThemes'), icon: 'appearance', href: to('/settings/appearance#theme') },
 		{ kind: 'separator' },
 		{ label: t('frame.layout.switch'), icon: 'user', onselect: () => void switchAccount() },
 		{ label: t('frame.layout.signOut'), icon: 'signout', onselect: () => void signOut() }
@@ -359,6 +439,7 @@
 		if (session.s.mustTwoFactor) return false;
 		// Everyone signed in watches their own downloads; the rest of Downloads is for managers.
 		if (p === '/downloads') return true;
+		if (p === '/downloads/groups') return allowed('settings');
 		if (p.startsWith('/downloads')) return allowed('manage_library');
 		if (p === '/library/held' || p === '/library/turned-down' || p === '/library/rename' || p === '/library/import' || p === '/library/import-files' || p === '/library/missing-subtitles' || p === '/library/copies' || p === '/library/stats') return allowed('manage_library');
 		if (p.startsWith('/requests')) return allowed('wishlist');
@@ -484,27 +565,29 @@
 		}
 	}
 
-	const detail = $derived(path.split('/').filter(Boolean).length >= 2);
+	const detail = $derived(path.split('/').filter(Boolean).length >= 2 && !/^\/add-ons\/[^/]+$/.test(path)); // Themes, Languages and Indexers are tabs of Add-ons, so their top bar matches Plugins.
 </script>
 
 <svelte:window onkeydown={keys} />
+
+<!-- An admin's custom CSS: its own stylesheet, loaded last and only when one is set. -->
+<svelte:head>{#if session.s.customCss}<link rel="stylesheet" data-custom-css href={to('/api/v1/theme/custom.css')} />{/if}</svelte:head>
 
 {#snippet dotPanel(close: () => void)}<DotList reasons={settingsReasons} {link} lead onpick={() => { close(); void closeOverlay(false); }} />{/snippet}
 
 {#snippet account()}
 	<Menu label={t('frame.layout.accountMenu', { name: shownName, role: roleWord })} items={accountItems} variant="row" align="start" placement="above" width={240}>
 		{#snippet trigger()}
-			<span class="who" class:only={collapsed}>
+			<!-- Folded, the name stays in place and fades as the menu narrows over it; the picture never moves. -->
+			<span class="who" class:only={collapsed} data-glide>
 				<Avatar name={shownName} src={session.s.avatar} size={36} />
-				{#if !collapsed}
-					<span class="who-text"><span class="who-name">{shownName}</span><span class="who-role">{roleWord}</span></span>
-					<Icon name="chevronUpDown" size={15} />
-				{/if}
+				<span class="who-text" aria-hidden={collapsed}><span class="who-name">{shownName}</span><span class="who-role">{roleWord}</span></span>
+				<span class="who-chev" aria-hidden="true"><Icon name="chevronUpDown" size={15} /></span>
 			</span>
 		{/snippet}
 	</Menu>
 	<!-- Recent alerts: a bell beside your name, with how many arrived since you last looked. -->
-	<button type="button" class="alerts-bell" class:only={collapsed} data-alerts-open aria-label={unseenAlerts ? t('frame.layout.alertsNew', { n: unseenAlerts }) : t('frame.layout.alerts')} aria-expanded={alertsPanel.open} onclick={() => (alertsPanel.open = !alertsPanel.open)}>
+	<button type="button" class="alerts-bell" class:only={collapsed} data-glide data-alerts-open aria-label={unseenAlerts ? t('frame.layout.alertsNew', { n: unseenAlerts }) : t('frame.layout.alerts')} aria-expanded={alertsPanel.open} onclick={() => (alertsPanel.open = !alertsPanel.open)}>
 		<Icon name="bell" size={18} />
 		{#if unseenAlerts}<span class="alerts-count" class:bad={hasFailAlert}>{unseenAlerts > 9 ? '9+' : unseenAlerts}</span>{/if}
 	</button>
@@ -523,7 +606,7 @@
 {#if bare}
 	{@render children()}
 {:else if !ready}
-	<div class="boot" aria-busy="true" aria-label={t('frame.layout.loading')}><img src={to(mark)} alt="" width="40" height="40" /></div>
+	<div class="boot" aria-busy="true" aria-label={t('frame.layout.loading')}><BrandMark size={40} at="loading" /></div>
 {:else if firstRunWelcome}
 	<main id="main">{@render children()}</main>
 {:else if session.s.setupOpen && path !== '/login'}
@@ -538,7 +621,8 @@
 		{#snippet sidebar()}
 			<Sidebar
 				id="sidebar"
-				{sections}
+				sections={menu}
+				accordion={inSettings}
 				{collapsed}
 				{overlay}
 				currentHref={here}
@@ -563,7 +647,7 @@
 			/>{/if}
 		{/snippet}
 		{#snippet tabbar()}<TabBar items={tabs} />{/snippet}
-		<main id="main" tabindex="-1" class:bleed={path === '/downloads' || (path.startsWith('/downloads/') && path !== '/downloads/history') || /^\/plugins\/[^/]+\/[^/]+$/.test(path)}>
+		<main id="main" tabindex="-1" class:bleed={path === '/downloads' || (path.startsWith('/downloads/') && path !== '/downloads/history' && path !== '/downloads/groups') || /^\/add-ons\/[^/]+\/[^/]+$/.test(path)}>
 			{#if offHere}
 				<section class="part-off" role="status" data-testid="part-off"><h1>{t('frame.layout.partOff')}</h1><p>{t(offHere.includes(' and ') ? 'frame.layout.partsAreOff' : 'frame.layout.partIsOff', { parts: offHere })}</p><p class="muted">{t('frame.layout.partOffHint')}</p></section>
 			{:else}{@render children()}{/if}
@@ -591,6 +675,7 @@
 			<div class="more-sec">
 				<h3>{t('frame.layout.you')}</h3>
 				<ul><li><SidebarItem href={to('/account')} label={t('frame.layout.accountName', { name: session.s.name })} icon="user" current={path === '/account'} onclick={() => (moreOpen = false)} /></li>{#if pageAllowed('/health')}<li><SidebarItem href={to('/health?tab=support')} label={t('frame.layout.support')} icon="heart" current={false} onclick={() => (moreOpen = false)} /></li>{/if}</ul>
+				{#if sharedPages.some((p) => !p.pinned)}<h3>{t('frame.layout.pluginPages')}</h3><ul data-testid="shared-plugin-pages">{#each sharedPages.filter((p) => !p.pinned) as p (p.plugin + p.id)}<li><SidebarItem href={pageHref(p)} label={p.title} icon="grid" current={path === `/add-ons/${p.plugin}/${p.id}`} onclick={() => (moreOpen = false)} /></li>{/each}</ul>{/if}
 				<div class="more-theme"><SegmentedControl label={t('frame.layout.appearance')} options={themeOptions} bind:value={themeChoice} onchange={(v) => setTheme(v)} /></div>
 				<Button icon="user" full onclick={() => { moreOpen = false; void switchAccount(); }}>{t('frame.layout.switch')}</Button>
 				<Button variant="destructive" icon="signout" full onclick={() => { moreOpen = false; void signOut(); }}>{t('frame.layout.signOut')}</Button>
@@ -600,6 +685,7 @@
 	</Sheet>
 {/if}
 <ReconnectPill show={reconnectPill} />
+<ThemeParticles />
 <ToastList />
 {#if session.s.state === 'signed_in'}<LanguagePackNotice />{/if}
 <AskHost />
@@ -617,19 +703,27 @@
 	main.bleed { padding: 0; }
 	.part-off { max-width: 40rem; margin: var(--s-8) auto; padding: var(--s-6); border: 1px solid var(--line); border-radius: var(--r-card); }
 	.part-off p { margin-top: var(--s-3); }
+	/* The picture never shrinks or clips (mid-fold the row can be narrower than it); the name and the chevron shrink to nothing instead. */
 	.who { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; color: var(--text-muted); }
-	.who.only { justify-content: center; }
-	.who-text { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; }
+	.who > :global(*) { flex: none; }
+	.who-chev { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+	.who-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; text-align: start; }
+	.who-text, .who-chev { display: flex; transition: opacity var(--label-dur, var(--dur-fast)) var(--ease-out) var(--label-delay, 0ms); }
+	.who.only .who-text, .who.only .who-chev { opacity: 0; }
 	.who-name { color: var(--text); font: var(--t-subhead); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.who-role { font: var(--t-footnote); color: var(--text-muted); }
 	:global(.ui-sidebar .foot) { display: flex; align-items: center; gap: 4px; }
 	:global(.ui-sidebar .foot .ui-pop) { display: flex; flex: 1; min-width: 0; }
 	/* Collapsed menu: the bell sits under the picture. */
-	:global(.ui-sidebar .foot:has(.alerts-bell.only)) { flex-direction: column; }
+	/* The picture stays at the left edge (centred in the folded rail) and the bell glides under it (data-glide, Sidebar). */
+	/* Folded: the bell sits under the picture. Keyed on the folded sidebar, not :has(.alerts-bell.only): that :has() made each fold
+	   restyle the whole page twice (about 28ms each on Settings) as the bell and the picture changed class. */
+	:global(.ui-sidebar.collapsed .foot) { flex-direction: column; align-items: stretch; }
+	.alerts-bell.only { align-self: flex-start; margin-inline-start: calc((var(--sidebar-collapsed) - 20px - 34px) / 2); }
 	.alerts-bell { position: relative; flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; color: var(--text-muted); }
 	.alerts-bell:hover, .alerts-bell[aria-expanded='true'] { color: var(--text); background: var(--surface-2); }
 	.alerts-bell:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.alerts-count { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; display: grid; place-items: center; font: 700 10px/1 var(--font-ui); font-variant-numeric: tabular-nums; color: #fff; background: var(--text-muted); box-shadow: 0 0 0 2px var(--sidebar-solid, var(--bg)); }
+	.alerts-count { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: calc(8px * var(--radius-scale, 1)); display: grid; place-items: center; font: 700 10px/1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--bg); background: var(--text-muted); box-shadow: 0 0 0 2px var(--sidebar-solid, var(--bg)); }
 	.alerts-count.bad { background: var(--fail, #d70015); }
 	.more { display: flex; flex-direction: column; gap: 16px; }
 	.more h3 { padding: 0 12px 4px; color: var(--text-muted); font: 600 12px/1.3 var(--font-ui); }

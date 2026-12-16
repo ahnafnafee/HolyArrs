@@ -429,7 +429,7 @@
 	.artist-link { color: var(--text); font-weight: 600; }
 	.artist-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 	.tracks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-	.track { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; min-height: 52px; padding: 8px 10px; border-radius: 10px; font: var(--t-body); }
+	.track { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; min-height: 52px; padding: 8px 10px; border-radius: var(--r-btn); font: var(--t-body); }
 	.track:hover { background: var(--surface-1); }
 	.no { min-width: 2.2em; color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: right; }
 	.len { color: var(--text-muted); font: var(--t-footnote); font-variant-numeric: tabular-nums; }
@@ -441,21 +441,21 @@
 	.alb.staff { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 40px; align-items: start; }
 	.alb-main { min-width: 0; }
 	.alb-side { display: grid; gap: 12px; min-width: 0; padding-top: 8px; scroll-margin-top: 90px; }
-	.alb-card { display: grid; gap: 6px; padding: 18px 20px; border-radius: 16px; background: var(--surface-2); }
+	.alb-card { display: grid; gap: 6px; padding: 18px 20px; border-radius: var(--r-panel); background: var(--surface-2); }
 	.alb-card p { margin: 0; }
 	.alb-state { display: flex; align-items: center; gap: 8px; font: 700 18px/1.2 var(--font-ui); }
-	.alb-state .dot { width: 8px; height: 8px; border-radius: 99px; background: var(--text-muted); }
+	.alb-state .dot { width: 8px; height: 8px; border-radius: calc(99px * var(--radius-scale, 1)); background: var(--text-muted); }
 	.alb-state .dot.ok { background: var(--ok, #30d158); }
 	.alb-state .dot.warn, .alb-state .dot.part { background: var(--wait); }
 	.alb-state .dot.bad { background: var(--fail, #ff453a); }
 	.alb-sub { color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); }
 	.alb-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-	.alb-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 14px/1 var(--font-ui); cursor: pointer; }
+	.alb-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 14px/1 var(--font-ui); cursor: pointer; }
 	.alb-btn.primary { background: var(--text); color: var(--bg); }
 	.alb-btn:disabled { opacity: var(--disabled-opacity); }
 	.alb-h { margin: 16px 0 0; font: 700 20px/1.2 var(--font-ui); }
 	.alb-hist { display: grid; gap: 2px; margin: 0 -12px; }
-	.alb-rows { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: 16px; background: var(--surface-2); overflow: hidden; }
+	.alb-rows { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: var(--r-panel); background: var(--surface-2); overflow: hidden; }
 	.alb-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 14px 18px; border: 0; background: none; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
 	.alb-row:not(.static):hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
 	.alb-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
@@ -464,13 +464,13 @@
 	.alb-row > span { display: grid; gap: 3px; min-width: 0; }
 	.alb-row b { font: 600 15px/1.2 var(--font-ui); }
 	.alb-row small { color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); }
-	.alb-switch { position: relative; flex: none; width: 44px; height: 26px; border-radius: 99px; background: color-mix(in srgb, var(--text) 18%, transparent); }
-	.alb-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 99px; background: #fff; transition: transform var(--dur-fast) var(--ease-out); }
+	.alb-switch { position: relative; flex: none; width: 44px; height: 26px; border-radius: calc(99px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--text) 18%, transparent); }
+	.alb-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: calc(99px * var(--radius-scale, 1)); background: #fff; transition: transform var(--dur-fast) var(--ease-out); }
 	.alb-switch.on { background: var(--ok); }
 	.alb-switch.on::after { transform: translateX(18px); }
 	.alb-pick { flex: none; max-width: 60%; min-width: 0; }
 	.alb-pick :global(.ui-pop) { display: flex; max-width: 100%; }
-	.alb-pick :global(.trigger) { max-width: 100%; min-width: 0; overflow: hidden; height: 34px; padding: 0 10px; border-radius: 9px; color: var(--text-muted); font: 500 14px/1 var(--font-ui); }
+	.alb-pick :global(.trigger) { max-width: 100%; min-width: 0; overflow: hidden; height: 34px; padding: 0 10px; border-radius: calc(9px * var(--radius-scale, 1)); color: var(--text-muted); font: 500 14px/1 var(--font-ui); }
 	.alb-pick i { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	@media (max-width: 1099px) { .alb.staff { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
 	.ev { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-3); padding: var(--s-3) 0; }

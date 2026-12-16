@@ -449,6 +449,8 @@ func (t table) rows(ctx context.Context, name string, wanted ...string) ([]map[s
 		for i, k := range keys {
 			if bs, ok := vals[i].([]byte); ok {
 				vals[i] = string(bs)
+			} else if tm, ok := vals[i].(time.Time); ok {
+				vals[i] = tm.UTC().Format(time.RFC3339Nano)
 			}
 			m[k] = vals[i]
 		}

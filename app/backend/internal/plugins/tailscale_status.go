@@ -33,6 +33,13 @@ type TailscaleStatus struct {
 	LoginExpiry      string `json:"login_expiry,omitempty"`
 	Connection       string `json:"connection,omitempty"`
 	LoginURL         string `json:"login_url,omitempty"`
+	// Funnel is what the plugin reports: off, on, not_allowed, https_off or
+	// failed; FunnelError is Tailscale's reason (#1604).
+	Funnel      string `json:"funnel,omitempty"`
+	FunnelError string `json:"funnel_error,omitempty"`
+	HTTPS       bool   `json:"https,omitempty"`
+	// FunnelWanted is the owner's switch, from HolyArrs' own file.
+	FunnelWanted bool `json:"funnel_wanted"`
 }
 
 // statusMax caps how much of status.json is read.
@@ -51,7 +58,7 @@ func (e *Engine) Status(id string) (*TailscaleStatus, error) {
 	path := filepath.Join(e.store.DataDir(id), "status.json")
 	fi, err := os.Lstat(path)
 	if errors.Is(err, os.ErrNotExist) {
-		return &TailscaleStatus{State: "not_connected"}, nil
+		return &TailscaleStatus{State: "not_connected", FunnelWanted: e.FunnelWanted(id)}, nil
 	}
 	if err != nil {
 		return nil, err
@@ -76,6 +83,7 @@ func (e *Engine) Status(id string) (*TailscaleStatus, error) {
 	if out.State == "" {
 		out.State = "not_connected"
 	}
+	out.FunnelWanted = e.FunnelWanted(id)
 	return &out, nil
 }
 

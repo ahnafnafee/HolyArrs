@@ -20,6 +20,7 @@ import (
 // Downloader HolyArrs may not change keeps its files, and so does anything that
 // sits inside a Library folder.
 func (im *Importer) markMoves(ctx context.Context, db database.Lister, plan []mediafiles.PlanStep, dr domain.Downloader, unpacked []Candidate) {
+	moveReplacement(ctx, plan) // whatever the Downloader allows: these are not its files
 	if im.MayMove == nil || !im.MayMove(dr) {
 		return
 	}

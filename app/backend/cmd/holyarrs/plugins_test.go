@@ -18,6 +18,7 @@ func TestPluginRoutesAreOwnerOnly(t *testing.T) {
 		{http.MethodGet, "/api/v1/plugins/tailscale/remote/status"},
 		{http.MethodPost, "/api/v1/plugins/tailscale/remote/signout"},
 		{http.MethodPost, "/api/v1/plugins/tailscale/remote/name"},
+		{http.MethodPost, "/api/v1/plugins/tailscale/remote/funnel"},
 	} {
 		r.ana.call(rt.method, rt.path, "", http.StatusForbidden)
 	}

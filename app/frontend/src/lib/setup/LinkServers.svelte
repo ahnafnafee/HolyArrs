@@ -314,7 +314,7 @@
 	.lwords .lstate { color: var(--ok-text); font: 400 15px/1.3 var(--font-ui); }
 	.lwords .desc { color: var(--text-muted); font: 400 14px/1.3 var(--font-ui); }
 	.lpills { position: relative; z-index: 1; display: flex; gap: 6px; }
-	.lpills .pb { min-height: 40px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--g-line-hover, var(--line-strong)); background: none; color: var(--ink, var(--text)); font: 600 14px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
+	.lpills .pb { min-height: 40px; height: 40px; padding: 0 16px; border-radius: var(--r-pill); border: 1px solid var(--g-line-hover, var(--line-strong)); background: none; color: var(--ink, var(--text)); font: 600 14px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
 	.lpills .pb:disabled { opacity: 0.5; cursor: not-allowed; }
 	@media (hover: hover) { .lpills .pb:hover:not(:disabled) { background: rgb(var(--ink-rgb, 255 255 255) / 0.12); } }
 	/* One column that always fits: the rows share the card's free height (82 px at most, smaller on shorter screens), so the step never scrolls. */

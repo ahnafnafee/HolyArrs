@@ -81,12 +81,16 @@ func otherScript(title string, names []string) bool {
 }
 
 // grabbedMovie matches the only video of a grabbed download to its movie by
-// the grabbed release's name when the file's own name did not match (m): the
+// the grabbed release's name when the file's own name did not match (m), or
+// matched only by name with no year: the
 // file hides the name, glues or shortens it, or writes it in another
 // alphabet. A file whose name is any other name keeps m and is refused, so it
 // never lands on a Title it names otherwise.
 func grabbedMovie(c Candidate, p releasename.Result, m mediafiles.Match, t Target, ref mediafiles.TitleRef, videos int) mediafiles.Match {
-	if m.Title != nil || t.ReleaseName == "" || videos != 1 || extraName(c.Path) {
+	// A name with no year that only guessed this movie is vouched for by the
+	// grab too, unless another movie of the library goes by that name (#1977).
+	noYear := m.Conf == releasename.Guess && p.Year.Value == 0 && !namesOther(c.Path, p, t.Others)
+	if m.Title != nil && !noYear || t.ReleaseName == "" || videos != 1 || extraName(c.Path) {
 		return m
 	}
 	names := append([]string{t.TitleName}, t.Aliases...)

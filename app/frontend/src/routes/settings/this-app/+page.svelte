@@ -170,9 +170,9 @@
 	});
 </script>
 
-<svelte:head><title>{t('settings.thisApp.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.thisApp.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('settings.thisApp.title')} />
+<PageHeader title={t('core.settings.thisApp.label')} />
 
 {#if error && !health}
 	<LoadError hasData={false} message={error} onretry={load} />

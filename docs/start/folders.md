@@ -46,7 +46,7 @@ A hardlink is a second name for the same file. It takes no extra space and is ma
 4. Mount it the same way in your downloader: `- /srv/data:/data`, and set its save folder to `/data/downloads/torrents` or `/data/downloads/usenet`.
 5. In HolyArrs, use `/data/media/movies`, `/data/media/tv` and `/data/media/music` as Library folders during [First run](../first-run/).
 
-   You should see no **No hardlink** warning in **Settings > Library folders**.
+   You should see no **No hardlink** warning in **Settings > Libraries > Folders**.
 
 :::caution
 Separate NAS shares or datasets under `/srv/data` are separate filesystems. Files still copy between them. Use folders inside one share.
@@ -83,7 +83,7 @@ If the downloader sees the folder under another name, fill in **Downloader's pat
 | **No hardlink** on a Library folder | Downloads and media are on different mounts or filesystems | Mount one parent folder, as above. Already set up? See [Move to one data folder](../library/move-to-one-folder.md) |
 | **Read only** or **Missing** | The path is wrong, or `PUID` cannot write | Use the path inside the container; fix ownership |
 | A folder is not found | You typed the host path | Type the container path, such as `/data/media/movies` |
-| Import says the path is not allowed | The download folder is not a known place | Set `HOLYARRS_SAVE_PATH`, or add it under **Settings > Library folders > Extra import folders** |
+| Import says the path is not allowed | The download folder is not a known place | Set `HOLYARRS_SAVE_PATH`, or add it under **Settings > Libraries > Folders > Extra import folders** |
 
 ## For experts
 

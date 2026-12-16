@@ -29,7 +29,7 @@
 {/if}
 
 <style>
-	.unsigned { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border-radius: 999px; background: color-mix(in srgb, var(--warn, var(--accent)) 16%, var(--surface-2)); font-weight: 600; white-space: nowrap; }
+	.unsigned { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--warn, var(--accent)) 16%, var(--surface-2)); font-weight: 600; white-space: nowrap; }
 	.err { flex-basis: 100%; display: flex; align-items: flex-start; gap: 6px; margin: 0; color: var(--fail-text); }
 	.err :global(svg) { flex: none; margin-top: 1px; }
 	.testv { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }

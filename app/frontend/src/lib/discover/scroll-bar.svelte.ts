@@ -87,7 +87,8 @@ export function installScrollBar(): () => void {
 		let next = nextBar(st, window.scrollY);
 		if (goingUp && performance.now() - wishAt < 600 && next.hidden && (!st.hidden || window.scrollY < st.anchor)) next = { hidden: false, anchor: window.scrollY };
 		st = next.hidden && blocked() ? { hidden: false, anchor: window.scrollY } : next;
-		apply(st.hidden);
+		// A page bar that takes the top row (the calendar's date bar) keeps the app bar away while it shows: one row, never two.
+		apply(st.hidden || (!!document.querySelector('[data-owns-top]') && !blocked()));
 		checkHero();
 	};
 	const onScroll = () => {

@@ -5,19 +5,15 @@
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 
 	type Props = {
-		deleteDialog: HTMLDialogElement | null;
 		copyDialog: HTMLDialogElement | null;
 		missingDialog: HTMLDialogElement | null;
 		saveDialog: HTMLDialogElement | null;
 		copyPreview: CopySearchPreview | null;
 		saveName: string;
-		deleteIds: number[];
-		deleteWord: string;
 		busy: boolean;
 		missingCount: number;
 		better?: boolean;
 		searchingAll: boolean;
-		confirmDelete: () => void;
 		findCopies: () => void;
 		searchAllMissing: () => void;
 		saveCurrent: () => void;
@@ -29,17 +25,8 @@
 		audioCount: number;
 		setAudio: () => void;
 	};
-	let { deleteDialog = $bindable(), copyDialog = $bindable(), missingDialog = $bindable(), saveDialog = $bindable(), copyPreview = $bindable(), saveName = $bindable(), deleteIds, deleteWord, busy, missingCount, better = false, searchingAll, confirmDelete, findCopies, searchAllMissing, saveCurrent, renameDialog = $bindable(), renameIds = $bindable(), renamed, audioDialog = $bindable(), audioCodes = $bindable(), audioCount, setAudio }: Props = $props();
+	let { copyDialog = $bindable(), missingDialog = $bindable(), saveDialog = $bindable(), copyPreview = $bindable(), saveName = $bindable(), busy, missingCount, better = false, searchingAll, findCopies, searchAllMissing, saveCurrent, renameDialog = $bindable(), renameIds = $bindable(), renamed, audioDialog = $bindable(), audioCodes = $bindable(), audioCount, setAudio }: Props = $props();
 </script>
-
-<dialog bind:this={deleteDialog} aria-labelledby="bulk-delete-title" class="modal" data-testid="bulk-delete">
-	<h2 id="bulk-delete-title" class="h2">{t('mediafiles.dialogs.remove', { word: deleteWord })}</h2>
-	<p class="small muted">{deleteIds.length === 1 ? t('mediafiles.dialogs.leavesOne') : t('mediafiles.dialogs.leavesMany', { n: deleteIds.length })}</p>
-	<div class="modal-actions">
-		<Button onclick={() => deleteDialog?.close()} disabled={busy}>{t('mediafiles.dialogs.cancel')}</Button>
-		<Button variant="destructive" icon="trash" disabled={busy} onclick={confirmDelete} data-testid="bulk-delete-confirm">{t(deleteIds.length === 1 ? 'mediafiles.dialogs.removeOne' : 'mediafiles.dialogs.removeMany', { n: deleteIds.length })}</Button>
-	</div>
-</dialog>
 
 <dialog bind:this={copyDialog} aria-labelledby="find-copy-title" class="modal" data-testid="find-copy" onclose={() => (copyPreview = null)}>
 	{#if copyPreview}

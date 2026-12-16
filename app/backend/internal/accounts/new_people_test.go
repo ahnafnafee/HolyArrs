@@ -53,7 +53,7 @@ func TestNewPeopleListAndValidation(t *testing.T) {
 	f := gated(t, Options{})
 	own := ownerOf(t, f)
 	got := newPeopleOf(t, f, own)
-	if strings.Join(got.Perms, ",") != "ask" || strings.Join(got.Options, ",") != "ask,ask_four_k,auto_approve,auto_approve_four_k" {
+	if strings.Join(got.Perms, ",") != "ask" || strings.Join(got.Options, ",") != "ask,ask_four_k,auto_approve,auto_approve_shows,auto_approve_four_k" {
 		t.Fatalf("default list %+v", got)
 	}
 	startWith(t, f, own, `["auto_approve_four_k","auto_approve","ask_four_k","ask","ask"]`)

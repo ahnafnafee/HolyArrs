@@ -120,7 +120,7 @@ func (h *Handlers) exploreStrip(w http.ResponseWriter, r *http.Request) {
 	now := h.Explore.Now()
 	moment, _ := ExploreMoment(r, now)
 	member := h.UserID(r)
-	max := h.KidMax(r)
+	max := h.KidMax(r).Max
 	rows, ok := StripRows(r)
 	if !ok {
 		webserver.Fail(w, http.StatusBadRequest, "at most 40 row values of up to 80 characters")

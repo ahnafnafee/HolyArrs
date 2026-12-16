@@ -1,0 +1,6 @@
+{
+	"server.migrate.sabnzbd": "SABnzbd",
+	"server.metadata.the-metadata-server-is-slow-right": "元数据服务器现在较慢。会自行恢复。",
+	"server.importer.no-file-in-the-download-matched-3": "下载中没有文件与这部电影匹配；请手动匹配文件",
+	"server.discover.s-e": "S{season}E{episode} · {date}"
+}

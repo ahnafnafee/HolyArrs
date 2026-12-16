@@ -18,9 +18,16 @@
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { bytes, dateTime, words } from '#lib/core/format.ts';
 	import { session } from '#lib/core/session.svelte.ts';
+	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import { freshAsk } from '#lib/backups/index.ts';
 	import { recheckSettingsStatus } from '#lib/alerts/index.ts';
 	import { goto } from '$app/navigation';
+
+	// How a backup was made, in the picked language; an unknown kind as sent.
+	const kindWord = (kind: string) => {
+		const key = ({ scheduled: 'scheduled', manual: 'manual', update: 'update', 'pre-update': 'preUpdate' } as Record<string, string>)[kind];
+		return key ? t(`settings.backups.kind.${key}`) : words(kind);
+	};
 
 	type Preset = 'balanced' | 'light' | 'careful' | 'off';
 	const presets = $derived<{ key: Preset; name: string; about: string }[]>([
@@ -173,7 +180,7 @@
 	}
 </script>
 
-<svelte:head><title>{t('settings.backups.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.backups.label')} · HolyArrs</title></svelte:head>
 
 <PageHeader title={t('settings.backups.title')}>
 	{#snippet actions()}
@@ -213,7 +220,7 @@
 					<li>
 						<div class="grow">
 							<div class="mono small bname" title={b.name}>{b.name}</div>
-							<div class="xs muted">{dateTime(b.created_at)} · {bytes(b.size)} · {b.detail || words(b.kind)}</div>
+							<div class="xs muted">{dateTime(b.created_at)} · {bytes(b.size)} · {serverWords(b.detail) || kindWord(b.kind)}</div>
 						</div>
 						<AdminLinkButton variant="secondary" href={to(`/api/v1/backups/${encodeURIComponent(b.name)}`)} download onclick={download}>{t('settings.backups.download')}</AdminLinkButton>
 						<IconButton icon="trash" label={t('settings.backups.delete', { name: b.name })} tipSide="below-end" type="button" onclick={() => remove(b)} />

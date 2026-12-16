@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { lang } from '../core/i18n/i18n.svelte.ts';
 import { realTime, buildRows, groupRows, headline, jobTone, linkId, everyKind, needsAttention } from './rows.ts';
 import { lastRan, nextRun, type ScheduleRow } from './schedules.ts';
 import type { StageState } from './types.ts';
+import type { HealthCheck } from '../core/types.ts';
 
 const link = (kind: StageState['kind'], id: number, state: StageState['state'], name = `${kind} ${id}`): StageState => ({
 	key: `link:${kind}:${id}`, kind, name, state, reason: state === 'failed' ? "Can't reach it" : '', since: '2026-11-02T09:00:00Z', stuck: false, restarts: 0
@@ -54,7 +56,7 @@ describe('status rows', () => {
 		expect(jobTone(job({ state: 'part_off' }), NOW).word).toBe('Part is off');
 		expect(jobTone(job({ state: 'safe_mode' }), NOW).word).toBe('Safe mode');
 		// A check that found nothing to do counts as seen, with its reason.
-		expect(jobTone(job({ kind: 'sync_plex_watchlists', last_checked: '2026-11-02T09:59:00Z', last_skip: 'setting_off' }), NOW)).toMatchObject({ tone: 'ok', word: 'OK', reason: 'Off: turn on Request from Plex watchlists in Request rules' });
+		expect(jobTone(job({ kind: 'sync_plex_watchlists', last_checked: '2026-11-02T09:59:00Z', last_skip: 'setting_off' }), NOW)).toMatchObject({ tone: 'ok', word: 'OK', reason: 'Off: turn on Request from Plex watchlists in Requests' });
 		expect(buildRows({ schedules: [job({ last_checked: '2026-11-02T09:59:00Z', last_skip: 'nothing' })] })[0].lastRun).toBe('2026-11-02T09:59:00Z');
 	});
 
@@ -116,7 +118,7 @@ describe('status rows', () => {
 		]);
 	});
 
-	it('warns when the Sources find downloads no Downloader can take', () => {
+	it('warns when the Indexers find downloads no Downloader can take', () => {
 		const rows = buildRows({
 			checks: [
 				{ key: 'no_downloader:usenet', kind: 'no_downloader', subject: 'usenet', state: 'warning', message: 'x' } as never,
@@ -124,7 +126,7 @@ describe('status rows', () => {
 			]
 		});
 		expect(rows.map((r) => [r.name, r.group, r.tone, r.reason, r.fix])).toEqual([
-			['Usenet Downloader', 'downloaders', 'wait', 'Your Sources find Usenet downloads, but no Usenet Downloader is set up, so none can be sent. Add one in Settings › Downloaders.', '/settings/downloaders']
+			['Usenet Downloader', 'downloaders', 'wait', 'Your Indexers find Usenet downloads, but no Usenet Downloader is set up, so none can be sent. Add one in Settings › Downloaders.', '/settings/downloaders']
 		]);
 	});
 
@@ -182,8 +184,20 @@ describe('status rows', () => {
 
 	it('keeps every kind of part, empty ones included', () => {
 		const ks = everyKind([{ id: 'downloaders', label: 'Downloaders', rows: [] }]);
-		expect(ks.map((k) => k.label)).toEqual(['Sources', 'Downloaders', 'Media servers', 'Subtitle sites', 'Outside lists', 'Alerts', 'Metadata server']);
+		expect(ks.map((k) => k.label)).toEqual(['Indexers', 'Downloaders', 'Media servers', 'Subtitle sites', 'Outside lists', 'Alerts', 'Metadata server']);
 		expect(ks.map((k) => k.id)).toEqual(['sources', 'downloaders', 'media', 'subtitles', 'lists', 'alerts', 'metadata']);
 		expect(ks.every((k) => Array.isArray(k.rows))).toBe(true);
+	});
+});
+
+// #2053: the server's check lines, and no "Copias Backups".
+describe('checks in the picked language', () => {
+	it('translates the key kit line and says Backups once', () => {
+		const start = { value: lang.value, words: lang.words };
+		lang.value = 'es';
+		lang.words = { ...start.words, 'health.check.backups': 'Copias', 'server.health.download-your-key-kit-backups-don': 'Descarga tu kit de claves' };
+		const [r] = buildRows({ checks: [{ key: 'backups:key', kind: 'backups', subject: 'Backups', state: 'warning', message: "Download your key kit: Backups don't include the master key" } as HealthCheck] });
+		Object.assign(lang, start);
+		expect([r.name, r.reason]).toEqual(['Copias', 'Descarga tu kit de claves']);
 	});
 });

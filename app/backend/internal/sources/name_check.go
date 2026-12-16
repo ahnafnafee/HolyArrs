@@ -195,7 +195,7 @@ func (s *Searcher) CheckName(ctx context.Context, in nameCheckIn) (out NameCheck
 				return out, 0, err
 			}
 			for _, e := range set.eps {
-				if e.sl != nil && e.cur != nil && slices.Contains(vs[0].SlotIDs, e.sl.ID) {
+				if e.sl != nil && e.hasFile && slices.Contains(vs[0].SlotIDs, e.sl.ID) {
 					has = true
 				}
 			}
@@ -222,7 +222,7 @@ func (s *Searcher) CheckName(ctx context.Context, in nameCheckIn) (out NameCheck
 				for _, t := range set.tracks {
 					if t.sl != nil {
 						set.target[t.sl.ID] = true
-						has = has || t.cur != nil
+						has = has || t.hasFile
 					}
 				}
 				_, vs := s.judgeAlbum(ctx, set, []found{f}, false, false, rules)
@@ -255,7 +255,7 @@ func (s *Searcher) CheckName(ctx context.Context, in nameCheckIn) (out NameCheck
 			if err != nil {
 				return out, 0, err
 			}
-			out.Copies = append(out.Copies, nameCopy(vs[0], ver.Label, c.pr.Name, c.cur != nil))
+			out.Copies = append(out.Copies, nameCopy(vs[0], ver.Label, c.pr.Name, c.hasFile))
 		}
 	}
 	return out, 0, nil

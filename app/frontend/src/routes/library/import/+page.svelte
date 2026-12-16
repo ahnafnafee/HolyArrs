@@ -175,6 +175,7 @@
 	const running = $derived(!!job && !['done', 'failed', 'cancelled'].includes(job.State));
 	const okCount = $derived(results ? results.filter((r) => r.title_id && !r.error).length : 0);
 	const unknownCount = $derived(results ? results.filter((r) => r.notKnown).length : 0);
+	const extraCount = $derived(results ? results.filter((r) => r.extra_copies).length : 0);
 	// Folders the metadata server did not answer for: all of them, or how many.
 	const fail = $derived(plan ? lookFail(plan.folders) : null);
 
@@ -593,7 +594,8 @@
 		<section class="tp-sheet tp-pad" aria-labelledby="h-done" data-testid="adopt-results">
 			<h2 id="h-done" class="h2">{t('library.import.done')}</h2>
 			<p class="small">{t(okCount === 1 ? 'library.import.nowOne' : 'library.import.nowMany', { n: okCount.toLocaleString(appLocale()), word: w, words: ws })}</p>
-			{#if results.length > okCount + unknownCount}<p class="small bad-text" data-testid="adopt-not-count">{t('library.import.notCount', { n: (results.length - okCount - unknownCount).toLocaleString(appLocale()) })}</p>{/if}
+			{#if results.length > okCount + unknownCount + extraCount}<p class="small bad-text" data-testid="adopt-not-count">{t('library.import.notCount', { n: (results.length - okCount - unknownCount - extraCount).toLocaleString(appLocale()) })}</p>{/if}
+			{#if extraCount}<p class="small" data-testid="adopt-extra-count">{t('library.import.extraCount', { n: extraCount.toLocaleString(appLocale()) })}</p>{/if}
 			{#if unknownCount}<p class="small" data-testid="adopt-unknown-count">{t('library.import.unknownCount', { n: unknownCount.toLocaleString(appLocale()) })}</p>{/if}
 			{#if retryFrom !== null}<p class="small" data-testid="adopt-left">{t(importKey('leftHint', flat))}</p>{/if}
 			<ul class="list">
@@ -612,6 +614,8 @@
 							{/if}
 						{:else if r.notKnown}
 							<span class="small">{t('library.import.resultUnknown')}</span>
+						{:else if r.extra_copies}
+							<span class="small" data-testid="adopt-extra">{serverWords(r.error)}</span>
 						{:else}
 							<span class="small bad-text">{t('library.import.notAdopted', { why: serverWords(r.error) ?? '' })}</span>
 						{/if}
@@ -766,7 +770,7 @@
 		flex-wrap: wrap;
 		gap: var(--s-2);
 	}
-	select.input { min-height: 40px; border-radius: 12px; border-color: color-mix(in srgb, var(--text) 10%, transparent); background: color-mix(in srgb, var(--text) 5%, transparent); font: 400 14.5px/1.3 var(--font-ui); }
+	select.input { min-height: 40px; border-radius: var(--r-card); border-color: color-mix(in srgb, var(--text) 10%, transparent); background: color-mix(in srgb, var(--text) 5%, transparent); font: 400 14.5px/1.3 var(--font-ui); }
 	@media (pointer: coarse) { select.input { min-height: 44px; } }
 	.look .input {
 		flex: 1 1 200px;

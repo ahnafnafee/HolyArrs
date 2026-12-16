@@ -72,8 +72,9 @@ func fill(in Input, a *domain.Alert, isNew bool) error {
 	if moments == nil {
 		moments = a.Moments
 		if isNew {
-			// Cover art changes are opt-in: a refresh can bring many.
-			moments = slices.DeleteFunc(slices.Clone(Moments), func(m string) bool { return m == MomentArtwork })
+			// Cover art changes and the daily summary are opt-in: a refresh can
+			// bring many, and the summary repeats the other moments.
+			moments = slices.DeleteFunc(slices.Clone(Moments), func(m string) bool { return m == MomentArtwork || m == MomentSummary })
 		}
 	}
 	for _, m := range moments {

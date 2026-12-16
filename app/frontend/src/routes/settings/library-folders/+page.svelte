@@ -6,6 +6,7 @@
 	import SettingsCard from '#lib/ui/SettingsCard.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import FormActions from '#lib/ui/FormActions.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -17,7 +18,7 @@
 	import { api, ApiError } from '#lib/core/api.ts';
 	import { recheckSettingsStatus } from '#lib/alerts/index.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
-	import { CleanupRules, StorageGroups } from '#lib/mediafiles/index.ts';
+	import { FileCheck, FolderProcess, SavedTrailersCard, StorageGroups } from '#lib/mediafiles/index.ts';
 	import { folderMissing, qualityFor, qualityBody, qualityValue, qualityChoices, defaultChoice, savedDefaults } from '#lib/mediafiles/index.ts';
 	import type { TitleDefaults } from '#lib/mediafiles/index.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
@@ -43,7 +44,8 @@
 	const canEdit = $derived(session.can('settings'));
 	let error = $state('');
 
-	let adding = $state(false);
+	// "+ Add library" on the Libraries page opens the form straight away.
+	let adding = $state(typeof location !== 'undefined' && new URLSearchParams(location.search).has('add'));
 	let path = $state('');
 	let label = $state('');
 	let kind = $state<'movie' | 'show' | 'music'>('movie');
@@ -225,6 +227,7 @@
 	}
 
 	// Takes a row the server sent back after another kind of save. The tag choices on screen stay: their own saves look after them, and one may still be on its way.
+	let checking = $state<LibraryFolder | null>(null);
 	const took = (n: LibraryFolder) => (folders = folders.map((x) => (x.id === n.id ? { ...n, new_title_tags: x.new_title_tags, only_tagged_sources: x.only_tagged_sources } : x)));
 
 	async function recheck(f: LibraryFolder) {
@@ -411,13 +414,9 @@
 	}
 </script>
 
-<svelte:head><title>{t('settings.libraryFolders.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.libraryFolders.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('settings.libraryFolders.title')}>
-	{#snippet actions()}
-		{#if !adding && folders.length}<Button icon="plus" variant="primary" type="button" onclick={() => (adding = true)}>{t('settings.libraryFolders.add')}</Button>{/if}
-	{/snippet}
-</PageHeader>
+<PageHeader title={t('core.settings.libraryFolders.label')} />
 
 {#if session.can('owner')}
 	<div class="sc-form hands" data-testid="hands-off">
@@ -465,12 +464,9 @@
 				<p class="hint only-off" role="status" data-testid="lf-only-off">{t('settings.libraryFolders.onlyTaggedOff', { label: t('settings.libraryFolders.onlyTagged') })}</p>
 			{/if}
 			<label class="only"><input type="checkbox" bind:checked={addLookOnly} aria-describedby="lf-look-hint" data-testid="lf-look-only" /><span>{t('settings.libraryFolders.lookOnly')}</span></label>
-			<p class="hint only-hint" id="lf-look-hint">{t('settings.libraryFolders.lookOnlyHint')}</p>
+			<p class="hint only-hint" id="lf-look-hint">{t('settings.libraryFolders.lookOnlyHint')}{#if kind !== 'music'}{' '}{t('settings.libraryFolders.lookOnlyOneFile', { label: t('mediafiles.copy.protect') })}{/if}</p>
 			{#if formError}<p class="form-error" role="alert">{formError}</p>{/if}
-			<div class="row" style="margin-top: var(--s-5)">
-				<Button variant="primary" type="submit" disabled={saving} aria-busy={saving}>{t('settings.libraryFolders.addButton')}</Button>
-				<Button type="button" onclick={() => ((adding = false), (formError = ''), (addDropped = false))}>{t('settings.libraryFolders.cancel')}</Button>
-			</div>
+			<FormActions save={t('settings.libraryFolders.addButton')} busy={saving} oncancel={() => ((adding = false), (formError = ''), (addDropped = false))} cancelLabel={t('settings.libraryFolders.cancel')} />
 		</SettingsCard>
 	</form>
 {/if}
@@ -483,7 +479,7 @@
 	<EmptyState icon="folder" title={t('settings.libraryFolders.none')} text={t('settings.libraryFolders.noneText')} action={{ label: t('settings.libraryFolders.add'), icon: 'plus', onclick: () => (adding = true) }} />
 {:else if folders.length}
 	{#snippet row(f: LibraryFolder)}
-		<li class="folder k-{f.kind || 'movie'}" title="{f.path}{f.health_checked_at ? ` · ${t('settings.libraryFolders.checkedAt', { when: dateTime(f.health_checked_at) })}` : ''}">
+		<li class="folder k-{f.kind || 'movie'}" id="folder-{f.id}" title="{f.path}{f.health_checked_at ? ` · ${t('settings.libraryFolders.checkedAt', { when: dateTime(f.health_checked_at) })}` : ''}">
 			<span class="ic"><Icon name="folder" size={20} /></span>
 			<div class="grow">
 				{#if editing === f.id}
@@ -516,6 +512,7 @@
 			<span class="st {rowTone(f)}"><i></i><span>{rowHealth(f)}</span>{#if f.health === 'no_hardlink' && !f.look_only}<a class="why-link" href={copiesDoc} target="_blank" rel="noopener noreferrer">{t('settings.libraryFolders.whyCopies')}</a>{/if}</span>
 			<div class="acts">
 				<IconButton icon="refresh" label={t('settings.libraryFolders.checkAgain', { path: f.path })} type="button" tooltip={false} disabled={busyId === f.id} onclick={() => recheck(f)} />
+				{#if canEdit}<IconButton icon="tools" label={t('settings.libraryFolders.checkFiles', { path: f.path })} type="button" tooltip={false} disabled={busyId === f.id} onclick={() => (checking = f)} />{/if}
 				{#if f.health === 'no_hardlink' && !f.look_only}<Button type="button" disabled={busyId === f.id} onclick={() => setCopies(f, !f.copies_expected)}>{f.copies_expected ? t('settings.libraryFolders.warnAgain') : t('settings.libraryFolders.copiesExpected')}</Button>{/if}
 				<IconButton icon="pencil" label={t('settings.libraryFolders.renameOf', { path: f.path })} type="button" tooltip={false} disabled={busyId === f.id} onclick={() => ((editing = f.id), (editLabel = f.label))} />
 				<IconButton icon="folderMove" label={t('settings.libraryFolders.changePathOf', { path: f.path })} type="button" tooltip={false} disabled={busyId === f.id} aria-expanded={moving === f.id} onclick={() => openMove(f)} />
@@ -545,12 +542,18 @@
 					</div>
 				</div>
 			{/if}
+			{#if f.kind !== 'music' && !f.look_only && !session.held('process_files') && (canEdit || f.process_recipe?.default_audio || f.process_recipe?.keep_audio)}
+				<div class="nt np" data-testid="folder-process">
+					<label class="ql" for="pd-{f.id}">{t('settings.libraryFolders.processDefault')}</label>
+					<div class="nv"><FolderProcess folder={f} {canEdit} onsaved={took} /></div>
+				</div>
+			{/if}
 			{#if canEdit || f.look_only}
 				<div class="nt lo" data-testid="folder-look-only">
 					<span class="ql" aria-hidden="true"></span>
 					<div class="nv">
 						<label class="only"><input type="checkbox" checked={!!f.look_only} disabled={!canEdit || busyId === f.id} onchange={(e) => setLookOnly(f, e.currentTarget.checked)} aria-describedby="lo-{f.id}-hint" data-testid="look-only-{f.id}" /><span>{t('settings.libraryFolders.lookOnly')}</span></label>
-						<p class="hint only-hint" id="lo-{f.id}-hint">{t('settings.libraryFolders.lookOnlyHint')}</p>
+						<p class="hint only-hint" id="lo-{f.id}-hint">{t('settings.libraryFolders.lookOnlyHint')}{#if f.kind !== 'music'}{' '}{t('settings.libraryFolders.lookOnlyOneFile', { label: t('mediafiles.copy.protect') })}{/if}</p>
 					</div>
 				</div>
 			{/if}
@@ -581,24 +584,21 @@
 		{#each byKind as g (g.k)}
 			<section class="fl-group">
 				<h3><Icon name={kindIcon(g.k)} size={15} />{kindWord(g.k)}<span class="cnt">{g.items.length}</span></h3>
+				<!-- Column names for the table view (Lined look); each row still names its own parts for screen readers. -->
+				<div class="fl-head" aria-hidden="true"><span>{t('settings.libraryFolders.path')}</span><span class="r">{t('health.check.freeSpace')}</span>{#if rules.length}<span>{t('settings.libraryFolders.quality')}</span>{/if}<span>{t('downloads.col.status')}</span><span></span></div>
 				<ul class="fl" data-view="3">{#each g.items as f (f.id)}{@render row(f)}{/each}</ul>
 			</section>
 		{/each}
+		{#if !adding}<div class="fl-add"><Button icon="plus" type="button" onclick={() => (adding = true)}>{t('settings.libraryFolders.add')}</Button></div>{/if}
 	</div>
 {/if}
+
+<SavedTrailersCard />
 
 {#if folders.length}
 	<div class="sc-form extra">
 		<SettingsCard id="storage-groups" title={t('mediafiles.storage.title')} description={t('mediafiles.storage.desc')}>
 			<StorageGroups {folders} {canEdit} />
-		</SettingsCard>
-	</div>
-{/if}
-
-{#if session.can('users') && folders.length}
-	<div class="sc-form extra">
-		<SettingsCard id="cleanup" title={t('mediafiles.cleanup.title')} description={t('mediafiles.cleanup.desc')}>
-			<CleanupRules {folders} />
 		</SettingsCard>
 	</div>
 {/if}
@@ -644,6 +644,8 @@
 	</form>
 {/if}
 
+{#if checking}<FileCheck folderId={checking.id} name={checking.label || checking.path} onclose={() => (checking = null)} />{/if}
+
 <style>
 	.hands {
 		margin-bottom: var(--s-5);
@@ -661,7 +663,7 @@
 	.fl { list-style: none; margin: 0; padding: 0; }
 	.folder { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto auto; align-items: center; column-gap: 16px; min-width: 0; }
 	/* Kind tiles: glossy, the same family as the Settings icons. */
-	.ic { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 11px; color: #fff; background: linear-gradient(160deg, #5aa4ff, #2563eb); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 4px 10px -4px rgb(37 99 235 / 0.55); }
+	.ic { width: 40px; height: 40px; display: grid; place-items: center; border-radius: calc(11px * var(--radius-scale, 1)); color: #fff; background: linear-gradient(160deg, #5aa4ff, #2563eb); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 4px 10px -4px rgb(37 99 235 / 0.55); }
 	.k-show .ic { background: linear-gradient(160deg, #b18cff, #7c3aed); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 4px 10px -4px rgb(124 58 237 / 0.55); }
 	.k-music .ic { background: linear-gradient(160deg, #ff8fb1, #e11d74); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 4px 10px -4px rgb(225 29 116 / 0.55); }
 	.grow { min-width: 0; }
@@ -732,14 +734,37 @@
 	.fl .folder + .folder { box-shadow: inset 0 1px 0 var(--line); }
 	.fl .folder:hover { background: color-mix(in srgb, var(--text) 3%, transparent); }
 	.fl-groups { display: flex; flex-direction: column; gap: 18px; }
-	.fl-group h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px 6px; color: var(--text-muted); font: 600 13px/1 var(--font-ui); letter-spacing: 0.02em; }
+	.fl-group h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px 6px; }
 	.fl-group h3 .cnt { padding: 3px 8px; border-radius: var(--r-pill); background: var(--surface-2); font-size: 11px; font-variant-numeric: tabular-nums; }
 	.kind { display: none; }
+	.fl-head { display: none; }
+	.fl-add { display: flex; }
+
+	/* Lined look: each kind is a plain table under its title line: Path · Free space · Quality · Status · actions; no sheet, no tiles. */
+	:global(.settings-shell.settings-shell) .fl-group h3 { margin: 0; padding: 0 0 8px; border-bottom: 1px solid var(--line); font: 600 18px/1.3 var(--font-ui); color: var(--text); }
+	:global(.settings-shell.settings-shell) .fl-group h3 :global(svg), :global(.settings-shell.settings-shell) .fl-group h3 .cnt { display: none; }
+	:global(.settings-shell.settings-shell) .fl { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+	:global(.settings-shell.settings-shell) .fl .folder { padding: 10px 0; min-height: 0; box-shadow: none; border-bottom: 1px solid var(--line); }
+	:global(.settings-shell.settings-shell) .fl .folder:hover { background: none; }
+	:global(.settings-shell.settings-shell) .ic { display: none; }
+	:global(.settings-shell.settings-shell) .fl-groups { gap: 32px; }
+	:global(.settings-shell.settings-shell) .fl-add { margin-top: -20px; }
+	@container settings (min-width: 820.02px) {
+		:global(.settings-shell.settings-shell) .fl-group { --fl-cols: minmax(0, 1fr) 120px 232px 180px auto; }
+		:global(.settings-shell.settings-shell) .fl-group:not(:has(.qpick)) { --fl-cols: minmax(0, 1fr) 120px 180px auto; }
+		:global(.settings-shell.settings-shell) .fl-head { display: grid; grid-template-columns: var(--fl-cols); column-gap: 16px; padding: 8px 0 6px; border-bottom: 1px solid var(--line); color: var(--text-muted); font: 600 12px/1.3 var(--font-ui); }
+		:global(.settings-shell.settings-shell) .fl-head .r { text-align: end; }
+		:global(.settings-shell.settings-shell) .folder { grid-template-columns: var(--fl-cols); }
+		:global(.settings-shell.settings-shell) .folder .nt, :global(.settings-shell.settings-shell) .folder .mv { grid-column: 1 / -1; }
+		:global(.settings-shell.settings-shell) .qpick { width: auto; }
+		:global(.settings-shell.settings-shell) .qpick :global(.trigger.row), :global(.settings-shell.settings-shell) .qro { padding-inline: 0; }
+	}
 
 	@container settings (max-width: 820px) {
-		.folder { grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: 'ic grow grow' 'ic st st' 'ic q q' 'ic free acts' 'ic nt nt' 'ic na na' 'ic lo lo' 'ic flt flt'; row-gap: 6px; }
+		.folder { grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: 'ic grow grow' 'ic st st' 'ic q q' 'ic free acts' 'ic nt nt' 'ic na na' 'ic np np' 'ic lo lo' 'ic flt flt'; row-gap: 6px; }
 		.folder .nt { grid-area: nt; grid-template-columns: minmax(0, 1fr); }
 		.folder .nt.na { grid-area: na; }
+		.folder .nt.np { grid-area: np; }
 		.folder .nt.lo { grid-area: lo; }
 		.folder .nt.flt { grid-area: flt; }
 		.nt.lo .ql { display: none; }
@@ -768,7 +793,7 @@
 	/* Phones: the buttons take their own line at the row's end (change path, then remove, last), so a long Rename label cannot squeeze the name. */
 	/* The state takes its own line too, so a long state never squeezes the name. */
 	@container settings (max-width: 440px) {
-		.folder { grid-template-areas: 'ic grow grow' 'ic st st' 'ic free free' 'ic q q' 'ic acts acts' 'ic nt nt' 'ic na na' 'ic lo lo' 'ic flt flt'; }
+		.folder { grid-template-areas: 'ic grow grow' 'ic st st' 'ic free free' 'ic q q' 'ic acts acts' 'ic nt nt' 'ic na na' 'ic np np' 'ic lo lo' 'ic flt flt'; }
 		.folder .st { justify-self: start; white-space: normal; line-height: 1.3; }
 		.folder .acts { justify-self: end; flex-wrap: wrap; justify-content: flex-end; margin-inline-end: -8px; }
 	}

@@ -3,9 +3,11 @@ package mediaservers
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"strconv"
 	"time"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
@@ -13,15 +15,15 @@ import (
 // traktReadKey keeps when the Trakt watch history was last read whole.
 const traktReadKey = watchReadKey + "trakt"
 
-// replaceTraktWatchState swaps the Trakt rows for a whole pass of the
-// person who signed in (a sign-in by someone else drops the old person's
-// rows), unless the owner turned watch history off while it was read.
+// replaceTraktWatchState swaps one person's Trakt rows for a whole pass,
+// unless the owner turned watch history off while it was read. Nobody
+// else's rows change.
 func replaceTraktWatchState(ctx context.Context, s *database.Store, userID int64, name string, rows []watchRow, at time.Time) error {
 	return s.Write(ctx, func(tx *sql.Tx) error {
 		if !WatchHistoryOn(ctx, tx) {
 			return nil
 		}
-		if _, err := tx.Exec("DELETE FROM trakt_watch_state"); err != nil {
+		if _, err := tx.Exec("DELETE FROM trakt_watch_state WHERE user_id = ?", userID); err != nil {
 			return err
 		}
 		st, err := tx.Prepare(`INSERT INTO trakt_watch_state(user_id, account_name, title_id, kind, season, episode, plays, last_watched_at, read_at)
@@ -47,24 +49,46 @@ func replaceTraktWatchState(ctx context.Context, s *database.Store, userID int64
 	})
 }
 
-// clearTraktWatchState deletes the Trakt rows: nobody is signed in now.
-func clearTraktWatchState(ctx context.Context, s *database.Store) error {
+// clearTraktWatchState deletes one person's Trakt rows: they signed out or
+// turned it off.
+func clearTraktWatchState(ctx context.Context, s *database.Store, userID int64) error {
 	return s.Write(ctx, func(tx *sql.Tx) error {
-		res, err := tx.Exec("DELETE FROM trakt_watch_state")
-		if n, _ := res.RowsAffected(); err != nil || n == 0 {
+		_, err := tx.Exec("DELETE FROM trakt_watch_state WHERE user_id = ?", userID)
+		return err
+	})
+}
+
+// keepTraktWatchState deletes the Trakt rows of everyone not in readers
+// (signed out, or "Bring in what I watch elsewhere" off).
+func keepTraktWatchState(ctx context.Context, s *database.Store, readers []int64) error {
+	keep, _ := json.Marshal(readers)
+	if readers == nil {
+		keep = []byte("[]")
+	}
+	return s.Write(ctx, func(tx *sql.Tx) error {
+		res, err := tx.Exec("DELETE FROM trakt_watch_state WHERE user_id NOT IN (SELECT value FROM json_each(?))", string(keep))
+		if err != nil {
 			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 || len(readers) > 0 {
+			return nil
 		}
 		return database.PutSetting(tx, watchGroup, traktReadKey, "", domain.System, time.Now().UTC())
 	})
 }
 
-// traktWatchedRows sums the Trakt rows per person, as WatchedPerson lines
+// traktOwner is the owner's id. Only the owner's Trakt rows count in Who
+// watched what and Watched by anyone; a member's count only in their own
+// Watched marks.
+func traktOwner(ctx context.Context, q database.Querier) int64 { return accounts.OwnerID(ctx, q) }
+
+// traktWatchedRows sums the owner's Trakt rows, as WatchedPerson lines
 // (Server "Trakt"). The person is linked by the sign-in; the caller fills
 // the person's name.
-func traktWatchedRows(ctx context.Context, q database.Lister) ([]WatchedPerson, error) {
+func traktWatchedRows(ctx context.Context, q watchReader) ([]WatchedPerson, error) {
 	rows, err := q.QueryContext(ctx, `SELECT user_id, max(account_name),
 		sum(kind = 'movie'), count(DISTINCT CASE WHEN kind = 'episode' THEN title_id END), sum(kind = 'episode'), sum(plays), max(last_watched_at)
-		FROM trakt_watch_state GROUP BY user_id`)
+		FROM trakt_watch_state WHERE user_id = ? GROUP BY user_id`, traktOwner(ctx, q))
 	if err != nil {
 		return nil, err
 	}

@@ -14,6 +14,8 @@ var languageCorpus = []struct {
 	langs string
 	flags string
 }{
+	// #1718.
+	{"How to Train Your Dragon (2025)(CZ/EN)[1080p][WEB-DL]", "cs en", ""},
 	// Toloka names.
 	{"Oppenheimer (2023) BDRip-AVC Ukr/Eng | Sub Eng", "uk en", ""},
 	{"The Bear S01 (2022) WEB-DL 1080p 2xUkr/Eng | Sub Eng", "uk en", ""},

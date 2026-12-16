@@ -44,7 +44,14 @@ func TestMDBListListsMigration(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	if after := downloaderRows(t, s.Read(), "SELECT * FROM outside_lists ORDER BY id"); !reflect.DeepEqual(after, before) {
+	after := downloaderRows(t, s.Read(), "SELECT * FROM outside_lists ORDER BY id")
+	// Later steps may add columns at the end; the old ones must not change.
+	for i := range after {
+		if i < len(before) && len(after[i]) > len(before[i]) {
+			after[i] = after[i][:len(before[i])]
+		}
+	}
+	if !reflect.DeepEqual(after, before) {
 		t.Fatalf("rows changed:\n%v\nwant\n%v", after, before)
 	}
 	insert := func(id int, kind string) error {

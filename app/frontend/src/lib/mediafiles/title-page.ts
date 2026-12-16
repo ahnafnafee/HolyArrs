@@ -2,11 +2,45 @@
 import type { StatusKind } from '#lib/ui/StatusPill.svelte';
 import type { SlotView, TitleView } from '../core/types.ts';
 import { t } from '../core/i18n/i18n.svelte.ts';
+import { duration, localDecimal } from '../core/format.ts';
 
 type FileLike = { Quality?: Record<string, unknown> | null; MediaInfo?: Record<string, unknown> | null } | null | undefined;
 type Similar = Pick<TitleView, 'id' | 'kind' | 'name' | 'year' | 'original_language'> & { genres?: string[]; people?: string[] };
 
-const text = (v: unknown) => (typeof v === 'string' ? v.toLowerCase() : '');
+// A file name's HDR is a list (["dv","hdr10"]); the header's is one word ("DV+HDR10").
+const text = (v: unknown) => (Array.isArray(v) ? v.join(' ') : typeof v === 'string' ? v : '').toLowerCase();
+
+const videoWords: Record<string, string> = { hevc: 'HEVC', h264: 'H.264', av1: 'AV1', vp9: 'VP9', mpeg2: 'MPEG-2', vc1: 'VC-1', xvid: 'XviD' };
+const audioWords: Record<string, string> = { truehd: 'TrueHD', eac3: 'E-AC-3', ac3: 'AC-3', dts: 'DTS', aac: 'AAC', flac: 'FLAC', opus: 'Opus', vorbis: 'Vorbis', mp3: 'MP3', mp2: 'MP2', pcm: 'PCM' };
+
+export const bitrateWords = (bps: number): string => (bps >= 1e6 ? `${localDecimal((bps / 1e6).toFixed(bps < 1e7 ? 1 : 0))} Mbps` : `${Math.round(bps / 1000)} kbps`);
+
+// What the file itself holds: video codec, average bitrate, HDR format, audio and channels, runtime.
+export function fileDetails(f: FileLike): string[] {
+	const q = f?.Quality ?? {};
+	const m = f?.MediaInfo ?? {};
+	const video = text(m.video_codec);
+	const hdr = `${text(m.hdr)} ${text(q.hdr)}`;
+	const profile = Number(m.dv_profile ?? 0);
+	const range = [
+		/\bdv\b|dovi|dolby ?vision/.test(hdr) ? `Dolby Vision${profile ? ` P${profile}` : ''}` : '',
+		/hdr10plus|hdr10\+/.test(hdr) ? 'HDR10+' : /hdr10(?!plus|\+)/.test(hdr) ? 'HDR10' : '',
+		/\bhlg\b/.test(hdr) ? 'HLG' : ''
+	];
+	const codec = text(m.audio_codec);
+	const extra = text(q.audio);
+	const dtsx = extra.includes('dts:x');
+	const audio = [dtsx ? 'DTS:X' : (audioWords[codec] ?? codec.toUpperCase()), extra.includes('atmos') ? 'Atmos' : '', text(m.audio_channels)];
+	const bitrate = Number(m.bitrate ?? 0);
+	const runtime = Number(m.runtime_seconds ?? 0);
+	return [
+		videoWords[video] ?? video.toUpperCase(),
+		bitrate > 0 ? bitrateWords(bitrate) : '',
+		range.filter(Boolean).join(' + '),
+		audio.filter(Boolean).join(' '),
+		runtime > 0 ? duration(runtime) : ''
+	].filter(Boolean);
+}
 
 export const artName = (id: number) => `title-art-${id}`;
 
@@ -31,10 +65,11 @@ export function qualityBadges(files: FileLike[]): string[] {
 		if (/hdr|hlg|pq/.test(hdr.replace(/dolby ?vision|dovi/g, ''))) out.add('HDR');
 		const audio = `${text(q.audio)} ${text(m.audio_codec)} ${text(m.audio_format)}`;
 		if (/atmos/.test(audio)) out.add('Atmos');
+		if (/dts[:_-]x/.test(audio)) out.add('DTS:X');
 		const subs = m.subtitle_languages ?? m.subtitles;
 		if (Array.isArray(subs) && subs.length) out.add('CC');
 	}
-	const order = ['4K', 'HD', 'Dolby Vision', 'HDR', 'Atmos', 'CC'];
+	const order = ['4K', 'HD', 'Dolby Vision', 'HDR', 'Atmos', 'DTS:X', 'CC'];
 	const list = order.filter((b) => out.has(b));
 	return list.includes('4K') ? list.filter((b) => b !== 'HD') : list;
 }

@@ -19,10 +19,11 @@
 	"frame.nav.history": "History",
 	"frame.nav.status": "Status",
 	"frame.nav.settings": "Settings",
-	"frame.nav.plugins": "Plugins",
+	"frame.nav.plugins": "Add-ons",
 	"frame.nav.goTo": "Go to",
 	"frame.nav.active": "{n} active, {percent}%",
 	"frame.nav.decide": "{n} need a decision",
+	"frame.nav.decideOne": "{n} needs a decision",
 	"frame.bell.approved": "Request approved",
 	"frame.bell.turnedDown": "Request turned down",
 	"frame.bell.ready": "Ready to watch",
@@ -40,6 +41,7 @@
 	"frame.feeds.updateLabel": "Update",
 	"frame.shell.closeSidebar": "Close sidebar",
 	"frame.tabs.main": "Main",
+	"frame.tabs.quick": "Quick links",
 	"frame.tabs.attention": ", items need attention",
 	"frame.sidebar.label": "Sidebar",
 	"frame.sidebar.home": "HolyArrs home",
@@ -103,5 +105,8 @@
 	"frame.feeds.clearNow": "Clear now",
 	"frame.feeds.cleared": "Cleared from the Downloader",
 	"frame.feeds.clearStill": "Not cleared yet",
-	"frame.error.pageGone": "This page doesn't exist. The link may be old or mistyped."
+	"frame.error.pageGone": "This page doesn't exist. The link may be old or mistyped.",
+	"frame.layout.pluginPages": "Plugin pages",
+	"frame.layout.theme": "Theme",
+	"frame.layout.allThemes": "All themes…"
 }

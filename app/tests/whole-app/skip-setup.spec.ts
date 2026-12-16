@@ -23,23 +23,25 @@ test('setup: skip after the account step, land on Home, resume from the card', a
 	// A flag left in this tab by an earlier, finished run of the wizard must not turn Finish setup back to Home.
 	await page.evaluate(() => sessionStorage.setItem('holyarrs.welcome.done', '1'));
 	await skip.click();
-	// Home opens, with the Finish setup card; the wizard gate no longer holds the owner.
+	// Home opens with its Welcome row (Home shows that instead of the Finish setup card); the wizard gate no longer holds the owner.
 	await expect(page).toHaveURL(/\/$/, { timeout: 20_000 });
-	const card = page.getByTestId('finish-setup');
-	await expect(card).toBeVisible();
+	await expect(page.getByTestId('home-welcome').first()).toBeVisible();
 	await page.goto('/library');
 	await expect(page).not.toHaveURL(/welcome/);
 	await page.goto('/settings');
-	await expect(page.getByTestId('finish-setup')).toBeVisible();
-	// Phone width: the card fits.
+	// Settings home: Finish setup is a pill at the end of the page's own search row; the top bar has no search there.
+	const pill = page.getByTestId('finish-setup-pill');
+	await expect(pill).toBeVisible();
+	await expect(page.getByTestId('search-box')).toHaveCount(1);
+	await expect(page.getByTestId('finish-setup-hide')).toBeVisible();
+	// Phone width: the pill fits.
 	await page.setViewportSize({ width: 390, height: 844 });
-	await page.goto('/');
-	await expect(card).toBeVisible();
+	await expect(pill).toBeVisible();
 	await noSidewaysScroll(page);
-	await page.screenshot({ path: test.info().outputPath('home-finish-setup-390.png') });
+	await page.screenshot({ path: test.info().outputPath('settings-finish-setup-390.png') });
 	await page.setViewportSize({ width: 1280, height: 800 });
 	// Resume: the wizard reopens at a step after the account (never Language, Welcome or Account again).
-	await card.click();
+	await page.getByTestId('finish-setup').click();
 	await expect(page).toHaveURL(/\/welcome\?first=1/);
 	await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(/Your HolyArrs account|Welcome to HolyArrs/);
 	await page.waitForTimeout(1500);

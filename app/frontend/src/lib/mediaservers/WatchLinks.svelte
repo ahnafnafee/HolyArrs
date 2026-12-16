@@ -24,8 +24,8 @@
 	});
 
 	const kindName = { plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby', silo: 'Silo' } as const;
-	// Two servers of one kind are told apart by their names.
-	const nameOf = (l: WatchLink) => (links.filter((o) => o.kind === l.kind).length > 1 ? l.server : kindName[l.kind]);
+	// Two servers of one kind are told apart by their names; a plugin's server always goes by its own name.
+	const nameOf = (l: WatchLink) => (l.kind === 'plugin' || links.filter((o) => o.kind === l.kind).length > 1 ? l.server : kindName[l.kind]);
 </script>
 
 {#each links as l (l.url)}

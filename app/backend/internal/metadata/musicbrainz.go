@@ -28,6 +28,9 @@ var (
 	// ErrListCut comes with a Pressings list that is not the whole list
 	// (more pages than one lookup reads): use what came, remove nothing.
 	ErrListCut = errors.New("MusicBrainz listed more than one lookup reads")
+	// ErrEditionsLeftOut is an ErrListCut whose missing editions could not
+	// be read: the ones that came may not show what the album is.
+	ErrEditionsLeftOut = fmt.Errorf("some editions could not be read: %w", ErrListCut)
 	// ErrMusicUnavailable means MusicBrainz (or the mirror) gave no usable
 	// answer: an unexpected status, a refused or failed connection, or an
 	// answer too large or not JSON. Its words carry no status code.

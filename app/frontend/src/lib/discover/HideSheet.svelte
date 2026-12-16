@@ -1,5 +1,6 @@
 <!-- Hide from browsing: a title or one of its genres, for everyone or one person; the hides on it already, with Show again. -->
 <script lang="ts">
+	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -95,7 +96,7 @@
 			<Field id="hide-what" label={t('discover.hidden.what')}>
 				<select id="hide-what" class="input" bind:value={what} data-testid="hide-what">
 					<option value="">{t('discover.hidden.onlyThis', { name })}</option>
-					{#each genres as g (g)}<option value={g}>{kind === 'show' ? t('discover.hidden.allGenreShows', { genre: g }) : t('discover.hidden.allGenreMovies', { genre: g })}</option>{/each}
+					{#each genres as g (g)}<option value={g}>{kind === 'show' ? t('discover.hidden.allGenreShows', { genre: serverWords(g) }) : t('discover.hidden.allGenreMovies', { genre: serverWords(g) })}</option>{/each}
 				</select>
 			</Field>
 		{/if}

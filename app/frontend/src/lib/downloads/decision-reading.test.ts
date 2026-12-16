@@ -20,7 +20,7 @@ describe('a card whose folder Import again reads now', () => {
 		expect(fix(body)).not.toContain('disabled');
 	});
 	it('says it in German', () => {
-		const de = Object.assign({}, ...Object.values(import.meta.glob<{ default: Record<string, string> }>('../core/i18n/messages/de/downloads.json', { eager: true })).map((f) => f.default));
+		const de = Object.assign({}, ...Object.values(import.meta.glob<{ default: Record<string, string> }>('../core/i18n/test-words/de/downloads.json', { eager: true })).map((f) => f.default));
 		const start = { value: lang.value, words: lang.words };
 		lang.value = 'de';
 		lang.words = de;

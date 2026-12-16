@@ -2,8 +2,10 @@ package mediaservers
 
 import (
 	"context"
+	"database/sql"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -204,5 +206,45 @@ func TestOwnedReadFailsKeepsLastPass(t *testing.T) {
 		if ownsKind(k) {
 			t.Fatalf("%s counts as owned", k)
 		}
+	}
+}
+
+// Many titles are looked up in one read: each gets its own servers, oldest
+// first and once each, and a switched-off server never counts.
+func TestOwnedOnEach(t *testing.T) {
+	ctx := context.Background()
+	w := newWorld(t)
+	err := w.s.Write(ctx, func(tx *sql.Tx) error {
+		for i, sv := range []struct {
+			name string
+			on   int
+			refs [][2]string
+		}{
+			{"Plex", 1, [][2]string{{"movie", "tmdb:1"}, {"movie", "imdb:tt1"}, {"show", "tvdb:7"}}},
+			{"Off", 0, [][2]string{{"movie", "tmdb:1"}}},
+			{"Jelly", 1, [][2]string{{"movie", "tmdb:1"}, {"movie", "tmdb:2"}}},
+		} {
+			if _, err := tx.Exec(`INSERT INTO media_servers(id, created_at, created_by, updated_at, updated_by, name, kind, url, enabled) VALUES (?, 'a', '{}', 'a', '{}', ?, 'plex', 'http://x', ?)`, i+1, sv.name, sv.on); err != nil {
+				return err
+			}
+			for _, ref := range sv.refs {
+				if _, err := tx.Exec(`INSERT INTO media_server_owned(media_server_id, kind, ref, item, read_at) VALUES (?, ?, ?, 'x', 'a')`, i+1, ref[0], ref[1]); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := func(kv ...string) map[string]string { return map[string]string{kv[0]: kv[1]} }
+	got, err := OwnedOnEach(ctx, w.s.Read(), []OwnedTitle{
+		{"movie", map[string]string{"tmdb": "1", "imdb": "tt1"}}, {}, {"show", ids("tmdb", "1")}, {"movie", ids("tmdb", " 2 ")},
+		{"show", ids("tvdb", "7")}, {"movie", ids("tmdb", "1")}, {"artist", ids("tmdb", "1")}, {"movie", nil},
+	})
+	want := [][]string{{"Plex", "Jelly"}, nil, nil, {"Jelly"}, {"Plex"}, {"Plex", "Jelly"}, nil, nil}
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v %v, want %v", got, err, want)
 	}
 }

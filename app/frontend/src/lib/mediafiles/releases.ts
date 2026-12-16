@@ -1,6 +1,7 @@
 // Plain-words labels, warnings and paging for the Releases list and search status lines.
 import type { Reason, ReleasePage, ReleaseView } from '../core/types.ts';
 import { t } from '../core/i18n/i18n.svelte.ts';
+import { serverWords } from '../core/i18n/server-words.ts';
 
 export interface Pager {
 	from: number;
@@ -85,7 +86,7 @@ export function chooseWarnings(r: ReleaseView, slotState?: string, show = false,
 export function listedName(r: Pick<ReleaseView, 'title_name' | 'episode' | 'turned_down_for' | 'state' | 'album'>): string {
 	if (r.album) return [r.title_name, r.album].filter(Boolean).join(' – ');
 	const ep = r.state === 'turned_down' && r.turned_down_for ? r.turned_down_for : r.episode;
-	return [r.title_name, ep].filter(Boolean).join(' ');
+	return [r.title_name, serverWords(ep)].filter(Boolean).join(' ');
 }
 
 // Shows "from to total" bounds, clamping an offset that ran past the end.
@@ -182,4 +183,14 @@ export interface ReleaseCheck {
 	search(): Promise<number[]>;
 	/** Adds the movie and sends the release; rejects to keep the sheet open. */
 	pick(r: ReleaseView): Promise<void>;
+}
+
+// Rough age words for a release row: minutes under 1 hour, hours under 72 hours, then days, months and years.
+export function releaseAge(iso: string, now: number = Date.now()): string {
+	const ms = Math.max(0, now - Date.parse(iso));
+	const h = ms / 36e5;
+	if (h < 1) return t('mediafiles.releaseSheet.minutes', { n: Math.floor(ms / 6e4) });
+	if (h < 72) return t('mediafiles.releaseSheet.hours', { n: Math.floor(h) });
+	const d = h / 24;
+	return d < 60 ? t('mediafiles.releaseSheet.days', { n: Math.round(d) }) : d < 365 ? t('mediafiles.releaseSheet.months', { n: Math.round(d / 30) }) : t('mediafiles.releaseSheet.years', { n: Math.round(d / 365) });
 }

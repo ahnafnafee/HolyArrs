@@ -134,6 +134,17 @@ func TestDownloaderSettings(t *testing.T) {
 	if st.AutoAdd == nil || !*st.AutoAdd {
 		t.Fatalf("downloads_auto_add lost: %+v", st.AutoAdd)
 	}
+	if st.PackEpisodes == nil || *st.PackEpisodes {
+		t.Fatalf("pack_episodes should start off: %+v", st.PackEpisodes)
+	}
+	_ = json.Unmarshal(do(t, "PUT", srv.URL+"/api/v1/settings/downloaders", `{"stalled_after_hours":3,"stalled_act_hours":12,"grab_spacing_seconds":5,"pack_episodes":true}`, 200), &st)
+	if st.PackEpisodes == nil || !*st.PackEpisodes {
+		t.Fatalf("pack_episodes not saved: %+v", st.PackEpisodes)
+	}
+	_ = json.Unmarshal(do(t, "PUT", srv.URL+"/api/v1/settings/downloaders", `{"stalled_after_hours":3,"stalled_act_hours":12,"grab_spacing_seconds":5}`, 200), &st)
+	if st.PackEpisodes == nil || !*st.PackEpisodes {
+		t.Fatalf("pack_episodes lost: %+v", st.PackEpisodes)
+	}
 	do(t, "PUT", srv.URL+"/api/v1/settings/downloaders", `{"stalled_after_hours":10,"stalled_act_hours":5,"grab_spacing_seconds":2}`, 400)
 	do(t, "PUT", srv.URL+"/api/v1/settings/downloaders", `{"stalled_after_hours":0,"stalled_act_hours":5,"grab_spacing_seconds":2}`, 400)
 	do(t, "PUT", srv.URL+"/api/v1/settings/downloaders", `{"stalled_after_hours":0.05,"stalled_act_hours":5,"grab_spacing_seconds":2}`, 400)

@@ -463,7 +463,7 @@
 	.keyform { margin-top: 20px; }
 	.conn-text { flex: 1 1 auto; min-width: 0; text-align: start; }
 	.conn-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.reconnect { flex: none; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--accent-text, var(--accent)); font: 500 14px/1 var(--font-ui); cursor: pointer; }
+	.reconnect { flex: none; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--r-btn); background: none; color: var(--accent-text, var(--accent)); font: 500 14px/1 var(--font-ui); cursor: pointer; }
 	.reconnect:disabled { cursor: not-allowed; }
 	@media (max-width: 640px) { .addr-line { grid-template-columns: 64px minmax(0, 1fr) 64px; gap: 8px; } .addr-labels .proto-label, .addr-labels .port-label { width: 64px; } .addr-line .input.scheme { width: 64px; } }
 	@media (hover: hover) { .reconnect:hover:not(:disabled) { background: rgb(var(--ink-rgb, 255 255 255) / 0.08); } :global(.light) .reconnect:hover:not(:disabled) { background: rgb(0 0 0 / 0.06); } }

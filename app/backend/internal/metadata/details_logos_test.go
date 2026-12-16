@@ -11,7 +11,7 @@ func TestOtherLogosPicksBestPNGPerLanguage(t *testing.T) {
 		{FilePath: "/fr.svg", Vote: 9, Language: s("fr")},
 		{FilePath: "/none.png", Vote: 9},
 	}, "https://img", "")
-	if len(got) != 1 || got["fr"] != "https://img/w500/fr-best.png" {
+	if len(got) != 2 || got["fr"] != "https://img/w500/fr-best.png" || got["fr-ca"] != got["fr"] { // fr-ca falls back to French
 		t.Fatalf("got %v", got)
 	}
 	if otherLogos(nil, "x", "") != nil {

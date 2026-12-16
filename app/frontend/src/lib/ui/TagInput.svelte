@@ -167,11 +167,11 @@
 	/* The same panel as Popover and Menu. */
 	.list {
 		position: fixed; z-index: 70; max-width: calc(100vw - 24px); max-height: min(40dvh, 264px); overflow: auto; overscroll-behavior: contain;
-		padding: 6px; border-radius: 14px; background: var(--surface-1); color: var(--text);
+		padding: 6px; border-radius: calc(14px * var(--radius-scale, 1)); background: var(--surface-1); color: var(--text);
 		box-shadow: var(--shadow-lift), 0 0 0 1px light-dark(var(--line), transparent);
 	}
 	:global(html[data-tint]) .list { background: color-mix(in srgb, var(--tint-bg, #1d1d22) 86%, #fff); color: #fff; }
-	.opt { display: flex; align-items: center; min-height: 36px; padding-inline: 10px; border-radius: 8px; font: var(--t-callout); font-size: 15px; cursor: pointer; overflow-wrap: anywhere; }
+	.opt { display: flex; align-items: center; min-height: 36px; padding-inline: 10px; border-radius: calc(8px * var(--radius-scale, 1)); font: var(--t-callout); font-size: 15px; cursor: pointer; overflow-wrap: anywhere; }
 	.opt:hover { background: var(--surface-3); }
 	.opt.on { background: var(--surface-3); box-shadow: inset 0 0 0 2px var(--accent); }
 	@media (pointer: coarse) { .opt { min-height: 44px; } }

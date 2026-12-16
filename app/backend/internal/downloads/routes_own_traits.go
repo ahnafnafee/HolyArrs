@@ -41,7 +41,7 @@ func viewOfOwnTrait(t mediafiles.OwnTrait) OwnTraitView {
 	return v
 }
 
-const ownTraitHelp = `send {"name": "...", "match": "name", "group" or "size", "terms": ["word", "/pattern/"] or one size range in GB like ["60-"], ["-8"] or ["2-8"]}`
+const ownTraitHelp = `send {"name": "...", "match": "name", "group", "size" or "specs", "terms": ["word", "/pattern/"] or one size range in GB like ["60-"], ["-8"] or ["2-8"]; for "specs", "specs": [{"kind": "language", "value": "original", "negate": false, "required": false}]}`
 
 func (h *Handlers) ownTraitID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
@@ -102,6 +102,25 @@ func (h *Handlers) editOwnTrait(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	t, err := library.UpdateOwnTrait(r.Context(), h.Store, id, in, webserver.ActorOr(r, database.Actor{Kind: "user", ID: 1}))
+	if err != nil {
+		ownTraitError(w, err)
+		return
+	}
+	webserver.WriteJSON(w, http.StatusOK, viewOfOwnTrait(t))
+}
+
+func (h *Handlers) renameOwnTrait(w http.ResponseWriter, r *http.Request) {
+	id, ok := h.ownTraitID(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		Name string `json:"name"`
+	}
+	if !webserver.Decode(w, r, &in, `send {"name": "..."}`) {
+		return
+	}
+	t, err := library.RenameOwnTrait(r.Context(), h.Store, id, in.Name, webserver.ActorOr(r, database.Actor{Kind: "user", ID: 1}))
 	if err != nil {
 		ownTraitError(w, err)
 		return

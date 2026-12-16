@@ -90,6 +90,18 @@ async function marks(browser: Browser, id: number, size: { width: number; height
 	return out;
 }
 
+// Iron Lullaby leaves the Library again: later specs (check releases, the downloaders) add it from Search.
+test.afterAll(async ({ browser }) => {
+	const page = await browser.newPage();
+	await signIn(page, owner());
+	const call = await api(page);
+	const { titles } = (await (await call('GET', '/titles')).json()) as { titles: { id: number; name: string; kind: string }[] };
+	for (const t of titles.filter((x) => x.kind === 'movie' && x.name === 'Iron Lullaby')) {
+		expect((await call('POST', `/titles/${t.id}/delete`, { delete_files: true, never_add: false, apply: true })).ok()).toBe(true);
+	}
+	await page.close();
+});
+
 test('#1396: a movie with its file reads In your library on Explore by genre and on the main page, desktop and phone', async ({ page, browser }) => {
 	await signIn(page, owner());
 	const id = await ownedMovie(page, await api(page));

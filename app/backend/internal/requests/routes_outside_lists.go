@@ -24,6 +24,8 @@ type OutsideListHandlers struct {
 	Secrets *secrets.Vault
 	// TraktAuth keeps the Trakt sign-in (TraktSignInRoutes).
 	TraktAuth *metadata.TraktAuth
+	// SimklAuth keeps each person's Simkl sign-in (SimklRoutes).
+	SimklAuth *metadata.SimklAuth
 	// Actor is the signed-in person (the owner without sign-in).
 	Actor func(r *http.Request) domain.Actor
 	// LibraryError answers the Library's refusals.
@@ -66,29 +68,34 @@ func listPathID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 
 // ListView is an Outside list as the API shows it.
 type ListView struct {
-	ID              int64      `json:"id"`
-	Name            string     `json:"name"`
-	Kind            string     `json:"kind"`
-	TitleKind       string     `json:"title_kind"`
-	Ref             string     `json:"ref"`
-	LibraryFolderID int64      `json:"library_folder_id"`
-	PickRulesID     *int64     `json:"pick_rules_id"`
-	KeepUpToDate    bool       `json:"keep_up_to_date"`
-	SearchOnAdd     bool       `json:"search_on_add"`
-	ReleaseGate     string     `json:"release_gate"`
-	Seasons         string     `json:"seasons"`
-	NewSeasons      string     `json:"new_seasons"`
-	Enabled         bool       `json:"enabled"`
-	SyncEveryHours  int        `json:"sync_every_hours"`
-	LastSyncedAt    *time.Time `json:"last_synced_at,omitempty"`
-	LastResult      string     `json:"last_result"`
-	LastError       string     `json:"last_error"`
-	JobID           int64      `json:"job_id,omitempty"` // the sync queued by a save
+	ID                   int64      `json:"id"`
+	Name                 string     `json:"name"`
+	Kind                 string     `json:"kind"`
+	TitleKind            string     `json:"title_kind"`
+	Ref                  string     `json:"ref"`
+	LibraryFolderID      int64      `json:"library_folder_id"`
+	PickRulesID          *int64     `json:"pick_rules_id"`
+	KeepUpToDate         bool       `json:"keep_up_to_date"`
+	SearchOnAdd          bool       `json:"search_on_add"`
+	ReleaseGate          string     `json:"release_gate"`
+	MakeRequests         bool       `json:"make_requests"`
+	Seasons              string     `json:"seasons"`
+	NewSeasons           string     `json:"new_seasons"`
+	FourK                string     `json:"four_k"`
+	FourKLibraryFolderID int64      `json:"four_k_library_folder_id"`
+	FourKPickRulesID     int64      `json:"four_k_pick_rules_id"`
+	Enabled              bool       `json:"enabled"`
+	SyncEveryHours       int        `json:"sync_every_hours"`
+	LastSyncedAt         *time.Time `json:"last_synced_at,omitempty"`
+	LastResult           string     `json:"last_result"`
+	LastError            string     `json:"last_error"`
+	JobID                int64      `json:"job_id,omitempty"` // the sync queued by a save
 }
 
 func listView(l domain.OutsideList) ListView {
 	return ListView{ID: l.ID, Name: l.Name, Kind: l.Kind, TitleKind: l.TitleKind, Ref: l.Ref, LibraryFolderID: l.LibraryFolderID, PickRulesID: l.PickRulesID,
-		KeepUpToDate: l.KeepUpToDate, SearchOnAdd: l.SearchOnAdd, ReleaseGate: l.ReleaseGate, Seasons: l.Seasons, NewSeasons: l.NewSeasons, Enabled: l.Enabled,
+		KeepUpToDate: l.KeepUpToDate, SearchOnAdd: l.SearchOnAdd, ReleaseGate: l.ReleaseGate, MakeRequests: l.MakeRequests, Seasons: l.Seasons, NewSeasons: l.NewSeasons, Enabled: l.Enabled,
+		FourK: l.FourK, FourKLibraryFolderID: l.FourKLibraryFolderID, FourKPickRulesID: l.FourKPickRulesID,
 		SyncEveryHours: l.SyncEveryHours, LastSyncedAt: l.LastSyncedAt, LastResult: l.LastResult, LastError: l.LastError}
 }
 
@@ -98,7 +105,7 @@ func (h *OutsideListHandlers) listError(w http.ResponseWriter, err error) {
 	case errors.Is(err, ErrNameTaken), errors.Is(err, library.ErrNoShowFolder):
 		webserver.Fail(w, http.StatusConflict, err.Error())
 	case errors.Is(err, ErrName), errors.Is(err, ErrKind), errors.Is(err, ErrRef), errors.Is(err, ErrEvery),
-		errors.Is(err, ErrTitleKind), errors.Is(err, ErrSeasons), errors.Is(err, ErrRulesKind):
+		errors.Is(err, ErrTitleKind), errors.Is(err, ErrSeasons), errors.Is(err, ErrRulesKind), errors.Is(err, ErrFourKChoice):
 		webserver.Fail(w, http.StatusBadRequest, err.Error())
 	default:
 		h.LibraryError(w, err)
@@ -124,7 +131,7 @@ func (h *OutsideListHandlers) listOutsideLists(w http.ResponseWriter, r *http.Re
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"outside_lists": out})
 }
 
-const listHelp = `send {"name": "...", "kind": "tmdb_list", "trakt_list" or "mdblist_list", "ref": "<TMDB list number, Trakt or MDBList user/list, or a link>"} with optional title_kind ("movie" or "show"), library_folder_id, pick_rules_id, keep_up_to_date, search_on_add, release_gate (movies), seasons and new_seasons (shows), enabled, sync_every_hours`
+const listHelp = `send {"name": "...", "kind": "tmdb_list", "trakt_list" or "mdblist_list", "ref": "<TMDB list number, Trakt or MDBList user/list, or a link>"} with optional title_kind ("movie" or "show"), library_folder_id, pick_rules_id, keep_up_to_date, search_on_add, make_requests (Requests instead of adding), four_k ("" follows the Movies and TV defaults, on, off) with four_k_library_folder_id and four_k_pick_rules_id, release_gate (movies), seasons and new_seasons (shows), enabled, sync_every_hours`
 
 func (h *OutsideListHandlers) addOutsideList(w http.ResponseWriter, r *http.Request) {
 	var in OutsideListInput

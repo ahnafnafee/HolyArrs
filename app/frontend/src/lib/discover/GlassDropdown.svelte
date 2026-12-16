@@ -34,23 +34,23 @@
 </div>
 
 <style>
-	.glass { position: absolute; z-index: 40; top: calc(100% + 8px); left: 0; right: 0; max-height: min(70vh, 640px); overflow-y: auto; padding: 6px; border-radius: 12px; background: color-mix(in srgb, var(--surface-2) 94%, transparent); -webkit-backdrop-filter: blur(60px) saturate(2.2); backdrop-filter: blur(60px) saturate(2.2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 8px 40px rgb(0 0 0 / 0.45); text-align: left; }
+	.glass { position: absolute; z-index: 40; top: calc(100% + 8px); left: 0; right: 0; max-height: min(70vh, 640px); overflow-y: auto; padding: 6px; border-radius: var(--r-card); background: color-mix(in srgb, var(--surface-2) 94%, transparent); -webkit-backdrop-filter: blur(60px) saturate(2.2); backdrop-filter: blur(60px) saturate(2.2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 8px 40px color-mix(in srgb, var(--shade, #000) 45%, transparent); text-align: left; }
 	/* On a phone the field sits in a sticky strip where the blur does not reach the page, so results showed through; use the solid fill. */
 	@media (max-width: 767px) { .glass { background: var(--surface-2); } }
-	.word { display: flex; align-items: center; min-height: 32px; padding: 0 8px; border-radius: 6px; font: 600 14px/1.2 var(--font-ui); color: var(--text); cursor: pointer; }
+	.word { display: flex; align-items: center; min-height: 32px; padding: 0 8px; border-radius: var(--r-sm); font: 600 14px/1.2 var(--font-ui); color: var(--text); cursor: pointer; }
 	.rule { height: 1px; margin: 6px 8px; background: color-mix(in srgb, var(--text) 12%, transparent); }
-	.row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 8px; border-radius: 6px; color: var(--text); text-decoration: none; }
+	.row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 8px; border-radius: var(--r-sm); color: var(--text); text-decoration: none; }
 	@media (hover: hover) { .word:not(.on):hover, .row:not(.on):hover { background: color-mix(in srgb, var(--text) 7%, transparent); } }
 	.wait :global(.sk-track) { border-bottom: 0; padding: 0 8px; }
 	.on { background: var(--accent-fill); color: var(--text-on-red, #fff); }
 	.on .sub { color: inherit; opacity: 1; }
-	.art { position: relative; flex: none; width: 44px; height: 44px; border-radius: 4px; overflow: hidden; background: var(--surface-3); }
-	.art.round { border-radius: 999px; }
+	.art { position: relative; flex: none; width: 44px; height: 44px; border-radius: calc(4px * var(--radius-scale, 1)); overflow: hidden; background: var(--surface-3); }
+	.art.round { border-radius: var(--r-pill); }
 	.art img { width: 100%; height: 100%; object-fit: cover; }
 	.text { display: grid; min-width: 0; flex: 1; }
 	.name { font: 600 14px/1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.sub { font-size: 13px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.chip { flex: none; padding: 2px 8px; border-radius: 999px; font: 600 11px/1.5 var(--font-ui); background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--text); }
+	.chip { flex: none; padding: 2px 8px; border-radius: var(--r-pill); font: 600 11px/1.5 var(--font-ui); background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--text); }
 	.chip.have { background: color-mix(in srgb, var(--ok, #3fb950) 24%, transparent); }
 	.chip.asked { background: color-mix(in srgb, var(--accent) 26%, transparent); }
 	.on .chip { background: rgb(255 255 255 / 0.22); color: inherit; }

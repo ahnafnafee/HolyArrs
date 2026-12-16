@@ -1,8 +1,10 @@
 {
   "found": 7,
   "added": 7,
+  "requested": 7,
   "already": 7,
   "never_add": 7,
+  "owned": 7,
   "failed": 7,
   "skipped": 7,
   "added_names": [

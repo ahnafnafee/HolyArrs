@@ -1,6 +1,7 @@
 package downloads
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -100,55 +101,6 @@ func (m *Manager) HandleGrab(ctx context.Context, r *jobs.Run) error {
 	}
 	r.SetResult(map[string]any{"download_id": id})
 	return nil
-}
-
-// staleGrab is a grab whose choice is gone: the Slot is no longer chosen for
-// the Release. Retrying never helps.
-type staleGrab struct{ msg string }
-
-func (e staleGrab) Error() string { return e.msg }
-
-func (staleGrab) Final() bool { return true }
-
-func (e releaseRefused) Error() string { return e.msg }
-
-func (releaseRefused) Final() bool { return true }
-
-func (g grabFailed) Error() string {
-	s := make([]string, len(g))
-	for i, e := range g {
-		s[i] = e.Error()
-	}
-	return strings.Join(s, "; ")
-}
-
-// linkRefused finds a refusal of the Release link's address in err, also
-// inside the failures of several Downloaders.
-func linkRefused(err error) (releaseRefused, bool) {
-	var g grabFailed
-	if errors.As(err, &g) {
-		for _, e := range g {
-			if rr, ok := linkRefused(e); ok {
-				return rr, true
-			}
-		}
-		return releaseRefused{}, false
-	}
-	var rr releaseRefused
-	if errors.As(err, &rr) && (rr == errLinkLocal || rr == errLinkOtherLocal) {
-		return rr, true
-	}
-	return releaseRefused{}, false
-}
-
-func (g grabFailed) Final() bool {
-	for _, e := range g {
-		var rr releaseRefused
-		if !errors.As(e, &rr) {
-			return false
-		}
-	}
-	return len(g) > 0
 }
 
 // Grab sends a Release to a Downloader for its protocol (by priority, equal
@@ -254,6 +206,7 @@ func (m *Manager) Grab(ctx context.Context, slotID, releaseID int64, by domain.A
 	} else {
 		var dls []domain.Downloader
 		var skipped []string
+		var cands []domain.Downloader // the Downloaders this send may use, resting ones included
 		tryOne := false
 		if attempt != nil {
 			window = 0
@@ -264,6 +217,7 @@ func (m *Manager) Grab(ctx context.Context, slotID, releaseID int64, by domain.A
 
 			original.Category = attempt.category
 			dls = []domain.Downloader{original}
+			cands = dls
 		} else {
 			// Tags apply on a fresh pick only, since a send already on record keeps its
 			// Downloader: use the Downloaders sharing a tag with the title, else the
@@ -276,9 +230,17 @@ func (m *Manager) Grab(ctx context.Context, slotID, releaseID int64, by domain.A
 				return 0, err
 			}
 			fit := mediafiles.Downloaders(all, titleTags, func(d domain.Downloader) []string { return d.Tags })
-			// A Source tied to one Downloader sends there whatever the tags, and
-			// never on to another when that one is down.
-			if own := sourceDownloader(ctx, db, rel, all); own != nil {
+			// A Version's explicit route wins first, so it can separate copies
+			// even when they use the same Source. A Source pin remains the next
+			// choice; otherwise title tags and Downloader priority apply.
+			var ver mediafiles.Version
+			if err := database.Get(ctx, db, "versions", sl.VersionID, &ver); err != nil {
+				return 0, err
+			}
+			if own := versionDownloader(ver, all); own != nil {
+				fit = []domain.Downloader{*own}
+				tryOne = true
+			} else if own := sourceDownloader(ctx, db, rel, all); own != nil {
 				fit = []domain.Downloader{*own}
 				tryOne = true
 			}
@@ -290,15 +252,25 @@ func (m *Manager) Grab(ctx context.Context, slotID, releaseID int64, by domain.A
 			} else {
 				window = 0
 			}
+			cands = fit
 			dls, skipped = m.order(fit, now)
-			// Each Downloader sends with its category for the title's kind.
+			// A Downloader whose Download just stalled (a dead VPN) is tried last.
+			if stalled, _, err := m.stalledDownloaders(ctx, now); err == nil {
+				dls = stalledLast(dls, stalled)
+			}
+			// Each Downloader sends with its category for the title's kind, unless
+			// the Version has its own.
 			for i := range dls {
-				dls[i].Category = dls[i].CategoryFor(kind)
+				dls[i].Category = cmp.Or(ver.Category, dls[i].CategoryFor(kind))
 			}
 		}
 		if len(dls) == 0 {
 			if len(skipped) > 0 {
-				return 0, fmt.Errorf("no %s Downloader can take it now: %s", rel.Protocol, strings.Join(skipped, "; "))
+				msg := fmt.Sprintf("no %s Downloader can take it now: %s", rel.Protocol, strings.Join(skipped, "; "))
+				if until := firstBack(cands, now); !until.IsZero() {
+					return 0, &RestingError{Msg: msg, Until: until}
+				}
+				return 0, errors.New(msg)
 			}
 			return 0, fmt.Errorf("no Downloader for %s", rel.Protocol)
 		}
@@ -311,26 +283,37 @@ func (m *Manager) Grab(ctx context.Context, slotID, releaseID int64, by domain.A
 			tryNext = false
 		}
 		var fails []error
+		var failed []int64 // the Downloaders that did not answer
 		for i := 0; dl == nil && i < len(dls); i++ {
 			if i > 0 && !tryNext {
 				break
 			}
 			d = dls[i]
+			m.sabVersionCategory(ctx, d)
 			ext, own, err := m.send(ctx, d, rel, slotID, hash, window > 0)
 			if err != nil {
 				if errors.Is(err, ErrUncertain) || errors.Is(err, ErrAttemptStopped) || errors.Is(err, ErrOutsideTorrent) {
 					return 0, err
 				}
 				fails = append(fails, err)
+				if unreachable(err) {
+					failed = append(failed, d.ID)
+				}
 				continue
 			}
-			dl = &domain.Download{DownloaderID: d.ID, ReleaseID: &rel.ID, SlotIDs: []int64{slotID}, ExternalID: ext, State: "sent",
+			dl = &domain.Download{DownloaderID: d.ID, Category: d.Category, ReleaseID: &rel.ID, SlotIDs: []int64{slotID}, ExternalID: ext, State: "sent",
 				FilesSeen: []domain.SeenFile{}, SavePath: m.SavePath, StartedBy: by, ProgressAt: &now}
 			if window > 0 && own {
 				dl.PackFiles = []domain.PackFile{}
 			}
 		}
 		if dl == nil {
+			// None of them answered, so each started a rest: wait for the first one back.
+			if len(failed) == len(fails) {
+				if until := m.firstBackNow(ctx, failed, now); !until.IsZero() {
+					return 0, &RestingError{Msg: grabFailed(fails).Error(), Until: until, err: grabFailed(fails)}
+				}
+			}
 			return 0, grabFailed(fails)
 		}
 	}
@@ -338,6 +321,9 @@ func (m *Manager) Grab(ctx context.Context, slotID, releaseID int64, by domain.A
 	// Download with the Slot still chosen.
 	moved := []int64{slotID}
 	adopted := false
+	// The send's Log line is stamped before the row is written, so a state line the poller
+	// writes in between still falls inside this life (the Log starts at the latest send).
+	sentAt := time.Now().UTC()
 	err = m.Store.Write(ctx, func(tx *sql.Tx) error {
 		// Another caller can reconcile an accepted send before the original caller
 		// returns. Adopt that committed pair instead of resetting it.
@@ -464,7 +450,7 @@ func (m *Manager) Grab(ctx context.Context, slotID, releaseID int64, by domain.A
 	if adopted {
 		return dl.ID, nil // The caller that committed it owns its notifications.
 	}
-	m.event(ctx, dl, "download_sent", fmt.Sprintf("Sent %s to %s", rel.Name, d.Name))
+	m.eventAt(ctx, dl, "download_sent", fmt.Sprintf("Sent %s to %s", rel.Name, d.Name), sentAt)
 	m.pushSeedGoal(ctx, d, *dl)
 	for _, id := range moved {
 		m.publish("slot", map[string]any{"id": id, "state": mediafiles.SlotDownloading})
@@ -533,6 +519,11 @@ func (m *Manager) giveUpOne(ctx context.Context, slotID, releaseID int64, reason
 			return err
 		}
 		freed = true
+		// A Download that was never taken or has ended must not hold the Slot,
+		// or no search looks at it again.
+		if _, err := tx.ExecContext(ctx, "UPDATE slots SET active_download_id = NULL WHERE id = ? AND active_download_id IS NOT NULL AND "+endedDownloadSQL("slots.active_download_id"), slotID); err != nil {
+			return err
+		}
 		return mediafiles.MoveSlotTx(tx, slotID, mediafiles.SlotWanted, "not sent: "+reason, by)
 	})
 	if err != nil || !freed {
@@ -782,6 +773,21 @@ func sourceDownloader(ctx context.Context, db database.Querier, rel domain.Relea
 	}
 	for i := range all {
 		if all[i].ID == *src.DownloaderID {
+			return &all[i]
+		}
+	}
+	return nil
+}
+
+// versionDownloader returns a Version's chosen Downloader when it is among
+// all, the active Downloaders of this Release's protocol. One that was
+// removed or takes another protocol leaves the automatic selection in place.
+func versionDownloader(v mediafiles.Version, all []domain.Downloader) *domain.Downloader {
+	if v.DownloaderID == nil {
+		return nil
+	}
+	for i := range all {
+		if all[i].ID == *v.DownloaderID {
 			return &all[i]
 		}
 	}

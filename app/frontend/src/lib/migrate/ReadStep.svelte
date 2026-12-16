@@ -142,8 +142,9 @@
 
 <style>
 	.reads { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-	.read { padding: 14px 16px 10px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); }
-	.ok-tag { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px; font: 500 12px/1.2 var(--font-mono); color: var(--ok-text, #30d158); border: 1px solid color-mix(in srgb, var(--ok-text, #30d158) 40%, transparent); }
+	/* min-width: 0 lets a long one-line note (Imported in Import 1 · …) cut off with … instead of widening the page on a phone. */
+	.read { min-width: 0; padding: 14px 16px 10px; border-radius: var(--r-panel); background: var(--surface-2); border: 1px solid var(--line); }
+	.ok-tag { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: var(--r-pill); font: 500 12px/1.2 var(--font-mono); color: var(--ok-text, #30d158); border: 1px solid color-mix(in srgb, var(--ok-text, #30d158) 40%, transparent); }
 	.top { display: flex; align-items: center; gap: 12px; }
 	.what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 	.what b { font: 600 15px/1.3 var(--font-ui); color: var(--text); }
@@ -157,8 +158,8 @@
 		.acts { gap: 8px; padding-top: 0; margin-bottom: -8px; }
 		.quiet { min-height: 44px; padding: 0 8px; margin-left: -8px; }
 	}
-	.quiet:focus-visible, .add-row:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 6px; }
-	.add-row { width: 100%; margin-top: 10px; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; border: 1px dashed color-mix(in srgb, var(--text) 18%, transparent); border-radius: 16px; background: none; color: var(--text-muted); font: 500 15px/1 var(--font-ui); cursor: pointer; }
+	.quiet:focus-visible, .add-row:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-sm); }
+	.add-row { width: 100%; margin-top: 10px; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; border: 1px dashed color-mix(in srgb, var(--text) 18%, transparent); border-radius: var(--r-panel); background: none; color: var(--text-muted); font: 500 15px/1 var(--font-ui); cursor: pointer; }
 	.add-row.first { margin-top: 0; }
 	#move-step:focus { outline: none; }
 	.add-row:hover:not(:disabled) { color: var(--text); border-color: color-mix(in srgb, var(--text) 32%, transparent); }

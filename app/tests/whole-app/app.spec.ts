@@ -170,7 +170,6 @@ test('the desktop menu reaches every destination and Back works', async () => {
 		['Downloads', /\/downloads$/, 'Downloads'],
 		['Calendar', /\/calendar(\?view=[a-z]+)?$/, 'Calendar'],
 		['History', /\/downloads\/history$/, 'History'],
-		['Settings', /\/settings$/, 'Settings'],
 		['Home', /\/$/, 'Home']
 	];
 	// A menu link may carry a status ("Settings, needs attention": a fresh
@@ -192,14 +191,13 @@ test('the desktop menu reaches every destination and Back works', async () => {
 	await page.goto('/downloads/decide');
 	await expect(page).toHaveURL(/\/downloads\?show=problems\.decide$/);
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Downloads');
+	// Settings swaps the side panel for its own sections, so it is checked here, not in the loop above.
 	await link('Settings').click();
-	// Open the Linked apps card first.
-	await page.getByTestId('settings-group').filter({ hasText: 'Linked apps' }).click();
-	await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'Alerts' }).click();
+	await expect(page).toHaveURL(/\/settings$/);
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('Settings');
+	await page.getByRole('navigation', { name: 'Main' }).first().getByRole('link', { name: 'Where to Send', exact: true }).click();
 	await expect(page).toHaveURL(/\/settings\/alerts$/);
-	await expect(page.getByRole('heading', { level: 1 })).toContainText('Alerts');
-	await page.goBack();
-	await expect(page).toHaveURL(/\/settings\/media-servers$/);
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('Where to Send');
 	await page.goBack();
 	await expect(page).toHaveURL(/\/settings$/);
 	await page.goBack();
@@ -208,7 +206,7 @@ test('the desktop menu reaches every destination and Back works', async () => {
 
 test('empty pages say what to do next', async () => {
 	await page.goto('/library');
-	await expect(page.getByRole('heading', { name: 'Nothing here yet' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'No movies yet' })).toBeVisible();
 	await page.goto('/downloads');
 	await expect(page.getByRole('heading', { name: 'No downloads yet' })).toBeVisible();
 	// With no download at all, Held files is still one click away (no status row, no phone bar).
@@ -226,20 +224,24 @@ test('empty pages say what to do next', async () => {
 test('searching Settings for Leaving soon opens Clean-up rules', async () => {
 	await page.goto('/settings?q=leaving+soon');
 	await page.getByTestId('setting-result').filter({ hasText: 'Clean-up rules' }).click();
-	await expect(page).toHaveURL(/\/settings\/library-folders#cleanup$/);
+	await expect(page).toHaveURL(/\/settings\/cleanup#cleanup$/);
 	await expect(page.locator('#cleanup')).toBeInViewport();
 });
 
 test('settings pages render their forms', async () => {
 	const pages: [string, string][] = [
-		['/settings/library-folders', 'Library folders'],
-		['/settings/sources', 'Sources'],
+		['/settings/library-folders', 'Folders'],
+		['/settings/sources', 'Indexers'],
 		['/settings/downloaders', 'Downloaders'],
-		['/settings/tmdb', 'Metadata'],
+		['/settings/download-handling', 'Download Handling'],
+		['/settings/tmdb', 'Posters & Info'],
+		['/settings/cleanup', 'Free up space'],
 		['/settings/backups', 'Backups'],
 		['/settings/sign-in', 'Sign-in'],
-		['/settings/account', 'My account'],
-		['/settings/this-app', 'This app']
+		['/settings/account', 'Account'],
+		['/settings/home-explore', 'Home & Explore'],
+		['/settings/email', 'Email'],
+		['/settings/this-app', 'General']
 	];
 	for (const [url, heading] of pages) {
 		await page.goto(url);
@@ -263,7 +265,7 @@ test('settings pages render their forms', async () => {
 	await expect(page.getByText('0.0.0-skeleton', { exact: true })).toBeVisible();
 	await page.goto('/settings/parts');
 	const stages = page.getByTestId('control-stages');
-	await expect(stages.getByRole('heading', { name: 'Stages' })).toBeVisible();
+	await expect(stages.getByRole('heading', { name: 'Background work' })).toBeVisible();
 	for (const name of ['Backups', 'Download sync', 'Schedules', 'Session clean-up', 'Core workers']) {
 		await expect(stages.getByTestId('control-stage').filter({ hasText: name })).toHaveAttribute('data-state', 'running');
 	}
@@ -310,7 +312,7 @@ test('search, add a movie, and the Library updates live', async ({ browser }) =>
 	const watcher = await browser.newPage();
 	await signIn(watcher, owner());
 	await watcher.goto('/library');
-	await expect(watcher.getByRole('heading', { name: 'Nothing here yet' })).toBeVisible();
+	await expect(watcher.getByRole('heading', { name: 'No movies yet' })).toBeVisible();
 
 	const dialog = await addFromSearch(page, 'Driftwood Moon', 'Driftwood Moon');
 	await dialog.getByLabel('Search when added').uncheck();

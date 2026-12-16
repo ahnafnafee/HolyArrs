@@ -7,7 +7,7 @@ import { libraryState } from './library-state.ts';
 import { unit } from './organise.ts';
 import { t as tr } from '../core/i18n/i18n.svelte.ts';
 
-export type Filter = 'all' | 'missing' | 'file_missing' | 'not_out_yet' | 'better' | 'have';
+export type Filter = 'all' | 'missing' | 'gaps' | 'file_missing' | 'not_out_yet' | 'better' | 'have';
 
 export type Kind = 'all' | 'movie' | 'show' | 'artist';
 
@@ -32,6 +32,7 @@ function pair<V extends string>(value: V, key: string): [V, string] {
 export const filters: [Filter, string][] = [
 	pair('all', 'mediafiles.filter.all'),
 	pair('missing', 'mediafiles.filter.missing'),
+	pair('gaps', 'mediafiles.filter.gaps'),
 	pair('file_missing', 'mediafiles.filter.fileMissing'),
 	pair('not_out_yet', 'mediafiles.filter.upcoming'),
 	pair('better', 'mediafiles.filter.better'),
@@ -61,6 +62,7 @@ const viewDefault: Record<Filter, StatusKind[]> = {
 	all: ['in_library'],
 	have: ['in_library'],
 	missing: ['missing'],
+	gaps: ['missing'],
 	file_missing: [],
 	not_out_yet: ['coming_soon'],
 	better: ['in_library']
@@ -70,9 +72,9 @@ export function ofKind(t: Pick<TitleView, 'kind'>, k: Kind): boolean {
 	return k === 'all' || t.kind === k;
 }
 
-// Shows and artists use their totals; movies read their slots.
-export function filterStatuses(t: TitleView): Record<Filter, boolean> {
-	const status = { all: true, missing: false, file_missing: false, not_out_yet: false, better: false, have: false };
+// Shows and artists use their totals; movies read their slots, only those of the given Versions when set (a Library folder's).
+export function filterStatuses(t: TitleView, versions?: Set<number>): Record<Filter, boolean> {
+	const status = { all: true, missing: false, gaps: false, file_missing: false, not_out_yet: false, better: false, have: false };
 	if (t.kind === 'show' || t.kind === 'artist') {
 		const totals = t.kind === 'show' ? t.show : t.artist;
 		if (totals) {
@@ -80,10 +82,12 @@ export function filterStatuses(t: TitleView): Record<Filter, boolean> {
 			status.better = totals.better_wanted > 0;
 			status.not_out_yet = totals.not_out_yet > 0;
 			status.missing = totals.missing > 0;
+			status.gaps = t.kind === 'show' && (t.show?.gaps ?? 0) > 0;
 		}
 		return status;
 	}
 	for (const slot of t.slots) {
+		if (versions && !versions.has(slot.version_id)) continue;
 		status.have ||= haveStates.includes(slot.state);
 		status.better ||= slot.state === 'better_wanted';
 		status.not_out_yet ||= slot.state === 'not_out_yet';
@@ -93,12 +97,12 @@ export function filterStatuses(t: TitleView): Record<Filter, boolean> {
 	return status;
 }
 
-export function matches(t: TitleView, f: Filter): boolean {
-	return f === 'all' || filterStatuses(t)[f];
+export function matches(t: TitleView, f: Filter, versions?: Set<number>): boolean {
+	return f === 'all' || filterStatuses(t, versions)[f];
 }
 
 export function counts(ts: TitleView[]): Record<Filter, number> {
-	const out = { all: 0, missing: 0, file_missing: 0, not_out_yet: 0, better: 0, have: 0 };
+	const out = { all: 0, missing: 0, gaps: 0, file_missing: 0, not_out_yet: 0, better: 0, have: 0 };
 	for (const t of ts) {
 		const status = filterStatuses(t);
 		for (const [f] of filters) if (status[f]) out[f]++;
@@ -146,13 +150,15 @@ export function pickId(remembered: number | undefined, offered: { id: number }[]
 
 // Guesses a 4K rules set and folder for the second version.
 export function secondVersion(
-	rules: { id: number; name: string }[],
-	folders: { id: number; label: string; path: string }[],
+	rules: { id: number; name: string; movie_folder_id?: number; show_folder_id?: number }[],
+	folders: { id: number; label: string; path: string; kind?: string }[],
 	mainFolder: number
 ): SecondVersion {
 	const fourK = rules.find((r) => r.name.toLowerCase() === '4k') ?? rules.find((r) => /4k|2160|uhd/i.test(r.name));
 	const folder = folders.find((f) => f.id !== mainFolder && /4k|2160|uhd/i.test(`${f.label} ${f.path}`));
-	return { label: '4K', pick_rules_id: fourK?.id ?? rules[0]?.id ?? 0, library_folder_id: folder?.id ?? mainFolder };
+	// The folder set on those rules comes before the guess by name.
+	const set = fourK?.[folders[0]?.kind === 'show' ? 'show_folder_id' : 'movie_folder_id'];
+	return { label: '4K', pick_rules_id: fourK?.id ?? rules[0]?.id ?? 0, library_folder_id: folders.find((f) => f.id === set)?.id ?? folder?.id ?? mainFolder };
 }
 
 // A Slot whose import was asked for again keeps the reason of its card while it imports; that reason is not shown meanwhile.
@@ -203,11 +209,11 @@ export function posterStatus(t: TitleView, who: Audience): TitleStatus | null {
 	return null;
 }
 
-// Episodes kept up to date that are still wanted or busy.
-export function missingEpisodes<E extends { keep_up_to_date: boolean; air_date?: string; slots: { state: string }[] }>(eps: E[]): E[] {
+// Episodes still wanted or busy: those kept up to date, or every one when unkept is set (specials only when kept).
+export function missingEpisodes<E extends { season?: number; keep_up_to_date: boolean; air_date?: string; slots: { state: string }[] }>(eps: E[], unkept = false): E[] {
 	// A wanted episode is missing only once it has aired, as the server counts it.
 	const aired = (e: E) => !!e.air_date && Date.parse(e.air_date) <= Date.now();
-	return eps.filter((e) => e.keep_up_to_date && e.slots.some((s) => (s.state === 'wanted' && aired(e)) || busyStates.includes(s.state)));
+	return eps.filter((e) => (e.keep_up_to_date || (unkept && e.season !== 0)) && e.slots.some((s) => (s.state === 'wanted' && aired(e)) || busyStates.includes(s.state)));
 }
 
 export type AddKind = 'movie' | 'show' | 'artist';

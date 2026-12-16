@@ -3,7 +3,8 @@
 	import { untrack } from 'svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
-	import { keyReasons, verdict, verdictTone, sortReleases, releaseSorts, resolutionsOf, resolutionWord, nameMatches, sourcesOf, languagesOf, type ReleaseSort } from './releases.ts';
+	import { bitrateWords } from './title-page.ts';
+	import { keyReasons, verdict, verdictTone, sortReleases, releaseSorts, resolutionsOf, resolutionWord, nameMatches, sourcesOf, languagesOf, releaseAge, type ReleaseSort } from './releases.ts';
 	import ReleaseTags from './ReleaseTags.svelte';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { api, message, ApiError } from '#lib/core/api.ts';
@@ -259,12 +260,6 @@
 		return { releases, total: releases.length, limit: 60, offset: 0, running_job_ids: [] };
 	}
 
-	// Rough age words for a release row.
-	function age(iso: string): string {
-		const d = Math.max(0, (Date.now() - Date.parse(iso)) / 864e5);
-		return d < 1 ? t('mediafiles.releaseSheet.today') : d < 60 ? t('mediafiles.releaseSheet.days', { n: Math.round(d) }) : d < 365 ? t('mediafiles.releaseSheet.months', { n: Math.round(d / 30) }) : t('mediafiles.releaseSheet.years', { n: Math.round(d / 365) });
-	}
-
 	async function more() {
 		limit = Math.min(500, limit + 100);
 		await load();
@@ -305,7 +300,9 @@
 					</select>
 				</label>
 				{#if resolutions.length > 1}
-					<div class="rs-chips" role="group" aria-label={t('mediafiles.releaseSheet.sort.quality')}>
+					<div class="rs-chips" role="group" aria-label={t('library.stats.fact.resolution')}>
+						<!-- Named on screen: unlabelled, a "4K" chip under Pick rules "4K" reads as the same choice twice. -->
+						<span aria-hidden="true">{t('library.stats.fact.resolution')}</span>
 						<button type="button" class:on={!res} aria-pressed={!res} onclick={() => (res = 0)}>{t('mediafiles.releaseSheet.anyQuality')}</button>
 						{#each resolutions as n (n)}<button type="button" class:on={res === n} aria-pressed={res === n} onclick={() => (res = res === n ? 0 : n)}>{resolutionWord(n)}</button>{/each}
 					</div>
@@ -372,12 +369,15 @@
 							<p class="rs-name" title={r.name}>{#if page}<a class="rs-link" href={page} target="_blank" rel="noopener noreferrer" aria-label={t('mediafiles.releaseSheet.openPage', { name: r.name, source: r.source_name })} data-testid="release-page-link">{r.name}<Icon name="arrowUpRight" size={13} /></a>{:else}{r.name}{/if}</p>
 							<p class="rs-facts">
 								<span>{bytes(r.size)}</span>
+								{#if r.est_bitrate}<span data-testid="release-bitrate">≈ {bitrateWords(r.est_bitrate)}</span>{/if}
 								{#if r.seeders != null}<span class:low={r.seeders < 5}>{t('mediafiles.release.seeders', { n: r.seeders })}</span>{/if}
+								{#if r.freeleech}<span class="rs-free" data-testid="release-freeleech">{t('mediafiles.release.freeleech')}</span>{/if}
+								{#if r.double_upload}<span class="rs-free" data-testid="release-double-upload">{t('mediafiles.release.doubleUpload')}</span>{/if}
 								{#if r.protocol === 'torrent' && r.id > 0}<button type="button" class="rs-filesbtn" aria-expanded={filesId === r.id} aria-controls={filesId === r.id ? `rs-files-${r.id}` : undefined} onclick={() => toggleFiles(r)} data-testid="release-files">{fileCount(r) ? tn('mediafiles.unit.file', fileCount(r)) : t('mediafiles.releaseSheet.files')}<Icon name={filesId === r.id ? 'chevronUp' : 'chevronDown'} size={12} /></button>{:else if fileCount(r)}<span>{tn('mediafiles.unit.file', fileCount(r))}</span>{/if}
 								<span>{r.source_name}</span>
 								<span>{r.protocol === 'usenet' ? 'Usenet' : 'Torrent'}</span>
 								{#if r.passed || r.points}<span data-testid="release-points">{t('mediafiles.release.points', { n: r.points })}</span>{/if}
-								{#if r.published_at}<span>{age(r.published_at)}</span>{/if}
+								{#if r.published_at}<span>{releaseAge(r.published_at)}</span>{/if}
 							</p>
 							{#if whyId === r.id || confirmId === r.id}
 								<ul class="rs-all" data-testid="release-reasons">{#each r.reasons as w, i (i)}<li class="rs-why {w.effect}">{serverWords(w.text)}</li>{/each}</ul>
@@ -421,17 +421,18 @@
 <style>
 	.rs { display: grid; gap: 14px; }
 	.rs-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; row-gap: 8px; }
-	.rs-seg { display: inline-flex; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); }
-	.rs-seg button { height: 30px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
+	.rs-seg { display: inline-flex; padding: 3px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 7%, transparent); }
+	.rs-seg button { height: 30px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: none; color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
 	.rs-seg button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	@media (pointer: coarse) { .rs-seg button { height: 40px; } }
-	.rs-seg button.on { background: var(--surface-1, var(--bg)); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 18%); }
-	.rs-search { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
-	.rs-run { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--info) 12%, transparent); font: 500 13px/1.3 var(--font-ui); }
-	.rs-spin { width: 14px; height: 14px; border-radius: 99px; border: 2px solid color-mix(in srgb, var(--info) 30%, transparent); border-top-color: var(--info); animation: spin .8s linear infinite; }
+	.rs-seg button.on { background: var(--surface-1, var(--bg)); color: var(--text); box-shadow: 0 1px 3px color-mix(in srgb, var(--shade, #000) 18%, transparent); }
+	.rs-search, .rs-primary { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
+	.rs-primary { height: 40px; padding: 0 18px; background: var(--text); color: var(--bg); font-size: 14px; }
+	.rs-run { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--r-card); background: color-mix(in srgb, var(--info) 12%, transparent); font: 500 13px/1.3 var(--font-ui); }
+	.rs-spin { width: 14px; height: 14px; border-radius: calc(99px * var(--radius-scale, 1)); border: 2px solid color-mix(in srgb, var(--info) 30%, transparent); border-top-color: var(--info); animation: spin .8s linear infinite; }
 	@keyframes spin { to { transform: rotate(360deg); } }
 	.rs-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-	.rs-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; background: var(--surface-2); }
+	.rs-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: calc(14px * var(--radius-scale, 1)); background: var(--surface-2); }
 	.rs-row.best { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ok) 70%, transparent); }
 	.rs-row.off { color: var(--text-muted); }
 	.rs-row.skel { height: 92px; animation: pulse 1.2s ease-in-out infinite alternate; }
@@ -439,7 +440,7 @@
 	.rs-main { flex: 1; min-width: 0; display: grid; gap: 6px; }
 	.rs-main p { margin: 0; }
 	.rs-tags { display: flex; flex-wrap: wrap; gap: 5px; }
-	.rs-rec, .rs-verdict { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 5px; font: 700 11px/1 var(--font-ui); letter-spacing: .03em; }
+	.rs-rec, .rs-verdict { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: calc(5px * var(--radius-scale, 1)); font: 700 11px/1 var(--font-ui); letter-spacing: .03em; }
 	.rs-rec { background: var(--ok-fill); color: #fff; }
 	.rs-verdict { color: var(--text); background: color-mix(in srgb, var(--text) 7%, transparent); }
 	.rs-verdict.fail { color: var(--fail-text); background: color-mix(in srgb, var(--fail) 12%, transparent); }
@@ -449,14 +450,14 @@
 	.rs-link :global(svg) { display: inline-block; vertical-align: -1px; margin-inline-start: 4px; opacity: 0.55; }
 	.rs-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 	.rs-link:hover :global(svg) { opacity: 1; }
-	.rs-link:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 4px; }
+	.rs-link:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: calc(4px * var(--radius-scale, 1)); }
 	.rs-name { font: 600 14px/1.35 var(--font-ui); overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
 	.rs-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 	.rs-sort { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font: 600 12.5px/1 var(--font-ui); }
-	.rs-sort select, .rs-q { height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); }
+	.rs-sort select, .rs-q { height: 34px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); }
 	.rs-q { flex: 1 1 160px; min-width: 0; }
-	.rs-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-	.rs-chips button { height: 30px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--text) 18%, transparent); border-radius: 999px; background: none; color: var(--text); font: 600 12.5px/1 var(--font-ui); cursor: pointer; }
+	.rs-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--text-muted); font: 600 12.5px/1 var(--font-ui); }
+	.rs-chips button { height: 30px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--text) 18%, transparent); border-radius: var(--r-pill); background: none; color: var(--text); font: 600 12.5px/1 var(--font-ui); cursor: pointer; }
 	.rs-chips button.on { background: var(--text); color: var(--bg); border-color: transparent; }
 	.rs-all { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 	.rs-warn { color: var(--wait-text); font: 600 12.5px/1.35 var(--font-ui); }
@@ -464,15 +465,16 @@
 	.rs-more { justify-self: center; }
 	.rs-acts { display: inline-flex; align-items: center; gap: 12px; }
 	.rs-words-open { font: 600 13px/1 var(--font-ui); }
-	.rs-words { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 4px 0 14px; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-muted); }
+	.rs-words { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 4px 0 14px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-muted); }
 	.rs-words:focus-within { box-shadow: var(--focus-ring); }
 	.rs-wq { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--text); font: 600 14px/1 var(--font-ui); outline: none; }
 	@media (pointer: coarse) { .rs-x { width: 44px; height: 44px; } .rs-choose, .rs-sort select, .rs-q { height: 44px; } .rs-chips button { height: 40px; } }
 	.rs-facts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--text-muted); font: 500 12.5px/1.2 var(--font-ui); }
 	.rs-facts .low { color: var(--wait-text); }
+	.rs-facts .rs-free { color: var(--ok-text); font-weight: 700; }
 	.rs-filesbtn { display: inline-flex; align-items: center; gap: 3px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 	.rs-filesbtn:hover { color: var(--text); text-decoration: underline; }
-	.rs-filesbtn:focus-visible { outline: 2px solid var(--focus, var(--text)); outline-offset: 2px; border-radius: 4px; }
+	.rs-filesbtn:focus-visible { outline: 2px solid var(--focus, var(--text)); outline-offset: 2px; border-radius: calc(4px * var(--radius-scale, 1)); }
 	/* A bigger touch target without making the facts line taller. */
 	@media (pointer: coarse) { .rs-filesbtn { position: relative; } .rs-filesbtn::after { content: ''; position: absolute; inset: -14px -10px; } }
 	.rs-files { display: grid; gap: 4px; font: 500 12.5px/1.35 var(--font-ui); }
@@ -485,10 +487,10 @@
 	.rs-why.fail { color: var(--fail-text); }
 	.rs-why.hold, .rs-why.warn { color: var(--wait-text); }
 	.rs-act { display: flex; align-items: center; gap: 8px; flex: none; }
-	.rs-choose { height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--text); color: var(--bg); font: 600 13px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
+	.rs-choose { height: 34px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: var(--text); color: var(--bg); font: 600 13px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
 	.rs-choose.quiet { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
 	.rs-choose.warn { background: var(--wait); color: #111; }
-	.rs-x { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 999px; background: none; color: var(--text-muted); cursor: pointer; }
+	.rs-x { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: var(--r-pill); background: none; color: var(--text-muted); cursor: pointer; }
 	.rs-x:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
 	.rs-sent { display: inline-flex; align-items: center; gap: 5px; color: var(--ok-text); font: 600 13px/1 var(--font-ui); }
 	.rs-empty { display: grid; justify-items: center; gap: 6px; padding: 48px 16px; text-align: center; color: var(--text); }

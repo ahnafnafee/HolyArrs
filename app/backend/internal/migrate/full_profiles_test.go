@@ -49,7 +49,7 @@ func TestPlanBringsUnscoredProfileWithSizes(t *testing.T) {
 		t.Fatalf("1080p web %+v %v", l, ok)
 	}
 	for _, n := range it.Rules.Notes {
-		if n == "its size limits are not brought; set them under Pick rules" {
+		if n == "its size limits are not brought; set them under Quality Rules" {
 			t.Fatalf("notes %v", it.Rules.Notes)
 		}
 	}

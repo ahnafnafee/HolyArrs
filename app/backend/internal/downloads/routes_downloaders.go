@@ -6,13 +6,10 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
-	"unicode"
-	"unicode/utf8"
 
-	"github.com/HolyArrs/holyarrs/app/backend/internal/core/doctor"
-	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
+
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -137,9 +134,12 @@ func (a *Web) listDownloaders(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	rows.Close()
+	stalled, _, _ := StalledDownloaders(ctx, db, time.Now()) // no answer leaves the health as it is
 	out := []DownloaderView{}
 	for _, d := range dls {
-		out = append(out, downloaderView(d, counts[d.ID]))
+		v := downloaderView(d, counts[d.ID])
+		v.Health = StalledHealth(v.Health, stalled[d.ID])
+		out = append(out, v)
 	}
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"downloaders": out})
 }
@@ -283,174 +283,6 @@ func (a *Web) resumeDownloader(w http.ResponseWriter, r *http.Request) {
 	a.setDownloaderPaused(w, r, false)
 }
 
-// DownloaderAttemptView is the deliberately small public form of an attempt.
-// The opaque marker and diagnostic detail stay inside the Downloader manager.
-type DownloaderAttemptView struct {
-	ID           int64  `json:"id"`
-	DownloaderID int64  `json:"downloader_id"`
-	ReleaseID    int64  `json:"release_id"`
-	SlotID       int64  `json:"slot_id"`
-	State        string `json:"state"`
-	CreatedAt    string `json:"created_at"`
-	UpdatedAt    string `json:"updated_at"`
-}
-
-func downloaderAttemptView(attempt Attempt) DownloaderAttemptView {
-	return DownloaderAttemptView{
-		ID: attempt.ID, DownloaderID: attempt.DownloaderID, ReleaseID: attempt.ReleaseID, SlotID: attempt.SlotID,
-		State: string(attempt.State), CreatedAt: attempt.CreatedAt, UpdatedAt: attempt.UpdatedAt,
-	}
-}
-
-// listDownloaderAttempts shows the durable send journal without its opaque
-// reconciliation marker, Downloader address or internal error details.
-func (a *Web) listDownloaderAttempts(w http.ResponseWriter, r *http.Request) {
-	id, ok := idIn(w, r, "Downloader")
-	if !ok {
-		return
-	}
-	attempts, err := a.Manager().Attempts(r.Context(), id)
-	if err != nil {
-		downloaderError(w, err)
-		return
-	}
-	out := make([]DownloaderAttemptView, 0, len(attempts))
-	for _, attempt := range attempts {
-		out = append(out, downloaderAttemptView(attempt))
-	}
-	webserver.WriteJSON(w, http.StatusOK, map[string]any{"attempts": out})
-}
-
-// abandonDownloaderAttempt makes one uncertain send terminal. It never asks
-// the Downloader to remove or cancel anything.
-func (a *Web) abandonDownloaderAttempt(w http.ResponseWriter, r *http.Request) {
-	downloaderID, ok := idIn(w, r, "Downloader")
-	if !ok {
-		return
-	}
-	attemptID, err := strconv.ParseInt(r.PathValue("attemptID"), 10, 64)
-	if err != nil || attemptID < 1 {
-		webserver.Fail(w, http.StatusNotFound, "no such send attempt")
-		return
-	}
-	if err := a.Manager().AbandonAttempt(r.Context(), downloaderID, attemptID, actor(r)); err != nil {
-		if errors.Is(err, database.ErrNotFound) || errors.Is(err, sql.ErrNoRows) {
-			webserver.Fail(w, http.StatusNotFound, "no such send attempt")
-			return
-		}
-		downloaderError(w, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
-}
-
-// explainDownloader says a failed test in plain words. The error never
-// holds a key: adapters strip addresses from network errors.
-// A known cause gets the doctor's line, the same for every kind of app; the
-// two qBittorrent sign-in refusals keep their own, which say more.
-func explainDownloader(err error, rawURL string, allowLocal bool) (doctor.Cause, string) {
-	switch {
-	case errors.Is(err, ErrQbitBanned):
-		return doctor.Auth, "qBittorrent has banned this address after too many wrong passwords. Wait for the ban to end (an hour by default), check the password, then test again."
-	case errors.Is(err, ErrQbitKeyRefused):
-		return doctor.Auth, "qBittorrent turned down the API key. Check the key; the API key needs qBittorrent 5.2 or newer, so on an older qBittorrent sign in with user name and password instead."
-	case errors.Is(err, ErrQbitSignInNeeded):
-		return doctor.Auth, "qBittorrent asks for a sign-in. Add its API key or user name and password, or let HolyArrs' address in under Options > Web UI > Bypass authentication."
-	case errors.Is(err, ErrAuth):
-		return doctor.Auth, doctor.Line(doctor.Auth)
-	case errors.Is(err, ErrNoCategory):
-		return doctor.Category, doctor.CategoryLine(categoryInError(err))
-	case errors.Is(err, outbound.ErrMetadataRefused):
-		return doctor.Blocked, "That address is a cloud metadata address, which HolyArrs never connects to."
-	case errors.Is(err, outbound.ErrAddressRefused):
-		return doctor.Blocked, doctor.Line(doctor.Blocked)
-	}
-	if c := secondLook(err, rawURL, allowLocal); c != doctor.Unknown {
-		if line := doctor.NameLine(c, rawURL, probeDial(allowLocal)); line != "" {
-			return c, line
-		}
-		return c, doctor.Line(c)
-	}
-	// The raw error (addresses, Go words) stays in the log.
-	return doctor.Unknown, "It did not answer the last check. The log has the details."
-}
-
-// categoryInError is the category named at the end of a missing-category
-// error, "(name)", or "".
-func categoryInError(err error) string {
-	if msg := err.Error(); strings.HasSuffix(msg, ")") {
-		if i := strings.LastIndex(msg, " ("); i >= 0 {
-			return msg[i+2 : len(msg)-1]
-		}
-	}
-	return ""
-}
-
-// mayKeepSaveRoot says whether a test may store the save root. Like an edit,
-// that takes a browser session or an API key (no sign-in is for tests).
-func mayKeepSaveRoot(r *http.Request) bool {
-	_, signedIn := webserver.From(r.Context())
-	return !signedIn || webserver.Strong(r.Context())
-}
-
-// TestDownloader asks a saved Downloader for its version and says the
-// result in plain words. A working answer ends a rest. With a body, it tests
-// those values instead and saves nothing.
-func (a *Web) TestDownloader(w http.ResponseWriter, r *http.Request) {
-	id, ok := idIn(w, r, "Downloader")
-	if !ok {
-		return
-	}
-	var d domain.Downloader
-	if err := database.Get(r.Context(), a.Store.Read(), "downloaders", id, &d); err != nil || d.Removed {
-		downloaderError(w, database.ErrNotFound)
-		return
-	}
-	raw, ok := readTestBody(w, r)
-	if !ok {
-		return
-	}
-	if raw != nil {
-		if !webserver.RequireStrong(w, r) { // sends a saved key, as an edit does
-			return
-		}
-		a.testTyped(w, r, d, raw) // the Change form's values, not saved
-		return
-	}
-	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
-	defer cancel()
-	m := a.Manager()
-	m.Forget(id)
-	start := time.Now()
-	h, err := m.CheckNow(ctx, d)
-	out := map[string]any{"ok": err == nil, "ms": time.Since(start).Milliseconds()}
-	if err != nil {
-		cause, text := explainDownloader(err, d.URL, d.AllowLocal)
-		out["text"], out["cause"] = text, cause
-		missingCategory(out, err, d)
-		if cause != doctor.Unknown {
-			m.noteCause(ctx, id, text) // Health then says what Test found.
-		}
-	} else {
-		out["text"] = "It answered: " + d.Adapter + " " + h.Version + "."
-		out["version"] = h.Version
-		if h.Note != "" {
-			out["text"] = out["text"].(string) + " " + h.Note
-		}
-		// A Downloader saved before it had a save root gets it on this test.
-		if len(d.PathMap) == 0 && mayKeepSaveRoot(r) {
-			if _, kept := m.LearnSaveRoot(ctx, d, actor(r)); len(kept) > 0 {
-				out["text"] = out["text"].(string) + " HolyArrs reads its finished downloads from " + strings.Join(kept, ", ") + "."
-			}
-		}
-	}
-	_ = database.Get(r.Context(), a.Store.Read(), "downloaders", id, &d)
-	out["health"] = HealthOf(d, time.Now())
-	a.publishDownloader(d)
-	webserver.WriteJSON(w, http.StatusOK, out)
-}
-
-// markFailed is "Mark failed" on an active Download.
 func (a *Web) markFailed(w http.ResponseWriter, r *http.Request) {
 	id, ok := idIn(w, r, "download")
 	if !ok {
@@ -475,104 +307,32 @@ func (a *Web) markFailed(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// DownloadView is a Download in plain words for the movie page.
-type DownloadView struct {
-	ID       int64   `json:"id"`
-	State    string  `json:"state"`
-	Label    string  `json:"label"`
-	Text     string  `json:"text"`
-	Progress float64 `json:"progress"`
-	Speed    int64   `json:"speed"`
-	UpSpeed  int64   `json:"up_speed"`
-	Seeds    int     `json:"seeds"`
-	Peers    int     `json:"peers"`
-	// Whole-swarm counts, when the Downloader reports them.
-	SeedsTotal int    `json:"seeds_total,omitempty"`
-	PeersTotal int    `json:"peers_total,omitempty"`
-	ETA        *int64 `json:"eta,omitempty"`
-	Active     bool   `json:"active"`
-	// Seeding says a finished torrent is still shared in its Downloader.
-	Seeding bool `json:"seeding,omitempty"`
-	// Pack is set for a season pack fetched a few episodes at a time.
-	Pack *PackRange `json:"pack,omitempty"`
-}
-
-// PackRange is the switched-on episodes of a season pack fetched a few at a
-// time: the first and last episode numbers, how many are on and how many the
-// pack holds.
-type PackRange struct {
-	From  int `json:"from"`
-	To    int `json:"to"`
-	Taken int `json:"taken"`
-	Total int `json:"total"`
-}
-
-func packRangeOf(files []domain.PackFile) *PackRange {
-	if len(files) == 0 {
-		return nil
-	}
-	r := &PackRange{}
-	for _, f := range files {
-		r.Total += len(f.Eps)
-		for _, e := range f.Eps {
-			if !f.On {
-				continue
-			}
-			r.Taken++
-			if r.From == 0 || e < r.From {
-				r.From = e
-			}
-			r.To = max(r.To, e)
-		}
-	}
-	return r
-}
-
-// DownloadLabels are the words people see for Download states.
-var DownloadLabels = map[string]string{
-	"sent": "Sent", "queued": "Waiting its turn", "downloading": "Downloading", "stalled": "Stalled", "paused": "Paused in the Downloader",
-	"finished": "Finished", "failed": "Failed", "vanished": "Removed outside HolyArrs", "seeding": "Finished, sharing", "cleaned": "Cleaned up",
-}
-
-func DownloadViewOf(d domain.Download) DownloadView {
-	v := DownloadView{ID: d.ID, State: d.State, Label: DownloadLabels[d.State], Progress: d.Progress, Speed: d.Speed, UpSpeed: d.UpSpeed, Seeds: d.Seeds, Peers: d.Peers, ETA: d.ETA, Pack: packRangeOf(d.PackFiles)}
-	switch d.State {
-	case "sent":
-		v.Text = "Sent to the Downloader; waiting for it to start."
-	case "queued":
-		v.Text = "The Downloader has it and will start it when there is room."
-	case "downloading":
-		v.Text = strconv.Itoa(int(d.Progress*100)) + "% done."
-	case "paused":
-		v.Text = "Someone paused it in the Downloader. HolyArrs waits."
-	case "finished":
-		v.Text = "Done; HolyArrs puts it in the library."
-	}
-	if d.StateReason != nil && *d.StateReason != "" && (d.State == "stalled" || d.State == "failed" || d.State == "vanished" ||
-		d.State == "paused" && strings.HasPrefix(*d.StateReason, WaitingReason)) {
-		r, n := utf8.DecodeRuneInString(*d.StateReason)
-		v.Text = string(unicode.ToUpper(r)) + (*d.StateReason)[n:] + "."
-	}
-	switch d.State {
-	case "sent", "queued", "downloading", "stalled", "paused":
-		v.Active = true
-	}
-	return v
-}
-
 // DownloaderSettings are the choices on Settings > Downloaders.
 type DownloaderSettings struct {
-	StalledAfterHours  float64 `json:"stalled_after_hours"`
-	StalledActHours    float64 `json:"stalled_act_hours"`
-	RemoveFailed       bool    `json:"remove_failed"`
-	FailDangerous      bool    `json:"fail_dangerous"`
-	ReplaceVanished    bool    `json:"replace_vanished"`
+	StalledAfterHours float64 `json:"stalled_after_hours"`
+	StalledActHours   float64 `json:"stalled_act_hours"`
+	RemoveFailed      bool    `json:"remove_failed"`
+	FailDangerous     bool    `json:"fail_dangerous"`
+	ReplaceVanished   bool    `json:"replace_vanished"`
+	// RemoveStalled off keeps stalled and dead torrents seeding in the
+	// Downloader; left out of a save, it stays as it is.
+	RemoveStalled      *bool   `json:"remove_stalled,omitempty"`
 	GrabSpacingSeconds float64 `json:"grab_spacing_seconds"`
 	TryNextDownloader  bool    `json:"try_next_downloader"`
 	// The Remove dialog starts from these (stage 4.1.1).
 	RemoveDeleteFiles bool `json:"remove_delete_files"`
 	RemoveTurnDown    bool `json:"remove_turn_down"`
 	RemoveSearchAgain bool `json:"remove_search_again"`
+	// RemoveInClient is the dialog's start for the Downloader: "remove",
+	// or "leave". RemoveRelease is its start for the Release:
+	// "search" (turn down and search again), "block" or "keep". Read from the
+	// three old keys until first saved.
+	RemoveInClient string `json:"remove_in_client"`
+	RemoveRelease  string `json:"remove_release"`
+	// PreferKind ("usenet", "torrent" or "either") and WaitOtherMinutes are
+	// the simple wait rule; left out of a save, each stays as it is.
+	PreferKind       *string `json:"prefer_kind,omitempty"`
+	WaitOtherMinutes *int    `json:"wait_other_minutes,omitempty"`
 	// Sync is downloads.sync: always "on" now (the background
 	// reader always runs); a saved value is ignored. SABOutside is
 	// downloads.sab_outside; left out of a save, it stays as it is.
@@ -581,6 +341,13 @@ type DownloaderSettings struct {
 	// AutoAdd is downloads_auto_add: a sure match of an outside item whose
 	// title is not in the Library adds it (no search). Off by default.
 	AutoAdd *bool `json:"downloads_auto_add,omitempty"`
+	// AutoImport is downloads_auto_import: a finished, matched outside torrent
+	// in a HolyArrs category is imported. Off by default.
+	AutoImport *bool `json:"downloads_auto_import,omitempty"`
+	// PackEpisodes is pack_episodes: a torrent of several episodes fetches them
+	// in order and each imports as its file finishes. Off by default; left out
+	// of a save, it stays as it is.
+	PackEpisodes *bool `json:"pack_episodes,omitempty"`
 	// The dead or crawling torrent rule, 0 for off (the default). Left out of
 	// a save, each stays as it is.
 	DeadMetadataMinutes *float64 `json:"dead_metadata_minutes,omitempty"`
@@ -589,6 +356,9 @@ type DownloaderSettings struct {
 	// FailedNothingPasses: "ask" (default) or "wait" when a failed download
 	// leaves nothing else that passes. Left out of a save, it stays as it is.
 	FailedNothingPasses *string `json:"failed_nothing_passes,omitempty"`
+	// AutoDownloads off stops HolyArrs choosing any Release on its own. On by
+	// default; left out of a save, it stays as it is.
+	AutoDownloads *bool `json:"auto_downloads,omitempty"`
 }
 
 func (a *Web) readDownloaderSettings(ctx context.Context) (DownloaderSettings, error) {
@@ -618,22 +388,43 @@ func (a *Web) readDownloaderSettings(ctx context.Context) (DownloaderSettings, e
 			st.FailDangerous = v != "false"
 		case "links/" + SettingReplaceVanished:
 			st.ReplaceVanished = v != "false"
+		case "links/" + SettingRemoveStalled:
+			on := v != "false"
+			st.RemoveStalled = &on
 		case "links/remove_delete_files":
 			st.RemoveDeleteFiles = v != "false"
 		case "links/remove_turn_down":
 			st.RemoveTurnDown = v == "true"
 		case "links/remove_search_again":
 			st.RemoveSearchAgain = v != "false"
+		case "links/remove_in_client":
+			st.RemoveInClient = v
+		case "links/remove_release":
+			st.RemoveRelease = v
+		case "what_to_pick/" + mediafiles.SettingPreferKind:
+			st.PreferKind = &v
+		case "what_to_pick/" + mediafiles.SettingWaitOtherMinutes:
+			m := int(n)
+			st.WaitOtherMinutes = &m
 		case "what_to_pick/try_next_downloader":
 			st.TryNextDownloader = v != "false"
 		case "what_to_pick/" + sources.SettingFailedNothingPasses:
 			st.FailedNothingPasses = &v
+		case "what_to_pick/" + sources.SettingAutoDownloads:
+			on := v != "false"
+			st.AutoDownloads = &on
 		case "links/" + SettingSABOutside:
 			on := v != "false"
 			st.SABOutside = &on
 		case "links/" + settingAutoAdd:
 			on := v == "true"
 			st.AutoAdd = &on
+		case "links/" + settingAutoImport:
+			on := v == "true"
+			st.AutoImport = &on
+		case "links/" + SettingEarlyEpisodes:
+			on := v == "true"
+			st.PackEpisodes = &on
 		case "links/" + SettingDeadMetadata:
 			st.DeadMetadataMinutes = &n
 		case "links/" + SettingCrawlKBps:
@@ -642,11 +433,41 @@ func (a *Web) readDownloaderSettings(ctx context.Context) (DownloaderSettings, e
 			st.CrawlHours = &n
 		}
 	}
+	if !validInClient(st.RemoveInClient) {
+		// A saved "keep the files" kept them in the Downloader's folder; leaving it there is the safe match.
+		st.RemoveInClient = InClientLeave
+		if st.RemoveDeleteFiles {
+			st.RemoveInClient = InClientRemove
+		}
+	}
+	switch st.RemoveRelease {
+	case "search", "block", "keep":
+	default:
+		// A Release choice a person saved before remove_release; the seeded one is not.
+		var n int
+		_ = a.Store.Read().QueryRowContext(ctx, `SELECT COUNT(*) FROM settings WHERE grp = 'links' AND key = 'remove_turn_down' AND updated_by NOT LIKE '%"system"%'`).Scan(&n)
+		oldRelease := n > 0
+		st.RemoveRelease = "search"
+		if oldRelease && !st.RemoveTurnDown {
+			st.RemoveRelease = "keep"
+		} else if oldRelease && st.RemoveTurnDown {
+			st.RemoveRelease = "block"
+			if st.RemoveSearchAgain {
+				st.RemoveRelease = "search"
+			}
+		}
+	}
+	st.RemoveTurnDown, st.RemoveSearchAgain = st.RemoveRelease != "keep", st.RemoveRelease == "search"
+	st.RemoveDeleteFiles = st.RemoveInClient == InClientRemove
 	mode := ModeOn // any stored value reads as on
 	st.Sync = &mode
 	if st.AutoAdd == nil {
 		off := false
 		st.AutoAdd = &off
+	}
+	if st.AutoImport == nil {
+		off := false
+		st.AutoImport = &off
 	}
 	for _, p := range []**float64{&st.DeadMetadataMinutes, &st.CrawlKBps, &st.CrawlHours} {
 		if *p == nil {
@@ -657,9 +478,28 @@ func (a *Web) readDownloaderSettings(ctx context.Context) (DownloaderSettings, e
 		ask := "ask"
 		st.FailedNothingPasses = &ask
 	}
+	if st.PreferKind == nil || (*st.PreferKind != "usenet" && *st.PreferKind != "torrent") {
+		either := "either"
+		st.PreferKind = &either
+	}
+	if st.WaitOtherMinutes == nil {
+		st.WaitOtherMinutes = new(int)
+	}
+	if st.AutoDownloads == nil {
+		on := true
+		st.AutoDownloads = &on
+	}
+	if st.RemoveStalled == nil {
+		on := true
+		st.RemoveStalled = &on
+	}
 	if st.SABOutside == nil {
 		on := true // shown by default
 		st.SABOutside = &on
+	}
+	if st.PackEpisodes == nil {
+		on := false
+		st.PackEpisodes = &on
 	}
 	return st, rows.Err()
 }
@@ -694,6 +534,29 @@ func (a *Web) putDownloaderSettings(w http.ResponseWriter, r *http.Request) {
 		webserver.Fail(w, http.StatusBadRequest, "failed_nothing_passes is ask or wait")
 		return
 	}
+	if in.PreferKind != nil && *in.PreferKind != "usenet" && *in.PreferKind != "torrent" && *in.PreferKind != "either" {
+		webserver.Fail(w, http.StatusBadRequest, "prefer_kind is usenet, torrent or either")
+		return
+	}
+	if in.WaitOtherMinutes != nil && (*in.WaitOtherMinutes < 0 || *in.WaitOtherMinutes > 10080) {
+		webserver.Fail(w, http.StatusBadRequest, "wait_other_minutes is 0 to 10080")
+		return
+	}
+	if in.RemoveInClient != "" && !validInClient(in.RemoveInClient) {
+		webserver.Fail(w, http.StatusBadRequest, `remove_in_client is "remove" or "leave"`)
+		return
+	}
+	switch in.RemoveRelease {
+	case "search", "block", "keep":
+		in.RemoveTurnDown, in.RemoveSearchAgain = in.RemoveRelease != "keep", in.RemoveRelease == "search"
+	case "":
+	default:
+		webserver.Fail(w, http.StatusBadRequest, `remove_release is "search", "block" or "keep"`)
+		return
+	}
+	if in.RemoveInClient != "" {
+		in.RemoveDeleteFiles = in.RemoveInClient == InClientRemove
+	}
 	if msg := deadRuleProblem(in); msg != "" {
 		webserver.Fail(w, http.StatusBadRequest, msg)
 		return
@@ -713,14 +576,38 @@ func (a *Web) putDownloaderSettings(w http.ResponseWriter, r *http.Request) {
 		{"links", "remove_turn_down", strconv.FormatBool(in.RemoveTurnDown)},
 		{"links", "remove_search_again", strconv.FormatBool(in.RemoveSearchAgain)},
 	}
+	if in.RemoveInClient != "" {
+		vals = append(vals, struct{ grp, key, value string }{"links", "remove_in_client", in.RemoveInClient})
+	}
+	if in.PreferKind != nil {
+		vals = append(vals, struct{ grp, key, value string }{"what_to_pick", mediafiles.SettingPreferKind, *in.PreferKind})
+	}
+	if in.WaitOtherMinutes != nil {
+		vals = append(vals, struct{ grp, key, value string }{"what_to_pick", mediafiles.SettingWaitOtherMinutes, strconv.Itoa(*in.WaitOtherMinutes)})
+	}
+	if in.RemoveRelease != "" {
+		vals = append(vals, struct{ grp, key, value string }{"links", "remove_release", in.RemoveRelease})
+	}
+	if in.RemoveStalled != nil {
+		vals = append(vals, struct{ grp, key, value string }{"links", SettingRemoveStalled, strconv.FormatBool(*in.RemoveStalled)})
+	}
 	if in.SABOutside != nil {
 		vals = append(vals, struct{ grp, key, value string }{"links", SettingSABOutside, strconv.FormatBool(*in.SABOutside)})
 	}
 	if in.FailedNothingPasses != nil {
 		vals = append(vals, struct{ grp, key, value string }{"what_to_pick", sources.SettingFailedNothingPasses, *in.FailedNothingPasses})
 	}
+	if in.AutoDownloads != nil {
+		vals = append(vals, struct{ grp, key, value string }{"what_to_pick", sources.SettingAutoDownloads, strconv.FormatBool(*in.AutoDownloads)})
+	}
 	if in.AutoAdd != nil {
 		vals = append(vals, struct{ grp, key, value string }{"links", settingAutoAdd, strconv.FormatBool(*in.AutoAdd)})
+	}
+	if in.AutoImport != nil {
+		vals = append(vals, struct{ grp, key, value string }{"links", settingAutoImport, strconv.FormatBool(*in.AutoImport)})
+	}
+	if in.PackEpisodes != nil {
+		vals = append(vals, struct{ grp, key, value string }{"links", SettingEarlyEpisodes, strconv.FormatBool(*in.PackEpisodes)})
 	}
 	for _, f := range []struct {
 		key string
@@ -770,24 +657,6 @@ func orZero(p *float64) *float64 {
 	return p
 }
 
-// secondLook is the cause of err, with a second look at the address for one
-// that has none or only timed out: a plain port that sits silent on a TLS
-// hello times out, yet answers plain http.
-func secondLook(err error, rawURL string, allowLocal bool) doctor.Cause {
-	c := doctor.Of(err)
-	if c == doctor.Timeout {
-		if p := doctor.At(doctor.Unknown, err.Error(), rawURL, probeDial(allowLocal)); p != doctor.Unknown {
-			return p
-		}
-		return c
-	}
-	return doctor.At(c, err.Error(), rawURL, probeDial(allowLocal))
-}
-
-// probeDial is the Downloader's own way out, for a second look at its address.
-func probeDial(allowLocal bool) doctor.Dial {
-	if allowLocal {
-		return policyDial(outbound.NotMetadata)
-	}
-	return policyDial(outbound.PublicOnly)
+func validInClient(v string) bool {
+	return v == InClientRemove || v == InClientLeave
 }

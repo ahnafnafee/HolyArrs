@@ -55,8 +55,8 @@
 	.st { display: flex; flex: 1 0 auto; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; height: 100%; margin: 0 0 0 16px; padding: 0; white-space: nowrap; color: var(--text); font-variant-numeric: tabular-nums; }
 	.st * { margin: 0; }
 
-	.t { display: inline-flex; flex: none; align-items: center; gap: 2px; padding: 2px; border-radius: 999px; background: var(--surface-2); }
-	.sg { position: relative; display: inline-flex; align-items: center; flex: none; gap: 6px; height: 28px; box-sizing: border-box; padding: 0 12px; border-radius: 999px; color: color-mix(in srgb, var(--text) 76%, var(--bg)); font: var(--t-footnote); white-space: nowrap; cursor: default; transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out), box-shadow 300ms var(--ease-out); }
+	.t { display: inline-flex; flex: none; align-items: center; gap: 2px; padding: 2px; border-radius: var(--r-pill); background: var(--surface-2); }
+	.sg { position: relative; display: inline-flex; align-items: center; flex: none; gap: 6px; height: 28px; box-sizing: border-box; padding: 0 12px; border-radius: var(--r-pill); color: color-mix(in srgb, var(--text) 76%, var(--bg)); font: var(--t-footnote); white-space: nowrap; cursor: default; transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out), box-shadow 300ms var(--ease-out); }
 	.sg:hover { color: var(--text); background: color-mix(in srgb, var(--surface-3) 55%, transparent); }
 	.sl { color: inherit; }
 	.tb { border: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; }
@@ -83,12 +83,12 @@
 	.mp { flex-direction: column; justify-content: center; align-items: stretch; gap: 3px; }
 	.ml { line-height: 1; }
 
-	.rv { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--fail) 14%, transparent); color: var(--fail-text); font: var(--t-footnote); font-weight: 600; cursor: pointer; transition: background-color 160ms var(--ease-out); }
+	.rv { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--fail) 14%, transparent); color: var(--fail-text); font: var(--t-footnote); font-weight: 600; cursor: pointer; transition: background-color 160ms var(--ease-out); }
 	.rv i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 	.rv:hover { background: color-mix(in srgb, var(--fail) 22%, transparent); }
 	.rv:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.mr { display: inline-flex; flex: none; padding: 2px; border-radius: 999px; background: var(--surface-2); }
-	.mr :global(button) { width: 28px; height: 28px; min-width: 0; padding: 0; border: 0; border-radius: 999px; background: transparent; box-shadow: none; color: color-mix(in srgb, var(--text) 76%, var(--bg)); transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out); }
+	.mr { display: inline-flex; flex: none; padding: 2px; border-radius: var(--r-pill); background: var(--surface-2); }
+	.mr :global(button) { width: 28px; height: 28px; min-width: 0; padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; box-shadow: none; color: color-mix(in srgb, var(--text) 76%, var(--bg)); transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out); }
 	.mr :global(button:hover), .mr :global(button[aria-expanded='true']) { background: color-mix(in srgb, var(--surface-3) 55%, transparent); color: var(--text); }
 	.mr :global(svg) { width: 15px; height: 15px; }
 

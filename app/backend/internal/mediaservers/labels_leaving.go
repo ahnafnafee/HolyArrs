@@ -17,9 +17,9 @@ import (
 // leavingLabelText is the label as Plex shows it.
 const leavingLabelText = "Leaving soon"
 
-// LeavingSoonLabels makes the Leaving soon label sit on exactly the titles
-// in want, on every switched-on Plex server. Only labels HolyArrs put on are
-// ever taken off; other labels on an item stay.
+// LeavingSoonLabels shows exactly the titles in want as leaving soon, on
+// every switched-on media server that can: a label in Plex, a collection in
+// Jellyfin and Emby. Only what HolyArrs put on is ever taken off.
 func (l *Linker) LeavingSoonLabels(ctx context.Context, want map[int64]bool) error {
 	l.labelling.Lock()
 	defer l.labelling.Unlock()
@@ -29,10 +29,17 @@ func (l *Linker) LeavingSoonLabels(ctx context.Context, want map[int64]bool) err
 	}
 	var errs []error
 	for _, m := range ms {
-		if m.Kind != "plex" || m.TokenSecretID == nil {
+		var show func(context.Context, domain.MediaServer, map[int64]bool) error
+		switch m.Kind {
+		case "plex":
+			show = l.leavingServer
+		case "jellyfin", "emby":
+			show = l.leavingCollection
+		}
+		if show == nil || m.TokenSecretID == nil {
 			continue
 		}
-		if err := l.leavingServer(ctx, m, want); err != nil {
+		if err := show(ctx, m, want); err != nil {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}

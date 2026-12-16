@@ -47,6 +47,8 @@ Music has its own Pick rules. Movie Pick rules cannot judge music. New artists g
 | **Lossy 320 or V0** | lossy middle and lossy best, for small files | Lossy best |
 | **Any music** | anything, best first | Lossless |
 
+You can change the steps in a ready-made set. The artist page then says **edited** and lists what the set picks and where it stops. Movie and show pages do the same for **Lite**, **Standard**, **Best** and **4K**.
+
 ### Settings
 
 Open **Settings > Search** and find the music part.

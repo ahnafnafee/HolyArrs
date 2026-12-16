@@ -770,7 +770,7 @@ func TestKidRatingLookupsAtMostFour(t *testing.T) {
 	for i := range 12 {
 		refs = append(refs, ratingRef{Kind: "movie", TMDBID: fmt.Sprint(7000 + i)})
 	}
-	got := a.kidAllowed(context.Background(), "PG", refs, 0)
+	got := a.kidAllowed(context.Background(), metadata.View{Max: "PG"}, refs, 0)
 	if len(got) != 12 || slices.Contains(got, false) {
 		t.Fatalf("allowed %v", got)
 	}
@@ -778,14 +778,14 @@ func TestKidRatingLookupsAtMostFour(t *testing.T) {
 		t.Fatalf("%d details lookups ran at once, want 2 to 4", p)
 	}
 	// The answers are kept in the details cache: no second lookup.
-	a.kidAllowed(context.Background(), "PG", refs, 0)
+	a.kidAllowed(context.Background(), metadata.View{Max: "PG"}, refs, 0)
 	if c := slow.calls.Load(); c != 12 {
 		t.Fatalf("%d details lookups for 12 titles asked twice", c)
 	}
 	// Stop early once enough are allowed.
 	more := []ratingRef{{Kind: "show", TMDBID: "8001"}, {Kind: "show", TMDBID: "8002"}, {Kind: "show", TMDBID: "8003"}, {Kind: "show", TMDBID: "8004"},
 		{Kind: "show", TMDBID: "8005"}, {Kind: "show", TMDBID: "8006"}, {Kind: "show", TMDBID: "8007"}, {Kind: "show", TMDBID: "8008"}}
-	if got := a.kidAllowed(context.Background(), "PG", more, 2); !got[0] || !got[1] || got[7] {
+	if got := a.kidAllowed(context.Background(), metadata.View{Max: "PG"}, more, 2); !got[0] || !got[1] || got[7] {
 		t.Fatalf("stop early: %v", got)
 	}
 	if c := slow.calls.Load(); c > 12+4 {
@@ -797,6 +797,20 @@ func TestKidRatingLookupsAtMostFour(t *testing.T) {
 func TestFilteredTitleGridKeepsViewerLimits(t *testing.T) {
 	k := newKidRig(t)
 	path := "/api/v1/titles?grid=1&q=iron"
-	sameNames(t, "member search", namesIn(t, string(k.ana.call("GET", path, "", 200)), "titles"), "Iron Verdict")
+	member := k.ana.call("GET", path, "", 200)
+	sameNames(t, "member search", namesIn(t, string(member), "titles"), "Iron Verdict")
+	var rows struct {
+		Titles []TitleView `json:"titles"`
+	}
+	if err := json.Unmarshal(member, &rows); err != nil {
+		t.Fatal(err)
+	}
+	for _, title := range rows.Titles {
+		for _, version := range title.Versions {
+			if version.LibraryFolderID != 0 {
+				t.Fatalf("member received a Library folder ID: %d", version.LibraryFolderID)
+			}
+		}
+	}
 	sameNames(t, "kid search", namesIn(t, string(k.kai.call("GET", path, "", 200)), "titles"))
 }

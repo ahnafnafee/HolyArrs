@@ -49,6 +49,10 @@
   "downloader_id": 2,
   "hash": "abcd",
   "category": "holyarrs",
+  "tags": [
+    "4k"
+  ],
+  "automatic": true,
   "requested_by": "ana",
   "source_name": "Lab",
   "source_id": 4,

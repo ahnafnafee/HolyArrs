@@ -30,13 +30,20 @@ func TestAdoptSaysWhyInPlainWords(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res[1].Error != "Dune: Part Two is already in the Library in another folder" {
+	if res[1].Error != "Dune: Part Two is already in the Library from another folder here; this folder's videos were recorded as extra copies of it" {
 		t.Fatalf("a movie already in the Library: %q", res[1].Error)
+	}
+	// Recorded extra copies are flagged, so the page does not count them as failures.
+	if !res[1].ExtraCopies || res[0].ExtraCopies {
+		t.Fatalf("extra copies flag: %+v", res)
 	}
 	svc.Metadata = downMovies{adoptTMDB}
 	res, _ = svc.Adopt(ctx, lf.ID, []AdoptChoice{{Folder: "Heat (1995) {tmdb-949}", TMDB: "949"}}, domain.System)
 	if res[0].Error != MetadataNotAnswering || strings.Contains(res[0].Error, "TMDB") {
 		t.Fatalf("the metadata server down: %q", res[0].Error)
+	}
+	if res[0].ExtraCopies {
+		t.Fatal("a server not answering is no extra copy")
 	}
 }
 

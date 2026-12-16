@@ -11,10 +11,13 @@ test.describe.configure({ mode: 'serial', timeout: 120_000 });
 
 const lib = join(tmp, 'restyle-library');
 let page: Page;
+let namingBefore: unknown;
 
-function put(folder: string, name: string) {
+// size: a bigger stand-in, so a folder's main video is the biggest, as on a real disk
+// (the biggest video becomes the File; equal sizes would leave it to name order).
+function put(folder: string, name: string, size = 64) {
 	mkdirSync(join(lib, folder, name, '..'), { recursive: true });
-	writeFileSync(join(lib, folder, name), 'stand-in '.repeat(64));
+	writeFileSync(join(lib, folder, name), 'stand-in '.repeat(size));
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -22,10 +25,11 @@ test.beforeAll(async ({ browser }) => {
 	put('Garnet Sextant (2013)', 'Garnet.Sextant.2013.1080p.WEB-DL.H264-HOLYARRS.mkv');
 	put('Garnet Sextant (2013)', 'poster.jpg');
 	put('Garnet Sextant (2013)', 'Extras/making of.mkv');
-	put('Tamarind Quay (2013)', 'Tamarind.Quay.2013.720p.BluRay.x264-OLD.mkv');
+	put('Tamarind Quay (2013)', 'Tamarind.Quay.2013.720p.BluRay.x264-OLD.mkv', 128);
 	put('Tamarind Quay (2013)', 'Old copy/Tamarind.Quay.2013.480p.DVDRip.mkv');
 	page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
 	await signIn(page, owner());
+	namingBefore = await (await page.request.get('/api/v1/settings/naming')).json();
 	await page.goto('/settings/library-folders');
 	await page.getByRole('button', { name: 'Add a folder' }).click();
 	await page.getByLabel('Folder path').fill(lib);
@@ -53,7 +57,7 @@ test('Jellyfin style, then Rename files renames the folder with its extras', asy
 	await page.goto('/library/rename');
 	const marble = page.getByTestId('rename-step').filter({ hasText: 'Garnet Sextant' });
 	await expect(marble.locator('.new')).toContainText(/Garnet Sextant \(2013\) \[tmdbid-\d+\]\//);
-	await expect(page.getByTestId('rename-folder-kept').or(page.getByTestId('rename-skip')).filter({ hasText: 'another video' })).toBeVisible();
+	await expect(page.getByTestId('rename-folder-kept').or(page.getByTestId('rename-skip')).filter({ hasText: 'another video' }).filter({ hasText: 'Tamarind Quay' })).toBeVisible();
 	await page.screenshot({ path: join(tmp, '1633-preview.png'), fullPage: true });
 
 	const n = await page.getByTestId('rename-step').count();
@@ -65,14 +69,17 @@ test('Jellyfin style, then Rename files renames the folder with its extras', asy
 	expect(existsSync(join(lib, moved()!, 'Extras', 'making of.mkv'))).toBe(true);
 	expect(existsSync(join(lib, 'Garnet Sextant (2013)'))).toBe(false);
 	// Tamarind Quay holds two videos: its folder keeps its name.
-	expect(readdirSync(join(lib, 'Tamarind Quay (2013)')).sort()).toEqual(['Old copy', 'Tamarind.Quay.2013.720p.BluRay.x264-OLD.mkv']);
+	// Its File is renamed where it is; the other video stays untouched.
+	expect(readdirSync(join(lib, 'Tamarind Quay (2013)')).sort()).toEqual(['Old copy', expect.stringMatching(/^Tamarind Quay \(2013\) \[tmdbid-\d+\].*\.mkv$/)]);
+	expect(readdirSync(join(lib, 'Tamarind Quay (2013)', 'Old copy'))).toEqual(['Tamarind.Quay.2013.480p.DVDRip.mkv']);
+	expect(readdirSync(lib).filter((d) => d.startsWith('Tamarind Quay (2013) ['))).toEqual([]);
 
-	// The folder-extras run before this one left Marble Comet in a {quality}
+	// The folder-extras run before this one left Opal Weathercock in a {quality}
 	// folder whose Extras video a scan has since noted: it moves too, whole.
 	const extras = join(tmp, 'extras-library');
-	if (existsSync(join(extras, 'Marble Comet (2014) 1080p WEB'))) {
-		await expect.poll(() => existsSync(join(extras, 'Marble Comet (2014) 1080p WEB')), { timeout: 30_000 }).toBe(false);
-		const m = readdirSync(extras).find((d) => d.startsWith('Marble Comet (2014) [tmdbid-'))!;
+	if (existsSync(join(extras, 'Opal Weathercock (2014) 1080p WEB'))) {
+		await expect.poll(() => existsSync(join(extras, 'Opal Weathercock (2014) 1080p WEB')), { timeout: 30_000 }).toBe(false);
+		const m = readdirSync(extras).find((d) => d.startsWith('Opal Weathercock (2014) [tmdbid-'))!;
 		expect(existsSync(join(extras, m, 'Extras', 'making of.mkv'))).toBe(true);
 	}
 
@@ -88,4 +95,11 @@ test('phone: the preview with a new folder fits at 390 wide', async ({ browser }
 	await expect(ph.getByTestId('rename-skip').or(ph.getByTestId('rename-folder-kept')).first()).toBeAttached();
 	expect(await ph.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 	await ph.screenshot({ path: join(tmp, '1633-phone.png'), fullPage: true });
+});
+
+// The naming settings go back to how they were: later specs expect the default names.
+test.afterAll(async () => {
+	const me = (await (await page.request.get('/api/v1/auth/me')).json()) as { csrf: string };
+	const put = await page.request.put('/api/v1/settings/naming', { data: namingBefore, headers: { 'X-CSRF-Token': me.csrf } });
+	expect(put.ok(), await put.text()).toBe(true);
 });

@@ -95,3 +95,22 @@ func TestFileShape_BazarrFields(t *testing.T) {
 		t.Errorf("alternate titles: %+v", got)
 	}
 }
+
+// A file's stored play length reaches mediaInfo.runTime in the old apps'
+// format, and a file nobody inspected leaves the field empty.
+func TestMediaInfoRunTime(t *testing.T) {
+	for _, c := range []struct {
+		facts map[string]any
+		want  string
+	}{
+		{map[string]any{"runtime_seconds": float64(5180)}, "1:26:20"},
+		{map[string]any{"runtime_seconds": 2880}, "48:00"},
+		{map[string]any{"runtime_seconds": float64(3600)}, "1:00:00"},
+		{map[string]any{"runtime_seconds": int64(59)}, "0:59"},
+		{map[string]any{}, ""},
+	} {
+		if got := mediaInfoOf(mediafiles.File{MediaInfo: c.facts})["runTime"]; got != c.want {
+			t.Errorf("runtime_seconds %v: runTime %q, want %q", c.facts["runtime_seconds"], got, c.want)
+		}
+	}
+}

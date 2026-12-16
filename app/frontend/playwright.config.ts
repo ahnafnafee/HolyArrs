@@ -44,9 +44,13 @@ export default defineConfig({
 		{ name: 'musicplaceholder', testMatch: '**/music/music-placeholder.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		{ name: 'phone', testMatch: '**/whole-app/phone.spec.ts', use: { ...devices['Pixel 7'] }, dependencies: ['desktop'] },
 		{ name: 'accounts', testMatch: '**/accounts/accounts.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
+		// Themes: pick, no flash on reload, the account's pick on another browser, owner against member.
+		{ name: 'themes', testMatch: '**/accounts/themes.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		{ name: 'plexwatchlist', testMatch: '**/mediaservers/plex-watchlist.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
+		{ name: 'plexplayback', testMatch: '**/mediaservers/plex-playback.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		// Open in Jellyfin: a Library movie the fake Jellyfin has gets a button to its details page at the browser address; a phone.
 		{ name: 'openin', testMatch: '**/mediaservers/open-in.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
+		{ name: 'serverquality', testMatch: '**/mediaservers/server-quality.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		{ name: 'a11y', testMatch: 'a11y.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		{ name: 'movies', testMatch: '**/movies/movies.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		// Explore owned marks: a movie with its file reads In your library by genre and on the main page, desktop and phone.
@@ -73,7 +77,11 @@ export default defineConfig({
 		{ name: 'watchedanyone', testMatch: '**/mediafiles/watched-anyone.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		{ name: 'organise', testMatch: '**/mediafiles/organise.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		{ name: 'folderextras', testMatch: '**/mediafiles/folder-extras.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
+		// A plugin changes new files after import: the folder's default audio settings.
+		{ name: 'folderprocess', testMatch: '**/mediafiles/folder-process.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		{ name: 'folderrestyle', testMatch: '**/mediafiles/folder-restyle.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
+		// #1733: the storage group editor's folder tabs, per-kind order and a drag across its edge.
+		{ name: 'storagetabs', testMatch: '**/mediafiles/storage-groups-editor.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		// History, health, the calendar and its phone feed, webhook Alerts and media servers; phone width and accessibility.
 		{ name: 'history', testMatch: '**/downloads/history.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['organise'] },
 		// Shows: a show folder, add a show, seasons and episodes on and off, shows in the Library, a member asks for seasons from a phone and the owner approves from a phone.
@@ -121,6 +129,8 @@ export default defineConfig({
 		{ name: 'appframe', testMatch: '**/whole-app/appframe.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		// Settings: the seven groups, setting search with a deep link and highlight, the save bar and its leave guard, Advanced kept per person, Danger zone, a phone and accessibility.
 		{ name: 'settings', testMatch: '**/whole-app/settings.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
+		// Settings layout: button fills, help lines, long choices, frosted Glass (#2224).
+		{ name: 'settingslayout', testMatch: '**/whole-app/settings-layout.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		// Pick rules: copy Standard, change a step and a trait, save and reload, a mistake named on its field, remove the copy (asked first), a ready-made set cannot be removed, the music steps, a phone and accessibility.
 		{ name: 'pickrules', testMatch: '**/downloads/pick-rules.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		// Pick rules tags: the Sources card saves tags and fits at every width in en, de and ar.
@@ -131,6 +141,8 @@ export default defineConfig({
 		// Trailers: the trailer pass looks titles up on a fake YouTube; the title hero plays the kept address, an age-restricted trailer gives way to the next, removed ones say so on screen, a title not looked up yet plays in YouTube's player.
 		// Check releases: other Pick rules keep the same window open; desktop and a 390-wide phone.
 		{ name: 'checkreleases', testMatch: '**/discover/check-releases.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
+		// #1972: a long custom quality set name keeps Lite, Standard and Best readable, desktop and phone.
+		{ name: 'qualityrow', testMatch: '**/discover/title-quality-row.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		{ name: 'checkreleases-phone', testMatch: '**/discover/check-releases.spec.ts', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } }, dependencies: ['setup'] },
 		{ name: 'trailers', testMatch: '**/metadata/trailers.spec.ts', use: { ...devices['Desktop Chrome'] }, dependencies: ['setup'] },
 		// A router or VPN in fake-IP mode: Settings > Metadata names 198.18.x.x and the host to add, at desktop and phone width.

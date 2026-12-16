@@ -22,6 +22,9 @@ import (
 type EventView struct {
 	domain.Event
 	TitleName string `json:"title_name,omitempty"`
+	// TitleOriginal is the English name when TitleName is in another
+	// language: the Summary names the title in English.
+	TitleOriginal string `json:"title_original,omitempty"`
 	// Episode names the episodes of a show Event: S01E02, or S01E01-E03
 	// for a pack.
 	Episode string `json:"episode,omitempty"`
@@ -189,9 +192,9 @@ func listEvents(store *database.Store, md metadata.Provider, w http.ResponseWrit
 	}
 	for _, k := range strings.Split(q.Get("kind"), ",") {
 		if k = strings.TrimSpace(k); k != "" {
-			// History's default list (every kind but routine) is about 52 long.
-			if len(k) > 60 || len(f.Kinds) >= 64 {
-				webserver.Fail(w, http.StatusBadRequest, "kind is a comma list of at most 64 Event kinds")
+			// Every step of the History Filter picked at once is about 66 kinds.
+			if len(k) > 60 || len(f.Kinds) >= 128 {
+				webserver.Fail(w, http.StatusBadRequest, "kind is a comma list of at most 128 Event kinds")
 				return
 			}
 			f.Kinds = append(f.Kinds, k)
@@ -258,6 +261,20 @@ func listEvents(store *database.Store, md metadata.Provider, w http.ResponseWrit
 			return
 		}
 		f.SourceReleaseIDs = ids
+		if f.SourceOldIDs, err = sources.FoldedIDs(r.Context(), store.Read(), f.SourceID); err != nil {
+			webserver.Internal(w, "api", err)
+			return
+		}
+		// Ids of a Source or Release deleted before 1.3.33 can come back,
+		// so older Events naming them are not this Source's.
+		at, ok, err := sources.CreatedAt(r.Context(), store.Read(), f.SourceID)
+		if err != nil {
+			webserver.Internal(w, "api", err)
+			return
+		}
+		if ok && at.After(f.From) {
+			f.From = at
+		}
 	}
 	es, total, err := store.Events(r.Context(), f)
 	if err != nil {
@@ -311,6 +328,7 @@ func listEvents(store *database.Store, md metadata.Provider, w http.ResponseWrit
 		}
 		if e.TitleID != nil {
 			v.TitleName = page.TitleName(e)
+			v.TitleOriginal = page.TitleOriginal(e)
 			v.Episode = page.Episode(e)
 			v.Version = page.Version(e)
 		}

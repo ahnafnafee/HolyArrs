@@ -33,10 +33,12 @@ export function dayChip(day: string, today: string): string {
 }
 
 
-/** The badge on a card: New episode, Season premiere, In cinemas, New album. */
+/** The badge on a card: New episode, Season premiere, Finale, In cinemas, New album. */
 export function entryTag(e: CalendarEntry): string {
 	if (e.kind === 'episode') {
 		if (e.episode === 1) return e.season === 1 ? t('discover.calendarGroups.showPremiere') : t('discover.calendarGroups.seasonPremiere');
+		// The highest episode number its season lists, as the show page marks it.
+		if (e.season && e.season_total && e.season_total > 1 && e.episode === e.season_last) return t('discover.titleLibrary.finale');
 		return t('discover.calendarGroups.newEpisode');
 	}
 	if (e.kind === 'album') {

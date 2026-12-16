@@ -32,6 +32,12 @@ class CheckPackListTest(unittest.TestCase):
         raw = signed([{"id": "tailscale", "version": "1.4.0"}])
         self.assertEqual(guard.missing(raw, "1.4.0", ["de"]), ["de"])
 
+    def test_languages_come_from_the_app(self):
+        langs = guard.app_languages(ROOT / "app" / "backend" / "internal" / "plugins" / "languages.go")
+        self.assertIn("de", langs)
+        self.assertNotIn("en", langs)
+        self.assertEqual(len(langs), len(set(langs)))
+
 
 if __name__ == "__main__":
     unittest.main()

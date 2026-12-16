@@ -29,6 +29,7 @@
 		refuse_early_releases: true,
 		early_release_grace_hours: 24,
 		refuse_tiny_releases: true,
+		turn_down_wrong_audio: false,
 		import_min_video_mb: 0,
 		import_min_track_kb: 0,
 		import_size_floors: true,
@@ -99,9 +100,9 @@
 	}
 </script>
 
-<svelte:head><title>{t('settings.search.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.search.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('settings.search.title')}>
+<PageHeader title={t('core.settings.search.label')}>
 	{#snippet actions()}
 		{#if loaded && !loadError}
 			<span class="now" id="search-now">
@@ -135,7 +136,7 @@
 					>
 				</label>
 			{#snippet advanced()}
-						<Field id="feed-minutes" label={t('settings.search.feedMinutes')} hint={t('settings.search.feedMinutesHint')}>
+						<Field id="feed-minutes" label={t('settings.search.feedMinutes')} hint={t('settings.search.feedMinutesHint')} unit={t('health.unit.minutes')}>
 							<input id="feed-minutes" class="input narrow" type="number" min="0" max="120" bind:value={settings.feed_check_minutes} />
 						</Field>
 			{/snippet}
@@ -157,6 +158,14 @@
 						></span
 					>
 				</label>
+				<label class="checkline">
+					<input id="wrong-audio" type="checkbox" bind:checked={settings.turn_down_wrong_audio} data-testid="wrong-audio" />
+					<span
+						><b>{t('settings.search.wrongAudio')}</b><br /><span class="hint"
+							>{t('settings.search.wrongAudioHint')}</span
+						></span
+					>
+				</label>
 			{#snippet advanced()}
 						<Field id="early-grace" label={t('settings.search.grace')}>
 							<input id="early-grace" class="input narrow" type="number" min="0" max="720" bind:value={settings.early_release_grace_hours} />
@@ -170,15 +179,15 @@
 								></span
 							>
 						</label>
-						<Field id="min-video" label={t('settings.search.minVideo')}>
+						<Field id="min-video" label={t('settings.search.minVideo')} unit={t('health.unit.mb')}>
 							<input id="min-video" class="input narrow" type="number" min="0" max="10000" bind:value={settings.import_min_video_mb} />
 							<p class="hint">{t('settings.search.minVideoHint')}</p>
 						</Field>
-						<Field id="min-track" label={t('settings.search.minTrack')}>
+						<Field id="min-track" label={t('settings.search.minTrack')} unit={t('health.unit.kb')}>
 							<input id="min-track" class="input narrow" type="number" min="0" max="100000" bind:value={settings.import_min_track_kb} />
 							<p class="hint">{t('settings.search.minTrackHint')}</p>
 						</Field>
-						<Field id="episode-minutes" label={t('settings.search.episodeMinutes')}>
+						<Field id="episode-minutes" label={t('settings.search.episodeMinutes')} unit={t('health.unit.minutes')}>
 							<input id="episode-minutes" class="input narrow" type="number" min="1" max="240" bind:value={settings.episode_default_minutes} />
 							<p class="hint">{t('settings.search.episodeMinutesHint')}</p>
 						</Field>
@@ -248,9 +257,6 @@
 <style>
 	.narrow {
 		max-width: 160px;
-	}
-	.checkline {
-		margin-top: var(--s-4);
 	}
 	.now {
 		display: inline-flex;

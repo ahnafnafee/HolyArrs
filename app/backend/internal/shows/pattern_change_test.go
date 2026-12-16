@@ -2,10 +2,10 @@ package shows
 
 import (
 	"context"
-	"database/sql"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
@@ -17,10 +17,10 @@ func savePattern(t *testing.T, svc *Service, pattern string) {
 	ctx := context.Background()
 	ns, _ := mediafiles.ReadNaming(ctx, svc.Store.Read())
 	ns.ShowFolderPattern = pattern
-	err := mediafiles.PutNamingSettings(ctx, svc.Store, ns, domain.System, func(tx *sql.Tx) error {
-		return library.RepointMissingFolders(ctx, tx, ns)
-	})
-	if err != nil {
+	if err := mediafiles.PutNamingSettings(ctx, svc.Store, ns, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	if err := library.RepointMissingFolders(ctx, svc.Store, ns, 0); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -106,5 +106,54 @@ func TestPatternChangeLeavesFilesAndDroppedMounts(t *testing.T) {
 	s.Read().QueryRow("SELECT folder_name FROM versions WHERE title_id = ?", id).Scan(&got)
 	if got != old {
 		t.Fatalf("dropped mount re-pointed: %q -> %q", old, got)
+	}
+}
+
+// A naming save stores the settings in its own short write and rechecks
+// missing folders afterwards, outside it, so a big Library no longer runs
+// past the writer's time cap (#1880).
+func TestNamingSaveRepointsAfterSave(t *testing.T) {
+	ctx := context.Background()
+	svc, s, _, _ := addShowService(t)
+	addShowFolder(t, s)
+	id, _, err := svc.AddShow(ctx, "tmdb:100", ShowAddOptions{}, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ns, _ := mediafiles.ReadNaming(ctx, s.Read())
+	ns.ShowFolderPattern = "{title} - {year}"
+	if err := library.SaveNamingAndRepoint(ctx, s, ns, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	var got string
+	for i := 0; i < 200 && got != "Lab Show - 2025"; i++ {
+		time.Sleep(10 * time.Millisecond)
+		s.Read().QueryRow("SELECT folder_name FROM versions WHERE title_id = ?", id).Scan(&got)
+	}
+	if got != "Lab Show - 2025" {
+		t.Fatalf("missing folder did not follow the saved pattern: %q", got)
+	}
+}
+
+// A recheck started by an older naming save changes nothing once a newer
+// save is in (#1880).
+func TestStaleRepointChangesNothing(t *testing.T) {
+	ctx := context.Background()
+	svc, s, _, _ := addShowService(t)
+	addShowFolder(t, s)
+	id, _, err := svc.AddShow(ctx, "tmdb:100", ShowAddOptions{}, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var old, got string
+	s.Read().QueryRow("SELECT folder_name FROM versions WHERE title_id = ?", id).Scan(&old)
+	ns, _ := mediafiles.ReadNaming(ctx, s.Read())
+	ns.ShowFolderPattern = "{title} - {year}"
+	if err := library.RepointMissingFolders(ctx, s, ns, -1); err != nil {
+		t.Fatal(err)
+	}
+	s.Read().QueryRow("SELECT folder_name FROM versions WHERE title_id = ?", id).Scan(&got)
+	if got != old {
+		t.Fatalf("stale recheck re-pointed: %q -> %q", old, got)
 	}
 }

@@ -577,3 +577,67 @@ func TestAlbumImportBiggerCopyNotHereYetIsTriedAgain(t *testing.T) {
 		t.Fatalf("track 2: %s, reason %q: want a reason that is tried again", sl.State, reason)
 	}
 }
+
+// TestTooLongForTrack checks the length gate: far longer than the track is refused, close or unknown passes.
+func TestTooLongForTrack(t *testing.T) {
+	for _, c := range []struct {
+		file, track int
+		refuse      bool
+	}{{44 * 60_000, 216_000, true}, {250_000, 216_000, false}, {300_000, 216_000, false}, {0, 216_000, false}, {44 * 60_000, 0, false}} {
+		if got := tooLongForTrack(c.file, c.track) != ""; got != c.refuse {
+			t.Errorf("file %d track %d: refused %v, want %v", c.file, c.track, got, c.refuse)
+		}
+	}
+}
+
+// TestAlbumImportRefusesWholeAlbumFile checks that a 44-minute file named after the title track (as a vinyl rip of an album named after it is) is not placed on a 3-minute track, and the release is turned down for every track (issue 2043).
+func TestAlbumImportRefusesWholeAlbumFile(t *testing.T) {
+	w := albumSetup(t, 1, "Night Train.flac")
+	if err := w.s.Write(context.Background(), func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE items SET length_ms = 216000 WHERE kind = 'track'")
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	hdr := []byte("fLaC")
+	hdr = append(hdr, 0x80, 0, 0, 34)
+	si := make([]byte, 34)
+	rate, samples := 44100, int64(44*60)*44100
+	si[10], si[11], si[12] = byte(rate>>12), byte(rate>>4), byte(rate<<4)
+	si[13] = byte(samples>>32) & 0x0F
+	binary.BigEndian.PutUint32(si[14:18], uint32(samples))
+	if err := os.WriteFile(filepath.Join(w.dl, albumRel, "Night Train.flac"), append(append(hdr, si...), make([]byte, 4096)...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	w.wholeAlbumRefused(t, "plays 44 minutes")
+}
+
+// TestAlbumImportRefusesCueImage checks that one audio file with a cue sheet is refused even when no track length is known (issue 2043).
+func TestAlbumImportRefusesCueImage(t *testing.T) {
+	w := albumSetup(t, 1, "Night Train.flac", "Night Train.cue", "cover.jpg")
+	w.wholeAlbumRefused(t, "cue sheet")
+}
+
+// wholeAlbumRefused imports the download and checks that no track was placed, every track is rejected and the release is turned down with a reason holding want.
+func (w albumWorld) wholeAlbumRefused(t *testing.T, want string) {
+	t.Helper()
+	imp, err := (&Importer{Store: w.s}).Import(context.Background(), w.dlID, false, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range w.slots {
+		if st := w.state(t, i); st != mediafiles.SlotRejected {
+			t.Fatalf("track %d: %s, want rejected (%+v)", i+1, st, imp.Plan)
+		}
+	}
+	var state, reason string
+	_ = w.s.Read().QueryRow("SELECT state, COALESCE(json_extract(verdict, '$.turned_down_reason'), '') FROM releases WHERE id = ?", w.relID).Scan(&state, &reason)
+	if !strings.Contains(reason, want) {
+		t.Fatalf("release turned down saying %q, want one holding %q", reason, want)
+	}
+	var n int
+	_ = w.s.Read().QueryRow("SELECT count(*) FROM imports WHERE download_id = ? AND state = 'rejected' AND instr(CAST(plan AS TEXT), ?) > 0", w.dlID, want).Scan(&n)
+	if state != "turned_down" || n == 0 {
+		t.Fatalf("release %s, %d rejected imports saying %q", state, n, want)
+	}
+}

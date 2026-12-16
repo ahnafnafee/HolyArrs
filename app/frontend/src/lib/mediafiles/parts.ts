@@ -10,6 +10,8 @@ export interface PartView {
 	on: boolean;
 	state: 'off' | 'starting' | 'running' | 'retrying' | 'failed';
 	reason?: string;
+	// A Library part hidden from this person (#1346); `on` stays the app-wide switch.
+	hidden_for_you?: boolean;
 }
 
 export interface PartsAnswer {
@@ -72,7 +74,7 @@ export function offPartName(a: PartsAnswer | null, path: string): string | null 
 	if (a.safe_mode && a.safe_screens?.includes(screenRow(a.screens, path) ?? '')) return null;
 	const owner = screenOwner(a.screens, path);
 	if (!owner || owner === 'core' || owner === 'title') return null;
-	const on = (p: string) => a.parts.find((x) => x.part === p)?.on ?? true;
+	const on = (p: string) => { const x = a.parts.find((y) => y.part === p); return (x?.on ?? true) && !x?.hidden_for_you; };
 	if (owner === 'media') return on('movies') || on('shows') || on('music') ? null : t('mediafiles.parts.allMedia');
 	if (on(owner)) return null;
 	return a.parts.find((x) => x.part === owner)?.name ?? owner;

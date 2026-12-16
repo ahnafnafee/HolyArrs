@@ -1,6 +1,7 @@
 package subtitles
 
 import (
+	"maps"
 	"math"
 	"slices"
 	"sort"
@@ -18,15 +19,25 @@ type Video struct {
 	Year        int
 	Season      int
 	Episode     int
-	ReleaseName string // the File's release name, or its file name when it has none
-	FPS         float64
+	ReleaseName string  // the File's release name, or its file name when it has none
+	FPS         float64 // 0 when the video does not say
 }
 
-// Part is one line of a score: what was compared and how many points it gave.
+// What a comparison found. Unknown means one side does not say, which is not
+// the same as the two disagreeing.
+const (
+	StateMatch    = "match"
+	StateMismatch = "mismatch"
+	StateUnknown  = "unknown"
+)
+
+// Part is one line of a score: what was compared, what was found and how many
+// points it gave. Scores saved by older versions have no State.
 type Part struct {
 	Name    string `json:"name"`
 	Points  int    `json:"points"`
 	Matched bool   `json:"matched"`
+	State   string `json:"state,omitempty"`
 }
 
 // Score is a candidate's points out of 100 and the parts behind them. Refused
@@ -38,24 +49,23 @@ type Score struct {
 	Refused string `json:"refused,omitempty"`
 }
 
-// weights holds the points for each scored part as {episode, movie}. Each column sums to 100.
+// weights holds the points for each scored part as {episode, movie}. Each
+// column sums to 100. Source and edition say more about timing than the
+// picture size, and the codecs say nothing about it, so they are not scored.
 var weights = map[string][2]int{
 	"name":       {46, 34},
 	"year":       {22, 16},
 	"season":     {10, 0},
 	"episode":    {10, 0},
 	"group":      {4, 20},
-	"source":     {2, 10},
-	"resolution": {1, 5},
-	"codec":      {1, 4},
-	"audio":      {0, 3},
-	"edition":    {0, 2},
+	"source":     {4, 14},
+	"resolution": {0, 1},
+	"edition":    {0, 6},
 	"as_wished":  {2, 3},
-	"trusted":    {1, 2},
-	"sync":       {1, 1},
+	"sync":       {2, 6},
 }
 
-var partOrder = []string{"name", "year", "season", "episode", "group", "source", "resolution", "codec", "audio", "edition", "as_wished", "trusted", "sync"}
+var partOrder = []string{"name", "year", "season", "episode", "group", "source", "resolution", "edition", "as_wished", "sync"}
 
 func weight(kind, part string) int {
 	if kind == "episode" {
@@ -73,7 +83,7 @@ const (
 // ScoreCandidate scores one candidate for one wanted language. It reads only
 // the first MaxReleaseNames release names so a large answer stays cheap.
 func ScoreCandidate(v Video, w Want, c sites.Candidate) Score {
-	matched := map[string]bool{}
+	found := map[string]string{} // a part with no entry is unknown
 	refuse := func(why string) Score {
 		return Score{Refused: why, Parts: []Part{}}
 	}
@@ -94,7 +104,12 @@ func ScoreCandidate(v Video, w Want, c sites.Candidate) Score {
 			exact = true
 		}
 		r := releasename.Parse(name, releasename.Hints{Show: show})
-		n := len(releaseMatches(vr, r))
+		n := 0
+		for p, state := range compareReleases(vr, r) {
+			if state == StateMatch {
+				n += weight(v.Kind, p)
+			}
+		}
 		if n > bestN {
 			best, bestN = r, n
 		}
@@ -107,12 +122,12 @@ func ScoreCandidate(v Video, w Want, c sites.Candidate) Score {
 	}
 	switch {
 	case c.MatchedByID:
-		matched["name"] = true
+		found["name"] = StateMatch
 	case name != "":
 		if !sameTitle(name, v.Title, v.Aliases) {
 			return refuse("wrong title")
 		}
-		matched["name"] = true
+		found["name"] = StateMatch
 	}
 	// Year.
 	year := c.Year
@@ -123,7 +138,7 @@ func ScoreCandidate(v Video, w Want, c sites.Candidate) Score {
 	case year != 0 && v.Year != 0 && year != v.Year && !c.MatchedByID:
 		return refuse("wrong year")
 	case c.MatchedByID, year != 0 && year == v.Year:
-		matched["year"] = true
+		found["year"] = StateMatch
 	}
 	// Season and episode.
 	if show {
@@ -140,70 +155,95 @@ func ScoreCandidate(v Video, w Want, c sites.Candidate) Score {
 		if (se != 0 && se != v.Season) || (ep != 0 && ep != v.Episode) {
 			return refuse("wrong episode")
 		}
-		matched["season"], matched["episode"] = se != 0, ep != 0
+		if se != 0 {
+			found["season"] = StateMatch
+		}
+		if ep != 0 {
+			found["episode"] = StateMatch
+		}
 	}
 	// Release parts.
-	if exact {
-		for _, p := range []string{"group", "source", "resolution", "codec", "audio", "edition"} {
-			matched[p] = true
+	if bestN >= 0 {
+		maps.Copy(found, compareReleases(vr, best))
+	}
+	// Frame rate, when both sides say.
+	if c.FPS > 0 && v.FPS > 0 {
+		found["sync"] = StateMismatch
+		if math.Abs(c.FPS-v.FPS) < 0.01 {
+			found["sync"] = StateMatch
 		}
-	} else if bestN >= 0 {
-		for _, p := range releaseMatches(vr, best) {
-			matched[p] = true
+	}
+	if c.Corrected {
+		found["sync"] = StateMatch
+	}
+	// Our own release name, or a subtitle the site found by this file's hash,
+	// was made for this very copy.
+	if exact || c.HashMatch {
+		for _, p := range []string{"group", "source", "resolution", "edition"} {
+			found[p] = StateMatch
 		}
+	}
+	if c.HashMatch {
+		found["sync"] = StateMatch
 	}
 	// Hearing impaired as wanted. Forced was already checked above.
-	switch w.HearingImpaired {
-	case HIOnly:
-		matched["as_wished"] = c.HearingImpaired
-	case HIEither:
-		matched["as_wished"] = true
-	default:
-		matched["as_wished"] = !c.HearingImpaired
+	wished := w.HearingImpaired == HIEither || c.HearingImpaired == (w.HearingImpaired == HIOnly)
+	found["as_wished"] = StateMismatch
+	if wished {
+		found["as_wished"] = StateMatch
 	}
-	matched["trusted"] = c.Trusted
-	matched["sync"] = c.Corrected || (c.FPS > 0 && v.FPS > 0 && math.Abs(c.FPS-v.FPS) < 0.01)
 
 	s := Score{Parts: []Part{}}
+	if c.HashMatch {
+		s.Parts = append(s.Parts, Part{Name: "hash", Matched: true, State: StateMatch})
+	}
 	for _, p := range partOrder {
 		pts := weight(v.Kind, p)
 		if pts == 0 {
 			continue
 		}
-		part := Part{Name: p, Matched: matched[p]}
-		if matched[p] {
-			part.Points = pts
-			s.Total += pts
+		state := found[p]
+		if state == "" {
+			state = StateUnknown
 		}
+		part := Part{Name: p, Matched: state == StateMatch, State: state}
+		switch {
+		case part.Matched:
+			part.Points = pts
+		case state == StateUnknown && p == "sync":
+			// Many sites never give a frame rate, so not knowing it sits
+			// halfway between the right one and the wrong one.
+			part.Points = pts / 2
+		}
+		s.Total += part.Points
 		s.Parts = append(s.Parts, part)
 	}
 	return s
 }
 
-// releaseMatches lists the release parts two parsed names have in common.
-func releaseMatches(v, c releasename.Result) []string {
-	var out []string
-	if v.Group.Value != "" && strings.EqualFold(v.Group.Value, c.Group.Value) {
-		out = append(out, "group")
-	}
-	if v.Source.Value != "" && v.Source.Value == c.Source.Value {
-		out = append(out, "source")
-	}
-	if v.Resolution.Value != 0 && v.Resolution.Value == c.Resolution.Value {
-		out = append(out, "resolution")
-	}
-	if v.Codec.Value != "" && v.Codec.Value == c.Codec.Value {
-		out = append(out, "codec")
-	}
-	if v.Audio.Format != "" && v.Audio.Format == c.Audio.Format {
-		out = append(out, "audio")
-	}
-	for _, e := range v.Edition {
-		if slices.Contains(c.Edition, e) {
-			out = append(out, "edition")
-			break
+// compareReleases says how two parsed names compare on each release part. A
+// part is left out when it cannot be told.
+func compareReleases(v, c releasename.Result) map[string]string {
+	out := map[string]string{}
+	set := func(part string, known, same bool) {
+		switch {
+		case !known:
+		case same:
+			out[part] = StateMatch
+		default:
+			out[part] = StateMismatch
 		}
 	}
+	set("group", v.Group.Value != "" && c.Group.Value != "", strings.EqualFold(v.Group.Value, c.Group.Value))
+	set("source", v.Source.Value != "" && c.Source.Value != "", v.Source.Value == c.Source.Value)
+	set("resolution", v.Resolution.Value != 0 && c.Resolution.Value != 0, v.Resolution.Value == c.Resolution.Value)
+	// Two names without an edition are both the plain cut. An edition on one
+	// side only says nothing about the other.
+	if len(v.Edition) == 0 && len(c.Edition) == 0 {
+		out["edition"] = StateMatch
+	}
+	set("edition", len(v.Edition) > 0 && len(c.Edition) > 0,
+		slices.ContainsFunc(v.Edition, func(e string) bool { return slices.Contains(c.Edition, e) }))
 	return out
 }
 
@@ -238,7 +278,7 @@ type Scored struct {
 	Order    int   `json:"-"` // position of the site in the list
 }
 
-// Rank sorts candidates best first by score, then trust, site priority, most
+// Rank sorts candidates best first by score, then file hash match, trust, site priority, most
 // downloads and site order. Refused candidates always sort last.
 func Rank(cs []Scored) {
 	sort.SliceStable(cs, func(i, j int) bool {
@@ -248,6 +288,9 @@ func Rank(cs []Scored) {
 		}
 		if a.Score.Total != b.Score.Total {
 			return a.Score.Total > b.Score.Total
+		}
+		if a.HashMatch != b.HashMatch {
+			return a.HashMatch
 		}
 		if a.Trusted != b.Trusted {
 			return a.Trusted

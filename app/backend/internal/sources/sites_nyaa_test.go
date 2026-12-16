@@ -10,6 +10,13 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/sources/cards"
+)
+
+const (
+	nyaaAnime   = "1_0"
+	nyaaTracker = "http://nyaa.tracker.wf:7777/announce"
 )
 
 func TestNyaaText(t *testing.T) {
@@ -142,19 +149,19 @@ func TestNyaaSameSearchOnce(t *testing.T) {
 func TestNyaaOddAnswers(t *testing.T) {
 	t.Parallel()
 	// A page in place of the RSS (the site down, or a check page in front of it).
-	_, err := parseNyaa([]byte("<!DOCTYPE html><html><body>Checking your browser</body></html>"))
+	_, err := parseCard(cards.Builtin()["nyaa"], "https://example.org", []byte("<!DOCTYPE html><html><body>Checking your browser</body></html>"))
 	var se *Error
 	if !errors.As(err, &se) || se.Kind != KindBroken {
 		t.Fatalf("html: %v", err)
 	}
 	// A search with no hit is an empty channel.
-	items, err := parseNyaa([]byte(`<?xml version="1.0"?><rss version="2.0" xmlns:nyaa="https://nyaa.si/xmlns/nyaa"><channel><title>Nyaa</title></channel></rss>`))
+	items, err := parseCard(cards.Builtin()["nyaa"], "https://example.org", []byte(`<?xml version="1.0"?><rss version="2.0" xmlns:nyaa="https://nyaa.si/xmlns/nyaa"><channel><title>Nyaa</title></channel></rss>`))
 	if err != nil || len(items) != 0 {
 		t.Fatalf("empty %v %v", items, err)
 	}
 	// Music is not on the anime categories: no call at all.
 	c := siteClient("http://127.0.0.1:1", "nyaa", "")
-	if items, err := c.nyaaSearch(context.Background(), "http://127.0.0.1:1", Query{Music: true, Artist: "a", Album: "b"}); err != nil || items != nil {
+	if items, err := c.siteSearch(context.Background(), Query{Music: true, Artist: "a", Album: "b"}, nil); err != nil || items != nil {
 		t.Fatalf("music %v %v", items, err)
 	}
 }

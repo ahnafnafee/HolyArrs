@@ -3,19 +3,25 @@
 	import SettingsCard from '#lib/ui/SettingsCard.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import FormActions from '#lib/ui/FormActions.svelte';
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import Confirm from '#lib/ui/Confirm.svelte';
 	import SaveBar from '#lib/ui/SaveBar.svelte';
 	import SegmentedControl from '#lib/ui/SegmentedControl.svelte';
 	import Sessions from './Sessions.svelte';
+	import AppTokens from './AppTokens.svelte';
 	import PluginLinks from './PluginLinks.svelte';
+	import TraktCard from './TraktCard.svelte';
+	import WetrakrCard from './WetrakrCard.svelte';
+	import SimklCard from './SimklCard.svelte';
+	import CalendarLinkCard from './CalendarLinkCard.svelte';
 	import LanguagePicker from './LanguagePicker.svelte';
 	import LanguageRetry from './LanguageRetry.svelte';
 	import AccountSecurity from './AccountSecurity.svelte';
 	import { strong } from './strong-error.ts';
 	import { profile, loadProfile, saveDisplayName, saveOpensOn } from './profile.svelte.ts';
 	import { displayNameError, roleWord, shownName } from './profile.ts';
-	import { showWatchlistCard, watchlistStateWord, type PlexWatchlist } from './watchlist.ts';
+	import { showFavouritesCard, showWatchlistCard, watchlistStateWord, type PlexWatchlist } from './watchlist.ts';
 	import { detailPath } from '../metadata/index.ts';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -29,6 +35,16 @@
 	import { to } from '../core/paths.ts';
 	import { autoplayPref, previewPref, setAutoplayPref, setPreviewPref, type AutoplayPref, type PreviewPref } from '../core/trailer/trailer.ts';
 	import { minimalLook } from '../core/look.svelte.ts';
+	import { views } from '#lib/core/views.svelte.ts';
+
+	// Profile splits this page into four: Account, Security & Devices, Look & Language, Alerts. 'all' keeps every card.
+	type Part = 'all' | 'account' | 'security' | 'look' | 'alerts';
+	let { part = 'all' }: { part?: Part } = $props();
+	// Account also holds password, two-factor and devices.
+	const shows = (p: Exclude<Part, 'all'>) => part === 'all' || part === p || (part === 'account' && p === 'security');
+	// Where a movie or show opens: from the Library (Library tab unless chosen otherwise) and from every other page (Overview unless chosen otherwise).
+	const titleOpening = $derived(views.get('library.title.open') === 'overview' ? 'overview' : 'library');
+	const otherOpening = $derived(views.get('title.open') === 'library' ? 'library' : 'overview');
 
 	// Display name: edited inline; Save is on once it differs.
 	let nameDraft = $state('');
@@ -70,7 +86,9 @@
 
 	// Where Alerts reach this person (email, Discord).
 	let emailReady = $state(true);
-	let targets = $state<{ email: string; discord_id: string; new_episodes?: boolean }>({ email: '', discord_id: '', new_episodes: true });
+	// The Discord name only matters once a Discord place exists; staff can see the places, and a name already set stays shown. Members cannot read the places, so they always see the box.
+	let discordPlace = $state(false);
+	let targets = $state<{ email: string; discord_id: string; pushover_key?: string; new_episodes?: boolean }>({ email: '', discord_id: '', pushover_key: '', new_episodes: true });
 	// Follow: everything I follow. Library titles, movies and shows not in it yet (by TMDB id, named here), and albums. `unfollow` is the address that stops one.
 	type Followed = { title_id: number; kind: string; name: string; year?: number; tmdb_id?: string; mbid?: string; artist?: string; unfollow: string };
 	let follows = $state<Followed[]>([]);
@@ -130,6 +148,18 @@
 			watchBusy = false;
 		}
 	}
+	async function setFavourite(on: boolean) {
+		watchBusy = true;
+		try {
+			watch = await api.put<PlexWatchlist>('/my/plex-watchlist', { favourite: on });
+			toasts.push(t('accounts.account.settingsSaved'), 'ok');
+		} catch (err) {
+			toasts.push(t('accounts.account.saveFailed'), 'fail', { body: message(err) });
+			watch = await api.get<PlexWatchlist>('/my/plex-watchlist').catch(() => watch);
+		} finally {
+			watchBusy = false;
+		}
+	}
 	async function checkWatch() {
 		watchBusy = true;
 		try {
@@ -149,7 +179,7 @@
 	onMount(() => {
 		void loadProfile();
 		api
-			.get<{ email: string; discord_id: string; new_episodes?: boolean }>('/my/alerts')
+			.get<{ email: string; discord_id: string; pushover_key?: string; new_episodes?: boolean }>('/my/alerts')
 			.then((r) => {
 				targets = r;
 				savedTargets = JSON.stringify(r);
@@ -159,7 +189,7 @@
 		if (session.can('settings'))
 			api
 				.get<{ alerts: { kind: string; enabled?: boolean }[] }>('/alerts')
-				.then((r) => (emailReady = r.alerts.some((a) => a.kind === 'email' && a.enabled !== false)))
+				.then((r) => { emailReady = r.alerts.some((a) => a.kind === 'email' && a.enabled !== false); discordPlace = r.alerts.some((a) => a.kind === 'discord'); })
 				.catch(() => {});
 		api
 			.get<PlexWatchlist>('/my/plex-watchlist')
@@ -186,7 +216,7 @@
 	}
 
 	const MIN_LENGTH = $derived(session.s.minPassword);
-	const via = (k: string): string => (['session', 'api_key', 'local_network'].includes(k) ? t(`accounts.account.via.${k}`) : k);
+	const via = (k: string): string => (['session', 'api_key', 'local_network'].includes(k) ? t(`accounts.account.via.${k === 'api_key' ? 'api_keyLabel' : k}`) : k);
 	function authMethodWord(method: string): string {
 		if (method === 'local_password' || method === 'local_setup') return t('accounts.account.method.passwordLabel');
 		if (method === 'oidc' || method.startsWith('oidc:')) return t('accounts.account.method.sso');
@@ -195,7 +225,7 @@
 		const server: Record<string, string> = { plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby' };
 		return server[method] ?? method;
 	}
-	const viaShort = (k: string): string => (['session', 'api_key', 'local_network'].includes(k) ? t(`accounts.account.viaShort.${k}`) : k);
+	const viaShort = (k: string): string => (['session', 'api_key', 'local_network'].includes(k) ? t(`accounts.account.viaShort.${k === 'api_key' ? 'api_keyLabel' : k}`) : k);
 
 	let current = $state('');
 	let next = $state('');
@@ -296,13 +326,14 @@
 	}
 </script>
 
-<PageHeader title={t('accounts.account.title')} />
+{#if part !== 'look'}<PageHeader title={part === 'security' ? t('core.settings.security.label') : part === 'alerts' ? t('core.settings.myAlerts.label') : part === 'account' ? t('core.settings.account.label') : t('accounts.account.title')} />{/if}
 <div class="acct">
 
 {#if session.s.mustTwoFactor}
 	<p class="notice warn" role="alert">{t('accounts.account.mustTf')}</p>
 {/if}
 
+{#if shows('account')}
 <SettingsCard id="profile-me" title={t('accounts.account.profile')} icon="user">
 	<div class="pfp">
 		<Avatar name={shownName(profile.displayName, personName(session.s.name, t('accounts.account.you')))} src={preview || session.s.avatar} size={44} label={t('accounts.account.yourPicture')} />
@@ -377,10 +408,7 @@
 						<label class="sr-only" for="pw-again">{t('accounts.account.confirmPasswordLabel')}</label>
 						<input id="pw-again" class="input" type="password" placeholder={t('accounts.account.confirmPasswordLabel')} bind:value={again} autocomplete="new-password" />
 						{#if pwError}<p class="form-error" role="alert">{pwError}</p>{/if}
-						<div class="row acts">
-							<Button variant="primary" type="submit" disabled={pwBusy || !next} busy={pwBusy}>{session.s.hasPassword ? t('accounts.account.changePasswordLabel') : t('accounts.account.setPasswordLabel')}</Button>
-							<Button variant="plain" type="button" onclick={() => (pwOpen = false)}>{t('accounts.signin.cancel')}</Button>
-						</div>
+						<FormActions save={session.s.hasPassword ? t('accounts.account.changePasswordLabel') : t('accounts.account.setPasswordLabel')} disabled={!next} busy={pwBusy} oncancel={() => (pwOpen = false)} cancelLabel={t('accounts.signin.cancel')} />
 						<span class="hint">{session.s.hasPassword ? t('accounts.account.signsOut') : t('accounts.account.keepsWorking', { method: authMethodWord(session.s.authMethod) })}</span>
 					</form>
 				</Confirm>
@@ -390,16 +418,28 @@
 		</div>
 	</div>
 </SettingsCard>
+{/if}
 
+{#if shows('look')}
 <SettingsCard id="preferences-me" title={t('accounts.account.preferences')} icon="appearance">
+	{#if part !== 'look'}
 	<div class="srow" id="language-row-me">
 		<div class="txt"><span class="label" id="language-me-label">{t('accounts.language.label')}</span><span class="hint">{t('accounts.language.hint')}</span></div>
 		<div class="ctl"><LanguagePicker id="language-me" align="end" /></div>
 		<LanguageRetry />
 	</div>
-	<div class="srow" id="opens-on-me">
+	{/if}
+	<div class="srow stack" id="opens-on-me">
 		<div class="txt"><span class="label">{t('accounts.account.opensOn')}</span><span class="hint" title={t('accounts.account.opensOnHint')}>{t('accounts.account.opensOnHint')}</span></div>
-		<div class="ctl"><SegmentedControl size="sm" label={t('accounts.account.opensOn')} options={[{ value: 'home', label: t('frame.nav.home') }, { value: 'explore', label: t('frame.nav.explore') }, { value: 'popular', label: t('frame.nav.newPopular') }, { value: 'library', label: t('frame.nav.library') }] as { value: OpensOn; label: string }[]} bind:value={opensOn} onchange={(v) => void pickOpensOn(v)} /></div>
+		<div class="ctl"><SegmentedControl size="sm" wrap label={t('accounts.account.opensOn')} options={[{ value: 'home', label: t('frame.nav.home') }, { value: 'explore', label: t('frame.nav.explore') }, { value: 'popular', label: t('frame.nav.newPopular') }, { value: 'library', label: t('frame.nav.library') }] as { value: OpensOn; label: string }[]} bind:value={opensOn} onchange={(v) => void pickOpensOn(v)} /></div>
+	</div>
+	<div class="srow">
+		<div class="txt"><span class="label">{t('accounts.account.titleOpening')}</span><span class="hint" title={t('accounts.account.titleOpeningHint')}>{t('accounts.account.titleOpeningHint')}</span></div>
+		<div class="ctl"><SegmentedControl size="sm" label={t('accounts.account.titleOpening')} options={[{ value: 'overview', label: t('discover.titleOwned.overview') }, { value: 'library', label: t('frame.nav.library') }]} value={titleOpening} onchange={(v) => views.set('library.title.open', v)} /></div>
+	</div>
+	<div class="srow">
+		<div class="txt"><span class="label">{t('accounts.account.titleOpeningOther')}</span><span class="hint" title={t('accounts.account.titleOpeningOtherHint')}>{t('accounts.account.titleOpeningOtherHint')}</span></div>
+		<div class="ctl"><SegmentedControl size="sm" label={t('accounts.account.titleOpeningOther')} options={[{ value: 'overview', label: t('discover.titleOwned.overview') }, { value: 'library', label: t('frame.nav.library') }]} value={otherOpening} onchange={(v) => views.set('title.open', v)} /></div>
 	</div>
 	<div class="srow">
 		<div class="txt"><span class="label">{t('accounts.account.trailers')}</span>{#if minimalLook()}<span class="hint">{t('accounts.account.trailersMinimal')}</span>{:else}<span class="hint" title={t('accounts.account.trailersHint')}>{t('accounts.account.trailersHint')}</span>{/if}</div>
@@ -414,7 +454,8 @@
 		<div class="ctl"><Button variant="secondary" onclick={resetRecommendations} busy={resetBusy} data-testid="reset-recommendations">{t('accounts.account.reset')}</Button></div>
 	</div>
 </SettingsCard>
-<AccountSecurity />
+{/if}
+{#if shows('security')}<AccountSecurity />{/if}
 
 {#snippet alertsBody()}
 	<form id="alerts-form" class="rows" onsubmit={saveTargets} novalidate>
@@ -422,9 +463,15 @@
 			<div class="txt"><label for="tg-email">{t('accounts.account.email')}</label><span class="hint">{emailReady ? t('accounts.account.emailNeeds') : t('accounts.account.emailNot')}</span></div>
 			<div class="ctl"><input id="tg-email" class="input" type="email" bind:value={targets.email} autocomplete="email" placeholder={t('accounts.account.emailPlaceholder')} disabled={!emailReady && !targets.email} /></div>
 		</div>
+		{#if discordPlace || targets.discord_id || !session.can('settings')}
 		<div class="srow">
 			<div class="txt"><label for="tg-discord">{t('accounts.account.discord')}</label><span class="hint" title={t('accounts.account.discordTip')}>{t('accounts.account.discordHint')}</span></div>
 			<div class="ctl"><input id="tg-discord" class="input mono" inputmode="numeric" bind:value={targets.discord_id} autocomplete="off" placeholder={t('accounts.account.discordPlaceholder')} /></div>
+		</div>
+		{/if}
+		<div class="srow">
+			<div class="txt"><label for="tg-pushover">{t('accounts.account.pushover')}</label><span class="hint">{t('accounts.account.pushoverHint')}</span></div>
+			<div class="ctl"><input id="tg-pushover" class="input mono" bind:value={targets.pushover_key} autocomplete="off" spellcheck="false" maxlength="50" /></div>
 		</div>
 		<div class="srow">
 			<div class="txt"><span class="label">{t('accounts.account.newEpisodes')}</span><span class="hint">{t('accounts.account.newEpisodesHint')}</span></div>
@@ -452,10 +499,17 @@
 			</ul>
 		{/if}
 	</div>
+	<!-- Owner and admins only: staff alerts are set up for everyone in Notifications, so this group points there. -->
+	{#if !plain}
+		<div class="srow" id="admin-alerts" data-testid="admin-alerts">
+			<div class="txt"><span class="label">{t('accounts.account.asAdmin')}</span><span class="hint">{t('accounts.account.asAdminHint')}</span></div>
+			<div class="ctl links"><a href={to('/settings/alerts')}>{t('accounts.account.asAdminPlaces')}</a> <a href={to('/settings/email')}>{t('accounts.account.asAdminEmail')}</a></div>
+		</div>
+	{/if}
 {/snippet}
-<SettingsCard id="alerts-me" title={t('accounts.account.alerts')} description={t('accounts.account.alertsDesc')} icon="bell" children={plain ? undefined : alertsBody} advanced={plain ? alertsBody : undefined} />
+{#if shows('alerts')}<SettingsCard id="alerts-me" title={t('accounts.account.alerts')} description={t('accounts.account.alertsDesc')} icon="bell" children={plain ? undefined : alertsBody} advanced={plain ? alertsBody : undefined} />{/if}
 
-{#if showWatchlistCard(watch) && watch}
+{#if shows('account') && showWatchlistCard(watch) && watch}
 	<SettingsCard id="watchlist-me" title={t('accounts.account.watchlist')} description={t('accounts.account.watchlistDesc')} icon="requests">
 		{#if !watch.can_read}
 			<p class="hint" data-testid="watchlist-cannot-read">{t('accounts.account.linkPlex')}</p>
@@ -514,16 +568,39 @@
 	</SettingsCard>
 {/if}
 
-{#snippet devicesBody()}<Sessions path="/auth/sessions" first={5} />{/snippet}
-<SettingsCard id="sessions-me" title={t('accounts.account.devices')} description={t('accounts.account.devicesDesc')} icon="tv" children={plain ? undefined : devicesBody} advanced={plain ? devicesBody : undefined} />
+{#if shows('account') && showFavouritesCard(watch) && watch}
+	<SettingsCard id="favourites-me" title={t('accounts.account.favourites', { server: watch.favourite_server ?? '' })} icon="requests">
+		<div class="srow">
+			<div class="txt"><span class="label">{t('accounts.account.favouriteAdd')}</span><span class="hint">{t('accounts.account.favouriteAddHint')}</span></div>
+			<div class="ctl">
+				<label class="switch">
+					<input type="checkbox" checked={!!watch.favourite} disabled={watchBusy} onchange={(e) => setFavourite(e.currentTarget.checked)} data-testid="favourite-add" />
+					<span class="sw" aria-hidden="true"></span><span class="sr-only">{t('accounts.account.favouriteAdd')}</span>
+				</label>
+			</div>
+		</div>
+	</SettingsCard>
+{/if}
+
+{#if shows('account')}<WetrakrCard />
+<TraktCard />
+<SimklCard />
+<CalendarLinkCard />{/if}
+
+{#snippet devicesBody()}<Sessions path="/auth/sessions" first={5} /><AppTokens path="/auth/app-tokens" />{/snippet}
+{#if shows('security')}<SettingsCard id="sessions-me" title={t('accounts.account.devices')} description={t('accounts.account.devicesDesc')} icon="tv" children={plain ? undefined : devicesBody} advanced={plain ? devicesBody : undefined} />{/if}
 
 {#snippet pluginsBody()}<PluginLinks />{/snippet}
-<SettingsCard id="plugin-links" title={t('accounts.pluginLinks.title')} description={t('accounts.pluginLinks.desc')} icon="plug" children={plain ? undefined : pluginsBody} advanced={plain ? pluginsBody : undefined} />
+{#if shows('account')}<SettingsCard id="plugin-links" title={t('accounts.pluginLinks.title')} description={t('accounts.pluginLinks.desc')} icon="plug" children={plain ? undefined : pluginsBody} advanced={plain ? pluginsBody : undefined} />{/if}
 </div>
 
-<SaveBar dirty={alertsDirty} form="alerts-form" saving={tgBusy} ondiscard={() => (targets = JSON.parse(savedTargets))} />
+<SaveBar dirty={shows('alerts') && alertsDirty} form="alerts-form" saving={tgBusy} ondiscard={() => (targets = JSON.parse(savedTargets))} />
 
 <style>
+	.ctl.links { display: flex; flex-wrap: wrap; gap: 12px; }
+	/* Opens on: four page names; the picker sits under its label and wraps, so no name breaks mid-word in any language. */
+	.srow.stack { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
+	.srow.stack > .ctl { width: 100%; }
 	/* One column, like every Settings page. */
 	.acct { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: stretch; }
 	.acct > :global(*) { margin: 0; }
@@ -552,7 +629,6 @@
 	.dn .input { flex: 1 1 200px; min-width: 0; }
 	/* One input height across My account, the Settings size. */
 	.acct :global(.input:not(textarea)) { height: 40px; min-height: 40px; padding-block: 0; }
-	.acts { gap: 8px; flex-wrap: wrap; align-items: center; }
 	.pw { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 	.pw { width: min(100%, 360px); }
 	.rows { display: contents; }

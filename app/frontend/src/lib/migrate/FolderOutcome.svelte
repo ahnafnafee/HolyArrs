@@ -27,7 +27,7 @@
 {/if}
 
 <style>
-	.fo { list-style: none; margin: 0; padding: 0 16px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); }
+	.fo { list-style: none; margin: 0; padding: 0 16px; border-radius: var(--r-panel); background: var(--surface-2); border: 1px solid var(--line); }
 	.fo-row { display: flex; flex-direction: column; gap: 2px; padding: 12px 0; font: var(--t-callout); color: var(--text); min-width: 0; overflow-wrap: anywhere; }
 	.fo-row + .fo-row { border-top: 1px solid var(--line); }
 	.fo-row b { font-weight: 600; }

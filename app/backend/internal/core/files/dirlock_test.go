@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -37,5 +38,39 @@ func TestLockDirGoesOnWhenLocksAreUnsupported(t *testing.T) {
 	lockFile = func(*os.File) error { return ErrDirLocked }
 	if _, err := LockDir(t.TempDir()); !errors.Is(err, ErrDirLocked) {
 		t.Fatalf("held lock: %v, want ErrDirLocked", err)
+	}
+}
+
+// On an SMB share used by override, a folder that cannot be locked is
+// refused: nothing else stops a second copy from writing.
+func TestLockDirRefusesUnlockableCIFSOverride(t *testing.T) {
+	oldLock, oldShare := lockFile, shareOf
+	t.Cleanup(func() { lockFile, shareOf = oldLock, oldShare })
+	lockFile = func(*os.File) error { return errLockUnsupported }
+	shareOf = func(string) (bool, string, error) { return true, "smb2", nil }
+
+	t.Setenv(EnvAllowCIFSFolder, "1")
+	if _, err := LockDir(t.TempDir()); err == nil {
+		t.Fatal("unlockable SMB folder with the override was used")
+	}
+	shareOf = func(string) (bool, string, error) { return false, "", nil }
+	unlock, err := LockDir(t.TempDir())
+	if err != nil {
+		t.Fatalf("unlockable local folder should still start with a warning: %v", err)
+	}
+	unlock()
+}
+
+// The SMB refusal names the override and the one-copy rule, so a user on a
+// share finds the way out from the start-up page.
+func TestShareFixNamesCIFSOverride(t *testing.T) {
+	for _, kind := range []string{"cifs", "smb2"} {
+		fix := ShareFix(kind)
+		if !strings.Contains(fix, EnvAllowCIFSFolder) || !strings.Contains(fix, "replicas 1") {
+			t.Fatalf("%s fix: %q", kind, fix)
+		}
+	}
+	if strings.Contains(ShareFix("nfs"), EnvAllowCIFSFolder) {
+		t.Fatal("NFS must not offer the SMB override")
 	}
 }

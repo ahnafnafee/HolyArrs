@@ -203,7 +203,7 @@
 
 <style>
 	.stream { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 6px; padding: 0; list-style: none; }
-	.stream li { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--surface-2); font: var(--t-callout); font-weight: 500; }
-	.stream img { width: 32px; height: 32px; border-radius: 8px; object-fit: cover; }
+	.stream li { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px 4px 4px; border-radius: var(--r-pill); background: var(--surface-2); font: var(--t-callout); font-weight: 500; }
+	.stream img { width: 32px; height: 32px; border-radius: calc(8px * var(--radius-scale, 1)); object-fit: cover; }
 	.all-wide { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px 14px; margin: 0; padding: 0; list-style: none; }
 </style>

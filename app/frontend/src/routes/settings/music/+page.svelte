@@ -89,9 +89,9 @@
 	}
 </script>
 
-<svelte:head><title>{t('settings.music.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.music.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('settings.music.title')} />
+<PageHeader title={t('core.settings.music.label')} />
 
 {#if !loaded}
 	<SkSettings rows={3} />
@@ -158,7 +158,7 @@
 					<input id="m-url" class="input mono" bind:value={settings.musicbrainz_url} placeholder="https://musicbrainz.org" autocomplete="off" spellcheck="false" />
 					<span class="hint">{t('settings.music.mbHint')}</span>
 				</div>
-				<Field id="m-hours" label={t('settings.music.cache')}>
+				<Field id="m-hours" label={t('settings.music.cache')} unit={t('health.unit.hours')}>
 					<input id="m-hours" class="input narrow" type="number" min="1" max="720" bind:value={settings.cache_hours} />
 				</Field>
 			{/snippet}
@@ -198,5 +198,9 @@
 		gap: var(--s-2);
 		min-height: var(--tap);
 		font-size: var(--text-sm);
+	}
+	/* A label that wraps must not squeeze its box below a tappable size. */
+	.box input {
+		flex: none;
 	}
 </style>

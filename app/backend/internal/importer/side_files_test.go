@@ -129,14 +129,14 @@ func TestPlaceSideFiles(t *testing.T) {
 	}}}
 	plan := []mediafiles.PlanStep{{SourceFile: video, TargetPath: target, Method: "hardlink"}}
 	res := []mediafiles.PlaceResult{{SourceFile: video, Outcome: "placed", PlacedBy: "copy"}}
-	im.placeSideFiles(ctx, dl, plan, res, false)
+	im.placeSideFiles(ctx, dl, plan, res, false, nil)
 	if _, err := os.Stat(filepath.Join(lib, "Movie (2020).en.srt")); err == nil {
 		t.Fatal("placed while off")
 	}
 	if _, err := SaveSideFiles(ctx, s, SideFiles{On: true, Types: []string{"srt"}}, domain.System); err != nil {
 		t.Fatal(err)
 	}
-	im.placeSideFiles(ctx, dl, plan, res, false)
+	im.placeSideFiles(ctx, dl, plan, res, false, nil)
 	if b, err := os.ReadFile(filepath.Join(lib, "Movie (2020).en.srt")); err != nil || string(b) != "Movie.2020.en.srt" {
 		t.Fatalf("en %q %v", b, err)
 	}
@@ -150,7 +150,7 @@ func TestPlaceSideFiles(t *testing.T) {
 	linked := 0
 	im.Ops = Ops{Link: func(a, b string) error { linked++; return os.Link(a, b) }}
 	_ = os.Remove(filepath.Join(lib, "Movie (2020).en.srt"))
-	im.placeSideFiles(ctx, dl, plan, res, false)
+	im.placeSideFiles(ctx, dl, plan, res, false, nil)
 	if linked != 1 {
 		t.Fatalf("linked %d", linked)
 	}

@@ -13,7 +13,10 @@ import (
 // file renamed in the client). A file skipped in the client or not listed at
 // all never comes, so nothing waits for it. A normal download keeps every
 // file.
-func packReady(d domain.Download) ([]domain.SeenFile, map[int64]bool) {
+func packReady(d domain.Download, early bool) ([]domain.SeenFile, map[int64]bool) {
+	if early {
+		return earlyReady(d), nil
+	}
 	if d.PackFiles == nil {
 		return d.FilesSeen, nil
 	}
@@ -48,13 +51,9 @@ func packReady(d domain.Download) ([]domain.SeenFile, map[int64]bool) {
 // claimed size. A season pack fetched a few episodes at a time holds only
 // some of its files so far, so every file the client lists counts; a partial
 // window is never read as a fake.
-func claimSet(d domain.Download, cands []Candidate) []Candidate {
-	if d.PackFiles == nil {
+func claimSet(d domain.Download, cands []Candidate, early bool) []Candidate {
+	if d.PackFiles == nil && !early {
 		return cands
 	}
-	all := make([]Candidate, 0, len(d.FilesSeen))
-	for _, f := range d.FilesSeen {
-		all = append(all, Candidate{Path: f.Name, Size: f.Size})
-	}
-	return all
+	return seenCands(d)
 }

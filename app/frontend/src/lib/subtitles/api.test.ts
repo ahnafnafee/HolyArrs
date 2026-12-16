@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { lang } from '#lib/core/i18n/i18n.svelte.ts';
 import {
 	accountMissing,
 	canUndoSync,
@@ -6,6 +7,9 @@ import {
 	jobsDone,
 	kindCovers,
 	kindLabel,
+	langChoices,
+	langName,
+	titleChoices,
 	missing,
 	missingName,
 	missingQuery,
@@ -47,6 +51,8 @@ describe('wishes', () => {
 		expect(wantLabel({ language: 'es', hearing_impaired: 'hi', forced: true }, langs)).toBe('Spanish, hearing-impaired only, forced only');
 		expect(wantLabel({ language: 'en', hearing_impaired: 'normal', forced: false }, langs)).toBe('English');
 		expect(wantLabel({ language: 'xx', hearing_impaired: 'either', forced: false }, langs)).toBe('xx, normal or hearing-impaired');
+		expect(wantLabel({ language: 'es', hearing_impaired: 'normal', forced: false, audio: 'missing' }, langs)).toBe('Spanish, only without Spanish audio');
+		expect(wantLabel({ language: 'en', hearing_impaired: 'normal', forced: true, audio: 'present' }, langs)).toBe('English, forced only, only with English audio');
 		expect(wishLine([], langs)).toBe('None');
 		expect(wishLine([{ language: 'en', hearing_impaired: 'normal', forced: false }, { language: 'es', hearing_impaired: 'normal', forced: false }], langs)).toBe('English · Spanish');
 	});
@@ -110,6 +116,9 @@ describe('sites', () => {
 		expect(siteState({ ...base, state: 'paused', pause_reason: 'rate_limited', paused_until: 'noon' }, open, when).text).toBe(
 			'Resting until at noon: it asked HolyArrs to slow down. HolyArrs tries it again after that.'
 		);
+		expect(siteState({ ...base, state: 'paused', pause_reason: 'refused', paused_until: 'noon', pause_said: '403 Forbidden: You cannot consume this service' }, open, when).text).toBe(
+			'Resting until at noon: it turned HolyArrs away for now. HolyArrs tries it again after that. The site said: 403 Forbidden: You cannot consume this service'
+		);
 		expect(kindCovers(open)).toBe('movies only');
 	});
 	it('needs the account details before a save, and keeps stored ones', () => {
@@ -149,6 +158,13 @@ describe('scores, sync and progress', () => {
 			{ text: '+34 name matches', matched: true },
 			{ text: 'release group does not match', matched: false }
 		]);
+		expect(
+			scoreLines([
+				{ name: 'hash', points: 0, matched: true, state: 'match' },
+				{ name: 'group', points: 0, matched: false, state: 'unknown' },
+				{ name: 'sync', points: 3, matched: false, state: 'unknown' }
+			]).map((l) => l.text)
+		).toEqual(['made for this exact video file', 'release group unknown', '+3 frame rate unknown']);
 		expect(passes(70, 70)).toBe(true);
 		expect(passes(69, 70)).toBe(false);
 	});
@@ -207,5 +223,26 @@ describe('canUndoSync', () => {
 		expect(canUndoSync({ sync: { original: '' } })).toBe(false);
 		expect(canUndoSync({ sync: { original: 7 } })).toBe(false);
 		expect(canUndoSync({ sync: null as unknown as Record<string, unknown> })).toBe(false);
+	});
+});
+
+describe('langName', () => {
+	const start = lang.value;
+	afterEach(() => void (lang.value = start));
+	const langs = [{ code: 'fr', name: 'French' }, { code: 'zh-yue', name: 'Chinese (Cantonese)' }, { code: 'xx', name: 'Odd one' }];
+	it('keeps the server name in English and names it in the picked language (#2053)', () => {
+		expect(langName('zh-yue', langs)).toBe('Chinese (Cantonese)');
+		lang.value = 'es';
+		expect(langs.map((l) => langName(l.code, langs))).toEqual(['francés', 'cantonés', 'Odd one']);
+		expect(langName('', langs)).toBe('');
+	});
+	it('sorts the pickers by the names shown (#2053)', () => {
+		const some = [{ code: 'en', name: 'English' }, { code: 'fr', name: 'French' }, { code: 'de', name: 'German' }];
+		const titles = [{ name: 'Zorro' }, { name: 'Ángel' }, { name: 'Bambi' }];
+		expect(langChoices(some)).toEqual(some);
+		expect(titleChoices(titles)).toEqual(titles);
+		lang.value = 'es';
+		expect(langChoices(some).map((l) => l.name)).toEqual(['alemán', 'francés', 'inglés']);
+		expect(titleChoices(titles).map((x) => x.name)).toEqual(['Ángel', 'Bambi', 'Zorro']);
 	});
 });

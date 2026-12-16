@@ -3,6 +3,7 @@ package sources
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
@@ -155,6 +156,36 @@ func TestFeed_HitChooses(t *testing.T) {
 	runKind(t, f, sr, jobs.KindFeedCheck, nil, nil)
 	if len(chosen) != 1 {
 		t.Fatalf("the same feed Release was picked twice: %v", chosen)
+	}
+}
+
+func TestFeed_SkipsMovieNotKept(t *testing.T) {
+	lf := &liveFeed{}
+	lf.set(feedOf(item(web1080, time.Now().Add(-2*time.Hour), 50, "")))
+	f := seed(t, lf.url(t))
+	feedOn(t, f)
+	exec(t, f, "UPDATE items SET keep_up_to_date = 0")
+	sr := &Searcher{Store: f.s, OnChosen: func(context.Context, int64, int64) { t.Fatal("chose a Release for a movie not kept up to date") }}
+	j := runKind(t, f, sr, jobs.KindFeedCheck, nil, nil)
+	if j.State != "done" {
+		t.Fatalf("feed job %s %v", j.State, j.Error)
+	}
+	if sl := slotState(t, f); sl.State != mediafiles.SlotWanted {
+		t.Fatalf("slot %s %v", sl.State, sl.LastReason)
+	}
+	var data struct {
+		Dropped map[string]int `json:"dropped"`
+	}
+	raw := resultJSON(t, j)
+	_ = json.Unmarshal([]byte(raw), &data)
+	if data.Dropped[dropNotKept] != 1 {
+		t.Fatalf("dropped %v (%s)", data.Dropped, raw)
+	}
+	exec(t, f, "UPDATE slots SET keep_up_to_date = 1")
+	sr.OnChosen = nil
+	runKind(t, f, sr, jobs.KindFeedCheck, nil, nil)
+	if sl := slotState(t, f); sl.State != mediafiles.SlotChosen {
+		t.Fatalf("slot kept by its own switch: %s %v", sl.State, sl.LastReason)
 	}
 }
 
@@ -337,6 +368,11 @@ func TestDedupe_SameNameDifferentHash(t *testing.T) {
 	mk := func(src int64, title, guid, hash string) found {
 		return found{src: domain.Source{Meta: domain.Meta{ID: src}}, item: Item{Title: title, GUID: guid, InfoHash: hash}}
 	}
+	mkp := func(src int64, title, guid, hash, protocol string) found {
+		f := mk(src, title, guid, hash)
+		f.item.Protocol = protocol
+		return f
+	}
 	cases := []struct {
 		name string
 		in   []found
@@ -357,6 +393,16 @@ func TestDedupe_SameNameDifferentHash(t *testing.T) {
 			{src: domain.Source{Meta: domain.Meta{ID: 1}}, item: Item{Title: "A", Link: "l", GUID: "g1", InfoHash: "aa"}},
 			{src: domain.Source{Meta: domain.Meta{ID: 1}}, item: Item{Title: "B", Link: "l", GUID: "g1", InfoHash: "bb"}}}, []string{"g1", "g1"}},
 		{"hashless copy of a hashed item of one Source", []found{mk(1, "A", "g1", "aa"), mk(1, "A", "g1", "")}, []string{"g1"}},
+		{"Usenet post with the name of a torrent from another Source", []found{
+			mkp(1, "A", "g1", "aa", "torrent"), mkp(2, "A", "g2", "", "usenet")}, []string{"g1", "g2"}},
+		{"Usenet post first, then a hashless torrent of the same name", []found{
+			mkp(2, "A", "g1", "", "usenet"), mkp(1, "a", "g2", "", "torrent")}, []string{"g1", "g2"}},
+		{"two Usenet Sources, same name", []found{
+			mkp(2, "A", "g1", "", "usenet"), mkp(3, "a", "g2", "", "usenet")}, []string{"g1"}},
+		{"two torrents, one hashless, from two Sources", []found{
+			mkp(1, "A", "g1", "aa", "torrent"), mkp(2, "a", "g2", "", "torrent")}, []string{"g1"}},
+		{"no protocol given still merges same names", []found{
+			mk(1, "A", "g1", ""), mk(2, "a", "g2", "")}, []string{"g1"}},
 		{"empty", nil, nil},
 	}
 	for _, c := range cases {

@@ -11,6 +11,7 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -300,7 +301,7 @@ func (s *Service) Choose(ctx context.Context, fileID int64, siteName, key string
 				}
 				s.markByHand(ctx, fileID, p)
 				out := Outcome{Want: o.Want, Result: "saved", Path: p, Score: c.Score.Total, Site: c.Site}
-				s.afterTarget(ctx, fc, t, &out, set, by)
+				s.afterTarget(ctx, fc, t, &out, time.Time{}, set, by)
 				return p, nil
 			}
 		}

@@ -7,12 +7,15 @@
     "titles": "string",
     "to": "string"
   },
+  "download_detail": "error: no such download",
   "downloads": {
     "clients": [],
     "downloads": [],
     "next_cursor": "string",
     "outside_rest": {},
     "outside_total": "number",
+    "own_rest": {},
+    "total": "number",
     "totals": {
       "speed": "number",
       "up_speed": "number"
@@ -37,10 +40,35 @@
       }
     ]
   },
+  "health_detail": {
+    "checks": [],
+    "downloaders": [],
+    "library_disks": [],
+    "metadata_server": {
+      "up": "bool"
+    },
+    "safe_mode": "bool",
+    "states": [
+      {
+        "key": "string",
+        "kind": "string",
+        "last_pass": "string",
+        "name": "string",
+        "next_pass": "string",
+        "reason": "string",
+        "since": "string",
+        "state": "string",
+        "stuck": "bool"
+      }
+    ]
+  },
   "library_lookup": {
     "albums": [],
     "people": [],
     "titles": []
+  },
+  "list_sources": {
+    "sources": []
   },
   "my_asks": {
     "asks": [],
@@ -115,6 +143,7 @@
       "people": [],
       "plain": "bool",
       "text": "string",
+      "without": [],
       "words": []
     },
     "titles": []

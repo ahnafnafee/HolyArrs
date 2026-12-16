@@ -83,7 +83,7 @@
 
 <style>
 	.q-list { display: grid; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
-	.q-box { display: grid; gap: var(--s-2); padding: var(--s-4) var(--s-4) var(--s-2); border-radius: 16px; background: var(--surface-2); }
+	.q-box { display: grid; gap: var(--s-2); padding: var(--s-4) var(--s-4) var(--s-2); border-radius: var(--r-panel); background: var(--surface-2); }
 	.q-names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2) var(--s-3); }
 	.q-names.own { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 	/* An owner's line: its folder takes the first two columns' room and the own-copy switch sits beside it. */

@@ -1,4 +1,5 @@
 // Phone helpers for the Downloads list: the second line under a row's title and the long press that starts picking rows.
+import { serverWords } from '#lib/core/i18n/server-words.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 import type { DownloadRow, EpisodeLine } from '../core/types.ts';
 
@@ -20,9 +21,9 @@ export function subLine(r: SubRow): string {
 			if (seasons.length === 1) return t('downloads.phone.season', { n: seasons[0] });
 			return t('downloads.phone.seasons', { from: seasons[0], to: seasons[seasons.length - 1] });
 		}
-		return r.covers || '';
+		return serverWords(r.covers) || '';
 	}
-	if (r.kind === 'artist') return r.album || r.covers || '';
+	if (r.kind === 'artist') return r.album || serverWords(r.covers) || '';
 	if (r.kind === 'movie' || r.title) return r.year ? String(r.year) : '';
 	return '';
 }

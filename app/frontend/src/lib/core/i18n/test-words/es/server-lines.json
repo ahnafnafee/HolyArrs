@@ -1,0 +1,14 @@
+{
+	"server.migrate.sabnzbd": "SABnzbd",
+	"server.discover.s-e": "S{season}E{episode} · {date}",
+	"server.musictitles.in-2": "en {country}",
+	"server.musictitles.top": "Top {neighbor}",
+	"server.downloads.e-episodes": "{name}-E{episode}, {n} episodios",
+	"server.downloads.episodes": "{names} ({n} episodios)",
+	"server.suggest.classic-animation": "Animación clásica",
+	"server.suggest.heists": "Atracos",
+	"server.suggest.high-school": "Instituto",
+	"server.suggest.new-release": "Nuevo estreno",
+	"server.suggest.premieres": "Se estrena el {date}",
+	"server.suggest.recently-added": "Añadido recientemente"
+}

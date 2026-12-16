@@ -3,9 +3,11 @@ package downloads
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -31,17 +33,26 @@ func (a *Web) removeDownload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		DeleteFiles  *bool `json:"delete_files"`
-		TurnDown     *bool `json:"turn_down"`
-		ClearProblem bool  `json:"clear_problem"`
-		SearchAgain  *bool `json:"search_again"`
+		DeleteFiles  *bool   `json:"delete_files"`
+		TurnDown     *bool   `json:"turn_down"`
+		SearchAgain  *bool   `json:"search_again"`
+		InClient     *string `json:"in_client"`
+		ClearProblem bool    `json:"clear_problem"`
 	}
-	if r.ContentLength != 0 && !webserver.Decode(w, r, &in, `body is {"delete_files": bool, "turn_down": bool, "search_again": bool, "clear_problem": bool}, each optional (defaults in Settings > Downloaders)`) {
+	if !webserver.DecodeOptional(w, r, &in, `body is {"in_client": "remove" | "leave", "delete_files": bool, "turn_down": bool, "search_again": bool, "clear_problem": bool}, each optional (defaults in Settings > Downloaders)`) {
 		return
 	}
-	c := RemoveChoice{DeleteFiles: st.RemoveDeleteFiles, TurnDown: st.RemoveTurnDown, SearchAgain: st.RemoveSearchAgain}
+	c := RemoveChoice{DeleteFiles: st.RemoveDeleteFiles, TurnDown: st.RemoveTurnDown, SearchAgain: st.RemoveSearchAgain, InClient: st.RemoveInClient}
 	if in.DeleteFiles != nil {
-		c.DeleteFiles = *in.DeleteFiles
+		// The old body: removed from the Downloader, files as asked.
+		c.DeleteFiles, c.InClient = *in.DeleteFiles, ""
+	}
+	if in.InClient != nil {
+		if !validInClient(*in.InClient) {
+			webserver.Fail(w, http.StatusBadRequest, `in_client is "remove" or "leave"`)
+			return
+		}
+		c.InClient = *in.InClient
 	}
 	if in.TurnDown != nil {
 		c.TurnDown = *in.TurnDown
@@ -107,18 +118,20 @@ func (a *Web) importDownload(w http.ResponseWriter, r *http.Request) {
 
 // DecisionView is one movie waiting for a person on Needs a decision.
 type DecisionView struct {
-	SlotID      int64     `json:"slot_id"`
-	TitleID     int64     `json:"title_id"`
-	Title       string    `json:"title"`
-	Year        *int      `json:"year,omitempty"`
-	Version     string    `json:"version"`
-	Versions    int       `json:"versions"` // how many Versions the Title has
-	Why         string    `json:"why"`      // ran_out, conflict, not_replaced, not_sent, link_refused, taken
-	Reason      string    `json:"reason"`
-	ReleaseID   *int64    `json:"release_id,omitempty"`
-	ReleaseName string    `json:"release_name,omitempty"`
-	HasCopy     bool      `json:"has_copy"`
-	Since       time.Time `json:"since"`
+	SlotID      int64         `json:"slot_id"`
+	TitleID     int64         `json:"title_id"`
+	Title       string        `json:"title"`
+	Year        *int          `json:"year,omitempty"`
+	Version     string        `json:"version"`
+	Versions    int           `json:"versions"` // how many Versions the Title has
+	Why         string        `json:"why"`      // ran_out, conflict, not_replaced, not_sent, link_refused, taken
+	Reason      string        `json:"reason"`
+	ReleaseID   *int64        `json:"release_id,omitempty"`
+	ReleaseName string        `json:"release_name,omitempty"`
+	HasCopy     bool          `json:"has_copy"`
+	Copy        *DecisionCopy `json:"copy,omitempty"`
+	Incoming    *DecisionCopy `json:"incoming,omitempty"`
+	Since       time.Time     `json:"since"`
 	// RetryAt is when the import is tried again on its own; absent when the
 	// card waits for a person.
 	RetryAt *time.Time `json:"retry_at,omitempty"`
@@ -140,6 +153,18 @@ type DecisionView struct {
 	ImportFolder string `json:"import_folder,omitempty"`
 	// Reading: Import again reads the download's folder right now.
 	Reading bool `json:"reading,omitempty"`
+	// InTheWay: a file HolyArrs did not place sits where this one goes.
+	// The card offers Keep the one there (a rescan links it) and Replace it
+	// (it goes to Recently deleted, and comes back if the import fails).
+	InTheWay bool `json:"in_the_way,omitempty"`
+}
+
+// DecisionCopy summarizes an existing library file or incoming release for side-by-side comparison.
+type DecisionCopy struct {
+	Name    string               `json:"name,omitempty"`
+	Size    int64                `json:"size,omitempty"`
+	Read    *sources.ReleaseRead `json:"read,omitempty"`
+	Runtime int                  `json:"runtime,omitempty"`
 }
 
 // why sorts a Slot's last reason into the ways it ends up waiting.
@@ -164,9 +189,15 @@ func why(reason string) string {
 	return "ran_out"
 }
 
+// downloaded says whether the card waits on files that arrived: a Release
+// that was never sent, or that failed, has nothing to compare.
+func downloaded(d DecisionView) bool {
+	return d.DownloadID != nil && (d.Why == "conflict" || d.Why == "not_replaced" || d.Why == "taken")
+}
+
 func (a *Web) decisions(ctx context.Context, slotID int64) ([]DecisionView, error) {
 	q := `SELECT s.id, t.id, t.name, t.year, v.label, (SELECT count(*) FROM versions v2 WHERE v2.title_id = t.id),
-		COALESCE(s.last_reason, ''), s.file_id IS NOT NULL, s.updated_at,
+		COALESCE(s.last_reason, ''), s.file_id, s.updated_at,
 		(SELECT d.release_id FROM downloads d WHERE EXISTS (SELECT 1 FROM json_each(d.slot_ids) WHERE value = s.id) ORDER BY d.id DESC LIMIT 1),
 		t.kind, (SELECT d.id FROM downloads d WHERE EXISTS (SELECT 1 FROM json_each(d.slot_ids) WHERE value = s.id) ORDER BY d.id DESC LIMIT 1)
 		FROM slots s JOIN items i ON i.id = s.item_id JOIN titles t ON t.id = i.title_id JOIN versions v ON v.id = s.version_id
@@ -182,13 +213,15 @@ func (a *Web) decisions(ctx context.Context, slotID int64) ([]DecisionView, erro
 	}
 	defer rows.Close()
 	out := []DecisionView{}
+	fileIDs := []sql.NullInt64{}
 	for rows.Next() {
 		var dv DecisionView
-		var year, rel, dl sql.NullInt64
+		var year, rel, dl, fid sql.NullInt64
 		var since string
-		if err := rows.Scan(&dv.SlotID, &dv.TitleID, &dv.Title, &year, &dv.Version, &dv.Versions, &dv.Reason, &dv.HasCopy, &since, &rel, &dv.Kind, &dl); err != nil {
+		if err := rows.Scan(&dv.SlotID, &dv.TitleID, &dv.Title, &year, &dv.Version, &dv.Versions, &dv.Reason, &fid, &since, &rel, &dv.Kind, &dl); err != nil {
 			return nil, err
 		}
+		fileIDs = append(fileIDs, fid)
 		if dl.Valid {
 			dv.DownloadID = &dl.Int64
 		}
@@ -207,29 +240,23 @@ func (a *Web) decisions(ctx context.Context, slotID int64) ([]DecisionView, erro
 		return nil, err
 	}
 	a.retryTimes(ctx, out)
+	a.fillDecisionDetails(ctx, out)
 	for i := range out {
-		if out[i].Kind == "artist" {
-			_ = a.Store.Read().QueryRowContext(ctx, `SELECT p.name FROM slots s JOIN items i ON i.id = s.item_id JOIN parts p ON p.id = i.part_id
-				WHERE s.id = ?`, out[i].SlotID).Scan(&out[i].Album)
-		}
-		if out[i].Kind == "show" || out[i].Kind == "artist" {
-			if eps := episodeLines(ctx, a.Store.Read(), []int64{out[i].SlotID}); len(eps) == 1 {
-				out[i].Episode = &eps[0]
-			}
-			if out[i].DownloadID != nil {
-				var d domain.Download
-				if database.Get(ctx, a.Store.Read(), "downloads", *out[i].DownloadID, &d) == nil && len(d.SlotIDs) > 1 {
-					out[i].Pack = episodeLines(ctx, a.Store.Read(), d.SlotIDs)
-					for _, e := range out[i].Pack {
-						if e.State == string(mediafiles.SlotNeedsADecision) {
-							out[i].PackSlotIDs = append(out[i].PackSlotIDs, e.SlotID)
-						}
+		if fileIDs[i].Valid {
+			var relName, relPath, qualJSON, infoJSON, grp, state string
+			var size int64
+			if a.Store.Read().QueryRowContext(ctx, "SELECT COALESCE(release_name, ''), COALESCE(relative_path, ''), COALESCE(size, 0), COALESCE(quality, ''), COALESCE(media_info, ''), COALESCE(release_group, ''), COALESCE(state, '') FROM files WHERE id = ?", fileIDs[i].Int64).
+				Scan(&relName, &relPath, &size, &qualJSON, &infoJSON, &grp, &state) == nil && state == "present" {
+				out[i].HasCopy = true
+				if downloaded(out[i]) {
+					name := relName
+					if name == "" {
+						name = filepath.Base(relPath)
 					}
+					c := buildFileDecisionCopy(name, size, qualJSON, infoJSON, grp)
+					out[i].Copy = &c
 				}
 			}
-		}
-		if out[i].ReleaseID != nil {
-			_ = a.Store.Read().QueryRowContext(ctx, "SELECT name FROM releases WHERE id = ?", *out[i].ReleaseID).Scan(&out[i].ReleaseName)
 		}
 		if out[i].Kind == "movie" && out[i].DownloadID != nil {
 			if f := a.importer().ReviewFile(ctx, *out[i].DownloadID); f != "" {
@@ -239,12 +266,127 @@ func (a *Web) decisions(ctx context.Context, slotID int64) ([]DecisionView, erro
 		if out[i].DownloadID != nil {
 			out[i].ImportFolder = a.importer().ReviewFolder(ctx, *out[i].DownloadID)
 			out[i].Reading = a.Manager().Rereading(*out[i].DownloadID)
+			if importer.TargetTaken(out[i].Reason) {
+				_, out[i].InTheWay = a.importer().TakenStep(ctx, out[i].SlotID, *out[i].DownloadID)
+			}
 		}
 		if out[i].Reason != "" {
 			out[i].Reason = upperFirst(out[i].Reason) + "."
 		}
 	}
 	return out, nil
+}
+
+func (a *Web) fillDecisionDetails(ctx context.Context, out []DecisionView) {
+	if len(out) == 0 {
+		return
+	}
+	db := a.Store.Read()
+	var artistSlotIDs, dlIDs, relIDs, epSlotIDs []int64
+	for _, dv := range out {
+		if dv.Kind == "artist" {
+			artistSlotIDs = append(artistSlotIDs, dv.SlotID)
+		}
+		if dv.Kind == "show" || dv.Kind == "artist" {
+			epSlotIDs = append(epSlotIDs, dv.SlotID)
+			if dv.DownloadID != nil {
+				dlIDs = append(dlIDs, *dv.DownloadID)
+			}
+		}
+		if dv.ReleaseID != nil {
+			relIDs = append(relIDs, *dv.ReleaseID)
+		}
+	}
+	albums := map[int64]string{}
+	if len(artistSlotIDs) > 0 {
+		raw, _ := json.Marshal(artistSlotIDs)
+		if rows, err := db.QueryContext(ctx, `SELECT s.id, p.name FROM slots s JOIN items i ON i.id = s.item_id JOIN parts p ON p.id = i.part_id
+			WHERE s.id IN (SELECT value FROM json_each(?))`, string(raw)); err == nil {
+			for rows.Next() {
+				var sid int64
+				var name string
+				if rows.Scan(&sid, &name) == nil {
+					albums[sid] = name
+				}
+			}
+			_ = rows.Close()
+		}
+	}
+	dls := map[int64]domain.Download{}
+	if len(dlIDs) > 0 {
+		raw, _ := json.Marshal(dlIDs)
+		if list, err := database.Select[domain.Download](ctx, db, "downloads", "id IN (SELECT value FROM json_each(?))", string(raw)); err == nil {
+			for _, d := range list {
+				dls[d.ID] = d
+				if len(d.SlotIDs) > 1 {
+					epSlotIDs = append(epSlotIDs, d.SlotIDs...)
+				}
+			}
+		}
+	}
+	eps := episodeLinesMap(ctx, db, epSlotIDs)
+	type release struct {
+		name, parsed string
+		size         int64
+	}
+	rels := map[int64]release{}
+	if len(relIDs) > 0 {
+		raw, _ := json.Marshal(relIDs)
+		if rows, err := db.QueryContext(ctx, "SELECT id, name, COALESCE(size, 0), COALESCE(parsed, '') FROM releases WHERE id IN (SELECT value FROM json_each(?))", string(raw)); err == nil {
+			for rows.Next() {
+				var rid int64
+				var rel release
+				if rows.Scan(&rid, &rel.name, &rel.size, &rel.parsed) == nil {
+					rels[rid] = rel
+				}
+			}
+			_ = rows.Close()
+		}
+	}
+	for i := range out {
+		if out[i].Kind == "artist" {
+			out[i].Album = albums[out[i].SlotID]
+		}
+		if out[i].Kind == "show" || out[i].Kind == "artist" {
+			if e, ok := eps[out[i].SlotID]; ok {
+				out[i].Episode = &e
+			}
+			if out[i].DownloadID != nil {
+				if d, ok := dls[*out[i].DownloadID]; ok && len(d.SlotIDs) > 1 {
+					pack := make([]EpisodeLine, 0, len(d.SlotIDs))
+					seen := map[int64]bool{}
+					for _, sid := range d.SlotIDs {
+						if seen[sid] {
+							continue
+						}
+						seen[sid] = true
+						if e, ok := eps[sid]; ok {
+							pack = append(pack, e)
+						}
+					}
+					SortLines(pack)
+					out[i].Pack = pack
+					for _, e := range pack {
+						if e.State == string(mediafiles.SlotNeedsADecision) {
+							out[i].PackSlotIDs = append(out[i].PackSlotIDs, e.SlotID)
+						}
+					}
+				}
+			}
+		}
+		if out[i].ReleaseID != nil {
+			if rel, ok := rels[*out[i].ReleaseID]; ok {
+				out[i].ReleaseName = rel.name
+				if downloaded(out[i]) {
+					var parsed map[string]any
+					if rel.parsed != "" {
+						_ = json.Unmarshal([]byte(rel.parsed), &parsed)
+					}
+					out[i].Incoming = &DecisionCopy{Name: rel.name, Size: rel.size, Read: sources.ReadOf(parsed)}
+				}
+			}
+		}
+	}
 }
 
 func (a *Web) needsDecision(w http.ResponseWriter, r *http.Request) {
@@ -277,7 +419,7 @@ func (a *Web) decide(w http.ResponseWriter, r *http.Request) {
 		Pack    bool   `json:"pack"`
 		Replace bool   `json:"replace"`
 	}
-	if !webserver.Decode(w, r, &in, `body is {"action": "search" | "turn_down" | "stop" | "import", "pack": bool (optional, for every episode of the same download), "replace": bool (import only)}`) {
+	if !webserver.Decode(w, r, &in, `body is {"action": "search" | "turn_down" | "stop" | "import" | "replace_in_the_way" | "keep_in_the_way", "pack": bool (optional, for every episode of the same download), "replace": bool (import only)}`) {
 		return
 	}
 	list, err := a.decisions(r.Context(), id)
@@ -322,6 +464,10 @@ func (a *Web) decide(w http.ResponseWriter, r *http.Request) {
 	switch in.Action {
 	case "import":
 		a.importReviewFile(w, r, dv, in.Pack, in.Replace)
+	case "replace_in_the_way":
+		a.replaceInTheWay(w, r, targets)
+	case "keep_in_the_way":
+		a.keepInTheWay(w, r, dv)
 	case "turn_down":
 		if dv.ReleaseID == nil {
 			webserver.Fail(w, http.StatusConflict, "there is no Release to turn down for this "+noun)
@@ -482,6 +628,55 @@ func (a *Web) importReviewFile(w http.ResponseWriter, r *http.Request, dv Decisi
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"action": "import", "result": res})
 }
 
+// replaceInTheWay puts each card's downloaded file in place of the file
+// HolyArrs did not place that blocks it (Replace it). The file in the way
+// goes to Recently deleted and comes back when the import fails.
+func (a *Web) replaceInTheWay(w http.ResponseWriter, r *http.Request, targets []DecisionView) {
+	var res []importer.ByHandResult
+	for _, t := range targets {
+		if !t.InTheWay || t.DownloadID == nil {
+			continue
+		}
+		one, err := a.importer().ReplaceTaken(r.Context(), t.SlotID, *t.DownloadID, actor(r))
+		if err != nil {
+			webserver.Internal(w, "api", err)
+			return
+		}
+		res = append(res, one)
+	}
+	if len(res) == 0 {
+		webserver.Fail(w, http.StatusConflict, "no file is in the way of this download any more; import again")
+		return
+	}
+	if len(res) == 1 && res[0].Outcome != "placed" {
+		webserver.Fail(w, http.StatusConflict, res[0].Error)
+		return
+	}
+	webserver.WriteJSON(w, http.StatusOK, map[string]any{"action": "replace_in_the_way", "results": res})
+}
+
+// keepInTheWay keeps the file HolyArrs did not place (Keep the one there):
+// a rescan of the title links it to its episode or movie, as Sonarr and
+// Radarr rescan when an import finds its target taken. Nothing on disk
+// changes.
+func (a *Web) keepInTheWay(w http.ResponseWriter, r *http.Request, dv DecisionView) {
+	if !dv.InTheWay {
+		webserver.Fail(w, http.StatusConflict, "no file is in the way of this download any more; import again")
+		return
+	}
+	if a.Queue == nil {
+		webserver.Fail(w, http.StatusServiceUnavailable, "searches are not running")
+		return
+	}
+	const kind = "rescan_title" // library.KindRescanTitle
+	jid, _, err := a.Queue.Enqueue(r.Context(), kind, &domain.Subject{Type: "title", ID: dv.TitleID}, nil, kind+":"+strconv.FormatInt(dv.TitleID, 10), actor(r))
+	if err != nil {
+		webserver.Internal(w, "api", err)
+		return
+	}
+	webserver.WriteJSON(w, http.StatusAccepted, map[string]any{"action": "keep_in_the_way", "job_id": jid})
+}
+
 // clearNow tries every imported download still waiting to be cleared from
 // its Downloader at once, and answers how many still wait.
 func (a *Web) clearNow(w http.ResponseWriter, r *http.Request) {
@@ -500,4 +695,23 @@ func (a *Web) cancelRemoval(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	webserver.WriteJSON(w, http.StatusOK, map[string]bool{"cancelled": true})
+}
+
+// buildFileDecisionCopy reads a stored file's quality, edition, play length
+// and audio facts into the same short view a Release gets.
+func buildFileDecisionCopy(name string, size int64, qualJSON, infoJSON, group string) DecisionCopy {
+	var q mediafiles.Quality
+	_ = json.Unmarshal([]byte(qualJSON), &q)
+	var mi struct {
+		Edition  string `json:"edition"`
+		Seconds  int    `json:"runtime_seconds"`
+		Channels string `json:"audio_channels"`
+	}
+	_ = json.Unmarshal([]byte(infoJSON), &mi)
+	r := sources.ReleaseRead{Resolution: q.Resolution, Source: q.Source, Codec: q.Codec, HDR: q.HDR,
+		Audio: q.Audio, Channels: mi.Channels, Group: group}
+	if mi.Edition != "" {
+		r.Edition = []string{mi.Edition}
+	}
+	return DecisionCopy{Name: name, Size: size, Read: &r, Runtime: mi.Seconds / 60}
 }

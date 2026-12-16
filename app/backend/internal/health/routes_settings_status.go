@@ -133,6 +133,11 @@ func SettingsStatus(in StatusInput) StatusAnswer {
 		if c.State == OK {
 			continue
 		}
+		// The live list includes failed tests and pauses, and can be newer
+		// than a saved connectivity check even after a successful retry.
+		if c.Kind == "source" && in.Sources != nil && strings.HasPrefix(c.Key, "source:") {
+			continue
+		}
 		text := c.Message
 		if text == "" {
 			text = "needs a look"
@@ -144,7 +149,11 @@ func SettingsStatus(in StatusInput) StatusAnswer {
 		if c.State == "error" {
 			sev = "error"
 		}
-		add(StatusItem{to.group, to.page, text, sev}, c.Kind+":"+c.Subject)
+		key := c.Kind + ":" + c.Subject
+		if c.Kind == "source" {
+			key = c.Key
+		}
+		add(StatusItem{to.group, to.page, text, sev}, key)
 		// A folder check only warns for no hardlinks; its other problems are errors.
 		if id, err := strconv.ParseInt(strings.TrimPrefix(c.Key, "library_folder:"), 10, 64); err == nil && c.State == Warning {
 			if a.NoHardlink == nil {
@@ -196,6 +205,9 @@ func SettingsStatus(in StatusInput) StatusAnswer {
 		for _, d := range in.Downloaders {
 			if d.State == "not_answering" || d.State == "sign_in_refused" {
 				add(StatusItem{"copies", "/settings/downloaders", "The Downloader " + d.Name + " is not answering", "error"}, "downloader:"+d.Name)
+			}
+			if d.State == "stalled" {
+				add(StatusItem{"copies", "/settings/downloaders", "The Downloader " + d.Name + " stalled and has not moved since", "warning"}, "downloader:"+d.Name)
 			}
 		}
 	}
@@ -428,14 +440,23 @@ func (a *StatusHandlers) statusInput(ctx context.Context, now time.Time) (Status
 	if a.Engine.SourcesOn != nil && !a.Engine.SourcesOn() {
 		// The Sources part is off: no Source needs a fix, and none is missing.
 		in.Sources, in.SourcesNear, in.SourcesStranded = nil, nil, ""
+		in.Checks = slices.DeleteFunc(in.Checks, func(c domain.HealthCheck) bool { return c.Kind == "source" })
+	} else {
+		in.Checks = slices.DeleteFunc(in.Checks, func(c domain.HealthCheck) bool {
+			return c.Key == "sources:feed" || c.Key == "sources:auto"
+		})
+		for _, r := range sourceCoverage(srcs) {
+			in.Checks = append(in.Checks, domain.HealthCheck{Key: r.Key, Kind: r.Kind, Subject: r.Subject, State: r.State, Message: r.Message})
+		}
 	}
 	dls, err := database.Select[domain.Downloader](ctx, db, "downloaders", "removed = 0 ORDER BY priority, name")
 	if err != nil {
 		return in, err
 	}
+	stalled, _, _ := downloads.StalledDownloaders(ctx, db, now) // no answer leaves the health as it is
 	in.Downloaders = []NamedState{}
 	for _, d := range dls {
-		in.Downloaders = append(in.Downloaders, NamedState{d.Name, downloads.HealthOf(d, now).State})
+		in.Downloaders = append(in.Downloaders, NamedState{d.Name, downloads.StalledHealth(downloads.HealthOf(d, now), stalled[d.ID]).State})
 	}
 	if a.NewestBackup != nil {
 		if newest, ok := a.NewestBackup(); ok {

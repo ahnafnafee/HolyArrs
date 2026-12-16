@@ -8,6 +8,7 @@
 	import { shortFolder } from '#lib/ui/TitleHero.svelte';
 	import Skeleton from '#lib/ui/Skeleton.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
+	import { folderForRules, rulesFolder, type TitleKind } from './title-defaults.ts';
 	import { copyEdition, inspectedAudio, languageList, versionCriteria } from './copy-controls.ts';
 	import { api, message } from '../core/api.ts';
 	import { session } from '../core/session.svelte.ts';
@@ -36,6 +37,7 @@
 	let addLabel = $state('4K');
 	let addRules = $state(0);
 	let addFolder = $state(0);
+	let byRules = false;
 	let addEdition = $state('');
 	let addAudio = $state('');
 	let addKeep = $state(true);
@@ -99,7 +101,9 @@
 		try {
 			await choices();
 			addRules = rules[0]?.id ?? 0;
-			addFolder = folders[0]?.id ?? 0;
+			const own = rulesFolder(rules, addRules, folders, kind as TitleKind);
+			addFolder = own || (folders[0]?.id ?? 0);
+			byRules = own > 0;
 			addOpen = true;
 		} catch (e) {
 			toasts.push(t('mediafiles.copy.formFailed'), 'fail', { body: message(e) });
@@ -205,8 +209,8 @@
 	<form id="keep-add-form" class="sheet-form" onsubmit={keepAndAdd}>
 
 		<div class="field"><label for="copy-new-label">{t('mediafiles.copy.versionName')}</label><input id="copy-new-label" class="input" bind:value={addLabel} maxlength="40" required /></div>
-		<div class="field"><label for="copy-new-rules">{t('mediafiles.copy.pickRules')}</label><select id="copy-new-rules" class="input" bind:value={addRules}>{#each rules as rule (rule.id)}<option value={rule.id}>{rule.name}</option>{/each}</select></div>
-		<div class="field"><label for="copy-new-folder">{t('mediafiles.copy.libraryFolder')}</label><select id="copy-new-folder" class="input" bind:value={addFolder}>{#each folders as folder (folder.id)}<option value={folder.id}>{folder.label || folder.path} ({folder.path})</option>{/each}</select></div>
+		<div class="field"><label for="copy-new-rules">{t('mediafiles.copy.pickRules')}</label><select id="copy-new-rules" class="input" bind:value={addRules} onchange={() => ({ folderId: addFolder, byRules } = folderForRules(addFolder, byRules, rules, addRules, folders, kind as TitleKind, () => folders[0]?.id ?? 0))}>{#each rules as rule (rule.id)}<option value={rule.id}>{rule.name}</option>{/each}</select></div>
+		<div class="field"><label for="copy-new-folder">{t('mediafiles.copy.libraryFolder')}</label><select id="copy-new-folder" class="input" bind:value={addFolder} onchange={() => (byRules = false)}>{#each folders as folder (folder.id)}<option value={folder.id}>{folder.label || folder.path} ({folder.path})</option>{/each}</select></div>
 		<div class="field"><label for="copy-new-edition">{t('mediafiles.copy.editionWish')} <span class="muted">{t('mediafiles.copy.optional')}</span></label><input id="copy-new-edition" class="input" bind:value={addEdition} maxlength="80" placeholder={t('mediafiles.copy.editionExample')} /></div>
 		<div class="field"><label for="copy-new-audio">{t('mediafiles.copy.audioWish')} <span class="muted">{t('mediafiles.copy.optionalAudio')}</span></label><input id="copy-new-audio" class="input" bind:value={addAudio} placeholder={t('mediafiles.copy.audioExample')} /></div>
 		<label class="checkline"><input type="checkbox" bind:checked={addKeep} /> <span><b>{t('mediafiles.copy.lookFor')}</b></span></label>
@@ -239,7 +243,7 @@
 	.cc { min-width: 0; }
 	.cc-h { margin: 0 0 12px; font: 700 20px/1.2 var(--font-ui); letter-spacing: -.01em; }
 	.cc-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-	.cc-group { display: grid; border-radius: 16px; background: var(--surface-2); overflow: hidden; min-width: 0; }
+	.cc-group { display: grid; border-radius: var(--r-panel); background: var(--surface-2); overflow: hidden; min-width: 0; }
 	.cc-row { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; width: 100%; min-width: 0; padding: 14px 20px; border: 0; background: none; color: var(--text); text-align: left; font: inherit; }
 	.cc-row + .cc-row { box-shadow: inset 0 .5px 0 color-mix(in srgb, var(--text) 10%, transparent); }
 	.cc-row > span { display: grid; gap: 3px; min-width: 0; }
@@ -252,7 +256,7 @@
 	.cc-row :global(svg) { flex: none; color: var(--text-muted); }
 	.cc-check { display: inline-flex; align-items: center; gap: 7px; color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); cursor: pointer; }
 	.cc-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--text); }
-	.cc-btn { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; }
+	.cc-btn { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; }
 	.cc-btn:disabled { opacity: var(--disabled-opacity); cursor: default; }
 	/* Larger hit areas on touch screens. */
 	@media (pointer: coarse) { .cc-btn { height: 44px; } .cc-check input { width: 20px; height: 20px; } }

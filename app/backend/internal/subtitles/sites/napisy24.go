@@ -68,7 +68,7 @@ func (n *napisy24) ask(ctx context.Context, hash string, size int64, name string
 	status := string(head)
 	switch {
 	case strings.HasPrefix(status, "login error"):
-		return nil, &Error{Kind: KindLoginRefused, Msg: "the site refused the user name or password"}
+		return nil, &Error{Kind: KindLoginRefused, Msg: "the site refused the user name or password; the account needs API access from Napisy24"}
 	case !strings.HasPrefix(status, "OK-"):
 		return nil, &Error{Kind: KindUnreadable, Msg: "the site sent an answer HolyArrs cannot read"}
 	}
@@ -81,6 +81,22 @@ func (n *napisy24) ask(ctx context.Context, hash string, size int64, name string
 		return nil, &Error{Kind: KindUnreadable, Msg: "the site said it found a subtitle but sent none"}
 	}
 	return rest, nil
+}
+
+// n24Probe is a hash and size no file has. Asking about it costs the site one
+// lookup and never a subtitle download.
+const (
+	n24ProbeHash = "0000000000000000"
+	n24ProbeSize = 1
+)
+
+// CheckSignIn asks the site about a file it cannot know, so a site test shows
+// a refused login. Searches only reach the site with a Polish hash search,
+// which the test's open movie never is, so without this a wrong password, or
+// an account without API access, passed the test.
+func (n *napisy24) CheckSignIn(ctx context.Context) error {
+	_, err := n.ask(ctx, n24ProbeHash, n24ProbeSize, "holyarrs-test.mkv")
+	return err
 }
 
 // n24Text unzips the one subtitle and turns it into UTF-8 SRT. The site
@@ -126,7 +142,7 @@ func (n *napisy24) Search(ctx context.Context, q Query) ([]Candidate, error) {
 	if !ok {
 		return nil, nil
 	}
-	cand := Candidate{Site: n.c.cfg.Name, Key: n24Key(hash, q.Size), Language: "pl", Title: q.Title, Year: q.Year, MatchedByID: true, Format: format,
+	cand := Candidate{Site: n.c.cfg.Name, Key: n24Key(hash, q.Size), Language: "pl", Title: q.Title, Year: q.Year, MatchedByID: true, HashMatch: true, Format: format,
 		Link: name}
 	if q.Kind == "episode" {
 		cand.Season, cand.Episode = q.Season, q.Episode

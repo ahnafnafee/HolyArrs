@@ -1,6 +1,10 @@
 import { toOwn } from '#lib/core/paths.ts';
+import { t } from '#lib/core/i18n/i18n.svelte.ts';
 
 export type RecentWay = 'password' | 'plex' | 'jellyfin' | 'emby' | 'silo' | 'oidc';
+
+// The way's name for people: Password, Plex, Jellyfin, Emby, Single sign-on.
+export const wayName = (w: RecentWay) => (w === 'oidc' ? t('accounts.tiles.sso') : w === 'password' ? t('accounts.signin.passwordLabel') : w.slice(0, 1).toUpperCase() + w.slice(1));
 
 // `login` is the name typed for a Jellyfin or Emby account, when it differs; `pic` a small JPEG of their profile picture, as a data: address, and `picFrom` the picture address it was copied from (it changes with the picture).
 export type RecentPerson = { name: string; way: RecentWay; login?: string; pic?: string; picFrom?: string };

@@ -30,3 +30,26 @@ func TestLetterFolders(t *testing.T) {
 		t.Fatalf("show letter: %q", got)
 	}
 }
+
+// #1288: letter folders may keep The, A and An.
+func TestLetterFoldersKeepArticles(t *testing.T) {
+	s := NamingDefaults()
+	s.GroupByLetter, s.ShowGroupByLetter = true, true
+	for title, want := range map[string]string{"The Matrix": "M", "A Quiet Place": "Q", "30 Rock": "0-9"} {
+		if got := MovieGroupFolderFor(s, NameFacts{Title: title}); got != want {
+			t.Errorf("off: %q = %q, want %q", title, got, want)
+		}
+	}
+	s.LetterKeepArticles = true
+	for title, want := range map[string]string{"The Matrix": "T", "Les Inséparables": "L", "A Quiet Place": "A", "An Officer": "A", "30 Rock": "0-9", "Élite": "E", "¡Mucha!": "#"} {
+		if got := MovieGroupFolderFor(s, NameFacts{Title: title}); got != want {
+			t.Errorf("movie %q = %q, want %q", title, got, want)
+		}
+	}
+	if got := ShowFolderIn(s, NameFacts{Title: "The Office", Year: 2005}); got != "T/"+ShowFolder(s, NameFacts{Title: "The Office", Year: 2005}) {
+		t.Errorf("show: %q", got)
+	}
+	if got := MovieFolder(s, NameFacts{Title: "The Matrix", Year: 1999}); got != "T/The Matrix (1999)" {
+		t.Errorf("movie folder: %q", got)
+	}
+}

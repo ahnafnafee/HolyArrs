@@ -409,3 +409,10 @@ func validMBID(id string) bool {
 	}
 	return true
 }
+
+// titleName is a Library title's name, or "" when it is gone.
+func (s *Sender) titleName(ctx context.Context, id int64) string {
+	var name string
+	_ = s.Store.Read().QueryRowContext(ctx, "SELECT name FROM titles WHERE id = ?", id).Scan(&name)
+	return name
+}

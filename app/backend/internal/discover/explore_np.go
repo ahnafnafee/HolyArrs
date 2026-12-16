@@ -423,7 +423,7 @@ func (hd *Handlers) newRows(ctx context.Context, r *http.Request, me int64, sw s
 			kinds[k] = true
 		}
 	}
-	key := strconv.FormatInt(me, 10) + "|" + sw + "|" + hd.KidMax(r) + "|" + h.region + "|" + now.Format("2006-01-02")
+	key := strconv.FormatInt(me, 10) + "|" + sw + "|" + hd.KidMax(r).Max + "|" + h.region + "|" + now.Format("2006-01-02")
 	if p, ok := newPages.get(key); ok {
 		return p, false
 	}

@@ -1,4 +1,5 @@
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
+import { indexerCheck, indexerCheckOf } from '#lib/core/i18n/server-words.ts';
 import { isProblem, type Attention, type StatusAnswer } from './settings-status.ts';
 import { markCopiesExpected } from './copies-expected.ts';
 
@@ -18,10 +19,11 @@ export function pinned(items: Attention[], pages: { href: string; label: string 
 	return items.map((i) => {
 		const label = pages.find((p) => p.href === i.href)?.label ?? t('alerts.fallback.settings');
 		let text = i.text.trim();
+		const feed = indexerCheck(indexerCheckOf(text));
 		if (text.toLowerCase().startsWith(`${label.toLowerCase()}: `)) text = text.slice(label.length + 2);
 		const cut = text.indexOf(': ');
-		const title = upper((cut > 0 ? text.slice(0, cut) : text).replace(/\.$/, ''));
-		const body = cut > 0 ? upper(text.slice(cut + 2).replace(/\.$/, '')) : undefined;
+		const title = feed?.label ?? upper((cut > 0 ? text.slice(0, cut) : text).replace(/\.$/, ''));
+		const body = feed?.message ?? (cut > 0 ? upper(text.slice(cut + 2).replace(/\.$/, '')) : undefined);
 		const tone = i.severity === 'error' ? 'fail' : i.severity === 'warning' ? 'warn' : 'info';
 		const id = i.copiesFolder;
 		const run = id ? { label: t('settings.libraryFolders.copiesExpected'), go: () => markCopiesExpected(id), beside: true } : undefined;

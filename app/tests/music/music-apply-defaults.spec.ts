@@ -50,6 +50,8 @@ test('Settings > Music applies widened kinds to artists already added, without w
 	const a = await tinLanterns(page);
 	expect(a.included).toBe(true);
 	expect(a.keep_up_to_date).toBe(false);
+	// Scanned from the top: the Apply click leaves the Advanced boxes just under the sticky top bar.
+	await page.evaluate(() => window.scrollTo(0, 0));
 	await axe(page, 'settings music existing artists');
 });
 

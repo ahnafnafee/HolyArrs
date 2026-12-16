@@ -317,7 +317,7 @@ func (p *matroskaParser) readTrack(start, end int64, depth int) (Track, error) {
 		if c.transfer == 0 {
 			c.transfer = configTransfer(track.Format, private)
 		}
-		track.HDR = c.hdrName()
+		track.HDR, track.DVProfile = c.hdrName(), c.dvProfile
 		if frameNanos > 0 {
 			track.FrameRate = roundRate(1e9 / float64(frameNanos))
 		}

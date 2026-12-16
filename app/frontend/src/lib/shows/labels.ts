@@ -56,6 +56,11 @@ export function seasonName(n: number): string {
 	return n === 0 ? t('shows.season.specials') : t('shows.season.named', { n });
 }
 
+/** A season's own name, or the picked language's "Season N" when TMDB's name is only that in English. */
+export function shownSeasonName(n: number, name?: string): string {
+	return !name || /^(Season \d+|Specials)$/.test(name) ? seasonName(n) : name;
+}
+
 export function episodeLabel(e: Pick<EpisodeView, 'season' | 'episode' | 'absolute' | 'air_day'>, order: string): string {
 	if (order === 'daily' && e.air_day) return `${e.air_day} (${episodeCode(e.season, e.episode)})`;
 	if (order === 'absolute' && e.absolute) return `${e.absolute} (${episodeCode(e.season, e.episode)})`;

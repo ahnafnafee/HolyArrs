@@ -65,7 +65,7 @@ func (a *Web) Progress(ctx context.Context, downloadIDs []int64) (*domain.Downlo
 		if len(d.SlotIDs) > 0 {
 			si = slots[d.SlotIDs[0]]
 		}
-		ph := phase(d, si.line.State)
+		ph := phase(d, ownSlotState(d, slots))
 		if si.kind == "show" || si.kind == "artist" {
 			ph = phaseOfMany(d, linesOf(d.ID, d.SlotIDs, slots))
 		}

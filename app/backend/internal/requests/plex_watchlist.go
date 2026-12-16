@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/shows"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -91,16 +92,8 @@ func (w *Watchlists) client() *http.Client {
 	if w.HTTP != nil {
 		return w.HTTP
 	}
-	// Go copies X-Plex-Token across a redirect; never let it reach another host.
-	return &http.Client{Timeout: 20 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
-		if len(via) > 0 && req.URL.Host != via[0].URL.Host {
-			return http.ErrUseLastResponse
-		}
-		if len(via) >= 10 {
-			return errors.New("too many redirects")
-		}
-		return nil
-	}}
+	// The calls carry X-Plex-Token: never let it reach another host or plain http.
+	return &http.Client{Timeout: 20 * time.Second, CheckRedirect: outbound.SameOriginRedirect}
 }
 
 // Register adds the Job handler and its schedule check.
@@ -269,9 +262,9 @@ type watchEntry struct {
 func (w *Watchlists) Pass(ctx context.Context, userID int64) (PassResult, error) {
 	var res PassResult
 	db := w.Asks.Store.Read()
-	var name, role, perms, state, maxRating string
+	var name, role, perms, state, maxRating, hidden string
 	var movies, shows, chosen bool
-	err := db.QueryRowContext(ctx, passSQL, userID).Scan(&name, &role, &perms, &state, &maxRating, &movies, &shows, &chosen)
+	err := db.QueryRowContext(ctx, passSQL, userID).Scan(&name, &role, &perms, &state, &maxRating, &hidden, &movies, &shows, &chosen)
 	if errors.Is(err, sql.ErrNoRows) {
 		return res, nil
 	}
@@ -290,6 +283,8 @@ func (w *Watchlists) Pass(ctx context.Context, userID int64) (PassResult, error)
 			movies, shows, quiet = true, true, true
 		}
 	}
+	// Hidden Library parts are skipped for this person (#1346).
+	movies, shows = movies && !hidesPart(role, hidden, "movie"), shows && !hidesPart(role, hidden, "show")
 	if !movies && !shows || state != "active" {
 		return res, nil
 	}
@@ -368,7 +363,7 @@ func (w *Watchlists) actOn(ctx context.Context, userID int64, p Person, movies, 
 			}
 		}
 		if !lookupFailed {
-			st, ref, askID, note = w.act(ctx, p, e)
+			st, ref, askID, note = w.Asks.askEntry(ctx, p, e, "Plex")
 		}
 		if st == WatchAsked || st == WatchJoined {
 			res.Asked++
@@ -394,26 +389,35 @@ func (w *Watchlists) actOn(ctx context.Context, userID int64, p Person, movies, 
 	return res, w.checked(ctx, userID, "")
 }
 
+// hidesPart says the hidden_parts JSON of a users row hides kind; never
+// for the owner.
+func hidesPart(role, hidden, kind string) bool {
+	var list []string
+	_ = json.Unmarshal([]byte(hidden), &list)
+	return role != "owner" && (metadata.View{Hidden: list}).Hides(kind)
+}
+
 // personOf builds the asker from a users row; nil when they may not ask.
 func personOf(id int64, name, role, perms, maxRating string) *Person {
 	has := func(p string) bool { return role == "owner" || strings.Contains(perms, `"`+p+`"`) }
 	if !has("ask") {
 		return nil
 	}
-	p := &Person{UserID: id, Name: name, AutoApprove: has("auto_approve"), AutoApproveFourK: has("auto_approve_four_k"), NoFourK: !has("ask_four_k"), NoLimit: has("approve"), Owner: role == "owner"}
+	p := &Person{UserID: id, Name: name, AutoApprove: has("auto_approve"), AutoApproveShows: has("auto_approve_shows"), AutoApproveFourK: has("auto_approve_four_k"), NoFourK: !has("ask_four_k"), NoLimit: has("approve"), Owner: role == "owner"}
 	if role == "member" {
 		p.MaxRating = maxRating
 	}
 	return p
 }
 
-// act asks for one entry as p and says what came of it.
-func (w *Watchlists) act(ctx context.Context, p Person, e watchEntry) (state, ref string, askID *int64, note string) {
-	db := w.Asks.Store.Read()
+// askEntry asks for one watchlist entry as p and says what came of it;
+// from names whose watchlist it is.
+func (s *Service) askEntry(ctx context.Context, p Person, e watchEntry, from string) (state, ref string, askID *int64, note string) {
+	db := s.Store.Read()
 	if e.kind == "movie" {
 		tmdb := e.ids["tmdb"]
 		if tmdb == "" {
-			return WatchNoMatch, "", nil, "Plex gave no TMDB id for it."
+			return WatchNoMatch, "", nil, from + " gave no TMDB id for it."
 		}
 		ref = "tmdb:" + tmdb
 		var before int64
@@ -421,11 +425,11 @@ func (w *Watchlists) act(ctx context.Context, p Person, e watchEntry) (state, re
 		if before != 0 {
 			return WatchAlready, ref, &before, ""
 		}
-		if !w.standardOK(ctx, &p, "movie") {
-			r, err := w.Asks.AskQuality(ctx, p, tmdb, "")
+		if !s.standardOK(ctx, &p, "movie") {
+			r, err := s.AskQuality(ctx, p, tmdb, "")
 			return outcome(r, err, ref)
 		}
-		r, err := w.Asks.Ask(ctx, p, tmdb)
+		r, err := s.Ask(ctx, p, tmdb)
 		return outcome(r, err, ref)
 	}
 	for _, k := range []string{"tvdb", "tmdb", "imdb"} {
@@ -435,7 +439,7 @@ func (w *Watchlists) act(ctx context.Context, p Person, e watchEntry) (state, re
 		}
 	}
 	if ref == "" {
-		return WatchNoMatch, "", nil, "Plex gave no TVDB, TMDB or IMDb id for it."
+		return WatchNoMatch, "", nil, from + " gave no TVDB, TMDB or IMDb id for it."
 	}
 	var or []string
 	args := []any{p.UserID}
@@ -450,18 +454,18 @@ func (w *Watchlists) act(ctx context.Context, p Person, e watchEntry) (state, re
 	if before != 0 {
 		return WatchAlready, ref, &before, ""
 	}
-	if !w.standardOK(ctx, &p, "show") {
-		r, err := w.Asks.AskShowQuality(ctx, p, ref, nil, nil, false, "")
+	if !s.standardOK(ctx, &p, "show") {
+		r, err := s.AskShowQuality(ctx, p, ref, nil, nil, false, "")
 		return outcome(r, err, ref)
 	}
-	r, err := w.Asks.AskShow(ctx, p, ref, nil)
+	r, err := s.AskShow(ctx, p, ref, nil)
 	return outcome(r, err, ref)
 }
 
 // standardOK says p's own choice allows the Standard line of kind; one that
 // does not asks on p's first allowed line instead.
-func (w *Watchlists) standardOK(ctx context.Context, p *Person, kind string) bool {
-	if p.Qualities == nil && loadPersonQualities(ctx, w.Asks.Store.Read(), p) != nil {
+func (s *Service) standardOK(ctx context.Context, p *Person, kind string) bool {
+	if p.Qualities == nil && loadPersonQualities(ctx, s.Store.Read(), p) != nil {
 		return false
 	}
 	return p.mayPick(kind, QualityStandard)
@@ -482,6 +486,9 @@ func outcome(r Result, err error, ref string) (string, string, *int64, string) {
 		id := r.Ask.ID
 		return WatchAsked, ref, &id, ""
 	case errors.As(err, &in):
+		if in.Server != "" {
+			return WatchInLibrary, ref, nil, "Skipped: it is already on " + in.Server + "."
+		}
 		return WatchInLibrary, ref, nil, ""
 	case errors.As(err, &le):
 		return WatchLimit, ref, nil, err.Error()
@@ -699,6 +706,8 @@ type WatchlistItem struct {
 	AskID  *int64    `json:"ask_id,omitempty"`
 	Note   string    `json:"note,omitempty"`
 	SeenAt time.Time `json:"seen_at"`
+	// URL is the title's page where the list is (WeTrakr only).
+	URL string `json:"url,omitempty"`
 }
 
 // WatchlistState is a person's switches, last pass and newest entries.

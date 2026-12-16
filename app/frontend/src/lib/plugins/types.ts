@@ -65,6 +65,8 @@ export interface Plugin {
 	install_step?: 'downloading' | 'checking' | 'starting';
 	/** Why the last install failed, until the next try. */
 	install_error?: string;
+	/** Theme files of the installed version that were skipped, and why (plain server words). */
+	theme_warnings?: string[];
 	/** What the installed version may reach, when a newer version is listed. */
 	installed_access?: PluginAccess;
 	/** The app version the listed version needs, when newer than this app. */
@@ -154,6 +156,12 @@ export interface TailscaleStatus {
 	last_updated?: string;
 	login_expiry?: string;
 	connection?: string;
+	/** What the plugin reports about Tailscale Funnel; missing on plugin 1.0. */
+	funnel?: 'off' | 'on' | 'not_allowed' | 'https_off' | 'failed';
+	funnel_error?: string;
+	https?: boolean;
+	/** The owner's switch. */
+	funnel_wanted?: boolean;
 }
 
 /** One declared settings field. Values travel as text: toggles are "true"/"false". */

@@ -88,7 +88,7 @@ func (h *Handlers) musicTrending(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// A Kid gets no list: it can hold explicit releases (like /explore/music).
-	if h.KidMax(r) != "" {
+	if h.KidMax(r).NoMusic() {
 		webserver.WriteJSON(w, http.StatusOK, map[string]any{"kind": kind, "items": []any{}})
 		return
 	}
@@ -230,7 +230,7 @@ func (h *Handlers) prefetchMusicArt(kind string, items []metadata.MusicTrendItem
 // wide); pv is the stored version from the answer's picture records, which
 // makes the answer keep a year. 250 is made here from the 500.
 func (h *Handlers) musicTrendArt(w http.ResponseWriter, r *http.Request) {
-	if h.KidMax(r) != "" {
+	if h.KidMax(r).NoMusic() {
 		NoPicture(w)
 		return
 	}

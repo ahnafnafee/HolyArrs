@@ -21,6 +21,10 @@ describe('movie copy menu', () => {
 		expect(copyActions({ main: true }, { State: 'missing', Origin: 'imported' }, true)).toEqual(['edition', 'protect', 'keepAdd', 'relink', 'remove']);
 		expect(copyActions({ main: true }, { Protected: false }, true)).not.toContain('remove');
 		expect(copyActions({ main: true }, { State: 'missing', Origin: 'imported' })).toEqual(['edition', 'protect', 'keepAdd', 'relink']);
+		// Main that never got a file can go when another Version holds one.
+		expect(copyActions({ main: true }, undefined, true, true)).toEqual(['relink', 'remove']);
+		expect(copyActions({ main: true }, undefined, true, false)).toEqual(['relink']);
+		expect(copyActions({ main: true }, { Protected: false }, true, true)).not.toContain('remove');
 	});
 
 	it('never offers to delete a file in a look-only Library folder', () => {

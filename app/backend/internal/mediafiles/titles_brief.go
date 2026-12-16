@@ -30,8 +30,9 @@ type BriefSlot struct {
 }
 
 // ListTitlesBrief writes the brief titles list of ts; keep says whether a
-// title is shown (its part is on and it fits a Kid's limit).
-func ListTitlesBrief(w http.ResponseWriter, r *http.Request, store *database.Store, ts []Title, keep func(Title) bool) {
+// title is shown (its part is on and it fits a Kid's limit), name gives the
+// name in the page's language.
+func ListTitlesBrief(w http.ResponseWriter, r *http.Request, store *database.Store, ts []Title, keep func(Title) bool, name func(Title) string) {
 	// Like the full list, only movies carry their slots (all of them, by id).
 	slots := map[int64][]BriefSlot{}
 	rows, err := store.Read().QueryContext(r.Context(), `SELECT i.title_id, s.state FROM slots s
@@ -59,7 +60,7 @@ func ListTitlesBrief(w http.ResponseWriter, r *http.Request, store *database.Sto
 		if !keep(t) {
 			continue
 		}
-		b := TitleBrief{ID: t.ID, Kind: t.Kind, Name: t.Name, Artwork: artworkLinks(t.Artwork),
+		b := TitleBrief{ID: t.ID, Kind: t.Kind, Name: name(t), Artwork: artworkLinks(t.Artwork),
 			CinemaDate: t.CinemaDate, DigitalDate: t.DigitalDate, PhysicalDate: t.PhysicalDate, Slots: slots[t.ID]}
 		if b.Slots == nil {
 			b.Slots = []BriefSlot{}

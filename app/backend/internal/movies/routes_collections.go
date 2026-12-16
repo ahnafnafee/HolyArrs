@@ -10,15 +10,16 @@ import (
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
 // Handlers serves the movie collection routes.
 type Handlers struct {
 	Lib *library.Service
 	// KidMax is the age limit of the signed-in Kid, or "" for everyone else.
-	KidMax func(r *http.Request) string
+	KidMax func(r *http.Request) metadata.View
 	// AllowedTitleIDs says which of ids a Kid with the age limit max may see.
-	AllowedTitleIDs func(ctx context.Context, max string, ids []int64) (map[int64]bool, error)
+	AllowedTitleIDs func(ctx context.Context, max metadata.View, ids []int64) (map[int64]bool, error)
 }
 
 // Routes adds the movie collection routes.
@@ -27,6 +28,7 @@ func (h *Handlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("GET /api/v1/collections/{id}", h.getCollection)
 	m.HandleFunc("POST /api/v1/collections/{id}/remove/preview", h.previewCollectionRemoval)
 	m.HandleFunc("POST /api/v1/collections/{id}/remove", h.removeCollection)
+	m.HandleFunc("PUT /api/v1/collections/{id}/keep", h.keepCollection)
 }
 
 func pathID(w http.ResponseWriter, r *http.Request) (int64, bool) {
@@ -50,7 +52,7 @@ func (h *Handlers) listCollections(w http.ResponseWriter, r *http.Request) {
 		webserver.Internal(w, "movies", err)
 		return
 	}
-	if max := h.KidMax(r); max != "" {
+	if max := h.KidMax(r); max.Limited() {
 		// A Kid sees a collection only for the titles their limit allows,
 		// and counts only those.
 		kept := []MovieCollection{}
@@ -76,9 +78,9 @@ func (h *Handlers) listCollections(w http.ResponseWriter, r *http.Request) {
 
 // kidCollection is the collection with only the titles max allows, and
 // counts only those.
-func (h *Handlers) kidCollection(r *http.Request, max string, id int64) (CollectionDetail, error) {
+func (h *Handlers) kidCollection(r *http.Request, max metadata.View, id int64) (CollectionDetail, error) {
 	c, err := CollectionDetails(r.Context(), h.Lib.Store.Read(), id)
-	if err != nil || max == "" {
+	if err != nil || !max.Limited() {
 		return c, err
 	}
 	ids := make([]int64, len(c.Titles))
@@ -107,7 +109,7 @@ func (h *Handlers) getCollection(w http.ResponseWriter, r *http.Request) {
 	}
 	max := h.KidMax(r)
 	c, err := h.kidCollection(r, max, id)
-	if err == nil && max != "" && len(c.Titles) == 0 {
+	if err == nil && max.Limited() && len(c.Titles) == 0 {
 		err = ErrCollectionNotFound // nothing in it a Kid may see
 	}
 	if err != nil {
@@ -172,4 +174,28 @@ func actor(r *http.Request) domain.Actor {
 		return webserver.Actor(r.Context())
 	}
 	return domain.Actor{Kind: "user", ID: 1}
+}
+
+// keepCollection answers PUT /api/v1/collections/{id}/keep {"keep_complete":
+// true|false}: Keep this series complete (#1203).
+func (h *Handlers) keepCollection(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		KeepComplete *bool `json:"keep_complete"`
+	}
+	if !webserver.Decode(w, r, &body, `send {"keep_complete": true} or {"keep_complete": false}`) {
+		return
+	}
+	if body.KeepComplete == nil {
+		webserver.Fail(w, http.StatusBadRequest, `send {"keep_complete": true} or {"keep_complete": false}`)
+		return
+	}
+	if err := SetKeepComplete(r.Context(), h.Lib, id, *body.KeepComplete); err != nil {
+		collectionError(w, err)
+		return
+	}
+	webserver.WriteJSON(w, http.StatusOK, map[string]any{"id": id, "keep_complete": *body.KeepComplete})
 }

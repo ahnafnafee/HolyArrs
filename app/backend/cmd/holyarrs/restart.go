@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"sync/atomic"
 )
 
 // errRestart asks main to exit so the container starts HolyArrs again,
@@ -23,3 +24,18 @@ func (e errAppExit) Error() string { return fmt.Sprintf("exit %d asked for from 
 // safeNextFile in the config folder makes the next start a safe-mode start
 // (restart in safe mode); it is removed as that start reads it.
 const safeNextFile = "safe-mode-next"
+
+// stopReason says why serve ended: a staged restore, a version switch, an
+// exit asked for from the controls, or nil for a plain stop.
+func stopReason(restarting, switching *atomic.Bool, exitCode *atomic.Int32) error {
+	if restarting.Load() {
+		return errRestart
+	}
+	if switching.Load() {
+		return errSwitch
+	}
+	if code := exitCode.Load(); code >= 0 {
+		return errAppExit{int(code)}
+	}
+	return nil
+}

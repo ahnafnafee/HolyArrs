@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"strings"
 	"time"
+
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
 
 // releaseLine is a Release's name and size.
@@ -50,6 +52,21 @@ type slotInfo struct {
 	albumYear  sql.NullString
 	active     sql.NullInt64 // the download the Slot waits on now
 	lastReason string
+}
+
+// ownSlotState is the state of a download's first Slot while that Slot still
+// waits on this download, and "" once it waits on another one. An upgrade
+// reuses the Slot, so an earlier finished download would otherwise read the
+// upgrade's progress as its own.
+func ownSlotState(d domain.Download, slots map[int64]slotInfo) string {
+	if len(d.SlotIDs) == 0 {
+		return ""
+	}
+	si, ok := slots[d.SlotIDs[0]]
+	if !ok || (si.active.Valid && si.active.Int64 != d.ID) {
+		return ""
+	}
+	return si.line.State
 }
 
 // linesOf is the episode lines of a download's Slots, in order. A Slot that

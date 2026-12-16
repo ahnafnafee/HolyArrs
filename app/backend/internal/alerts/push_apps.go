@@ -8,11 +8,13 @@ import (
 	"fmt"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"io"
+	"log"
 	"mime"
 	"net/http"
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -34,9 +36,9 @@ var (
 // ntfyDefault is the public ntfy server, used when none is given.
 const ntfyDefault = "https://ntfy.sh"
 
-// What each app takes in one message.
+// What each app takes in one message: ntfy counts bytes, the others letters.
 const (
-	ntfyMax      = 4096
+	ntfyMax      = 4095 // ntfy takes 4096 bytes or more as a file
 	gotifyMax    = 4096
 	pushMax      = 1024
 	pushTitleMax = 250
@@ -147,8 +149,11 @@ func scrub(reason string, secrets ...string) error {
 	return errors.New(cutRunes(reason, 300))
 }
 
-// ntfy posts the message to the Alert's topic: the text as the body, the
-// subject as the Title header and the first link as Click.
+// ntfy posts the message to the Alert's topic: the text (with who asked and a
+// short description) as the body, the subject as the Title header, the first
+// link as Click, the title's pages as buttons and the picture as an
+// attachment ntfy links to. A message refused with a picture or buttons is
+// sent again as text alone.
 func (s *Sender) ntfy(ctx context.Context, a domain.Alert, m Message) error {
 	token, err := s.secret(ctx, a.PasswordSecretID)
 	if err != nil {
@@ -165,7 +170,7 @@ func (s *Sender) ntfy(ctx context.Context, a domain.Alert, m Message) error {
 	if token != "" && checkAppToken(token, ErrNtfyToken) != nil {
 		return fail("the ntfy access token is broken; type it again", nil)
 	}
-	text := cutRunes(strings.TrimSpace(m.Text), ntfyMax)
+	text := cutBytes(withAsker(strings.TrimSpace(m.Text), m), ntfyMax)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, server+"/"+strings.TrimSpace(a.Topic), strings.NewReader(text))
 	if err != nil {
 		return fail("the ntfy address does not look right", nil)
@@ -180,18 +185,33 @@ func (s *Sender) ntfy(ctx context.Context, a domain.Alert, m Message) error {
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
+	var buttons []string
+	for _, b := range telegramButtons(m) {
+		buttons = append(buttons, "view, "+b["text"]+", "+b["url"])
+	}
+	if len(buttons) > 0 {
+		req.Header.Set("Actions", strings.Join(buttons, "; "))
+	}
+	if picture := s.telegramPhoto(m); picture != "" {
+		req.Header.Set("Attach", picture)
+	}
 	code, raw, err := postApp(a, "ntfy", req)
+	if err == nil && (code == http.StatusBadRequest || code == http.StatusRequestEntityTooLarge) && req.Header.Get("Attach")+req.Header.Get("Actions") != "" {
+		log.Printf("alerts: %s: ntfy answered %d, sending the text alone: %v", a.Name, code, ntfyReason(raw, token))
+		req.Header.Del("Attach")
+		req.Header.Del("Actions")
+		if req.Body, err = req.GetBody(); err != nil {
+			return err
+		}
+		code, raw, err = postApp(a, "ntfy", req)
+	}
 	if err != nil {
 		return err
 	}
 	if code/100 == 2 {
 		return nil
 	}
-	var ans struct {
-		Error string `json:"error"`
-	}
-	_ = json.Unmarshal(raw, &ans)
-	detail := scrub(ans.Error, token)
+	detail := ntfyReason(raw, token)
 	switch {
 	case code == http.StatusTooManyRequests:
 		return again("ntfy asked HolyArrs to slow down", detail)
@@ -203,6 +223,15 @@ func (s *Sender) ntfy(ctx context.Context, a domain.Alert, m Message) error {
 		return fail("ntfy answered 404 (check the server address)", detail)
 	}
 	return statusFailure("ntfy", code)
+}
+
+// ntfyReason is ntfy's own reason for a refusal, for the log.
+func ntfyReason(raw []byte, token string) error {
+	var ans struct {
+		Error string `json:"error"`
+	}
+	_ = json.Unmarshal(raw, &ans)
+	return scrub(ans.Error, token)
 }
 
 // gotify posts the message to the Gotify server as the Alert's app.
@@ -252,20 +281,69 @@ func (s *Sender) gotify(ctx context.Context, a domain.Alert, m Message) error {
 	return statusFailure("Gotify", code)
 }
 
-// pushover sends the message through the Pushover API to the Alert's user.
+// CheckPushoverKey accepts an empty key or a Pushover user key.
+func CheckPushoverKey(k string) bool {
+	return strings.TrimSpace(k) == "" || checkPushKey(k, ErrPushUser) == nil
+}
+
+// pushover sends the message through the Pushover API. A moment for the
+// people who asked goes to each one's own key; with none set, and for every
+// other moment, it goes to the Alert's user.
 func (s *Sender) pushover(ctx context.Context, a domain.Alert, m Message) error {
 	token, err := s.secret(ctx, a.PasswordSecretID)
 	if err != nil {
 		return err
 	}
 	token = strings.TrimSpace(token)
-	user := strings.TrimSpace(a.UserKey)
 	if checkPushKey(token, ErrPushToken) != nil {
 		return fail("the Pushover app token is missing; type it again", nil)
 	}
-	if checkPushKey(user, ErrPushUser) != nil {
-		return ErrPushUser
+	var own []Person
+	if forPeople(m.Moment) {
+		for _, p := range m.People {
+			p.PushoverKey = strings.TrimSpace(p.PushoverKey)
+			if checkPushKey(p.PushoverKey, ErrPushUser) == nil && !slices.ContainsFunc(own, func(o Person) bool { return o.PushoverKey == p.PushoverKey }) {
+				own = append(own, p)
+			}
+		}
 	}
+	if len(own) == 0 {
+		user := strings.TrimSpace(a.UserKey)
+		if checkPushKey(user, ErrPushUser) != nil {
+			return ErrPushUser
+		}
+		return pushoverTo(ctx, a, m, token, user)
+	}
+	if m.pushed == nil {
+		m.pushed = map[string]error{}
+	}
+	var later, never error
+	for _, p := range own {
+		err, done := m.pushed[p.PushoverKey]
+		if !done {
+			err = pushoverTo(ctx, a, m, token, p.PushoverKey)
+			if err != nil && !retryable(err) {
+				err = fail(p.Name+": "+err.Error(), err)
+			}
+			if !retryable(err) {
+				m.pushed[p.PushoverKey] = err
+			}
+		}
+		switch {
+		case retryable(err):
+			later = err
+		case err != nil:
+			never = err
+		}
+	}
+	if later != nil {
+		return later
+	}
+	return never
+}
+
+// pushoverTo sends m to one Pushover user key.
+func pushoverTo(ctx context.Context, a domain.Alert, m Message, token, user string) error {
 	form := url.Values{"token": {token}, "user": {user}, "title": {cutRunes(clean(m.Subject), pushTitleMax)}, "message": {cutRunes(strings.TrimSpace(m.Text), pushMax)}}
 	if link := firstLink(m.Text); link != "" && len(link) <= pushURLMax {
 		form.Set("url", link)

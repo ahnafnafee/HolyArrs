@@ -37,7 +37,7 @@ func ScoreTitleFile(judge string, size int64, audio []string, t Title, rules Pic
 func filePoints(cur Current, rules PickRulesBody) FilePoints {
 	out := FilePoints{Step: cur.Step, GoodEnoughAt: rules.GoodEnoughAt, Points: cur.Points, GoodEnoughPoints: rules.GoodEnoughPoints, Traits: []TraitScore{}}
 	idx := stepIndex(rules, cur.Step)
-	out.StepReached = idx >= 0 && idx >= stepIndex(rules, rules.GoodEnoughAt)
+	out.StepReached = idx >= 0 && rankStep(rules, idx) >= stepIndex(rules, rules.GoodEnoughAt)
 	if cur.parse != nil {
 		_, hits := scoreTraits(*cur.parse, rules)
 		for i, tp := range rules.Traits {

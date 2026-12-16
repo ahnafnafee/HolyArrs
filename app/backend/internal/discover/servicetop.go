@@ -88,6 +88,18 @@ func (c *ServiceTopCache) Get(ctx context.Context, region string, fetch func(con
 	return l, err
 }
 
+// ForgetMisses drops the remembered failures, so a lookup that was off a
+// moment ago is asked again at once (where details come from changed).
+func (c *ServiceTopCache) ForgetMisses() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for r, e := range c.regions {
+		if e.err != nil {
+			delete(c.regions, r)
+		}
+	}
+}
+
 // Kept is every service's first max titles for region and the switch's
 // kinds, from the kept lists only (no outside call); nil when none is kept.
 func (c *ServiceTopCache) Kept(region, sw string, max int) []engine.Item {

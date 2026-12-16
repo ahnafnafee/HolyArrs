@@ -197,21 +197,21 @@ func TestTitlesLookingAndKindWanted(t *testing.T) {
 	seedSlot(t, s, "movie", "Removed Movie", "removed", SlotWanted)
 	show := seedSlot(t, s, "show", "Active Show", "active", SlotInLibrary)
 	states := [3]string{"wanted", "better_wanted", "held"}
-	titles, err := TitlesLooking(ctx, s.Read(), states)
+	titles, err := TitlesLooking(ctx, s.Read(), states, "")
 	if err != nil || len(titles) != 1 || titles[0].ID != movie.Title.ID {
 		t.Fatalf("titles looking: %+v %v", titles, err)
 	}
-	slots, err := LookingSlotsOfTitle(ctx, s.Read(), movie.Title.ID, states)
+	slots, err := LookingSlotsOfTitle(ctx, s.Read(), movie.Title.ID, states, "")
 	if err != nil || len(slots) != 1 || slots[0].ID != movie.Slot.ID {
 		t.Fatalf("looking slots: %v %v", slotIDs(slots), err)
 	}
-	if slots, _ := LookingSlotsOfTitle(ctx, s.Read(), show.Title.ID, states); len(slots) != 0 {
+	if slots, _ := LookingSlotsOfTitle(ctx, s.Read(), show.Title.ID, states, ""); len(slots) != 0 {
 		t.Fatalf("show slot that is in the library counted as looking: %v", slotIDs(slots))
 	}
-	if !KindWanted(ctx, s.Read(), "movie") {
+	if !KindWanted(ctx, s.Read(), "movie", "") {
 		t.Fatal("movie kind should be wanted")
 	}
-	if KindWanted(ctx, s.Read(), "show") {
+	if KindWanted(ctx, s.Read(), "show", "") {
 		t.Fatal("show kind should not be wanted")
 	}
 }

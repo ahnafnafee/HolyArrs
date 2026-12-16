@@ -45,6 +45,7 @@
     "grabs_30d": 0
   },
   "tags": [],
+  "only_if_empty": false,
   "multi_languages": [],
   "no_language_languages": [],
   "downloader_id": 0

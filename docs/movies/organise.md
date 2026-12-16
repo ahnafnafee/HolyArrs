@@ -11,7 +11,7 @@ Adopt movies you already have, tidy file names or remove a movie. Only the owner
 HolyArrs takes over a folder of movies as it is. It moves and renames nothing.
 
 1. Open **Library**, then **Import a library**.
-2. Pick a Library folder. If it is not listed, add it on **Settings > Library folders**.
+2. Pick a Library folder. If it is not listed, add it on **Settings > Libraries > Folders**.
 3. Press **Scan**. HolyArrs reads the name and year from each folder and looks the movie up on TMDB.
 4. Check the groups:
 
@@ -122,9 +122,7 @@ Fix: add it again. If you deleted its files, take them back from `.holyarrs-repl
 | Setting | What it does | Default | Change it when |
 | --- | --- | --- | --- |
 | Keep deleted files for (days) | How long deleted or replaced files stay in `.holyarrs-replaced`. 0 never removes them. Maximum 3650. | 7 | You want a longer undo window or need the space. |
-| Folders read per library scan | 10 to 100000. A bigger Library shows **Scan the rest**. | 5000 | Scans of a huge Library are slow. |
 | Always leave this much free space (MB) | HolyArrs refuses an import that would leave less, before it writes anything. 100 to 1048576. | 100 | Your disk needs more headroom. |
-| Skip the free-space check | Turns the check off. | Off | Your disk misreports free space. |
 | Deleted movies | What a rescan does with a movie whose file is deleted from disk: leave it as it is, stop looking for it (Keep up to date turns off), or look for it again. | Leave them as they are | You delete movies by hand and never want them back, or want them back by themselves. |
 | Deleted episodes | The same for an episode. The show and its other episodes keep theirs. | Leave them as they are | You delete episodes by hand and never want them back, or want them back by themselves. |
 
@@ -148,8 +146,36 @@ Fix: add it again. If you deleted its files, take them back from `.holyarrs-repl
 | `{quality}`, `{resolution}`, `{source}` | Resolution and source, or one of them | `2160p WEB`, `2160p`, `WEB` |
 | `{audio}` | The audio codec. Read from the file when the release name has none. | `EAC3`, `DTS-HD`, `TrueHD` |
 | `{hdr}` | The HDR kind. Empty for SDR. | `DolbyVision`, `HDR10+`, `DolbyVisionHDR10` |
-| `{edition}`, `{group}`, `{release}` | The edition, the release group, the whole release name | `Director's Cut`, `GRP` |
+| `{edition}`, `{group}` | The edition, the release group | `Director's Cut`, `GRP` |
+| `{release}`, `{release_torrent}` | The whole release name, or the name of the download. See below. | `Heat.1995.1080p.BluRay.x264-GRP` |
 | `{tmdb}`, `{imdb}` | The ids | `693134`, `tt15239678` |
+
+**`{release}` and `{release_torrent}`**
+
+For a download that holds one video, both give the download's name. The file inside can be called anything.
+
+| Pattern | Download | File inside | New name |
+| --- | --- | --- | --- |
+| `{release}` | `Heat.1995.1080p.BluRay.x264-GRP` | `heat.mkv` | `Heat.1995.1080p.BluRay.x264-GRP.mkv` |
+| `{title} ({year}) - {release_torrent}` | `Heat.1995.1080p.BluRay.x264-GRP` | `heat.mkv` | `Heat (1995) - Heat.1995.1080p.BluRay.x264-GRP.mkv` |
+
+They differ when a download holds several videos, such as a season pack. `{release}` gives each file's own name. `{release_torrent}` gives the download's name, with the episode number added:
+
+| Pattern | Download | File inside | New name |
+| --- | --- | --- | --- |
+| `{release}` | `Copper.Valley.S01.1080p.WEB-GRP` | `copper.valley.s01e02.mkv` | `copper.valley.s01e02.mkv` |
+| `{release_torrent}` | `Copper.Valley.S01.1080p.WEB-GRP` | `copper.valley.s01e02.mkv` | `Copper.Valley.S01E02.1080p.WEB-GRP.mkv` |
+
+When HolyArrs did not download the file, so there is no download name, both give the file's name.
+
+**Site names in front.** Some sites put their name in front of a release, such as `[www.UIndex.org] - `. Both words leave it out, so it never ends up in your file names:
+
+| Pattern | Download | New name |
+| --- | --- | --- |
+| `{release}` | `[www.UIndex.org] - Heat.1995.1080p.BluRay.x264-GRP` | `Heat.1995.1080p.BluRay.x264-GRP.mkv` |
+| `{release_torrent}` | `[www.UIndex.org] - Copper.Valley.S01.1080p.WEB-GRP` | `Copper.Valley.S01E02.1080p.WEB-GRP.mkv` |
+
+A group tag such as `[SubsPlease]` is not a site, so it stays. New in 1.4.0: files named before keep their name until you run **Rename files**.
 
 A bracket whose words are all empty drops out: `[imdbid-{imdb}]` without an IMDb id leaves nothing.
 A bracket shared by two words, as in Radarr's `{[Mediainfo AudioCodec}{ Mediainfo AudioChannels]}`, stays closed when one is empty: `[FLAC]`. When the release name has no audio codec, channels or HDR kind, the import and **Rename files** read them from the file, so a mono file is named `[FLAC 1.0]`.

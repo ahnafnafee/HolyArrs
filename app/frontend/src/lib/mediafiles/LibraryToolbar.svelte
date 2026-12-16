@@ -54,6 +54,13 @@
 	};
 	let { phone, kind, kindTitle, loaded, error, countText, shelfItems, sidebarCollapsed, sidebarButton, find, sortFilter, view, setView, sizeItems, posterSize, density, listWidth, filtersOn, sortOpen = $bindable(), findOpen = $bindable(), findWords, q = $bindable(), syncUrl, columns, cutIds = [], libKind, setColumns, canManage, shownCount, selecting, startSelecting, stopSelecting, addItems, deletedCount = null, leavingCount = 0 }: Props = $props();
 
+	// Phones: Leaving soon, Recently deleted and Add sit behind one ⋯ so the toolbar keeps to two rows.
+	const phoneMore = $derived<MenuItem[]>([
+		...(canManage ? addItems : []),
+		...(canManage && (leavingCount || deletedCount !== null) ? [{ kind: 'separator' } as const] : []),
+		...(leavingCount ? [{ label: t('mediafiles.cleanup.leavingN', { n: leavingCount }), icon: 'clock' as const, href: to('/library/leaving-soon') }] : []),
+		...(canManage && deletedCount !== null ? [{ label: deletedCount ? t('mediafiles.toolbar.deletedN', { n: deletedCount }) : t('mediafiles.sortFilter.recentlyDeleted'), icon: 'trash' as const, href: to('/library/deleted') }] : [])
+	]);
 	let toolbarEl = $state<HTMLElement>();
 	let stuck = $state(false);
 	function checkStuck() {
@@ -87,20 +94,24 @@
 		{/if}
 	</span>
 	{#if phone}
-		<span class="t-find"><IconButton icon="search" label={findWords} aria-pressed={findOpen || !!q} onclick={() => { findOpen = !findOpen || !!q; if (findOpen) void tick().then(() => document.getElementById('find')?.focus()); }} /></span>
+		<span class="t-find"><IconButton icon="search" tipSide="below-end" label={findWords} aria-pressed={findOpen || !!q} onclick={() => { findOpen = !findOpen || !!q; if (findOpen) void tick().then(() => document.getElementById('find')?.focus()); }} /></span>
 	{/if}
 	<span class="tool-gap"></span>
 	<span class="t-tools cap">
 	{#if view !== 'posters' && kind !== 'all'}<span class="t-cols"><ColumnChooser {columns} cut={cutIds} {phone} onchange={setColumns} onreset={() => setColumns(columnsFor(libKind))} /></span>{/if}
 	{#if canManage && shownCount}<span class="t-sel">{#if phone}<IconButton icon="check" variant={selecting ? 'filled' : 'tinted'} label={selecting ? t('mediafiles.toolbar.done') : t('mediafiles.toolbar.select')} onclick={() => (selecting ? stopSelecting() : startSelecting())} data-testid="library-select" />{:else}<Button variant={selecting ? 'primary' : 'secondary'} size="md" icon="check" onclick={() => (selecting ? stopSelecting() : startSelecting())} data-testid="library-select">{selecting ? t('mediafiles.toolbar.done') : t('mediafiles.toolbar.select')}</Button>{/if}</span>{/if}
+	{#if phone}
+		{#if phoneMore.length}<span class="t-add"><Menu label={t('discover.titlePage.moreActions')} variant="icon" icon="more" items={phoneMore} width={220} align="end" /></span>{/if}
+	{:else}
 	{#if leavingCount}
-		<span class="t-del"><IconButton icon="clock" href={to('/library/leaving-soon')} badge={leavingCount} label={t('mediafiles.cleanup.leavingN', { n: leavingCount })} data-testid="library-leaving-top" /></span>
+		<span class="t-del"><IconButton icon="clock" href={to('/library/leaving-soon')} badge={leavingCount} label={t('mediafiles.cleanup.leavingN', { n: leavingCount })} tipSide="below-end" data-testid="library-leaving-top" /></span>
 	{/if}
 	{#if canManage && deletedCount !== null}
-		<span class="t-del"><IconButton icon="trash" href={to('/library/deleted')} badge={deletedCount} label={deletedCount ? t('mediafiles.toolbar.deletedN', { n: deletedCount }) : t('mediafiles.sortFilter.recentlyDeleted')} data-testid="library-deleted-top" /></span>
+		<span class="t-del"><IconButton icon="trash" href={to('/library/deleted')} badge={deletedCount} label={deletedCount ? t('mediafiles.toolbar.deletedN', { n: deletedCount }) : t('mediafiles.sortFilter.recentlyDeleted')} tipSide="below-end" data-testid="library-deleted-top" /></span>
 	{/if}
 	{#if canManage}
-		<span class="t-add"><Menu label={t('mediafiles.toolbar.addTo')} variant={phone ? 'icon' : 'button'} text={phone ? undefined : t('mediafiles.toolbar.add')} icon="plus" items={addItems} width={190} align="end" /></span>
+		<span class="t-add"><Menu label={t('mediafiles.toolbar.addTo')} variant="button" text={t('mediafiles.toolbar.add')} icon="plus" items={addItems} width={190} align="end" /></span>
+	{/if}
 	{/if}
 	</span>
 	{#if phone && (findOpen || q)}
@@ -117,21 +128,21 @@
 	:global(.panel.panel.sf-pop) { max-height: min(calc(100dvh - 96px), 760px); }
 	/* One row, and the page has no top bar above it (as on Downloads): search, view and size, sort and filter, columns, select, add. Each group sits in the same glass capsule the Downloads row uses. Pinned, it is one solid band. */
 	.toolbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: calc(-1 * var(--s-6, 24px)) calc(-1 * var(--gutter, 0px)) 0; padding: 10px var(--gutter, 0px); background: var(--bg); border-bottom: 1px solid transparent; transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out); }
-	.toolbar.stuck { border-bottom-color: var(--line); box-shadow: 0 10px 24px rgb(0 0 0 / .08); }
-	.toolbar.topbar .cap { display: flex; flex: none; align-items: center; gap: 2px; height: 52px; box-sizing: border-box; padding: 3px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--surface-1) 72%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 20px -10px rgb(0 0 0 / 0.35); }
+	.toolbar.stuck { border-bottom-color: var(--line); box-shadow: 0 10px 24px color-mix(in srgb, var(--shade, #000) 8%, transparent); }
+	.toolbar.topbar .cap { display: flex; flex: none; align-items: center; gap: 2px; height: 52px; box-sizing: border-box; padding: 3px; border: 1px solid var(--line); border-radius: calc(14px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--surface-1) 72%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 20px -10px color-mix(in srgb, var(--shade, #000) 35%, transparent); }
 	/* Over the poster wall the bar is the same light glass as the app's top bar. */
 	:global(html:has([data-poster-wall])) .toolbar { background: color-mix(in srgb, var(--bg) 62%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
 	.toolbar.topbar .cap:empty { display: none; }
 	.toolbar.topbar .tool-gap { display: none; }
 	/* Inside a capsule every control is flat and 44px tall; the capsule is its frame. */
-	.toolbar.topbar .cap :global(.ui-btn.secondary), .toolbar.topbar .cap :global(.trigger.button) { height: 44px; min-height: 44px; padding-inline: 12px; border-radius: 10px; background: none; box-shadow: none; }
-	.toolbar.topbar .cap :global(.ui-btn.primary) { height: 44px; min-height: 44px; border-radius: 10px; }
+	.toolbar.topbar .cap :global(.ui-btn.secondary), .toolbar.topbar .cap :global(.trigger.button) { height: 44px; min-height: 44px; padding-inline: 12px; border-radius: var(--r-btn); background: none; box-shadow: none; }
+	.toolbar.topbar .cap :global(.ui-btn.primary) { height: 44px; min-height: 44px; border-radius: var(--r-btn); }
 	.toolbar.topbar .cap :global(.ui-btn.secondary:hover), .toolbar.topbar .cap :global(.trigger.button:hover), .toolbar.topbar .cap :global(.trigger.button[aria-expanded='true']) { background: color-mix(in srgb, var(--text) 7%, transparent); }
-	.toolbar.topbar .cap :global(.ui-ibtn) { width: 44px; height: 44px; border-radius: 10px; }
+	.toolbar.topbar .cap :global(.ui-ibtn) { width: 44px; height: 44px; border-radius: var(--r-btn); }
 	.toolbar.topbar .t-view { --vs-bg: transparent; }
 	.toolbar.topbar .t-view :global(.vs) { padding: 0; gap: 2px; }
 	.toolbar.topbar .t-view :global(.vs button[role='radio']) { min-height: 44px; min-width: 44px; }
-	.toolbar.topbar .t-view :global(.vs .seg) { border-radius: 10px; }
+	.toolbar.topbar .t-view :global(.vs .seg) { border-radius: var(--r-btn); }
 	.toolbar.topbar .filter-btn.on :global(.trigger.button) { box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--accent-text); }
 	.t-tools, .t-sel, .t-add, .t-cols, .t-del { display: contents; }
 	.toolbar.topbar .t-tools { display: flex; margin-left: auto; }

@@ -4,11 +4,12 @@
 	import SettingsCard from '#lib/ui/SettingsCard.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import IconButton from '#lib/ui/IconButton.svelte';
 	import Menu from '#lib/ui/Menu.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import SegmentedControl from '#lib/ui/SegmentedControl.svelte';
-	import { checkOwnTrait, checkSizeTrait, ownTerms, sizeParts, sizeTerm } from './pick-rules.ts';
+	import { blankSpec, checkOwnTrait, checkSizeTrait, checkSpecs, languages, maxConditions, ownTerms, releaseTypes, sizeParts, sizeTerm, specKinds, specLanguageExtras, specOf, specResolutions, specRow, specSources, type SpecKind, type SpecRow } from './pick-rules.ts';
 	import type { OwnTrait } from './types.ts';
 	import { onMount } from 'svelte';
 	import { api, ApiError } from '#lib/core/api.ts';
@@ -37,8 +38,32 @@
 	const matchChoices = $derived<{ value: OwnTrait['match']; label: string }[]>([
 		{ value: 'name', label: t('downloads.ot.words') },
 		{ value: 'group', label: t('downloads.ot.group') },
-		{ value: 'size', label: t('downloads.ot.size') }
+		{ value: 'size', label: t('downloads.ot.size') },
+		{ value: 'specs', label: t('downloads.ot.conditions') }
 	]);
+	const kindWord = (k: string) => t(`downloads.ot.k.${k === 'modifier' ? 'source' : k}`);
+	const langWord = (v: string) => (specLanguageExtras as readonly string[]).includes(v) ? t(`downloads.ot.lang.${v}`) : v === 'any' ? t('downloads.ot.lang.any') : (languages.find(([c]) => c === v)?.[1] ?? v);
+	// What a condition fits, in words: "Language: not Latino", "Source: WEB-DL".
+	function valueWord(kind: string, value: string): string {
+		switch (kind) {
+			case 'language': {
+				const [, ex, v] = /^(!?)(.*)$/.exec(value) ?? ['', '', value];
+				return ex ? t('downloads.ot.allBut', { what: langWord(v) }) : langWord(v);
+			}
+			case 'source':
+			case 'modifier':
+				return value.split(',').map((s) => t(`downloads.ot.src.${s}`)).join(', ');
+			case 'resolution':
+				return `${value}p`;
+			case 'release_type':
+				return t(`downloads.ot.rt.${value}`);
+			case 'size':
+				return sizeWords(value);
+		}
+		return value;
+	}
+	const specLine = (s: { kind: string; value: string; negate?: boolean; required?: boolean }) =>
+		`${kindWord(s.kind)}: ${s.negate ? t('downloads.ot.notWord', { what: valueWord(s.kind, s.value) }) : valueWord(s.kind, s.value)}${s.required ? ` (${t('downloads.ot.must')})` : ''}`;
 	// Traits synced from TRaSH Guides sit apart: there can be dozens, and only a sync changes them.
 	const handMade = $derived((list ?? []).filter((o) => !o.source));
 	const synced = $derived((list ?? []).filter((o) => o.source === 'trash'));
@@ -51,7 +76,7 @@
 		const { over, upTo } = sizeParts(term);
 		return [over && t('downloads.ot.sizeOver', { n: over }), upTo && t('downloads.ot.sizeUpTo', { n: upTo })].filter(Boolean).join(', ');
 	};
-	const summary = (o: OwnTrait) => (o.match === 'size' ? t('downloads.ot.sumSize', { range: sizeWords(o.terms[0] ?? '') }) : t(o.match === 'group' ? 'downloads.ot.sumGroup' : 'downloads.ot.sumName', { terms: o.terms.join(', ') }));
+	const summary = (o: OwnTrait) => (o.match === 'specs' ? (o.specs ?? []).map(specLine).join(' · ') : o.match === 'size' ? t('downloads.ot.sumSize', { range: sizeWords(o.terms[0] ?? '') }) : t(o.match === 'group' ? 'downloads.ot.sumGroup' : 'downloads.ot.sumName', { terms: o.terms.join(', ') }));
 
 	// The sheet that makes or changes one trait.
 	let editing = $state<OwnTrait | null>(null);
@@ -61,11 +86,15 @@
 	let termsText = $state('');
 	let over = $state('');
 	let upTo = $state('');
+	let rows = $state<SpecRow[]>([blankSpec()]);
 	let tried = $state(false);
 	let busy = $state(false);
 	let serverErrors = $state<Record<string, string>>({});
 	let formError = $state('');
-	const checked = $derived(match === 'size' ? checkSizeTrait(name, over, upTo) : checkOwnTrait(name, ownTerms(termsText)));
+	const specsBad = $derived(match === 'specs' ? checkSpecs(rows) : null);
+	const checked = $derived<Record<string, string>>(
+		match === 'size' ? checkSizeTrait(name, over, upTo) : match === 'specs' ? { ...checkOwnTrait(name, ['x']), ...(specsBad ? { specs: specsBad.text } : {}) } : checkOwnTrait(name, ownTerms(termsText))
+	);
 	const errors = $derived<Record<string, string>>({ ...(tried ? checked : {}), ...serverErrors });
 
 	function openSheet(o: OwnTrait | null) {
@@ -74,6 +103,7 @@
 		match = o?.match ?? 'name';
 		termsText = o?.match === 'size' ? '' : (o?.terms.join('\n') ?? '');
 		({ over, upTo } = sizeParts(o?.match === 'size' ? o.terms[0] : ''));
+		rows = o?.match === 'specs' && o.specs?.length ? o.specs.map(specRow) : [blankSpec()];
 		tried = false;
 		serverErrors = {};
 		formError = '';
@@ -86,11 +116,14 @@
 		serverErrors = {};
 		formError = '';
 		if (Object.keys(checked).length) {
-			document.getElementById(checked.name ? 'ot-name' : match === 'size' ? 'ot-over' : 'ot-terms')?.focus();
+			document.getElementById(checked.name ? 'ot-name' : match === 'size' ? 'ot-over' : match === 'specs' ? `ot-c${Math.max(specsBad?.at ?? 0, 0)}-kind` : 'ot-terms')?.focus();
 			return;
 		}
 		busy = true;
-		const body = { name: name.trim(), match, terms: match === 'size' ? [sizeTerm(over, upTo)] : ownTerms(termsText) };
+		const body =
+			match === 'specs'
+				? { name: name.trim(), match, terms: [], specs: rows.map(specOf) }
+				: { name: name.trim(), match, terms: match === 'size' ? [sizeTerm(over, upTo)] : ownTerms(termsText) };
 		try {
 			const saved = editing ? await api.put<OwnTrait>(`/own-traits/${editing.id}`, body) : await api.post<OwnTrait>('/own-traits', body);
 			const rest = (list ?? []).filter((x) => x.id !== saved.id);
@@ -99,10 +132,41 @@
 			toasts.push(editing ? t('downloads.ot.saved', { name: saved.name }) : t('downloads.ot.made', { name: saved.name }), 'ok', editing ? undefined : { body: t('downloads.ot.ready') });
 		} catch (err) {
 			const field = err instanceof ApiError && typeof err.body.field === 'string' ? err.body.field : '';
-			if (field === 'name' || field === 'terms' || field === 'match') serverErrors = { [field]: message(err) };
+			if (field === 'name' || field === 'terms' || field === 'match' || field === 'specs') serverErrors = { [field]: message(err) };
 			else formError = message(err);
 		} finally {
 			busy = false;
+		}
+	}
+
+	// An old app's trait keeps its tests; only its name is yours to change.
+	let renaming = $state<OwnTrait | null>(null);
+	let renameOpen = $state(false);
+	let renameBusy = $state(false);
+	let renameError = $state('');
+
+	function openRename(o: OwnTrait) {
+		renaming = o;
+		name = o.name;
+		renameError = '';
+		renameOpen = true;
+	}
+
+	async function rename(e: SubmitEvent) {
+		e.preventDefault();
+		if (!renaming) return;
+		renameError = checkOwnTrait(name, ['x']).name ?? '';
+		if (renameError) return;
+		renameBusy = true;
+		try {
+			const saved = await api.put<OwnTrait>(`/own-traits/${renaming.id}/name`, { name: name.trim() });
+			list = [...(list ?? []).filter((x) => x.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+			renameOpen = false;
+			toasts.push(t('downloads.ot.saved', { name: saved.name }), 'ok');
+		} catch (err) {
+			renameError = message(err);
+		} finally {
+			renameBusy = false;
 		}
 	}
 
@@ -188,7 +252,7 @@
 								<span class="xs muted meta">{[appWord(o) && t('downloads.ot.fromApp', { app: appWord(o) }), specSummary(o)].filter(Boolean).join(' · ')}</span>
 							</span>
 							{#if mayEdit}<span class="acts">
-									<Menu label={t('downloads.ot.moreFor', { name: o.name })} items={[{ label: t('downloads.act.remove'), icon: 'trash', destructive: true, onselect: () => ((removing = o), (removeError = ''), (removeOpen = true)) }]} />
+									<Menu label={t('downloads.ot.moreFor', { name: o.name })} items={[{ label: t('downloads.repair.rename'), icon: 'pencil', onselect: () => openRename(o) }, { label: t('downloads.act.remove'), icon: 'trash', destructive: true, onselect: () => ((removing = o), (removeError = ''), (removeOpen = true)) }]} />
 								</span>{/if}
 						</li>
 					{/each}
@@ -206,14 +270,61 @@
 		<div class="field">
 			<span class="label" id="ot-match-label">{t('downloads.ot.lookAt')}</span>
 			<SegmentedControl options={matchChoices} bind:value={match} label={t('downloads.ot.lookAt')} testid="ot-match" />
-			<span class="hint">{match === 'size' ? t('downloads.ot.hintSize') : match === 'group' ? t('downloads.ot.hintGroup') : t('downloads.ot.hintName')}</span>
+			<span class="hint">{match === 'specs' ? t('downloads.ot.hintSpecs') : match === 'size' ? t('downloads.ot.hintSize') : match === 'group' ? t('downloads.ot.hintGroup') : t('downloads.ot.hintName')}</span>
 		</div>
-		{#if match === 'size'}
+		{#if match === 'specs'}
+			<fieldset class="conds" aria-describedby={errors.specs ? 'ot-specs-error' : undefined}>
+				<legend class="label">{t('downloads.ot.conditions')}</legend>
+				{#each rows as r, i (i)}
+					<div class="cond" data-testid="ot-condition" aria-invalid={specsBad?.at === i && tried ? 'true' : undefined}>
+						<div class="cond-head">
+							<label class="sr" for="ot-c{i}-kind">{t('downloads.ot.conditionN', { n: i + 1 })}</label>
+							<select id="ot-c{i}-kind" class="input" value={r.kind} onchange={(e) => (rows[i] = { ...blankSpec(e.currentTarget.value as SpecKind), negate: r.negate, required: r.required })}>
+								{#each specKinds as k (k)}<option value={k}>{kindWord(k)}</option>{/each}
+							</select>
+							<IconButton icon="trash" size="sm" label={t('downloads.ot.removeCondition', { n: i + 1 })} disabled={rows.length === 1} onclick={() => rows.splice(i, 1)} />
+						</div>
+						{#if r.kind === 'language'}
+							<select class="input" aria-label={t('downloads.ot.value')} bind:value={rows[i].value}>
+								{#each specLanguageExtras as v (v)}<option value={v}>{t(`downloads.ot.lang.${v}`)}</option>{/each}
+								{#each languages as [code, l] (code)}<option value={code}>{l}</option>{/each}
+							</select>
+						{:else if r.kind === 'source'}
+							<select class="input" aria-label={t('downloads.ot.value')} bind:value={rows[i].value}>
+								{#each specSources as s (s)}<option value={s}>{t(`downloads.ot.src.${s}`)}</option>{/each}
+							</select>
+						{:else if r.kind === 'resolution'}
+							<select class="input" aria-label={t('downloads.ot.value')} bind:value={rows[i].value}>
+								{#each specResolutions as s (s)}<option value={s}>{s}p</option>{/each}
+							</select>
+						{:else if r.kind === 'release_type'}
+							<select class="input" aria-label={t('downloads.ot.value')} bind:value={rows[i].value}>
+								{#each releaseTypes as s (s)}<option value={s}>{t(`downloads.ot.rt.${s}`)}</option>{/each}
+							</select>
+						{:else if r.kind === 'size' || r.kind === 'year'}
+							<div class="pair">
+								<input class="input" inputmode={r.kind === 'size' ? 'decimal' : 'numeric'} autocomplete="off" aria-label={r.kind === 'size' ? `${t('downloads.ot.over')} (${t('health.unit.gb')})` : t('downloads.ot.from')} placeholder={r.kind === 'size' ? `${t('downloads.ot.over')} (${t('health.unit.gb')})` : t('downloads.ot.from')} bind:value={rows[i].lo} />
+								<input class="input" inputmode={r.kind === 'size' ? 'decimal' : 'numeric'} autocomplete="off" aria-label={r.kind === 'size' ? `${t('downloads.ot.upTo')} (${t('health.unit.gb')})` : t('downloads.ot.to')} placeholder={r.kind === 'size' ? `${t('downloads.ot.upTo')} (${t('health.unit.gb')})` : t('downloads.ot.to')} bind:value={rows[i].hi} />
+							</div>
+						{:else}
+							<input class="input mono" spellcheck="false" autocomplete="off" aria-label={t('downloads.ot.value')} placeholder={r.kind === 'group' ? 'HOLYARRS' : '\\bCASTELLANO\\b'} bind:value={rows[i].value} />
+						{/if}
+						<div class="cond-flags">
+							<label class="checkline"><input type="checkbox" bind:checked={rows[i].negate} /> <span>{t('downloads.ot.not')}</span></label>
+							<label class="checkline"><input type="checkbox" bind:checked={rows[i].required} /> <span>{t('downloads.ot.must')}</span></label>
+						</div>
+					</div>
+				{/each}
+				{#if rows.length < maxConditions}<div><Button variant="secondary" size="sm" icon="plus" onclick={() => rows.push(blankSpec())} data-testid="ot-add-condition">{t('downloads.ot.addCondition')}</Button></div>{/if}
+				<span class="hint">{t('downloads.ot.hintMustNot')}</span>
+				{#if errors.specs}<span class="field-error" id="ot-specs-error" role="alert">{errors.specs}</span>{/if}
+			</fieldset>
+		{:else if match === 'size'}
 			<div class="pair">
-				<Field id="ot-over" label={t('downloads.ot.over')} error={errors.terms}>
+				<Field id="ot-over" label={t('downloads.ot.over')} error={errors.terms} unit={t('health.unit.gb')}>
 					<input id="ot-over" class="input" inputmode="decimal" autocomplete="off" bind:value={over} aria-invalid={errors.terms ? 'true' : undefined} aria-describedby={errors.terms ? 'ot-over-error' : undefined} />
 				</Field>
-				<Field id="ot-upto" label={t('downloads.ot.upTo')}>
+				<Field id="ot-upto" label={t('downloads.ot.upTo')} unit={t('health.unit.gb')}>
 					<input id="ot-upto" class="input" inputmode="decimal" autocomplete="off" bind:value={upTo} />
 				</Field>
 			</div>
@@ -227,6 +338,18 @@
 	{#snippet footer()}
 		<Button variant="plain" onclick={() => (open = false)}>{t('downloads.sel.cancel')}</Button>
 		<Button variant="primary" type="submit" form="own-trait-form" {busy}>{editing ? t('downloads.tv.save') : t('downloads.ot.makeTrait')}</Button>
+	{/snippet}
+</Sheet>
+
+<Sheet bind:open={renameOpen} title={t('downloads.repair.rename')} description={renaming?.name} size="sm">
+	<form id="rename-own-trait" class="form" onsubmit={rename} novalidate>
+		<Field id="ot-rename" label={t('downloads.fact.name')} error={renameError}>
+			<input id="ot-rename" class="input" maxlength="60" autocomplete="off" bind:value={name} aria-invalid={renameError ? 'true' : undefined} aria-describedby={renameError ? 'ot-rename-error' : undefined} />
+		</Field>
+	</form>
+	{#snippet footer()}
+		<Button variant="plain" onclick={() => (renameOpen = false)}>{t('downloads.sel.cancel')}</Button>
+		<Button variant="primary" type="submit" form="rename-own-trait" busy={renameBusy}>{t('downloads.tv.save')}</Button>
 	{/snippet}
 </Sheet>
 
@@ -245,6 +368,13 @@
 	.empty-title { color: var(--text); font-weight: 600; }
 	.form { display: flex; flex-direction: column; gap: 16px; }
 	.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+	.conds { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+	.cond { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-card); }
+	.cond[aria-invalid='true'] { border-color: var(--red); }
+	.cond-head { display: flex; gap: 8px; align-items: center; }
+	.cond-head select { flex: 1; min-width: 0; }
+	.cond-flags { display: flex; gap: 16px; flex-wrap: wrap; }
+	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 	.synced > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 	.synced > p { margin: 4px 0 8px; }
 	.meta { display: block; overflow-wrap: anywhere; }

@@ -8,7 +8,7 @@
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import SaveBar from '#lib/ui/SaveBar.svelte';
 	import SettingsCard from '#lib/ui/SettingsCard.svelte';
-	import { KEY_LINKS, checkMetadata, clearSourceOff, keyBody, keyForm, metadataHealth, metadataDownText, testWords, type KeyName, type MetadataAnswer, type Mode } from '#lib/metadata/index.ts';
+	import { EXTRA_IDS, KEY_LINKS, checkMetadata, clearSourceOff, keyBody, keyForm, metadataHealth, metadataDownText, testWords, type ExtraId, type KeyName, type MetadataAnswer, type Mode } from '#lib/metadata/index.ts';
 	import { api } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
@@ -27,6 +27,7 @@
 	let tests = $state<Partial<Record<KeyName, { ok: boolean; text: string; busy: boolean }>>>({});
 	const dirty = $derived(!!answer && JSON.stringify(keys) !== savedKeys);
 	const mode = $derived<Mode>(answer?.mode ?? 'full');
+	const extras = $derived(mode === 'own' && (answer?.extras?.length ?? 0) > 0);
 
 	const modes: { key: Mode; name: () => string; about: () => string }[] = [
 		{ key: 'full', name: () => t('settings.tmdb.modeServer'), about: () => t('settings.tmdb.modeServerAbout') },
@@ -68,6 +69,28 @@
 			toasts.push(t('settings.tmdb.modeSaved'), 'ok', { body: modes.find((x) => x.key === m)?.name() });
 		} catch (e) {
 			if (answer) answer.mode = before;
+			toasts.push(t('settings.tmdb.couldntSave'), 'fail', { body: message(e) });
+		} finally {
+			savingMode = false;
+		}
+	}
+
+	async function chooseExtra(id: ExtraId, box: HTMLInputElement) {
+		if (!answer || savingMode) return;
+		savingMode = true;
+		const now = new Set(answer.extras ?? []);
+		if (box.checked) now.add(id);
+		else now.delete(id);
+		try {
+			const a = await api.put<MetadataAnswer>('/settings/metadata', { extras: EXTRA_IDS.filter((x) => now.has(x)) });
+			// Key edits not saved yet stay in the form.
+			const kept = JSON.stringify(keys) !== savedKeys ? $state.snapshot(keys) : null;
+			take(a);
+			if (kept) keys = kept;
+			clearSourceOff();
+			toasts.push(t('settings.tmdb.modeSaved'), 'ok');
+		} catch (e) {
+			box.checked = (answer.extras ?? []).includes(id);
 			toasts.push(t('settings.tmdb.couldntSave'), 'fail', { body: message(e) });
 		} finally {
 			savingMode = false;
@@ -145,9 +168,9 @@
 	};
 </script>
 
-<svelte:head><title>{t('settings.tmdb.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.tmdb.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('settings.tmdb.title')} />
+<PageHeader title={t('core.settings.tmdb.label')} />
 
 {#if !answer && !loadError}
 	<SkSettings rows={3} />
@@ -163,7 +186,7 @@
 				<label class="preset" class:on={mode === m.key} class:locked={answer.locked}>
 					<input type="radio" name="metadata-mode" value={m.key} checked={mode === m.key} disabled={savingMode || answer.locked} onchange={() => choose(m.key)} />
 					<span class="pn">{m.name()}</span>
-					<span class="xs muted">{m.about()}</span>
+					<span class="xs muted">{m.key === 'own' && extras ? t('settings.tmdb.modeOwnAboutExtras') : m.about()}</span>
 				</label>
 			{/each}
 		</div>
@@ -171,7 +194,17 @@
 			<p class="xs muted locked-note" id="metadata-locked"><Icon name="key" size={14} />{t('settings.tmdb.locked')}</p>
 		{/if}
 		{#if mode === 'own'}
-			<p class="notice own-note" role="note"><Icon name="info" size={18} /><span>{t('settings.tmdb.ownNote')}</span></p>
+			<fieldset class="extras" aria-describedby={answer.locked ? 'metadata-extras-hint metadata-locked' : 'metadata-extras-hint'}>
+				<legend><b>{t('settings.tmdb.extras')}</b></legend>
+				<p class="hint" id="metadata-extras-hint">{t('settings.tmdb.extrasHint')}</p>
+				{#each EXTRA_IDS as id (id)}
+					<label class="checkline">
+						<input id="metadata-extra-{id}" type="checkbox" checked={(answer.extras ?? []).includes(id)} disabled={savingMode || answer.locked} onchange={(e) => chooseExtra(id, e.currentTarget)} />
+						<span>{sourceWords[id]()}</span>
+					</label>
+				{/each}
+			</fieldset>
+			<p class="notice own-note" role="note"><Icon name="info" size={18} /><span>{extras ? t('settings.tmdb.ownNoteExtras') : t('settings.tmdb.ownNote')}</span></p>
 		{/if}
 	</SettingsCard>
 
@@ -227,7 +260,9 @@
 				</div>
 			</div>
 		</SettingsCard>
+	{/if}
 
+	{#if mode === 'full' || extras}
 		<!-- Keep in step with the metadata privacy doc (tmdb-privacy.test.ts checks both). -->
 		<SettingsCard id="metadata-sent" title={t('settings.tmdb.sentTitle')} description={t('settings.tmdb.sentDesc')}>
 			<ul class="sent">
@@ -287,7 +322,10 @@
 	.preset:has(input:focus-visible) { box-shadow: var(--focus-ring); }
 	.pn { font-weight: var(--weight-semibold); }
 	.locked-note { display: flex; align-items: center; gap: 6px; margin-top: var(--s-3); }
-	.own-note, .notice.bad { margin-top: var(--s-4); }
+	.own-note, .notice.bad, .extras { margin-top: var(--s-4); }
+	.extras { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; border: 0; padding: 0; margin-inline: 0; }
+	.extras legend { padding: 0; }
+	.extras .hint { margin: 0 0 var(--s-1); }
 
 	.get-key { color: var(--text); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 	.kept { padding: var(--s-3) 0 var(--s-2); box-shadow: inset 0 1px 0 var(--line); }

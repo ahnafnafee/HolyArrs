@@ -18,8 +18,15 @@ func TestRecovered(t *testing.T) {
 	before := len(w.events(t))
 	w.exec(t, "UPDATE downloaders SET state = 'ok' WHERE name = 'Back'")
 
+	w.e.run.Lock()
 	w.e.Recovered(context.Background(), "downloader")
+	// A Settings read before the saved check changes can still see the failure.
+	w.e.Status.answer = &StatusAnswer{}
+	w.e.run.Unlock()
 	w.e.Wait()
+	if w.e.Status.answer != nil {
+		t.Fatal("downloader recovery kept the stale Settings answer")
+	}
 	cs, err := List(context.Background(), w.s)
 	if err != nil {
 		t.Fatal(err)

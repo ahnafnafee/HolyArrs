@@ -119,7 +119,7 @@
 
 <style>
 	.fa { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-	.fa-row { padding: 14px 16px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); }
+	.fa-row { padding: 14px 16px; border-radius: var(--r-panel); background: var(--surface-2); border: 1px solid var(--line); }
 	.fa-head { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; font: var(--t-callout); color: var(--text); }
 	.fa-sub { color: var(--text-muted); font: var(--t-footnote); align-self: center; }
 	.fa-acts { margin-top: var(--s-3); flex-wrap: wrap; }

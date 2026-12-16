@@ -123,7 +123,7 @@ func TestImportAgainLeavesOtherCardsAlone(t *testing.T) {
 		"the file could not be placed: something went wrong; see the log",
 		// No file matched: by hand finds nothing in a download that holds only archives, so the import can be asked again.
 		"no file in the download matched this movie; match the files by hand",
-		"HolyArrs can't read this download's files: HOLYARRS_SAVE_PATH is not set and q has no path pair. Set HOLYARRS_SAVE_PATH if both apps see the same download folder, or add a path pair in Settings > Downloaders, then import again",
+		"HolyArrs can't read this download's files: HOLYARRS_SAVE_PATH is not set and q has no path pair. Set HOLYARRS_SAVE_PATH if both apps see the same download folder, or add a path pair in Settings › Downloaders, then import again",
 	} {
 		w.exec(t, "UPDATE slots SET state = 'needs_a_decision', last_reason = ? WHERE id = ?", reason, w.slotID)
 		if err := m.ImportAgain(context.Background(), id, luis); err != nil {

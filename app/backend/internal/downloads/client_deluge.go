@@ -32,6 +32,7 @@ var (
 var delugeStatusKeys = []string{
 	"name", "label", "save_path", "total_wanted", "progress",
 	"download_payload_rate", "upload_payload_rate", "num_seeds", "num_peers", "eta", "state", "is_finished",
+	"move_completed", "move_completed_path", "completed_time",
 }
 
 // Deluge is a Client for the Deluge web JSON-RPC API.
@@ -75,6 +76,9 @@ type delugeTorrent struct {
 	ETA                 int64   `json:"eta"`
 	State               string  `json:"state"`
 	Finished            bool    `json:"is_finished"`
+	MoveCompleted       bool    `json:"move_completed"`
+	MoveCompletedPath   string  `json:"move_completed_path"`
+	CompletedTime       float64 `json:"completed_time"`
 }
 
 // NewDeluge returns a client for the Deluge at base, using pass and h.
@@ -547,9 +551,21 @@ func (t delugeTorrent) job(id string) Job {
 		content = path.Join(t.SavePath, t.Name)
 	}
 	finished := t.Finished && progress >= 1 && content != ""
-	return Job{ID: strings.ToLower(id), Name: t.Name, Category: t.Label, SavePath: t.SavePath, ContentPath: content,
+	moveTo, state, detail := "", delugeState(t.State, finished), t.State
+	if t.MoveCompleted {
+		moveTo = t.MoveCompletedPath
+	}
+	// A finish time in the future (Deluge's clock ahead of ours) holds nothing.
+	if since := time.Since(time.Unix(int64(t.CompletedTime), 0)); state == StateFinished && moveTo != "" && !inFolder(t.SavePath, moveTo) &&
+		t.CompletedTime > 0 && since >= 0 && since < moveWait {
+		// Done, but Deluge moves the files to its completed folder next: import once
+		// they are there, as with qBittorrent's temporary folder. If Deluge removes the
+		// torrent first, the look on disk finds them there (completeOnDisk).
+		state, detail = StateQueued, "moving"
+	}
+	return Job{MoveTo: moveTo, ID: strings.ToLower(id), Name: t.Name, Category: t.Label, SavePath: t.SavePath, ContentPath: content,
 		Size: t.TotalWanted, Progress: progress, Speed: max(t.DownloadPayloadRate, 0), UpSpeed: max(t.UploadPayloadRate, 0), Seeds: max(t.NumSeeds, 0), Peers: max(t.NumPeers, 0), ETA: eta,
-		State: delugeState(t.State, finished), Detail: t.State}
+		State: state, Detail: detail}
 }
 
 func delugeState(state string, finished bool) string {

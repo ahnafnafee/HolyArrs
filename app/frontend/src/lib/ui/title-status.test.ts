@@ -29,7 +29,7 @@ describe('title status words', () => {
 	});
 
 	it('follows an ask through approval and turning down', () => {
-		expect(titleStatus({ ask: 'approved' }, 'member')).toEqual({ kind: 'approved', label: 'Approved' });
+		expect(titleStatus({ ask: 'approved' }, 'member')).toEqual({ kind: 'approved', label: 'Approved · looking for a copy' });
 		expect(titleStatus({ ask: 'turned_down' }, 'member')).toEqual({ kind: 'turned_down', label: 'Declined' });
 		expect(titleStatus({ ask: 'available' }, 'member')).toEqual({ kind: 'in_library', label: 'Ready to watch' });
 	});
@@ -40,7 +40,7 @@ describe('title status words', () => {
 	});
 
 	it('never shows a failed download to members', () => {
-		expect(titleStatus({ failed: true, ask: 'approved' }, 'member')).toEqual({ kind: 'approved', label: 'Approved' });
+		expect(titleStatus({ failed: true, ask: 'approved' }, 'member')).toEqual({ kind: 'approved', label: 'Approved · looking for a copy' });
 		expect(titleStatus({ failed: true }, 'member').label).toBe('Get it');
 	});
 
@@ -50,9 +50,9 @@ describe('title status words', () => {
 	});
 
 	it('says when the ask is the person’s own', () => {
-		expect(titleStatus({ ask: 'asked', mine: true }, 'member')).toEqual({ kind: 'requested', label: 'You asked · Requested' });
+		expect(titleStatus({ ask: 'asked', mine: true }, 'member')).toEqual({ kind: 'requested', label: 'Requested' });
 		expect(titleStatus({ ask: 'asked', mine: true }, 'staff')).toEqual({ kind: 'requested', label: 'You asked · Waiting' });
-		expect(titleStatus({ ask: 'approved', mine: true }, 'member').label).toBe('You asked · Approved');
+		expect(titleStatus({ ask: 'approved', mine: true }, 'member').label).toBe('Approved · looking for a copy');
 		expect(titleStatus({ ask: 'asked', mine: false }, 'member').label).toBe('Requested');
 		expect(titleStatus({ ask: 'available', mine: true, inLibrary: true }, 'member').label).toBe('Ready to watch');
 		expect(titleStatus({ ask: 'asked', mine: true, downloading: true }, 'member').label).toBe('Downloading');

@@ -17,6 +17,10 @@ export type PlexWatchlist = {
 	add_on?: boolean;
 	/** This person has it on. */
 	add?: boolean;
+	/** The owner allows favourites; this person has it on; where their account is. */
+	favourites_on?: boolean;
+	favourite?: boolean;
+	favourite_server?: string;
 	everyone?: boolean;
 	chosen?: boolean;
 	linked: boolean;
@@ -42,6 +46,11 @@ export function watchlistStateWord(state: string): string {
 /** The card shows once the owner allows it, a Plex account is linked and the person may ask. */
 export function showWatchlistCard(v: PlexWatchlist | null): boolean {
 	return !!v && (v.on || !!v.add_on) && v.linked && v.may_ask;
+}
+
+/** The favourites card shows once the owner allows it, a Jellyfin or Emby account is linked and the person may ask. */
+export function showFavouritesCard(v: PlexWatchlist | null): boolean {
+	return !!v && !!v.favourites_on && !!v.favourite_server && v.may_ask;
 }
 
 /** "From your Plex watchlist" (or someone's) for an ask made from one; "" otherwise. */

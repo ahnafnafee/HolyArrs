@@ -199,9 +199,10 @@ type Plugin struct {
 	// Test is an installed test version. TestVersion is the newest test
 	// version, when newer than the newest normal one; TestOn is the
 	// owner's choice to get test versions of this plugin.
-	Test        bool   `json:"test,omitempty"`
-	TestVersion string `json:"test_version,omitempty"`
-	TestOn      bool   `json:"test_on,omitempty"`
+	Test          bool     `json:"test,omitempty"`
+	TestVersion   string   `json:"test_version,omitempty"`
+	TestOn        bool     `json:"test_on,omitempty"`
+	ThemeWarnings []string `json:"theme_warnings,omitempty"` // skipped theme files and why (themes.go)
 }
 
 // show copies a manifest's display fields and access onto the row.
@@ -333,6 +334,7 @@ func (e *Engine) List(ctx context.Context) (*Overview, error) {
 			p.Version = in.Version
 		}
 		_, p.Running = e.procs[id]
+		p.ThemeWarnings = e.savedThemes(id).Warnings
 		im := e.readManifest(id)
 		e.showAccess(p, in, im)
 		if m := im; m != nil && m.Version == in.Version {
@@ -564,6 +566,7 @@ func (e *Engine) install(ctx context.Context, id string, ap *ApproveInput) (*Ins
 		return nil, err
 	}
 	e.saveManifest(id, manRaw)
+	e.saveThemes(ctx, id, acc.Manifest, func(rel string) ([]byte, error) { return e.fetch(ctx, base+rel) })
 	if fresh {
 		if err := e.firstApproval(id, ap); err != nil {
 			return nil, err
@@ -727,7 +730,7 @@ func (e *Engine) Remove(id string) error {
 	if err := e.store.Remove(id, RemoveDelete); err != nil {
 		return err
 	}
-	os.Remove(filepath.Join(e.Dir, manifestDir, id+".json"))
+	e.dropSaved(id)
 	return nil
 }
 

@@ -113,8 +113,13 @@
 	}
 
 	function toBody(node: HTMLElement) {
-		if (portal) document.body.appendChild(node);
-		return { destroy: () => portal && node.remove() };
+		if (!portal) return { destroy: () => {} };
+		// Inside an open modal the page root sits under the dialog's top layer: lift the panel into the top layer too.
+		// It stays inside the dialog in the DOM: anything outside an open modal is inert and cannot be clicked.
+		const modal = node.parentElement?.closest('dialog[open]');
+		(modal ?? document.body).appendChild(node);
+		if (modal && 'showPopover' in node) { node.setAttribute('popover', 'manual'); node.showPopover(); }
+		return { destroy: () => node.remove() };
 	}
 
 	// Flips to the roomier side, keeps 8px from the edges, follows the reading direction and offsets for a positioned parent.
@@ -195,10 +200,15 @@
 	/* Fixed so scroll containers cannot clip it. */
 	.panel {
 		position: fixed; z-index: 70; max-width: calc(100vw - 24px); max-height: min(70dvh, 480px); overflow: auto; overscroll-behavior: contain;
-		padding: 6px; border-radius: 14px; background: var(--surface-1); color: var(--text);
-		box-shadow: var(--shadow-lift), 0 0 0 1px light-dark(var(--line), transparent);
+		--menu-r: calc(10px * var(--radius-scale, 1));
+		padding: 4px; border-radius: var(--menu-r); color: var(--text); border: 1px solid var(--line);
+		/* Solid even when a theme's surfaces are see-through: the surface sits on the page colour. */
+		background: linear-gradient(var(--surface-1), var(--surface-1)), var(--bg, Canvas);
+		box-shadow: 0 8px 24px -8px rgb(0 0 0 / .35), 0 2px 6px -2px rgb(0 0 0 / .2);
 	}
 	.panel:focus { outline: none; }
+	/* The popover attribute is added at run time, so the selector is global. */
+	.panel:global([popover]) { margin: 0; inset: auto; }
 	:global(html[data-tint]) .panel { background: color-mix(in srgb, var(--tint-bg, #1d1d22) 86%, #fff); color: #fff; }
 	@media (pointer: coarse) { .icon { width: 44px; height: 44px; } .button { min-height: 44px; } }
 </style>

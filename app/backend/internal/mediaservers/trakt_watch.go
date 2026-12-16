@@ -98,12 +98,12 @@ func traktTime(s string) *time.Time {
 // sign-in Trakt ended drops the Trakt rows.
 func (l *Linker) readTraktHistory(ctx context.Context, person int64, keys map[string]int64) error {
 	var movies, shows []traktWatched
-	err := l.Trakt.Read(ctx, "/sync/watched/movies", &movies)
+	err := l.Trakt.Read(ctx, person, "/sync/watched/movies", &movies)
 	if err == nil {
-		err = l.Trakt.Read(ctx, "/sync/watched/shows", &shows)
+		err = l.Trakt.Read(ctx, person, "/sync/watched/shows", &shows)
 	}
 	if errors.Is(err, metadata.ErrTraktSignedOut) {
-		if cerr := clearTraktWatchState(ctx, l.Store); cerr != nil {
+		if cerr := clearTraktWatchState(ctx, l.Store, person); cerr != nil {
 			return cerr
 		}
 	}
@@ -142,7 +142,7 @@ func (l *Linker) readTraktHistory(ctx context.Context, person int64, keys map[st
 			continue
 		}
 		var pr traktProgress
-		err := l.Trakt.Read(ctx, "/shows/"+ref+"/progress/watched?specials=true", &pr)
+		err := l.Trakt.Read(ctx, person, "/shows/"+ref+"/progress/watched?specials=true", &pr)
 		if errors.Is(err, metadata.ErrNotFound) {
 			continue
 		}
@@ -158,5 +158,5 @@ func (l *Linker) readTraktHistory(ctx context.Context, person int64, keys map[st
 			}
 		}
 	}
-	return replaceTraktWatchState(ctx, l.Store, person, l.Trakt.Status(ctx).Username, p.list(), time.Now().UTC())
+	return replaceTraktWatchState(ctx, l.Store, person, l.Trakt.Status(ctx, person).Username, p.list(), time.Now().UTC())
 }

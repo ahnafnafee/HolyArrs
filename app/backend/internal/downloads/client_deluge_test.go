@@ -637,6 +637,9 @@ func (f *fakeDeluge) serveHTTP(w http.ResponseWriter, r *http.Request) {
 	switch q.Method {
 	case "web.connected":
 		writeDelugeRPC(w, q.ID, f.connected, nil)
+	case "core.get_external_ip":
+		ip := "198.51.100.7"
+		writeDelugeRPC(w, q.ID, ip, nil)
 	case "daemon.get_version":
 		writeDelugeRPC(w, q.ID, "2.2.0", nil)
 	case "label.get_labels":

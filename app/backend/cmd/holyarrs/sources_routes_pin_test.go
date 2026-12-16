@@ -35,7 +35,7 @@ type pinSMRoute struct {
 var pinSMRoutes = []pinSMRoute{
 	{"GET /api/v1/sources", "manage_library", 401, 403, 200, "sources"},
 	{"GET /api/v1/sources/1/stats", "manage_library", 401, 403, 404, "error"},
-	{"GET /api/v1/sources/sites", "manage_library", 401, 403, 200, "sites"},
+	{"GET /api/v1/sources/sites", "manage_library", 401, 403, 200, "facts sites status"},
 	{"POST /api/v1/sources", "settings", 401, 403, 400, "error"},
 	{"PUT /api/v1/sources/1", "settings", 401, 403, 404, "error"},
 	{"DELETE /api/v1/sources/1", "settings", 401, 403, 404, "error"},
@@ -43,6 +43,9 @@ var pinSMRoutes = []pinSMRoute{
 	{"POST /api/v1/sources/1/pause", "settings", 401, 403, 404, "error"},
 	{"POST /api/v1/sources/1/resume", "settings", 401, 403, 404, "error"},
 	{"POST /api/v1/sources/1/try", "settings", 401, 403, 404, "error"},
+	{"POST /api/v1/sources/1/handoff", "settings", 401, 403, 404, "error"},
+	// The add-on sends no sign-in: a code is the key, so everyone gets the same answer.
+	{"POST /api/v1/sources/handoff", "public", 400, 400, 400, "error"},
 	{"POST /api/v1/sources/check", "settings", 401, 403, 200, "kind query sources"},
 	{"POST /api/v1/sources/nsfw-search", "settings", 401, 403, 400, "error"},
 	{"POST /api/v1/titles/1/search", "", 401, 403, 404, "error"},

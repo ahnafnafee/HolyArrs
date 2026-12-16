@@ -56,7 +56,7 @@
 	.none { font-size: 14px; color: var(--text-muted); }
 
 	.tl { position: relative; }
-	.tl::before { content: ''; position: absolute; left: calc(84px + 14px + 4px - 1px); top: 10px; bottom: 10px; width: 2px; border-radius: 1px; background: var(--line); }
+	.tl::before { content: ''; position: absolute; left: calc(84px + 14px + 4px - 1px); top: 10px; bottom: 10px; width: 2px; border-radius: calc(1px * var(--radius-scale, 1)); background: var(--line); }
 	.tl li { position: relative; display: grid; grid-template-columns: 84px 8px minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 40px; }
 	.tl .past .nm { color: var(--text-muted); }
 	.nowline { min-height: 32px; }

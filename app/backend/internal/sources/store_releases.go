@@ -79,8 +79,13 @@ func setTurnedDownSlotsTx(tx *sql.Tx, releaseID int64, ids []int64) error {
 }
 
 // heldReleaseIDsTx lists the held Releases, or just id when it is above 0.
-func heldReleaseIDsTx(tx *sql.Tx, id int64) ([]int64, error) {
-	q := "SELECT id FROM releases WHERE state = 'held'"
+type heldRef struct {
+	id   int64
+	name string
+}
+
+func heldReleaseIDsTx(tx *sql.Tx, id int64) ([]heldRef, error) {
+	q := "SELECT id, name FROM releases WHERE state = 'held'"
 	args := []any{}
 	if id > 0 {
 		q += " AND id = ?"
@@ -91,15 +96,15 @@ func heldReleaseIDsTx(tx *sql.Tx, id int64) ([]int64, error) {
 		return nil, err
 	}
 	defer rows.Close()
-	var ids []int64
+	var refs []heldRef
 	for rows.Next() {
-		var rid int64
-		if err := rows.Scan(&rid); err != nil {
+		var h heldRef
+		if err := rows.Scan(&h.id, &h.name); err != nil {
 			return nil, err
 		}
-		ids = append(ids, rid)
+		refs = append(refs, h)
 	}
-	return ids, rows.Err()
+	return refs, rows.Err()
 }
 
 // markRemovedByHandTx passes over a Release a person removed from the Held list.
@@ -150,20 +155,27 @@ func removeTurnedDownTx(tx *sql.Tx, id int64, by domain.Actor) (int, error) {
 	return n, nil
 }
 
+// listReleasesQuery returns the WHERE clause, args, and ORDER BY clause for a
+// Release list state. Shared between listReleases and its query-plan test.
+func listReleasesQuery(state string) (where string, args []any, order string) {
+	where, args = "state = ?", []any{state}
+	if state == "turned_down" {
+		where, args = turnedDownList, nil
+	}
+	order = "updated_at DESC, id DESC"
+	if state == "held" {
+		order = "hold_until, id"
+	}
+	return where, args, order
+}
+
 // listReleases returns a page of Releases in a state, newest first (held ones
 // by wait end), and the total before paging.
 func listReleases(ctx context.Context, db *sql.DB, state string, limit, offset int) ([]domain.Release, int, error) {
 	var total int
-	where, args := "state = ?", []any{state}
-	if state == "turned_down" {
-		where, args = turnedDownList, nil
-	}
+	where, args, order := listReleasesQuery(state)
 	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM releases WHERE "+where, args...).Scan(&total); err != nil {
 		return nil, 0, err
-	}
-	order := "updated_at DESC, id DESC"
-	if state == "held" {
-		order = "hold_until, id"
 	}
 	rels, err := database.Select[domain.Release](ctx, db, "releases", where+" ORDER BY "+order+" LIMIT ? OFFSET ?", append(args, limit, offset)...)
 	return rels, total, err
@@ -174,6 +186,62 @@ func sourceName(ctx context.Context, q database.Querier, id int64) string {
 	var name string
 	_ = q.QueryRowContext(ctx, "SELECT name FROM sources WHERE id = ?", id).Scan(&name)
 	return name
+}
+
+// releaseNames returns the name of each Release in ids that still exists,
+// in one read.
+func releaseNames(ctx context.Context, q database.Lister, ids []int64) (map[int64]string, error) {
+	out := make(map[int64]string, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	raw, err := json.Marshal(ids)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := q.QueryContext(ctx, "SELECT id, name FROM releases WHERE id IN (SELECT value FROM json_each(?))", string(raw))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var name string
+		if err := rows.Scan(&id, &name); err != nil {
+			return nil, err
+		}
+		out[id] = name
+	}
+	return out, rows.Err()
+}
+
+// sourceNames returns the name of each Source in ids that still exists.
+func sourceNames(ctx context.Context, q database.Lister, ids []int64) (map[int64]string, error) {
+	out := make(map[int64]string, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	raw, err := json.Marshal(ids)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := q.QueryContext(ctx, "SELECT id, name FROM sources WHERE id IN (SELECT value FROM json_each(?))", string(raw))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var name string
+		if err := rows.Scan(&id, &name); err != nil {
+			return nil, err
+		}
+		out[id] = name
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 // dangerousDownloadOf says whether a Download of the Release failed for dangerous files,
@@ -271,8 +339,9 @@ func passOverHeldReleaseTx(tx *sql.Tx, releaseID int64, by domain.Actor) error {
 // for the Slot, whole or for it alone.
 func turnedDownNames(ctx context.Context, db *sql.DB, slotID int64) ([]string, error) {
 	rows, err := db.QueryContext(ctx, `SELECT name, COALESCE(info_hash, '') FROM releases
-		WHERE state = 'turned_down' AND EXISTS (SELECT 1 FROM json_each(COALESCE(json_extract(verdict, '$.turned_down_slot_ids'), matched_slot_ids))
-			WHERE value = ?) OR EXISTS (SELECT 1 FROM json_each(json_extract(verdict, '$.turned_down_slot_ids')) WHERE value = ?)`, slotID, slotID)
+		WHERE (state = 'turned_down' AND EXISTS (SELECT 1 FROM json_each(COALESCE(json_extract(verdict, '$.turned_down_slot_ids'), matched_slot_ids))
+			WHERE value = ?))
+		OR (json_extract(verdict, '$.turned_down_slot_ids') IS NOT NULL AND EXISTS (SELECT 1 FROM json_each(json_extract(verdict, '$.turned_down_slot_ids')) WHERE value = ?))`, slotID, slotID)
 	if err != nil {
 		return nil, err
 	}

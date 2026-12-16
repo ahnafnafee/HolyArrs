@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"io"
 	"net"
@@ -19,6 +20,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/plugins/hooks"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
@@ -67,12 +69,21 @@ func startPageApp(t *testing.T, ln net.Listener) *pageApp {
 	if err := os.WriteFile(movie, body, 0o600); err != nil {
 		t.Fatal(err)
 	}
+	// Title 1 (a movie) and 2 (a show), for the page's action in their menus.
+	if err := st.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.Exec(`INSERT INTO titles (created_at, created_by, updated_at, updated_by, kind, name, sort_name, year, source_ids, genres, metadata_source, why_added, state)
+			VALUES ('2026-01-01T00:00:00Z', '{}', '2026-01-01T00:00:00Z', '{}', 'movie', 'Dune', 'dune', 2021, '{}', '[]', 'local', 'by_hand', 'active'),
+			('2026-01-01T00:00:00Z', '{}', '2026-01-01T00:00:00Z', '{}', 'show', 'Silo', 'silo', 2023, '{}', '[]', 'local', 'by_hand', 'active')`)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
 	reg := newPluginHooks()
 	t.Cleanup(func() { sources.PluginTransport = nil })
 	hub := webserver.NewLiveHub(webserver.LiveOptions{})
 	hub.Tap(reg.Publish)
 	au := accounts.New(st, accounts.Options{Vault: v})
-	a := buildHandlers(services{Store: st, Queue: jobs.New(st, jobs.Options{Workers: 1}), Metadata: metadata.Lab(), Version: "test", Auth: au, Secrets: v, Live: hub, PluginHooks: reg,
+	a := buildHandlers(services{Store: st, Queue: jobs.New(st, jobs.Options{Workers: 1}), Metadata: metadata.Lab(), Library: &library.Service{Store: st, Metadata: metadata.Lab()}, Version: "test", Auth: au, Secrets: v, Live: hub, PluginHooks: reg,
 		PluginStreamFile: func(_ context.Context, pl string, id int64) (string, error) {
 			if pl == "player" && id == 7 {
 				return movie, nil
@@ -90,7 +101,7 @@ func startPageApp(t *testing.T, ln net.Listener) *pageApp {
 	tok := accounts.IssuePluginToken("player", []string{"pages.add", "media.stream"})
 	t.Cleanup(func() { accounts.RevokePluginToken("player"); reg.Drop("player") })
 	p := stubPlugin{t: t, base: srv.URL, tok: tok}
-	if code, b := p.do("PUT", "/api/v1/plugin-hooks/pages", []hooks.Page{{ID: "player", Title: "Player", File: "index.html"}}); code != http.StatusNoContent {
+	if code, b := p.do("PUT", "/api/v1/plugin-hooks/pages", []hooks.Page{{ID: "player", Title: "Player", File: "index.html", OnTitles: []string{"movie", "show"}}}); code != http.StatusNoContent {
 		t.Fatalf("pages: %d %s", code, b)
 	}
 	p.serve(ctx, "pages", func(hooks.Job) any { return hooks.FeedAnswer{Status: 200, Body: []byte(playerPage)} })

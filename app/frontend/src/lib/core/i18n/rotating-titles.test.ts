@@ -10,8 +10,8 @@ afterEach(() => {
 });
 
 const files = {
-	de: import.meta.glob<{ default: Record<string, string> }>('./messages/de/*.json', { eager: true }),
-	fr: import.meta.glob<{ default: Record<string, string> }>('./messages/fr/*.json', { eager: true })
+	de: import.meta.glob<{ default: Record<string, string> }>('./test-words/de/*.json', { eager: true }),
+	fr: import.meta.glob<{ default: Record<string, string> }>('./test-words/fr/*.json', { eager: true })
 };
 function speak(code: keyof typeof files) {
 	lang.value = code;

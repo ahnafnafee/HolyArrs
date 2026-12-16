@@ -152,3 +152,38 @@ func ShareFileTx(tx *sql.Tx, slotID int64, from Slot) error {
 		from.FileID, from.GoodEnough, string(state), from.LastReason, slotID)
 	return err
 }
+
+// NotSentSlot is a wanted Slot whose Release never reached a Downloader, with
+// the reason and the Download it is still tied to, if any.
+type NotSentSlot struct {
+	ID         int64
+	Reason     string
+	DownloadID sql.NullInt64
+}
+
+// NotSentSlots lists the wanted Slots whose last reason says the send failed,
+// lowest id first.
+func NotSentSlots(ctx context.Context, q database.Lister) ([]NotSentSlot, error) {
+	rows, err := q.QueryContext(ctx, `SELECT id, last_reason, active_download_id FROM slots
+		WHERE state = 'wanted' AND last_reason LIKE 'not sent:%' ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []NotSentSlot
+	for rows.Next() {
+		var s NotSentSlot
+		if err := rows.Scan(&s.ID, &s.Reason, &s.DownloadID); err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, rows.Err()
+}
+
+// SlotNotSent says the Slot is still wanted after a lost send: its last reason
+// starts with "not sent:".
+func SlotNotSent(ctx context.Context, q database.Querier, slotID int64) bool {
+	var n int
+	return q.QueryRowContext(ctx, "SELECT COUNT(*) FROM slots WHERE id = ? AND state = 'wanted' AND last_reason LIKE 'not sent:%'", slotID).Scan(&n) == nil && n > 0
+}

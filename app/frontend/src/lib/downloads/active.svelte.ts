@@ -17,7 +17,7 @@ export function summarise(rows: Pick<DownloadRow, 'phase' | 'progress'>[]): { co
 /** Errors leave the last answer. */
 export async function refreshActiveDownloads(): Promise<void> {
 	try {
-		const r = await api.get<{ downloads: DownloadRow[] }>('/downloads/view?limit=100');
+		const r = await api.get<{ downloads: DownloadRow[] }>('/downloads/view?limit=100&rest=0');
 		const s = summarise(r.downloads);
 		activeDownloads.count = s.count;
 		activeDownloads.percent = s.percent;

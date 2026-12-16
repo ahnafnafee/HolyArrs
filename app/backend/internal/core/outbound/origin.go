@@ -1,7 +1,9 @@
 package outbound
 
 import (
+	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 )
 
@@ -15,6 +17,20 @@ func Origin(raw string) string {
 		return ""
 	}
 	return LowerASCII(u.Scheme + "://" + u.Host)
+}
+
+// SameOriginRedirect is a CheckRedirect for calls that carry a secret in a
+// header of their own: Go copies such a header to wherever a redirect leads.
+// It follows one only to the first call's scheme, host and port; any other is
+// left alone, so the caller sees the 3xx answer.
+func SameOriginRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return errors.New("stopped after 10 redirects")
+	}
+	if len(via) > 0 && Origin(req.URL.String()) != Origin(via[0].URL.String()) {
+		return http.ErrUseLastResponse
+	}
+	return nil
 }
 
 // LowerASCII lower-cases A-Z and leaves every other byte as it is.

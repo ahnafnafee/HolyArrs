@@ -22,7 +22,7 @@ export type PaneContext = {
 // The client is read live while it may hold the torrent: downloading, finished or seeding.
 export const live = (r: DownloadRow) => !!r.client_item || r.phase !== 'vanished';
 
-const trPath = (r: DownloadRow) => `/downloaders/${r.downloader_id}/items/${r.hash}/trackers`;
+const trPath = (r: DownloadRow) => `/downloaders/${r.downloader_id}/items/${encodeURIComponent(r.hash ?? '')}/trackers`;
 
 /** The open download's real detail, read from the server (and through it from the torrent client) while its pane is open. Nothing is made up: what is not reported shows as a dash or an empty table. Also holds the state of the Files and Trackers tabs. */
 export class PaneDetail {

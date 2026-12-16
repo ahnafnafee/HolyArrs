@@ -176,9 +176,9 @@ func (w *Watchlists) friendsPass(ctx context.Context, covered map[int64]bool) (f
 // mayAskAs says whether userID is active and may ask for titles, so their
 // watchlist is worth reading.
 func (w *Watchlists) mayAskAs(ctx context.Context, userID int64) bool {
-	var name, role, perms, state, maxRating string
+	var name, role, perms, state, maxRating, hidden string
 	var movies, shows, chosen bool
-	err := w.Asks.Store.Read().QueryRowContext(ctx, passSQL, userID).Scan(&name, &role, &perms, &state, &maxRating, &movies, &shows, &chosen)
+	err := w.Asks.Store.Read().QueryRowContext(ctx, passSQL, userID).Scan(&name, &role, &perms, &state, &maxRating, &hidden, &movies, &shows, &chosen)
 	return err == nil && state == "active" && personOf(userID, name, role, perms, maxRating) != nil
 }
 
@@ -205,9 +205,9 @@ func (w *Watchlists) noteGone(ctx context.Context, userID int64) error {
 // movies and shows are both read.
 func (w *Watchlists) friendPass(ctx context.Context, userID int64, uuid, tok string) (PassResult, error) {
 	var res PassResult
-	var name, role, perms, state, maxRating string
+	var name, role, perms, state, maxRating, hidden string
 	var movies, shows, chosen bool
-	err := w.Asks.Store.Read().QueryRowContext(ctx, passSQL, userID).Scan(&name, &role, &perms, &state, &maxRating, &movies, &shows, &chosen)
+	err := w.Asks.Store.Read().QueryRowContext(ctx, passSQL, userID).Scan(&name, &role, &perms, &state, &maxRating, &hidden, &movies, &shows, &chosen)
 	if errors.Is(err, sql.ErrNoRows) {
 		return res, nil
 	}
@@ -217,6 +217,8 @@ func (w *Watchlists) friendPass(ctx context.Context, userID int64, uuid, tok str
 	if !chosen {
 		movies, shows = true, true
 	}
+	// Hidden Library parts are skipped for this person (#1346).
+	movies, shows = movies && !hidesPart(role, hidden, "movie"), shows && !hidesPart(role, hidden, "show")
 	if !movies && !shows || state != "active" {
 		return res, nil
 	}

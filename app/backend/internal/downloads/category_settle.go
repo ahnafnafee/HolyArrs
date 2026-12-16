@@ -107,7 +107,7 @@ func (m *Manager) twinCategories(ctx context.Context, d domain.Downloader) []str
 		if o.ID == d.ID || !domain.SameClient(o, d) {
 			continue
 		}
-		for _, c := range o.Categories() {
+		for _, c := range o.OwnCategories() {
 			if c != "" && c != "*" && !hasCategory(out, c) {
 				out = append(out, c)
 			}

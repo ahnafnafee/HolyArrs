@@ -1,4 +1,4 @@
-import { reaskWhileFilling } from './reask.ts';
+import { reaskWhileFilling, showWhileFilling } from './reask.ts';
 import { describe, expect, it } from 'vitest';
 import { isFilling } from '../core/api.ts';
 
@@ -48,5 +48,51 @@ describe('reaskWhileFilling', () => {
 		const wait = (_: number, s: AbortSignal) => (c.abort(), s.aborted ? Promise.reject(new Error('gone')) : now());
 		await reaskWhileFilling({ partial: true }, async () => (asked++, { partial: true }), () => {}, c.signal, [1, 1], wait);
 		expect(asked).toBe(0);
+	});
+});
+
+describe('showWhileFilling', () => {
+	type A = { pending?: boolean; artists: string[] };
+	const empty = (v: A) => !v.artists.length;
+	const flush = () => new Promise((r) => setTimeout(r, 0));
+
+	it('shows a whole answer straight away and never asks again', async () => {
+		let asked = 0;
+		const shown = showWhileFilling<A>({ artists: ['a'] }, empty, async () => (asked++, { artists: [] }), () => {}, undefined, [1], now);
+		await flush();
+		expect(shown).toEqual({ artists: ['a'] });
+		expect(asked).toBe(0);
+	});
+
+	it('keeps an empty pending answer as still looking, then hands on the filled one', async () => {
+		const seen: A[] = [];
+		const shown = showWhileFilling<A>({ pending: true, artists: [] }, empty, async () => ({ artists: ['Björk'] }), (v) => seen.push(v), undefined, [1, 1], now);
+		expect(shown).toBeNull();
+		await flush();
+		expect(seen.at(-1)).toEqual({ artists: ['Björk'] });
+	});
+
+	it('settles on the last answer when the pauses run out still pending', async () => {
+		const seen: A[] = [];
+		const shown = showWhileFilling<A>({ pending: true, artists: [] }, empty, async () => ({ pending: true, artists: [] }), (v) => seen.push(v), undefined, [1, 1], now);
+		expect(shown).toBeNull();
+		await flush();
+		expect(seen.at(-1)).toEqual({ pending: true, artists: [] });
+	});
+
+	it('shows a pending answer that already has artists and fills in behind', async () => {
+		const seen: A[] = [];
+		const shown = showWhileFilling<A>({ pending: true, artists: ['a'] }, empty, async () => ({ artists: ['a', 'b'] }), (v) => seen.push(v), undefined, [1], now);
+		expect(shown).toEqual({ pending: true, artists: ['a'] });
+		await flush();
+		expect(seen.at(-1)).toEqual({ artists: ['a', 'b'] });
+	});
+
+	it('hands nothing on after a newer search aborted it', async () => {
+		const seen: A[] = [];
+		const ctl = new AbortController();
+		showWhileFilling<A>({ pending: true, artists: [] }, empty, async () => (ctl.abort(), { artists: ['late'] }), (v) => seen.push(v), ctl.signal, [1], now);
+		await flush();
+		expect(seen).toEqual([]);
 	});
 });

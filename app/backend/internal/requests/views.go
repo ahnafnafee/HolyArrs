@@ -3,6 +3,8 @@ package requests
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"slices"
 	"strings"
 	"time"
 
@@ -90,9 +92,14 @@ type View struct {
 	Mine bool `json:"mine"`
 	// ViaPlugin is the plugin that made the request for the person.
 	ViaPlugin string `json:"via_plugin,omitempty"`
+	// LibraryFolderID is the Library folder chosen when asking,
+	// used when approved unless the approver picks another.
+	LibraryFolderID *int64 `json:"library_folder_id,omitempty"`
 	// OwnedOn names the media servers that already hold an open plain ask's
 	// title in a library counted as owned, so it need not be approved.
 	OwnedOn []string `json:"owned_on,omitempty"`
+	// sourceIDs are the ask's ids, for AddAlsoDeclined.
+	sourceIDs map[string]string
 }
 
 // Views reads asks matching where (SQL on asks a), newest first.
@@ -129,13 +136,33 @@ func (s *Service) Views(ctx context.Context, where string, args ...any) ([]View,
 	if err != nil {
 		return nil, err
 	}
-	for _, a := range as {
+	peopleByAsk, err := s.batchPeople(ctx, as)
+	if err != nil {
+		return nil, err
+	}
+	titleStates, err := batchApprovedTitleStates(ctx, db, as)
+	if err != nil {
+		return nil, err
+	}
+	// Only an open plain ask says which media servers already hold it.
+	owned := make([]mediaservers.OwnedTitle, len(as))
+	for i, a := range as {
+		if (a.State == domain.AskAsked || a.State == domain.AskApproved) && !a.FourK {
+			owned[i] = mediaservers.OwnedTitle{Kind: a.Kind, IDs: a.SourceIDs}
+		}
+	}
+	ownedOn, err := mediaservers.OwnedOnEach(ctx, db, owned)
+	if err != nil {
+		return nil, err
+	}
+	for i, a := range as {
 		v := View{ID: a.ID, Kind: a.Kind, TMDBID: a.TMDBID, Ref: a.Ref, Seasons: a.Seasons, FutureOnly: a.FutureOnly, FourK: a.FourK, Quality: a.Quality, Name: a.Name, Year: a.Year, Poster: a.Poster, State: a.State, StateLabel: StateLabels[a.State],
 			TitleID: a.TitleID, AskedBy: Who{ID: a.AskedBy, Name: userName(a.AskedBy)}, AskedAt: a.AskedAt, DecidedAt: a.DecidedAt, Note: a.Note,
-			AutoApproved: a.AutoApproved, AvailableAt: a.AvailableAt, People: []Asker{}}
+			AutoApproved: a.AutoApproved, AvailableAt: a.AvailableAt, People: []Asker{}, sourceIDs: a.SourceIDs}
 		if a.ViaPlugin != nil {
 			v.ViaPlugin = *a.ViaPlugin
 		}
+		v.LibraryFolderID = a.LibraryFolderID
 		if v.Seasons == nil {
 			v.Seasons = []int{}
 		}
@@ -170,16 +197,10 @@ func (s *Service) Views(ctx context.Context, where string, args ...any) ([]View,
 				v.StateLabel = "Ready to listen"
 			}
 		}
-		if (a.State == domain.AskAsked || a.State == domain.AskApproved) && (a.Kind == "movie" || a.Kind == "show") && !a.FourK {
-			if v.OwnedOn, err = mediaservers.OwnedOn(ctx, db, a.Kind, a.SourceIDs); err != nil {
-				return nil, err
-			}
-		}
+		v.OwnedOn = ownedOn[i]
 		// An approved ask whose title was deleted from the Library since will not arrive.
 		if a.State == domain.AskApproved && a.TitleID != nil {
-			var st string
-			_ = db.QueryRowContext(ctx, viewsSQL3, *a.TitleID).Scan(&st)
-			if st == "removed" {
+			if titleStates[*a.TitleID] == "removed" {
 				v.Problem = "It was deleted from the Library after it was approved."
 			}
 		}
@@ -189,23 +210,164 @@ func (s *Service) Views(ctx context.Context, where string, args ...any) ([]View,
 		if a.DecidedBy != nil {
 			v.DecidedBy = &Who{ID: *a.DecidedBy, Name: userName(*a.DecidedBy), DisplayName: displayName(*a.DecidedBy)}
 		}
-		ps, err := s.people(ctx, a.ID)
-		if err != nil {
-			return nil, err
-		}
-		for _, p := range ps {
-			v.People = append(v.People, Asker{Who{ID: p.ID, Name: p.Name}, p.AskedAt, p.FromWatchlist})
+		if ps := peopleByAsk[a.ID]; len(ps) > 0 {
+			v.People = append(v.People, ps...)
 		}
 		out = append(out, v)
 	}
 	return out, nil
 }
 
+func (s *Service) batchPeople(ctx context.Context, as []domain.Ask) (map[int64][]Asker, error) {
+	out := make(map[int64][]Asker, len(as))
+	if len(as) == 0 {
+		return out, nil
+	}
+	ids := make([]int64, len(as))
+	for i, a := range as {
+		ids[i] = a.ID
+	}
+	raw, err := json.Marshal(ids)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.Store.Read().QueryContext(ctx, viewsPeopleBatchSQL, string(raw))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var askID, uid int64
+		var name, at string
+		var fromWatchlist bool
+		if err := rows.Scan(&askID, &uid, &name, &at, &fromWatchlist); err != nil {
+			return nil, err
+		}
+		askedAt, _ := time.Parse(database.TimeLayout, at)
+		out[askID] = append(out[askID], Asker{Who{ID: uid, Name: name}, askedAt, fromWatchlist})
+	}
+	return out, rows.Err()
+}
+
+func batchApprovedTitleStates(ctx context.Context, db *sql.DB, as []domain.Ask) (map[int64]string, error) {
+	seen := make(map[int64]struct{})
+	var ids []int64
+	for _, a := range as {
+		if a.State != domain.AskApproved || a.TitleID == nil {
+			continue
+		}
+		if _, ok := seen[*a.TitleID]; ok {
+			continue
+		}
+		seen[*a.TitleID] = struct{}{}
+		ids = append(ids, *a.TitleID)
+	}
+	out := make(map[int64]string, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	raw, err := json.Marshal(ids)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.QueryContext(ctx, viewsTitleStatesBatchSQL, string(raw))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var st string
+		if err := rows.Scan(&id, &st); err != nil {
+			return nil, err
+		}
+		out[id] = st
+	}
+	return out, rows.Err()
+}
+
+type declinedAsk struct {
+	id        int64
+	decidedBy int64
+}
+
+type movieDeclineKey struct {
+	kind   string
+	tmdbID string
+	fourK  bool
+}
+
+var showDeclineKeys = []string{"tmdb", "tvdb", "tvmaze", "imdb"}
+
 // AddAlsoDeclined fills each view's AlsoDeclined (always a list, maybe
 // empty). It names who turned down other people's asks, so it is for
 // people who approve only; members see who decided their own ask.
 func (s *Service) AddAlsoDeclined(ctx context.Context, vs []View) {
+	if len(vs) == 0 {
+		return
+	}
+	setEmpty := func() {
+		for i := range vs {
+			list := []Who{}
+			vs[i].AlsoDeclined = &list
+		}
+	}
 	db := s.Store.Read()
+	rows, err := db.QueryContext(ctx, turnedDownAsksSQL)
+	if err != nil {
+		setEmpty()
+		return
+	}
+	var declined []declinedAsk
+	byArtist := map[string][]int{}
+	byShow := map[string][]int{}
+	byMovie := map[movieDeclineKey][]int{}
+	for rows.Next() {
+		var id, decidedBy int64
+		var kind, tmdbID, srcRaw string
+		var fourK bool
+		if err := rows.Scan(&id, &kind, &tmdbID, &fourK, &srcRaw, &decidedBy); err != nil {
+			_ = rows.Close()
+			setEmpty()
+			return
+		}
+		ord := len(declined)
+		declined = append(declined, declinedAsk{id: id, decidedBy: decidedBy})
+		switch kind {
+		case "artist":
+			var src map[string]string
+			if json.Unmarshal([]byte(srcRaw), &src) == nil {
+				if mb := src["musicbrainz"]; mb != "" {
+					byArtist[mb] = append(byArtist[mb], ord)
+				}
+			}
+		case "show":
+			var src map[string]string
+			if json.Unmarshal([]byte(srcRaw), &src) == nil {
+				for _, k := range showDeclineKeys {
+					if v := src[k]; v != "" {
+						byShow[k+"\x00"+v] = append(byShow[k+"\x00"+v], ord)
+					}
+				}
+			}
+		default:
+			if tmdbID != "" {
+				key := movieDeclineKey{kind: kind, tmdbID: tmdbID, fourK: fourK}
+				byMovie[key] = append(byMovie[key], ord)
+			}
+		}
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		setEmpty()
+		return
+	}
+	_ = rows.Close()
+	if len(declined) == 0 {
+		setEmpty()
+		return
+	}
+
 	shown := map[int64]Who{}
 	who := func(id int64) Who {
 		if w, ok := shown[id]; ok {
@@ -218,68 +380,45 @@ func (s *Service) AddAlsoDeclined(ctx context.Context, vs []View) {
 		shown[id] = w
 		return w
 	}
-	for i := range vs {
-		list := []Who{}
-		if a, err := get(ctx, db, vs[i].ID); err == nil {
-			for _, id := range alsoDeclined(ctx, db, a) {
-				list = append(list, who(id))
-			}
-		}
-		vs[i].AlsoDeclined = &list
-	}
-}
 
-// alsoDeclined lists who declined earlier asks for the same thing as a,
-// newest first, each person once, without a's own decider. Movies match by
-// TMDB id and 4K, shows by any id they share (a show found through TVmaze
-// has no TMDB id), artists by MusicBrainz id. A failed read lists nobody.
-func alsoDeclined(ctx context.Context, db *sql.DB, a domain.Ask) []int64 {
-	var match []string
-	var args []any
-	switch a.Kind {
-	case "artist":
-		if mb := a.SourceIDs["musicbrainz"]; mb != "" {
-			match, args = []string{"json_extract(source_ids, '$.musicbrainz') = ?"}, []any{mb}
-		}
-	case "show":
-		var or []string
-		for _, k := range []string{"tmdb", "tvdb", "tvmaze", "imdb"} {
-			if v := a.SourceIDs[k]; v != "" {
-				or = append(or, "json_extract(source_ids, '$."+k+"') = ?")
-				args = append(args, v)
+	for i := range vs {
+		v := &vs[i]
+		var ords []int
+		switch v.Kind {
+		case "artist":
+			if mb := v.sourceIDs["musicbrainz"]; mb != "" {
+				ords = byArtist[mb]
+			}
+		case "show":
+			for _, k := range showDeclineKeys {
+				if val := v.sourceIDs[k]; val != "" {
+					ords = append(ords, byShow[k+"\x00"+val]...)
+				}
+			}
+			slices.Sort(ords)
+			ords = slices.Compact(ords)
+		default:
+			if v.TMDBID != "" {
+				ords = byMovie[movieDeclineKey{kind: v.Kind, tmdbID: v.TMDBID, fourK: v.FourK}]
 			}
 		}
-		if len(or) > 0 {
-			match = []string{"(" + strings.Join(or, " OR ") + ")"}
+		list := []Who{}
+		if len(ords) > 0 {
+			seen := map[int64]bool{}
+			if v.DecidedBy != nil && v.State == domain.AskTurnedDown {
+				seen[v.DecidedBy.ID] = true
+			}
+			for _, ord := range ords {
+				d := declined[ord]
+				if d.id == v.ID || seen[d.decidedBy] {
+					continue
+				}
+				seen[d.decidedBy] = true
+				list = append(list, who(d.decidedBy))
+			}
 		}
-	default:
-		if a.TMDBID != "" {
-			match, args = []string{"tmdb_id = ?", "four_k = ?"}, []any{a.TMDBID, a.FourK}
-		}
+		v.AlsoDeclined = &list
 	}
-	if len(match) == 0 {
-		return nil
-	}
-	q := alsoDeclinedSQL + strings.Join(match, " AND ") + " AND state = 'turned_down' AND decided_by IS NOT NULL AND id != ? ORDER BY decided_at DESC, id DESC"
-	args = append([]any{a.Kind}, append(args, a.ID)...)
-	rows, err := db.QueryContext(ctx, q, args...)
-	if err != nil {
-		return nil
-	}
-	defer rows.Close()
-	seen := map[int64]bool{}
-	if a.DecidedBy != nil && a.State == domain.AskTurnedDown {
-		seen[*a.DecidedBy] = true
-	}
-	var out []int64
-	for rows.Next() {
-		var id int64
-		if rows.Scan(&id) == nil && !seen[id] {
-			seen[id] = true
-			out = append(out, id)
-		}
-	}
-	return out
 }
 
 // Message is an in-app message for one person.

@@ -209,20 +209,20 @@
 	:global(.panel.light) li.failed .box { border-color: #d70015; color: #d70015; }
 	@keyframes pl-spin { to { transform: rotate(360deg); } }
 	@media (prefers-reduced-motion: reduce) { .spin { animation: none; border-top-color: currentColor; opacity: 0.6; } }
-	/* All 44 at once with no scrolling: four columns on desktop, three on phones (names wrap to two lines there). */
+	/* All the languages at once with no scrolling: four columns on desktop, three on phones (names wrap to two lines there). */
 	.langs { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 8px; text-align: start; }
 	.langs li { position: relative; display: flex; align-items: center; min-width: 0; border-radius: var(--r-sm); }
 	.langs li.on { background: rgb(255 255 255 / 0.12); }
 	.pick[aria-disabled="true"] { cursor: default; }
 	.pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; text-align: start; cursor: pointer; border-radius: inherit; }
 	.pick:focus-visible, .star:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-	.box { flex: none; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid; }
+	.box { flex: none; display: grid; place-items: center; width: 16px; height: 16px; border-radius: calc(4px * var(--radius-scale, 1)); border: 1.5px solid; }
 	li.on .box { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
 	.nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.star { position: relative; flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin-inline-end: 2px; border: 0; border-radius: 50%; background: none; color: inherit; opacity: 0.55; cursor: pointer; }
 	li.main .star { color: var(--accent); opacity: 1; }
 	li.main .star :global(svg) { fill: currentColor; }
-	/* A 44px tap area on touch without changing the look (rows stay 30px so all 44 fit). */
+	/* A 44px tap area on touch without changing the look (rows stay 30px so they all fit). */
 	@media (pointer: coarse) { .star::before { content: ''; position: absolute; inset-block: -2px; inset-inline: -9px; } }
 	.hint { margin-top: 8px; }
 	@media (max-width: 600px) {

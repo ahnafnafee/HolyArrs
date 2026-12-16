@@ -9,7 +9,9 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
@@ -38,6 +40,7 @@ var watchPage = 500
 // show in titles anyone has watched and hands them to advance. Only reads;
 // a server that fails is logged once and skipped for the rest of the pass.
 func (l *Linker) AdvancePacks(ctx context.Context, titles []int64, advance Advancer) error {
+	ctx = background(ctx)
 	if len(titles) == 0 {
 		return nil
 	}
@@ -74,7 +77,7 @@ func (l *Linker) AdvancePacks(ctx context.Context, titles []int64, advance Advan
 			if w.failed {
 				continue
 			}
-			nums, err := l.watchedEpisodes(ctx, w, showIDs(t.SourceIDs))
+			nums, err := l.watchedEpisodes(ctx, w, id, showIDs(t.SourceIDs))
 			if err != nil {
 				if ctx.Err() != nil {
 					return ctx.Err()
@@ -111,13 +114,15 @@ func showIDs(src map[string]string) []string {
 
 // watchedEpisodes returns the season and episode numbers of the show (found
 // by any of ids) that anyone on the server has watched.
-func (l *Linker) watchedEpisodes(ctx context.Context, w *watchedOn, ids []string) ([][2]int, error) {
+func (l *Linker) watchedEpisodes(ctx context.Context, w *watchedOn, title int64, ids []string) ([][2]int, error) {
 	if w.shows == nil {
 		var err error
 		if w.m.Kind == "plex" {
 			w.shows, err = l.plexShows(ctx, w.m)
 		} else if w.m.Kind == "silo" {
 			w.shows, err = l.siloItems(ctx, w.m, "series")
+		} else if w.m.Kind == "kodi" {
+			w.shows, err = l.kodiShows(ctx, w.m)
 		} else {
 			w.shows, w.users, err = l.jellyShows(ctx, w.m)
 		}
@@ -135,19 +140,28 @@ func (l *Linker) watchedEpisodes(ctx context.Context, w *watchedOn, ids []string
 		return nil, nil
 	}
 	if w.m.Kind == "plex" {
+		out, err := l.plexWatched(ctx, w.m, key)
+		if err != nil {
+			return nil, err
+		}
+		// A recent watch history read already holds every account's plays.
+		if kept, ok := l.keptEpisodes(ctx, w.m.ID, title); ok {
+			return append(out, kept...), nil
+		}
 		if w.history == nil {
-			var err error
 			if w.history, err = l.plexHistory(ctx, w.m); err != nil {
 				// Only the token's own views count then.
 				log.Printf("media servers: %s: watch history of every account: %v", w.m.Name, err)
 				w.history = map[string][][2]int{}
 			}
 		}
-		out, err := l.plexWatched(ctx, w.m, key)
-		return append(out, w.history[key]...), err
+		return append(out, w.history[key]...), nil
 	}
 	if w.m.Kind == "silo" {
 		return l.siloWatchedEpisodes(ctx, w.m, key)
+	}
+	if w.m.Kind == "kodi" {
+		return l.kodiWatchedEpisodes(ctx, w.m, key)
 	}
 	seen := map[[2]int]bool{}
 	var out [][2]int
@@ -178,6 +192,21 @@ func (l *Linker) watchedEpisodes(ctx context.Context, w *watchedOn, ids []string
 	return out, nil
 }
 
+// keptFresh is how old a watch history read may be to stand in for Plex's.
+const keptFresh = 2 * time.Hour
+
+// keptEpisodes are a show's episodes anyone watched on a server, from its
+// watch history read; false when watch history is off or the read is old.
+func (l *Linker) keptEpisodes(ctx context.Context, server, title int64) ([][2]int, bool) {
+	q := l.Store.Read()
+	at, err := time.Parse(database.TimeLayout, database.SettingOr(ctx, q, watchGroup, watchReadKey+strconv.FormatInt(server, 10), ""))
+	if err != nil || time.Since(at) > keptFresh || !WatchHistoryOn(ctx, q) {
+		return nil, false
+	}
+	out, err := watchedOfTitle(ctx, q, server, title)
+	return out, err == nil
+}
+
 // plexShows maps the ids of every show in the server's TV libraries to its
 // ratingKey (new agents' Guid tags and old agents' guid attribute).
 func (l *Linker) plexShows(ctx context.Context, m domain.MediaServer) (map[string]string, error) {
@@ -190,37 +219,12 @@ func (l *Linker) plexShows(ctx context.Context, m domain.MediaServer) (map[strin
 		if s.Type != "show" {
 			continue
 		}
-		for start := 0; ; start += watchPage {
-			b, err := l.do(ctx, m, http.MethodGet, "/library/sections/"+url.PathEscape(s.Key)+"/all?type=2&includeGuids=1"+plexRange(start), nil)
-			if err != nil {
-				return nil, err
+		if err := l.plexWalk(ctx, m, s, func(_ string, it plexItem, ids []string) {
+			for _, id := range ids {
+				out[id] = it.ratingKey
 			}
-			var mc struct {
-				Directories []struct {
-					RatingKey string `xml:"ratingKey,attr"`
-					GUID      string `xml:"guid,attr"`
-					Guids     []struct {
-						ID string `xml:"id,attr"`
-					} `xml:"Guid"`
-				} `xml:"Directory"`
-			}
-			if err := outbound.UnmarshalXML(b, &mc); err != nil {
-				return nil, errors.New("the server's answer was not a Plex show list")
-			}
-			for _, d := range mc.Directories {
-				gs := []string{d.GUID}
-				for _, g := range d.Guids {
-					gs = append(gs, g.ID)
-				}
-				for _, g := range gs {
-					if id := plexGUID(g); id != "" {
-						out[id] = d.RatingKey
-					}
-				}
-			}
-			if len(mc.Directories) < watchPage {
-				break
-			}
+		}); err != nil {
+			return nil, err
 		}
 	}
 	return out, nil

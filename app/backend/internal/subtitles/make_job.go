@@ -295,7 +295,7 @@ func (s *Service) Make(ctx context.Context, fileID int64, req MakeRequest, by do
 	if t.old != nil {
 		out.Result = "upgraded"
 	}
-	s.afterTarget(ctx, fc, t, &out, set, by)
+	s.afterTarget(ctx, fc, t, &out, time.Time{}, set, by)
 	return res, nil
 }
 

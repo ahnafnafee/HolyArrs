@@ -137,7 +137,7 @@ func (s *Service) RefreshArtist(ctx context.Context, titleID int64, by domain.Ac
 			}
 			ps, err = p.Pressings(lctx, al.SourceIDs["musicbrainz"])
 		}
-		cut := errors.Is(err, metadata.ErrListCut)
+		cut := usableCut(ps, err, t.MusicStatuses)
 		switch {
 		case errors.Is(err, metadata.ErrArtistNotFound), err == nil && len(ps) == 0:
 			// Gone since the album list was read, or no Pressings listed:
@@ -284,8 +284,7 @@ func (s *Service) handleRefreshArtists(ctx context.Context, r *jobs.Run) error {
 	if err != nil {
 		return err
 	}
-	var failed []string
-	dropped, added := 0, 0
+	failed, dropped, added := []string(nil), 0, 0
 	for i, id := range ids {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -293,7 +292,8 @@ func (s *Service) handleRefreshArtists(ctx context.Context, r *jobs.Run) error {
 		_ = r.Progress(ctx, float64(i)/float64(len(ids)), fmt.Sprintf("refreshing artist %d of %d", i+1, len(ids)))
 		out, err := s.RefreshArtist(ctx, id, JobActor(r), &r.Job.ID)
 		if err != nil {
-			if errors.Is(err, metadata.ErrMusicBusy) || errors.Is(err, ErrNoMusicSource) {
+			stop, err := AgainIfDown(r, err, i+1, len(ids), len(failed)+1)
+			if stop || errors.Is(err, metadata.ErrMusicBusy) || errors.Is(err, ErrNoMusicSource) {
 				return err
 			}
 			failed = append(failed, fmt.Sprintf("title %d: %v", id, err))
@@ -709,7 +709,7 @@ func (s *Service) ChooseEdition(ctx context.Context, partID int64, release strin
 		if err != nil {
 			return false, err
 		}
-		ps, err := src.Pressings(ctx, p.SourceIDs["musicbrainz"])
+		ps, err := pressingsSoon(ctx, src, p.SourceIDs["musicbrainz"])
 		cut := errors.Is(err, metadata.ErrListCut)
 		if err != nil && !cut || len(ps) == 0 {
 			return false, err

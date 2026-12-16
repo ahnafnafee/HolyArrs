@@ -194,7 +194,20 @@ func gatePlugin(w http.ResponseWriter, r *http.Request, who webserver.Caller, pa
 		fail(w, http.StatusForbidden, msg)
 		return
 	}
-	if pluginForPerson(pattern) {
+	if who.PageViewer {
+		// Everything a page does for a person needs that person's own right
+		// to it, and nothing that asks them for their password again.
+		perm, known := RoutePerms[pattern]
+		if !known {
+			perm = webserver.NeedOwner
+		}
+		self := who
+		self.Via = "session"
+		if !who.Has(perm) || who.MustTwoFactor || needsRecentLocal(pattern, self) {
+			fail(w, http.StatusForbidden, "your account may not do this; ask the owner")
+			return
+		}
+	} else if pluginForPerson(pattern) {
 		// These act for one person (their requests, limits and follows): only
 		// for someone who linked this plugin, with their own rights too.
 		if who.UserID == 0 {

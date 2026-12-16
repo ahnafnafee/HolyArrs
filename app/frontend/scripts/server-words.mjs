@@ -26,9 +26,11 @@ const notWords = new Set(['dash', 'each', 'range', 'smart', 'remove', 'normal', 
 	'COMPLETE.BLURAY',
 	// Language names Gestdown is asked by (subtitles/sites/adapters.go langNames): sent to the site, never shown.
 	'Bulgarian', 'Catalan', 'Chinese (Simplified)', 'Chinese (Traditional)', 'Croatian', 'Euskera', 'Galego', 'Portuguese (Brazilian)', 'Romanian', 'Serbian', 'Slovenian',
-	'podnapisi', 'titlovi', 'gestdown', 'yifysubtitles', 'tvsubtitles', 'bsplayer', 'napiprojekt', 'napisy24', 'assrt', 'qBittorrent', 'Jackett', 'subtitles:languages', 'subtitle site ', 'tmdb:{v}', 'mbid:{v}',
+	'podnapisi', 'titlovi', 'gestdown', 'yifysubtitles', 'tvsubtitles', 'soustitreseu', 'supersubtitles', 'bsplayer', 'napiprojekt', 'napisy24', 'assrt', 'qBittorrent', 'Jackett', 'subtitles:languages', 'subtitle site ', 'tmdb:{v}', 'mbid:{v}',
 	// migrate past_history.go: the old app's column names, never shown.
 	'movieid', 'seriesid',
+	// The bulk Library routes' size limits: the Library page never sends past them.
+	'send 1 to {bulkmax} ids', 'send 1 to {bulkmax} links',
 	// Answers only a plugin program reads (its token, hook and bridge routes) and scope names: for plugin authors, never shown in the app.
 	"hands-off mode is on, so plugins can't change media files", "plugin token not accepted", "this acts for a person, and no one has linked this plugin to their account", "this plugin is calling too often; try again in a minute", "bad title id", "could not read the body", "could not read the people list", "downloads.read", "library.read", "method must be GET, POST, PUT or DELETE", "no such file", "no such plugin page", "not available", "only a running plugin calls this", "plugin pages are used from a signed-in session", "requests.read", "send {\"job\": \"...\", \"data\": ...} or {\"job\": \"...\", \"error\": \"...\"}", "send {\"method\": \"GET\", \"path\": \"/api/v1/...\"}", "system.health.read", "this link has ended", "this page has ended; open it again", "this plugin was not given the {scope} permission",
 	"a plugin acts for a person only on requests and follows", "only you can remove your plugin links", "only you can see your plugin links", "send {\"external\": \"<who this is in your service>\"}", "that person may not do this", "this acts for a person: send {pluginforuserheader} for someone who linked this plugin", "plugins may only use folders the owner gave them",
@@ -44,6 +46,8 @@ const notWords = new Set(['dash', 'each', 'range', 'smart', 'remove', 'normal', 
 	// Answers only a program reads (an API key or an AI agent's request), never a person in the app.
 	'turn on two-factor sign-in in the browser, not with an API key', 'approve AI actions from your browser, signed in to HolyArrs',
 	'send {"allow": true} or {"allow": false}',
+	// plugins/page_access.go: a guard for a bad body, Settings only sends the places it offers.
+	'send {"pinned": true, "place": {"section": "activity", "after": "/downloads"}}',
 	// Audio tag names the importer reads from a file: names, never shown.
 	'ALBUM', 'ALBUMARTIST', 'ARTIST', 'DISCNUMBER', 'MUSICBRAINZ_TRACKID', 'TITLE', 'TRACKNUMBER', 'this AI action is not waiting any more; it was used, denied or timed out']);
 // Lines the scan cannot put together: a control's Event starts with the person's name (setup ControlEvent)
@@ -72,8 +76,13 @@ const handLines = { 'Because you have {name}': 'suggest',
 	"No Source this search can use has this folder's tags, so Sources without tags were asked too.": 'sources', 'No Downloader has confirmed this Release yet. You can choose another one.': 'sources', 'Deleted by hand': 'downloads', 'Marked bad': 'downloads',
 	'{name} paused the stage {stage}': 'accounts', '{name} resumed the stage {stage}': 'accounts',
 	'{name} restarted the stage {stage}': 'accounts', 'Download removed': 'downloads', 'Download removed by {name}': 'downloads',
+	// metadata Simkl sign-in errors (#1469): sent through simklFail as err.Error(), or kept as the sign-in's problem.
+	"add your Simkl app's client id first": 'metadata', 'start the Simkl sign-in first': 'metadata',
+	'Simkl ended the sign-in; sign in with Simkl again under My account': 'metadata',
+	"Simkl turned down the Simkl app's client id; check it under Settings › Lists & Tracking": 'metadata',
+	'Simkl is not answering right now; try again in a moment': 'metadata',
 	// metadata ErrTraktWantsSecret: sent through traktFail as err.Error(), so the scan cannot see it.
-	"Trakt wants this app's client secret; save it under Settings > Outside lists and sign in again": 'metadata',
+	"Trakt wants this app's client secret; save it under Settings › Lists & Tracking and sign in again": 'metadata',
 	// outbound.FakeIPMessage: a name that resolved to 198.18.x.x (Clash or Surge fake-IP mode).
 	'Your router or VPN is sending HolyArrs to a fake address (198.18.x.x). This usually comes from Clash or Surge. Add {host} to its direct list.': 'metadata',
 	// A finished download removed by hand: the files it kept, and why a remove is refused (downloads remove_done.go).
@@ -106,8 +115,8 @@ const handLines = { 'Because you have {name}': 'suggest',
 	// requests views.go: the reason a request whose title was deleted from the Library will not arrive.
 	'It was deleted from the Library after it was approved.': 'requests',
 	// importer.PlaceError, the refusal of a folder Import by hand may not read.
-	"Import by hand reads only from the Library folders, the Downloaders' folders and the extra import folders, and none is set up yet. Add one in Settings > Library folders.": 'importer',
-	"Import by hand reads only from the Library folders, the Downloaders' folders and the extra import folders in Settings > Library folders: {all}": 'importer',
+	"Import by hand reads only from the Library folders, the Downloaders' folders and the extra import folders, and none is set up yet. Add one in Settings › Libraries.": 'importer',
+	"Import by hand reads only from the Library folders, the Downloaders' folders and the extra import folders in Settings › Libraries: {all}": 'importer',
 	// importer file_checks.go heldWhy: why a movie file waits in Review before import.
 	'the file holds no video track': 'importer', 'it plays {n} min but the title runs {m} min; check it is the right one': 'importer',
 	"the first audio track is {a}, not the title's {b}": 'importer',
@@ -136,10 +145,10 @@ const handLines = { 'Because you have {name}': 'suggest',
 	// import_job.go downloadGoneWhy, and downloads.ErrNotWaiting answered to Import again.
 	'the download HolyArrs was importing is gone; search again or import the files by hand': 'importer',
 	'this download does not wait for an import': 'downloads',
-	"HolyArrs can't find the downloaded file where the Downloader says it is; check the path pair in Settings > Downloaders and that the download folder is mounted, then import again": 'importer',
+	"HolyArrs can't find the downloaded file where the Downloader says it is; check the path pair in Settings › Downloaders and that the download folder is mounted, then import again": 'importer',
 	// unread_reason.go: no file list and no way to read the download's folder, and the lines when no file matched.
-	"HolyArrs can't read this download's files: HOLYARRS_SAVE_PATH is not set and {name} has no path pair. Set HOLYARRS_SAVE_PATH if both apps see the same download folder, or add a path pair in Settings > Downloaders, then import again": 'importer',
-	"HolyArrs can't read this download's files: HOLYARRS_SAVE_PATH is not set and the Downloader has no path pair. Set HOLYARRS_SAVE_PATH if both apps see the same download folder, or add a path pair in Settings > Downloaders, then import again": 'importer',
+	"HolyArrs can't read this download's files: HOLYARRS_SAVE_PATH is not set and {name} has no path pair. Set HOLYARRS_SAVE_PATH if both apps see the same download folder, or add a path pair in Settings › Downloaders, then import again": 'importer',
+	"HolyArrs can't read this download's files: HOLYARRS_SAVE_PATH is not set and the Downloader has no path pair. Set HOLYARRS_SAVE_PATH if both apps see the same download folder, or add a path pair in Settings › Downloaders, then import again": 'importer',
 	'no file in the download matched this movie; match the files by hand': 'importer',
 	'no file in the download matched an episode; match the files by hand': 'importer',
 	'no file in the download matched a track; match the files by hand': 'importer',
@@ -167,14 +176,25 @@ const handLines = { 'Because you have {name}': 'suggest',
 	'{line} ({n} points)': 'mediafiles',
 	// mediafiles ShowYearMisfit: the year after a show's name is another show's.
 	'the name says {year}; this show began in {began}': 'mediafiles',
+	// sources routes_search.go: why a Release was turned down ({d} is the reason, a line of its own), and the two reasons HolyArrs writes itself (whole, so requests' "{a}: turned down by {name}" does not take them).
+	'turned down: {d}': 'sources', 'turned down: turned down by hand': 'sources', 'turned down: turned down by {name} on Needs a decision': 'sources',
+	// sources bridge*.go: why Jackett or Prowlarr could not be connected (fail and BridgeError words).
+	...Object.fromEntries(['It took too long to answer.', "Couldn't connect.", 'The address must start with http:// or https://, with no name, password or ? part.', "The address can't be used.",
+		"That address can't be used: it is a cloud's internal address.", 'HolyArrs could not reach it at that address. Check the address and that it is running.', 'HolyArrs could not read its answer.',
+		'That address answers, but not like Jackett. Check the address (and its base path, if Jackett has one).', 'That address answers, but not like Jackett.', 'Jackett answered with status {n}.', 'Jackett answered with an error.', "Jackett turned down the key. Copy it again from the top of Jackett's page.",
+		'That address answers, but not like Prowlarr. Check the address (and its URL base, if Prowlarr has one).', 'That address answers, but not like Prowlarr.', 'Prowlarr answered with status {n}.', "Prowlarr turned down the key. Copy it again from Prowlarr's Settings > General.", "This Prowlarr can't connect to {kind} apps.", 'Prowlarr refused it: {reason}', 'HolyArrs could not bring in {names}.'].map((l) => [l, 'sources'])),
+	// mediafiles judge_rank.go: a Release's place in its search, and what the better Release won on.
+	...Object.fromEntries(['ranked 1 of {n}', 'ranked 1 for what it holds ({n} of {m} overall)',
+		'lost to {release} on quality ({n} vs {m})', 'lost to {release} on points ({n} vs {m})', 'lost to {release} on season pack ({n} vs {m})', 'lost to {release} on language ({n} vs {m})', 'lost to {release} on release policy preference ({n} vs {m})', 'lost to {release} on release policy hold ({n} vs {m})', 'lost to {release} on wanted episodes covered ({n} vs {m})', 'lost to {release} on seeders ({n} vs {m})', 'lost to {release} on audio description (normal audio preferred)', 'lost to {release} on preferred protocol', 'lost to {release} on fix number', 'lost to {release} on Slots covered', 'lost to {release} on Source priority', 'lost to {release} on size', 'lost to {release} on published time', 'lost to {release} on order found', 'lost to {release} on season pack', 'lost to {release} on episodes held', 'lost to {release} on episode number'].map((l) => [l, 'mediafiles'])),
 	// requests: the Quality row's refusals and the approver's note (qualities.go, approve.go CopyKept).
 	'a quality name can be at most 30 characters': 'requests', 'keep at least one quality shown for movies and one for shows': 'requests',
 	'give every quality you added a name': 'requests', 'movies and shows can have at most 8 qualities each': 'requests',
 	'leave at least one quality this person can pick for movies and one for shows': 'requests',
 	'that quality cannot be asked for': 'requests', 'someone already asked for this movie in that quality; decide their ask instead': 'requests',
 	'The quality you picked was not used: this title already has that copy.': 'requests',
+	'The request was approved, but the other copy could not be added. Add it from the title\'s page.': 'requests',
 	// accounts hosts.go hostRefusedMsg: the name and the env name are joined in.
-	"Saving is blocked because HolyArrs doesn't know the name {host}. Open HolyArrs at its local address and add this name under Settings > Sign-in and security > Allowed host names, or add it to HOLYARRS_ALLOWED_HOSTS.": 'accounts',
+	"Saving is blocked because HolyArrs doesn't know the name {host}. Open HolyArrs at its local address and add this name under Settings › Sign-in › Allowed host names, or add it to HOLYARRS_ALLOWED_HOSTS.": 'accounts',
 	// sources ask_sources.go folderTagsNote: a search that passed over its Library folder's tags.
 	"No Source this search can use has this folder's tags, so Sources without tags were asked too.": 'sources',
 	// sources copy_sources.go: a folder kept to tagged Sources (a Slot's reason and a search's line, with its three causes), and ask_sources.go noAnswer.
@@ -230,6 +250,42 @@ for (const line of ['the server did not answer', 'the server is on the local net
 	"the server's answer was too big to read", 'the server turned down the token', 'the server answered {code}', 'the token could not be read',
 	"paste the server's token (Plex) or API key (Jellyfin, Emby)", 'the address must be an http or https link with a host, like http://192.168.1.10:32400'])
 	handLines[line] = 'mediaservers';
+// mediaservers plugin_server.go: a media server served by a plugin that is stopped, and a watch history read that looked broken (markError).
+for (const line of ['plugin not running', 'the plugin gave {n} watch history rows, down from {had}; the old ones are kept']) handLines[line] = 'mediaservers';
+// downloads Covers: the short line naming what a season or album download holds.
+for (const line of ['{name}-E{episode}, {n} episodes', '{names} ({n} episodes)', '{n} tracks', '{count} discs, {n} tracks']) handLines[line] = 'downloads';
+// suggest fresh.go: a card's strip whose words are put together at run time.
+for (const line of ['Coming {day}', 'Premieres {date}', 'Season {season} coming', '70s', '80s', '90s', '2000s', '2010s', '90s family']) handLines[line] = 'suggest';
+// mediafiles judge_steps.go and sources copy_choices.go: a Release's audio language reasons; {language} is the English
+// name LanguageName gives, which server-words.ts shows in the picked language.
+for (const line of ['{language} is wanted', '{language} is the original language', 'language {language} not wanted',
+	'no language in the name; assumed the original language, {language}, not wanted', 'no language in the name; assumed the original language',
+	'dual or multi audio with no language named; audio languages get checked at import', 'also has the original language',
+	'dual or multi audio with no language named; no wanted language confirmed',
+	'Release names do not show {language} audio; inspected media decides at import', 'MULTI or DUAL may hold {language} audio; inspected media decides at import',
+	'the name has no {language} audio, which this Version needs']) handLines[line] = 'mediafiles';
+// health routes_schedules.go (what each Job does), the background loops' names (cmd main.go and the module Loops) and why a stage is off or stopped (core parts, jobs supervisor): shown on Schedules and Health (#2053).
+for (const line of [
+	'Reads names, dates and artwork of every movie again from TMDB.', 'Reads seasons, episodes and air dates of every show again.', 'Reads albums and Pressings of every artist again from MusicBrainz.',
+	'Fills missing artist photos, wide backgrounds and logos from the HolyArrs metadata server.', 'Checks that every Library folder is there and has free space. The write and hardlink test runs at start-up, on Run now and when folders change.',
+	'Adds what TMDB and Trakt lists hold now.', 'Keeps the Sources from a connected Jackett in step with its sites.', 'Asks for what is new on the Plex watchlists of people who turned it on.',
+	'Reads the newest Releases of every Source with a feed.', 'Sends Held releases whose wait is over.', 'Searches the Sources for missing titles, a few at a time.', 'Looks for files added, changed or removed by hand.',
+	'Removes deleted files whose keep time is over.', 'Marks titles that clean-up rules pick as Leaving soon and deletes them once their wait is over.', 'Library folders, free space, Sources, Downloaders, backups and the update check.',
+	'Removes search results older than 14 days that were not picked, held, turned down or sent.', 'Removes History Events older than their keep time.', 'Searches the subtitle sites for every file missing a wished language.', 'Searches again for subtitles under their Pass mark.',
+	'Log masking', 'Backups', 'Download sync', 'Schedules', 'Source retries after start', 'Stranded imports', 'Watched folders', 'Release gates', 'IMDb, Rotten Tomatoes and Metacritic scores', 'Trakt ratings', 'Session clean-up',
+	'Season packs watched check', 'Watch history read', 'Owned titles read', 'Plex labels', 'Default tracks', 'Jellyfin and Emby favourites', 'Requests ready check', 'Follow notices', 'Release policy holds', 'Trailer read-ahead', 'Music read-ahead',
+	'Movies is off.', 'TV shows is off.', 'Music is off.', 'Subtitles is off.', 'Requests is off.', 'Sources is off.', 'Movies, TV shows and Music are all off.',
+	'Safe mode: every part is off until the app starts again without safe mode.', 'Hands-off mode is on, so HolyArrs never opens the downloaded files. Turn hands-off mode off in Settings to use subtitles.',
+	'Restarting: waiting for its running Jobs to finish.', 'Asked to stop, but its pass has not returned (stuck). It is not started again until it does; a whole-app restart clears it.',
+	'Stuck: one pass has not finished after {deadline}. It is not started again until it does; restarting the app clears it.', 'It stopped on its own and starts again.', 'It stopped with an error and starts again. The log has the details.', 'It crashed and starts again on its own. The log has the time it happened.',
+	// health.go: check subjects and the key kit and config notes.
+	'Config folder', 'Downloads', 'Trailer reader', 'Trailer reader, last good lookup {time}', 'Recommended: download your key kit', 'Recommended: ask the owner for the key kit', "Download your key kit: Backups don't include the master key",
+]) handLines[line] = 'health';
+// backups restore.go: what a backup was made before.
+for (const line of ['before updating from {prev} to {version}', 'before updating the data ({parts})']) handLines[line] = 'backups';
+// importer and mediafiles judge: why a file was or was not imported.
+for (const line of ['{name} by clean name', '{name} ({year}) by clean name', '{name} ({year}) by clean name and year', '{name} ({year}) by clean name; the name says {year2}', 'holds {names}',
+	'a sample, not the full video', 'a sample, not the full video (it plays {n} minutes)', 'a sample, not the full video (it plays {n} seconds)']) handLines[line] = 'importer';
 // Files whose fmt.Sprintf lines are display text (card lines, labels).
 const display = /(accounts[\\/]events|discover[\\/](home|explore_np|title_view)|shows[\\/]episode_labels|requests[\\/](episodes|follows\w*|reports)|health[\\/](health|routes_settings_status)|migrate[\\/]plan_\w+|metadata[\\/]moods)\.go$/;
 
@@ -478,6 +534,9 @@ for (const file of walk(root)) {
 	// Health lines.
 	at(/\bStatusItem\{\s*[^,]+,\s*[^,]+,\s*/g, (i) => add(file, template(expr(src, i))));
 	if (migrateFile.test(file)) migratePass(file, src, (t) => t && migrateKeep(t) && add(file, t, true));
+	// Explore category and section names, and a card strip's fixed words.
+	if (/suggest[\\/]browse_categories\.go$/.test(file)) for (const v of src.matchAll(/(?:(?:\w*[cC]at|split)\("[\w-]+", (?:"\w+", )?|Name: |\{"[a-z]+", )"([^"]+)"/g)) add(file, v[1]);
+	if (/suggest[\\/]fresh\.go$/.test(file)) for (const v of src.matchAll(/Text: "([^"+]+)"\}/g)) add(file, v[1]);
 	if (display.test(file)) {
 		at(/(?=fmt\.Sprintf\()/g, (i) => add(file, template(expr(src, i))));
 		at(/\breturn\s+(?=")/g, (i) => add(file, template(expr(src, i))));
@@ -486,6 +545,31 @@ for (const file of walk(root)) {
 }
 
 for (const [t, mod] of Object.entries(handLines)) if (!found.has(t)) found.set(t, mod);
+
+// Lines written outside the calls above (#2220): the parts' names in cmd/holyarrs, what a schedule does, a
+// Source's health line, why the files of a download were turned down, and runs without a schedule (named by
+// their kind, as health activeJobs does).
+{
+	const read = (p) => readFileSync(join(root, p), 'utf8');
+	const say = (t, mod) => t && !found.has(t) && found.set(t, mod);
+	const main = read('../cmd/holyarrs/main.go');
+	for (const re of [/jobs\.Pool\w+: "([^"]+)"/g, /"stage", "([^"]+)"/g, /jobs\.Loop\{Name: "\w+", Label: "([^"]+)"/g])
+		for (const m of main.matchAll(re)) say(m[1], 'health');
+	const schedules = read('health/routes_schedules.go');
+	for (const m of schedules.matchAll(/About: "([^"]+)"/g)) say(m[1], 'health');
+	const kinds = read('core/jobs/pools.go').match(/"\w+":\s+Pool\w+/g) ?? [];
+	for (const k of kinds) {
+		const kind = k.slice(1, k.indexOf('"', 1));
+		if (!new RegExp(`"${kind}":\\s+\\{Label`).test(schedules)) say(kind.replace(/_/g, ' '), 'health');
+	}
+	for (const m of read('sources/health.go').matchAll(/Text: "([^"]+)"[,}]/g)) say(m[1], 'sources');
+	for (const f of ['importer/upgrade.go', 'importer/shows_helpers.go'])
+		for (const m of read(f).matchAll(/return (?=(?:fmt\.Sprintf\()?"(?:file |the ))/g)) {
+			const t = template(expr(read(f), m.index + m[0].length));
+			// The ladder steps are shown by their Pick rules page names (server-words.ts {step} gaps).
+			say(t?.replace('{fstep}', '{step}').replace('{ostep}', '{step2}'), 'importer');
+		}
+}
 
 // The rotating row titles (suggest/titles/*.json, key|text|flags). A decade fills as "1990s", so the line keeps
 // its number gap ("{decade}s"); a genre gap is a lower-case genre word. server-words.ts reads these as shaped lines.

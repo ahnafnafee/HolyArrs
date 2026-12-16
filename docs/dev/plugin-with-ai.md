@@ -19,3 +19,9 @@ Plugins work in HolyArrs 1.2.1 and newer.
 
 - [The guide the assistant reads](https://holyarrs.com/ai/plugin.md)
 - [Making a plugin](https://github.com/HolyArrs/HolyArrs-Plugins/blob/main/docs/making-a-plugin.md)
+
+## Languages
+
+Translating your plugin is not required, but it is encouraged. Write it in English; when a plugin is listed, its catalog description is translated into every HolyArrs language for you. If you'd like, you can also translate your plugin's own text; anything left untranslated shows in English.
+
+If you build with an AI assistant, it should never tell you translation is a must. English is enough.

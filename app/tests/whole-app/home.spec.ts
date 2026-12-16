@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { noSidewaysScroll, owner, signIn } from '../helpers/helpers.ts';
 
 // Home: the owner's overview, and the setup bar while setup is open, on a desktop and a phone.
@@ -51,4 +51,121 @@ test('home on a touch phone: every control is a 44px tap', async ({ browser }) =
 	);
 	expect(small).toEqual([]);
 	await ctx.close();
+});
+
+// Keep the server's other live events out of this test so each reload has a known cause.
+async function controlHomeEvents(page: Page) {
+	await page.addInitScript(() => {
+		window.EventSource = class {
+			onopen: ((event: Event) => void) | null = null;
+			onmessage: ((event: MessageEvent) => void) | null = null;
+			send = (event: Event) => this.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ topic: (event as CustomEvent<string>).detail, data: {} }) }));
+			constructor() {
+				window.addEventListener('test-home-event', this.send);
+				setTimeout(() => this.onopen?.(new Event('open')), 0);
+			}
+			close() {
+				window.removeEventListener('test-home-event', this.send);
+			}
+		} as unknown as typeof EventSource;
+	});
+}
+
+for (const leave of [false, true]) {
+	test(leave ? 'leaving Home drops the pending live refresh' : 'Home coalesces live events while a secondary read is outstanding', async ({ page, baseURL }) => {
+		await controlHomeEvents(page);
+		const signed = await page.request.post('/api/v1/auth/login', { headers: { Origin: new URL(baseURL!).origin }, data: owner() });
+		expect(signed.ok()).toBe(true);
+		let homeReads = 0, askReads = 0;
+		let release!: () => void, delivered!: () => void;
+		const firstDelivered = new Promise<void>(resolve => { delivered = resolve; });
+		const held = new Promise<void>(resolve => { release = resolve; });
+		await page.route('**/api/v1/home', async route => {
+			homeReads++;
+			await route.continue();
+		});
+		await page.route('**/api/v1/asks?mine=1', async route => {
+			const response = await route.fetch();
+			askReads++;
+			await held;
+			try {
+				await route.fulfill({ response });
+			} finally {
+				delivered();
+			}
+		});
+		try {
+			// Enter through the app; a direct document load also has an independent early Home prefetch.
+			await page.goto('/search');
+			await page.locator('a[href="/"]').filter({ visible: true }).first().click();
+			await expect.poll(() => askReads, {timeout: 35000}).toBe(1);
+			await expect(page.getByTestId('home-overview')).toBeVisible({ timeout: 35000 });
+			for (const topic of ['title', 'health', 'import']) {
+				await page.evaluate(async topic => {
+					window.dispatchEvent(new CustomEvent('test-home-event', { detail: topic }));
+					// Space the events beyond Home's 250 ms debounce so each reaches the reload coordinator.
+					await new Promise(resolve => setTimeout(resolve, 350));
+				}, topic);
+			}
+			expect({ homeReads, askReads }).toEqual({ homeReads: 1, askReads: 1 });
+			if (leave) {
+				await page.locator('.home a[href="/search"]').first().click();
+				await expect(page).toHaveURL(/\/search$/);
+			}
+			release();
+			await firstDelivered;
+			if (!leave) {
+				await expect.poll(() => homeReads).toBe(2);
+				await expect.poll(() => askReads).toBe(2);
+			}
+			await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 350)));
+			expect(homeReads).toBe(leave ? 1 : 2);
+			expect(askReads).toBe(leave ? 1 : 2);
+		} finally {
+			release();
+		}
+	});
+}
+
+test('Home keeps Retry busy through a queued refresh after failure', async ({ page, baseURL }) => {
+	await controlHomeEvents(page);
+	const signed = await page.request.post('/api/v1/auth/login', { headers: { Origin: new URL(baseURL!).origin }, data: owner() });
+	expect(signed.ok()).toBe(true);
+	let liveStarted = false, retryStarted = false;
+	let phase: 'initial' | 'live' | 'retry' = 'initial';
+	let finishLive!: () => void, finishRetry!: () => void;
+	const liveRead = new Promise<void>(resolve => { finishLive = resolve; });
+	const retryRead = new Promise<void>(resolve => { finishRetry = resolve; });
+	await page.route('**/api/v1/home', async route => {
+		if (phase === 'live') {
+			liveStarted = true;
+			await liveRead;
+		} else if (phase === 'retry') {
+			retryStarted = true;
+			await retryRead;
+			return route.continue();
+		}
+		await route.fulfill({ status: 503, json: { error: 'test failure' } });
+	});
+	try {
+		await page.goto('/');
+		const retry = page.getByRole('button', { name: 'Try again', exact: true });
+		await expect(retry).toBeVisible({ timeout: 35000 });
+		phase = 'live';
+		await page.evaluate(() => window.dispatchEvent(new CustomEvent('test-home-event', { detail: 'title' })));
+		await expect.poll(() => liveStarted).toBe(true);
+		phase = 'retry';
+		await retry.click();
+		await expect(retry).toBeDisabled();
+		expect(retryStarted).toBe(false);
+		finishLive();
+		await expect.poll(() => retryStarted).toBe(true);
+		await expect(retry).toBeDisabled();
+		finishRetry();
+		await expect(page.getByTestId('home-overview')).toBeVisible({ timeout: 35000 });
+		await expect(retry).toHaveCount(0);
+	} finally {
+		finishLive();
+		finishRetry();
+	}
 });

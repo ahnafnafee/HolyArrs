@@ -2,6 +2,7 @@ package mediafiles
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
@@ -39,8 +40,8 @@ func JudgeName(name string, mediaInfo map[string]any) string {
 		name += " " + r
 	}
 	// Last, so a name that gave no quality at all has the resolution in it:
-	// the parser only reads an audio word after one.
-	return withInspectedAudio(name, mediaInfo)
+	// the parser only reads a codec or audio word after one.
+	return withInspectedAudio(withInspectedFacts(name, mediaInfo), mediaInfo)
 }
 
 // withInspectedAudio is name with the audio codec of a video file's first
@@ -58,6 +59,68 @@ func withInspectedAudio(name string, mediaInfo map[string]any) string {
 	}
 	q := name + " " + AudioLabel(ac)
 	if qp := releasename.Parse(q, releasename.Hints{}); qp.Audio.Format == "" || qp.Group.Value != p.Group.Value {
+		return name
+	}
+	return q
+}
+
+// inspectedCodecWord is the name word for each video codec the inspection
+// stores, and the codec the name reader reads it back as.
+var inspectedCodecWord = map[string][2]string{"h264": {"x264", "h264"}, "hevc": {"x265", "h265"},
+	"av1": {"AV1", "av1"}, "vp9": {"VP9", "vp9"}, "mpeg2": {"MPEG2", "mpeg2"}, "xvid": {"XviD", "xvid"}, "vc1": {"VC1", "vc1"}}
+
+// The words of a name that give its codec and resolution. Each match
+// keeps the separator before it (group 1) and after it (group 3).
+var (
+	nameCodec = regexp.MustCompile(`(?i)(^|[ ._\[(-])([hx]\.? ?26[45]|hevc|avc|av1|vp9|xvid|divx|vc-?1|mpeg-?2|ma10p|hi10p?)([ ._\])-]|$)`)
+	nameRes   = regexp.MustCompile(`(?i)(^|[ ._\[(-])(\d{3,4}[pi])([ ._\])-]|$)`)
+)
+
+// withInspectedFacts is name with the video codec and resolution the file
+// inspection read in place of the ones the name gives (#1814): a file
+// transcoded after download, by Tdarr for example, keeps its old name, and
+// the file is what is judged. A fact the inspection did not read is left to
+// the name. HDR and the audio codec stay gap fillers: the reader cannot see
+// HDR10+ (it is in the frames) or Dolby Vision in an MKV muxed without its
+// setup block, and an empty HDR read cannot tell SDR from a header it did
+// not understand; the name gives the best audio track, the inspection only
+// the first. Each swap is kept only when the parser reads the new word
+// back and the source and group stay as they were.
+func withInspectedFacts(name string, mediaInfo map[string]any) string {
+	vc, _ := mediaInfo["video_codec"].(string)
+	if w := inspectedCodecWord[strings.ToLower(vc)]; w[0] != "" {
+		name = swapWords(name, nameCodec, w[0], func(p releasename.Result) bool { return p.Codec.Value == w[1] })
+	}
+	if r, _ := mediaInfo["resolution"].(string); inspectedRes.MatchString(r) {
+		want, _ := strconv.Atoi(strings.TrimSuffix(r, "p"))
+		name = swapWords(name, nameRes, r, func(p releasename.Result) bool { return p.Resolution.Value == want })
+	}
+	return name
+}
+
+// swapWords puts word in place of the first of name's words re matches and
+// drops the others (or adds it at the end when none match), when the name
+// does not already read as ok. It returns name unchanged unless the result
+// reads as ok with the same source and group.
+func swapWords(name string, re *regexp.Regexp, word string, ok func(releasename.Result) bool) string {
+	p := releasename.Parse(name, releasename.Hints{})
+	if ok(p) {
+		return name
+	}
+	q := name + " " + word
+	if loc := re.FindStringSubmatchIndex(name); loc != nil {
+		rest := name[loc[1]:]
+		for { // matches share separators, so strip until none is left
+			r := re.ReplaceAllString(rest, "$1$3")
+			if r == rest {
+				break
+			}
+			rest = r
+		}
+		q = name[:loc[4]] + word + name[loc[6]:loc[1]] + rest
+	}
+	qp := releasename.Parse(q, releasename.Hints{})
+	if !ok(qp) || qp.Source.Value != p.Source.Value || qp.Group.Value != p.Group.Value {
 		return name
 	}
 	return q

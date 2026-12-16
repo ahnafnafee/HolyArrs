@@ -2,6 +2,7 @@
 import type { CalGroup } from './calendar-groups.ts';
 import type { CalendarEntry } from '../core/types.ts';
 import { t, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
+import { serverWords } from '#lib/core/i18n/server-words.ts';
 
 export type Channels = 'all' | 'known';
 
@@ -62,6 +63,16 @@ export function episodeWords(eps: Pick<CalendarEntry, 'season' | 'episode'>[]): 
 	if (s.length === 1) return t('discover.calendarCaptions.seasonEpisode', { season: first.season ?? 0, episode: first.episode ?? 0 });
 	if (first.season === last.season) return t('discover.calendarCaptions.seasonEpisodes', { season: first.season ?? 0, from: first.episode ?? 0, to: last.episode ?? 0 });
 	return t('discover.calendarCaptions.seasonSpan', { season: first.season ?? 0, episode: first.episode ?? 0, season2: last.season ?? 0, episode2: last.episode ?? 0 });
+}
+
+/** How much of the card's season is in the Library; null for anything but episodes of one season of a show in the Library. */
+export function seasonCount(g: Pick<CalGroup, 'lead' | 'entries'>): { full: boolean; words: string } | null {
+	const e = g.lead;
+	const total = e.season_total ?? 0;
+	if (e.kind !== 'episode' || !e.title_id || !total || g.entries.some((x) => x.season !== e.season)) return null;
+	const have = e.season_have ?? 0;
+	const full = have >= total;
+	return { full, words: full ? t('discover.calendarCaptions.seasonFull') : t('discover.calendarCaptions.seasonHave', { have, total }) };
 }
 
 const STREAMING = [
@@ -147,7 +158,7 @@ const people = (xs?: string[]) => (xs ?? []).slice(0, 2).join(' & ');
 
 /** A movie's caption line for the choice picked (1-6). Another known fact stands in for a blank one, never the year. */
 export function movieCaption(e: CalendarEntry, look: number): string {
-	const genre = e.genres?.[0] ?? '';
+	const genre = serverWords(e.genres?.[0] ?? '');
 	const len = runLength(e.runtime);
 	const genreLen = [genre, len].filter(Boolean).join(' · ');
 	const director = people(e.directors);
@@ -189,7 +200,7 @@ export function musicCaption(e: CalendarEntry, look: number): string {
 			return [Kind, albumLength(e.length_min) || n].filter(Boolean).join(' · ');
 		case 4: {
 			const g = e.genres?.[0];
-			return g ? [t('discover.calendarCaptions.genreKind', { genre: cap(g.toLowerCase()), kind: kindName(kind) }), n].filter(Boolean).join(' · ') : kindSongs;
+			return g ? [t('discover.calendarCaptions.genreKind', { genre: cap(serverWords(g.toLowerCase())), kind: kindName(kind) }), n].filter(Boolean).join(' · ') : kindSongs;
 		}
 		case 5: {
 			if (kind === 'single') return t('discover.calendarCaptions.newSingle');
@@ -215,9 +226,9 @@ export function rowWords(g: CalGroup, look: CaptionLook, today: string): RowWord
 		return { title: e.name, lines: [e.album ?? '', pick].filter(Boolean), when: cap(kindName(kindOf(e.album_type))), quiet: false };
 	}
 	const pick = movieCaption(e, look.movie);
-	const genre = e.genres?.[0] ?? '';
+	const genre = serverWords(e.genres?.[0] ?? '');
 	const lines = [pick, pick.includes(genre) ? '' : genre, e.studio ?? ''].filter(Boolean);
-	return { title: e.name, lines, when: e.kind === 'cinema' ? t('discover.calendarCaptions.inTheaters') : t('discover.calendarCaptions.streaming'), quiet: false };
+	return { title: e.name, lines, when: e.kind === 'cinema' ? t('discover.calendarCaptions.inTheaters') : e.kind === 'physical' ? t('discover.calendarGroups.disc') : t('discover.calendarCaptions.streaming'), quiet: false };
 }
 
 /** The captions under a card in the same order: the time or short word first, then the lines. The art carries the name, so an album's card names the artist in place of its own name. */

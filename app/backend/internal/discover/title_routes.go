@@ -42,9 +42,9 @@ type TitleHandlers struct {
 	TitleID          func(http.ResponseWriter, *http.Request) (mediafiles.Title, bool)
 	TitleView        func(ctx context.Context, t mediafiles.Title) (TitleView, error)
 	PublishTitleView func(v TitleView)
-	KidMax           func(*http.Request) string
+	KidMax           func(*http.Request) metadata.View
 	KidLimited       func(http.ResponseWriter, *http.Request) bool
-	KidMovies        func(ctx context.Context, max string, ms []metadata.Movie) []metadata.Movie
+	KidMovies        func(ctx context.Context, max metadata.View, ms []metadata.Movie) []metadata.Movie
 	OpenAsk          func(ctx context.Context, tmdbID string, me int64) (*requests.AskBrief, error)
 	OpenMovieAsk     func(ctx context.Context, tmdbID string, me int64, fourK bool) (*requests.AskBrief, error)
 	// CardArt is the picked card art of search results by TMDB id; nil leaves it out.
@@ -144,7 +144,7 @@ func (h *TitleHandlers) editTitle(w http.ResponseWriter, r *http.Request) {
 		library.TitleChange
 		DetailsSource *string `json:"details_source"`
 	}
-	if !webserver.Decode(w, r, &c, "send any of keep_up_to_date, pick_rules_id, library_folder_id, tags; for movies release_gate, gate_delay_days; for shows episode_order, episode_group_id, new_seasons, season_choice, details_source") {
+	if !webserver.Decode(w, r, &c, "send any of keep_up_to_date, pick_rules_id, library_folder_id, tags, custom_name, search_words; for movies release_gate, gate_delay_days; for shows episode_order, episode_group_id, new_seasons, season_choice, season_folders, details_source") {
 		return
 	}
 	dry := r.URL.Query().Get("dry_run") == "1" || r.URL.Query().Get("dry_run") == "true"
@@ -235,9 +235,9 @@ func (h *TitleHandlers) moveTitle(w http.ResponseWriter, r *http.Request) {
 type LookupView struct {
 	metadata.Movie
 	// Card is the picked wide card art and logo, as Explore's cards have.
-	Card *metadata.CardArt `json:"card,omitempty"`
-	TitleID  int64 `json:"title_id,omitempty"` // set when already in the Library
-	NeverAdd bool  `json:"never_add"`
+	Card     *metadata.CardArt `json:"card,omitempty"`
+	TitleID  int64             `json:"title_id,omitempty"` // set when already in the Library
+	NeverAdd bool              `json:"never_add"`
 	// OwnedOn names the media servers holding it in a library counted as owned.
 	OwnedOn []string `json:"owned_on,omitempty"`
 	// Ask is the open request for it, if someone asked.
@@ -374,7 +374,7 @@ func (h *TitleHandlers) refreshTitles(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		TitleIDs []int64 `json:"title_ids"`
 	}
-	if r.ContentLength != 0 && !webserver.Decode(w, r, &body, `send {} for every movie or {"title_ids": [1, 2]}`) {
+	if !webserver.DecodeOptional(w, r, &body, `send {} for every movie or {"title_ids": [1, 2]}`) {
 		return
 	}
 	ids := []int64{}

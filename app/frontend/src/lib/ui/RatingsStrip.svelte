@@ -27,7 +27,7 @@
 <style>
 	.ratings { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; padding: 0; list-style: none; }
 	li { display: inline-flex; align-items: center; gap: 5px; height: 22px; color: rgb(255 255 255 / 92%); font: 700 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
-	.mark { display: inline-flex; align-items: center; justify-content: center; height: 16px; padding: 0 4px; border-radius: 3px; font: 800 10px/1 var(--font-ui); letter-spacing: .01em; }
+	.mark { display: inline-flex; align-items: center; justify-content: center; height: 16px; padding: 0 4px; border-radius: calc(3px * var(--radius-scale, 1)); font: 800 10px/1 var(--font-ui); letter-spacing: .01em; }
 	.mark.imdb { background: #f5c518; color: #000; }
 	.mark.metacritic { background: #333; color: #ffcc34; border: 1px solid rgb(255 255 255 / 30%); }
 	.mark.letterboxd { background: #14181c; color: #40bcf4; }

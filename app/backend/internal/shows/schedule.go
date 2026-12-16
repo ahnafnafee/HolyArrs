@@ -184,6 +184,9 @@ func (s *Service) handleRefreshShows(ctx context.Context, r *jobs.Run) error {
 				return err // every other show would fail the same way
 			}
 			failed = append(failed, fmt.Sprintf("title %d: %v", id, err))
+			if stop, again := library.AgainIfDown(r, err, i+1, len(ids), len(failed)); stop {
+				return again
+			}
 			continue
 		}
 		if out.Dropped {

@@ -1,0 +1,6 @@
+{
+	"server.migrate.sabnzbd": "SABnzbd",
+	"server.metadata.the-metadata-server-is-slow-right": "ตอนนี้เซิร์ฟเวอร์เมทาดาทาช้าอยู่ เดี๋ยวจะกลับมาเป็นปกติเอง",
+	"server.importer.no-file-in-the-download-matched-3": "ไม่มีไฟล์ในการดาวน์โหลดที่ตรงกับภาพยนตร์นี้ จับคู่ไฟล์ด้วยตนเอง",
+	"server.discover.s-e": "S{season}E{episode} · {date}"
+}

@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
 
 // Prowlarr fills Sonarr and Radarr with its indexers: each one is a Torznab
@@ -223,6 +225,14 @@ func appOf(from string) string {
 // of the same one in another app.
 func foldSource(to, from *SourcePlan) {
 	to.On = to.On || from.On
+	if to.UseFor != nil || from.UseFor != nil {
+		a, b := effectiveSourceUse(to), effectiveSourceUse(from)
+		to.UseFor = &domain.SourceUse{
+			Feed:       a.Feed || b.Feed,
+			AutoSearch: a.AutoSearch || b.AutoSearch,
+			HandSearch: a.HandSearch || b.HandSearch,
+		}
+	}
 	if to.MinSeeders == nil && from.MinSeeders != nil && to.Protocol == "torrent" {
 		v := *from.MinSeeders
 		to.MinSeeders = &v
@@ -245,6 +255,13 @@ func foldSource(to, from *SourcePlan) {
 		}
 	}
 	to.MultiLanguages = appendNew(to.MultiLanguages, from.MultiLanguages...)
+}
+
+func effectiveSourceUse(sp *SourcePlan) domain.SourceUse {
+	if sp.UseFor != nil {
+		return *sp.UseFor
+	}
+	return domain.SourceUse{Feed: true, AutoSearch: sp.Format != "rss", HandSearch: sp.Format != "rss"}
 }
 
 // dropNeeds takes an indexer that went into another Source off the list of

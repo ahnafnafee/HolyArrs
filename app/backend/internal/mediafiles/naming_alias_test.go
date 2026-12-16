@@ -86,7 +86,7 @@ func TestOldAppEpisodeWords(t *testing.T) {
 	if err := s.Validate(); err != nil {
 		t.Fatal(err)
 	}
-	if got := SeasonFolder(s, 4); got != "Season 04" {
+	if got := SeasonFolder(s, NameFacts{}, 4); got != "Season 04" {
 		t.Errorf("season folder = %q", got)
 	}
 }

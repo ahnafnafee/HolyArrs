@@ -20,6 +20,10 @@ curl -H "X-Api-Key: $HOLYARRS_KEY" "http://your-server:6262/api/v1/health"
 
 You should get JSON back. Errors are `{"error": "plain words"}` with an HTTP status. Secrets come back masked.
 
+### Recheck Home
+
+Keep the body and `ETag` from `GET /api/v1/home` for the same signed-in person and language. Send the tag in `If-None-Match` on the next read. A `304` has no body and lets you reuse the saved answer. A `200` supplies the current answer and its tag.
+
 ## Choices
 
 ### Pick a scope
@@ -27,6 +31,8 @@ You should get JSON back. Errors are `{"error": "plain words"}` with an HTTP sta
 | Scope | Allows |
 |---|---|
 | `health_read` | Only the health feed, for monitoring tools |
+| `metrics_read` | Only `/metrics`, for Prometheus |
+| `calendar_read` | Only the calendar feed, `/api/v1/calendar.ics`. A key with only this scope may be sent as `?key=` |
 | `read` | The read routes, health feed included |
 | `write` | Changes, except admin routes and controls |
 | `admin` | People, invites, ask limits, API keys, passwords and two-factor, sign-in settings, restore |
@@ -108,6 +114,21 @@ A good answer has `schema_version`, `source`, `source_id`, `fetched_at`, `expire
 | 404 | No such record |
 | 429 | Too many calls, wait for `Retry-After` |
 | 503 | Busy, wait and retry once |
+
+</details>
+
+<details class="ha-more"><summary>Hand a site cookie to a Source (browser add-on)</summary>
+
+A browser add-on can give a private site's sign-in cookie to one Source, without holding a HolyArrs password or key. It works for IPTorrents and for any built-in site that signs in with a cookie, such as TorrentDay.
+
+1. Someone with the Settings permission calls `POST /api/v1/sources/{id}/handoff`. The answer is `{"code":"…","expires_in":600}`. The code is 16 letters and digits, works once, and stops working after 10 minutes. A new code for the same Source replaces the old one. Codes do not survive a restart.
+2. The add-on reads the site's cookie in the browser and calls `POST /api/v1/sources/handoff` with no sign-in: `{"code":"…","cookie":"uid=…; pass=…","agent":"<the browser's user agent>","site":"<the page address the cookie came from>"}`. Only `code` and `cookie` are required. Spaces and case in the code do not matter.
+3. HolyArrs saves the cookie encrypted as the Source's key, saves the user agent, and tests the Source at once. The answer is the test result plus the Source's name: `{"name":"TorrentDay","ok":true,"text":"The Source answered.",…}`. The change is recorded under the person who made the code.
+
+| Status | Means |
+|---|---|
+| 400 | No cookie, a cookie over 4096 characters, a user agent of several lines or over 500 characters, or `site` is not the Source's site. The code still works. |
+| 403 | The code is wrong, used or out of time. Make a new one. |
 
 </details>
 

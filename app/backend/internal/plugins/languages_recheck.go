@@ -77,7 +77,7 @@ func (l *Languages) fetchLists(ctx context.Context, last, lastBlock uint64) (*Li
 	if err != nil {
 		return nil, nil, err
 	}
-	list, _, err := e.verify(listRaw, KindLanguages, last)
+	list, _, err := verifyWith(LanguageKeys(e.Keys), listRaw, KindLanguages, last)
 	if err != nil {
 		return nil, nil, fmt.Errorf("language list: %w", err)
 	}

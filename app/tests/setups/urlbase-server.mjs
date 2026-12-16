@@ -40,6 +40,7 @@ const proxy = createServer((req, res) => {
 		r.pipe(res);
 	});
 	up.on('error', () => {
+		if (res.headersSent) return res.destroy();
 		res.writeHead(502);
 		res.end();
 	});

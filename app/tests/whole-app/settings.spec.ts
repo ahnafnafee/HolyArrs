@@ -17,39 +17,79 @@ test.afterAll(async () => {
 	await page.context().close();
 });
 
-test('Settings home: five group cards; a card opens its group with a row of capsules, Back returns', async () => {
+test('Settings home: the section cards; a card opens its section, a page shows its siblings, Back returns', async () => {
 	await page.goto('/settings');
 	await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
 	await expect(page.getByTestId('settings-group').getByRole('heading', { level: 2 })).toHaveText([
-		'Library', 'Downloads', 'People', 'Linked apps', 'Server'
+		'Libraries', 'Downloads', 'Media Quality', 'Users & Access', 'Connected Apps', 'Notifications', 'System'
 	]);
-	await expect(page.getByTestId('settings-group').filter({ hasText: 'Downloads' })).toContainText('How titles arrive');
-	await page.getByTestId('settings-group').filter({ hasText: 'Downloads' }).click();
-	await expect(page).toHaveURL(/\/settings\/downloaders$/);
+	const downloads = page.getByTestId('settings-group').filter({ hasText: 'Downloads' });
+	await expect(downloads).toContainText('Sites to search and apps that download');
+	await downloads.click();
+	await expect(page).toHaveURL(/\/settings\/downloads$/);
 	await expect(page.getByTestId('settings-group-name')).toHaveText('Downloads');
+	await page.locator('main').getByRole('link', { name: /Indexers/ }).first().click();
+	await expect(page).toHaveURL(/\/settings\/sources$/);
+	// From 768px the sidebar lists the pages and the top bar goes back; the back link and the page tabs are the phone's way round.
+	await page.setViewportSize({ width: 390, height: 844 });
 	const nav = page.getByRole('navigation', { name: 'Settings sections' });
-	await expect(nav.getByRole('link', { name: 'Quality', exact: true })).toBeVisible();
-	await expect(nav.getByRole('link', { name: 'Library folders' })).toHaveCount(0);
+	await expect(nav.getByRole('link', { name: 'Downloaders', exact: true })).toBeVisible();
+	await expect(nav.getByRole('link', { name: 'Folders', exact: true })).toHaveCount(0);
+	await page.getByTestId('settings-back').click();
+	await expect(page).toHaveURL(/\/settings\/downloads$/);
 	await page.getByTestId('settings-back').click();
 	await expect(page).toHaveURL(/\/settings$/);
 	await expect(page.locator('.sx-ghost')).toHaveCount(0);
+	await page.setViewportSize({ width: 1280, height: 720 });
 });
 
-test('leaving My account for Settings shows the cards, with no sheet left over the page', async () => {
-	// My account is not one of the home's cards, so the sheet that covers the page for the move back has nothing to shrink into.
+test('the owner can open Folders from Libraries and Storage from System', async () => {
+	await page.goto('/settings');
+	for (const [group, label, path, content] of [
+		['Libraries', 'Folders', '/settings/library-folders', 'Storage groups'],
+		['System', 'Storage', '/settings/storage', 'What is using space']
+	]) {
+		await page.getByTestId('settings-group').filter({ has: page.getByRole('heading', { name: group, exact: true }) }).click();
+		await page.getByTestId('section-pages').getByRole('link', { name: new RegExp('^' + label) }).click();
+		await expect(page).toHaveURL(path);
+		await expect(page.getByRole('heading', { name: content, exact: true })).toBeVisible();
+		// Wide screens: the Settings menu on the side marks the page you are on.
+		await expect(page.getByRole('link', { name: label, exact: true }).and(page.locator('[aria-current="page"]'))).toBeVisible();
+		await page.goto('/settings');
+	}
+});
+
+test('Storage has one home: search opens its own page, Maintenance keeps only the jobs', async () => {
+	await page.goto('/settings');
+	await page.getByTestId('search-box').fill('disk space');
+	await page.getByRole('link', { name: 'Storage System · page' }).click();
+	await expect(page).toHaveURL('/settings/storage');
+	await expect(page.getByRole('heading', { name: 'What is using space', exact: true })).toBeVisible();
+	await page.goto('/settings/health');
+	await expect(page.locator('#jobs')).toBeAttached();
+	await expect(page.locator('#storage')).toHaveCount(0);
+});
+
+test('leaving Profile for Settings shows the cards, with no sheet left over the page', async () => {
+	// Profile is not one of the home's cards, so the sheet that covers the page for the move back has nothing to shrink into.
+	// From 768px the sidebar lists the pages and the top bar goes back; the back link and the page tabs are the phone's way round.
+	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/settings/account');
 	await expect(page.locator('#profile-me')).toBeVisible();
 	await page.getByTestId('settings-back').click();
+	await expect(page).toHaveURL(/\/settings\/profile$/);
+	await page.getByTestId('settings-back').click();
 	await expect(page).toHaveURL(/\/settings$/);
-	await expect(page.getByTestId('settings-group')).toHaveCount(5);
+	await expect(page.getByTestId('settings-group')).toHaveCount(7);
 	await expect(page.locator('.sx-ghost')).toHaveCount(0);
+	await page.setViewportSize({ width: 1280, height: 720 });
 });
 
 test('search finds one setting, and its link scrolls to it, opens Advanced and highlights it', async () => {
 	await page.goto('/settings');
 	await page.getByTestId('search-box').fill('free space');
 	const result = page.getByTestId('setting-result').filter({ hasText: 'Always leave this much free space' });
-	await expect(result).toContainText('Library › Naming and files › Advanced');
+	await expect(result).toContainText('Libraries › Naming › Advanced');
 	await result.click();
 	await expect(page).toHaveURL(/\/settings\/naming#min-free$/);
 	const field = page.locator('#min-free');
@@ -106,7 +146,7 @@ test('search by another word, and the keyboard reaches the result', async () => 
 	await expect(page.getByTestId('setting-result').first()).toBeFocused();
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(/\/settings\/appearance#theme$/);
-	await expect(page.getByRole('radiogroup', { name: 'Theme' })).toBeVisible();
+	await expect(page.getByRole('radiogroup', { name: 'Built in' })).toBeVisible();
 	await page.goto('/settings');
 	await page.getByTestId('search-box').fill('zebra crossing');
 	await expect(page.getByText('No matching settings')).toBeVisible();
@@ -114,7 +154,7 @@ test('search by another word, and the keyboard reaches the result', async () => 
 
 test('the save bar shows only with a change; Discard puts it back', async () => {
 	await page.goto('/settings/music');
-	await expect(page.getByRole('heading', { name: 'Music defaults', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'New Music', level: 1 })).toBeVisible();
 	const bar = page.getByTestId('savebar');
 	await expect(bar).toHaveCount(0);
 	const before = await page.getByLabel('New albums').inputValue();
@@ -130,8 +170,8 @@ test('leaving with unsaved changes asks first; Stay keeps them, Leave goes', asy
 	await page.goto('/settings/requests');
 	await page.getByLabel('Movie requests', { exact: true }).fill('7');
 	await expect(page.getByTestId('savebar')).toBeVisible();
-	// Another page of the People group, from its capsule row.
-	await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'Sign-in and security' }).click();
+	// Another page of the group, from the Settings menu on the side.
+	await page.locator('aside').getByRole('link', { name: 'Sign-in', exact: true }).click();
 	const ask = page.getByRole('dialog', { name: 'Leave without saving?' });
 	await expect(ask).toBeVisible();
 	await ask.getByRole('button', { name: 'Stay' }).click();
@@ -139,10 +179,10 @@ test('leaving with unsaved changes asks first; Stay keeps them, Leave goes', asy
 	await expect(page).toHaveURL(/\/settings\/requests$/);
 	await expect(page.getByLabel('Movie requests', { exact: true })).toHaveValue('7');
 
-	// Another page of the People group, from its capsule row.
-	await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'Sign-in and security' }).click();
+	// Another page of the group, from the Settings menu on the side.
+	await page.locator('aside').getByRole('link', { name: 'Sign-in', exact: true }).click();
 	await page.getByRole('dialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Leave without saving' }).click();
-	await expect(page.getByRole('heading', { name: 'Sign-in and security', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Sign-in', level: 1 })).toBeVisible();
 	await page.goto('/settings/requests');
 	await expect(page.getByLabel('Movie requests', { exact: true })).not.toHaveValue('7');
 });
@@ -166,7 +206,7 @@ test('Approvals lists the owner with their own switch, on by default, and saves 
 	await page.goto('/settings/requests');
 	const card = page.locator('#approvals');
 	await expect(card.getByText('Approve requests automatically')).toBeVisible();
-	await expect(card.getByText('Off = their requests wait for you. Plex watchlist titles follow the same switch.')).toBeVisible();
+	await expect(card.getByText('Off = those requests wait for you. Music follows Movies. Plex watchlist titles follow the same switches.')).toBeVisible();
 	const owner = card.getByRole('checkbox').first();
 	await expect(owner).toBeChecked();
 	await owner.uncheck();
@@ -202,7 +242,7 @@ test('Advanced starts closed and stays as the person left it', async () => {
 
 test('Movies and TV defaults: saved choices are where the add movie dialog starts', async () => {
 	await page.goto('/settings/title-defaults');
-	await expect(page.getByRole('heading', { name: 'Movies and TV defaults', level: 1 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'New Titles', level: 1 })).toBeVisible();
 	const movies = page.locator('#movie-defaults');
 	const folder = movies.getByLabel('Library folder');
 	await expect(folder).toHaveValue('0');
@@ -216,7 +256,7 @@ test('Movies and TV defaults: saved choices are where the add movie dialog start
 	await movies.getByLabel('Search when added').setChecked(false);
 	const bar = page.getByTestId('savebar');
 	await bar.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByText('Movies and TV defaults saved')).toBeVisible();
+	await expect(page.getByText('Movie and show defaults saved')).toBeVisible();
 	await expect(bar).toHaveCount(0);
 	await page.reload();
 	await expect(movies.getByLabel('Library folder')).toHaveValue(first);
@@ -253,7 +293,7 @@ test('Movies and TV defaults: saved choices are where the add movie dialog start
 	await movies.getByLabel('Keep up to date').check();
 	await movies.getByLabel('Search when added').check();
 	await bar.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByText('Movies and TV defaults saved').first()).toBeVisible();
+	await expect(page.getByText('Movie and show defaults saved').first()).toBeVisible();
 	await expect(bar).toHaveCount(0);
 });
 
@@ -270,8 +310,9 @@ test('a phone: Settings home is the cards, a page opens alone with a back link, 
 	await page.setViewportSize({ width: 320, height: 720 });
 	await page.goto('/settings');
 	await noSidewaysScroll(page);
-	await page.getByTestId('settings-group').first().click();
-	const back = page.getByRole('link', { name: 'Settings', exact: true });
+	// A phone gets a plain list instead of the cards.
+	await page.getByTestId('settings-list-item').first().click();
+	const back = page.getByRole('link', { name: 'Back to Settings' });
 	await expect(back).toBeVisible();
 	await noSidewaysScroll(page);
 	await back.click();
@@ -281,11 +322,13 @@ test('a phone: Settings home is the cards, a page opens alone with a back link, 
 
 test('accessibility: Settings home, a search and a page with the save bar', async () => {
 	await page.goto('/settings');
+	// The cards fade in one after another; scan them once they are in (the poster wall behind keeps drifting, so leave endless ones out).
+	await page.locator('.bento').evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)));
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 	await page.getByTestId('search-box').fill('password');
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 	await page.goto('/settings/naming');
-	await page.getByLabel('Keep deleted files for (days)').fill('8');
+	await page.getByLabel('Keep deleted files for').fill('8');
 	await expect(page.getByTestId('savebar')).toBeVisible();
 	// Scan the bar once it has finished rising in, not halfway through its fade.
 	await page.getByTestId('savebar').evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((x) => x.finished)));

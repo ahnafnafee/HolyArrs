@@ -92,6 +92,7 @@ var optionalDeps = map[string]bool{
 	"shows.AnimeMap":           true,
 	"controls.ExitApp":         true,
 	"controls.TestMediaServer": true,
+	"disc.PluginDetails":       true, // nil when no metadata plugin runs; checked before use
 }
 
 // TestNoNilDepsFunc builds the handlers the way main.go does (two phases:

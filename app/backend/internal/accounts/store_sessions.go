@@ -28,7 +28,7 @@ func sessionBy(ctx context.Context, q conn, hash string, who *webserver.Caller) 
 	var s sessionRow
 	err := q.QueryRowContext(ctx, `SELECT `+userCols+`, s.csrf, s.created_at, s.rotated_at, s.last_seen_at, s.expires_at, s.auth_method, s.local_auth_at, s.family, COALESCE(u.password_hash, '') = ''
 		FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.hash = ? AND u.state = 'active'`, hash).
-		Scan(&who.UserID, &who.Name, &who.Role, &s.perms, &who.TwoFactor, &who.MaxRating, &who.RatingCountry, &who.CSRF, &s.created, &s.rotated, &s.seen, &s.expires, &who.AuthMethod, &s.localAuthAt, &s.family, &who.NoPassword)
+		Scan(&who.UserID, &who.Name, &who.Role, &s.perms, &who.TwoFactor, &who.MaxRating, &who.RatingCountry, hiddenParts{&who.HiddenParts}, &who.CSRF, &s.created, &s.rotated, &s.seen, &s.expires, &who.AuthMethod, &s.localAuthAt, &s.family, &who.NoPassword)
 	return s, err
 }
 
@@ -41,7 +41,7 @@ func sessionStill(ctx context.Context, q conn, hash, family string, fresh *webse
 	}
 	err = q.QueryRowContext(ctx, `SELECT `+userCols+`, s.last_seen_at, s.expires_at
 			FROM sessions s JOIN users u ON u.id = s.user_id AND u.state = 'active' `+where, arg).
-		Scan(&fresh.UserID, &fresh.Name, &fresh.Role, &perms, &fresh.TwoFactor, &fresh.MaxRating, &fresh.RatingCountry, &seen, &expires)
+		Scan(&fresh.UserID, &fresh.Name, &fresh.Role, &perms, &fresh.TwoFactor, &fresh.MaxRating, &fresh.RatingCountry, hiddenParts{&fresh.HiddenParts}, &seen, &expires)
 	return perms, seen, expires, err
 }
 

@@ -73,3 +73,52 @@ func TestKeepEditionRoute(t *testing.T) {
 		t.Fatalf("%d rows for First Light, want the album and its kept edition", n)
 	}
 }
+
+// route: PUT /api/v1/albums/{id}
+//
+// {"edition": "<release id>"} makes that edition the chosen Pressing (the
+// unmatched-files card asks for it by the id the files are tagged with):
+// 200 with the album; an id not of this album is 404, a bad id or mixed
+// fields 400.
+func TestChooseEditionByReleaseRoute(t *testing.T) {
+	t.Parallel()
+	srv, _, lib, _ := musicSetup(t)
+	u := srv.URL + "/api/v1"
+	var added struct {
+		Title struct {
+			ID int64 `json:"id"`
+		} `json:"title"`
+	}
+	_ = json.Unmarshal(do(t, "POST", u+"/artists", `{"id":"mbid:`+apiArtist+`","albums":"latest"}`, 201), &added)
+	if _, err := lib.RefreshArtist(context.Background(), added.Title.ID, domain.System, nil); err != nil {
+		t.Fatal(err)
+	}
+	var albums struct {
+		Albums []library.AlbumSummary `json:"albums"`
+	}
+	_ = json.Unmarshal(do(t, "GET", fmt.Sprintf("%s/titles/%d/albums", u, added.Title.ID), "", 200), &albums)
+	var album int64
+	for _, a := range albums.Albums {
+		if a.MBID == apiAlbum {
+			album = a.ID
+		}
+	}
+	at := fmt.Sprintf("%s/albums/%d", u, album)
+	do(t, "PUT", at, `{"edition":"`+apiRelB+`"}`, 200)
+	var one struct {
+		Pressings []PressingView `json:"pressings"`
+	}
+	_ = json.Unmarshal(do(t, "GET", at, "", 200), &one)
+	chosen := ""
+	for _, p := range one.Pressings {
+		if p.Chosen {
+			chosen = p.MBID
+		}
+	}
+	if chosen != apiRelB {
+		t.Fatalf("chosen %q, want %q", chosen, apiRelB)
+	}
+	do(t, "PUT", at, `{"edition":"00000000-0000-4000-8000-0000000000ff"}`, 404)
+	do(t, "PUT", at, `{"edition":"not-an-id"}`, 400)
+	do(t, "PUT", at, `{"edition":"`+apiRelB+`","keep_up_to_date":true}`, 400)
+}

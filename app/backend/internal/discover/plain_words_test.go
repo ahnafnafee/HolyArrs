@@ -72,3 +72,39 @@ func TestParse_OddInput(t *testing.T) {
 		}
 	}
 }
+
+// Scores, left-out kinds and film series are read from the words (#1222).
+func TestParse_Filters(t *testing.T) {
+	for _, c := range []struct {
+		in      string
+		plain   bool
+		name    string
+		rating  float64
+		without []string
+		series  bool
+		from    int
+		to      int
+	}{
+		{in: "80s", from: 1980},
+		{in: "movies from 1972 to 1982", from: 1972, to: 1982},
+		{in: "movies between 1982 and 1972", from: 1972, to: 1982},
+		{in: "1972-1982 horror", from: 1972, to: 1982},
+		{in: "comedies 1990 to 1995", from: 1990, to: 1995},
+		{in: "horror movies rated 7+", rating: 7},
+		{in: "comedies rating at least 6 stars", rating: 6},
+		{in: "80s movies rated 7 and up no anime", rating: 7, without: []string{"anime"}, from: 1980},
+		{in: "shows without kids or animation", without: []string{"kids", "animation"}},
+		{in: "star wars movies no anime", name: "star wars", without: []string{"anime"}},
+		{in: "harry potter collection", name: "harry potter", series: true},
+		{in: "rated r movies", name: "rated r"},
+		{in: "Rated", plain: true, name: "Rated"},
+		{in: "No Country for Old Men", plain: true, name: "No Country for Old Men"},
+		{in: "rated 11 movies", name: "rated 11"},
+	} {
+		q := ParsePlainWords(c.in)
+		if q.Plain != c.plain || q.Name != c.name || q.MinRating != c.rating || q.Series != c.series || q.YearFrom != c.from || (c.to != 0 && q.YearTo != c.to) ||
+			!slices.Equal(q.Without, append([]string{}, c.without...)) {
+			t.Errorf("%q: got %+v", c.in, q)
+		}
+	}
+}

@@ -18,6 +18,7 @@ func TrimForViewer(ctx context.Context, v TitleView) TitleView {
 		return v
 	}
 	v.LibraryFolderID, v.PickRulesID, v.FolderPath, v.PickRulesName = 0, 0, "", ""
+	v.Copy = nil
 	for i := range v.Versions {
 		x := &v.Versions[i]
 		x.LibraryFolderID, x.PickRulesID, x.FolderPath, x.PickRulesName = 0, 0, "", ""

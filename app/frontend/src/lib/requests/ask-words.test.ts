@@ -1,4 +1,4 @@
-import { statesToFill, totalCounts, alsoDeclined, approverCounts, approverSort, approverTab, askMoments, askTab, askTabs, askedBy, firstTab, libraryMoments, momentWords, tabCounts, limitLine, limitLines, names, waitWords } from './ask-words.ts';
+import { statesToFill, totalCounts, alsoDeclined, approverCounts, approverSort, approverTab, askMoments, askTab, askTabs, askedBy, firstTab, libraryMoments, momentWords, tabCounts, limitLine, limitLines, limitSummary, names, waitWords } from './ask-words.ts';
 import type { AskKindLimit, AskLimit } from './types.ts';
 import { describe, expect, it } from 'vitest';
 import type { AskState } from '../core/types.ts';
@@ -34,13 +34,15 @@ describe('requests words', () => {
 		const l = lim(k(10, 9), k(3, 3, '2026-10-15T15:00:00Z'), k(0, 4));
 		expect(limitLine(null, 'movies')).toBe('');
 		expect(limitLine({ ...l, no_limit: true }, 'movies')).toBe('');
-		expect(limitLine(l, 'movies')).toBe('You have 1 movie request left this week (your limit is 10).');
-		expect(limitLine(lim(k(10, 8), k(1, 0), k(5, 0)), 'shows')).toBe('You have 1 show request left this week (your limit is 1).');
-		expect(limitLine(lim(k(10, 8), k(1, 0), k(5, 0)), 'music')).toBe('You have 5 music requests left this week (your limit is 5).');
+		expect(limitLine(l, 'movies')).toBe('1 movie request left this week');
+		expect(limitLine(lim(k(10, 8), k(1, 0), k(5, 0)), 'shows')).toBe('1 show request left this week');
+		expect(limitLine(lim(k(10, 8), k(1, 0), k(5, 0)), 'music')).toBe('5 music requests left this week');
 		expect(limitLine(l, 'shows', now)).toBe('You have used your 3 show requests this week. Try again in 2 days and 3 hours.');
 		expect(limitLine(l, 'music')).toBe('');
 		expect(limitLines(l, undefined, now).map((x) => x.kind)).toEqual(['movies', 'shows']);
 		expect(limitLines(l, ['music'], now)).toEqual([]);
+		expect(limitSummary(lim(k(10, 1), k(10, 0), k(10, 0)), undefined, now)).toEqual(['9 movie requests · 10 show requests · 10 music requests left this week']);
+		expect(limitSummary(l, undefined, now)).toEqual(['1 movie request left this week', 'You have used your 3 show requests this week. Try again in 2 days and 3 hours.']);
 	});
 });
 

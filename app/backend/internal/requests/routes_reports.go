@@ -23,7 +23,7 @@ type ReportHandlers struct {
 	// Person is the signed-in person as Requests sees them.
 	Person func(r *http.Request) Person
 	// KidMax is the age limit of the signed-in Kid, or "" for everyone else.
-	KidMax func(r *http.Request) string
+	KidMax func(r *http.Request) metadata.View
 	// TitleGate answers 404 (no such or hidden title) or 409 (its part is
 	// off) for a Library title and says false; true lets the report through.
 	TitleGate func(w http.ResponseWriter, r *http.Request, titleID int64) bool
@@ -99,7 +99,7 @@ func (h *ReportHandlers) listReports(w http.ResponseWriter, r *http.Request) {
 	}
 	// A title above the reader's Kid limit stays hidden, even their own
 	// report of it after the limit was lowered.
-	vs = slices.DeleteFunc(vs, func(v ReportView) bool { return !metadata.RatingAllows(h.KidMax(r), v.TitleKind, v.Rating) })
+	vs = slices.DeleteFunc(vs, func(v ReportView) bool { return !h.KidMax(r).Allows(v.TitleKind, v.Rating) })
 	out := map[string]any{"reports": h.reportLinks(r, vs)}
 	if MayManageReports(r) {
 		n, _ := OpenReports(r.Context(), h.Store.Read())
@@ -143,7 +143,7 @@ func (h *ReportHandlers) fixReport(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Reply string `json:"reply"`
 	}
-	if r.ContentLength != 0 && !webserver.Decode(w, r, &body, `send {} or {"reply": "what was done"}`) {
+	if !webserver.DecodeOptional(w, r, &body, `send {} or {"reply": "what was done"}`) {
 		return
 	}
 	v, err := h.Svc.FixReport(r.Context(), h.Person(r), id, body.Reply)

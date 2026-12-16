@@ -1,4 +1,5 @@
 // Types and formatting helpers for review sources, scores and rating spreads.
+import { localDecimal } from '#lib/core/format.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 export type ReviewSource = { id: string; name: string; orders: string[] };
 export type Review = { author: string; date?: string; rating?: number; text: string; likes?: number; spoiler?: boolean };
@@ -46,13 +47,13 @@ export function scoreText(score: number | null | undefined): string {
 // 1200 -> 1.2K; values of 100 and up drop the decimal.
 export function compactCount(n: number): string {
 	if (!(n > 0)) return '0';
-	const f = (v: number) => (v >= 100 ? String(Math.round(v)) : String(Math.round(v * 10) / 10));
+	const f = (v: number) => localDecimal(v >= 100 ? String(Math.round(v)) : String(Math.round(v * 10) / 10));
 	if (n >= 1e6) return f(n / 1e6) + 'M';
 	if (n >= 1e3) return f(n / 1e3) + 'K';
 	return String(n);
 }
 
-export const votesText = (n: number) => `${compactCount(n)} ${n === 1 ? 'rating' : 'ratings'}`;
+export const votesText = (n: number) => t(n === 1 ? 'ui.reviews.rating' : 'ui.reviews.ratings', { n: compactCount(n) });
 
 // Needs exactly ten buckets (1 to 10 stars); highest score first.
 export function spread(distribution: number[] | undefined): { point: number; count: number; share: number }[] {

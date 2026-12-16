@@ -30,6 +30,39 @@ func (s *Service) RejudgeAdopted(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	changed, err := s.rejudgeVersions(ctx, versionIDs, false, rejudgedSetting)
+	if changed > 0 {
+		log.Printf("library: read the quality of moved-over files again; %d slots changed", changed)
+	}
+	return changed, err
+}
+
+const codecRejudgedSetting = "inspected_codec_rejudged"
+
+// RejudgeInspectedCodec runs once per install (#1814). The quality of a
+// Library file used to take its video codec from the name alone, so a file
+// transcoded after download (x264 in the name, HEVC on disk) kept the old
+// codec in its stored quality, step and Slot states. It reads the quality
+// of every present file the inspection read a codec for again. It returns
+// how many Slots changed.
+func (s *Service) RejudgeInspectedCodec(ctx context.Context) (int, error) {
+	if database.SettingOr(ctx, s.Store.Read(), "this_app", codecRejudgedSetting, "") != "" {
+		return 0, nil
+	}
+	versionIDs, err := mediafiles.InspectedCodecVersionIDs(ctx, s.Store.Read())
+	if err != nil {
+		return 0, err
+	}
+	changed, err := s.rejudgeVersions(ctx, versionIDs, true, codecRejudgedSetting)
+	if changed > 0 {
+		log.Printf("library: judged files by their inspected video codec; %d slots changed", changed)
+	}
+	return changed, err
+}
+
+// rejudgeVersions reads the quality of each Version's files again (adopted
+// ones only unless all), then marks the setting done.
+func (s *Service) rejudgeVersions(ctx context.Context, versionIDs []int64, all bool, setting string) (int, error) {
 	by := domain.System
 	changed := 0
 	// Small writes, so the app stays responsive on a large Library.
@@ -37,7 +70,7 @@ func (s *Service) RejudgeAdopted(ctx context.Context) (int, error) {
 		batch := versionIDs[start:min(start+50, len(versionIDs))]
 		err := s.Store.Write(ctx, func(tx *sql.Tx) error {
 			for _, id := range batch {
-				n, err := rejudgeVersionTx(ctx, tx, id, by)
+				n, err := rejudgeVersionTx(ctx, tx, id, all, by)
 				if err != nil {
 					return err
 				}
@@ -49,18 +82,16 @@ func (s *Service) RejudgeAdopted(ctx context.Context) (int, error) {
 			return changed, err
 		}
 	}
-	err = s.Store.Write(ctx, func(tx *sql.Tx) error {
-		return database.PutSetting(tx, "this_app", rejudgedSetting, time.Now().UTC().Format(time.RFC3339), by, time.Now())
+	err := s.Store.Write(ctx, func(tx *sql.Tx) error {
+		return database.PutSetting(tx, "this_app", setting, time.Now().UTC().Format(time.RFC3339), by, time.Now())
 	})
-	if changed > 0 {
-		log.Printf("library: read the quality of moved-over files again; %d slots changed", changed)
-	}
 	return changed, err
 }
 
 // rejudgeVersionTx stores the quality read again from each adopted file of
-// a Version, then swaps its Slots' states to match.
-func rejudgeVersionTx(ctx context.Context, tx *sql.Tx, versionID int64, by domain.Actor) (int, error) {
+// a Version (every present file when all), then swaps its Slots' states to
+// match.
+func rejudgeVersionTx(ctx context.Context, tx *sql.Tx, versionID int64, all bool, by domain.Actor) (int, error) {
 	var v mediafiles.Version
 	if err := database.Get(ctx, tx, "versions", versionID, &v); err != nil {
 		return 0, nil
@@ -74,7 +105,7 @@ func rejudgeVersionTx(ctx context.Context, tx *sql.Tx, versionID int64, by domai
 		return 0, err
 	}
 	for _, f := range files {
-		if f.Origin != "adopted" || f.State != "present" || f.ReleaseName == nil || *f.ReleaseName == "" {
+		if (!all && f.Origin != "adopted") || f.State != "present" || f.ReleaseName == nil || *f.ReleaseName == "" {
 			continue
 		}
 		p := releasename.Parse(mediafiles.JudgeName(*f.ReleaseName, f.MediaInfo), releasename.Hints{Size: f.Size, Show: t.Kind == "show"})
@@ -158,7 +189,7 @@ func (s *Service) setRecordedFiles(ctx context.Context, titleID, versionID int64
 				}
 				updated++
 			}
-			if _, err := rejudgeVersionTx(ctx, tx, v.ID, by); err != nil {
+			if _, err := rejudgeVersionTx(ctx, tx, v.ID, false, by); err != nil {
 				return err
 			}
 		}

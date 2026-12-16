@@ -9,12 +9,14 @@
 	import SettingsCard from '#lib/ui/SettingsCard.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import FormActions from '#lib/ui/FormActions.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import TestTag from '#lib/ui/TestTag.svelte';
-	import { OwnedLibraries, PlexServerPick, ownsKind, type MediaServerView } from '#lib/mediaservers/index.ts';
+	import { OwnedLibraries, PlexServerPick, ReadLibraries, monitorsPlayback, ownsKind, setPlaybackSources, type MediaServerView } from '#lib/mediaservers/index.ts';
+	import { to } from '#lib/core/paths.ts';
 	import { onMount } from 'svelte';
 	import { api } from '#lib/core/api.ts';
 	import { recheckSettingsStatus } from '#lib/alerts/index.ts';
@@ -22,10 +24,14 @@
 	import { ago } from '#lib/core/format.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
+	import { langChoices } from '#lib/subtitles/index.ts';
+	import { servesAs, type Plugin, type PluginOverview } from '#lib/plugins/index.ts';
 
 	type Kind = MediaServerView['kind'];
-	const kindWord: Record<Kind, string> = { plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby', subsonic: 'Navidrome / Subsonic', kodi: 'Kodi', silo: 'Silo' };
-	const portHint: Record<Kind, string> = { plex: 'http://192.168.1.10:32400', jellyfin: 'http://192.168.1.10:8096', emby: 'http://192.168.1.10:8096', subsonic: 'http://192.168.1.10:4533', kodi: 'http://192.168.1.10:8080', silo: 'http://192.168.1.10:8090' };
+	const kindWord: Record<Kind, string> = { plex: 'Plex', jellyfin: 'Jellyfin', emby: 'Emby', subsonic: 'Navidrome / Subsonic', kodi: 'Kodi', silo: 'Silo', plugin: '' };
+	// A plugin's server reads "From a plugin" in the page's language.
+	const kindName = (k: Kind) => (k === 'plugin' ? t('plugins.fromPlugin') : kindWord[k]);
+	const portHint: Record<Kind, string> = { plex: 'http://192.168.1.10:32400', jellyfin: 'http://192.168.1.10:8096', emby: 'http://192.168.1.10:8096', subsonic: 'http://192.168.1.10:4533', kodi: 'http://192.168.1.10:8080', silo: 'http://192.168.1.10:8090', plugin: '' };
 
 	let servers = $state<MediaServerView[]>([]);
 	let loaded = $state(false);
@@ -60,6 +66,7 @@
 	async function load() {
 		try {
 			servers = (await api.get<{ media_servers: MediaServerView[] }>('/media-servers')).media_servers;
+			if (isOwner) setPlaybackSources(servers);
 			hasData = true;
 			error = '';
 		} catch (e) {
@@ -73,6 +80,7 @@
 		if (isOwner) {
 			void loadWatch();
 			void loadLabels();
+			void loadArtwork();
 			void loadTracks();
 		}
 	});
@@ -91,7 +99,7 @@
 		if (code === 'off') return t('settings.mediaServers.tracksOff');
 		const fallback = trackLangs.find((l) => l.code === code)?.name ?? code;
 		try {
-			return new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'language' }).of(code) ?? fallback;
+			return new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'language' }).of(code === 'zh-yue' ? 'yue' : code) ?? fallback;
 		} catch {
 			return fallback;
 		}
@@ -99,7 +107,7 @@
 	async function loadTracks() {
 		try {
 			const [s, l] = await Promise.all([api.get<TrackSettings>('/settings/default-tracks'), api.get<{ languages: Lang[] }>('/subtitles/languages')]);
-			trackLangs = l.languages;
+			trackLangs = langChoices(l.languages);
 			tracks = s;
 			trackForm = { enabled: s.enabled, audio: [...s.audio], subtitles: [...s.subtitles] };
 		} catch {
@@ -176,8 +184,69 @@
 		}
 	}
 
+	// Posters and artwork: owner only, shown once a Plex server is linked.
+	type ArtworkMode = 'off' | 'from_plex' | 'to_plex';
+	let artwork = $state<ArtworkMode | null>(null);
+	let artworkPick = $state<ArtworkMode>('off');
+	let artworkBusy = $state(false);
+	async function loadArtwork() {
+		try {
+			artwork = (await api.get<{ mode: ArtworkMode }>('/settings/plex-artwork')).mode;
+			artworkPick = artwork;
+		} catch {
+			artwork = null;
+		}
+	}
+	async function saveArtwork(e: SubmitEvent) {
+		e.preventDefault();
+		// Sending to Plex replaces pictures there, so it asks first.
+		if (artworkPick === 'to_plex' && !(await ask(t('settings.mediaServers.artworkConfirm'), { yes: t('settings.mediaServers.artworkConfirmYes'), danger: true }))) return;
+		artworkBusy = true;
+		try {
+			artwork = (await api.put<{ mode: ArtworkMode }>('/settings/plex-artwork', { mode: artworkPick })).mode;
+			toasts.push(t('settings.mediaServers.artworkSaved'), 'ok', artwork === 'off' ? undefined : { body: t('settings.mediaServers.artworkSavedBody') });
+		} catch (err) {
+			toasts.push(t('settings.mediaServers.artworkFailed'), 'fail', { body: message(err) });
+		} finally {
+			artworkBusy = false;
+		}
+	}
+
 	// Read watch history: owner only. Turning it off deletes what was read, so it asks first.
 	const isOwner = $derived(session.s.role === 'owner');
+	const playbackServers = $derived(servers.filter((m) => monitorsPlayback(m.kind)));
+	let playbackBusy = $state<number | null>(null);
+
+	async function setPlayback(m: MediaServerView, e: Event) {
+		const box = e.currentTarget;
+		if (!(box instanceof HTMLInputElement)) return;
+		const enabled = box.checked;
+		playbackBusy = m.id;
+		try {
+			await api.put(`/media-servers/${m.id}/playback`, { enabled });
+			servers = servers.map((server) => server.id === m.id ? { ...server, monitor_playback: enabled } : server);
+			setPlaybackSources(servers);
+		} catch (err) {
+			box.checked = !enabled;
+			toasts.push(message(err), 'fail');
+		} finally {
+			playbackBusy = null;
+		}
+	}
+
+	async function clearPlayback(m: MediaServerView) {
+		const label = t('settings.mediaServers.playback.clear');
+		const confirmed = await ask(t('settings.mediaServers.playback.clearConfirm'), { yes: label, danger: true });
+		if (!confirmed) return;
+		playbackBusy = m.id;
+		try {
+			await api.del(`/media-servers/${m.id}/playback`);
+		} catch (err) {
+			toasts.push(message(err), 'fail');
+		} finally {
+			playbackBusy = null;
+		}
+	}
 	let watchOn = $state<boolean | null>(null);
 	let watchBusy = $state(false);
 	async function loadWatch() {
@@ -207,17 +276,38 @@
 		}
 	}
 
+	// From a plugin: the installed plugins allowed to act as a media server, loaded when that kind is picked.
+	let providers = $state<Plugin[] | null>(null);
+	let pluginPick = $state('');
+	$effect(() => {
+		if (isNew && form.kind === 'plugin' && providers === null) {
+			providers = [];
+			void api.get<PluginOverview>('/plugins').then(
+				(ov) => (providers = (ov.plugins ?? []).filter((p) => servesAs(p, 'mediaserver'))),
+				() => (providers = [])
+			);
+		}
+	});
+	function pickPlugin() {
+		const p = providers?.find((x) => x.id === pluginPick);
+		form.url = p ? `plugin://${p.id}` : '';
+		if (p && !form.name.trim()) form.name = p.name ?? p.id;
+	}
+
 	function startAdd() {
 		isNew = true;
 		editing = { ...blank(), id: 0 } as MediaServerView;
 		form = blank();
+		pluginPick = '';
+		providers = null;
 		formError = '';
 	}
 
 	function startChange(m: MediaServerView) {
 		isNew = false;
 		editing = m;
-		form = { ...m, token: '', username: '', use_plex_sign_in: false }; // Empty keeps the stored token.
+		const { monitor_playback: _monitor, ...server } = m;
+		form = { ...server, token: '', username: '', use_plex_sign_in: false }; // Empty keeps the stored token.
 		formError = '';
 	}
 
@@ -279,9 +369,9 @@
 	}
 </script>
 
-<svelte:head><title>{t('settings.mediaServers.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.mediaServers.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('settings.mediaServers.title')}>
+<PageHeader title={t('core.settings.mediaServers.label')}>
 	{#snippet actions()}
 		{#if !editing && servers.length}<Button icon="plus" variant="primary" type="button" onclick={startAdd}>{t('settings.mediaServers.add')}</Button>{/if}
 	{/snippet}
@@ -302,21 +392,38 @@
 						<option value="subsonic">Navidrome / Subsonic</option>
 						<option value="kodi">Kodi</option>
 						<option value="silo">Silo</option>
+						<option value="plugin">{t('plugins.fromPlugin')}</option>
 					</select>
 				</Field>
+			{/if}
+			{#if isNew && form.kind === 'plugin'}
+				{#if providers?.length}
+					<Field id="ms-plugin" label={t('settings.mediaServers.pluginLabel')}>
+						<select id="ms-plugin" class="input" bind:value={pluginPick} onchange={pickPlugin} required data-testid="ms-plugin">
+							<option value="">{t('settings.mediaServers.pluginPick')}</option>
+							{#each providers as p (p.id)}<option value={p.id}>{p.name ?? p.id}</option>{/each}
+						</select>
+						<span class="hint">{t('settings.mediaServers.pluginHint')}</span>
+					</Field>
+				{:else if providers}
+					<p class="hint" data-testid="ms-plugin-none">{t('settings.mediaServers.pluginNone')}</p>
+					<div class="row"><Button href={to('/add-ons')} icon="plug">{t('plugins.remoteOpenPlugins')}</Button></div>
+				{/if}
 			{/if}
 			{#if isNew && isOwner && form.kind === 'plex'}
 				<PlexServerPick bind:url={form.url} bind:name={form.name} bind:usePlex={form.use_plex_sign_in} />
 			{/if}
+			{#if form.kind !== 'plugin'}
 			<Field id="ms-url" label={t('settings.mediaServers.address')}>
 				<input id="ms-url" class="input mono" bind:value={form.url} autocomplete="off" spellcheck="false" placeholder={portHint[form.kind]} />
 			</Field>
+			{/if}
 			{#if form.kind === 'subsonic' || form.kind === 'kodi'}
 				<Field id="ms-user" label={t('settings.mediaServers.userLabel')}>
 					<input id="ms-user" class="input" bind:value={form.username} autocomplete="off" spellcheck="false" />
 				</Field>
 			{/if}
-			{#if !(form.kind === 'plex' && form.use_plex_sign_in)}
+			{#if !(form.kind === 'plex' && form.use_plex_sign_in) && form.kind !== 'plugin'}
 			<Field
 				id="ms-token"
 				label={form.kind === 'plex' ? t('settings.mediaServers.plexTokenLabel') : form.kind === 'subsonic' || form.kind === 'kodi' ? t('settings.mediaServers.passwordLabel') : t('settings.mediaServers.apiKeyLabel')}
@@ -341,7 +448,7 @@
 					<span><b>{t('settings.mediaServers.plain')}</b><br /><span class="hint">{t('settings.mediaServers.plainHint')}</span></span>
 				</label>
 			{/if}
-			{#if form.kind !== 'plex' && form.kind !== 'subsonic' && form.kind !== 'kodi'}
+			{#if form.kind !== 'plex' && form.kind !== 'subsonic' && form.kind !== 'kodi' && form.kind !== 'plugin'}
 				<Field id="ms-web" label={t('settings.mediaServers.webUrl')}>
 					<input id="ms-web" class="input mono" type="url" bind:value={form.web_url} autocomplete="off" spellcheck="false" placeholder="https://jellyfin.example.com" />
 					<span class="hint">{t('settings.mediaServers.webUrlHint')}</span>
@@ -364,19 +471,18 @@
 				</div>
 				<p class="hint">{t('settings.mediaServers.pathHint')}</p>
 			{/if}
+			{#if form.kind !== 'plugin'}
 			<label class="checkline">
 				<input type="checkbox" bind:checked={form.allow_local_network} />
 				<span><b>{t('settings.mediaServers.local')}</b></span>
 			</label>
+			{/if}
 			<label class="checkline">
 				<input type="checkbox" bind:checked={form.enabled} />
 				<span><b>{t('settings.mediaServers.send')}</b></span>
 			</label>
 			{#if formError}<p class="form-error" role="alert">{formError}</p>{/if}
-			<div class="row" style="margin-top: var(--s-5)">
-				<Button variant="primary" type="submit" disabled={busy || !form.name.trim()} aria-busy={busy}>{t('settings.mediaServers.save')}</Button>
-				<Button variant="plain" type="button" onclick={() => (editing = null)}>{t('settings.mediaServers.cancel')}</Button>
-			</div>
+			<FormActions save={t('settings.mediaServers.save')} disabled={!form.name.trim() || (isNew && form.kind === 'plugin' && !form.url)} {busy} oncancel={() => (editing = null)} cancelLabel={t('settings.mediaServers.cancel')} />
 		</SettingsCard>
 	</form>
 {/if}
@@ -395,9 +501,9 @@
 			<li class="card" data-testid="media-server" data-edit-row={m.id}>
 				<div class="head">
 					<h2 class="h3">{m.name}</h2>
-					<span class="chip">{kindWord[m.kind]}</span>
+					<span class="chip">{kindName(m.kind)}</span>
 					{#if !m.enabled}<span class="chip">{t('settings.mediaServers.off')}</span>{/if}
-					{#if results[m.id]}<TestTag ok={results[m.id].ok} text={results[m.id].text} hover={results[m.id].hover} app={kindWord[m.kind]} extra={results[m.id].extra} testid="media-test" />{/if}
+					{#if results[m.id]}<TestTag ok={results[m.id].ok} text={results[m.id].text} hover={results[m.id].hover} app={kindName(m.kind)} extra={results[m.id].extra} testid="media-test" />{/if}
 				</div>
 				<p class="small muted mono addr">{m.url}</p>
 				<p class="small muted">{moments(m)}{m.path_from ? ` · ${t('settings.mediaServers.pathMap', { from: m.path_from, to: m.path_to })}` : ''}</p>
@@ -409,14 +515,34 @@
 					<p class="small muted" data-testid="media-result">{t('settings.mediaServers.lastChecked', { ago: ago(m.last_ok_at) })}</p>
 				{/if}
 				{#if ownsKind(m.kind) && m.token}<OwnedLibraries server={m} />{/if}
+				{#if m.kind === 'plex' && m.token}<ReadLibraries server={m} />{/if}
 				<div class="row actions">
 					<Button type="button" disabled={testing === m.id} aria-busy={testing === m.id} onclick={() => test(m)}>{t('settings.mediaServers.test')}</Button>
+					{#if isOwner && monitorsPlayback(m.kind) && m.monitor_playback}
+						<Button href={to(`/activity/playback?server=${m.id}`)}>{t('settings.mediaServers.playback.title')}</Button>
+					{/if}
 					<Button variant="secondary" type="button" data-edit-change onclick={() => startChange(m)}>{t('settings.mediaServers.changeButton')}</Button>
 					<Button variant="secondary" type="button" onclick={() => remove(m)} aria-label={t('settings.mediaServers.removeName', { name: m.name })}>{t('settings.mediaServers.remove')}</Button>
 				</div>
 			</li>
 		{/each}
 	</ul>
+{/if}
+
+{#if loaded && isOwner && playbackServers.length && !editing}
+	<section class="card watch" id="playback-monitoring" data-testid="playback-monitoring">
+		<h2 class="h3">{t('settings.mediaServers.playback.monitor')}</h2>
+		<p class="hint">{t('settings.mediaServers.playback.monitorHint')}</p>
+		{#each playbackServers as m (m.id)}
+			<div class="row playback-setting">
+				<label class="checkline">
+					<input type="checkbox" checked={!!m.monitor_playback} disabled={playbackBusy !== null} onchange={(e) => setPlayback(m, e)} />
+					<span><b>{m.name}</b></span>
+				</label>
+				<Button size="sm" type="button" variant="secondary" disabled={playbackBusy !== null} onclick={() => clearPlayback(m)}>{t('settings.mediaServers.playback.clear')}</Button>
+			</div>
+		{/each}
+	</section>
 {/if}
 
 {#if loaded && isOwner && watchOn !== null && !editing}
@@ -450,6 +576,23 @@
 			{#if labels.enabled}
 				<Button type="button" disabled={labelRunBusy} aria-busy={labelRunBusy} onclick={runLabels} data-testid="plex-labels-run">{t('settings.mediaServers.labelExisting')}</Button>
 			{/if}
+		</div>
+	</form>
+{/if}
+
+{#if loaded && isOwner && hasPlex && artwork && !editing}
+	<form class="card watch" data-testid="plex-artwork" onsubmit={saveArtwork} aria-label={t('settings.mediaServers.artworkTitle')}>
+		<h2 class="h3">{t('settings.mediaServers.artworkTitle')}</h2>
+		<Field id="ms-artwork" label={t('settings.mediaServers.artworkPick')}>
+			<select id="ms-artwork" class="input" bind:value={artworkPick} data-testid="plex-artwork-mode">
+				<option value="off">{t('settings.mediaServers.artworkOff')}</option>
+				<option value="from_plex">{t('settings.mediaServers.artworkFromPlex')}</option>
+				<option value="to_plex">{t('settings.mediaServers.artworkToPlex')}</option>
+			</select>
+		</Field>
+		<p class="hint">{t('settings.mediaServers.artworkHint')}</p>
+		<div class="row actions">
+			<Button variant="primary" type="submit" disabled={artworkBusy || artworkPick === artwork} aria-busy={artworkBusy}>{t('settings.mediaServers.save')}</Button>
 		</div>
 	</form>
 {/if}
@@ -534,6 +677,8 @@
 	.watch {
 		margin-top: var(--s-4);
 	}
+	.playback-setting { justify-content: space-between; align-items: center; padding-block: var(--s-2); }
+	#playback-monitoring { scroll-margin-top: var(--s-5); }
 	.tracks {
 		margin-top: var(--s-4);
 	}

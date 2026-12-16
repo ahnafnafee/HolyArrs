@@ -1,8 +1,8 @@
 // Pure helpers for the Plugins page: row state, names, notices and what each plugin can reach, in plain words.
-import { t } from '#lib/core/i18n/i18n.svelte.ts';
+import { englishLine, t } from '#lib/core/i18n/i18n.svelte.ts';
 import { toOwn } from '#lib/core/paths.ts';
 import { SvelteSet } from 'svelte/reactivity';
-import type { Plugin, PluginOverview, PluginResources, ScopeGroup } from './types.ts';
+import type { Plugin, PluginOverview, PluginResources, ScopeGroup, TailscaleStatus } from './types.ts';
 
 export type PluginState = 'not_installed' | 'running' | 'stopped' | 'off';
 
@@ -120,9 +120,11 @@ const known = new Set(['tailscale']);
 /** Whether the owner may add servers of their own for the plugin: every plugin may (#1272), e.g. a self-hosted Headscale, FlareSolverr, Whisper, media server or downloader. The box stays empty by default. */
 export const takesOwnerHosts = (_p: Pick<Plugin, 'id' | 'access'>): boolean => true;
 
-/** The plugin's description: our own words for plugins we ship, else the signed manifest's. */
+/** The plugin's description: our own words for plugins we ship; for other listed plugins our translated line,
+ * only while their signed description is still the English we translated; else the signed manifest's. */
 export function pluginAbout(p: Plugin): string {
-	return known.has(p.id) ? t(`plugins.about.${p.id}`) : (p.description ?? '');
+	const key = `plugins.about.${p.id}`;
+	return known.has(p.id) || (p.description && englishLine(key) === p.description) ? t(key) : (p.description ?? '');
 }
 
 /** Actions with our own plain words; any other shows as the manifest wrote it. */
@@ -166,8 +168,12 @@ export function groupLine(g: ScopeGroup): string {
 	return t(`plugins.group.${g.id}.${g.change ? 'change' : 'read'}`);
 }
 
-/** One granted scope in plain words: its group's line for reading or changing. */
+// Scopes that do more than their group's line says get a line of their own.
+const ownScopeLine: Record<string, string> = { 'media-servers.provider': 'plugins.scope.mediaServersProvider' };
+
+/** One granted scope in plain words: its own line, or its group's line for reading or changing. */
 export function scopeLine(scope: string, groupId: string): string {
+	if (ownScopeLine[scope]) return t(ownScopeLine[scope]);
 	return t(`plugins.group.${groupId}.${scope.endsWith('.read') ? 'read' : 'change'}`);
 }
 
@@ -304,21 +310,35 @@ export function shownName(p: Pick<Plugin, 'id' | 'name'>): string {
 	return p.name?.trim() || pluginName(p.id);
 }
 
-/** The tab a plugin sits under: its manifest category, or Other. */
-export const categoryOf = (p: Plugin): string => p.category?.trim() || 'Other';
+/** The plugin categories, in the order the Plugins page shows them; Other is last. */
+export const pluginCategories = ['Downloads', 'Sources', 'Library', 'Subtitles', 'Media servers', 'Alerts', 'Remote access'] as const;
 
-const knownCategories = new Set(['sync', 'chat', 'ai', 'lists', 'home', 'library', 'downloads', 'subtitles', 'backup', 'automation', 'requests', 'music', 'look', 'network', 'other']);
+// Every value a listing has used, mapped to one of the categories above, so older listings still land in the right place.
+const categoryAliases: Record<string, string> = {
+	downloads: 'Downloads', downloaders: 'Downloads', 'download clients': 'Downloads',
+	sources: 'Sources', indexers: 'Sources', sites: 'Sources',
+	library: 'Library', 'library tools': 'Library', tools: 'Library', music: 'Library', lists: 'Library', backup: 'Library', automation: 'Library',
+	subtitles: 'Subtitles',
+	'media servers': 'Media servers', 'media server': 'Media servers',
+	alerts: 'Alerts', notifications: 'Alerts', community: 'Alerts', chat: 'Alerts', sync: 'Alerts', home: 'Alerts',
+	'remote access': 'Remote access', network: 'Remote access'
+};
 
-/** A category in plain words: ours for the known ones, else as the manifest wrote it. */
+/** The tab a plugin sits under: its manifest category mapped to one of ours, or Other. */
+export const categoryOf = (p: Plugin): string => categoryAliases[(p.category ?? '').trim().toLowerCase().replace(/[\s_-]+/g, ' ')] ?? 'Other';
+
+const categoryKeys: Record<string, string> = { Downloads: 'downloads', Sources: 'sources', Library: 'library', Subtitles: 'subtitles', 'Media servers': 'mediaServers', Alerts: 'alerts', 'Remote access': 'remoteAccess', Other: 'other' };
+
+/** A category in plain words: ours for the known ones, else as written. */
 export function categoryLabel(c: string): string {
-	const k = c.toLowerCase();
-	return knownCategories.has(k) ? t(`plugins.cat.${k}`) : c;
+	const k = categoryKeys[c];
+	return k ? t(`plugins.cat.${k}`) : c;
 }
 
-/** The categories present, Other last. */
+/** The categories present, in our fixed order, Other last. */
 export function categories(list: Plugin[]): string[] {
-	const set = [...new Set(list.map(categoryOf))];
-	return set.sort((a, b) => (a === 'Other' ? 1 : b === 'Other' ? -1 : categoryLabel(a).localeCompare(categoryLabel(b))));
+	const have = new Set(list.map(categoryOf));
+	return [...pluginCategories, 'Other'].filter((c) => have.has(c));
 }
 
 export type PluginTab = 'all' | 'installed' | `cat:${string}`;
@@ -397,7 +417,7 @@ const iconUrlRe = /^images\/([a-z0-9][a-z0-9-]{0,63})\/icon-256\.webp$/;
 export function pluginIcon(p: Pick<Plugin, 'id' | 'icon' | 'icon_url'>, size = 64): string {
 	const m = p.icon_url ? iconUrlRe.exec(p.icon_url) : null;
 	if (m && m[1] === p.id) return toOwn(`/api/v1/plugin-images/images/${p.id}/icon-${size <= 64 ? 128 : 256}.webp`);
-	return p.icon?.startsWith('data:image/') ? p.icon : '';
+	return p.icon?.startsWith('data:image/') || p.icon?.startsWith('/api/v1/public/theme-assets/') ? p.icon : '';
 }
 
 /** A developer's picture, as the robot copied it from GitHub; '' for a name that is not a GitHub login. */
@@ -446,4 +466,23 @@ export const showsSigned = (p: Pick<Plugin, 'dev'>): boolean => !p.dev;
 // A number box hands back a number, or null once emptied, so each limit is read as text first.
 export function approveSnapshot(folders: string[], hosts: string, hold: boolean, limits: (string | number | null | undefined)[]): string {
 	return JSON.stringify({ f: folders.map((x) => x.trim()), h: hosts.split(/[\s,]+/).filter(Boolean), hold, l: limits.map((x) => String(x ?? '').trim()) });
+}
+
+/** The address a cloud AI app is given when Funnel is on: https://<ts.net name>/mcp. */
+export function publicAIAddress(st: Pick<TailscaleStatus, 'tsnet_name'> | null | undefined): string {
+	const n = st?.tsnet_name ?? '';
+	return /^[a-z0-9.-]+\.ts\.net$/i.test(n) ? `https://${n}/mcp` : '';
+}
+
+/** Why Funnel is not on although the owner turned it on, or ''. */
+export function funnelProblem(st: Pick<TailscaleStatus, 'funnel' | 'funnel_error'>): string {
+	switch (st.funnel) {
+		case 'not_allowed':
+			return t('plugins.remoteFunnelNotAllowed');
+		case 'https_off':
+			return t('plugins.remoteFunnelHttpsOff');
+		case 'failed':
+			return t('plugins.remoteFunnelError', { error: st.funnel_error || '?' });
+	}
+	return '';
 }

@@ -54,6 +54,15 @@ func goid() uint64 {
 	return id
 }
 
+type writeMode uint8
+
+const (
+	writeData writeMode = iota
+	writeBookkeeping
+	// A migration may replace a referenced table with foreign keys off on its pinned connection.
+	writeRebuild
+)
+
 type writeReq struct {
 	ctx  context.Context
 	fn   func(*sql.Tx) error
@@ -61,9 +70,7 @@ type writeReq struct {
 	enq  time.Time
 	// limit caps the transaction (0: no cap, for migrations).
 	limit time.Duration
-	// rebuild permits a migration to replace a referenced table. It disables
-	// foreign keys only on the pinned connection, outside its transaction.
-	rebuild bool
+	mode  writeMode
 	// after holds what AfterCommit asked for, run by the caller once the
 	// transaction committed.
 	after *[]func()
@@ -113,6 +120,7 @@ type writer struct {
 	end   chan struct{}
 	// commits counts committed write transactions.
 	commits atomic.Int64
+	home    homeRevision
 	waits   waitRing
 	// fnID is the id of the goroutine running the current write
 	// function, to catch nested writes.
@@ -195,7 +203,8 @@ func (w *writer) run(r writeReq) (err error) {
 	ctx, cancel := context.WithCancel(r.ctx)
 	defer cancel()
 	var tx *sql.Tx
-	if r.rebuild {
+	var changed homeWrite
+	if r.mode == writeRebuild {
 		conn, e := w.db.Conn(ctx)
 		if e != nil {
 			return e
@@ -230,6 +239,12 @@ func (w *writer) run(r writeReq) (err error) {
 			return errors.New("migration requires foreign keys disabled outside a transaction")
 		}
 		tx, err = conn.BeginTx(ctx, nil)
+	} else if r.mode == writeBookkeeping && w.home.observing.Load() {
+		var release func()
+		tx, release, err = changed.begin(ctx, w.db)
+		if err == nil {
+			defer release()
+		}
 	} else {
 		tx, err = w.db.BeginTx(ctx, nil)
 	}
@@ -273,7 +288,7 @@ func (w *writer) run(r writeReq) (err error) {
 		*r.after = nil
 		return err
 	}
-	if r.rebuild {
+	if r.mode == writeRebuild {
 		rows, checkErr := tx.QueryContext(ctx, "PRAGMA foreign_key_check")
 		if checkErr == nil {
 			if rows.Next() {
@@ -288,6 +303,12 @@ func (w *writer) run(r writeReq) (err error) {
 			return checkErr
 		}
 	}
+	// Readers can see the commit before Commit returns. The odd revision
+	// prevents a validator from being reused or published in that interval.
+	if w.owner != nil && w.owner.main == w && (!changed.ignored || changed.other) {
+		w.home.version.Add(1)
+		defer w.home.version.Add(1)
+	}
 	if err := tx.Commit(); err != nil {
 		*r.after = nil
 		return err
@@ -297,33 +318,37 @@ func (w *writer) run(r writeReq) (err error) {
 }
 
 func (w *writer) do(ctx context.Context, fn func(*sql.Tx) error) error {
+	return w.queueWrite(ctx, fn, writeData)
+}
+
+func (w *writer) queueWrite(ctx context.Context, fn func(*sql.Tx) error, mode writeMode) error {
 	limit := w.limit
 	if long, _ := ctx.Value(longWriteKey{}).(bool); long && limit > 0 {
 		limit = max(limit, LongWriteCap)
 	}
-	return w.send(ctx, fn, w.reqs, limit, false)
+	return w.send(ctx, fn, w.reqs, limit, mode)
 }
 
 // doCore is do on the core lane.
 func (w *writer) doCore(ctx context.Context, fn func(*sql.Tx) error) error {
-	return w.send(ctx, fn, w.core, w.limit, false)
+	return w.send(ctx, fn, w.core, w.limit, writeBookkeeping)
 }
 
 // doUncapped is do without a time cap (migrations).
 func (w *writer) doUncapped(ctx context.Context, fn func(*sql.Tx) error) error {
-	return w.send(ctx, fn, w.reqs, 0, false)
+	return w.send(ctx, fn, w.reqs, 0, writeData)
 }
 
 // doRebuild is reserved for migrations that rebuild a referenced table.
 func (w *writer) doRebuild(ctx context.Context, fn func(*sql.Tx) error) error {
-	return w.send(ctx, fn, w.reqs, 0, true)
+	return w.send(ctx, fn, w.reqs, 0, writeRebuild)
 }
 
-func (w *writer) send(ctx context.Context, fn func(*sql.Tx) error, lane chan writeReq, limit time.Duration, rebuild bool) error {
+func (w *writer) send(ctx context.Context, fn func(*sql.Tx) error, lane chan writeReq, limit time.Duration, mode writeMode) error {
 	if id := w.fnID.Load(); id != 0 && id == goid() {
 		return ErrNestedWrite
 	}
-	r := writeReq{ctx: ctx, fn: fn, done: make(chan error, 1), enq: time.Now(), after: new([]func()), limit: limit, rebuild: rebuild}
+	r := writeReq{ctx: ctx, fn: fn, done: make(chan error, 1), enq: time.Now(), after: new([]func()), limit: limit, mode: mode}
 	select {
 	case lane <- r:
 	case <-w.quit:

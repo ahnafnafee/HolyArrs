@@ -13,7 +13,7 @@ afterEach(() => {
 	lang.words = start.words;
 });
 
-const arWords = () => Object.assign({}, ...Object.values(import.meta.glob<{ default: Record<string, string> }>('../core/i18n/messages/ar/*.json', { eager: true })).map((f) => f.default));
+const arWords = () => Object.assign({}, ...Object.values(import.meta.glob<{ default: Record<string, string> }>('../core/i18n/test-words/ar/*.json', { eager: true })).map((f) => f.default));
 
 const LRI = '⁦';
 const PDI = '⁩';

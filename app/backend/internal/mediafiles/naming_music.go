@@ -24,19 +24,20 @@ const MusicMaxComponent = 240
 // musicWords may appear only in music patterns ({year} and {edition} are
 // shared with movies).
 var musicWords = map[string]bool{"artist": true, "artist_sort": true, "album": true, "album_type": true, "disc": true, "track": true,
-	"track_title": true, "track_artist": true, "format": true}
+	"track_title": true, "track_artist": true, "format": true, "medium_format": true}
 
 func init() {
 	for k, v := range map[string]string{
-		"artist":       "the artist name",
-		"artist_sort":  "the artist name with a leading The moved to the end (Beatles, The)",
-		"album":        "the album name",
-		"album_type":   "the album kind, such as Album or EP",
-		"disc":         "the disc number, such as 2",
-		"track":        "the track number on its disc, two digits, such as 03",
-		"track_title":  "the track name",
-		"track_artist": "the artist (planned: a track's own artist on a various-artists album, once track credits are read)",
-		"format":       "the file kind, such as FLAC or MP3",
+		"artist":        "the artist name",
+		"artist_sort":   "the artist name with a leading The moved to the end (Beatles, The)",
+		"album":         "the album name",
+		"album_type":    "the album kind, such as Album or EP",
+		"disc":          "the disc number, such as 2",
+		"track":         "the track number on its disc, two digits, such as 03",
+		"track_title":   "the track name",
+		"track_artist":  "the artist (planned: a track's own artist on a various-artists album, once track credits are read)",
+		"format":        "the file kind, such as FLAC or MP3",
+		"medium_format": "what the disc is on the chosen Pressing, such as CD or 12\" Vinyl; empty when not known",
 	} {
 		Words[k] = v
 	}
@@ -56,6 +57,9 @@ type TrackFacts struct {
 	Title       string // the track name
 	TrackArtist string // "" takes the artist
 	Ext         string // with the dot
+	// DiscFormats is what each disc of the chosen Pressing is (CD, 12"
+	// Vinyl), in disc order.
+	DiscFormats []string
 }
 
 func (s *NamingSettings) fillMusic() {
@@ -135,7 +139,12 @@ func musicVals(f TrackFacts) map[string]string {
 	default:
 		kind = strings.ToUpper(kind[:1]) + kind[1:]
 	}
-	return map[string]string{"artist": f.Artist, "artist_sort": theLast(f.Artist), "album": f.Album, "album_type": kind, "year": year,
+	// A name that is not for one disc takes the first disc's.
+	medium := ""
+	if i := max(f.Disc, 1) - 1; i < len(f.DiscFormats) {
+		medium = f.DiscFormats[i]
+	}
+	return map[string]string{"medium_format": medium, "artist": f.Artist, "artist_sort": theLast(f.Artist), "album": f.Album, "album_type": kind, "year": year,
 		"edition": f.Edition, "disc": disc, "track": track, "track_title": f.Title, "track_artist": ta,
 		"format": strings.ToUpper(strings.TrimPrefix(f.Ext, ".")), "quality_title": strings.ToUpper(strings.TrimPrefix(f.Ext, ".")),
 		"quality_full": strings.ToUpper(strings.TrimPrefix(f.Ext, "."))}
@@ -190,7 +199,12 @@ func AlbumFolder(s NamingSettings, f TrackFacts) string {
 	if clean(s, f.Album) == "" {
 		f.Album = "Unknown album"
 	}
-	name := fit(s, s.AlbumFolderPattern, musicVals(f), "album", MusicMaxComponent)
+	vals := musicVals(f)
+	// One album stays in one folder, whatever its other discs are.
+	if len(f.DiscFormats) > 0 {
+		vals["medium_format"] = f.DiscFormats[0]
+	}
+	name := fit(s, s.AlbumFolderPattern, vals, "album", MusicMaxComponent)
 	if name == "" {
 		return "Unknown album"
 	}
@@ -205,7 +219,12 @@ func DiscFolder(s NamingSettings, f TrackFacts) string {
 	if !s.DiscFolders || f.Discs < 2 || f.Disc < 1 {
 		return ""
 	}
-	return capName(renderVals(s, s.DiscFolderPattern, musicVals(f)), MusicMaxComponent)
+	vals := musicVals(f)
+	if vals["medium_format"] == "" {
+		// An unknown format keeps the default's word: "Disc 2", never a bare "2".
+		vals["medium_format"] = "Disc"
+	}
+	return capName(renderVals(s, s.DiscFolderPattern, vals), MusicMaxComponent)
 }
 
 // TrackFile names a track file (with its extension): the multi-disc

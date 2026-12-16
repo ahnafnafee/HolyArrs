@@ -10,7 +10,7 @@ import (
 // drop are answer fields an AI never needs: pictures, links, file paths
 // and other bulk.
 var drop = []string{"poster", "backdrop", "artwork", "art", "logo", "still", "photo", "picture", "image", "thumb", "avatar",
-	"url", "path", "hash", "cover", "trailer", "color", "colour", "client_item", "streaming", "fresh", "swarm", "files", "links", "blur"}
+	"url", "path", "import_folder", "hash", "cover", "trailer", "color", "colour", "client_item", "streaming", "fresh", "swarm", "files", "links", "blur"}
 
 // keepTextMax is the cap for text inside a kept answer: a link may be
 // long, but it is the answer, not bulk.

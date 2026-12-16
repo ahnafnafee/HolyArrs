@@ -5,7 +5,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -122,13 +124,36 @@ func homeArtOf(backdrop, logo string, artwork sql.NullString) homeArt {
 // and the rows only the server can fill (Just arrived, New season,
 // Following, Coming soon).
 func (h *Handlers) home(w http.ResponseWriter, r *http.Request) {
+	h.homeAt(w, r, time.Now())
+}
+
+func (h *Handlers) homeAt(w http.ResponseWriter, r *http.Request, now time.Time) {
 	who, signed := webserver.From(r.Context())
-	v := homeViewer{Owner: !signed || who.Has(webserver.PermManageLibrary), Approver: !signed || who.Has(webserver.PermApprove), Kid: h.KidMax(r) != ""}
+	max := h.KidMax(r)
+	v := homeViewer{Owner: !signed || who.Has(webserver.PermManageLibrary), Approver: !signed || who.Has(webserver.PermApprove), Kid: max.Max != ""}
 	if v.Kid {
 		v.Owner, v.Approver = false, false
 	}
 	ctx, db := r.Context(), h.Store.Read()
-	where, args := h.homeWhere(r)
+	me := h.UserID(r)
+	kinds := h.homeKinds()
+	where, args := homeWhere(kinds, max)
+	var revision, key string
+	// Personal-view settings and watch history are covered by the store revision.
+	// Translation text can reach the provider cache without a library write; the
+	// minute in the key shows it within a minute, as before (#2227).
+	revision = h.Store.HomeTag()
+	if revision != "" {
+		key = webserver.TagFor("home", revision,
+			fmt.Sprintf("%t:%d:%t:%t:%t:%t", signed, me, v.Owner, v.Approver, v.Kid, !signed || who.Has(webserver.PermSettings)),
+			max.Max, strings.Join(max.Hidden, ","), strings.Join(kinds, ","), metadata.TextLanguage(r),
+			fmt.Sprint(now.UTC().Truncate(time.Minute).Unix()))
+	}
+	w.Header().Add("Vary", "Cookie, Authorization, X-Api-Key, X-Holyarrs-For-User, X-HolyArrs-Language, Accept-Language")
+	if key != "" && webserver.Unchanged(w, r, key) {
+		return
+	}
+
 	// The reads do not depend on each other: they run together.
 	var (
 		titles, asked, failed, sick int
@@ -140,9 +165,18 @@ func (h *Handlers) home(w http.ResponseWriter, r *http.Request) {
 		errMu                       sync.Mutex
 		firstErr                    error
 	)
-	now := time.Now()
-	me := h.UserID(r)
-	kinds := h.homeKinds()
+	// With the personal view on, Coming this week is only their own titles.
+	soonWhere, soonArgs := where, args
+	personal, watching, err := h.personalView(r)
+	if err != nil {
+		webserver.Internal(w, "discover", err)
+		return
+	}
+	if personal {
+		ids, _ := json.Marshal(watching)
+		soonWhere += " AND t.id IN (SELECT title_id FROM follows WHERE user_id = ? UNION SELECT value FROM json_each(?))"
+		soonArgs = append(slices.Clone(args), me, string(ids))
+	}
 	run := func(f func() error) {
 		wg.Add(1)
 		go func() {
@@ -157,23 +191,23 @@ func (h *Handlers) home(w http.ResponseWriter, r *http.Request) {
 		}()
 	}
 	run(func() error {
-		return db.QueryRowContext(ctx, "SELECT count(*) FROM titles WHERE state != 'removed'").Scan(&titles)
+		return db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM titles WHERE state != 'removed')").Scan(&titles)
 	})
-	run(func() error { return db.QueryRowContext(ctx, "SELECT count(*) FROM asks").Scan(&asked) })
+	run(func() error { return db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM asks)").Scan(&asked) })
 	run(func() (err error) { arrived, err = homeArrivals(ctx, db, where, args, now); return })
 	run(func() (err error) { seasons, err = homeNewSeasons(ctx, db, where, args, now); return })
 	if !v.Kid {
 		run(func() (err error) { following, err = homeFollows(ctx, db, where, args, me); return })
-		run(func() (err error) { soon, err = homeComingSoon(ctx, db, where, args, now); return })
+		run(func() (err error) { soon, err = homeComingSoon(ctx, db, soonWhere, soonArgs, now); return })
 	}
 	run(func() (err error) { progress, err = homeAskProgress(ctx, db, me); return })
 	if v.Owner {
 		run(func() error {
-			return db.QueryRowContext(ctx, "SELECT count(*) FROM slots WHERE state = 'failed'").Scan(&failed)
+			return db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM slots WHERE state = 'failed')").Scan(&failed)
 		})
 		if !signed || who.Has(webserver.PermSettings) {
 			run(func() error {
-				return db.QueryRowContext(ctx, "SELECT count(*) FROM health_checks WHERE confirmed != 'ok'").Scan(&sick)
+				return db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM health_checks WHERE confirmed != 'ok')").Scan(&sick)
 			})
 		}
 	}
@@ -196,20 +230,30 @@ func (h *Handlers) home(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	soon = kept
+	h.homeNames(r, arrived, seasons, following, soon)
 	has := homeHas{Empty: titles == 0 && asked == 0, Attention: failed > 0, Arrived: len(arrived) > 0, NewSeason: len(seasons) > 0, Following: len(following) > 0, Soon: len(soon) > 0}
-	webserver.WriteTaggedJSON(w, r, map[string]any{
+	answer := map[string]any{
 		"rows": homeRows(v, has), "owner": v.Owner, "kid": v.Kid,
 		"arrived": arrived, "new_seasons": seasons, "following": following, "soon": soon,
 		"ask_progress": progress, "library": library,
-	})
+	}
+	if personal {
+		answer["personal"] = true
+	}
+	// The parallel queries use separate readers. If a relevant write landed
+	// while building, the body can still be revalidated by its content hash.
+	if key != "" && h.Store.HomeTag() != revision {
+		key = ""
+	}
+	webserver.WriteKeyedJSON(w, r, key, answer)
 }
 
 // homeWhere limits Home to the titles of the parts that are on and, for a
 // Kid, to the titles their limit allows (columns on alias t).
-func (h *Handlers) homeWhere(r *http.Request) (string, []any) {
+func homeWhere(kinds []string, max metadata.View) (string, []any) {
 	var marks []string
 	var args []any
-	for _, kind := range h.homeKinds() {
+	for _, kind := range kinds {
 		marks = append(marks, "?")
 		args = append(args, kind)
 	}
@@ -217,7 +261,7 @@ func (h *Handlers) homeWhere(r *http.Request) (string, []any) {
 		return "0", nil
 	}
 	where := "t.state != 'removed' AND t.kind IN (" + strings.Join(marks, ",") + ")"
-	if kid, kidArgs := mediafiles.KidSQL(h.KidMax(r)); kid != "" {
+	if kid, kidArgs := mediafiles.KidSQL(max); kid != "" {
 		where += " AND " + kid
 		args = append(args, kidArgs...)
 	}
@@ -250,6 +294,8 @@ type homeLibraryKind struct {
 	Missing     int   `json:"missing"`
 	Downloading int   `json:"downloading"`
 	Size        int64 `json:"size"`
+	// Better counts items under Good enough, for /metrics only.
+	Better int `json:"-"`
 }
 
 // homeLibraryCounts counts the Library per kind in one query, for the kinds
@@ -276,7 +322,8 @@ func homeLibraryCounts(ctx context.Context, db *sql.DB, where string, args []any
 			COALESCE(sum(s.state IN ('in_library', 'better_wanted')), 0),
 			COALESCE(sum((s.state IN ('wanted', 'chosen') AND i.keep_up_to_date = 1 AND (i.kind != 'episode' OR i.air_date <= ?)) OR s.state IN ('searching', 'held', 'failed', 'needs_a_decision', 'rejected')), 0),
 			COALESCE(sum(s.state IN ('downloading', 'stalled', 'importing')), 0),
-			COALESCE(sum(CASE WHEN f.state = 'present' AND s.state IN ('in_library', 'better_wanted') THEN f.size END), 0)
+			COALESCE(sum(CASE WHEN f.state = 'present' AND s.state IN ('in_library', 'better_wanted') THEN f.size END), 0),
+			COALESCE(sum(s.state = 'better_wanted'), 0)
 		FROM titles t
 		LEFT JOIN gi i ON i.title_id = t.id
 		LEFT JOIN parts p ON p.id = i.part_id
@@ -292,7 +339,7 @@ func homeLibraryCounts(ctx context.Context, db *sql.DB, where string, args []any
 	for rows.Next() {
 		var kind string
 		var c homeLibraryKind
-		if err := rows.Scan(&kind, &c.Titles, &c.Parts, &c.Items, &c.OnDisk, &c.Missing, &c.Downloading, &c.Size); err != nil {
+		if err := rows.Scan(&kind, &c.Titles, &c.Parts, &c.Items, &c.OnDisk, &c.Missing, &c.Downloading, &c.Size, &c.Better); err != nil {
 			return nil, err
 		}
 		out[kind] = c
@@ -307,7 +354,7 @@ func homeLibraryCounts(ctx context.Context, db *sql.DB, where string, args []any
 // with a plain line (Movie, Show, Music).
 func homeArrivals(ctx context.Context, db *sql.DB, where string, args []any, now time.Time) ([]HomeCard, error) {
 	cut := database.FormatTime(now.AddDate(0, 0, -homeArrivedDays))
-	rows, err := db.QueryContext(ctx, `SELECT DISTINCT t.id, t.kind, t.name, t.year, t.backdrop, t.logo, t.artwork, t.created_at,
+	rows, err := db.QueryContext(ctx, `SELECT t.id, t.kind, t.name, t.year, t.backdrop, t.logo, t.artwork, t.created_at,
 			i.id, COALESCE(p.id, 0), COALESCE(p.number, 0), COALESCE(p.name, ''), f.added_at
 		FROM slots s JOIN files f ON f.id = s.file_id JOIN items i ON i.id = s.item_id
 		JOIN titles t ON t.id = i.title_id LEFT JOIN parts p ON p.id = i.part_id
@@ -362,11 +409,60 @@ func homeArrivals(ctx context.Context, db *sql.DB, where string, args []any, now
 		return nil, err
 	}
 	rows.Close()
+	// Pre-fetch aired episode counts for all show cards in one query instead of
+	// running one query per show card.
+	if len(order) > homeCardsMax {
+		order = order[:homeCardsMax]
+	}
+	topPartID := map[int64]int64{}
+	var showPartIDs []int64
+	for _, id := range order {
+		g := groups[id]
+		if g.card.Kind != "show" {
+			continue
+		}
+		var topID int64
+		var top *part
+		for _, pid := range g.order {
+			if p := g.parts[pid]; top == nil || p.number > top.number {
+				top, topID = p, pid
+			}
+		}
+		if top != nil && topID != 0 {
+			topPartID[id] = topID
+			showPartIDs = append(showPartIDs, topID)
+		}
+	}
+	airedByPart := map[int64]int{}
+	if len(showPartIDs) > 0 {
+		raw, err := json.Marshal(showPartIDs)
+		if err != nil {
+			return nil, err
+		}
+		ar, err := db.QueryContext(ctx, `SELECT i.part_id, count(*) FROM items i
+			WHERE i.part_id IN (SELECT value FROM json_each(?)) AND i.air_date IS NOT NULL AND i.air_date <= ?
+			GROUP BY i.part_id`, string(raw), database.FormatTime(now))
+		if err != nil {
+			return nil, err
+		}
+		for ar.Next() {
+			var pid int64
+			var cnt int
+			if err := ar.Scan(&pid, &cnt); err != nil {
+				ar.Close()
+				return nil, err
+			}
+			airedByPart[pid] = cnt
+		}
+		if err := ar.Err(); err != nil {
+			ar.Close()
+			return nil, err
+		}
+		ar.Close()
+	}
+
 	out := []HomeCard{}
 	for _, id := range order {
-		if len(out) == homeCardsMax {
-			break
-		}
 		g := groups[id]
 		c := g.card
 		c.Key = fmt.Sprintf("a%d", id)
@@ -384,12 +480,7 @@ func homeArrivals(ctx context.Context, db *sql.DB, where string, args []any, now
 				c.Line = "Show" // nothing new in the last two weeks
 				break
 			}
-			var aired int
-			if err := db.QueryRowContext(ctx, `SELECT count(*) FROM items i JOIN parts p ON p.id = i.part_id
-				WHERE i.title_id = ? AND p.kind = 'season' AND p.number = ? AND i.air_date IS NOT NULL AND i.air_date <= ?`,
-				id, top.number, database.FormatTime(now)).Scan(&aired); err != nil {
-				return nil, err
-			}
+			aired := airedByPart[topPartID[id]]
 			newCount := len(top.items)
 			c.Season = top.number
 			c.Href += fmt.Sprintf("?season=%d", top.number)
@@ -449,11 +540,13 @@ func homeArtistLine(n int, albums []homeAlbum) string {
 func homeNewSeasons(ctx context.Context, db *sql.DB, where string, args []any, now time.Time) ([]HomeCard, error) {
 	from, until := database.FormatTime(now.AddDate(0, 0, -homeSeasonDays)), database.FormatTime(now.AddDate(0, 0, homeSeasonDays))
 	// The bare air_timed and air_day come from the first episode's row (the one min picks).
-	rows, err := db.QueryContext(ctx, `SELECT t.id, t.name, t.year, t.backdrop, t.logo, t.artwork, p.number, min(i.air_date) AS first, i.air_timed, i.air_day
-		FROM parts p JOIN titles t ON t.id = p.title_id JOIN items i ON i.part_id = p.id
-		WHERE p.kind = 'season' AND p.number > 1 AND t.kind = 'show' AND i.air_date IS NOT NULL AND `+where+`
-		GROUP BY p.id HAVING first >= ? AND first <= ?
-		ORDER BY first DESC, t.id`, append(args, from, until)...)
+	// Pre-filter candidate season parts via items_air so SQLite does not group
+	// every season of every show in the Library before applying HAVING.
+	qArgs := make([]any, 0, len(args)+4)
+	qArgs = append(qArgs, from, until)
+	qArgs = append(qArgs, args...)
+	qArgs = append(qArgs, from, until)
+	rows, err := db.QueryContext(ctx, homeNewSeasonsSQL(where), qArgs...)
 	if err != nil {
 		return nil, err
 	}
@@ -484,6 +577,17 @@ func homeNewSeasons(ctx context.Context, db *sql.DB, where string, args []any, n
 		out = append(out, c)
 	}
 	return out, rows.Err()
+}
+
+// homeNewSeasonsSQL is the query of homeNewSeasons, on its own so the test
+// reads the plan of the query that really runs.
+func homeNewSeasonsSQL(where string) string {
+	return `SELECT t.id, t.name, t.year, t.backdrop, t.logo, t.artwork, p.number, min(i.air_date) AS first, i.air_timed, i.air_day
+		FROM parts p JOIN titles t ON t.id = p.title_id JOIN items i ON i.part_id = p.id
+		WHERE p.id IN (SELECT DISTINCT part_id FROM items WHERE kind = 'episode' AND part_id IS NOT NULL AND air_date >= ? AND air_date <= ?)
+		AND p.kind = 'season' AND p.number > 1 AND t.kind = 'show' AND i.air_date IS NOT NULL AND ` + where + `
+		GROUP BY p.id HAVING first >= ? AND first <= ?
+		ORDER BY first DESC, t.id`
 }
 
 // homeFollows is Following: the shows and artists the person follows,
@@ -568,16 +672,7 @@ func homeAskProgress(ctx context.Context, db *sql.DB, userID int64) (map[string]
 func homeComingSoon(ctx context.Context, db *sql.DB, where string, args []any, now time.Time) ([]HomeCard, error) {
 	from, until := database.FormatTime(now), database.FormatTime(now.AddDate(0, 0, homeSeasonDays))
 	day := func(v string) string { return v[:min(len(v), 10)] }
-	rows, err := db.QueryContext(ctx, `SELECT t.id, t.kind, t.name, t.year, t.backdrop, t.logo, t.artwork, min(x.at), x.season, x.episode, x.timed, x.air_day FROM (
-			SELECT i.title_id AS id, i.air_date AS at, json_extract(i.numbers, '$.season') AS season, json_extract(i.numbers, '$.episode') AS episode,
-					i.air_timed AS timed, i.air_day AS air_day
-				FROM items i WHERE i.kind = 'episode' AND i.air_date >= ? AND i.air_date <= ?
-			UNION ALL SELECT md.id, md.d, NULL, NULL, NULL, NULL FROM (
-				SELECT id, cinema_date AS d FROM titles UNION ALL SELECT id, digital_date FROM titles UNION ALL SELECT id, physical_date FROM titles) md
-				WHERE md.d >= ? AND md.d <= ? AND NOT EXISTS (SELECT 1 FROM items mi JOIN slots ms ON ms.item_id = mi.id
-					WHERE mi.title_id = md.id AND ms.state IN ('in_library', 'better_wanted'))
-		) x JOIN titles t ON t.id = x.id WHERE `+where+`
-		GROUP BY t.id ORDER BY min(x.at), t.id LIMIT ?`, append(append([]any{from, until, day(from), until}, args...), homeCardsMax)...)
+	rows, err := db.QueryContext(ctx, homeComingSoonSQL(where), append(append([]any{from, until, day(from), until}, args...), homeCardsMax)...)
 	if err != nil {
 		return nil, err
 	}
@@ -607,10 +702,26 @@ func homeComingSoon(ctx context.Context, db *sql.DB, where string, args []any, n
 	return out, rows.Err()
 }
 
+// homeComingSoonSQL is Coming soon's query. The CROSS JOIN keeps SQLite
+// reaching slots through items_title for each upcoming movie; a plain JOIN
+// let it scan slots_state instead (22 s on a 44,000-title Library).
+func homeComingSoonSQL(where string) string {
+	return `SELECT t.id, t.kind, t.name, t.year, t.backdrop, t.logo, t.artwork, min(x.at), x.season, x.episode, x.timed, x.air_day FROM (
+			SELECT i.title_id AS id, i.air_date AS at, json_extract(i.numbers, '$.season') AS season, json_extract(i.numbers, '$.episode') AS episode,
+					i.air_timed AS timed, i.air_day AS air_day
+				FROM items i WHERE i.kind = 'episode' AND i.air_date >= ? AND i.air_date <= ?
+			UNION ALL SELECT md.id, md.d, NULL, NULL, NULL, NULL FROM (
+				SELECT id, cinema_date AS d FROM titles UNION ALL SELECT id, digital_date FROM titles UNION ALL SELECT id, physical_date FROM titles) md
+				WHERE md.d >= ? AND md.d <= ? AND NOT EXISTS (SELECT 1 FROM items mi CROSS JOIN slots ms ON ms.item_id = mi.id
+					WHERE mi.title_id = md.id AND ms.state IN ('in_library', 'better_wanted'))
+		) x JOIN titles t ON t.id = x.id WHERE ` + where + `
+		GROUP BY t.id ORDER BY min(x.at), t.id LIMIT ?`
+}
+
 // homeAirDay is the day an episode airs (YYYY-MM-DD) and the time Home sends
 // for it. A timed episode is shown on the server's local day and sent with
 // its offset, so its first ten characters are that day. A day-only episode
-// is stored as the day's end (midnight UTC after it), so its own air day is
+// is stored at the start of its day (midnight UTC), so its own air day is
 // used and sent as it is.
 func homeAirDay(at string, timed bool, airDay string, loc *time.Location) (day, sent string) {
 	t, err := time.Parse(time.RFC3339, at)
@@ -621,7 +732,7 @@ func homeAirDay(at string, timed bool, airDay string, loc *time.Location) (day, 
 	case !timed && len(airDay) >= 10:
 		return airDay[:10], airDay[:10]
 	case !timed && err == nil:
-		d := t.UTC().Add(-time.Second).Format("2006-01-02")
+		d := t.UTC().Format("2006-01-02")
 		return d, d
 	}
 	return at[:min(len(at), 10)], at
@@ -633,4 +744,25 @@ func homeDayLabel(day string) string {
 		return t.Format("Jan 2")
 	}
 	return day
+}
+
+// homeNames puts the cards' movie and show names in the asking page's
+// language, like the Library and Explore.
+func (h *Handlers) homeNames(r *http.Request, rows ...[]HomeCard) {
+	var ids []int64
+	for _, cs := range rows {
+		for _, c := range cs {
+			if c.Kind == "movie" || c.Kind == "show" {
+				ids = append(ids, c.TitleID)
+			}
+		}
+	}
+	names := h.localNames(r, ids)
+	for _, cs := range rows {
+		for i := range cs {
+			if n, ok := names[cs[i].TitleID]; ok && (cs[i].Kind == "movie" || cs[i].Kind == "show") {
+				cs[i].Name = n
+			}
+		}
+	}
 }

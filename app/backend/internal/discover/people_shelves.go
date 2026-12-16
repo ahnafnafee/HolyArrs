@@ -71,8 +71,8 @@ func eachLimited(n int, f func(i int)) {
 	wg.Wait()
 }
 
-func (h *Handlers) peopleShelf(ctx context.Context, id, max string, p metadata.PeopleProvider) (peopleShelf, error) {
-	key := "peopleshelf|v2|" + id + "|" + max
+func (h *Handlers) peopleShelf(ctx context.Context, id string, max metadata.View, p metadata.PeopleProvider) (peopleShelf, error) {
+	key := "peopleshelf|v2|" + id + "|" + max.Max + "|" + strings.Join(max.Hidden, ",")
 	now := time.Now()
 	c := metadata.LookupCache{Store: h.Store}
 	if b, ok, _ := c.Get(ctx, key, now); ok {
@@ -87,7 +87,7 @@ func (h *Handlers) peopleShelf(ctx context.Context, id, max string, p metadata.P
 	var missed atomic.Int32
 	if id == "library" {
 		s.People, err = h.libraryShelf(ctx, max, p, &missed)
-	} else if max == "" {
+	} else if max.Max == "" {
 		// A Kid gets no hot shelf: those titles are not held to their limit.
 		s.People = h.hotShelf(ctx, &missed)
 	}
@@ -107,7 +107,7 @@ func (h *Handlers) peopleShelf(ctx context.Context, id, max string, p metadata.P
 // libraryShelf counts the names stored with the Library titles this member
 // may see, looks the most frequent up, and adds the composers of the newest
 // titles from their credits.
-func (h *Handlers) libraryShelf(ctx context.Context, limit string, p metadata.PeopleProvider, missed *atomic.Int32) ([]shelfPerson, error) {
+func (h *Handlers) libraryShelf(ctx context.Context, limit metadata.View, p metadata.PeopleProvider, missed *atomic.Int32) ([]shelfPerson, error) {
 	where := "t.kind IN ('movie', 'show')"
 	clause, args := mediafiles.KidSQL(limit)
 	if clause != "" {

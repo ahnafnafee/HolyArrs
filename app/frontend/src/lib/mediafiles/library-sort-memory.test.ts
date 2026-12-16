@@ -29,7 +29,7 @@ describe('library sort memory', () => {
 	});
 	it('saves the sort with a custom filter and drops a bad one', () => {
 		const s = store();
-		saveSaved(1, 'movie', [{ name: 'Big', filter: { status: 'all', kept: 'any', asker: 'anyone', series: 0, codec: '', subs: false, watched: false }, sort: { key: 'size', dir: 'desc' } }], s);
+		saveSaved(1, 'movie', [{ name: 'Big', filter: { status: 'all', kept: 'any', asker: 'anyone', series: 0, folder: 0, codec: '', resolution: 0, subs: false, watched: false, copies: false, length: false }, sort: { key: 'size', dir: 'desc' } }], s);
 		expect(loadSaved(1, 'movie', s)[0].sort).toEqual({ key: 'size', dir: 'desc' });
 		s.setItem('holyarrs.library-filters.1.movie', JSON.stringify([{ name: 'Old', filter: {} }, { name: 'Bad', filter: {}, sort: { key: 5, dir: 'up' } }]));
 		const l = loadSaved(1, 'movie', s);

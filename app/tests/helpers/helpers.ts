@@ -150,8 +150,8 @@ export async function signIn(page: Page, o: Owner) {
 }
 
 /** libraryStatus picks a Library status in the toolbar's Sort and filter panel (all, missing, not_out_yet, better, have). */
-export async function libraryStatus(scope: Page | Locator, value: 'all' | 'missing' | 'not_out_yet' | 'better' | 'have') {
-	const names = { all: /^All/, missing: /^Missing/, not_out_yet: /^Upcoming/, better: /^Better copy/, have: /^In library/ };
+export async function libraryStatus(scope: Page | Locator, value: 'all' | 'missing' | 'gaps' | 'not_out_yet' | 'better' | 'have') {
+	const names = { all: /^All/, missing: /^Missing/, gaps: /^Has missing episodes/, not_out_yet: /^Upcoming/, better: /^Better copy/, have: /^In library/ };
 	await scope.getByRole('button', { name: /^Sort( &|)/ }).first().click();
 	await scope.getByRole('region', { name: 'Filter' }).getByRole('button', { name: names[value] }).first().click();
 	await ('keyboard' in scope ? scope : scope.page()).keyboard.press('Escape');
@@ -378,7 +378,7 @@ export async function ensureInLibrary(browser: Browser, words: string, name: str
 		await signIn(page, owner());
 		await page.goto('/library');
 		const cards = page.locator('[data-testid="library-card"], [data-testid="library-row"]');
-		await cards.or(page.getByRole('heading', { name: 'Nothing here yet' })).first().waitFor();
+		await cards.or(page.getByRole('heading', { name: /^(Nothing here yet|No \w+ yet)$/ })).first().waitFor();
 		if (await cards.filter({ hasText: name }).count()) return;
 		const dialog = await addFromSearch(page, words, name);
 		await dialog.getByLabel('Search when added').uncheck();

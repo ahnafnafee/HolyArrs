@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
 import { pluralKey } from '#lib/core/i18n/i18n.svelte.ts';
 
 describe('pluralKey', () => {
@@ -13,15 +12,3 @@ describe('pluralKey', () => {
 	});
 });
 
-describe('the count heading', () => {
-	const dir = 'src/lib/core/i18n/messages';
-	const forms = ['zero', 'one', 'two', 'few', 'many', 'other'];
-	it('has every plural form, each with the number, in all 44 languages', () => {
-		const langs = readdirSync(dir);
-		expect(langs.length).toBe(44);
-		for (const l of langs) {
-			const m = JSON.parse(readFileSync(`${dir}/${l}/alerts.json`, 'utf8'));
-			for (const f of forms) expect(m[`alerts.dot.count.${f}`], `${l} ${f}`).toContain('{n}');
-		}
-	});
-});

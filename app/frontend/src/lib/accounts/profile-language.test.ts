@@ -11,6 +11,7 @@ vi.mock('../core/api.ts', () => ({
 		forget: vi.fn(() => calls.push('forget'))
 	}
 }));
+vi.mock('#lib/core/session.svelte.ts', () => ({ session: { s: { id: 1 } } }));
 vi.mock('../core/i18n/i18n.svelte.ts', () => ({
 	lang: { choice: 'auto' },
 	isLocaleChoice: () => true,

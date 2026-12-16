@@ -205,3 +205,29 @@ func TestActiveJobsOverHTTP(t *testing.T) {
 		t.Fatalf("active jobs: %+v", got.Jobs)
 	}
 }
+
+// The import from other apps has no schedule, and still shows a plain name.
+func TestActiveJobsNameImport(t *testing.T) {
+	t.Parallel()
+	srv, _, q := setup(t)
+	want := map[string]string{"migrate_move": "Import from other apps", "migrate_undo": "Undo import"}
+	for kind := range want {
+		if _, _, err := q.EnqueueAt(context.Background(), kind, nil, nil, "", domain.Actor{Kind: "user", ID: 1}, time.Now().Add(time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var got struct {
+		Jobs []ActiveJob `json:"jobs"`
+	}
+	if err := json.Unmarshal(do(t, "GET", srv.URL+"/api/v1/jobs/active", "", 200), &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Jobs) != len(want) {
+		t.Fatalf("active jobs: %+v", got.Jobs)
+	}
+	for _, j := range got.Jobs {
+		if j.Label != want[j.Kind] {
+			t.Errorf("%s is named %q, want %q", j.Kind, j.Label, want[j.Kind])
+		}
+	}
+}

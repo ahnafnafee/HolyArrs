@@ -263,7 +263,7 @@ func (s *Service) TellMovieFollows(ctx context.Context) (int, error) {
 		var id int64
 		var name, tmdbID string
 		var p person
-		if err := rows.Scan(&id, &name, &tmdbID, &p.ID, &p.Name, &p.Email, &p.DiscordID); err != nil {
+		if err := rows.Scan(&id, &name, &tmdbID, &p.ID, &p.Name, &p.Email, &p.DiscordID, &p.PushoverKey); err != nil {
 			rows.Close()
 			return 0, err
 		}
@@ -309,7 +309,7 @@ func (s *Service) TellMovieFollows(ctx context.Context) (int, error) {
 		told += len(tell)
 		msg := alerts.Message{Moment: alerts.MomentReady, Subject: text, Text: text + " and ready to watch. You followed it, so here it is.", TitleID: m.id}
 		for _, p := range tell {
-			msg.People = append(msg.People, alerts.Person{Name: p.Name, Email: p.Email, DiscordID: p.DiscordID})
+			msg.People = append(msg.People, alerts.Person{Name: p.Name, Email: p.Email, DiscordID: p.DiscordID, PushoverKey: p.PushoverKey})
 		}
 		s.send(ctx, msg)
 	}
@@ -368,7 +368,7 @@ func (s *Service) LandTMDBFollows(ctx context.Context, titleID int64) (int, erro
 		var p person
 		var on int
 		var max string
-		if err := rows.Scan(&p.ID, &p.Name, &p.Email, &p.DiscordID, &on, &max); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &p.Email, &p.DiscordID, &p.PushoverKey, &on, &max); err != nil {
 			rows.Close()
 			return 0, err
 		}
@@ -409,7 +409,7 @@ func (s *Service) LandTMDBFollows(ctx context.Context, titleID int64) (int, erro
 		}
 		for rows.Next() {
 			var p person
-			if err := rows.Scan(&p.ID, &p.Name, &p.Email, &p.DiscordID); err != nil {
+			if err := rows.Scan(&p.ID, &p.Name, &p.Email, &p.DiscordID, &p.PushoverKey); err != nil {
 				rows.Close()
 				return 0, err
 			}
@@ -453,7 +453,7 @@ func (s *Service) LandTMDBFollows(ctx context.Context, titleID int64) (int, erro
 	}
 	m := alerts.Message{Moment: alerts.MomentNewEpisodes, Subject: text, Text: text + ". You will hear about its new episodes and seasons.", TitleID: titleID}
 	for _, p := range tell {
-		m.People = append(m.People, alerts.Person{Name: p.Name, Email: p.Email, DiscordID: p.DiscordID})
+		m.People = append(m.People, alerts.Person{Name: p.Name, Email: p.Email, DiscordID: p.DiscordID, PushoverKey: p.PushoverKey})
 	}
 	s.send(ctx, m)
 	return len(tell), nil

@@ -265,3 +265,24 @@ func TestAfterImportPerTypeValidation(t *testing.T) {
 		}
 	}
 }
+
+// A torrent of several episodes keeps its category, and so its folder, while
+// an episode of it still waits.
+func TestMoveAfterImportWaitsForTheLastEpisodes(t *testing.T) {
+	w, m, id, eng := movedDownload(t)
+	d := w.download(t, id)
+	w.exec(t, "UPDATE downloads SET slot_ids = json_array(?, 999) WHERE id = ?", d.SlotIDs[0], id)
+	w.exec(t, "INSERT OR REPLACE INTO settings (grp, key, value, created_at, created_by, updated_at, updated_by) VALUES ('links', ?, 'true', '2026-01-01T00:00:00Z', '{}', '2026-01-01T00:00:00Z', '{}')", SettingEarlyEpisodes)
+	for _, st := range []string{"downloading", "importing", "needs_a_decision"} {
+		w.exec(t, "UPDATE slots SET state = ?, active_download_id = ? WHERE id = ?", st, id, d.SlotIDs[0])
+		m.MoveAfterImport(context.Background(), id)
+		if len(eng.moves) != 0 {
+			t.Fatalf("moved with an episode %s", st)
+		}
+	}
+	w.exec(t, "UPDATE slots SET state = 'in_library', active_download_id = NULL WHERE id = ?", d.SlotIDs[0])
+	m.MoveAfterImport(context.Background(), id)
+	if len(eng.moves) != 1 {
+		t.Fatalf("moved %v", eng.moves)
+	}
+}

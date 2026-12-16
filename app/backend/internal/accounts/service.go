@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 )
@@ -78,7 +79,7 @@ const SetupCodeFile = "setup-code.txt"
 const maxChecks = 4
 
 // userCols are the users columns fill reads, prefixed with u.
-const userCols = "u.id, u.name, u.role, u.perms, u.totp_secret_id IS NOT NULL, u.max_rating, u.rating_country"
+const userCols = "u.id, u.name, u.role, u.perms, u.totp_secret_id IS NOT NULL, u.max_rating, u.rating_country, u.hidden_parts"
 
 // Auth guards every route.
 type Auth struct {
@@ -86,6 +87,7 @@ type Auth struct {
 	now             func() time.Time
 	hash            hashParams
 	skipLocal       atomic.Bool
+	setupCardHidden atomic.Bool // the owner hid the Finish setup card; never saved, so a restart shows it again
 	localNets       atomic.Pointer[localNets]
 	localPerson     atomic.Int64 // who local visitors become; 0 is the owner (local_person.go)
 	dummy           string
@@ -108,8 +110,10 @@ type Auth struct {
 	safeMode        bool
 	configUnmapped  bool
 	discreetSignin  func(context.Context) bool
-	sso             atomic.Pointer[ssoState] // swapped whole when single sign-on settings change; read with ssoNow
-	ssoOpt          SSOOptions               // as started: who owns single sign-on, and the address rules
+	pluginThemeList atomic.Pointer[func() []PluginTheme] // the plugin engine's themes (routes_theme.go)
+	packThemeList   atomic.Pointer[func() []PackTheme]   // the installed theme packs (routes_theme.go)
+	sso             atomic.Pointer[ssoState]             // swapped whole when single sign-on settings change; read with ssoNow
+	ssoOpt          SSOOptions                           // as started: who owns single sign-on, and the address rules
 	// ssoMu fences sign-ins against changes: a single sign-on or trusted proxy
 	// finish holds it to read until its session or two-factor step exists; a
 	// settings change or an unlink holds it to write, so it ends what those made.
@@ -142,7 +146,9 @@ type Auth struct {
 	reset resetLimits
 	// Joins per invite link, so a shared link cannot be used to flood in accounts (invite_limits.go).
 	inviteJoins inviteJoinLimit
-	envReset    bool // HOLYARRS_RESET_OWNER made a code at start-up
+	// plexJoins serialises invite joins that may share Plex libraries.
+	plexJoins sync.Mutex
+	envReset  bool // HOLYARRS_RESET_OWNER made a code at start-up
 }
 
 // Options tunes Auth.
@@ -194,6 +200,11 @@ func New(s *database.Store, opt Options) *Auth {
 	if a.http == nil {
 		a.http = &http.Client{Timeout: 15 * time.Second}
 	}
+	plex := *a.http // its calls carry X-Plex-Token
+	if plex.CheckRedirect == nil {
+		plex.CheckRedirect = outbound.SameOriginRedirect
+	}
+	a.http = &plex
 	server := *a.http
 	server.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	a.server = &server

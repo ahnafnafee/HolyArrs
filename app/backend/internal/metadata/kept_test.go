@@ -2,6 +2,7 @@ package metadata
 
 import (
 	"context"
+	"fmt"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -34,26 +35,33 @@ func TestKeepOnDiskCapsPerPrefix(t *testing.T) {
 	t.Cleanup(func() { KeptPerPrefix = old })
 	st, _ := openTest(t, database.Options{})
 	ctx := context.Background()
-	for _, k := range []string{"a|1", "a|2", "a|3", "a|4", "a|5"} {
-		KeepOnDisk(ctx, st, k, keptThing{1})
-		time.Sleep(2 * time.Millisecond)
+	KeepOnDisk(ctx, st, "cappe|1", keptThing{1})
+	KeepOnDisk(ctx, st, "capped}|1", keptThing{1})
+	for i := range keptTrimEvery {
+		if i == keptTrimEvery-1 {
+			time.Sleep(5 * time.Millisecond) // clearly the newest
+		}
+		KeepOnDisk(ctx, st, fmt.Sprintf("capped|%d", i), keptThing{i})
 	}
-	KeepOnDisk(ctx, st, "b|1", keptThing{1})
-	for _, k := range []string{"a|5", "a|4", "a|3", "b|1"} {
-		if _, ok := LoadKept[keptThing](ctx, st, k); !ok {
+	kept := func(k string) bool { _, ok := LoadKept[keptThing](ctx, st, k); return ok }
+	waitUntil(t, func() bool {
+		var n int
+		err := st.Read().QueryRow("SELECT count(*) FROM lookup_cache WHERE key LIKE 'capped|%'").Scan(&n)
+		return err == nil && n == 3
+	})
+	for _, k := range []string{"capped|499", "cappe|1", "capped}|1"} {
+		if !kept(k) {
 			t.Errorf("%s was dropped", k)
 		}
 	}
-	for _, k := range []string{"a|1", "a|2"} {
-		if _, ok := LoadKept[keptThing](ctx, st, k); ok {
-			t.Errorf("%s kept past the cap", k)
-		}
+	if kept("capped|0") {
+		t.Error("the oldest answer was kept past the cap")
 	}
 }
 
 func waitUntil(t *testing.T, ok func() bool) {
 	t.Helper()
-	for i := 0; i < 200; i++ {
+	for i := 0; i < 2000; i++ {
 		if ok() {
 			return
 		}

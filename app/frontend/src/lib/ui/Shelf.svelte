@@ -27,6 +27,7 @@
 		lines = 2,
 		whole = false,
 		centerFew = false,
+		waiting = false,
 		children
 	}: {
 		title: string;
@@ -45,6 +46,8 @@
 		lines?: 1 | 2;
 		whole?: boolean;
 		centerFew?: boolean;
+		/** Cards are still coming: keep the placeholder at the row's final height so nothing below moves. */
+		waiting?: boolean;
 		children?: Snippet;
 	} = $props();
 
@@ -129,7 +132,7 @@
 		{:else if onseeall}<button class="all" type="button" aria-haspopup="dialog" onclick={onseeall}>{seeAll}<Icon name="chevronRight" size={15} /><span class="sr-only"> {title}</span></button>{/if}
 		{#if tools}<div class="tools">{@render tools()}</div>{/if}
 	</header>
-	{#if !mounted}
+	{#if !mounted || (waiting && !items?.length)}
 		<div class="sk {placeholder}" class:one={lines === 1} aria-hidden="true"></div>
 	{:else}
 	<div class="wrap" class:whole class:few={whole && centerFew && few} style={whole && per ? `--per: ${per}` : undefined}>
@@ -157,7 +160,7 @@
 		h2 a::after { content: ''; position: absolute; inset-inline: 0; top: 50%; height: 44px; transform: translateY(-50%); }
 	}
 	p { color: var(--text-muted); font: var(--t-callout); margin-top: 2px; }
-	.all { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; flex: none; color: var(--accent-text); font: var(--t-callout); font-weight: 500; border-radius: 6px; }
+	.all { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; flex: none; color: var(--accent-text); font: var(--t-callout); font-weight: 500; border-radius: var(--r-sm); }
 	.all:hover { text-decoration: underline; text-underline-offset: 3px; }
 	.wrap { position: relative; }
 	.row {

@@ -1,15 +1,18 @@
 <script lang="ts">
-	import { bareNames } from '#lib/core/plain.ts'; import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	// Downloads page body: a header strip with speed and time left, status tabs with sub-options, the list, the detail pane and the selection bars.
 	import Poster from '#lib/ui/Poster.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
-	import { COL, MAX_W, MIN_W, move, quality, sortRows, visible, type ColId } from './columns.ts';
-	import { PRIORITIES, byHandPath, clientOk, mayRemove, paneExtras, rowItems, opensDownloaders, saysCannotChange, usenetQueued, type Priority, type RowItem } from './rowmenu.ts';
+	import { COL, MAX_W, MIN_W, move, sortRows, visible } from './columns.ts';
+	import { PRIORITIES, byHandPath, clientOk, mayRemove, paneExtras, paneKeys, rowItems, opensDownloaders, saysCannotChange, usenetQueued, type Priority, type RowItem } from './rowmenu.ts';
 	import DlBar from './DlBar.svelte';
+	import Chip from '#lib/ui/Chip.svelte';
 	import DlStatus from './DlStatus.svelte';
 	import DlMorePop from './DlMorePop.svelte';
 	import { createColumns } from './columns-grid.svelte.ts';
+	import { sortKey } from './sort-key.ts';
+	import { grow, xIn, xOut } from './dl-transitions.ts';
 	import DlColumnPicker from './DlColumnPicker.svelte';
 	import DlSelBars from './DlSelBars.svelte';
 	import DlRow from './DlRow.svelte';
@@ -22,29 +25,25 @@
 	import { listEsc, reviewShown, searchShortcut } from './keys.ts';
 	import { overlayScroll } from './overlay-scroll.ts';
 	import { dlTop } from './dl-top.svelte.ts';
-	import { size as bytes, freeSize, categoryWords, protocolOf, type KindKey } from './size.ts';
-	import { kindOf, rowName } from './downloaders.ts';
+	import { size as bytes, freeSize, protocolOf, type KindKey } from './size.ts';
+	import { kindOf } from './downloaders.ts';
 	import type { ImportRecord } from './types.ts';
-	import { ALL, counts, emptyOf, moreOf, pick, showOf, statusWord, subCounts, tabsFor, withRest, type Rest } from './status-tabs.ts';
+	import { ALL, counts, emptyOf, moreOf, pick, showOf, stageCounts, subCounts, tabsFor, withRest, type Rest } from './status-tabs.ts';
 	import { controllable, pausable } from './usenet.ts';
 	import { poster, who } from './row-art.ts';
-	import { byTracker, countLabel, pickRange, problemWords, toolbarTargets, trackerOptions, type BulkAction, type SteerMode } from './manage.ts';
+	import { NO_LABELS, byClient, byLabels, byTracker, countLabel, labelOptions, labelsFrom, labelsInto, pickRange, problemWords, toolbarTargets, trackerOptions, type BulkAction, type LabelKind, type LabelPick, type SteerMode } from './manage.ts';
 	import { problem } from './problem.ts';
 	import { historyTotals, inHistory, matches, moving, totals } from './sections.ts';
 	import { tick, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { goto, replaceState } from '$app/navigation';
-	import { slide, fade, type TransitionConfig } from 'svelte/transition';
 	import { to } from '../core/paths.ts';
 	import { dlScope } from '../core/search-field.svelte.ts';
 	import { toasts } from '../core/toasts.svelte.ts';
 	import { api, message } from '../core/api.ts';
 	import { duration } from '../core/format.ts';
 	import { session } from '../core/session.svelte.ts';
-	import { reducedMotion } from '../core/motion.ts';
-	import { DUR, easeIn, easeOut } from '../core/transitions.ts';
-	import { type Decision, type DownloadRow } from '../core/types.ts';
-	import type { TitleView } from '../core/types.ts';
+	import { type Decision, type DownloadRow, type TitleView } from '../core/types.ts';
 	type ClientAction = 'pause' | 'resume' | 'top' | 'recheck' | 'reannounce' | 'retry';
 	let {
 		rows: everyRow,
@@ -60,8 +59,7 @@
 		onremove,
 		ondone, onsearch,
 		onact,
-		onall,
-		onlimit,
+		onall, onlimit, onrefresh, refreshing = false,
 		onadd,
 		onremovemany,
 		onclearproblems,
@@ -93,7 +91,7 @@
 		ondone: () => void; onsearch?: (slotID: number) => void;
 		onact?: (r: DownloadRow, action: ClientAction) => void;
 		onall?: (pause: boolean) => void;
-		onlimit?: () => void;
+		onlimit?: () => void; onrefresh?: () => void; refreshing?: boolean;
 		onadd?: () => void;
 		onremovemany?: (rows: DownloadRow[], withFiles?: boolean) => void;
 		onclearproblems?: (rows: DownloadRow[]) => void;
@@ -123,7 +121,33 @@
 	const trackHosts = $derived(trackOpts.filter((o) => o.key.startsWith('host:')));
 	const trackProblems = $derived(bySource.filter((r) => r.tracker_problem).length);
 	const trackKey = $derived(trackOn === 'p:any' ? (trackProblems ? trackOn : '') : trackOpts.some((o) => o.key === trackOn) ? trackOn : '');
-	const rows = $derived(trackKey ? bySource.filter((r) => byTracker(r, trackKey)) : bySource);
+	const byTrack = $derived(trackKey ? bySource.filter((r) => byTracker(r, trackKey)) : bySource);
+	let labelOn = $state<LabelPick>(labelsFrom(page.url.searchParams));
+	const labelOpts = $derived({ who: labelOptions(bySource, 'who'), category: labelOptions(bySource, 'category'), tag: labelOptions(bySource, 'tag') });
+	// A pick whose rows have all gone stops narrowing the list.
+	const labelKey = $derived.by(() => {
+		const live = (k: LabelKind) => (labelOpts[k].some((o) => o.key === labelOn[k]) ? labelOn[k] : '');
+		return { who: live('who'), category: live('category'), tag: live('tag') };
+	});
+	const labelled = $derived(!!(labelKey.who || labelKey.category || labelKey.tag));
+	// What each pick is called, for its chip above the list.
+	const labelChips = $derived((['who', 'category', 'tag'] as LabelKind[]).flatMap((k) => {
+		const o = labelOpts[k].find((x) => x.key === labelKey[k]);
+		return o ? [{ k, label: o.label }] : [];
+	}));
+	const dropLabel = (k: LabelKind) => (labelOn = { ...labelOn, [k]: '' });
+	// The picks live in the address next to the tab, like the Library's filters.
+	$effect(() => {
+		const pick = labelOn;
+		untrack(() => {
+			try {
+				const u = new URL(location.href);
+				labelsInto(u.searchParams, pick);
+				if (u.href !== location.href) replaceState(u, page.state);
+			} catch { /* The router is not ready yet; the next pick writes the address. */ }
+		});
+	});
+	const rows = $derived(labelled ? byTrack.filter((r) => byLabels(r, labelKey)) : byTrack);
 	const kindCount = (k: string) => everyRow.filter((r) => kindOf(r) === k).length;
 	const srcCount = (k: string) => everyRow.filter((r) => protocolOf(r) === k).length;
 	// The picked tab and sub-tab live in the address as show=tab or tab.sub.
@@ -148,12 +172,13 @@
 		} catch { /* The router is not ready yet; the next pick writes the address. */ }
 	}
 	const tabs = $derived(tabsFor(rows, torrent));
-	const filtered = $derived(!!(kindOn || q.trim() || trackKey)); // Unloaded torrents count on their tabs too (Torrent or Usenet filter included); other filters check loaded rows only.
+	const filtered = $derived(!!(kindOn || q.trim() || trackKey || labelled)); // Unloaded torrents count on their tabs too (Torrent or Usenet filter included); other filters check loaded rows only.
 	const mo = $derived(moreOf({ rest: outside.rest, src: srcOn, partial: filtered, loaded: everyRow.filter((r) => r.client_item && (!srcOn || protocolOf(r) === srcOn)).length, canMore: outside.canMore }));
-	const tally = $derived(withRest(counts(rows, tabs), tabs, mo.extra));
+	const byStage = $derived(stageCounts(rows));
+	const tally = $derived(withRest(counts(rows, tabs, byStage), tabs, mo.extra));
 	const on = $derived(tabs.some((c) => c.key === show) ? show : ALL);
 	const onTab = $derived(tabs.find((c) => c.key === on));
-	const subs = $derived(withRest(subCounts(rows, onTab), onTab?.subs ?? [], mo.extra));
+	const subs = $derived(withRest(subCounts(rows, onTab, byStage), onTab?.subs ?? [], mo.extra));
 	const subOn = $derived(subs.some((x) => x.key === sub) ? sub : '');
 	const shown = $derived(pick(rows, tabs, on, subOn));
 	// Near the end of the list (or a list too short to scroll), the next torrents load by themselves.
@@ -172,38 +197,17 @@
 	}
 	const allQueue = $derived(typed.filter((r) => !inHistory(r)));
 	const isDone = $derived(on === 'done');
-	const newest = (a: DownloadRow, b: DownloadRow) => (b.finished_at || b.updated_at).localeCompare(a.finished_at || a.updated_at);
+	const newest = (a: DownloadRow, b: DownloadRow) => {
+		const tb = b.finished_at || b.updated_at || '';
+		const ta = a.finished_at || a.updated_at || '';
+		return tb < ta ? -1 : tb > ta ? 1 : 0;
+	};
 	const tabOrder = $derived(isDone ? [...shown].sort(newest) : shown);
 	// A sorted column overrides the tab's own order.
-	const time = (v: string | undefined) => (v ? Date.parse(v) : undefined);
 	const list = $derived.by(() => {
 		const so = cols.layout.sort;
-		return so && cols.vis.includes(so.id) ? sortRows(tabOrder, (r) => sortKey(r, so.id), so.desc) : tabOrder;
+		return so && cols.vis.includes(so.id) ? sortRows(tabOrder, (r) => sortKey(r, so.id, so.facet ?? 'seeds'), so.desc) : tabOrder;
 	});
-	function sortKey(r: DownloadRow, id: ColId): number | string | undefined {
-		const tor = r.protocol === 'torrent';
-		switch (id) {
-			case 'title': return rowName(r);
-			case 'kind': return kindOf(r) || categoryWords(r.category) || '';
-			case 'proto': return protocolOf(r);
-			case 'progress': return r.progress;
-			case 'status': return statusWord(r);
-			case 'size': return r.size || undefined;
-			case 'quality': return quality(r.name);
-			case 'added': return time(r.started_at);
-			// Swarm sorts by the facet picked in its header.
-			case 'swarm': {
-				if (!tor) return undefined;
-				const f = cols.layout.sort?.facet ?? 'seeds';
-				return f === 'ratio' ? (r.ratio ?? undefined) : f === 'peers' ? (r.peers ?? 0) : (r.seeds ?? 0);
-			}
-			case 'tracker': return r.tracker;
-			case 'requested': return r.requested_by ? bareNames(r.requested_by) : undefined;
-			case 'source': return r.source_name;
-			case 'category': return categoryWords(r.category);
-		}
-		return undefined;
-	}
 	const sum = $derived(totals(allQueue));
 	// Falls back to the Downloaders' own reports, which cover seeding with no downloading row.
 	const upSum = $derived(dls.reporting.length ? dls.sumOf('up_speed') : (upTotal ?? sum.up));
@@ -309,11 +313,10 @@
 		return items;
 	}
 	// The pane menu is the row's list minus what the pane shows as buttons, plus a torrent's checks, force start, sheets and Mark failed.
-	const PANE_BUTTONS = new Set<RowItem>(['pause', 'resume', 'retry', 'byhand', 'library', 'remove']);
-	function paneMenu(r: DownloadRow): MenuItem[] {
+	function paneMenu(r: DownloadRow, copy = false): MenuItem[] {
 		if (!r.can_act) return [];
 		const off = busy === r.id || queueBusy === r.id;
-		const items = menuItems(r, rowItems(r).filter((k) => !PANE_BUTTONS.has(k)));
+		const items = menuItems(r, paneKeys(r, copy));
 		const extra = new Set(paneExtras(r, { steer: !!onsteer && mayEdit(r), fail: !watch && !inHistory(r) && !r.client_item }));
 		if (extra.has('recheck')) items.push({ label: t('downloads.act.checkAgain'), disabled: off, onselect: () => onact?.(r, 'recheck') }, { label: t('downloads.act.askTrackers'), disabled: off, onselect: () => onact?.(r, 'reannounce') });
 		if (extra.has('force')) items.push({ label: t('downloads.act.forceStart'), disabled: off, onselect: () => onbulk?.([r], 'force') });
@@ -339,7 +342,7 @@
 		{ mode: 'speed', get label() { return t('downloads.steer.speedMenu'); }, get short() { return t('downloads.steer.speed'); } },
 		{ mode: 'seed', get label() { return t('downloads.steer.seedMenu'); }, get short() { return t('downloads.steer.seed'); } }
 	];
-	const allItems = $derived(watch ? [] : [{ label: t('downloads.all.select'), onselect: () => (selecting = true) }, { label: t('downloads.all.startAll'), onselect: () => onall?.(false) }, { label: t('downloads.all.pauseAll'), onselect: () => onall?.(true) }, { label: t('downloads.all.speedLimit'), onselect: () => onlimit?.() }, { label: t('downloads.all.held'), onselect: () => void goto(to('/library/held')) }]);
+	const allItems = $derived(watch ? [] : [{ label: t('downloads.all.select'), onselect: () => (selecting = true) }, { label: t('downloads.all.startAll'), onselect: () => onall?.(false) }, { label: t('downloads.all.pauseAll'), onselect: () => onall?.(true) }, { label: t('downloads.all.speedLimit'), onselect: () => onlimit?.() }, ...(onrefresh ? [{ label: t('downloads.act.checkAgain'), onselect: () => onrefresh() }] : []), { label: t('downloads.all.held'), onselect: () => void goto(to('/library/held')) }]);
 	let paneOpen = $state(true);
 	const openTab = $derived(openRow ? tabNow(openRow) : '');
 	const pane = new PaneDetail({ openId: () => openId, openTab: () => openTab, paneOpen: () => paneOpen, rows: () => everyRow, watch: () => watch });
@@ -347,17 +350,19 @@
 	const maxPane = () => Math.max(160, (colEl?.clientHeight ?? 600) - 140);
 	let psOpen = $state(false);
 	let psEl = $state<HTMLInputElement>();
-	// Several torrents use one bulk call; a single torrent and every Usenet job (which the bulk call cannot address) use their own call, so none is dropped.
+	// Several qBittorrent torrents use one bulk call; a single one and every other row (which the bulk call cannot address) use their own call, so none is dropped.
 	const runOn = (t: { rows: DownloadRow[] }, one: 'resume' | 'pause', many: BulkAction) => {
-		const tor = t.rows.filter((r) => protocolOf(r) === 'torrent' && !!r.downloader_id && !!r.hash);
+		const tor = [...byClient(t.rows).values()].flat();
 		if (tor.length > 1) onbulk?.(tor, many);
-		for (const r of t.rows) if (tor.length < 2 || !tor.includes(r)) onact?.(r, one);
+		const torSet = tor.length > 1 ? new Set(tor) : null;
+		for (const r of t.rows) if (!torSet || !torSet.has(r)) onact?.(r, one);
 	};
 	const barActs = $derived([
 		...(onadd ? [{ key: 'add', icon: 'plus' as const, label: t('downloads.bar.add'), hint: t('downloads.act.addHint'), disabled: false, run: () => onadd?.() }] : []),
 		{ key: 'start', icon: 'play' as const, label: countLabel(t('downloads.act.start'), startT.rows.length), hint: startT.why ? t('downloads.act.withWhy', { label: t('downloads.act.start'), why: startT.why }) : countLabel(t('downloads.act.start'), startT.rows.length), disabled: !startT.rows.length, run: () => runOn(startT, 'resume', 'start'), more: [{ label: t('downloads.all.startAll'), onselect: () => onall?.(false) }] },
 		{ key: 'pause', icon: 'pause' as const, label: countLabel(t('downloads.act.pause'), pauseT.rows.length), hint: pauseT.why ? t('downloads.act.withWhy', { label: t('downloads.act.pause'), why: pauseT.why }) : countLabel(t('downloads.act.pause'), pauseT.rows.length), disabled: !pauseT.rows.length, run: () => runOn(pauseT, 'pause', 'pause'), more: [{ label: t('downloads.all.pauseAll'), onselect: () => onall?.(true) }] },
 		{ key: 'remove', icon: 'trash' as const, label: countLabel(t('downloads.act.remove'), removeT.rows.length), hint: removeT.why ? t('downloads.act.withWhy', { label: t('downloads.act.remove'), why: removeT.why }) : countLabel(t('downloads.act.remove'), removeT.rows.length), disabled: !removeT.rows.length, run: () => (removeT.rows.length === 1 ? onremove(removeT.rows[0]) : onremovemany?.(removeT.rows)) },
+		...(onrefresh ? [{ key: 'refresh', icon: 'refresh' as const, label: t('downloads.act.checkAgain'), hint: t('downloads.act.checkAgain'), disabled: false, busy: refreshing, run: () => onrefresh?.() }] : []),
 	]);
 	const focusedRow = () => {
 		const el = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-dl-id]');
@@ -473,21 +478,7 @@
 			row?.scrollIntoView({ block: 'nearest' });
 		});
 	}
-	function xIn(node: Element): TransitionConfig {
-		return reducedMotion() ? fade(node, { duration: DUR.fast }) : slide(node, { duration: DUR.base, easing: easeOut });
-	}
-	// The open row's poster grows from the row's small one into the details (FLIP).
-	function grow(node: Element, opts: { from: () => Element | null | undefined; dur: number; ease: (t: number) => number }): TransitionConfig {
-		const a = opts.from()?.getBoundingClientRect();
-		const b = node.getBoundingClientRect();
-		if (!a || !b.width || reducedMotion()) return { duration: reducedMotion() ? DUR.fast : 0, css: (t) => `opacity: ${t}` };
-		const dx = a.left - b.left, dy = a.top - b.top, sx = a.width / b.width, sy = a.height / b.height;
-		return { duration: opts.dur, easing: opts.ease, css: (t, u) => `transform-origin: 0 0; transform: translate(${dx * u}px, ${dy * u}px) scale(${sx + (1 - sx) * t}, ${sy + (1 - sy) * t})` };
-	}
 	const small = (id: number) => () => cols.grid?.querySelector(`[data-dl-id="${id}"] > .dline .post`);
-	function xOut(node: Element): TransitionConfig {
-		return reducedMotion() ? fade(node, { duration: DUR.fast }) : slide(node, { duration: DUR.fast, easing: easeIn });
-	}
 	const cols = createColumns({ isDone: () => isDone, list: () => list });
 	// Select mode ends when the screen leaves phone width or watch mode starts.
 	let wasPhone = false;
@@ -553,7 +544,7 @@
 {#snippet pills()}
 	{#each tally as c (c.key)}
 		{@const t = tabs.find((x) => x.key === c.key)}
-		{@const so = t ? withRest(subCounts(rows, t), t.subs, mo.extra) : []}
+		{@const so = t ? withRest(subCounts(rows, t, byStage), t.subs, mo.extra) : []}
 		{@const open = on === c.key && so.length > 0}
 		<div class="pw" class:on={on === c.key} class:open class:leaf={on === c.key && !subOn} data-key={c.key}>
 			<button type="button" role="tab" class="tab" class:zero={c.count === 0} aria-selected={on === c.key} tabindex={on === c.key ? 0 : -1} data-nav data-testid="rail-item" data-key={c.key} data-count={c.count} onclick={() => choose(c.key)}><span class="lb">{c.label}</span>{#if !loading}<b class="n">{c.count}</b>{/if}</button>
@@ -580,12 +571,13 @@
 			{#if dlScope.term}<button type="button" class="psx" aria-label={t('downloads.list.clearSearch')} onclick={() => { dlScope.term = ''; psEl?.focus(); }}><Icon name="x" size={14} /></button>{/if}
 		{/if}
 	</div>
-	<DlBar bind:kindOn bind:srcOn bind:trackOn trackAll={bySource.length} trackHosts={trackHosts} {trackProblems} {kindCount} {srcCount} actions={barActs} {watch} bind:term={dlScope.term} shown={searched.length} total={typed.length} side={dlTop.collapsed} onside={() => dlTop.toggle()} searchKey={dlTop.searchKey} {allItems} />
+	<DlBar bind:kindOn bind:srcOn bind:trackOn bind:labelOn {labelOpts} filteredCount={rows.length} trackAll={bySource.length} trackHosts={trackHosts} {trackProblems} {kindCount} {srcCount} actions={barActs} {watch} bind:term={dlScope.term} shown={searched.length} total={typed.length} side={dlTop.collapsed} onside={() => dlTop.toggle()} searchKey={dlTop.searchKey} {allItems} />
 </div>
 <div class="body">
 <div class="col" bind:this={colEl}>
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="tabrow" data-testid="dl-tabrow" onkeydown={navKey}><div class="tabs" role="tablist" aria-label={t('downloads.list.status')}>{@render pills()}</div>{#if problemWords(trackProblems)}<button type="button" class="trchip" class:on={trackKey === 'p:any'} aria-pressed={trackKey === 'p:any'} onclick={() => (trackOn = trackKey === 'p:any' ? '' : 'p:any')} data-testid="dl-tracker-issues">{problemWords(trackProblems)}</button>{/if}<DlStatus down="{bytes(sum.speed)}/s" up={noUp ? '' : `${bytes(upSum)}/s`} eta={etaWords} free={dls.freeAll.length ? freeSize(Math.min(...dls.freeAll)) : ''} today={dls.sumOf('day_down') ? bytes(dls.sumOf('day_down')) : ''} session={dls.sumOf('session_down') ? bytes(dls.sumOf('session_down')) : ''} review={reviewShown(watch, toReview)} onreview={openReview} more={morePop} limit={Number.isFinite(capNow) ? `${bytes(capNow)}/s` : ''} onlimit={watch ? undefined : onlimit} held={watch ? '' : to('/library/held')} /></div>
+{#if labelChips.length}<div class="lchips" role="group" aria-label={t('downloads.bar.filters')} data-testid="dl-label-chips">{#each labelChips as c (c.k)}<Chip label={c.label} selected onclick={() => dropLabel(c.k)} onremove={() => dropLabel(c.k)} />{/each}</div>{/if}
 <p class="qline" data-testid="dl-qline">{#if onlimit && !watch}<button type="button" class="qd qbtn" onclick={() => onlimit?.()} title={Number.isFinite(capNow) ? t('downloads.list.limitChange', { speed: `${bytes(capNow)}/s` }) : t('downloads.list.setLimit')} data-testid="dl-q-down"><span class="sr">{t('downloads.list.speedSr')} </span>↓ {bytes(sum.speed)}/s{#if Number.isFinite(capNow)}<span class="qcap"><Icon name="gauge" size={12} /><span class="sr">{t('downloads.list.limitSr')} </span>{bytes(capNow)}/s</span>{:else}<span class="sr">. {t('downloads.list.setLimit')}</span>{/if}</button>{:else}<span class="qd" data-testid="dl-q-down">↓ {bytes(sum.speed)}/s</span>{/if}{#if dls.freeAll.length}<span class="qs" aria-hidden="true">·</span><span class="qt" data-testid="dl-q-free">{t('downloads.list.free', { size: freeSize(Math.min(...dls.freeAll)) })}</span>{/if}{#if etaWords}<span class="qs" aria-hidden="true">·</span><span class="qt">{t('downloads.list.left', { time: etaWords })}</span>{/if}{#if reviewShown(watch, toReview)}<button type="button" class="qrv" onclick={openReview} data-testid="dl-q-review">{reviewWord(toReview)}</button>{/if}</p>
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div class="listbox" bind:this={cols.listEl} onscroll={nearEnd} data-testid="dl-listbox" use:overlayScroll={{ header: ".chead" }}>
@@ -601,7 +593,7 @@
 	</div></div>
 {:else}
 	<div class="tw" data-testid="dl-tablebox"><div class="tin">{@render header()}</div></div>
-	<DlEmpty {loading} em={emptyOf(on, subOn, q, kindOn, tabs, srcOn)} left={restHere} onclear={() => (dlScope.term = '')} onall={() => { kindOn = ''; srcOn = ''; }} />
+	<DlEmpty {loading} em={emptyOf(on, subOn, q, kindOn, tabs, srcOn, !rows.length && (labelled || !!trackKey))} left={restHere} onclear={() => (dlScope.term = '')} onall={() => { kindOn = ''; srcOn = ''; trackOn = ''; labelOn = { ...NO_LABELS }; }} />
 {/if}
 </div>
 {#if openRow}
@@ -645,13 +637,13 @@
 	.ch { position: relative; align-self: stretch; display: flex; align-items: center; min-width: 0; }
 	.ch { cursor: grab; user-select: none; touch-action: none; }
 	.ch.moving { opacity: 0.4; }
-	.ins { position: absolute; top: 2px; bottom: 2px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--accent); pointer-events: none; z-index: 4; }
+	.ins { position: absolute; top: 2px; bottom: 2px; width: 2px; margin-left: -1px; border-radius: calc(1px * var(--radius-scale, 1)); background: var(--accent); pointer-events: none; z-index: 4; }
 	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-	.sbar { position: absolute; left: 0; right: calc(4px - var(--gap)); bottom: 0; height: 2px; border-radius: 1px; background: var(--info); }
+	.sbar { position: absolute; left: 0; right: calc(4px - var(--gap)); bottom: 0; height: 2px; border-radius: calc(1px * var(--radius-scale, 1)); background: var(--info); }
 	.sbar.desc { background: var(--fail); }
 	.ch.sorted .lbl { color: var(--text); }
 	.lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.grip { position: absolute; top: 0; bottom: 0; right: calc(-1 * var(--gap) - 3px); width: 12px; cursor: col-resize; touch-action: none; border-radius: 3px; z-index: 3; }
+	.grip { position: absolute; top: 0; bottom: 0; right: calc(-1 * var(--gap) - 3px); width: 12px; cursor: col-resize; touch-action: none; border-radius: calc(3px * var(--radius-scale, 1)); z-index: 3; }
 	.grip::after { content: ''; position: absolute; left: 5px; top: 0; bottom: 0; width: 1px; background: var(--line-strong); transition: background var(--dur-fast) var(--ease-out); }
 	.grip:hover::after, .grip:focus-visible::after, .grip:global(.drag)::after { background: var(--accent); width: 2px; }
 	.ch.fixed::after { content: ''; position: absolute; top: 0; bottom: 0; right: calc(3px - var(--gap)); width: 1px; background: var(--line-strong); pointer-events: none; }
@@ -665,7 +657,8 @@
 	.hdr { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; padding: 3px var(--dl-gutter); border-bottom: 1px solid var(--line); background: none; }
 	.col { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 	.col > .listbox { flex: 1 1 auto; }
-	.trchip { flex: none; align-self: center; min-height: 24px; padding: 0 10px; border: 1px solid color-mix(in srgb, var(--fail) 45%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--fail) 12%, transparent); color: var(--fail-text); font: var(--t-caption); font-weight: 600; cursor: pointer; white-space: nowrap; }
+	.lchips { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px var(--dl-gutter, 0) 6px; }
+	.trchip { flex: none; align-self: center; min-height: 24px; padding: 0 10px; border: 1px solid color-mix(in srgb, var(--fail) 45%, transparent); border-radius: var(--r-pill); background: color-mix(in srgb, var(--fail) 12%, transparent); color: var(--fail-text); font: var(--t-caption); font-weight: 600; cursor: pointer; white-space: nowrap; }
 	.trchip.on, .trchip:hover { background: color-mix(in srgb, var(--fail) 22%, transparent); }
 	.trchip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.dline :global(.num) { text-align: start; font-variant-numeric: tabular-nums; }
@@ -673,18 +666,18 @@
 	.app :global(svg.icon), .app :global(.ui-ibtn svg) { width: var(--dl-icon); height: var(--dl-icon); }
 	.psearch { display: none; }
 	.grip:active::after { background: var(--accent); width: 2px; }
-	.psb, .psx { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text); cursor: pointer; }
+	.psb, .psx { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: calc(8px * var(--radius-scale, 1)); background: none; color: var(--text); cursor: pointer; }
 	.psb:hover, .psx:hover { background: var(--surface-3); }
 	.psb:focus-visible, .psx:focus-visible, .psearch input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.psearch input { width: 150px; height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font: var(--t-footnote); }
+	.psearch input { width: 150px; height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: calc(8px * var(--radius-scale, 1)); background: var(--surface-2); color: var(--text); font: var(--t-footnote); }
 	.tabrow { display: flex; flex: none; align-items: center; height: 44px; min-width: 0; padding: 0 var(--dl-gutter); border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
 	.tabrow::-webkit-scrollbar { display: none; }
 	.tabrow { container: tr / inline-size; }
 	.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-	.tabs { display: flex; flex: none; align-items: center; gap: 2px; width: max-content; padding: 2px; border-radius: 999px; background: var(--surface-2); }
-	.pw { display: flex; align-items: center; flex: none; border-radius: 999px; background: transparent; transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
+	.tabs { display: flex; flex: none; align-items: center; gap: 2px; width: max-content; padding: 2px; border-radius: var(--r-pill); background: var(--surface-2); }
+	.pw { display: flex; align-items: center; flex: none; border-radius: var(--r-pill); background: transparent; transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
 	.pw.on { background: var(--hl-bg); box-shadow: var(--hl-shadow, none); }
-	.tab { display: inline-flex; align-items: center; flex: none; gap: 6px; height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: color-mix(in srgb, var(--text) 76%, var(--bg)); font: var(--t-footnote); white-space: nowrap; cursor: pointer; transition: color 200ms var(--ease-out); }
+	.tab { display: inline-flex; align-items: center; flex: none; gap: 6px; height: 28px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: none; color: color-mix(in srgb, var(--text) 76%, var(--bg)); font: var(--t-footnote); white-space: nowrap; cursor: pointer; transition: color 200ms var(--ease-out); }
 	.tab .n { color: inherit; font-weight: 600; font-variant-numeric: tabular-nums; }
 	.tab:hover { color: var(--text); }
 	.pw.on .tab { color: var(--hl-fg); }
@@ -693,16 +686,16 @@
 	.pw.open .subwrap { grid-template-columns: 1fr; opacity: 1; }
 	.subin { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; white-space: nowrap; }
 	.pw.open .subin { padding: 0 2px 0 6px; margin-right: 2px; border-left: 1px solid var(--hl-line); }
-	.stab { display: inline-flex; align-items: center; flex: none; gap: 6px; height: 24px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: var(--hl-sub); font: var(--t-footnote); white-space: nowrap; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+	.stab { display: inline-flex; align-items: center; flex: none; gap: 6px; height: 24px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: none; color: var(--hl-sub); font: var(--t-footnote); white-space: nowrap; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
 	.stab b { color: inherit; font-weight: 600; font-variant-numeric: tabular-nums; }
 	.stab:hover { color: var(--hl-fg); }
 	.stab.on { background: var(--hl-sub-on-bg); color: var(--hl-sub-on-fg); }
 	.pw.leaf .tab { background: var(--hl-sub-on-bg); color: var(--hl-sub-on-fg); box-shadow: inset 0 0 0 2px var(--hl-bg); }
 	.tabs { --hl-bg: var(--seg-thumb); --hl-fg: var(--text); --hl-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgb(0 0 0 / 0.12), 0 2px 8px rgb(0 0 0 / 0.08); --hl-line: var(--line-strong); --hl-sub: color-mix(in srgb, var(--text) 86%, var(--hl-bg)); --hl-sub-on-bg: var(--accent-soft); --hl-sub-on-fg: color-mix(in srgb, var(--accent-text) 85%, var(--text)); }
 	/* Dark theme lightens the red words so they read on the grey pill. */
-	:global(:root[data-theme='dark']) .tabs { --hl-sub-on-fg: color-mix(in srgb, var(--accent-text) 25%, var(--text-on-red)); }
+	:global(:root[data-theme='dark']) .tabs { --hl-sub-on-fg: color-mix(in srgb, var(--accent-text) 15%, var(--text)); }
 	@media (prefers-color-scheme: dark) {
-		:global(:root:not([data-theme='light'])) .tabs { --hl-sub-on-fg: color-mix(in srgb, var(--accent-text) 25%, var(--text-on-red)); }
+		:global(:root:not([data-theme='light'])) .tabs { --hl-sub-on-fg: color-mix(in srgb, var(--accent-text) 15%, var(--text)); }
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.pw, .tab, .stab, .subwrap { transition: none; }
@@ -739,10 +732,10 @@
 	.qbtn { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 	.qbtn::after { content: ''; position: absolute; inset: 0 -8px; }
 		.qline:has(.qbtn) { min-height: 48px; padding-top: 4px; padding-bottom: 0; }
-		.qbtn:focus-visible { outline: none; border-radius: 6px; box-shadow: var(--focus-ring); }
+		.qbtn:focus-visible { outline: none; border-radius: var(--r-sm); box-shadow: var(--focus-ring); }
 		.qcap { display: inline-flex; align-items: center; gap: 3px; color: var(--text-muted); font-weight: 400; }
 		.qline .qt { min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* Free space and time left give way before the review pill. */
-		.qrv { flex: none; margin-inline-start: auto; min-height: 24px; padding: 0 10px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--fail) 14%, transparent); color: var(--fail-text); font: 600 12px/1 var(--font-ui); } .qrv:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+		.qrv { flex: none; margin-inline-start: auto; min-height: 24px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--fail) 14%, transparent); color: var(--fail-text); font: 600 12px/1 var(--font-ui); } .qrv:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 		.listbox:has(:global(.psel)) .dlrows { padding-bottom: 140px; }
 		.dline > [data-col='progress'] { height: 4px; align-self: center; }
 	.strip { gap: 4px 14px; }
@@ -759,7 +752,7 @@
 	.facets { display: grid; grid-template-columns: 42px 42px auto; column-gap: 4px; align-items: center; justify-content: start; }
 	.fc { position: relative; justify-self: start; padding: 0; border: 0; background: none; color: var(--text-muted); font: var(--t-caption); cursor: pointer; }
 	.fc.on { color: var(--text); font-weight: 600; }
-	.fc:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 3px; }
+	.fc:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: calc(3px * var(--radius-scale, 1)); }
 	.fc .sbar { right: 0; bottom: -7px; }
 	/* Chrome drops its ::-webkit scrollbar rules once scrollbar-width or scrollbar-color is set, so those two are Firefox only. */
 	@supports not selector(::-webkit-scrollbar) {
@@ -767,10 +760,10 @@
 		.tw:hover { scrollbar-color: color-mix(in srgb, var(--text) 38%, transparent) transparent; }
 	}
 	.tw::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
-	.tw::-webkit-scrollbar-track { margin: 4px; border: 3px solid transparent; border-radius: 12px; background: color-mix(in srgb, var(--text) 6%, transparent) padding-box; }
+	.tw::-webkit-scrollbar-track { margin: 4px; border: 3px solid transparent; border-radius: var(--r-card); background: color-mix(in srgb, var(--text) 6%, transparent) padding-box; }
 	.tw::-webkit-scrollbar-corner { background: transparent; }
 	.tw::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
-	.tw::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 12px; background: color-mix(in srgb, var(--text) 26%, transparent) padding-box; }
+	.tw::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: var(--r-card); background: color-mix(in srgb, var(--text) 26%, transparent) padding-box; }
 	@media (min-width: 641px) {
 		.body { padding: 0 12px 0 14px; }
 	.hdr, .tabrow { border-bottom: 0; }

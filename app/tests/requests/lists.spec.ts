@@ -16,9 +16,9 @@ test.beforeAll(async ({ browser }) => {
 
 test('a TMDB list adds its movies by itself and skips the Never-add list', async () => {
 	await page.goto('/settings');
-	await page.getByTestId('settings-group').filter({ hasText: 'Library' }).click();
-	await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'Outside lists', exact: true }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Outside lists' })).toBeVisible();
+	await page.getByTestId('settings-group').filter({ hasText: 'Connected Apps' }).click();
+	await page.locator('main').getByRole('link', { name: /^Lists & Tracking/ }).first().click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Lists & Tracking' })).toBeVisible();
 	await expect(page.getByText('No Outside lists', { exact: true })).toBeVisible();
 
 	// Salt Choir must never be added.
@@ -54,6 +54,7 @@ test('a Trakt list needs the Trakt key, then adds its movie', async () => {
 	const row = page.getByTestId('outside-list').filter({ hasText: 'Trakt favourites' });
 	await expect(row).toContainText('Trakt key', { timeout: 15_000 });
 
+	await page.locator('#trakt-card').getByTestId('card-fold').click();
 	await page.getByLabel('Paste the Trakt key').fill(traktKey);
 	await page.locator('form').filter({ has: page.locator('#trakt') }).getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByText('Trakt key saved').first()).toBeVisible();
@@ -78,6 +79,7 @@ test('an MDBList list adds its movie without a key, then reads through the API o
 	await expect(row.getByTestId('list-result')).toContainText('1 added', { timeout: 15_000 });
 	expect((await hits()).api).toBe(0);
 
+	await card.getByTestId('card-fold').click();
 	await card.getByLabel('Paste your MDBList API key').fill(mdblistKey);
 	await card.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByText('MDBList key saved').first()).toBeVisible();
@@ -100,7 +102,7 @@ test('change, turn off and remove a list; take a movie off the Never-add list', 
 	await page.goto('/settings/outside-lists');
 	const row = page.getByTestId('outside-list').filter({ hasText: 'Lab list' });
 	await row.getByRole('button', { name: 'Change' }).click();
-	await page.getByLabel('Read every (hours)').fill('48');
+	await page.getByLabel('Read every').fill('48');
 	await page.getByRole('checkbox', { name: /^Read this list/ }).uncheck();
 	await page.locator('form.sc-form').getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(row).toContainText('every 2 days');
@@ -113,4 +115,53 @@ test('change, turn off and remove a list; take a movie off the Never-add list', 
 
 	await page.getByRole('button', { name: 'Take off Salt Choir' }).click();
 	await expect(page.getByTestId('never-add')).toHaveCount(0);
+});
+
+test('a list can make Requests instead, without the Library choices', async () => {
+	const shots = process.env.SHOTS_DIR;
+	await page.goto('/settings/outside-lists');
+	await page.getByRole('button', { name: 'Add a list' }).first().click();
+	const form = page.locator('form.sc-form');
+	await page.getByLabel('Name', { exact: true }).first().fill('Ask first');
+	await page.getByLabel('Which list').fill('501');
+	await expect(form.getByLabel('Library folder')).toBeVisible();
+	if (shots) await page.screenshot({ path: `${shots}/off-desktop.png`, fullPage: true });
+	await form.getByRole('checkbox', { name: /^Make Requests instead/ }).check();
+	await expect(form.getByLabel('Library folder')).toBeHidden();
+	await expect(form.getByRole('checkbox', { name: /^Search when added/ })).toBeHidden();
+	if (shots) await form.screenshot({ path: `${shots}/on-desktop.png` });
+	await page.setViewportSize({ width: 390, height: 844 });
+	if (shots) await form.screenshot({ path: `${shots}/on-phone.png` });
+	await page.setViewportSize({ width: 1280, height: 720 });
+	await form.getByRole('button', { name: 'Save', exact: true }).click();
+	const row = page.getByTestId('outside-list').filter({ hasText: 'Ask first' });
+	await expect(row).toContainText('Requests');
+	await expect(row.getByTestId('list-result')).toContainText('1 requested', { timeout: 15_000 });
+	if (shots) await page.screenshot({ path: `${shots}/row-desktop.png` });
+});
+
+// The Ask first list asked for Salt Choir and the owner's ask was approved: take
+// the list off and Salt Choir out of the Library, as later specs (requests,
+// settings, kid) need it never added.
+test.afterAll(async () => {
+	const me = (await (await page.request.get('/api/v1/auth/me')).json()) as { csrf: string };
+	const headers = { 'X-CSRF-Token': me.csrf };
+	await page.goto('/settings/outside-lists');
+	const row = page.getByTestId('outside-list').filter({ hasText: 'Ask first' });
+	if (await row.count()) {
+		await row.getByRole('button', { name: 'Remove' }).click();
+		await page.getByTestId('ask-yes').click();
+		await expect(row).toHaveCount(0);
+	}
+	const { titles } = (await (await page.request.get('/api/v1/titles')).json()) as { titles: { id: number; name: string; kind: string }[] };
+	for (const t of titles.filter((x) => x.kind === 'movie' && x.name === 'Salt Choir')) {
+		const del = await page.request.post(`/api/v1/titles/${t.id}/delete`, { data: { delete_files: true, never_add: false, apply: true }, headers });
+		expect(del.ok(), await del.text()).toBe(true);
+	}
+	const { asks } = (await (await page.request.get('/api/v1/asks')).json()) as { asks: { id: number; name: string }[] };
+	const ids = asks.filter((a) => a.name === 'Salt Choir').map((a) => a.id);
+	if (ids.length) {
+		const gone = await page.request.post('/api/v1/asks/remove', { data: { ids }, headers });
+		expect(gone.ok(), await gone.text()).toBe(true);
+	}
 });

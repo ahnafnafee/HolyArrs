@@ -2,8 +2,10 @@ package database
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
 	"embed"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -79,15 +81,18 @@ type Store struct {
 	main   *writer
 	events *writer
 	// hooks are told about every Event after it is stored.
-	hookMu  sync.RWMutex
-	hooks   []func(Event)
-	filesMu sync.Mutex
+	hookMu    sync.RWMutex
+	hooks     []func(Event)
+	filesOnce sync.Once
+	filesCh   chan struct{}
 	// rollback is true on an Unraid user share, where both files use a
 	// rollback journal (DELETE) with full sync instead of WAL.
 	rollback bool
 	// checked are the copies from before an update that this Open made or
 	// reused and whose update then passed its checks.
 	checked []string
+	// boot is a random token per Open so revision tags never collide across restarts.
+	boot string
 }
 
 // RollbackJournal reports whether the databases run with a rollback
@@ -117,12 +122,32 @@ func (e *NetShareError) Error() string {
 // Unwrap makes errors.Is(err, ErrNetworkShare) true.
 func (e *NetShareError) Unwrap() error { return ErrNetworkShare }
 
+func (s *Store) lockFilesCh() chan struct{} {
+	s.filesOnce.Do(func() { s.filesCh = make(chan struct{}, 1) })
+	return s.filesCh
+}
+
 // LockFiles coordinates protection changes with replacement and removal.
 // Hold it before reading a plan and until its disk and database work ends.
 // It does not hold the database writer while files are being placed.
 func (s *Store) LockFiles() func() {
-	s.filesMu.Lock()
-	return s.filesMu.Unlock
+	ch := s.lockFilesCh()
+	ch <- struct{}{}
+	return func() { <-ch }
+}
+
+// LockFilesCtx is LockFiles that stops waiting when ctx ends.
+func (s *Store) LockFilesCtx(ctx context.Context) (func(), error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	ch := s.lockFilesCh()
+	select {
+	case ch <- struct{}{}:
+		return func() { <-ch }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
 // Open opens (and creates) both databases in dir and runs pending migrations.
@@ -184,6 +209,9 @@ func Open(dir string, opt Options) (*Store, error) {
 		return nil, err
 	}
 	s.main.owner, s.events.owner = s, s
+	var bootBuf [8]byte
+	_, _ = rand.Read(bootBuf[:])
+	s.boot = hex.EncodeToString(bootBuf[:])
 	for _, w := range []*writer{s.main, s.events} {
 		checkJournal(w, rollback)
 	}
@@ -250,6 +278,15 @@ func (s *Store) WriteEvents(ctx context.Context, fn func(*sql.Tx) error) error {
 // WriteCount returns how many write transactions both databases committed.
 func (s *Store) WriteCount() int64 { return s.main.commits.Load() + s.events.commits.Load() }
 
+// MainTag returns a cheap revision tag for the main database that changes on
+// every committed write and on every restart.
+func (s *Store) MainTag() string {
+	if s == nil || s.main == nil {
+		return ""
+	}
+	return fmt.Sprintf("%s-%d", s.boot, s.main.commits.Load())
+}
+
 // WriteWaitP95 is the 95th percentile wait for the main writer over its
 // last 1024 writes, with the number of writes it covers.
 func (s *Store) WriteWaitP95() (time.Duration, int) { return s.main.waits.p95() }
@@ -280,16 +317,31 @@ func (s *Store) Close() error {
 
 // Snapshot writes consistent copies of both databases into dir with
 // VACUUM INTO, which is safe while the app runs. It returns their paths.
+// Each copy runs on a connection of its own, not the writer's only one, so
+// writes go on while it copies. In WAL mode the copy is just a read. With a
+// rollback journal a read blocks commits, so the copy goes a few pages at a
+// time with pauses for writes in between (steppedCopy).
 func (s *Store) Snapshot(dir string) (mainCopy, eventsCopy string, err error) {
 	mainCopy, eventsCopy = filepath.Join(dir, MainFile), filepath.Join(dir, EventsFile)
 	for _, x := range []struct {
-		w   *writer
+		src string
 		dst string
-	}{{s.main, mainCopy}, {s.events, eventsCopy}} {
+	}{{filepath.Join(s.dir, MainFile), mainCopy}, {filepath.Join(s.dir, EventsFile), eventsCopy}} {
 		if _, err := os.Stat(x.dst); err == nil {
 			return "", "", fmt.Errorf("snapshot: %s already exists", x.dst)
 		}
-		if _, err := x.w.db.Exec("VACUUM INTO ?", x.dst); err != nil {
+		// Not the read pool: it is query_only, which VACUUM INTO refuses.
+		db, err := openPool(x.src, 2048, false, 1, s.rollback)
+		if err != nil {
+			return "", "", fmt.Errorf("snapshot: %w", err)
+		}
+		if s.rollback {
+			err = steppedCopy(db, x.dst)
+		} else {
+			_, err = db.Exec("VACUUM INTO ?", x.dst)
+		}
+		_ = db.Close()
+		if err != nil {
 			return "", "", fmt.Errorf("snapshot: %w", err)
 		}
 	}
@@ -341,6 +393,9 @@ func checkFolder(dir string, check func(string) (bool, string, error), mount fun
 	}
 	switch {
 	case !share:
+	case files.CIFSFolderAllowed(kind):
+		rollback = true
+		log.Printf("holyarrs: warning: config folder %s is on an SMB share (%s), used because %s is set; so the database runs in a slower, safer mode (rollback journal, full sync), but it can still be damaged there; %s", dir, kind, files.EnvAllowCIFSFolder, files.CIFSOneCopy)
 	case files.UnraidUserShare(kind, mount(dir)):
 		rollback = true
 		log.Printf("holyarrs: warning: config folder %s is on an Unraid user share (fuse.shfs), so the database runs in a slower, safer mode (rollback journal, full sync); %s", dir, files.UnraidShareFix)

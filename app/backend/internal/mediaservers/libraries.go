@@ -51,8 +51,8 @@ func (l *Linker) countLibraries(ctx context.Context, m domain.MediaServer, libs 
 }
 
 func (l *Linker) libraryCount(ctx context.Context, m domain.MediaServer, lib Library) (int, bool) {
-	if m.Kind == "silo" {
-		return 0, false // Silo's library list gives no count
+	if m.Kind == "silo" || isPlugin(m) {
+		return 0, false // their library lists give no count
 	}
 	if m.Kind == "plex" {
 		b, err := l.do(ctx, m, http.MethodGet, "/library/sections/"+url.PathEscape(lib.Key)+"/all?X-Plex-Container-Start=0&X-Plex-Container-Size=0", nil)
@@ -136,6 +136,8 @@ func (l *Linker) Libraries(ctx context.Context, m domain.MediaServer) ([]Library
 		}
 	case "silo":
 		return l.siloLibraries(ctx, m)
+	case "plugin":
+		return l.pluginLibraries(ctx, m)
 	default:
 		return nil, errors.New("this kind of server has no libraries to pick")
 	}
@@ -146,6 +148,23 @@ func (l *Linker) Libraries(ctx context.Context, m domain.MediaServer) ([]Library
 func (l *Linker) Scan(ctx context.Context, m domain.MediaServer, keys []string) error {
 	if m.Kind == "silo" {
 		return l.siloScan(ctx, m, keys)
+	}
+	if isPlugin(m) {
+		// A plugin is told about folders, not libraries: each picked
+		// library's own folders are looked at again.
+		libs, err := l.pluginLibraries(ctx, m)
+		if err != nil {
+			return err
+		}
+		var us []Update
+		for _, lib := range libs {
+			if slices.Contains(keys, lib.Key) {
+				for _, p := range lib.Paths {
+					us = append(us, Update{Path: p, Change: Modified, Kind: lib.Kind})
+				}
+			}
+		}
+		return l.pluginTell(ctx, m, us)
 	}
 	for _, k := range keys {
 		var err error
@@ -159,6 +178,26 @@ func (l *Linker) Scan(ctx context.Context, m domain.MediaServer, keys []string) 
 		}
 	}
 	return nil
+}
+
+// readSections are the Plex libraries the scheduled jobs read: the picked
+// ones, or all of them when none of the picked is on the server.
+func (l *Linker) readSections(ctx context.Context, m domain.MediaServer) ([]plexSection, error) {
+	secs, err := l.plexSections(ctx, m)
+	if err != nil {
+		return nil, err
+	}
+	picked := pickedLibraries(ctx, l.Store.Read(), m.ID)
+	var out []plexSection
+	for _, s := range secs {
+		if slices.Contains(picked, s.Key) {
+			out = append(out, s)
+		}
+	}
+	if len(out) == 0 {
+		return secs, nil
+	}
+	return out, nil
 }
 
 func pickedLibraries(ctx context.Context, q database.Querier, id int64) []string {

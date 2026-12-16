@@ -24,10 +24,15 @@ A lower mark takes looser matches, which are more often out of time. A higher ma
 Each subtitle gets 0 to 100 points for:
 
 - the right name and year, and for an episode the right season and episode,
-- the same release group, source, resolution, video codec, audio and edition as your file,
+- the same release group, source, resolution and edition as your file,
 - the hearing-impaired and forced choice you asked for,
-- a trusted uploader,
-- a frame rate hint, worth 1 point. HolyArrs does not measure your video's frame rate, so this rarely adds anything.
+- the same frame rate as your video. Many sites do not say, and then it gets half of these points.
+
+Source and edition count most after the release group, since they decide the timing. The video and audio codec do not count, so a transcoded copy is scored like the original release name.
+
+A subtitle a site finds by your video file's own hash (OpenSubtitles.com, NapiProjekt, Napisy24) was made for that exact file, so it counts as matching all the release details.
+
+The score lines tell you whether a detail matches, does not match, or is unknown because one side does not say.
 
 A subtitle for another title, year, season or episode scores 0.
 
@@ -39,7 +44,7 @@ Sites are asked lowest priority number first.
 |---|---|
 | **On** | Asked on every search. |
 | **Paused** | You paused it. Click **Turn on** to bring it back. |
-| **Resting until** | It failed. HolyArrs tries again after that time. |
+| **Resting until** | It failed. HolyArrs tries again after that time. When the site answered, the line ends with what the site said. |
 | **Needs your account** | It will not run until you fill in your details. |
 
 **Test** runs one search for a known title. A failed test never pauses the site.
@@ -53,6 +58,10 @@ Some sites only work with your own account. Account details are stored encrypted
 **Symptom:** a site says **Resting until**.
 **Cause:** it failed. The rest time depends on why, see How long a site rests below.
 **Fix:** wait, or fix your account details and save. Saving turns the site back on.
+
+**Symptom:** OpenSubtitles.com rests because it turned HolyArrs away for now.
+**Cause:** the site refused a search or download while the sign-in still works, for example because it is limiting your API key. Your username and password are not the problem.
+**Fix:** wait. If it keeps happening, check the API key on the site's consumer page.
 
 **Symptom:** a site says **Needs your account**.
 **Fix:** open the site and fill in the details it asks for.
@@ -111,6 +120,7 @@ A better subtitle must score higher than the one it replaces.
 | Asked HolyArrs to slow down | the time the site gives, up to a day, or 1 hour |
 | Reached its download limit | until the site's reset, or midnight UTC |
 | Sent an answer HolyArrs could not read | 6 hours |
+| Turned HolyArrs away for now (OpenSubtitles.com refusing a search or download, not the sign-in) | 1 hour, doubling up to 6 hours |
 | Refused your account details, or showed an anti-bot check | 12 hours |
 
 </details>
@@ -125,7 +135,7 @@ A better subtitle must score higher than the one it replaces.
 | Titlovi | movies and shows | none | Croatian, Serbian, Bosnian, Slovenian and Macedonian subtitles. Reads the public search page. Titlovi often blocks data-centre addresses, so HolyArrs has to run on a home connection. Serbian in Cyrillic is left out. A season pack is cut down to the episode you asked for. |
 | Podnapisi | movies and shows | none | Starts turned off because the site does not answer now. Turn it on when it does. |
 | NapiProjekt | movies and shows, Polish only | none | Matched by the video file's own hash, so it needs the file on disk. Only the hash is sent, over https. |
-| Napisy24 | movies and shows, Polish only | your user name and password | Matched by the video file's hash and size, so it needs the file on disk. |
+| Napisy24 | movies and shows, Polish only | your user name and password, on an account with API access | Matched by the video file's hash and size, so it needs the file on disk. A website login alone is refused: ask the Napisy24 admins to turn on API access for your account. |
 | Assrt | movies and shows, Chinese (some sets also English) | token (in API key) | The free token from your assrt.net user page. Searches by name and season-episode, then picks the file for your language and episode out of the set. At least 3 s between calls by default, since the token allows a set number of calls a minute. |
 | TVsubtitles | shows | none | Reads the site's home page first, for its cookie and its current search page. Always uses https. |
 | Addic7ed (direct) | shows | user name and password | At least 3 s between calls and 100 calls a day by default. Unfinished subtitles are left out. HolyArrs never tries to get past a captcha. |

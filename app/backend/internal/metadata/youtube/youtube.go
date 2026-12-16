@@ -1,7 +1,7 @@
 // Package youtube is HolyArrs's own small YouTube reader: for one video it
 // finds the addresses HolyArrs plays (YouTube's HLS manifest and its H.264
-// MP4s), the length, the "most replayed" point and the storyboard spec.
-// Nothing is downloaded, and there is no login, no cookie and no age or
+// MP4s, and the sound-only ones a saved trailer is joined from), the length, the "most replayed" point and the storyboard spec.
+// There is no login, no cookie and no age or
 // content-warning bypass: a video YouTube keeps behind a sign-in is
 // answered with a reason instead.
 //
@@ -110,6 +110,19 @@ type Format struct {
 	Audio bool
 	// AVC says whether the picture is H.264.
 	AVC bool
+	// Size is the file's length in bytes, 0 when YouTube does not say.
+	Size int64
+}
+
+// Sound is one AAC sound-only MP4 address (saved trailers only).
+type Sound struct {
+	URL     string
+	Size    int64
+	Bitrate int
+	// Lang is the track's language ("en"), "" when the video has only one.
+	Lang string
+	// Default says it is the video's own track, not a dub.
+	Default bool
 }
 
 // Video is what one lookup found.
@@ -118,6 +131,7 @@ type Video struct {
 	Title    string
 	HLS      string // YouTube's adaptive HLS manifest (with sound), "" when none
 	Formats  []Format
+	Sounds   []Sound
 	Duration float64 // seconds, 0 when unknown
 	// Peak is the start of the most replayed part, in seconds, and
 	// PeakFound whether YouTube showed the graph at all.
@@ -277,11 +291,23 @@ func (r *Reader) look(ctx context.Context, id string, withPage bool) (Video, err
 			}
 			continue
 		}
+		size, _ := strconv.ParseInt(f.Length, 10, 64)
+		if strings.HasPrefix(f.MimeType, "audio/mp4") && strings.Contains(f.MimeType, "mp4a") {
+			// An audio track id reads "en-US.4"; DRC copies of a track are
+			// left out, they are flattened for loudness.
+			lang, _, _ := strings.Cut(f.Track.ID, ".")
+			lang, _, _ = strings.Cut(lang, "-")
+			if !f.DRC {
+				v.Sounds = append(v.Sounds, Sound{URL: f.URL, Size: size, Bitrate: f.Bitrate,
+					Lang: strings.ToLower(lang), Default: f.Track.ID == "" || f.Track.Default})
+			}
+			continue
+		}
 		if !strings.HasPrefix(f.MimeType, "video/mp4") {
 			continue
 		}
 		v.Formats = append(v.Formats, Format{URL: f.URL, MimeType: f.MimeType, Width: f.Width, Height: f.Height,
-			Audio: strings.Contains(f.MimeType, "mp4a"), AVC: strings.Contains(f.MimeType, "avc1")})
+			Audio: strings.Contains(f.MimeType, "mp4a"), AVC: strings.Contains(f.MimeType, "avc1"), Size: size})
 	}
 	v.HLS = sd.HLS
 	if v.HLS == "" && len(v.Formats) == 0 {
@@ -302,6 +328,13 @@ type playerFormat struct {
 	MimeType string `json:"mimeType"`
 	Width    int    `json:"width"`
 	Height   int    `json:"height"`
+	Bitrate  int    `json:"bitrate"`
+	Length   string `json:"contentLength"`
+	DRC      bool   `json:"isDrc"`
+	Track    struct {
+		ID      string `json:"id"`
+		Default bool   `json:"audioIsDefault"`
+	} `json:"audioTrack"`
 }
 
 type playerAnswer struct {

@@ -614,7 +614,7 @@
             "type": "string"
           },
           "moments": {
-            "description": "Ask moments go to the staff or the people who asked; grab, downloaded, download_failed, import, rename, add, delete, health, needs_decision and subtitle go to the staff (email: staff_to).",
+            "description": "Ask moments go to the staff or the people who asked; grab, downloaded, download_failed, import, rename, add, delete, health, needs_decision, subtitle and daily_summary go to the staff (email: staff_to).",
             "items": {
               "enum": [
                 "ask_waiting",
@@ -634,7 +634,8 @@
                 "delete",
                 "health",
                 "needs_decision",
-                "subtitle"
+                "subtitle",
+                "daily_summary"
               ],
               "type": "string"
             },
@@ -746,7 +747,7 @@
             "type": "string"
           },
           "moments": {
-            "description": "Ask moments go to the staff or the people who asked; grab, downloaded, download_failed, import, rename, add, delete, health, needs_decision and subtitle go to the staff (email: staff_to).",
+            "description": "Ask moments go to the staff or the people who asked; grab, downloaded, download_failed, import, rename, add, delete, health, needs_decision, subtitle and daily_summary go to the staff (email: staff_to).",
             "items": {
               "enum": [
                 "ask_waiting",
@@ -766,7 +767,8 @@
                 "delete",
                 "health",
                 "needs_decision",
-                "subtitle"
+                "subtitle",
+                "daily_summary"
               ],
               "type": "string"
             },
@@ -866,6 +868,10 @@
             "type": "string"
           },
           "email": {
+            "type": "string"
+          },
+          "pushover_key": {
+            "description": "The person's own Pushover user key; a Pushover Alert sends their moments to it.",
             "type": "string"
           }
         },
@@ -2215,6 +2221,11 @@
       },
       "DownloaderSettings": {
         "properties": {
+          "auto_downloads": {
+            "default": true,
+            "description": "off: nothing is chosen on its own; searches still list Releases for a person to choose; left out of a save, it stays",
+            "type": "boolean"
+          },
           "fail_dangerous": {
             "default": true,
             "type": "boolean"
@@ -2246,6 +2257,11 @@
           "remove_search_again": {
             "default": true,
             "description": "the Remove dialog starts with search again on (only with turn down)",
+            "type": "boolean"
+          },
+          "remove_stalled": {
+            "default": true,
+            "description": "off leaves stalled and dead torrents in the Downloader (only with remove_failed)",
             "type": "boolean"
           },
           "remove_turn_down": {
@@ -2528,6 +2544,10 @@
       },
       "FileRules": {
         "properties": {
+          "delete_at_once": {
+            "description": "Remove a deleted or replaced file for good as soon as its move is recorded, with no stay in the holding folder. Protected copies still wait; subtitle fixes still use the holding folder.",
+            "type": "boolean"
+          },
           "holding_days": {
             "description": "Days files stay in the holding folder; 0 keeps them.",
             "type": "integer"
@@ -2646,6 +2666,27 @@
         },
         "type": "object"
       },
+      "FollowedGroup": {
+        "properties": {
+          "auto_download": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "releases": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "GateDefaults": {
         "properties": {
           "bulk_search_respects_gate": {
@@ -2656,6 +2697,75 @@
           },
           "release_gate": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GroupRelease": {
+        "description": "A release seen from a followed group. Its link is never sent.",
+        "properties": {
+          "episode": {
+            "type": "integer"
+          },
+          "group": {
+            "type": "string"
+          },
+          "group_id": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "kind": {
+            "description": "movie, show or music, guessed from the name.",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parsed_title": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "published_at": {
+            "nullable": true,
+            "type": "string"
+          },
+          "season": {
+            "type": "integer"
+          },
+          "seeders": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "seen_at": {
+            "type": "string"
+          },
+          "sent_at": {
+            "nullable": true,
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "source": {
+            "type": "string"
+          },
+          "source_id": {
+            "type": "integer"
+          },
+          "title_id": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "title_name": {
+            "nullable": true,
+            "type": "string"
+          },
+          "year": {
+            "type": "integer"
           }
         },
         "type": "object"
@@ -2957,6 +3067,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "make_requests": {
+            "type": "boolean"
+          },
           "name": {
             "type": "string"
           },
@@ -3018,6 +3131,9 @@
           "library_folder_id": {
             "format": "int64",
             "type": "integer"
+          },
+          "make_requests": {
+            "type": "boolean"
           },
           "name": {
             "type": "string"
@@ -3964,6 +4080,10 @@
             ],
             "type": "string"
           },
+          "letter_keep_articles": {
+            "description": "Letter folders use the name as written, keeping a leading The, A or An: T/The Matrix (1999)/ instead of M/ (default off).",
+            "type": "boolean"
+          },
           "multi_disc_track_pattern": {
             "description": "Track file on an album of more than one disc without disc folders; must hold {disc} and {track} (default {disc}-{track} - {track_title}).",
             "type": "string"
@@ -4275,6 +4395,13 @@
       },
       "PickRules": {
         "properties": {
+          "allowed": {
+            "description": "The quality steps the set may pick, lowest first.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "id": {
             "format": "int64",
             "type": "integer"
@@ -4294,6 +4421,14 @@
           },
           "preset": {
             "type": "boolean"
+          },
+          "steps_edited": {
+            "description": "A ready-made set that no longer picks the steps it shipped with.",
+            "type": "boolean"
+          },
+          "stops_at": {
+            "description": "The lowest step it stops looking for better at; steps ranked equal to good enough count.",
+            "type": "string"
           }
         },
         "type": "object"
@@ -4804,6 +4939,10 @@
       },
       "RemoveFile": {
         "properties": {
+          "deleted": {
+            "description": "Removed for good, so there is nothing to restore.",
+            "type": "boolean"
+          },
           "episodes": {
             "description": "The episodes the file holds (a show), such as S01E02, or its track (an artist), such as \"Old Days: track 03 Song\".",
             "items": {
@@ -4828,6 +4967,10 @@
           "protected": {
             "description": "The File is retained unless file removal and the separate protection acknowledgement are chosen.",
             "type": "boolean"
+          },
+          "reason": {
+            "description": "Why the file stays or is held, as one word a screen can count and translate: kept, look_only, found, missing, error or protected; empty when held.",
+            "type": "string"
           },
           "subtitles": {
             "description": "The subtitle files beside a held video; they go to the holding folder with it.",
@@ -4874,6 +5017,10 @@
             },
             "type": "object"
           },
+          "delete_at_once": {
+            "description": "The held files are removed for good, with no restore.",
+            "type": "boolean"
+          },
           "episodes": {
             "description": "The episodes a season or episode delete takes, such as S01E02.",
             "items": {
@@ -4899,6 +5046,13 @@
           "name": {
             "type": "string"
           },
+          "protected": {
+            "description": "The protected copies the delete would take.",
+            "items": {
+              "$ref": "#/components/schemas/RemoveFile"
+            },
+            "type": "array"
+          },
           "scope": {
             "enum": [
               "title",
@@ -4911,6 +5065,10 @@
           },
           "season": {
             "type": "integer"
+          },
+          "skipped": {
+            "description": "A protected copy blocks this delete, so applying it is refused.",
+            "type": "boolean"
           },
           "title_id": {
             "format": "int64",
@@ -4960,6 +5118,14 @@
           "file_id": {
             "format": "int64",
             "type": "integer"
+          },
+          "folder_from": {
+            "description": "The show folder this file's show moves from, when show folders are renamed.",
+            "type": "string"
+          },
+          "folder_to": {
+            "description": "The show folder this file's show moves to.",
+            "type": "string"
           },
           "from": {
             "type": "string"
@@ -5882,14 +6048,22 @@
             "type": "string"
           },
           "site": {
-            "description": "Built-in site for format site: knaben, torrentscsv, subsplease, nyaa, yts or iptorrents. Nyaa searches its anime categories through its RSS. YTS searches movies from yts.pw through its JSON API.",
+            "description": "Built-in site for format site: knaben, torrentscsv, subsplease, nyaa, yts, iptorrents, thepiratebay, limetorrents, tokyotoshokan, bangumimoe, torrentdownload, 1337x, torrent9 or bigfangroup. Nyaa searches its anime categories through its RSS. YTS searches movies from yts.pw through its JSON API.",
             "enum": [
               "knaben",
               "torrentscsv",
               "subsplease",
               "nyaa",
               "yts",
-              "iptorrents"
+              "iptorrents",
+              "thepiratebay",
+              "limetorrents",
+              "tokyotoshokan",
+              "bangumimoe",
+              "torrentdownload",
+              "1337x",
+              "torrent9",
+              "bigfangroup"
             ],
             "type": "string"
           },
@@ -6148,14 +6322,22 @@
             "type": "string"
           },
           "site": {
-            "description": "Built-in site for format site: knaben, torrentscsv, subsplease, nyaa, yts or iptorrents. Nyaa searches its anime categories through its RSS. YTS searches movies from yts.pw through its JSON API.",
+            "description": "Built-in site for format site: knaben, torrentscsv, subsplease, nyaa, yts, iptorrents, thepiratebay, limetorrents, tokyotoshokan, bangumimoe, torrentdownload, 1337x, torrent9 or bigfangroup. Nyaa searches its anime categories through its RSS. YTS searches movies from yts.pw through its JSON API.",
             "enum": [
               "knaben",
               "torrentscsv",
               "subsplease",
               "nyaa",
               "yts",
-              "iptorrents"
+              "iptorrents",
+              "thepiratebay",
+              "limetorrents",
+              "tokyotoshokan",
+              "bangumimoe",
+              "torrentdownload",
+              "1337x",
+              "torrent9",
+              "bigfangroup"
             ],
             "type": "string"
           },
@@ -6695,6 +6877,14 @@
             "minimum": 1,
             "type": "integer"
           },
+          "search_movies": {
+            "description": "Off stops subtitle search for every movie, whatever its own wish says.",
+            "type": "boolean"
+          },
+          "search_shows": {
+            "description": "Off stops subtitle search for every show, whatever its own wish says.",
+            "type": "boolean"
+          },
           "sync_from_fps": {
             "description": "The frame rate a Sync fix offers to change from first (25).",
             "maximum": 120,
@@ -6810,6 +7000,8 @@
               "addic7ed",
               "yifysubtitles",
               "tvsubtitles",
+              "soustitreseu",
+              "supersubtitles",
               "bsplayer",
               "napiprojekt",
               "napisy24",
@@ -6978,6 +7170,15 @@
       },
       "SubtitleWant": {
         "properties": {
+          "audio": {
+            "description": "When the language is wanted, judged per file by the audio tracks read from it: left out or always, missing (only without audio in this language) or present (only with it). Audio that could not be read keeps the language wanted.",
+            "enum": [
+              "always",
+              "missing",
+              "present"
+            ],
+            "type": "string"
+          },
           "forced": {
             "type": "boolean"
           },
@@ -7047,6 +7248,10 @@
       },
       "TitleChange": {
         "properties": {
+          "custom_name": {
+            "description": "Movies and shows: the user's own title, shown everywhere instead of the details source's name (at most 200 characters, no control characters). \"\" goes back to the source's name. Searches and other apps keep using the source's name.",
+            "type": "string"
+          },
           "details_source": {
             "description": "Shows only: follow another details source; the show is found there from the ids already known and refreshed, or the change is refused.",
             "enum": [
@@ -7153,6 +7358,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "custom_name": {
+            "description": "true when name is the user's own title.",
+            "type": "boolean"
+          },
           "digital_date": {
             "format": "date-time",
             "type": "string"
@@ -7218,6 +7427,10 @@
             "type": "integer"
           },
           "pick_rules_name": {
+            "type": "string"
+          },
+          "provider_name": {
+            "description": "The details source's name of the title; searches and other apps use it.",
             "type": "string"
           },
           "refreshed_at": {
@@ -9372,6 +9585,10 @@
                     ],
                     "type": "string"
                   },
+                  "library_folder_id": {
+                    "description": "The Library folder of the title's kind it lands in when approved, such as an anime folder (GET /library-folders lists them). People who manage the Library only (403 otherwise); a folder of another kind or a look-only folder answers 400. Missing or 0: the usual folder.",
+                    "type": "integer"
+                  },
                   "seasons": {
                     "description": "A show's seasons; empty or missing asks for the whole show (every season but specials).",
                     "items": {
@@ -10025,6 +10242,89 @@
         "summary": "Allow an AI app that is signing in",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/auth/app-tokens": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "{\"app_tokens\": [...]}"
+          }
+        },
+        "summary": "My app sign-ins",
+        "tags": [
+          "Sign-in"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "self",
+        "x-holyarrs-scope": "admin"
+      },
+      "post": {
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "{id, device, token, ...}; the token is shown once."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Confirm your local password again first."
+          }
+        },
+        "summary": "Make an app sign-in",
+        "tags": [
+          "Sign-in"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "self",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/auth/app-tokens/{tid}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tid",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "404": {
+            "description": "No such app sign-in."
+          }
+        },
+        "summary": "Remove one of my app sign-ins",
+        "tags": [
+          "Sign-in"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "self",
         "x-holyarrs-scope": "admin"
       }
     },
@@ -12568,6 +12868,20 @@
         "x-holyarrs-scope": "admin"
       }
     },
+    "/api/v1/auth/setup/hide-card": {
+      "post": {
+        "description": "Hides the Home card that asks to finish setup.",
+        "responses": {
+          "204": {
+            "description": "Hidden."
+          }
+        },
+        "summary": "Hide the finish-setup card",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
     "/api/v1/auth/setup/language/{code}": {
       "delete": {
         "description": "Takes a language pack off again when it is unticked on the first-run language step. Only while setup is open.",
@@ -14183,6 +14497,67 @@
         "x-holyarrs-scope": "read"
       }
     },
+    "/api/v1/calendar.ics": {
+      "get": {
+        "parameters": [
+          {
+            "description": "A key holding only calendar_read, for apps that cannot send a header",
+            "in": "query",
+            "name": "key",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Which titles",
+            "in": "query",
+            "name": "titles",
+            "schema": {
+              "enum": [
+                "all",
+                "movies",
+                "shows",
+                "music"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "mine: only what the person follows",
+            "in": "query",
+            "name": "follows",
+            "schema": {
+              "enum": [
+                "mine"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "An iCalendar file"
+          },
+          "400": {
+            "description": "Unknown titles filter"
+          },
+          "401": {
+            "description": "API key not accepted"
+          }
+        },
+        "summary": "The Calendar as an iCal feed for calendar apps, 30 days back to 90 ahead",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "calendar_read"
+      }
+    },
     "/api/v1/collections": {
       "get": {
         "description": "Lists provider-identified movie series that currently have at least one active movie in the Library. For a Kid (a member with an age-rating limit), a series is listed only when it holds a movie their limit allows, and owned_titles counts only those.",
@@ -14192,6 +14567,26 @@
           }
         },
         "summary": "List movie series in the Library",
+        "x-holyarrs-part": "movies",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/collections/missing": {
+      "get": {
+        "description": "For up to 50 TMDB collection ids (ids=1,2,3), the released movies the Library lacks and a count of the ones not out yet. Never-add, hidden and Kid-limited titles are left out.",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          }
+        },
+        "summary": "Missing movies of movie collections",
         "x-holyarrs-part": "movies",
         "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "read"
@@ -14222,6 +14617,39 @@
         "x-holyarrs-part": "movies",
         "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/collections/{id}/keep": {
+      "put": {
+        "description": "Body {\"keep_complete\": true|false}. When on, the daily refresh adds newly released movies of the collection, kept and searched.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "404": {
+            "description": "No such collection"
+          }
+        },
+        "summary": "Keep a movie collection complete",
+        "x-holyarrs-part": "movies",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
       }
     },
     "/api/v1/collections/{id}/remove": {
@@ -16606,6 +17034,20 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/downloads/refresh": {
+      "post": {
+        "description": "Reads every Downloader right away, also one waiting out a slow retry, and answers once those reads are done (at most 10 seconds). One that refused the sign-in stays stopped and is not waited for.",
+        "responses": {
+          "200": {
+            "description": "Every Downloader has been read, or 10 seconds passed. The page's next read shows the new rows."
+          }
+        },
+        "summary": "Read every Downloader now",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      }
+    },
     "/api/v1/downloads/resume-all": {
       "post": {
         "description": "Each Downloader that offers controls starts all its downloads again.",
@@ -17117,6 +17559,127 @@
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "manage_library",
         "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/downloads/{id}/piece-order": {
+      "get": {
+        "description": "Read live from the torrent Downloader: whether it fetches each file's first and last pieces first, and whether it downloads in order.",
+        "operationId": "downloadPieceOrder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "first_last": {
+                      "description": "Each file's first and last pieces are fetched before the rest.",
+                      "type": "boolean"
+                    },
+                    "sequential": {
+                      "description": "The pieces are fetched in order, from start to end.",
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "description": "No such download, or the Downloader no longer has it."
+          },
+          "409": {
+            "description": "The download is not active, or its Downloader does not offer this control (only qBittorrent does)."
+          },
+          "502": {
+            "description": "The Downloader refused or could not be reached."
+          }
+        },
+        "summary": "A torrent's piece order",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
+      },
+      "put": {
+        "description": "Turns first and last pieces first and in-order download on or off. A field left out stays as it is. The call sets the state rather than flipping it, so sending the same body again changes nothing. Answers the order after the change.",
+        "operationId": "setDownloadPieceOrder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "first_last": {
+                    "type": "boolean"
+                  },
+                  "sequential": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "first_last": {
+                      "description": "Each file's first and last pieces are fetched before the rest.",
+                      "type": "boolean"
+                    },
+                    "sequential": {
+                      "description": "The pieces are fetched in order, from start to end.",
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "description": "Neither first_last nor sequential given, or a value that is not true or false."
+          },
+          "404": {
+            "description": "No such download, or the Downloader no longer has it."
+          },
+          "409": {
+            "description": "The download is not active, or its Downloader does not offer this control (only qBittorrent does)."
+          },
+          "502": {
+            "description": "The Downloader refused or could not be reached."
+          }
+        },
+        "summary": "Set a torrent's piece order",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "admin"
       }
     },
     "/api/v1/downloads/{id}/reannounce": {
@@ -17719,6 +18282,26 @@
           }
         },
         "summary": "Search Browse section tiles",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/explore/catalog": {
+      "get": {
+        "description": "Movies and shows matching the filters: type (all, movies, shows), sort (popular, score, newest), with and without (genre ids), from and to (dates), min and max (score), lang and nolang (language codes), services and region (watch provider ids joined by | and a country code) and page. next is the page to ask for after this one, 0 at the end.",
+        "responses": {
+          "200": {
+            "description": "One page of titles."
+          },
+          "400": {
+            "description": "A filter is not valid."
+          },
+          "401": {
+            "description": "Sign-in is required."
+          }
+        },
+        "summary": "The filtered Explore catalog",
         "x-holyarrs-part": "media",
         "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "read"
@@ -18411,6 +18994,251 @@
         ],
         "x-holyarrs-part": "subtitles",
         "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/followed-groups": {
+      "get": {
+        "description": "Every followed release group, with whether its new releases download on their own and how many releases are noted.",
+        "operationId": "listFollowedGroups",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FollowedGroup"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The followed groups."
+          }
+        },
+        "summary": "List followed release groups",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      },
+      "post": {
+        "description": "Follows a release group by name. Names are compared without case or punctuation, so the same group spelt another way is refused. From the next feed check on, its new releases are noted.",
+        "operationId": "followGroup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "auto_download": {
+                    "description": "Send each new release to a Downloader at once.",
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowedGroup"
+                }
+              }
+            },
+            "description": "The group followed."
+          },
+          "400": {
+            "description": "No name given."
+          },
+          "409": {
+            "description": "The group is already followed."
+          }
+        },
+        "summary": "Follow a release group",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/followed-groups/releases": {
+      "get": {
+        "description": "Releases from followed groups seen by the feed check in the last 30 days (500 at most), newest first, with the Library title they name if any. Links are never shown.",
+        "operationId": "listGroupReleases",
+        "parameters": [
+          {
+            "description": "Only this followed group.",
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Page size (default 200, 500 at most).",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "How many to skip.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GroupRelease"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The releases."
+          },
+          "400": {
+            "description": "group is not a number."
+          }
+        },
+        "summary": "List releases from followed groups",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/followed-groups/releases/{id}/download": {
+      "post": {
+        "description": "Sends the release to a Downloader as an outside download, tied to no Library title, and marks it sent. Without downloader_id the first working Downloader for its protocol takes it.",
+        "operationId": "downloadGroupRelease",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "downloader_id": {
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Sent; names the Downloader."
+          },
+          "404": {
+            "description": "No such release."
+          },
+          "502": {
+            "description": "The Downloader or Source refused it."
+          }
+        },
+        "summary": "Download a release from a followed group",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/followed-groups/{id}": {
+      "delete": {
+        "description": "Stops following the group and removes the releases noted for it.",
+        "operationId": "unfollowGroup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          }
+        },
+        "summary": "Stop following a release group",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "write"
+      },
+      "put": {
+        "description": "Turns automatic download of the group's new releases on or off.",
+        "operationId": "editFollowedGroup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "auto_download": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "auto_download"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Changed."
+          },
+          "404": {
+            "description": "No such group."
+          }
+        },
+        "summary": "Change a followed group",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
         "x-holyarrs-scope": "write"
       }
     },
@@ -19730,6 +20558,103 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/library-folders/{id}/disk-check": {
+      "get": {
+        "description": "Compares the File records of one Library folder with the disk. gone lists files recorded as present that are not there, back lists files recorded as missing that are there, titles lists titles with no file on disk, no_files counts titles using the folder that have no file record. Each list holds at most 500 entries; the totals count all. reason is set, and nothing compared, when the folder cannot be read. empty and mostly_gone say the folder may be a drive or share that is not mounted (the rescan rule for a dropped mount). Nothing changes.",
+        "operationId": "checkDisk",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report."
+          },
+          "404": {
+            "description": "No such Library folder."
+          }
+        },
+        "summary": "Check files against disk",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "read"
+      },
+      "post": {
+        "description": "Brings the named records in line with the disk, looking at each again first: missing and present mark files as a rescan does; remove takes titles out of the Library (files stay on disk, nothing joins the Never-add list) when none of their files is on disk and they use this folder. Anything that changed since the check is counted in skipped; titles kept whole (a protected copy) are named in not_removed. No file is touched.",
+        "operationId": "fixDisk",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "missing": {
+                    "description": "File ids to mark missing.",
+                    "items": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  },
+                  "mounted": {
+                    "description": "The owner checked the drive or share is mounted. Needed to mark files missing or remove titles when the folder is empty or most of its files are gone.",
+                    "type": "boolean"
+                  },
+                  "present": {
+                    "description": "File ids to mark present.",
+                    "items": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  },
+                  "remove": {
+                    "description": "Title ids to remove from the Library.",
+                    "items": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "What changed."
+          },
+          "404": {
+            "description": "No such Library folder."
+          },
+          "409": {
+            "description": "The folder is empty or most files are gone, and mounted was not sent."
+          }
+        },
+        "summary": "Correct records after a disk check",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
+      }
+    },
     "/api/v1/library-folders/{id}/path": {
       "put": {
         "description": "For files already moved to a new place (a new mount point, a renamed share). The new path is checked like a new folder's. Then every present file (titles deleted from the Library left out) must be at the new path with a size the Library knows for it, recorded at import or read by the last rescan; the first that is not stops the change, and the 409 answer names it in file. Only then is the path saved and the folder checked again. Nothing on disk is moved.",
@@ -20043,7 +20968,7 @@
         "x-holyarrs-scope": "admin"
       },
       "post": {
-        "description": "Saves a rule for movies or shows, optionally one Library folder. Conditions (all must hold): finished_by {people, days}, last_watched_days, added_unwatched_days, asked_by [user ids]. A new rule always starts in preview. Needs the owner or an admin.",
+        "description": "Saves a rule for movies or shows, optionally one Library folder. Conditions (all must hold): finished_by {people, days}, last_watched_days, added_unwatched_days, asked_by [user ids], in_collection (the name of a collection on a Plex, Jellyfin, Emby or Silo server). A new rule always starts in preview. Needs the owner or an admin.",
         "responses": {
           "201": {
             "description": "The saved rule."
@@ -21519,6 +22444,205 @@
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "settings",
         "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/media-servers/{id}/playback": {
+      "delete": {
+        "description": "Owner browser session only. Clears the recorded plays for the connection. A live session can be recorded again if monitoring is on.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "History cleared."
+          },
+          "403": {
+            "description": "Owner browser session required."
+          },
+          "404": {
+            "description": "No such media server."
+          }
+        },
+        "summary": "Clear playback history",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      },
+      "get": {
+        "description": "Owner browser session only. Returns the latest active streams and up to 50 stopped plays, with plays, viewers, observed watch time, and playback method counts for the selected history filters. Includes stream details when recorded and top titles, viewers and libraries and plays per UTC day for the requested filters. The id all reads every server together, saved history included, with people matched by name.",
+        "parameters": [
+          {
+            "description": "Person to include in the history: an account from people.",
+            "in": "query",
+            "name": "account",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Library, as the media server names it, to include in the history: a name from libraries.",
+            "in": "query",
+            "name": "library",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Case-insensitive title text to search for.",
+            "in": "query",
+            "name": "title",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "First UTC start date to include.",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last UTC start date to include.",
+            "in": "query",
+            "name": "through",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Number of history entries to skip.",
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Playback state and history."
+          },
+          "400": {
+            "description": "Invalid history filter."
+          },
+          "403": {
+            "description": "Owner browser session required."
+          },
+          "404": {
+            "description": "No such media server."
+          }
+        },
+        "summary": "Read playback",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      },
+      "put": {
+        "description": "Owner browser session only. Turns collection on or off for a Plex, Jellyfin or Emby server. Turning it off preserves saved history.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "enabled"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Monitoring setting saved."
+          },
+          "400": {
+            "description": "Missing or invalid setting."
+          },
+          "403": {
+            "description": "Owner browser session required."
+          },
+          "404": {
+            "description": "No such media server."
+          }
+        },
+        "summary": "Set playback monitoring",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/media-servers/{id}/playback/{play}/poster": {
+      "get": {
+        "description": "Owner browser session only. Serves the cover Plex reported for the recorded play.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "play",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Poster image."
+          },
+          "403": {
+            "description": "Owner browser session required."
+          },
+          "404": {
+            "description": "Poster unavailable."
+          }
+        },
+        "summary": "Read a recorded Plex poster",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
       }
     },
     "/api/v1/media-servers/{id}/test": {
@@ -24370,6 +25494,47 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/my/calendar-feed": {
+      "delete": {
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "403": {
+            "description": "Only a signed-in browser"
+          }
+        },
+        "summary": "Remove your calendar link",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      },
+      "get": {
+        "responses": {
+          "200": {
+            "description": "on, created_at, last_used_at"
+          }
+        },
+        "summary": "Whether you have a calendar link",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      },
+      "post": {
+        "responses": {
+          "201": {
+            "description": "key and path"
+          },
+          "403": {
+            "description": "Only a signed-in browser"
+          }
+        },
+        "summary": "Make your calendar link; an older one stops. The key is shown only in this answer",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      }
+    },
     "/api/v1/my/follows": {
       "get": {
         "description": "The shows and artists I follow, by name.",
@@ -24776,6 +25941,1011 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/my/simkl": {
+      "delete": {
+        "description": "My Simkl watched marks go at the next watch history read.",
+        "operationId": "endMySimkl",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "allowed": {
+                      "type": "boolean"
+                    },
+                    "client_id": {
+                      "type": "boolean"
+                    },
+                    "on": {
+                      "type": "boolean"
+                    },
+                    "problem": {
+                      "type": "string"
+                    },
+                    "signed_in": {
+                      "type": "boolean"
+                    },
+                    "waiting": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Signed out."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "My account may not use Simkl here (restricted, Kid or plugin)."
+          }
+        },
+        "summary": "Sign me out of Simkl",
+        "tags": [
+          "Requests"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      },
+      "get": {
+        "description": "Whether I may use Simkl here, whether I am signed in and whether what I watch there counts as watched. Never holds a token.",
+        "operationId": "getMySimkl",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "allowed": {
+                      "type": "boolean"
+                    },
+                    "client_id": {
+                      "type": "boolean"
+                    },
+                    "on": {
+                      "type": "boolean"
+                    },
+                    "problem": {
+                      "type": "string"
+                    },
+                    "signed_in": {
+                      "type": "boolean"
+                    },
+                    "waiting": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "My Simkl card."
+          }
+        },
+        "summary": "My Simkl sign-in",
+        "tags": [
+          "Requests"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      },
+      "post": {
+        "description": "Answers a code to type at Simkl's address; ask /my/simkl/check until it is approved.",
+        "operationId": "startMySimkl",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "expires_in": {
+                      "type": "integer"
+                    },
+                    "interval": {
+                      "type": "integer"
+                    },
+                    "user_code": {
+                      "type": "string"
+                    },
+                    "verification_url": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The code and where to type it."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "My account may not use Simkl here (restricted, Kid or plugin)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The owner has not added a Simkl app yet."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Simkl did not answer."
+          }
+        },
+        "summary": "Start my Simkl sign-in",
+        "tags": [
+          "Requests"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      },
+      "put": {
+        "description": "Saves whether what I watch on Simkl counts as watched for me.",
+        "operationId": "putMySimkl",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "on": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "on"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "allowed": {
+                      "type": "boolean"
+                    },
+                    "client_id": {
+                      "type": "boolean"
+                    },
+                    "on": {
+                      "type": "boolean"
+                    },
+                    "problem": {
+                      "type": "string"
+                    },
+                    "signed_in": {
+                      "type": "boolean"
+                    },
+                    "waiting": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Saved."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No on value."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "My account may not use Simkl here (restricted, Kid or plugin)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The owner has not added a Simkl app yet."
+          }
+        },
+        "summary": "Turn bringing in what I watch on Simkl on or off",
+        "tags": [
+          "Requests"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/my/simkl/check": {
+      "post": {
+        "description": "state is waiting, signed_in, denied or expired.",
+        "operationId": "checkMySimkl",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "state": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "properties": {
+                        "allowed": {
+                          "type": "boolean"
+                        },
+                        "client_id": {
+                          "type": "boolean"
+                        },
+                        "on": {
+                          "type": "boolean"
+                        },
+                        "problem": {
+                          "type": "string"
+                        },
+                        "signed_in": {
+                          "type": "boolean"
+                        },
+                        "waiting": {
+                          "type": "boolean"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The state and my Simkl card."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "My account may not use Simkl here (restricted, Kid or plugin)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No Simkl app, or no device sign-in is waiting."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Simkl did not answer."
+          }
+        },
+        "summary": "Ask whether my Simkl sign-in was approved",
+        "tags": [
+          "Requests"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/my/theme": {
+      "get": {
+        "description": "My theme pick (or the server default when I have none), the server default, and my own theme file when the pick is one of mine.",
+        "operationId": "getMyTheme",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "My pick."
+          }
+        },
+        "summary": "Get my theme",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      },
+      "put": {
+        "description": "Saves my theme pick: a built-in theme id or one of my own themes (mine), light, dark or system, an optional accent colour and colour-blind status colours.",
+        "operationId": "putMyTheme",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "accent": {
+                    "example": "#e5352b",
+                    "type": "string"
+                  },
+                  "colour_blind": {
+                    "type": "boolean"
+                  },
+                  "id": {
+                    "example": "holiday",
+                    "type": "string"
+                  },
+                  "mine": {
+                    "type": "integer"
+                  },
+                  "mode": {
+                    "enum": [
+                      "light",
+                      "dark",
+                      "system"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Saved."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unknown theme, mode or accent."
+          }
+        },
+        "summary": "Set my theme",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/my/themes": {
+      "get": {
+        "description": "The themes I made or imported, newest change first, and how many I may keep.",
+        "operationId": "listMyThemes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "My themes."
+          }
+        },
+        "summary": "List my themes",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      },
+      "post": {
+        "description": "Checks and keeps a theme file. Unknown keys are dropped, colours parsed, numbers clamped, and text nudged until it reads at 4.5:1; nudged lists what changed.",
+        "operationId": "addMyTheme",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "description": "A theme file (format 1): id, name, author, version, light and/or dark palettes, type, shape, effects. Up to 8 KB.",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Kept."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not a theme file."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Already at the most themes one person may keep."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Over 8 KB."
+          }
+        },
+        "summary": "Add a theme",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/my/themes/{id}": {
+      "delete": {
+        "description": "Deletes one of my themes. A pick that used it falls back to the server default.",
+        "operationId": "deleteMyTheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not one of my themes."
+          }
+        },
+        "summary": "Delete a theme",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      },
+      "put": {
+        "description": "Replaces one of my themes with a checked theme file.",
+        "operationId": "putMyThemeFile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "description": "A theme file (format 1): id, name, author, version, light and/or dark palettes, type, shape, effects. Up to 8 KB.",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Saved."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not a theme file."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not one of my themes."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Over 8 KB."
+          }
+        },
+        "summary": "Change a theme",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/my/trakt": {
+      "delete": {
+        "description": "My Trakt watched marks go at the next watch history read.",
+        "operationId": "endMyTrakt",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "allowed": {
+                      "type": "boolean"
+                    },
+                    "client_id": {
+                      "type": "boolean"
+                    },
+                    "client_secret": {
+                      "type": "boolean"
+                    },
+                    "expires_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "on": {
+                      "type": "boolean"
+                    },
+                    "person_id": {
+                      "type": "integer"
+                    },
+                    "problem": {
+                      "type": "string"
+                    },
+                    "signed_in": {
+                      "type": "boolean"
+                    },
+                    "username": {
+                      "type": "string"
+                    },
+                    "waiting": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Signed out."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "My account may not use Trakt here (restricted, Kid or plugin)."
+          }
+        },
+        "summary": "Sign me out of Trakt",
+        "tags": [
+          "Requests"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      },
+      "get": {
+        "description": "Whether I may use Trakt here, whether I am signed in and whether what I watch there counts as watched. Never holds a token.",
+        "operationId": "getMyTrakt",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "allowed": {
+                      "type": "boolean"
+                    },
+                    "client_id": {
+                      "type": "boolean"
+                    },
+                    "client_secret": {
+                      "type": "boolean"
+                    },
+                    "expires_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "on": {
+                      "type": "boolean"
+                    },
+                    "person_id": {
+                      "type": "integer"
+                    },
+                    "problem": {
+                      "type": "string"
+                    },
+                    "signed_in": {
+                      "type": "boolean"
+                    },
+                    "username": {
+                      "type": "string"
+                    },
+                    "waiting": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "My Trakt card."
+          }
+        },
+        "summary": "My Trakt sign-in",
+        "tags": [
+          "Requests"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      },
+      "post": {
+        "description": "Answers a code to type at Trakt's address; ask /my/trakt/check until it is approved.",
+        "operationId": "startMyTrakt",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "expires_in": {
+                      "type": "integer"
+                    },
+                    "interval": {
+                      "type": "integer"
+                    },
+                    "user_code": {
+                      "type": "string"
+                    },
+                    "verification_url": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The code and where to type it."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "My account may not use Trakt here (restricted, Kid or plugin)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The owner has not added a Trakt app yet."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Trakt did not answer."
+          }
+        },
+        "summary": "Start my Trakt sign-in",
+        "tags": [
+          "Requests"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      },
+      "put": {
+        "description": "Saves whether what I watch on Trakt counts as watched for me.",
+        "operationId": "putMyTrakt",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "on": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "on"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "allowed": {
+                      "type": "boolean"
+                    },
+                    "client_id": {
+                      "type": "boolean"
+                    },
+                    "client_secret": {
+                      "type": "boolean"
+                    },
+                    "expires_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "on": {
+                      "type": "boolean"
+                    },
+                    "person_id": {
+                      "type": "integer"
+                    },
+                    "problem": {
+                      "type": "string"
+                    },
+                    "signed_in": {
+                      "type": "boolean"
+                    },
+                    "username": {
+                      "type": "string"
+                    },
+                    "waiting": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Saved."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No on value."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "My account may not use Trakt here (restricted, Kid or plugin)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The owner has not added a Trakt app yet."
+          }
+        },
+        "summary": "Turn bringing in what I watch on Trakt on or off",
+        "tags": [
+          "Requests"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/my/trakt/check": {
+      "post": {
+        "description": "state is waiting, signed_in, denied or expired.",
+        "operationId": "checkMyTrakt",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "state": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "properties": {
+                        "allowed": {
+                          "type": "boolean"
+                        },
+                        "client_id": {
+                          "type": "boolean"
+                        },
+                        "client_secret": {
+                          "type": "boolean"
+                        },
+                        "expires_at": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "on": {
+                          "type": "boolean"
+                        },
+                        "person_id": {
+                          "type": "integer"
+                        },
+                        "problem": {
+                          "type": "string"
+                        },
+                        "signed_in": {
+                          "type": "boolean"
+                        },
+                        "username": {
+                          "type": "string"
+                        },
+                        "waiting": {
+                          "type": "boolean"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The state and my Trakt card."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "My account may not use Trakt here (restricted, Kid or plugin)."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No device sign-in is waiting."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Trakt did not answer."
+          }
+        },
+        "summary": "Ask whether my Trakt sign-in was approved",
+        "tags": [
+          "Requests"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      }
+    },
     "/api/v1/my/views": {
       "get": {
         "description": "The Library and Calendar views I picked last, kept on my account so every device opens on them. The same picks come with Who am I.",
@@ -24856,6 +27026,436 @@
         "x-holyarrs-part": "media",
         "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/my/wetrakr": {
+      "delete": {
+        "description": "Requests already made stay.",
+        "operationId": "endMyWetrakr",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "add": {
+                      "type": "boolean"
+                    },
+                    "allowed": {
+                      "type": "boolean"
+                    },
+                    "checked_at": {
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "ask_id": {
+                            "type": "integer"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "seen_at": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "year": {
+                            "type": "integer"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "movies": {
+                      "type": "boolean"
+                    },
+                    "on": {
+                      "type": "boolean"
+                    },
+                    "shows": {
+                      "type": "boolean"
+                    },
+                    "signed_in": {
+                      "type": "boolean"
+                    },
+                    "username": {
+                      "type": "string"
+                    },
+                    "waiting": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Sign out of WeTrakr",
+        "x-holyarrs-part": "wishlist",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      },
+      "get": {
+        "description": "The signed-in person's own.",
+        "operationId": "getMyWetrakr",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "add": {
+                      "type": "boolean"
+                    },
+                    "allowed": {
+                      "type": "boolean"
+                    },
+                    "checked_at": {
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "ask_id": {
+                            "type": "integer"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "seen_at": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "year": {
+                            "type": "integer"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "movies": {
+                      "type": "boolean"
+                    },
+                    "on": {
+                      "type": "boolean"
+                    },
+                    "shows": {
+                      "type": "boolean"
+                    },
+                    "signed_in": {
+                      "type": "boolean"
+                    },
+                    "username": {
+                      "type": "string"
+                    },
+                    "waiting": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "My WeTrakr sign-in and watchlist",
+        "x-holyarrs-part": "wishlist",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      },
+      "post": {
+        "description": "Answers a code to type at WeTrakr's address; ask /my/wetrakr/check until it is approved.",
+        "operationId": "startMyWetrakr",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "expires_in": {
+                      "type": "integer"
+                    },
+                    "interval": {
+                      "type": "integer"
+                    },
+                    "user_code": {
+                      "type": "string"
+                    },
+                    "verification_url": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Start the WeTrakr sign-in",
+        "x-holyarrs-part": "wishlist",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      },
+      "put": {
+        "description": "movies and shows ask for watchlist titles; add puts my requests on the watchlist.",
+        "operationId": "putMyWetrakr",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "add": {
+                    "type": "boolean"
+                  },
+                  "movies": {
+                    "type": "boolean"
+                  },
+                  "shows": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "add": {
+                      "type": "boolean"
+                    },
+                    "allowed": {
+                      "type": "boolean"
+                    },
+                    "checked_at": {
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "ask_id": {
+                            "type": "integer"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "type": "string"
+                          },
+                          "seen_at": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "year": {
+                            "type": "integer"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "movies": {
+                      "type": "boolean"
+                    },
+                    "on": {
+                      "type": "boolean"
+                    },
+                    "shows": {
+                      "type": "boolean"
+                    },
+                    "signed_in": {
+                      "type": "boolean"
+                    },
+                    "username": {
+                      "type": "string"
+                    },
+                    "waiting": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Choose what stays in step with my WeTrakr watchlist",
+        "x-holyarrs-part": "wishlist",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/my/wetrakr/check": {
+      "post": {
+        "description": "state is waiting, signed_in, denied or expired.",
+        "operationId": "checkMyWetrakr",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "state": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "properties": {
+                        "add": {
+                          "type": "boolean"
+                        },
+                        "allowed": {
+                          "type": "boolean"
+                        },
+                        "checked_at": {
+                          "type": "string"
+                        },
+                        "error": {
+                          "type": "string"
+                        },
+                        "items": {
+                          "items": {
+                            "properties": {
+                              "ask_id": {
+                                "type": "integer"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "note": {
+                                "type": "string"
+                              },
+                              "seen_at": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string"
+                              },
+                              "year": {
+                                "type": "integer"
+                              }
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "movies": {
+                          "type": "boolean"
+                        },
+                        "on": {
+                          "type": "boolean"
+                        },
+                        "shows": {
+                          "type": "boolean"
+                        },
+                        "signed_in": {
+                          "type": "boolean"
+                        },
+                        "username": {
+                          "type": "string"
+                        },
+                        "waiting": {
+                          "type": "boolean"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Check my WeTrakr sign-in",
+        "x-holyarrs-part": "wishlist",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/my/wetrakr/sync": {
+      "post": {
+        "description": "Queues one read.",
+        "operationId": "syncMyWetrakr",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "job_id": {
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Queued"
+          }
+        },
+        "summary": "Read my WeTrakr watchlist now",
+        "x-holyarrs-part": "wishlist",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "write"
       }
     },
     "/api/v1/needs-decision": {
@@ -25647,6 +28247,91 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/own-traits/{id}/name": {
+      "put": {
+        "description": "Changes only the name, of a trait made by hand or brought from an old app (imported or sent through the arr API). Its id, tests, source and points in Pick rules stay, and a later import or push keeps the name. A trait synced from TRaSH Guides is refused (400).",
+        "operationId": "renameOwnTrait",
+        "parameters": [
+          {
+            "description": "The record id.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnTrait"
+                }
+              }
+            },
+            "description": "The renamed trait."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldError"
+                }
+              }
+            },
+            "description": "The id is not a number, or a field is wrong (field names it)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such trait."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldError"
+                }
+              }
+            },
+            "description": "The name is taken (field is name)."
+          }
+        },
+        "summary": "Rename a trait",
+        "tags": [
+          "Library"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "write"
+      }
+    },
     "/api/v1/parts": {
       "get": {
         "description": "The five parts (Movies, TV shows, Music, Subtitles, the Requests): whether each is on and its state (off, starting while a restart waits for its Jobs, running, retrying or failed when one of its stages is), and the table of which web pages belong to which part, so the screens hide the pages of parts that are off, and stages: the stage names that can be paused, resumed and restarted one by one. A route of a part that is off answers 409 with error \"this part is off\" (PartOff).",
@@ -26145,7 +28830,7 @@
     },
     "/api/v1/pick-rules": {
       "get": {
-        "description": "Every Pick rules set, presets marked, with in_use: how many things use each.",
+        "description": "Every Pick rules set, presets marked, with the steps each may pick (allowed, stops_at, and steps_edited when a preset no longer picks the steps it shipped with) and in_use: how many things use each.",
         "operationId": "listPickRules",
         "responses": {
           "200": {
@@ -26612,6 +29297,30 @@
         "x-holyarrs-scope": "admin"
       }
     },
+    "/api/v1/plugin-hooks/mediaserver": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "A job, or 204 when none came"
+          }
+        },
+        "summary": "Next media server job for a plugin",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      },
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Answer taken"
+          }
+        },
+        "summary": "Answer a media server job",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
     "/api/v1/plugin-hooks/metadata": {
       "get": {
         "responses": {
@@ -26679,6 +29388,31 @@
           }
         },
         "summary": "Declare a plugin's pages",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/plugin-hooks/process": {
+      "get": {
+        "description": "Held back (process_files). Needs the files.process scope: the plugin writes a changed copy of a new video, which HolyArrs checks and swaps in.",
+        "responses": {
+          "200": {
+            "description": "A job (change one new file), or 204 when none came"
+          }
+        },
+        "summary": "Next file change job for a plugin",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      },
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Answer taken"
+          }
+        },
+        "summary": "Answer a file change job",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "owner",
         "x-holyarrs-scope": "admin"
@@ -26901,7 +29635,7 @@
         },
         "summary": "Plugin pages",
         "x-holyarrs-part": "core",
-        "x-holyarrs-permission": "owner",
+        "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "admin"
       }
     },
@@ -26924,7 +29658,7 @@
         },
         "summary": "Run a call for a plugin page",
         "x-holyarrs-part": "core",
-        "x-holyarrs-permission": "owner",
+        "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "admin"
       }
     },
@@ -26947,7 +29681,7 @@
         },
         "summary": "Ask for the player to play a file for a plugin page",
         "x-holyarrs-part": "core",
-        "x-holyarrs-permission": "owner",
+        "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "admin"
       }
     },
@@ -26978,7 +29712,7 @@
         },
         "summary": "Open a plugin page",
         "x-holyarrs-part": "core",
-        "x-holyarrs-permission": "owner",
+        "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "admin"
       }
     },
@@ -27357,6 +30091,113 @@
         "x-holyarrs-scope": "admin"
       }
     },
+    "/api/v1/plugins/{id}/pages/{page}": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "page",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "for": {
+                    "enum": [
+                      "owner",
+                      "admins",
+                      "everyone"
+                    ],
+                    "type": "string"
+                  },
+                  "kids": {
+                    "type": "boolean"
+                  },
+                  "pinned": {
+                    "type": "boolean"
+                  },
+                  "place": {
+                    "properties": {
+                      "after": {
+                        "type": "string"
+                      },
+                      "section": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          }
+        },
+        "summary": "Who may open a plugin page, or its place in the sidebar",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/plugins/{id}/remote/funnel": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "on": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "on"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved; the plugin restarts with Funnel on or off"
+          }
+        },
+        "summary": "Let AI apps reach the AI connection from the internet (Tailscale Funnel)",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
     "/api/v1/plugins/{id}/remote/name": {
       "post": {
         "parameters": [
@@ -27637,6 +30478,31 @@
         "x-holyarrs-scope": "admin"
       }
     },
+    "/api/v1/public/custom.css": {
+      "get": {
+        "description": "The admin's custom CSS as a stylesheet; 204 when none is set.",
+        "operationId": "serveCustomCSS",
+        "responses": {
+          "200": {
+            "content": {
+              "text/css": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "204": {
+            "description": "No custom CSS is set"
+          }
+        },
+        "summary": "Custom stylesheet",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "public",
+        "x-holyarrs-scope": "admin"
+      }
+    },
     "/api/v1/public/languages": {
       "get": {
         "description": "Lists the language codes this server can show (English and the installed packs), so the sign-in and first-run pickers offer only those. Needs no sign-in.",
@@ -27730,6 +30596,59 @@
         "summary": "Sign-in page picture",
         "tags": [
           "Sign-in"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "public",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/public/theme-assets/{id}/{version}/{file...}": {
+      "get": {
+        "description": "A picture or video of an installed pack; supports Range.",
+        "operationId": "getThemeAsset",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "video/mp4": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "the file"
+          },
+          "404": {
+            "description": "not installed or no such file"
+          }
+        },
+        "summary": "Theme pack file",
+        "tags": [
+          "Settings"
         ],
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "public",
@@ -28105,6 +31024,16 @@
       "get": {
         "description": "Every file whose name would change.",
         "operationId": "previewRename",
+        "parameters": [
+          {
+            "description": "1 to also move each show to the folder the show folder pattern gives (off: folders keep their names).",
+            "in": "query",
+            "name": "show_folders",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -28136,6 +31065,10 @@
                   "plan_hash": {
                     "description": "The plan_hash of the preview this rename follows.",
                     "type": "string"
+                  },
+                  "show_folders": {
+                    "description": "Also rename show folders; send it with the plan_hash of a preview made with it.",
+                    "type": "boolean"
                   },
                   "title_ids": {
                     "items": {
@@ -28200,6 +31133,10 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "show_folders": {
+                    "description": "Also rename show folders; send it with the plan_hash of a preview made with it.",
+                    "type": "boolean"
+                  },
                   "title_ids": {
                     "items": {
                       "format": "int64",
@@ -28784,7 +31721,7 @@
     },
     "/api/v1/search/better": {
       "post": {
-        "description": "Queues one Job that searches every Slot whose copy is below Good enough, oldest searched first, up to bulk_search_cap (default 500) a run, spaced a little apart. Send {\"kind\": \"movie\", \"show\" or \"artist\"} to search only that kind.",
+        "description": "Queues one Job that searches every Slot whose copy is below Good enough, oldest searched first, up to bulk_search_cap (default 500) a run, spaced a little apart. Send {\"kind\": \"movie\", \"show\" or \"artist\"} to search only that kind. Add {\"library_folder_id\": <id>} to search only the Versions in that Library folder.",
         "operationId": "searchBetter",
         "requestBody": {
           "content": {
@@ -28798,6 +31735,10 @@
                       "artist"
                     ],
                     "type": "string"
+                  },
+                  "library_folder_id": {
+                    "description": "Only the Versions in this Library folder; its own Job.",
+                    "type": "integer"
                   }
                 },
                 "type": "object"
@@ -28854,7 +31795,7 @@
     },
     "/api/v1/search/missing": {
       "post": {
-        "description": "Queues one Job that searches every Slot still missing, oldest searched first, up to bulk_search_cap (default 500) a run, spaced a little apart. Slots not out yet and busy Slots are skipped while bulk searches respect the Release gate. Send {\"kind\": \"movie\", \"show\" or \"artist\"} to search only that kind; it is its own Job.",
+        "description": "Queues one Job that searches every Slot still missing, oldest searched first, up to bulk_search_cap (default 500) a run, spaced a little apart. Slots not out yet and busy Slots are skipped while bulk searches respect the Release gate. Send {\"kind\": \"movie\", \"show\" or \"artist\"} to search only that kind; it is its own Job. Add {\"library_folder_id\": <id>} to search only the Versions in that Library folder.",
         "operationId": "searchMissing",
         "requestBody": {
           "content": {
@@ -28868,6 +31809,10 @@
                       "artist"
                     ],
                     "type": "string"
+                  },
+                  "library_folder_id": {
+                    "description": "Only the Versions in this Library folder; its own Job.",
+                    "type": "integer"
                   }
                 },
                 "type": "object"
@@ -29724,6 +32669,32 @@
         "x-holyarrs-scope": "admin"
       }
     },
+    "/api/v1/settings/ip-check": {
+      "get": {
+        "description": "The saved choice, the public address HolyArrs comes from, and the address each torrent Downloader reports.",
+        "responses": {
+          "200": {
+            "description": "{\"setting\": \"show\" | \"warn\" | \"off\", \"own\": [...], \"downloaders\": [{\"name\", \"ips\", \"same\"}]}."
+          }
+        },
+        "summary": "Public address check",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "read"
+      },
+      "put": {
+        "description": "Body {\"setting\": \"show\" | \"warn\" | \"off\"}. warn adds a health warning when a torrent Downloader has the same address as HolyArrs.",
+        "responses": {
+          "200": {
+            "description": "The saved choice and addresses."
+          }
+        },
+        "summary": "Set the public address check",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "write"
+      }
+    },
     "/api/v1/settings/mdblist-key": {
       "get": {
         "description": "Never sent in full. The same key gives outside ratings in Your own keys mode.",
@@ -29835,7 +32806,7 @@
         "x-holyarrs-scope": "read"
       },
       "put": {
-        "description": "Sets the mode and saves own keys (an empty key removes it, a left-out key stays). A mode change applies at once.",
+        "description": "Sets the mode, the extras ticked (extras: under own, a list of streaming, charts, wiki and anime to also ask the server for; true or false still mean all or none) and saves own keys (an empty key removes it, a left-out key stays). A mode change applies at once.",
         "operationId": "putMetadataSettings",
         "requestBody": {
           "content": {
@@ -30261,6 +33232,35 @@
         "summary": "Make an arr API key",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/settings/plex-artwork": {
+      "get": {
+        "description": "Whether posters and backgrounds of movies and shows are kept the same in Plex and HolyArrs, and which side wins. Off by default.",
+        "responses": {
+          "200": {
+            "description": "{\"mode\": \"off\" | \"from_plex\" | \"to_plex\"}."
+          }
+        },
+        "summary": "Plex posters and artwork",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      },
+      "put": {
+        "description": "Body {\"mode\": \"off\" | \"from_plex\" | \"to_plex\"}. from_plex shows Plex's pictures in HolyArrs; to_plex replaces the pictures in Plex with HolyArrs'. Copying starts at once. Needs a password sign-in or an API key.",
+        "responses": {
+          "200": {
+            "description": "The saved mode."
+          },
+          "400": {
+            "description": "Not one of the three modes."
+          }
+        },
+        "summary": "Change Plex posters and artwork",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "owner",
         "x-holyarrs-scope": "admin"
       }
     },
@@ -30794,6 +33794,92 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/settings/simkl-key": {
+      "get": {
+        "description": "Never sent in full.",
+        "operationId": "getSimklKey",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaskedKey"
+                }
+              }
+            },
+            "description": "Masked key."
+          }
+        },
+        "summary": "The Simkl key, masked",
+        "tags": [
+          "Settings"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      },
+      "put": {
+        "description": "The client id of your own Simkl app, kept encrypted; an empty key removes it. Needs a password sign-in, not an API key.",
+        "operationId": "putSimklKey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "key"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaskedKey"
+                }
+              }
+            },
+            "description": "Saved (masked)."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No key."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Sign in with a password first."
+          }
+        },
+        "summary": "Store the Simkl key",
+        "tags": [
+          "Settings"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "write"
+      }
+    },
     "/api/v1/settings/status": {
       "get": {
         "description": "One answer for the Settings home: health checks (warning or error as the check says), failed (error) or stuck (warning) stages, media servers and subtitle sites, Sources and Downloaders not answering (error), the metadata server not answering (warning), no backup or none in 7 days (warning), a newer HolyArrs (info), and saved Movies and TV defaults whose folder or Pick rules are gone (warning, page /settings/title-defaults, group library). The answer is kept 30 seconds for everyone.",
@@ -31009,6 +34095,134 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/settings/theme": {
+      "get": {
+        "description": "The theme new people and the sign-in page get.",
+        "operationId": "getDefaultTheme",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The default pick."
+          }
+        },
+        "summary": "Get the default theme",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "users",
+        "x-holyarrs-scope": "admin"
+      },
+      "put": {
+        "description": "Sets the theme new people and the sign-in page get: built-in themes only.",
+        "operationId": "putDefaultTheme",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "accent": {
+                    "example": "#e5352b",
+                    "type": "string"
+                  },
+                  "colour_blind": {
+                    "type": "boolean"
+                  },
+                  "id": {
+                    "example": "holiday",
+                    "type": "string"
+                  },
+                  "mine": {
+                    "type": "integer"
+                  },
+                  "mode": {
+                    "enum": [
+                      "light",
+                      "dark",
+                      "system"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Saved."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unknown theme, mode or accent."
+          }
+        },
+        "summary": "Set the default theme",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "users",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/settings/theme/css": {
+      "get": {
+        "description": "The admin's extra stylesheet for every page; empty when off.",
+        "operationId": "getCustomCSS",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Read the custom CSS",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "users",
+        "x-holyarrs-scope": "admin"
+      },
+      "put": {
+        "description": "Keeps the admin's extra stylesheet (up to 64 KB); an empty one turns it off.",
+        "operationId": "putCustomCSS",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Set the custom CSS",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "users",
+        "x-holyarrs-scope": "admin"
+      }
+    },
     "/api/v1/settings/title-defaults": {
       "get": {
         "description": "What a new movie or show gets when POST /titles or POST /shows leaves a field out. Built-in values: keep_up_to_date on for both, search_on_add on for movies and off for shows, folder and Pick rules 0. A built-in value is only shown; adds use a default only after it has been saved.",
@@ -31072,6 +34286,115 @@
         "tags": [
           "Settings"
         ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/settings/trailers": {
+      "get": {
+        "operationId": "getTrailerSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "language": {
+                      "description": "Two letters; empty means each title's original language.",
+                      "type": "string"
+                    },
+                    "movies": {
+                      "type": "boolean"
+                    },
+                    "quality": {
+                      "enum": [
+                        720,
+                        1080
+                      ],
+                      "type": "integer"
+                    },
+                    "shows": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The settings."
+          }
+        },
+        "summary": "Saved trailer settings",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      },
+      "put": {
+        "operationId": "putTrailerSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "language": {
+                    "description": "Two letters; empty means each title's original language.",
+                    "type": "string"
+                  },
+                  "movies": {
+                    "type": "boolean"
+                  },
+                  "quality": {
+                    "enum": [
+                      720,
+                      1080
+                    ],
+                    "type": "integer"
+                  },
+                  "shows": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "language": {
+                      "description": "Two letters; empty means each title's original language.",
+                      "type": "string"
+                    },
+                    "movies": {
+                      "type": "boolean"
+                    },
+                    "quality": {
+                      "enum": [
+                        720,
+                        1080
+                      ],
+                      "type": "integer"
+                    },
+                    "shows": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The settings."
+          },
+          "400": {
+            "description": "A value is not allowed."
+          }
+        },
+        "summary": "Change saved trailer settings",
         "x-holyarrs-part": "media",
         "x-holyarrs-permission": "settings",
         "x-holyarrs-scope": "write"
@@ -31805,6 +35128,82 @@
         "x-holyarrs-scope": "admin"
       }
     },
+    "/api/v1/settings/wetrakr": {
+      "get": {
+        "description": "The secret is never sent back.",
+        "operationId": "getWetrakrApp",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "client_id": {
+                      "type": "string"
+                    },
+                    "has_secret": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Read the WeTrakr app",
+        "x-holyarrs-part": "wishlist",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "admin"
+      },
+      "put": {
+        "description": "An empty value removes it; a field left out stays.",
+        "operationId": "putWetrakrApp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "client_id": {
+                    "type": "string"
+                  },
+                  "client_secret": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "client_id": {
+                      "type": "string"
+                    },
+                    "has_secret": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Save the WeTrakr app",
+        "x-holyarrs-part": "wishlist",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
     "/api/v1/shows": {
       "post": {
         "description": "Adds a show with which seasons to keep up to date, what happens to new seasons, its episode order and details source. Seasons, episodes and one Slot per episode are written at once; each episode is not out yet until it airs, then missing. A folder look follows as a Job. With search_on_add, the whole show is searched after the folder look, the same search POST /titles/{id}/search starts for a show. With more_versions, each extra Version (such as 4K) gets one Slot per episode too. A field the request leaves out (library_folder_id, pick_rules_id, keep_up_to_date, search_on_add) takes the saved Movies and TV default for shows, only when that default has been saved.",
@@ -32085,23 +35484,83 @@
         "x-holyarrs-scope": "write"
       }
     },
-    "/api/v1/sources/nsfw-search": {
+    "/api/v1/sources/handoff": {
       "post": {
+        "description": "Called by a browser add-on with no sign-in: the one-time code is the key. Saves the cookie (and the browser user agent) as the Source's sign-in, then tests the Source and answers with the test result and the Source's name. When site is sent it must be the Source's own site.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "agent": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "cookie": {
+                    "type": "string"
+                  },
+                  "site": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "cookie"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
-            "description": "The release previews and source statuses."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "{name, ok, text, ms, health}: saved, with the test result."
           },
           "400": {
-            "description": "The query is empty or invalid."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No cookie, a cookie that is too long, a bad user agent, or a cookie from another site; the code still works."
           },
           "403": {
-            "description": "The account cannot use private release search."
-          },
-          "404": {
-            "description": "Private release search is disabled."
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Wrong, used or ended code."
           }
         },
-        "summary": "Search configured private release sources",
+        "security": [],
+        "summary": "Hand a site cookie to a Source",
+        "tags": [
+          "Sources"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "public",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/sources/nsfw-search": {
+      "post": {
+        "responses": {},
+        "summary": "",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "settings",
         "x-holyarrs-scope": "write"
@@ -32119,24 +35578,8 @@
             }
           }
         ],
-        "responses": {
-          "200": {
-            "description": "The status of the submission."
-          },
-          "403": {
-            "description": "The account cannot use private release search."
-          },
-          "404": {
-            "description": "Private release search is disabled or the preview is unavailable for this account."
-          },
-          "409": {
-            "description": "The source no longer has a compatible downloader."
-          },
-          "502": {
-            "description": "The downloader could not accept the release."
-          }
-        },
-        "summary": "Send a selected private release to its downloader",
+        "responses": {},
+        "summary": "",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "settings",
         "x-holyarrs-scope": "write"
@@ -32154,18 +35597,8 @@
             }
           }
         ],
-        "responses": {
-          "200": {
-            "description": "The artwork in its original image format."
-          },
-          "403": {
-            "description": "The account cannot use private release search."
-          },
-          "404": {
-            "description": "Private release search is disabled or the preview or its artwork is unavailable."
-          }
-        },
-        "summary": "Get artwork for a private release preview",
+        "responses": {},
+        "summary": "",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "settings",
         "x-holyarrs-scope": "admin"
@@ -32289,6 +35722,60 @@
           }
         },
         "summary": "Change a Source",
+        "tags": [
+          "Sources"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/sources/{id}/handoff": {
+      "post": {
+        "description": "A one-time code a browser add-on sends with a site's cookie. It works once, for 10 minutes, for this Source only; a new one replaces the old. Only IPTorrents and built-in sites that sign in with a browser cookie.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "{code, expires_in} (seconds)."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "This Source does not sign in with a browser cookie."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such Source."
+          }
+        },
+        "summary": "Make a hand-off code for a cookie Source",
         "tags": [
           "Sources"
         ],
@@ -34591,6 +38078,162 @@
         "x-holyarrs-scope": "read"
       }
     },
+    "/api/v1/theme-packs": {
+      "get": {
+        "description": "The signed theme list with each pack's state (installed, available or needs_app), plus installed packs; error says why the list couldn't be fetched.",
+        "operationId": "listThemePacks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "{\"packs\": [...], \"error\": \"...\"}"
+          }
+        },
+        "summary": "List theme packs",
+        "tags": [
+          "Settings"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/theme-packs/import": {
+      "post": {
+        "description": "Installs a .theme or an offline bundle sent as the multipart field file (up to 5 MB). ?unsigned=1 confirms a theme the signed list does not name.",
+        "operationId": "importThemePack",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "{\"installed\": [\"ocean\"], \"packs\": [...]}"
+          }
+        },
+        "summary": "Import a theme file",
+        "tags": [
+          "Settings"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "users",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/theme-packs/{id}": {
+      "delete": {
+        "description": "Deletes an installed pack and its files.",
+        "operationId": "removeThemePack",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "{\"packs\": [...]}"
+          }
+        },
+        "summary": "Remove a theme pack",
+        "tags": [
+          "Settings"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "users",
+        "x-holyarrs-scope": "admin"
+      },
+      "post": {
+        "description": "Downloads the newest listed pack, checks it and swaps it in.",
+        "operationId": "installThemePack",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "{\"packs\": [...]}"
+          }
+        },
+        "summary": "Install or update a theme pack",
+        "tags": [
+          "Settings"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "users",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/theme-packs/{id}/preview": {
+      "get": {
+        "description": "Fetches a listed pack and checks it the way installing does, without installing it. Its files are served at the same addresses an installed pack uses.",
+        "operationId": "previewThemePack",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The theme with its asset_base and assets."
+          },
+          "404": {
+            "description": "The theme is not on the theme list."
+          }
+        },
+        "summary": "Look at a theme pack before installing it",
+        "tags": [
+          "Settings"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "users",
+        "x-holyarrs-scope": "admin"
+      }
+    },
     "/api/v1/titles": {
       "get": {
         "description": "Every visible title with its Versions and Slots. An optional q matches literal word prefixes across local names, aliases and years, ignoring Latin accents. All words must match; FTS operators are treated as words. Removed titles and disabled parts stay hidden. For a Kid (a member with an age-rating limit), only the titles their limit allows are listed; titles without a rating, with a rating off the ladder, and music never pass a limit.",
@@ -34602,6 +38245,19 @@
             "name": "q",
             "schema": {
               "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional kind filter: movie, show or artist.",
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "enum": [
+                "movie",
+                "show",
+                "artist"
+              ],
               "type": "string"
             }
           }
@@ -34713,6 +38369,60 @@
           "Library"
         ],
         "x-holyarrs-part": "movies",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/titles/delete": {
+      "post": {
+        "description": "Without apply (the default) answers the added-up plan of deleting the chosen titles; with apply it does it, same choices as deleting one title (delete_files, never_add). It finishes even if the caller disconnects.",
+        "operationId": "deleteTitles",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "apply": {
+                    "type": "boolean"
+                  },
+                  "delete_files": {
+                    "type": "boolean"
+                  },
+                  "ids": {
+                    "description": "Title ids.",
+                    "items": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  },
+                  "never_add": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The plan, or what was done (apply true)."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad body, or no ids or links, or more than the limit."
+          }
+        },
+        "summary": "Delete several titles",
+        "x-holyarrs-part": "media",
         "x-holyarrs-permission": "manage_library",
         "x-holyarrs-scope": "write"
       }
@@ -34937,6 +38647,107 @@
         "tags": [
           "Library"
         ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/titles/relink": {
+      "post": {
+        "description": "Points each chosen copy at the folder its title now has and scans it again; nothing on disk moves. It finishes even if the caller disconnects.",
+        "operationId": "relinkTitles",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "links": {
+                    "items": {
+                      "properties": {
+                        "folder": {
+                          "type": "string"
+                        },
+                        "title_id": {
+                          "format": "int64",
+                          "type": "integer"
+                        },
+                        "version_id": {
+                          "format": "int64",
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "One result per link."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad body, or no ids or links, or more than the limit."
+          }
+        },
+        "summary": "Relink several copies to renamed folders",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/titles/relink/suggest": {
+      "post": {
+        "description": "For the chosen titles, lists the copies whose files are missing and the folders they may have been renamed to. Changes nothing.",
+        "operationId": "suggestTitleRelinks",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "ids": {
+                    "description": "Title ids.",
+                    "items": {
+                      "format": "int64",
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The copies with their suggested folders, and those that are fine."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad body, or no ids or links, or more than the limit."
+          }
+        },
+        "summary": "Suggest folders for missing copies",
         "x-holyarrs-part": "media",
         "x-holyarrs-permission": "manage_library",
         "x-holyarrs-scope": "write"
@@ -35793,6 +39604,44 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/titles/{id}/held-better": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "held": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Each held Release (release), the files it would replace (files), and the Slot to choose it for (slot_id, absent when it waits for several)."
+          }
+        },
+        "summary": "Held better copies of a title, each beside the files it would replace.",
+        "x-holyarrs-part": "title",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "read"
+      }
+    },
     "/api/v1/titles/{id}/keep": {
       "get": {
         "description": "Whether the title is marked Keep and, when a clean-up rule picked it, the day it leaves.",
@@ -35986,6 +39835,64 @@
       }
     },
     "/api/v1/titles/{id}/leftovers/{fid}": {
+      "delete": {
+        "description": "Sends one leftover copy of a title (a found video kept for a reason, not left alone) to the holding folder, where Recently deleted can restore it. The title's own files and searches are not touched.",
+        "operationId": "deleteLeftover",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "fid",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The delete plan, carried out."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such title or file."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The file is kept (not a leftover copy, protected, look-only or hands-off), with the plan."
+          }
+        },
+        "summary": "Deletes one leftover copy",
+        "x-holyarrs-part": "title",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
+      },
       "put": {
         "description": "Sets whether one leftover file is dismissed from the list.",
         "operationId": "dismissLeftover",
@@ -36030,6 +39937,81 @@
           }
         },
         "summary": "Hides or shows a leftover file",
+        "x-holyarrs-part": "title",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/titles/{id}/leftovers/{fid}/version": {
+      "post": {
+        "description": "Makes a leftover cut of a movie its own Version in the same folder, for two cuts kept side by side. Nothing on disk moves. An empty label names it from the file.",
+        "operationId": "leftoverVersion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "fid",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The new Version: version_id, label and edition."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No such title or file."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not a leftover cut, or the label or folder is taken."
+          }
+        },
+        "summary": "Makes a leftover cut its own Version",
         "x-holyarrs-part": "title",
         "x-holyarrs-permission": "manage_library",
         "x-holyarrs-scope": "write"
@@ -36435,6 +40417,14 @@
               "format": "int64",
               "type": "integer"
             }
+          },
+          {
+            "description": "1 to also move each show to the folder the show folder pattern gives (off: folders keep their names).",
+            "in": "query",
+            "name": "show_folders",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -36497,6 +40487,10 @@
                   "plan_hash": {
                     "description": "The plan_hash of the preview this rename follows.",
                     "type": "string"
+                  },
+                  "show_folders": {
+                    "description": "Also rename show folders; send it with the plan_hash of a preview made with it.",
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -37035,6 +41029,14 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "description": "Shows: only the Files of one episode.",
+            "in": "query",
+            "name": "item_id",
+            "schema": {
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -37065,6 +41067,16 @@
               }
             },
             "description": "Wishes and files."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "item_id is not the id of an episode."
           },
           "404": {
             "content": {
@@ -37151,6 +41163,110 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/titles/{id}/trailer": {
+      "get": {
+        "operationId": "getTitleTrailer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "can": {
+                      "description": "The title has files to put a trailer beside.",
+                      "type": "boolean"
+                    },
+                    "height": {
+                      "type": "integer"
+                    },
+                    "state": {
+                      "enum": [
+                        "",
+                        "saving",
+                        "saved",
+                        "present",
+                        "none",
+                        "failed"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "What is beside the title."
+          }
+        },
+        "summary": "A title's saved trailer",
+        "x-holyarrs-part": "title",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "read"
+      },
+      "post": {
+        "description": "Downloads the trailer beside the title's files, replacing one HolyArrs saved. The work runs in the background.",
+        "operationId": "saveTitleTrailer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "can": {
+                      "description": "The title has files to put a trailer beside.",
+                      "type": "boolean"
+                    },
+                    "height": {
+                      "type": "integer"
+                    },
+                    "state": {
+                      "enum": [
+                        "",
+                        "saving",
+                        "saved",
+                        "present",
+                        "none",
+                        "failed"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Started."
+          },
+          "409": {
+            "description": "No files to put a trailer beside, or hands-off mode is on."
+          }
+        },
+        "summary": "Download a title's trailer",
+        "x-holyarrs-part": "title",
+        "x-holyarrs-permission": "manage_library",
+        "x-holyarrs-scope": "write"
+      }
+    },
     "/api/v1/titles/{id}/versions": {
       "post": {
         "description": "Adds one more wanted copy, such as 4K, with its own Pick rules and Library folder: a movie gets one Slot for it, a show one Slot per episode, each episode not out yet until it airs. A show's Version needs a show Library folder, a movie's a movie one.",
@@ -37230,7 +41346,7 @@
     },
     "/api/v1/titles/{id}/versions/{vid}": {
       "delete": {
-        "description": "Removes a Version that is not the main one, has no file present or missing, no download or import under way and no finished download still waiting to be imported. Nothing on disk changes.",
+        "description": "Removes a Version that has no file present or missing, no download or import under way and no finished download still waiting to be imported. A missing file that is really gone from a readable Library folder goes with it. Nothing on disk changes. The main Version goes only when the title has another Version and its missing files are really gone, or when it never held a file and another Version holds a file present; the oldest Version holding a file, else the oldest, becomes main.",
         "operationId": "deleteVersion",
         "parameters": [
           {
@@ -37276,7 +41392,7 @@
                 }
               }
             },
-            "description": "The main Version, a file still present or missing, a download or import under way, or a finished download still waiting to be imported."
+            "description": "The main Version when neither case lets it go, a file still present or missing, a download or import under way, or a finished download still waiting to be imported."
           }
         },
         "summary": "Remove a Version",
@@ -37535,6 +41651,68 @@
         "x-holyarrs-part": "title",
         "x-holyarrs-permission": "manage_library",
         "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/titles/{id}/watched": {
+      "put": {
+        "description": "Marks a movie, or one episode of a show (season and episode), watched or not. The mark is written to the connected Kodi servers by the next watch history run, at most 30 minutes later; a play Kodi saw after last_played (RFC 3339, default now) wins.",
+        "operationId": "putTitleWatched",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "episode": {
+                    "type": "integer"
+                  },
+                  "last_played": {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  "season": {
+                    "type": "integer"
+                  },
+                  "watched": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "watched"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Saved."
+          },
+          "400": {
+            "description": "Not a movie or one episode, or a bad last_played."
+          },
+          "403": {
+            "description": "Only the owner may mark titles."
+          },
+          "404": {
+            "description": "No such title."
+          }
+        },
+        "summary": "Mark a title watched or not",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
       }
     },
     "/api/v1/trailer/batch": {
@@ -37990,7 +42168,7 @@
     },
     "/api/v1/users/invite-media": {
       "get": {
-        "description": "Owner only: the connected Jellyfin and Emby servers an invite can make accounts on, each with the libraries a new account can be given (id and name). A server that did not answer carries error and no libraries.",
+        "description": "Owner only: the connected Jellyfin and Emby servers an invite can make accounts on, and the Plex servers it can share, each with its libraries (id and name; a Plex id is the one plex.tv uses). A server that did not answer carries error and no libraries.",
         "operationId": "inviteMediaServers",
         "responses": {
           "200": {
@@ -38038,7 +42216,7 @@
         "x-holyarrs-scope": "admin"
       },
       "post": {
-        "description": "Answers the invite link once; it ends after its days (1 to 30). max_rating is a Kid's age-rating limit: one value from G, PG, PG-13, R, NC-17 or TV-Y, TV-Y7, TV-G, TV-PG, TV-14, TV-MA, or empty for no limit. rating_country is US (only US ratings are known for now). The person who joins gets the invite's limit. Only member invites can carry a limit; an unknown rating, a country other than US, or a limit on an admin invite answers 400. A person with a limit may hold only the ask and auto_approve permissions; any other permission with a limit answers 400 \"A Kid account can only ask for titles.\" media_server (owner only) makes each person who joins with a name and password an account with the same name and password on that Jellyfin or Emby server, linked to them; media_libraries lists the library ids from GET /api/v1/users/invite-media it may see, or is left out for every library.",
+        "description": "Answers the invite link once; it ends after its days (1 to 30). max_rating is a Kid's age-rating limit: one value from G, PG, PG-13, R, NC-17 or TV-Y, TV-Y7, TV-G, TV-PG, TV-14, TV-MA, or empty for no limit. rating_country is US (only US ratings are known for now). The person who joins gets the invite's limit. Only member invites can carry a limit; an unknown rating, a country other than US, or a limit on an admin invite answers 400. A person with a limit may hold only the ask and auto-approve permissions; any other permission with a limit answers 400 \"A Kid account can only ask for titles.\" media_server (owner only) makes each person who joins with a name and password an account with the same name and password on that Jellyfin or Emby server, linked to them; media_libraries lists the library ids from GET /api/v1/users/invite-media it may see, or is left out for every library. media_copy_from (Jellyfin and Emby) instead names an account on that server, not an administrator, whose libraries, age limit and playback settings the new account starts with. A Plex media_server shares the libraries with each person, who then joins with Plex (sign-in with Plex must be on).",
         "operationId": "makeInvite",
         "requestBody": {
           "content": {
@@ -38127,9 +42305,24 @@
               "format": "int64",
               "type": "integer"
             }
+          },
+          {
+            "description": "Owner only. off also turns off the media server accounts and Plex shares invites made; the answer is then 200 with media_off (how many) and media_failed (server names).",
+            "in": "query",
+            "name": "media",
+            "required": false,
+            "schema": {
+              "enum": [
+                "off"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
+          "200": {
+            "description": "With media=off: what was turned off."
+          },
           "204": {
             "description": "Done, no body."
           },
@@ -38180,7 +42373,7 @@
     },
     "/api/v1/users/new-people": {
       "put": {
-        "description": "Owner only. The request permissions every new member starts with: people who sign in with Plex, Jellyfin, Emby, single sign-on or a trusted proxy, people imported from a media server, and invites that pick none. Kids stay ask-only. Only ask, ask_four_k, auto_approve and auto_approve_four_k are accepted; auto_approve_four_k needs auto_approve and ask_four_k.",
+        "description": "Owner only. The request permissions every new member starts with: people who sign in with Plex, Jellyfin, Emby, single sign-on or a trusted proxy, people imported from a media server, and invites that pick none. Kids stay ask-only. Only ask, ask_four_k, auto_approve (movies and music), auto_approve_shows and auto_approve_four_k are accepted; auto_approve_four_k needs ask_four_k and auto_approve or auto_approve_shows.",
         "operationId": "setNewPeoplePerms",
         "requestBody": {
           "content": {
@@ -38318,9 +42511,24 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "Owner only. off also turns off the media server accounts and Plex shares invites made; the answer is then 200 with media_off (how many) and media_failed (server names).",
+            "in": "query",
+            "name": "media",
+            "required": false,
+            "schema": {
+              "enum": [
+                "off"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
+          "200": {
+            "description": "With media=off: what was turned off."
+          },
           "204": {
             "description": "Removed"
           }
@@ -38334,7 +42542,7 @@
         "x-holyarrs-scope": "admin"
       },
       "put": {
-        "description": "Role, permissions, state and age-rating limit; the owner cannot be changed here. max_rating is a Kid's age-rating limit: one value from G, PG, PG-13, R, NC-17 or TV-Y, TV-Y7, TV-G, TV-PG, TV-14, TV-MA, or empty for no limit. rating_country is US (only US ratings are known for now). An empty max_rating clears the limit and a left-out one keeps it. Only members can have a limit; making someone an admin clears it. An unknown rating, a country other than US, or a limit on an admin answers 400. A person with a limit may hold only the ask and auto_approve permissions; any other permission with a limit answers 400 \"A Kid account can only ask for titles.\"",
+        "description": "Role, permissions, state and age-rating limit; the owner cannot be changed here. max_rating is a Kid's age-rating limit: one value from G, PG, PG-13, R, NC-17 or TV-Y, TV-Y7, TV-G, TV-PG, TV-14, TV-MA, or empty for no limit. rating_country is US (only US ratings are known for now). An empty max_rating clears the limit and a left-out one keeps it. Only members can have a limit; making someone an admin clears it. An unknown rating, a country other than US, or a limit on an admin answers 400. A person with a limit may hold only the ask and auto-approve permissions; any other permission with a limit answers 400 \"A Kid account can only ask for titles.\"",
         "operationId": "editUser",
         "parameters": [
           {
@@ -38419,6 +42627,76 @@
         "x-holyarrs-scope": "admin"
       }
     },
+    "/api/v1/users/{id}/app-tokens": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "{\"app_tokens\": [...]}"
+          }
+        },
+        "summary": "A person's app sign-ins",
+        "tags": [
+          "Sign-in"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "users",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/users/{id}/app-tokens/{tid}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tid",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "404": {
+            "description": "No such app sign-in."
+          }
+        },
+        "summary": "Remove a person's app sign-in",
+        "tags": [
+          "Sign-in"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "users",
+        "x-holyarrs-scope": "admin"
+      }
+    },
     "/api/v1/users/{id}/avatar": {
       "get": {
         "description": "The 256 by 256 JPEG of an active person, with an ETag; a matching If-None-Match answers 304.",
@@ -38466,6 +42744,34 @@
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "signed_in",
         "x-holyarrs-scope": "read"
+      }
+    },
+    "/api/v1/users/{id}/invite-accounts": {
+      "get": {
+        "description": "Owner only: the media servers where an invite made this person an account or a share that is still on.",
+        "operationId": "userInviteAccounts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "servers: the server names."
+          }
+        },
+        "summary": "A person's invite accounts",
+        "tags": [
+          "People"
+        ],
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
       }
     },
     "/api/v1/users/{id}/media-link": {
@@ -39000,10 +43306,13 @@
   "x-holyarrs-scopes": {
     "admin": "People, invites, ask limits, API keys, password and two-factor sign-in, sign-in settings, backups (list, download, restore) and the outside-service key settings: every route only the owner or an admin may use, the key and sign-in routes of My account, and every GET route not marked read. Making or promoting an admin also needs the control scope.",
     "all": "Read, write and admin together (every route but the controls). Every key made before scopes existed holds this one.",
+    "app": "A phone or TV app's sign-in (POST /api/v1/auth/app-tokens): the everyday routes its person may use (browse, search, ask, approve, messages, alerts, /live), never settings, people, sign-in security, the library or the system. An API key cannot be made with it.",
+    "calendar_read": "The calendar feed at /api/v1/calendar.ics only, for calendar apps. A key with only this scope may also be sent in the address as ?key=.",
     "compat": "The arr API only (/sonarr/ and /radarr/, for Seerr and Overseerr, and /lidarr/ for Prowlarr). Only the keys made for it (POST /api/v1/settings/old-app-api/keys/{side}) hold this scope; an API key cannot be made with it.",
     "control": "The controls: part switches, stage pause, resume and restart, reconnecting one linked app, whole-app restart, restart in safe mode and shut down.",
     "health_read": "Health states only, for monitoring companions.",
     "mcp": "An AI connection only: the AI tools route and nothing else. The tools act as the key's person, within their permissions.",
+    "metrics_read": "The counts at /metrics only, for Prometheus. The route is off unless HOLYARRS_METRICS=1.",
     "read": "Look: the GET routes that hand out no secrets (backups, keys, tokens, sign-in settings and the people list need admin).",
     "write": "Change: every route that is not a GET, except the admin ones and the controls."
   }

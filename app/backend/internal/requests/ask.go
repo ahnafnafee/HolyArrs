@@ -171,6 +171,9 @@ type Service struct {
 	// WatchAdd puts what a person asks for on their Plex watchlist, and
 	// takes it off when the ask is turned down or taken back (nil: never).
 	WatchAdd func(ctx context.Context, add bool, askID int64, users []int64)
+	// Unfavourite takes back the Jellyfin or Emby favourite a turned-down or
+	// removed request made.
+	Unfavourite func(ctx context.Context, askID int64, users []int64)
 
 	fill     askFill
 	sendMu   sync.Mutex
@@ -189,9 +192,11 @@ func (s *Service) now() time.Time {
 type Person struct {
 	UserID      int64
 	Name        string
-	AutoApprove bool // their asks are approved straight away
+	AutoApprove bool // their movie and music asks are approved straight away
+	// AutoApproveShows approves their show asks straight away.
+	AutoApproveShows bool
 	// AutoApproveFourK lets their 4K asks be approved straight away too
-	// (with AutoApprove); without it a 4K ask waits for staff.
+	// (with that kind's switch); without it a 4K ask waits for staff.
 	AutoApproveFourK bool
 	// NoFourK: they may not ask for 4K (no ask_four_k permission). The 4K
 	// line is not offered to them and a 4K ask is refused. Kept as a "no"
@@ -204,6 +209,9 @@ type Person struct {
 	// MaxRating is a Kid's age-rating limit ("" for none): they may ask
 	// only for movies and shows rated up to it, and never for music.
 	MaxRating string
+	// Hidden are the Library parts (movies, shows, music) hidden from them
+	// (#1346): they never ask for those.
+	Hidden []string
 	// Qualities is the person's own choice of lines (nil: not read yet).
 	Qualities *PersonQualities
 }
@@ -228,6 +236,15 @@ func overLimit(p Person, kind, rating string) error {
 		return limitRefusal("This account cannot ask for music, because music has no age ratings.")
 	}
 	return limitRefusal("This account can ask only for titles rated " + metadata.RatingUp(p.MaxRating) + ".")
+}
+
+// partHidden refuses a kind whose part is hidden from p; nil when it is not.
+func partHidden(p Person, kind string) error {
+	if !(metadata.View{Hidden: p.Hidden}).Hides(kind) {
+		return nil
+	}
+	what := map[string]string{"movie": "movies", "show": "TV shows", "artist": "music"}[kind]
+	return limitRefusal("This account cannot ask for " + what + ".")
 }
 
 // libraryOverLimit refuses when the Library title id (0: none) is rated
@@ -437,23 +454,33 @@ func (s *Service) AskQuality(ctx context.Context, p Person, tmdbID, quality stri
 	return s.ask(ctx, p, tmdbID, l, false)
 }
 
-// autoApproves says p's ask of this kind is approved straight away: a 4K
-// ask needs the 4K switch too.
-func (p Person) autoApproves(fourK bool) bool {
-	return p.AutoApprove && (!fourK || p.AutoApproveFourK)
+// autoApproves says p's ask of this kind is approved straight away: music
+// follows the movie switch, and a 4K ask needs the 4K switch too.
+func (p Person) autoApproves(show, fourK bool) bool {
+	on := p.AutoApprove
+	if show {
+		on = p.AutoApproveShows
+	}
+	return on && (!fourK || p.AutoApproveFourK)
 }
 
-// autoApproves is p.autoApproves, with the owner switch from the Request
+// autoApproves is p.autoApproves, with the owner switches from the Request
 // settings applied to the owner.
-func (s *Service) autoApproves(ctx context.Context, p Person, fourK bool) bool {
-	if !p.autoApproves(fourK) {
+func (s *Service) autoApproves(ctx context.Context, p Person, show, fourK bool) bool {
+	if !p.autoApproves(show, fourK) {
 		return false
 	}
 	if !p.Owner {
 		return true
 	}
 	set, err := ReadSettings(ctx, s.Store.Read())
-	return err != nil || set.OwnerAutoApprove
+	if err != nil {
+		return true
+	}
+	if show {
+		return set.OwnerAutoApproveShows
+	}
+	return set.OwnerAutoApprove
 }
 
 // copyOf finds the title's 4K Version (fourK) or its plain copy (the main
@@ -504,6 +531,9 @@ func (s *Service) ask(ctx context.Context, p Person, tmdbID string, q QualityLin
 		return Result{}, ErrQualityNotOffered
 	}
 	tmdbID = strings.TrimSpace(tmdbID)
+	if err := partHidden(p, "movie"); err != nil {
+		return Result{}, err
+	}
 	if p.MaxRating != "" {
 		// Checked first, so a Kid neither joins an open ask nor learns that
 		// the movie is in the Library. The Library's rating is checked
@@ -523,10 +553,15 @@ func (s *Service) ask(ctx context.Context, p Person, tmdbID string, q QualityLin
 			return Result{}, err
 		}
 	}
+	q, err := s.animeLine(ctx, domain.Ask{Kind: "movie", TMDBID: tmdbID}, q)
+	if err != nil {
+		return Result{}, err
+	}
+	fourK = q.ID == QualityFourK
 	// An open ask for the same movie and copy: join it. The lines on the
 	// main copy share one open ask.
 	var openID int64
-	err := db.QueryRowContext(ctx, askSQL, tmdbID, q.ID, q.Extra).Scan(&openID)
+	err = db.QueryRowContext(ctx, askSQL, tmdbID, q.ID, q.Extra).Scan(&openID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return Result{}, err
 	}
@@ -544,6 +579,9 @@ func (s *Service) ask(ctx context.Context, p Person, tmdbID string, q QualityLin
 			return Result{}, err
 		}
 		if vid != 0 {
+			if p4, l, ok := s.fourKInstead(ctx, p, tid, "movie", q); ok {
+				return s.ask(ctx, p4, tmdbID, l, retried)
+			}
 			var n int
 			_ = db.QueryRowContext(ctx, askSQL2, tid, vid).Scan(&n)
 			return Result{}, &InLibraryError{TitleID: tid, Ready: n > 0}
@@ -554,6 +592,10 @@ func (s *Service) ask(ctx context.Context, p Person, tmdbID string, q QualityLin
 		if on, err := mediaservers.OwnedOn(ctx, db, "movie", map[string]string{"tmdb": tmdbID}); err != nil {
 			return Result{}, err
 		} else if len(on) > 0 {
+			// The server holds the plain copy; theirs still lacks the 4K one.
+			if p4, l, ok := s.fourKInstead(ctx, p, 0, "movie", q); ok {
+				return s.ask(ctx, p4, tmdbID, l, retried)
+			}
 			return Result{}, &InLibraryError{Ready: true, Server: on[0]}
 		}
 	}
@@ -583,7 +625,7 @@ func (s *Service) ask(ctx context.Context, p Person, tmdbID string, q QualityLin
 		if err := s.checkLimit(ctx, tx, p, KindMovies); err != nil {
 			return err
 		}
-		if _, err := database.Insert(tx, "asks", viaPlugin(ctx, &a), p.actor()); err != nil {
+		if _, err := database.Insert(tx, "asks", viaPlugin(ctx, withFolder(ctx, &a)), p.actor()); err != nil {
 			return err
 		}
 		_, err = tx.Exec(askSQL3, a.ID, p.UserID, database.FormatTime(now))
@@ -598,7 +640,7 @@ func (s *Service) ask(ctx context.Context, p Person, tmdbID string, q QualityLin
 	}
 	s.event(ctx, &domain.Event{Actor: p.actor(), Kind: domain.EventAskMade, Summary: p.Name + " asked for " + label(a),
 		Data: map[string]any{"ask_id": a.ID, "tmdb_id": tmdbID, "asked_by": p.Name, "asked_by_ids": []int64{p.UserID}}, GroupKey: groupKey(a.ID)})
-	if s.autoApproves(ctx, p, fourK) {
+	if s.autoApproves(ctx, p, false, fourK) {
 		if got, _, err := s.decide(ctx, a.ID, p, ApproveOptions{}, true); err == nil {
 			return Result{Ask: got}, nil
 		} else {
@@ -614,6 +656,14 @@ func (s *Service) join(ctx context.Context, p Person, id int64) (Result, error) 
 	a, err := get(ctx, s.Store.Read(), id)
 	if err != nil {
 		return Result{}, err
+	}
+	if f := askFolder(ctx); f != 0 && a.LibraryFolderID == nil && a.State == domain.AskAsked {
+		// A folder chosen by the one joining fills an ask that has none;
+		// a folder chosen first stays.
+		if err := s.Store.Write(ctx, func(tx *sql.Tx) error { _, err := tx.Exec(joinFolderSQL, f, id); return err }); err != nil {
+			return Result{}, err
+		}
+		a.LibraryFolderID = &f
 	}
 	var n int
 	if err := s.Store.Read().QueryRowContext(ctx, joinSQL, id, p.UserID).Scan(&n); err != nil {
@@ -632,10 +682,12 @@ func (s *Service) join(ctx context.Context, p Person, id int64) (Result, error) 
 	}
 	s.event(ctx, &domain.Event{Actor: p.actor(), Kind: domain.EventAskJoined, TitleID: a.TitleID, Summary: p.Name + " also asked for " + label(a),
 		Data: map[string]any{"ask_id": a.ID, "asked_by": p.Name, "asked_by_ids": []int64{p.UserID}}, GroupKey: groupKey(a.ID)})
-	if a.State == domain.AskAsked && s.autoApproves(ctx, p, a.FourK) {
+	if a.State == domain.AskAsked && s.autoApproves(ctx, p, a.Kind == "show", a.FourK) {
 		if got, _, err := s.decide(ctx, a.ID, p, ApproveOptions{}, true); err == nil {
 			a = got
 		}
+	} else {
+		s.joinBoth(ctx, a, p)
 	}
 	s.changed(ctx, a.ID)
 	return Result{Ask: a, Joined: true}, nil

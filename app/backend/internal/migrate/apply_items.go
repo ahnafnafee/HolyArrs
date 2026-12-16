@@ -2,11 +2,8 @@ package migrate
 
 import (
 	"context"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/hex"
 	"encoding/json"
-	"net/url"
 	"reflect"
 	"strconv"
 	"strings"
@@ -16,7 +13,6 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/alerts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
-	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/migrate/secretsfile"
@@ -77,7 +73,7 @@ func (r *run) source(it Item) (string, string) {
 	local := false
 	prio := s.Priority
 	in := sources.Input{Name: it.Name, Format: s.Format, Protocol: s.Protocol, URL: s.URL, Kinds: s.Kinds, Categories: s.Categories,
-		MinSeeders: s.MinSeeders, MultiLanguages: s.MultiLanguages, Priority: &prio, AllowLocal: &local}
+		MinSeeders: s.MinSeeders, MultiLanguages: s.MultiLanguages, UseFor: s.UseFor, Priority: &prio, AllowLocal: &local}
 	if key := r.prowlarrKey(s.URL); key != "" {
 		in.APIKey = key
 		what += "; uses the key of the Prowlarr you imported from"
@@ -292,25 +288,40 @@ func (r *run) subtitles(it Item) (string, string) {
 	}
 	cur := subtitles.ReadSettings(r.ctx, r.m.Store.Read())
 	next := cur
-	next.Languages = nil
-	for _, w := range sp.Languages {
-		next.Languages = append(next.Languages, subtitles.Want{Language: w.Language, HearingImpaired: w.HearingImpaired, Forced: w.Forced})
+	if len(sp.SearchOff) > 0 {
+		return r.subtitleSearchOff(it, cur)
 	}
-	if reflect.DeepEqual(next.Languages, cur.Languages) {
-		return ResAlready, "these are already the default languages"
+	var wants []subtitles.Want
+	for _, w := range sp.Languages {
+		wants = append(wants, subtitles.Want{Language: w.Language, HearingImpaired: w.HearingImpaired, Forced: w.Forced, Audio: w.Audio})
+	}
+	old, kind, already, done := cur.Languages, "subtitle_languages", "these are already the default languages", "default languages: "
+	if sp.Shows {
+		old, kind, already, done = cur.ShowLanguages, "subtitle_show_languages", "these are already the default languages for shows", "default languages for shows: "
+		next.ShowLanguages = wants
+	} else {
+		next.Languages = wants
+	}
+	if reflect.DeepEqual(wants, old) {
+		return ResAlready, already
 	}
 	if err := next.Validate(); err != nil {
 		return ResFailed, "the languages were not taken: " + err.Error()
 	}
 	if r.dry {
-		return ResChange, "default languages: " + it.Detail
+		return ResChange, done + it.Detail
 	}
-	before, _ := json.Marshal(cur.Languages)
-	after, _ := json.Marshal(next.Languages)
+	// Validate cleaned the lists; keep what is saved so undo can compare.
+	saved := next.Languages
+	if sp.Shows {
+		saved = next.ShowLanguages
+	}
+	before, _ := json.Marshal(old)
+	after, _ := json.Marshal(saved)
 	err := subtitles.SaveSettings(r.ctx, r.m.Store, next, r.by, func(tx *sql.Tx) error {
-		return r.markTx(tx, it.Key, "subtitle_languages", 0, string(before), string(after))
+		return r.markTx(tx, it.Key, kind, 0, string(before), string(after))
 	})
-	return result(err, ResChanged, "default languages: "+it.Detail)
+	return result(err, ResChanged, done+it.Detail)
 }
 
 func (r *run) person(it Item) (string, string) {
@@ -739,58 +750,4 @@ func (r *run) downloaderKey(d *DownloaderPlan) (secretsfile.MoveCredential, stri
 		return c, c.Password
 	}
 	return c, strings.TrimSpace(c.APIKey)
-}
-
-// originOf is scheme://host:port in lower case (A-Z only, see outbound.Origin),
-// with the default port filled.
-func originOf(raw string) string {
-	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || u.Hostname() == "" {
-		return ""
-	}
-	port := u.Port()
-	if port == "" {
-		port = map[string]string{"http": "80", "https": "443"}[strings.ToLower(u.Scheme)]
-	}
-	return outbound.LowerASCII(u.Scheme + "://" + u.Hostname() + ":" + port)
-}
-
-// personName is an old-app person's name made fit to store here; a name with
-// hidden characters (such as the mark a deleted person's name carries)
-// becomes imported-user.
-func personName(s string) string {
-	return accounts.NewPersonName(s, "imported-user", 64)
-}
-
-// carriedKeyMark names one stored secret: its id plus a short hash of its sealed
-// value, which differs for every new secret (fresh nonce) even at a reused id.
-func carriedKeyMark(id int64, sealed string) string {
-	h := sha256.Sum256([]byte(sealed))
-	return strconv.FormatInt(id, 10) + ":" + hex.EncodeToString(h[:8])
-}
-
-// partOf is the part an item belongs to ("" for the core).
-func partOf(it Item) string {
-	kind := ""
-	switch {
-	case it.Folder != nil:
-		kind = it.Folder.Kind
-	case it.Title != nil:
-		kind = it.Title.Kind
-	case it.NeverAdd != nil:
-		kind = it.NeverAdd.Kind
-	case it.OutsideList != nil:
-		kind = it.OutsideList.titleKind()
-	case it.FileRules != nil:
-		kind = it.FileRules.Kind
-	case it.TurnDown != nil:
-		kind = it.TurnDown.Kind
-	case it.Protocol != nil:
-		return it.Protocol.Part
-	case it.Subtitles != nil:
-		return "subtitles"
-	case it.Ask != nil:
-		return "wishlist"
-	}
-	return map[string]string{"movie": "movies", "show": "shows", "music": "music", "artist": "music"}[kind]
 }

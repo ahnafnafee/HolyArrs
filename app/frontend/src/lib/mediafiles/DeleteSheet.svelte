@@ -103,7 +103,7 @@
 
 <style>
 	.ds { display: grid; gap: 16px; }
-	.ds-rows { display: grid; border-radius: 14px; background: var(--surface-2); overflow: hidden; }
+	.ds-rows { display: grid; border-radius: calc(14px * var(--radius-scale, 1)); background: var(--surface-2); overflow: hidden; }
 	.ds-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
 	.ds-row:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
 	.ds-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
@@ -112,19 +112,21 @@
 	.ds-row span:first-child { display: grid; gap: 3px; }
 	.ds-row b { font: 600 15px/1.2 var(--font-ui); }
 	.ds-row small { color: var(--text-muted); font: 500 13px/1.35 var(--font-ui); }
-	.ds-switch { position: relative; flex: none; width: 44px; height: 26px; border-radius: 99px; background: color-mix(in srgb, var(--text) 18%, transparent); transition: background var(--dur-fast) var(--ease-out); }
-	.ds-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 99px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 25%); transition: transform var(--dur-fast) var(--ease-out); }
+	/* The hover tint leaves muted words too faint to read easily. */
+	.ds-row:hover small { color: var(--text); }
+	.ds-switch { position: relative; flex: none; width: 44px; height: 26px; border-radius: calc(99px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--text) 18%, transparent); transition: background var(--dur-fast) var(--ease-out); }
+	.ds-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: calc(99px * var(--radius-scale, 1)); background: #fff; box-shadow: 0 1px 3px color-mix(in srgb, var(--shade, #000) 25%, transparent); transition: transform var(--dur-fast) var(--ease-out); }
 	.ds-switch.on { background: var(--accent-fill); }
 	.ds-switch.on::after { transform: translateX(18px); }
-	.ds-plan { padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+	.ds-plan { padding: 14px 16px; border-radius: calc(14px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--text) 5%, transparent); }
 	.ds-h { margin: 0 0 8px; color: var(--text-muted); font: 700 12px/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
 	.ds-plan ul { display: grid; gap: 6px; margin: 0; padding-left: 18px; font: 500 14px/1.4 var(--font-ui); }
 	/* Placeholder while the preview loads. */
-	.ds-skel { height: 44px; border-radius: 8px; background: color-mix(in srgb, var(--text) 8%, transparent); animation: pulse 1.2s ease-in-out infinite alternate; }
+	.ds-skel { height: 44px; border-radius: calc(8px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--text) 8%, transparent); animation: pulse 1.2s ease-in-out infinite alternate; }
 	@keyframes pulse { to { opacity: .5; } }
 	.ds-err { margin: 0; color: var(--fail-text); font: 500 14px/1.4 var(--font-ui); }
 	.ds-actions { display: flex; justify-content: flex-end; gap: 8px; }
-	.ds-btn { height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 14px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
+	.ds-btn { height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 14px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
 	.ds-btn.danger { background: var(--accent-fill); color: var(--text-on-red); }
 	.ds-btn:disabled { opacity: var(--disabled-opacity); cursor: default; }
 	@media (max-width: 600px) { .ds-actions .ds-btn { flex: 1; } }

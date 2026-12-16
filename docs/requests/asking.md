@@ -30,6 +30,10 @@ The whole show means every season except specials, plus seasons that come out la
 
 Albums already in the Library cannot be ticked. For an artist already in the Library, ask for missing albums from the artist page.
 
+## From an outside list
+
+An outside list can make requests instead of adding titles to the Library: open **Settings > Outside lists**, change the list and turn on **Make Requests instead**. They are made in the name of the person who last saved the list and follow that person's approval rules. A title the list has already requested, or that someone else asked for, is not requested again, so a declined or removed request stays that way.
+
 ## Take it back
 
 While a request waits, open it on the Requests page and press **Take back**. You can ask again later.

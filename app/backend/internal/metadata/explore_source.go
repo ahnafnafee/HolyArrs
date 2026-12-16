@@ -38,12 +38,19 @@ var exploreListPath = regexp.MustCompile(`^/((movie|tv)/[1-9][0-9]{0,11}/(recomm
 
 // ExploreList reads one allowed TMDB list.
 func (t *TMDB) ExploreList(ctx context.Context, kind, path string, q url.Values) ([]DiscoverItem, error) {
+	items, _, err := t.ExplorePage(ctx, kind, path, q)
+	return items, err
+}
+
+// ExplorePage is ExploreList that also says how many pages the list has, for
+// grids that keep going (q's "page" picks one).
+func (t *TMDB) ExplorePage(ctx context.Context, kind, path string, q url.Values) ([]DiscoverItem, int, error) {
 	if (kind != "movie" && kind != "show") || !exploreListPath.MatchString(path) {
-		return nil, fmt.Errorf("explore list %q is not allowed", path)
+		return nil, 0, fmt.Errorf("explore list %q is not allowed", path)
 	}
 	names, err := t.genreNames(ctx, kind)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	v := url.Values{"language": {"en-US"}}
 	for k, vals := range q {
@@ -51,15 +58,21 @@ func (t *TMDB) ExploreList(ctx context.Context, kind, path string, q url.Values)
 	}
 	b, err := t.get(ctx, path, v)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	var res struct {
 		Results []tmdbListItem `json:"results"`
+		Pages   int            `json:"total_pages"`
 	}
 	if err := json.Unmarshal(b, &res); err != nil {
-		return nil, fmt.Errorf("TMDB: odd answer: %w", err)
+		return nil, 0, fmt.Errorf("TMDB: odd answer: %w", err)
 	}
-	return t.items(kind, res.Results, names, maxDiscover), nil
+	return t.items(kind, res.Results, names, maxDiscover), res.Pages, nil
+}
+
+// PagedLister reads one page of an Explore list, for the filtered catalog.
+type PagedLister interface {
+	ExplorePage(ctx context.Context, kind, path string, q url.Values) ([]DiscoverItem, int, error)
 }
 
 // CollectionLister lists the movies of a TMDB collection, for Finish the

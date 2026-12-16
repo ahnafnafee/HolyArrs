@@ -1,5 +1,5 @@
-import { decisionName, doneInLibrary, doneLine, groupDecisions, manyWords, phaseTone, removeBody, removeFilesWords, removeStart, rowName, split, whyWords } from './downloaders.ts';
-import { removeDeletesFiles, removeSent, samePathPair, seedingBody, seedingFields, deadRuleOn, downloadTone, emptyForm, formBody, formFrom, healthLabel, healthTone, pendingAttempts, percent, timeLeft, type DownloaderAttempt, type DownloaderView } from './downloaders.ts';
+import { decisionName, doneInLibrary, doneLine, groupDecisions, manyWords, phaseTone, removeBody, removeFilesWords, removeStart, releaseOf, withRelease, rowName, split, whyWords } from './downloaders.ts';
+import { completedOf, withCompleted, removeDeletesFiles, removeTitle, removeSent, samePathPair, seedingBody, seedingFields, deadRuleOn, downloadTone, emptyForm, formBody, formFrom, healthLabel, healthTone, pendingAttempts, percent, timeLeft, type DownloaderAttempt, type DownloaderView } from './downloaders.ts';
 import { describe, expect, it } from 'vitest';
 import { type Decision, type DownloadRow } from '../core/types.ts';
 
@@ -30,6 +30,7 @@ describe('downloaders', () => {
 		expect(healthLabel({ state: 'resting', label: 'x' })).toBe('Resting');
 		expect(healthTone('sign_in_refused')).toBe('fail');
 		expect(healthTone('not_answering')).toBe('fail');
+		expect(healthTone('stalled')).toBe('wait');
 		expect(downloadTone('downloading')).toBe('wait');
 		expect(downloadTone('stalled')).toBe('fail');
 		expect(downloadTone('vanished')).toBe('fail');
@@ -141,8 +142,12 @@ describe('the Downloads screen', () => {
 		expect(s.past.map((r) => r.phase)).toEqual(['done', 'failed']);
 	});
 	it('starts the Remove dialog from the settings and sends search again only with Turned down', () => {
-		expect(removeStart(null)).toEqual({ delete_files: true, turn_down: false, search_again: true });
-		expect(removeStart({ remove_delete_files: false, remove_turn_down: true, remove_search_again: false })).toEqual({ delete_files: false, turn_down: true, search_again: false });
+		expect(removeStart(null)).toEqual({ delete_files: true, turn_down: true, search_again: true, in_client: 'remove' });
+		expect(removeStart({ remove_delete_files: false, remove_turn_down: true, remove_search_again: false })).toEqual({ delete_files: false, turn_down: true, search_again: false, in_client: 'leave' });
+		expect(removeStart({ remove_delete_files: false, remove_turn_down: false, remove_search_again: false, remove_in_client: 'remove', remove_release: 'search' })).toEqual({ delete_files: true, turn_down: true, search_again: true, in_client: 'remove' });
+		expect(releaseOf({ turn_down: true, search_again: false })).toBe('block');
+		expect(withRelease({ delete_files: true, turn_down: true, search_again: true }, 'keep')).toEqual({ delete_files: true, turn_down: false, search_again: false });
+		expect(removeBody({ delete_files: false, turn_down: true, search_again: false, in_client: 'remove' })).toEqual({ delete_files: true, turn_down: true, search_again: false, in_client: 'remove' });
 		expect(removeBody({ delete_files: true, turn_down: false, search_again: true })).toEqual({ delete_files: true, turn_down: false, search_again: false });
 		expect(removeBody({ delete_files: false, turn_down: true, search_again: true })).toEqual({ delete_files: false, turn_down: true, search_again: true });
 	});
@@ -238,7 +243,7 @@ describe('removeFilesWords', () => {
 	it('names the folder of one row, or its files in the client', () => {
 		expect(removeFilesWords([{ path: '/downloads/Film.2020', downloader: 'qBittorrent' }])).toBe('Deletes /downloads/Film.2020 in qBittorrent.');
 		expect(removeFilesWords([{ downloader: 'SABnzbd' }])).toBe('Deletes its files in SABnzbd.');
-		expect(removeFilesWords([{ downloader: '' }])).toBe('Deletes its files in the Downloader.');
+		expect(removeFilesWords([{ downloader: '' }])).toBe('Deletes its files in the downloader.');
 	});
 	it('lists up to three folders for many rows', () => {
 		const rows = ['/a', '/b', '/c', '/d'].map((path) => ({ path, downloader: 'qBittorrent' }));
@@ -331,11 +336,12 @@ describe('category after import and own items only', () => {
 		expect(formBody(tr)).not.toHaveProperty('category_after_import');
 		expect(formBody(tr)).toMatchObject({ own_only: true });
 		expect(formBody({ ...emptyForm('sabnzbd'), own_only: true })).not.toHaveProperty('own_only');
-		expect(emptyForm()).toMatchObject({ category_after_import: '', own_only: false });
+		expect(emptyForm()).toMatchObject({ category_after_import: 'holyarrs-imported', own_only: false });
+		expect(emptyForm('transmission')).toMatchObject({ category_after_import: '', after_import_mode: 'off' });
 	});
 
 	it('sends the category for replaced torrents for qBittorrent only, whatever the after-import choice', () => {
-		const q = { ...emptyForm('qbittorrent'), category_after_replace: ' holyarrs-old ' };
+		const q = { ...emptyForm('qbittorrent'), after_import_mode: 'off' as const, category_after_replace: ' holyarrs-old ' };
 		expect(formBody(q)).toMatchObject({ category_after_replace: 'holyarrs-old', category_after_import: '' });
 		expect(formBody({ ...emptyForm('transmission'), category_after_replace: 'x' })).not.toHaveProperty('category_after_replace');
 		expect(emptyForm().category_after_replace).toBe('');
@@ -360,10 +366,35 @@ describe('the Remove button with Also delete files', () => {
 		expect(removeDeletesFiles(true, [{}])).toBe(true);
 		expect(removeDeletesFiles(false, [{}])).toBe(false);
 	});
+	it('stays plain Remove for one copy whose files other copies share', () => {
+		expect(removeDeletesFiles(true, [{}], true)).toBe(false);
+	});
+	it('names the tracker in the title only for one shared copy', () => {
+		expect(removeTitle([{ tracker: 'alpha' }], true)).toBe('Remove the copy on alpha?');
+		expect(removeTitle([{ tracker: 'alpha' }])).toBe('Remove this download?');
+		expect(removeTitle([{}], true)).toBe('Remove this download?');
+		expect(removeTitle([{ tracker: 'a' }, { tracker: 'b' }], true)).toBe('Remove 2 downloads?');
+	});
 	it('does not say delete files when only blocked outside rows would lose files', () => {
 		const rows = [{ outside: true, files_stay: false }, { outside: false, files_stay: true }];
 		expect(removeDeletesFiles(true, removeSent(rows, false))).toBe(false);
 		expect(removeDeletesFiles(true, removeSent(rows, true))).toBe(true);
 		expect(removeSent(rows, false)).toEqual([rows[1]]);
+	});
+});
+
+describe('completed downloads', () => {
+	it('reads the older switches: remove after seeding wins, then a category after import', () => {
+		const q = emptyForm('qbittorrent');
+		expect(completedOf(q)).toBe('hide');
+		expect(completedOf({ ...q, seed_remove: true })).toBe('remove');
+		expect(completedOf({ ...q, after_import_mode: 'off' })).toBe('keep');
+		expect(completedOf(emptyForm('transmission'))).toBe('keep');
+	});
+	it('sets them for each choice', () => {
+		const q = { ...emptyForm('qbittorrent'), after_import_mode: 'off' as const, category_after_import: '' };
+		expect(withCompleted(q, 'hide')).toMatchObject({ seed_remove: false, after_import_mode: 'single', category_after_import: 'holyarrs-imported' });
+		expect(withCompleted(q, 'remove')).toMatchObject({ seed_remove: true, after_import_mode: 'off' });
+		expect(withCompleted({ ...q, seed_remove: true }, 'keep')).toMatchObject({ seed_remove: false, after_import_mode: 'off' });
 	});
 });

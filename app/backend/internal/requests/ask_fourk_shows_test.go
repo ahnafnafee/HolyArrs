@@ -401,7 +401,7 @@ func TestFourKAskAutoApproveNeedsItsOwnSwitch(t *testing.T) {
 	r := showRig(t)
 	ctx := context.Background()
 	auto := r.ana
-	auto.AutoApprove = true
+	auto.AutoApprove, auto.AutoApproveShows = true, true
 	res, err := r.svc.AskShowFourK(ctx, auto, "tmdb:100", []int{1}, nil, false)
 	if err != nil || res.Ask.State != domain.AskAsked {
 		t.Fatalf("4K auto without switch %+v %v", res, err)

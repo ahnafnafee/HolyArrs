@@ -12,7 +12,7 @@
 	import { toasts } from '../core/toasts.svelte.ts';
 	import { LOCALES, lang, t } from '#lib/core/i18n/i18n.svelte.ts';
 
-	let { titleId, albumId, season, titleIds, onDone, onCancel, page = false, changeCount = $bindable(0) }: { titleId?: number; titleIds?: number[]; onCancel?: () => void; albumId?: number; season?: number; onDone?: () => void; page?: boolean; changeCount?: number } = $props();
+	let { titleId, albumId, season, titleIds, onDone, onCancel, page = false, show = false, changeCount = $bindable(0) }: { titleId?: number; titleIds?: number[]; onCancel?: () => void; albumId?: number; season?: number; onDone?: () => void; page?: boolean; show?: boolean; changeCount?: number } = $props();
 
 	let art = $state<Map<number, string>>(new Map());
 	let steps = $state<RenameStep[]>([]);
@@ -24,10 +24,14 @@
 	// The app's language name when names still use English (Name language
 	// off); only owners can read the setting, so others never see the note.
 	let nameLang = $state('');
+	// Also move show folders to the show folder pattern; off keeps today's folders.
+	let showFolders = $state(false);
 
 	const parts = $derived(splitSteps(steps));
 	// No title id means the preview covers every title, so rows show the title name.
 	const many = $derived(titleId === undefined);
+	// Only a whole show or a pick of titles can move show folders.
+	const folderChoice = $derived(albumId === undefined && season === undefined && (many || show));
 
 	$effect(() => {
 		if (page) void titleArt().then((m) => (art = m));
@@ -39,7 +43,8 @@
 	// Fetches the plan; the season filter reads the S01E02 part of the old name.
 	async function load() {
 		try {
-			const p = titleId === undefined && titleIds?.length ? await api.post<{ steps: RenameStep[]; plan_hash: string }>('/rename/preview', { title_ids: titleIds }) : await api.get<{ steps: RenameStep[]; plan_hash: string }>(titleId === undefined ? '/rename' : `/titles/${titleId}/rename`);
+			const q = showFolders ? '?show_folders=1' : '';
+			const p = titleId === undefined && titleIds?.length ? await api.post<{ steps: RenameStep[]; plan_hash: string }>('/rename/preview', { title_ids: titleIds, ...(showFolders ? { show_folders: true } : {}) }) : await api.get<{ steps: RenameStep[]; plan_hash: string }>((titleId === undefined ? '/rename' : `/titles/${titleId}/rename`) + q);
 			steps = albumSteps(p.steps, albumId).filter((s) => season === undefined || Number(/S(\d{1,3})E\d+/i.exec(s.from)?.[1] ?? -1) === season);
 			planHash = p.plan_hash;
 		} catch (e) {
@@ -49,6 +54,11 @@
 		}
 	}
 	onMount(load);
+	function toggleFolders(e: Event & { currentTarget: HTMLInputElement }) {
+		showFolders = e.currentTarget.checked;
+		loaded = false;
+		void load();
+	}
 	// Read once the app language is known (it loads after the first paint).
 	let nameLanguage: string | null | undefined;
 	$effect(() => {
@@ -75,7 +85,8 @@
 		job = null;
 		try {
 			// A single title sends only the files shown; a library rename sends the whole plan.
-			const body = many ? { plan_hash: planHash, ...(titleIds?.length ? { title_ids: titleIds } : {}) } : { plan_hash: planHash, file_ids: parts.change.map((s) => s.file_id) };
+			const folders = showFolders ? { show_folders: true } : {};
+			const body = many ? { plan_hash: planHash, ...folders, ...(titleIds?.length ? { title_ids: titleIds } : {}) } : { plan_hash: planHash, ...folders, file_ids: parts.change.map((s) => s.file_id) };
 			const r = await api.post<{ job_id: number }>(many ? '/rename' : `/titles/${titleId}/rename`, body);
 			const end = await followJob(
 				(id) => api.get<JobView>(`/jobs/${id}`),
@@ -112,6 +123,7 @@
 		<div class="tp-sheet tp-pad"><Skeleton lines={4} /></div>
 	{:else}
 		{#if parts.change.length}<p class="tp-note">{t('shows.page.renameNote')}</p>{/if}
+		{#if folderChoice}<label class="folders" data-testid="rename-show-folders"><input type="checkbox" checked={showFolders} onchange={toggleFolders} disabled={applying} /><span><span>{t('mediafiles.rename.showFolders')}</span><span class="tp-sub">{t('mediafiles.rename.showFoldersHint')}</span></span></label>{/if}
 		{#if nameLang && steps.some((s) => !s.album_id)}<p class="tp-note" data-testid="rename-name-language"><a href="/settings/naming">{t('mediafiles.rename.nameLanguage', { lang: nameLang })}</a></p>{/if}
 		{#if error}<p class="tp-msg bad" role="alert">{error}</p>{/if}
 		{#if job && !['done', 'failed', 'cancelled'].includes(job.State)}
@@ -140,6 +152,7 @@
 									{sub.to ? t('mediafiles.rename.subMoves', { from: fileName(sub.from), to: fileName(sub.to) }) : t('mediafiles.rename.subStays', { from: fileName(sub.from), why: sub.skip ?? '' })}
 								</p>
 							{/each}
+							{#if s.folder_to}<p class="tp-sub" data-testid="rename-folder-moves">{t('mediafiles.rename.folderMoves', { from: s.folder_from ?? '', to: s.folder_to })}</p>{/if}
 							{#if s.folder_kept}<p class="tp-sub" data-testid="rename-folder-kept">{s.folder_kept}</p>{/if}
 							</div>
 						</li>
@@ -177,6 +190,7 @@
 	{#if !loaded}
 		<Skeleton lines={4} />
 	{:else}
+		{#if folderChoice}<label class="folders" data-testid="rename-show-folders"><input type="checkbox" checked={showFolders} onchange={toggleFolders} disabled={applying} /><span><span>{t('mediafiles.rename.showFolders')}</span><span class="tp-sub">{t('mediafiles.rename.showFoldersHint')}</span></span></label>{/if}
 		{#if nameLang && steps.some((s) => !s.album_id)}<p class="tp-note" data-testid="rename-name-language"><a href="/settings/naming">{t('mediafiles.rename.nameLanguage', { lang: nameLang })}</a></p>{/if}
 		{#if parts.change.length === 0}
 			<p class="notice" data-testid="rename-none">
@@ -197,6 +211,7 @@
 								{sub.to ? t('mediafiles.rename.subFollows', { from: fileName(sub.from), to: fileName(sub.to) }) : t('mediafiles.rename.subStays', { from: fileName(sub.from), why: sub.skip ?? '' })}
 							</p>
 						{/each}
+						{#if s.folder_to}<p class="xs muted" data-testid="rename-folder-moves">{t('mediafiles.rename.folderMoves', { from: s.folder_from ?? '', to: s.folder_to })}</p>{/if}
 						{#if s.folder_kept}<p class="xs muted" data-testid="rename-folder-kept">{s.folder_kept}</p>{/if}
 					</li>
 				{/each}
@@ -297,6 +312,9 @@
 		.skipped-d summary { padding: 0 16px; }
 		.go-foot { justify-content: flex-end; }
 	}
+	.folders { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 0; cursor: pointer; font: var(--t-callout); }
+	.folders input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; }
+	.folders > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 	.go {
 		justify-content: flex-end;
 		margin-top: var(--s-4);

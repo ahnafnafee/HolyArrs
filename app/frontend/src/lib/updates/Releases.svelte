@@ -75,8 +75,8 @@
 <style>
 	.none { margin: 0; font-size: 14px; color: var(--text-muted); }
 	.rels { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-	.rel { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-1); overflow: hidden; }
-	.rel.open { border-color: var(--line-strong); box-shadow: 0 8px 20px -14px rgb(0 0 0 / 0.35); }
+	.rel { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); overflow: hidden; }
+	.rel.open { border-color: var(--line-strong); box-shadow: 0 8px 20px -14px color-mix(in srgb, var(--shade, #000) 35%, transparent); }
 	.rh {
 		display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; width: 100%; min-height: 48px; padding: 0 14px; border: 0; background: none;
 		color: var(--text); font: inherit; text-align: left; box-sizing: border-box;

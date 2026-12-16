@@ -50,3 +50,23 @@ describe('pack-lang', () => {
 		expect(r.text).toContain('fr a.bold');
 	});
 });
+
+describe('pack-lang regional languages', () => {
+	it('fills a line es-419 lacks from es before English, like the arr apps do', () => {
+		const dir = mkdtempSync(join(tmpdir(), 'pack-lang-'));
+		dirs.push(dir);
+		const messages = join(dir, 'src/lib/core/i18n/messages');
+		const write = (l: string, words: Record<string, string>) => {
+			mkdirSync(join(messages, l), { recursive: true });
+			writeFileSync(join(messages, l, 'a.json'), JSON.stringify(words));
+		};
+		write('en', { 'a.one': 'One', 'a.two': 'Two', 'a.three': 'Three' });
+		write('es', { 'a.one': 'Uno (es)', 'a.two': 'Dos' });
+		write('es-419', { 'a.one': 'Uno' });
+		const r = spawnSync(process.execPath, [script, '--app', '1.2.3'], { cwd: dir, encoding: 'utf8' });
+		expect(r.status).toBe(0);
+		const pack = JSON.parse(readFileSync(join(dir, 'lang-out', 'es-419.json'), 'utf8'));
+		expect(pack.keys).toEqual(['a.one', 'a.three', 'a.two']);
+		expect(pack.values).toEqual(['Uno', null, 'Dos']);
+	});
+});

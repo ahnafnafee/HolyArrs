@@ -85,6 +85,19 @@ func (l *Linker) WatchLinks(ctx context.Context, titleID int64) ([]WatchLink, er
 	}
 	shown := map[string]bool{}
 	for _, m := range ms {
+		if isPlugin(m) {
+			u, err := l.pluginItemLink(ctx, m, t.Kind, ids)
+			if err != nil {
+				if ctx.Err() != nil {
+					return nil, ctx.Err()
+				}
+				log.Printf("media servers: %s: open link: %v", m.Name, err)
+			} else if u != "" && !shown[u] {
+				shown[u] = true
+				out = append(out, WatchLink{Server: m.Name, Kind: m.Kind, URL: u})
+			}
+			continue
+		}
 		if m.Kind != "plex" {
 			m.WebURL = browserAddress(m)
 		}
@@ -238,37 +251,12 @@ func (l *Linker) plexKeys(ctx context.Context, m domain.MediaServer, kind string
 		if s.Type != "movie" {
 			continue
 		}
-		for start := 0; ; start += watchPage {
-			b, err := l.do(ctx, m, http.MethodGet, "/library/sections/"+url.PathEscape(s.Key)+"/all?type=1&includeGuids=1"+plexRange(start), nil)
-			if err != nil {
-				return nil, err
+		if err := l.plexWalk(ctx, m, s, func(_ string, it plexItem, ids []string) {
+			for _, id := range ids {
+				out[id] = it.ratingKey
 			}
-			var mc struct {
-				Videos []struct {
-					RatingKey string `xml:"ratingKey,attr"`
-					GUID      string `xml:"guid,attr"`
-					Guids     []struct {
-						ID string `xml:"id,attr"`
-					} `xml:"Guid"`
-				} `xml:"Video"`
-			}
-			if err := outbound.UnmarshalXML(b, &mc); err != nil {
-				return nil, errors.New("the server's answer was not a Plex movie list")
-			}
-			for _, v := range mc.Videos {
-				gs := []string{v.GUID}
-				for _, g := range v.Guids {
-					gs = append(gs, g.ID)
-				}
-				for _, g := range gs {
-					if id := plexGUID(g); id != "" {
-						out[id] = v.RatingKey
-					}
-				}
-			}
-			if len(mc.Videos) < watchPage {
-				break
-			}
+		}); err != nil {
+			return nil, err
 		}
 	}
 	return out, nil

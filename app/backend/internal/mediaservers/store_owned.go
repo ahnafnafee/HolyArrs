@@ -10,6 +10,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
 // ownedKey starts the settings (in the links group) that keep, per media
@@ -44,8 +45,10 @@ func saveOwnedLibraries(ctx context.Context, s *database.Store, id int64, keys [
 		if err := database.PutSetting(tx, watchGroup, ownedReadKey+sid, "", by, time.Now().UTC()); err != nil {
 			return err
 		}
-		_, err := tx.Exec("DELETE FROM media_server_owned WHERE media_server_id = ?", id)
-		return err
+		if _, err := tx.Exec("DELETE FROM media_server_owned WHERE media_server_id = ?", id); err != nil {
+			return err
+		}
+		return mediafiles.ReplaceServerCopies(tx, id, nil)
 	})
 }
 
@@ -109,33 +112,78 @@ func ownedSummary(ctx context.Context, q database.Querier, serverID int64) (Owne
 // with any of ids (tmdb, tvdb, imdb) in a library counted as owned, oldest
 // server first. Empty when none does.
 func OwnedOn(ctx context.Context, q database.Lister, kind string, ids map[string]string) ([]string, error) {
+	on, err := OwnedOnEach(ctx, q, []OwnedTitle{{Kind: kind, IDs: ids}})
+	if err != nil {
+		return nil, err
+	}
+	return on[0], nil
+}
+
+// OwnedTitle is a movie or show to look for, by its ids.
+type OwnedTitle struct {
+	Kind string
+	IDs  map[string]string
+}
+
+// refs are the title's ids as media_server_owned stores them.
+func (t OwnedTitle) refs() []string {
 	refs := []string{}
+	if t.Kind != "movie" && t.Kind != "show" {
+		return refs
+	}
 	for _, k := range []string{"tmdb", "tvdb", "imdb"} {
-		if v := strings.TrimSpace(ids[k]); v != "" {
+		if v := strings.TrimSpace(t.IDs[k]); v != "" {
 			refs = append(refs, k+":"+v)
 		}
 	}
-	if len(refs) == 0 || (kind != "movie" && kind != "show") {
-		return nil, nil
+	return refs
+}
+
+// OwnedOnEach is OwnedOn for a list of titles, in one read: one answer per
+// title, in the same order.
+func OwnedOnEach(ctx context.Context, q database.Lister, titles []OwnedTitle) ([][]string, error) {
+	out := make([][]string, len(titles))
+	type key struct{ kind, ref string }
+	asked := map[key][]int{}
+	refs := []string{}
+	for i, t := range titles {
+		for _, ref := range t.refs() {
+			k := key{t.Kind, ref}
+			asked[k] = append(asked[k], i)
+			refs = append(refs, ref)
+		}
+	}
+	if len(refs) == 0 {
+		return out, nil
 	}
 	b, err := json.Marshal(refs)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := q.QueryContext(ctx, `SELECT s.name FROM media_servers s WHERE s.enabled = 1 AND EXISTS (
-		SELECT 1 FROM media_server_owned o WHERE o.media_server_id = s.id AND o.kind = ? AND o.ref IN (SELECT value FROM json_each(?)))
-		ORDER BY s.id`, kind, string(b))
+	rows, err := q.QueryContext(ctx, ownedOnEachSQL, string(b))
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []string
+	// The rows come server by server, so a title found by two of its ids on
+	// one server has that server as its last one already.
+	last := make([]int64, len(titles))
 	for rows.Next() {
+		var server int64
 		var name string
-		if err := rows.Scan(&name); err != nil {
+		var k key
+		if err := rows.Scan(&server, &name, &k.kind, &k.ref); err != nil {
 			return nil, err
 		}
-		out = append(out, name)
+		for _, i := range asked[k] {
+			if last[i] != server {
+				last[i] = server
+				out[i] = append(out[i], name)
+			}
+		}
 	}
 	return out, rows.Err()
 }
+
+const ownedOnEachSQL = `SELECT s.id, s.name, o.kind, o.ref FROM media_server_owned o JOIN media_servers s ON s.id = o.media_server_id
+	WHERE s.enabled = 1 AND o.kind IN ('movie', 'show') AND o.ref IN (SELECT value FROM json_each(?)) ORDER BY s.id`

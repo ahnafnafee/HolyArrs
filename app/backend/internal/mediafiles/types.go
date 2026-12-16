@@ -31,33 +31,59 @@ type LibraryFolder struct {
 	// StandIn: not a real folder; a hands-off title with no Library folder
 	// of its kind points here (see StandInFolder).
 	StandIn bool `db:"stand_in"`
+	// Process is what a plugin changes in each new file after import
+	// (held back); empty changes nothing.
+	Process ProcessRecipe `db:"process_recipe,json"`
 }
+
+// ProcessRecipe is what a plugin changes in a new file after import. HolyArrs
+// works out the exact tracks from it, so every plugin follows the same rules.
+type ProcessRecipe struct {
+	// DefaultAudio marks the first audio track in this language (two
+	// letters) as the one players start with.
+	DefaultAudio string `json:"default_audio,omitempty"`
+	// KeepAudio drops the audio tracks outside the folder's languages for
+	// new titles. The last audio track is never dropped.
+	KeepAudio bool `json:"keep_audio,omitempty"`
+}
+
+// Empty says whether the recipe changes nothing.
+func (r ProcessRecipe) Empty() bool { return r.DefaultAudio == "" && !r.KeepAudio }
 
 // Title is one movie, show or artist in the Library.
 type Title struct {
 	database.Meta
-	Kind             string            `db:"kind"` // movie, show, artist
-	Name             string            `db:"name"`
-	SortName         string            `db:"sort_name"`
-	OriginalName     *string           `db:"original_name"`
-	Year             *int              `db:"year"`
-	Overview         *string           `db:"overview"`
-	OriginalLanguage *string           `db:"original_language"`
-	Aliases          []string          `db:"aliases,json"`
-	SourceIDs        map[string]string `db:"source_ids,json"`
-	MetadataSource   string            `db:"metadata_source"` // tmdb, tvmaze, tvdb, musicbrainz
-	EpisodeOrder     *string           `db:"episode_order"`
-	EpisodeGroupID   *string           `db:"episode_group_id"` // the TMDB episode order followed; nil: TMDB's own
-	KeepUpToDate     bool              `db:"keep_up_to_date"`
-	NewPartsPolicy   string            `db:"new_parts_policy"` // all, future_only, none
-	ReleaseGate      string            `db:"release_gate"`     // announced, in_cinemas, released
-	GateDelayDays    int               `db:"gate_delay_days"`
-	MusicTypes       []string          `db:"music_types,json"`
-	WhyAdded         string            `db:"why_added"`
-	Artwork          []string          `db:"artwork,json"`
-	RefreshedAt      *time.Time        `db:"refreshed_at"`
-	Status           string            `db:"status"` // announced, running, ended, released
-	State            string            `db:"state"`  // added, looked_up, active, removed, lookup_failed
+	Kind     string `db:"kind"` // movie, show, artist
+	Name     string `db:"name"`
+	SortName string `db:"sort_name"`
+	// CustomName is the user's own title; Name is then CustomName
+	// and ProviderName the metadata source's name, which searches use.
+	ProviderName     string   `db:"provider_name"`
+	CustomName       *string  `db:"custom_name"`
+	OriginalName     *string  `db:"original_name"`
+	Year             *int     `db:"year"`
+	Overview         *string  `db:"overview"`
+	OriginalLanguage *string  `db:"original_language"`
+	Aliases          []string `db:"aliases,json"`
+	// SearchWords are extra words the owner saved for searching; they are
+	// also kept among Aliases, see KeepSearchWords. SearchAdded are the
+	// ones the metadata source doesn't list, so only those leave Aliases.
+	SearchWords    []string          `db:"search_words,json"`
+	SearchAdded    []string          `db:"search_added,json"`
+	SourceIDs      map[string]string `db:"source_ids,json"`
+	MetadataSource string            `db:"metadata_source"` // tmdb, tvmaze, tvdb, musicbrainz
+	EpisodeOrder   *string           `db:"episode_order"`
+	EpisodeGroupID *string           `db:"episode_group_id"` // the TMDB episode order followed; nil: TMDB's own
+	KeepUpToDate   bool              `db:"keep_up_to_date"`
+	NewPartsPolicy string            `db:"new_parts_policy"` // all, future_only, none
+	ReleaseGate    string            `db:"release_gate"`     // announced, in_cinemas, released
+	GateDelayDays  int               `db:"gate_delay_days"`
+	MusicTypes     []string          `db:"music_types,json"`
+	WhyAdded       string            `db:"why_added"`
+	Artwork        []string          `db:"artwork,json"`
+	RefreshedAt    *time.Time        `db:"refreshed_at"`
+	Status         string            `db:"status"` // announced, running, ended, released
+	State          string            `db:"state"`  // added, looked_up, active, removed, lookup_failed
 	// Release dates from the metadata source (movies).
 	CinemaDate   *time.Time `db:"cinema_date"`
 	DigitalDate  *time.Time `db:"digital_date"`
@@ -76,10 +102,13 @@ type Title struct {
 	FutureFrom *time.Time `db:"future_from"`
 	// PackWindow is how many episodes ahead a season pack fetches (shows);
 	// 0 fetches the whole season.
-	PackWindow int     `db:"pack_window"`
-	Network    *string `db:"network"`
-	AirTime    *string `db:"air_time"`  // local, HH:MM
-	TimeZone   *string `db:"time_zone"` // IANA name
+	PackWindow int `db:"pack_window"`
+	// SeasonFolders is a show's own season folder choice: SeasonFoldersOn,
+	// SeasonFoldersOff, or "" to follow the naming setting (see ForShow).
+	SeasonFolders string  `db:"season_folders"`
+	Network       *string `db:"network"`
+	AirTime       *string `db:"air_time"`  // local, HH:MM
+	TimeZone      *string `db:"time_zone"` // IANA name
 	// Artists: the album choice made at add time (all, future, missing,
 	// latest, first, none), the extra album kinds and Pressing statuses
 	// that count (MusicTypes holds the main kinds), and details.
@@ -191,7 +220,7 @@ type Item struct {
 	// listing it.
 	AirDay *string `db:"air_day"`
 	// Episodes: AirDate is the exact air time; false when only the day is
-	// known and AirDate stands in for the day's end.
+	// known and AirDate stands in for the day's start (older rows: its end).
 	AirTimed  bool              `db:"air_timed"`
 	SourceIDs map[string]string `db:"source_ids,json"`
 	DroppedAt *time.Time        `db:"dropped_at"`
@@ -215,6 +244,12 @@ type Version struct {
 	AudioLanguages  []string `db:"audio_languages,json"`
 	// FourK marks the title's 4K copy (at most one a title).
 	FourK bool `db:"four_k"`
+	// DownloaderID pins this Version's downloads to one Downloader; nil uses
+	// the normal title tags and Downloader priority.
+	DownloaderID *int64 `db:"downloader_id"`
+	// Category is the Downloader category for this Version's downloads; empty
+	// uses the Downloader's own.
+	Category string `db:"category"`
 	// AskLine is the request line kept as its own copy that added this
 	// Version (an owner-added line's id), empty for any other copy.
 	AskLine string `db:"ask_line"`

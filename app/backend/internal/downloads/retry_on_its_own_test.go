@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	notYetThere = "HolyArrs can't find the downloaded file where the Downloader says it is; check the path pair in Settings > Downloaders and that the download folder is mounted, then import again"
+	notYetThere = "HolyArrs can't find the downloaded file where the Downloader says it is; check the path pair in Settings › Downloaders and that the download folder is mounted, then import again"
 	noWrite     = "HolyArrs may not write to the folder this file goes to in the Library; give the user HolyArrs runs as (PUID and PGID) write access to it, then import again"
 	noMatch     = "no file in the download matched an episode; match the files by hand"
 )

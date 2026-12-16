@@ -16,16 +16,21 @@ NewTitleAudio []string `db:"new_title_audio,json"`
 LookOnly bool `db:"look_only"`
 Flat bool `db:"flat"`
 StandIn bool `db:"stand_in"`
+Process ProcessRecipe `db:"process_recipe,json"`
 == Title
 Meta Meta ``
 Kind string `db:"kind"`
 Name string `db:"name"`
 SortName string `db:"sort_name"`
+ProviderName string `db:"provider_name"`
+CustomName *string `db:"custom_name"`
 OriginalName *string `db:"original_name"`
 Year *int `db:"year"`
 Overview *string `db:"overview"`
 OriginalLanguage *string `db:"original_language"`
 Aliases []string `db:"aliases,json"`
+SearchWords []string `db:"search_words,json"`
+SearchAdded []string `db:"search_added,json"`
 SourceIDs map[string]string `db:"source_ids,json"`
 MetadataSource string `db:"metadata_source"`
 EpisodeOrder *string `db:"episode_order"`
@@ -49,6 +54,7 @@ DroppedAt *time.Time `db:"dropped_at"`
 SeasonChoice *string `db:"season_choice"`
 FutureFrom *time.Time `db:"future_from"`
 PackWindow int `db:"pack_window"`
+SeasonFolders string `db:"season_folders"`
 Network *string `db:"network"`
 AirTime *string `db:"air_time"`
 TimeZone *string `db:"time_zone"`
@@ -139,6 +145,8 @@ IsMain bool `db:"is_main"`
 Edition string `db:"edition"`
 AudioLanguages []string `db:"audio_languages,json"`
 FourK bool `db:"four_k"`
+DownloaderID *int64 `db:"downloader_id"`
+Category string `db:"category"`
 AskLine string `db:"ask_line"`
 SharedFolder bool `db:"shared_folder"`
 NewEpisodes *string `db:"new_episodes"`
@@ -252,3 +260,4 @@ Terms []string `db:"terms,json"`
 Source string `db:"source"`
 SourceID string `db:"source_id"`
 Specs []OwnSpec `db:"specs,json"`
+Renamed bool `db:"renamed"`

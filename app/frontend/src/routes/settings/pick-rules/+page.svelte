@@ -7,6 +7,7 @@
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import FormActions from '#lib/ui/FormActions.svelte';
 	import Menu from '#lib/ui/Menu.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import { OwnTraits } from '#lib/downloads/index.ts';
@@ -26,6 +27,9 @@
 	let rules = $state<PickRulesView[] | null>(null);
 	let error = $state('');
 	let loading = $state(false);
+	// One tab per media type; a rule set for every type shows on each tab.
+	let tab = $state('all');
+	const shownRules = $derived((rules ?? []).filter((r) => tab === 'all' || !r.kinds.length || r.kinds.includes(tab as never)));
 	const kinds = (r: PickRulesView) => (r.kinds.length ? r.kinds.map((k) => kindChoices.find(([c]) => c === k)?.[1] ?? k).join(', ') : t('settings.pickRules.everyKind'));
 
 	// Remove asks first; the server refuses rules that something still uses.
@@ -79,9 +83,9 @@
 	}
 </script>
 
-<svelte:head><title>{t('settings.pickRules.title')} · HolyArrs</title></svelte:head>
+<svelte:head><title>{t('core.settings.pickRules.label')} · HolyArrs</title></svelte:head>
 
-<PageHeader title={t('settings.pickRules.title')}>
+<PageHeader title={t('core.settings.pickRules.label')}>
 	{#snippet actions()}
 		{#if mayEdit}<Button variant="primary" icon="plus" href={to('/settings/pick-rules/new')}>{t('settings.pickRules.add')}</Button>{/if}
 	{/snippet}
@@ -97,8 +101,14 @@
 		{#if rules.length === 0}
 			<EmptyState icon="star" title={t('settings.pickRules.none')} text={t('settings.pickRules.noneText')} action={mayEdit ? { label: t('settings.pickRules.add'), href: to('/settings/pick-rules/new'), icon: 'plus' } : undefined} />
 		{:else}
+			<div class="tabs" role="tablist" aria-label={t('settings.pickRules.types')}>
+				<button type="button" role="tab" aria-selected={tab === 'all'} class:on={tab === 'all'} onclick={() => (tab = 'all')}>{t('settings.pickRules.allTypes')}</button>
+				{#each kindChoices as [k, word] (k)}
+					<button type="button" role="tab" aria-selected={tab === k} class:on={tab === k} onclick={() => (tab = k)}>{word}</button>
+				{/each}
+			</div>
 			<ul class="rows" data-testid="pick-rules">
-				{#each rules as r (r.id)}
+				{#each shownRules as r (r.id)}
 					<li data-testid="pick-rule">
 						<span class="grow">
 							<b>{r.name}</b>
@@ -136,6 +146,13 @@
 		</ul>
 		{#if !mayEdit}<p class="hint" data-testid="read-only">{t('settings.pickRules.readOnly')}</p>{/if}
 	</SettingsCard>
+
+	<SettingsCard id="default-sizes" title={t('settings.pickRules.sizes')} description={t('settings.pickRules.sizesDesc')}>
+		<label class="checkline" aria-disabled="true">
+			<input type="checkbox" disabled />
+			<span><b>{t('settings.pickRules.sizesUse')}</b><br /><span class="hint" data-testid="not-yet">{t('settings.pickRules.notYet')}</span></span>
+		</label>
+	</SettingsCard>
 {/if}
 
 <Sheet bind:open={removeOpen} title={t('settings.pickRules.removeTitle')} description={removing?.name} size="sm">
@@ -147,12 +164,14 @@
 		{/if}
 	</form>
 	{#snippet footer()}
-		<Button variant="plain" onclick={() => (removeOpen = false)}>{t('settings.pickRules.cancel')}</Button>
-		<Button variant="destructive" type="submit" form="remove-rules" busy={removeBusy}>{t('settings.pickRules.remove')}</Button>
+		<FormActions save={t('settings.pickRules.remove')} danger form="remove-rules" busy={removeBusy} oncancel={() => (removeOpen = false)} cancelLabel={t('settings.pickRules.cancel')} />
 	{/snippet}
 </Sheet>
 
 <style>
+	.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+	.tabs button { min-height: 36px; padding: 0 14px; border-radius: var(--r-pill); color: var(--text-muted); font: var(--t-callout); font-weight: 500; }
+	.tabs button.on { color: var(--text); background: var(--surface-2); box-shadow: 0 0 0 1px var(--line); }
 	.where { display: flex; flex-direction: column; gap: 8px; font: var(--t-callout); }
 	.where :global(a) { color: var(--accent-text); font-weight: 600; }
 	.meta { display: block; }

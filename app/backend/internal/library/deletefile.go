@@ -86,6 +86,37 @@ func (s *Service) RemoveFileOf(ctx context.Context, titleID, fileID int64, c Rem
 	return s.removeOneFile(ctx, "movie", titleID, fileID, c, apply, by)
 }
 
+// RemoveLeftover deletes one leftover copy of a title: a found video with
+// a leftover reason the person has not left alone. It goes to the holding
+// folder like any deleted file (or for good with delete-at-once), and
+// Recently deleted can restore it. Its title's Slots and Keep up to date
+// are never touched. Look-only and hands-off folders and protected files
+// keep it, as for any file.
+func (s *Service) RemoveLeftover(ctx context.Context, titleID, fileID int64, by domain.Actor) (RemovePlan, error) {
+	var t mediafiles.Title
+	if err := database.Get(ctx, s.Store.Read(), "titles", titleID, &t); err != nil {
+		return RemovePlan{}, err
+	}
+	c := RemoveChoice{DeleteFiles: true, Leftover: true}
+	f, ok, err := mediafiles.TitleFile(ctx, s.Store.Read(), t.ID, fileID)
+	if err != nil {
+		return RemovePlan{}, err
+	}
+	if !ok {
+		return RemovePlan{}, ErrNoSuchFile
+	}
+	if !leftoverCopy(f, c) {
+		return RemovePlan{}, ErrFileKept{Why: "it is not a leftover copy"}
+	}
+	return s.removeOneFile(ctx, t.Kind, titleID, fileID, c, true, by)
+}
+
+// leftoverCopy says c is a leftover delete and f is a found file kept
+// with a leftover reason and not left alone.
+func leftoverCopy(f mediafiles.File, c RemoveChoice) bool {
+	return c.Leftover && f.Origin == "found" && f.LeftoverReason != nil && *f.LeftoverReason != "" && !f.LeftoverDismissed
+}
+
 // RemoveEpisodeFile deletes one file of a show, as the old apps' API does:
 // only that file, never another Version's copy of the same episodes. Like
 // a movie's file it goes to the holding folder, its episodes want a copy
@@ -125,6 +156,15 @@ func (s *Service) removeOneFile(ctx context.Context, kind string, titleID, fileI
 	}
 	// As when the file is deleted from disk: the owner's switch decides
 	// whether the movie keeps looking for a copy.
+	if c.Leftover {
+		// A leftover fills no Slot: nothing wants a copy again.
+		s.removeEmptyFolders(ctx, t.ID, p.Held, false)
+		p.Applied = true
+		s.Emit(ctx, &domain.Event{Actor: by, Kind: domain.EventMovieFileRemoved, TitleID: &t.ID, Summary: "Deleted " + filepath.Base(f.RelativePath) + " of " + t.Name,
+			Data: map[string]any{"file_id": f.ID, "path": f.RelativePath, "held_path": p.Held[0].To, "delete_files": true, "held": len(p.Held), "leftover": true}, GroupKey: GroupKey(t.ID)})
+		s.Publish("title", map[string]any{"id": t.ID})
+		return p, nil
+	}
 	var lf mediafiles.LibraryFolder
 	if database.Get(ctx, s.Store.Read(), "library_folders", p.Held[0].LibraryFolderID, &lf) == nil {
 		if err := s.unkeepDeleted(ctx, lf, f, by); err != nil {

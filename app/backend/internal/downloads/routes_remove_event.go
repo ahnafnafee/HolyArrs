@@ -12,12 +12,16 @@ import (
 // itemRemovedEvent writes the download_removed Event for an item taken out
 // straight in a Downloader (Manager.Remove logs its own; this path skips
 // it). It names the item when HolyArrs knows it.
-func (a *Web) itemRemovedEvent(r *http.Request, downloaderID int64, key string, deleteFiles bool) {
+func (a *Web) itemRemovedEvent(r *http.Request, downloaderID int64, key string, deleteFiles bool, kept string) {
 	verb := "removed"
+	data := map[string]any{"by_hand": true, "delete_files": deleteFiles, "hash": key}
 	if deleteFiles {
 		verb = "removed (with its files)"
+	} else if kept != "" {
+		verb = "removed (its files were kept: " + kept + ")"
+		data["kept"] = kept
 	}
-	a.itemEvent(r, downloaderID, key, "download_removed", verb, map[string]any{"by_hand": true, "delete_files": deleteFiles, "hash": key})
+	a.itemEvent(r, downloaderID, key, "download_removed", verb, data)
 }
 
 // itemChangedEvent writes a download_changed Event for a change a person

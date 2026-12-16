@@ -110,7 +110,7 @@ func (h *Handlers) albumWithRealArtist(ctx context.Context, w http.ResponseWrite
 // musicPageGate checks the person, the id and that music is on.
 func (h *Handlers) musicPageGate(w http.ResponseWriter, r *http.Request) (string, bool) {
 	// Kid members get no music pages, as with the other music routes (explicit marks are incomplete).
-	if h.KidMax(r) != "" {
+	if h.KidMax(r).NoMusic() {
 		webserver.Fail(w, http.StatusForbidden, aboveLimit)
 		return "", false
 	}

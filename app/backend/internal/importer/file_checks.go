@@ -2,9 +2,11 @@ package importer
 
 import (
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -19,6 +21,41 @@ const (
 	runtimeLongFloor  = 30 * 60
 	runtimeCheckFloor = 20 // minutes; shorter Titles are skipped (shorts vary too much)
 )
+
+// LengthOff says when a movie file plays far from the Title's runtime of
+// minutes, by the limits above: "" when it is close, or when the play length
+// or the runtime is unknown. Downloads wait in Review for it; files already in
+// the Library (adopted from disk, #1968) are marked on the Title and in the
+// Library's runtime filter.
+func LengthOff(facts map[string]any, minutes int) string {
+	secs := factInt(facts, "runtime_seconds")
+	if secs <= 0 || minutes < runtimeCheckFloor {
+		return ""
+	}
+	want := minutes * 60
+	short := max(want*runtimeShare/100, runtimeFloorSecs)
+	long := max(want*runtimeLongShare/100, runtimeLongFloor)
+	if secs >= want-short && secs <= want+long {
+		return ""
+	}
+	return fmt.Sprintf("it plays %d min but the title runs %d min; check it is the right one", (secs+30)/60, minutes)
+}
+
+// nameExcuses are the languages the names show, which a file may hold alone:
+// whoever picked a POLISH Release knew. A name that promises more audio (MULTi,
+// dual, original kept) excuses none, as a file with only that one broke it,
+// unless a track doesn't say its language and may be the missing one.
+func nameExcuses(file, relName string, facts map[string]any) []string {
+	name := relName
+	if name == "" {
+		name = strings.TrimSuffix(filepath.Base(file), filepath.Ext(file))
+	}
+	p := releasename.Parse(name, releasename.Hints{})
+	if p.MoreAudio() && facts["audio_unknown"] != true {
+		return nil
+	}
+	return append(NameLanguages(file), p.Languages...)
+}
 
 // heldWhy says why a movie file that passed the fake checks still needs a
 // person's look before import: no video track, a play length far from the
@@ -36,13 +73,8 @@ func heldWhy(facts map[string]any, minutes int, original string, wanted []string
 			return "the file holds no video track"
 		}
 	}
-	if secs := factInt(facts, "runtime_seconds"); secs > 0 && minutes >= runtimeCheckFloor {
-		want := minutes * 60
-		short := max(want*runtimeShare/100, runtimeFloorSecs)
-		long := max(want*runtimeLongShare/100, runtimeLongFloor)
-		if secs < want-short || secs > want+long {
-			return fmt.Sprintf("it plays %d min but the title runs %d min; check it is the right one", (secs+30)/60, minutes)
-		}
+	if why := LengthOff(facts, minutes); why != "" {
+		return why
 	}
 	first, _ := facts["first_audio_language"].(string)
 	original = strings.ToLower(strings.TrimSpace(original))

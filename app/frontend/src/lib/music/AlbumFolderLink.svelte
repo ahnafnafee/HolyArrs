@@ -86,20 +86,20 @@
 	.lf { display: grid; gap: var(--s-3); }
 	.lf-hint { margin: 0; color: var(--text-muted); font: 500 14px/1.4 var(--font-ui); }
 	.lf-list { display: grid; gap: var(--s-2); }
-	.lf-folder { display: flex; align-items: center; gap: var(--s-2); min-height: var(--tap); padding: 0 var(--s-3); border: 0; border-radius: 12px; background: var(--surface-2); color: var(--text); font: 600 14px/1.2 var(--font-ui); text-align: left; cursor: pointer; }
+	.lf-folder { display: flex; align-items: center; gap: var(--s-2); min-height: var(--tap); padding: 0 var(--s-3); border: 0; border-radius: var(--r-card); background: var(--surface-2); color: var(--text); font: 600 14px/1.2 var(--font-ui); text-align: left; cursor: pointer; }
 	.lf-folder span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.lf-skel { height: var(--tap); border-radius: 12px; background: var(--surface-2); }
-	.lf-rows { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--text) 8%, transparent); }
+	.lf-skel { height: var(--tap); border-radius: var(--r-card); background: var(--surface-2); }
+	.lf-rows { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; border-radius: var(--r-card); overflow: hidden; background: color-mix(in srgb, var(--text) 8%, transparent); }
 	.lf-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--s-2); min-height: 44px; padding: var(--s-2) var(--s-3); background: var(--surface-2); font: 500 13.5px/1.3 var(--font-ui); }
 	.lf-rows li.miss { color: var(--text-muted); }
 	.lf-file, .lf-track { min-width: 0; overflow-wrap: anywhere; }
 	.lf-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); }
-	.lf-btn { display: inline-flex; align-items: center; height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 14px/1 var(--font-ui); cursor: pointer; }
+	.lf-btn { display: inline-flex; align-items: center; height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 14px/1 var(--font-ui); cursor: pointer; }
 	.lf-btn.primary { background: var(--text); color: var(--bg); }
 	.lf-btn:disabled { opacity: .5; cursor: default; }
-	.lf-done { display: grid; gap: var(--s-2); padding: var(--s-3); border-radius: 12px; background: var(--surface-2); }
+	.lf-done { display: grid; gap: var(--s-2); padding: var(--s-3); border-radius: var(--r-card); background: var(--surface-2); }
 	.lf-done p { display: flex; align-items: center; gap: var(--s-2); margin: 0; font: 500 15px/1.3 var(--font-ui); }
-	.dot { flex: none; width: 9px; height: 9px; border-radius: 99px; background: var(--text-muted); }
+	.dot { flex: none; width: 9px; height: 9px; border-radius: calc(99px * var(--radius-scale, 1)); background: var(--text-muted); }
 	.dot.have { background: var(--ok); }
 	.lf-err { margin: 0; color: var(--fail); font: 500 14px/1.4 var(--font-ui); }
 	@media (max-width: 560px) {

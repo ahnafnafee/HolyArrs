@@ -2,6 +2,8 @@
   "_about": "Every file in static/ is copied into web/dist as it is. ours: our own files (folders end in /). listed: third-party files, each with a notice in docs/third-party-notices.md (scripts/notices.py). covered_by: a file another notice covers. The build fails on any other file (bundled-packages.ts).",
   "ours": [
     "brand/",
+    "particles/",
+    "themes/",
     "plugins/",
     "why/",
     "favicon.ico"
@@ -80,6 +82,62 @@
     {
       "path": "apps/silo.svg",
       "name": "Silo icon"
+    },
+    {
+      "path": "apps/plex.svg",
+      "name": "Plex icon"
+    },
+    {
+      "path": "apps/trakt.svg",
+      "name": "Trakt icon"
+    },
+    {
+      "path": "apps/gotify.svg",
+      "name": "Gotify logo"
+    },
+    {
+      "path": "apps/pushover.svg",
+      "name": "Pushover logo"
+    },
+    {
+      "path": "apps/mdblist.png",
+      "name": "MDBList icon"
+    },
+    {
+      "path": "apps/tvdb.svg",
+      "name": "TheTVDB logo"
+    },
+    {
+      "path": "apps/cursor.svg",
+      "name": "Cursor icon"
+    },
+    {
+      "path": "apps/deezer.png",
+      "name": "Deezer icon"
+    },
+    {
+      "path": "apps/fanart.png",
+      "name": "Fanart.tv logo"
+    },
+    {
+      "path": "apps/lmstudio.png",
+      "name": "LM Studio icon"
+    },
+    {
+      "path": "apps/opensubtitles.png",
+      "name": "OpenSubtitles logo"
+    },
+    {
+      "path": "apps/navidrome.png",
+      "name": "Navidrome logo"
+    },
+    {
+      "path": "apps/tvmaze.png",
+      "name": "TVmaze icon"
+    },
+    {
+      "path": "apps/subdl.png",
+      "name": "SUBDL icon"
     }
   ]
 }

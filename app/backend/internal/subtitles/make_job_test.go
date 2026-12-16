@@ -224,7 +224,7 @@ func TestPluginSite_ChooseListAtSavedScore(t *testing.T) {
 	site := &fakesite.Site{Subs: []fakesite.Sub{
 		{ID: "pass", Kind: "movie", Language: "fr", Title: "The Lantern", Year: 2010, ByID: true,
 			Release: "The.Lantern.2010.1080p.BluRay.x264-OTHER", Format: "srt", Text: fakesite.Cue("humain", 1000)},
-		{ID: "low", Kind: "movie", Language: "fr", Title: "The Lantern", Release: "The.Lantern.720p.WEB", Format: "srt", Text: fakesite.Cue("bas", 1000)},
+		{ID: "low", Kind: "movie", Language: "fr", Title: "The Lantern", HearingImpaired: true, Release: "The.Lantern.720p.WEB", Format: "srt", Text: fakesite.Cue("bas", 1000)},
 	}}
 	s, _ := svc(t, f, site)
 	withPluginSite(t, f, pluginStub(), nil)

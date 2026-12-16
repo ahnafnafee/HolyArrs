@@ -119,6 +119,10 @@ func (a *handlers) healthHandlers() *health.Handlers {
 	h := &health.Handlers{Store: a.s.Store, Engine: a.s.Health, States: a.s.States, SafeMode: a.s.SafeMode,
 		SyncTrouble: func(ctx context.Context) any { return a.dl.SyncTrouble(ctx) },
 		DefaultFeed: updates.DefaultReleaseFeed, ResetUpdate: a.s.Updates.ResetUpdate}
+	h.IP = &health.IPCheck{Store: a.s.Store, Own: a.s.OwnAddresses, Downloaders: a.dl.ExternalIPs}
+	if a.s.Health != nil {
+		a.s.Health.IP = h.IP
+	}
 	if a.s.Parts != nil {
 		h.PartStatuses = func() []jobs.Status { return a.s.Parts.Statuses() }
 	}
@@ -139,7 +143,7 @@ func (a *handlers) statusHandlers() *health.StatusHandlers {
 			m := a.s.MetadataModes
 			return string(m.Current()), m.BadValue()
 		},
-		UpdateNewer: func(ctx context.Context) bool { return a.s.Updates.Update(ctx).Newer }, Cache: &a.status}
+		UpdateNewer: func(ctx context.Context) bool { return a.s.Updates.Update(ctx).Newer }, Cache: a.status}
 	if a.s.Parts != nil {
 		h.PartStatuses = func() []jobs.Status { return a.s.Parts.Statuses() }
 	}

@@ -7,6 +7,7 @@ import { DUR, easeOut } from '../core/transitions.ts';
 import type { TitleView } from '../core/types.ts';
 import { quality } from '#lib/ui/title-cards.ts';
 import { t as tr } from '../core/i18n/i18n.svelte.ts';
+import { serverWords } from '../core/i18n/server-words.ts';
 import { codecLabel, languageName } from './copies.ts';
 import { libraryState } from './library-state.ts';
 import { shownScore } from '../core/rating.ts';
@@ -353,8 +354,8 @@ export const isProgressCol = (c: Column) => c.id === 'episodes' || c.id === 'tra
 export const colPx = (c: Column) => Math.max(84, parseInt(c.width.replace(/^minmax\((\d+)px.*$/, '$1'), 10) || 150);
 
 /** A fact for the Rows view: counts for progress columns, "14 d ago" for dates that are recent by nature. */
-export function rowCell(t: TitleView, c: Column, p: { have: number; total: number }, series: string): string {
-	if (isProgressCol(c)) return p.total ? `${p.have}/${p.total}` : '';
+export function rowCell(t: TitleView, c: Column, p: { have: number; total: number; all?: number }, series: string): string {
+	if (isProgressCol(c)) return p.total ? `${p.have}/${p.all ?? p.total}` : '';
 	if (c.id === 'release' && t.kind === 'movie' && t.digital_date && Date.parse(t.digital_date) <= Date.now()) return date(t.digital_date);
 	if (c.id === 'added') return ago(t.added_at);
 	if (c.id === 'activity') return ago(t.last_activity);
@@ -414,11 +415,14 @@ export function cell(t: TitleView, c: Column, series: string): string {
 		case 'size': return t.size_bytes ? bytes(t.size_bytes) : '';
 		case 'codec': return t.copy && t.copy.codec !== 'unknown' ? codecLabel(t.copy.codec) : '';
 		case 'audio': return (t.copy?.audio_languages ?? []).map(languageName).join(', ');
-		case 'genres': return (t.genres ?? []).slice(0, 3).join(', ');
+		case 'genres': return (t.genres ?? []).slice(0, 3).map((g) => serverWords(g)).join(', ');
 		case 'rating': return t.rating ?? '';
 		case 'score': return scoreText(t) ? `★ ${scoreText(t)}` : '';
 		case 'path': return t.folder_path ?? '';
 		case 'release': return t.kind === 'movie' ? movieOut(t) : '';
+		case 'cinema': return date(t.cinema_date);
+		case 'digital': return date(t.digital_date);
+		case 'physical': return date(t.physical_date);
 		case 'runtime': return t.runtime_minutes ? tr('mediafiles.view.runtime', { h: Math.floor(t.runtime_minutes / 60), m: t.runtime_minutes % 60 }) : '';
 		case 'series': return series;
 		case 'albums': return t.artist ? `${t.artist.included}/${t.artist.albums}` : '';
@@ -430,7 +434,6 @@ export function cell(t: TitleView, c: Column, series: string): string {
 			const want = t.versions?.[0]?.label;
 			return have || want ? `${have ?? '—'} → ${want ?? '—'}` : '';
 		}
-		case 'kept': return t.keep_up_to_date ? tr('mediafiles.view.yes') : tr('mediafiles.view.no');
 		case 'showstate': return t.show?.status === 'ended' ? tr('mediafiles.view.ended') : t.show?.status ? tr('mediafiles.view.continuing') : '';
 		case 'activity': return date(t.last_activity);
 		default: return '';
@@ -455,25 +458,67 @@ export function posterFacts(t: TitleView): string[] {
 }
 
 /** The Library's rows: each movie, show or artist, with a heading before every series when grouped. */
-export function buildEntries(shown: TitleView[], grouped: boolean, seriesOfTitle: Map<number, number>, seriesName: (id: number) => string): Entry[] {
+/** onlyMissing (#1203): collection headings only, for the collections that hasMissing says still lack a movie; the movies in the Library are left out. */
+export function buildEntries(shown: TitleView[], grouped: boolean, seriesOfTitle: Map<number, number>, seriesName: (id: number) => string, onlyMissing = false, hasMissing: (id: number) => boolean = () => true): Entry[] {
 	if (!grouped) return shown.map((t) => ({ type: 'row', key: `r${t.id}`, kind: t.kind, t }));
 	const bySet = new Map<number, TitleView[]>();
 	const loose: TitleView[] = [];
 	for (const t of shown) {
 		const s = seriesOfTitle.get(t.id);
-		if (s) bySet.set(s, [...(bySet.get(s) ?? []), t]);
-		else loose.push(t);
+		if (s) {
+			let list = bySet.get(s);
+			if (!list) {
+				list = [];
+				bySet.set(s, list);
+			}
+			list.push(t);
+		} else {
+			loose.push(t);
+		}
 	}
+	const groups = Array.from(bySet, ([id, ts]) => ({ id, name: seriesName(id), ts }));
+	groups.sort((a, b) => a.name.localeCompare(b.name));
 	const out: Entry[] = [];
-	for (const [id, ts] of [...bySet].sort((a, b) => seriesName(a[0]).localeCompare(seriesName(b[0])))) {
-		out.push({ type: 'head', key: `h${id}`, id, name: seriesName(id), count: ts.length });
-		for (const t of ts) out.push({ type: 'row', key: `r${t.id}`, kind: t.kind, t });
+	for (const g of groups) {
+		if (onlyMissing && !hasMissing(g.id)) continue;
+		out.push({ type: 'head', key: `h${g.id}`, id: g.id, name: g.name, count: g.ts.length });
+		if (!onlyMissing) for (const t of g.ts) out.push({ type: 'row', key: `r${t.id}`, kind: t.kind, t });
 	}
-	if (loose.length) {
+	if (loose.length && !onlyMissing) {
 		out.push({ type: 'head', key: 'h0', id: 0, name: tr('mediafiles.view.noCollection'), count: loose.length });
 		for (const t of loose) out.push({ type: 'row', key: `r${t.id}`, kind: t.kind, t });
 	}
 	return out;
+}
+
+export interface EntryIndexes {
+	rowById: Map<number, number>;
+	entryById: Map<number, number>;
+	entryByKey: Map<string, number>;
+	shownById: Map<number, number>;
+}
+
+/** Builds O(1) lookup maps for visible-row, scroll-target, and keyboard-focus lookups. */
+export function buildEntryIndexes(entries: Entry[], shown: TitleView[]): EntryIndexes {
+	const rowById = new Map<number, number>();
+	const entryById = new Map<number, number>();
+	const entryByKey = new Map<string, number>();
+	const shownById = new Map<number, number>();
+	let row = 0;
+	for (let i = 0; i < entries.length; i++) {
+		const e = entries[i];
+		if (!entryByKey.has(e.key)) entryByKey.set(e.key, i);
+		if (e.type === 'row') {
+			if (!rowById.has(e.t.id)) rowById.set(e.t.id, row);
+			if (!entryById.has(e.t.id)) entryById.set(e.t.id, i);
+			row++;
+		}
+	}
+	for (let i = 0; i < shown.length; i++) {
+		const id = shown[i].id;
+		if (!shownById.has(id)) shownById.set(id, i);
+	}
+	return { rowById, entryById, entryByKey, shownById };
 }
 
 /** A Svelte action that keeps each row's measured height in heights, under its key. One observer watches every row, so rows drawn together are measured in one go. */

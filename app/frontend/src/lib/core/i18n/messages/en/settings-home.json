@@ -6,5 +6,6 @@
 	"settings.home.matching": "Matching settings",
 	"settings.home.noMatch": "No matching settings",
 	"settings.home.noMatchText": "Try another word, like folder, key or password.",
-	"settings.home.clear": "Clear the search"
+	"settings.home.clear": "Clear the search",
+	"settings.home.statusLogs": "Status › Logs (outside Settings)"
 }

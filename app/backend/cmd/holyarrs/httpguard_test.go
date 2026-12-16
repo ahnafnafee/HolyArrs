@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/plugins"
 )
 
 // newServer wraps every request in stallGuard, so the wrapper must still
@@ -85,5 +86,20 @@ func TestLimitBodiesLetsLargerAvatarThrough(t *testing.T) {
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("other path: status %d, want 413", rec.Code)
+	}
+}
+
+// A theme bundle (up to 5 MB) gets past the app-wide 1 MB limit; the
+// import handler sets its own.
+func TestLimitBodiesLetsThemeImportThrough(t *testing.T) {
+	var got int64
+	h := limitBodies(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got, _ = io.Copy(io.Discard, r.Body)
+	}))
+	size := int64(4 << 20)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, plugins.ThemeImportPath, bytes.NewReader(make([]byte, size))))
+	if rec.Code != http.StatusOK || got != size {
+		t.Fatalf("theme import of %d bytes: status %d, read %d", size, rec.Code, got)
 	}
 }

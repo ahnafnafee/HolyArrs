@@ -41,6 +41,18 @@ func (a *Auth) state(w http.ResponseWriter, r *http.Request) {
 	if a.configUnmapped {
 		out["config_unmapped"] = true
 	}
+	// The sign-in, welcome and invite pages show the server's default theme.
+	def := a.defaultTheme(r)
+	out["theme"] = def
+	// An installed theme pack: its file rides along, so those pages paint it (built-ins ship with the app).
+	if _, built := BuiltInTheme(def.ID); !built {
+		if t, ok := a.packTheme(def.ID); ok {
+			out["theme_file"] = t.Theme
+		}
+	}
+	if a.customCSS(r.Context()) != "" {
+		out["custom_css"] = true
+	}
 	// Opened by a name saves are refused on: say so on arrival, not on the
 	// first save.
 	if !a.hostAllowed(r) {

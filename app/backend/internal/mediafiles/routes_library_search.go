@@ -74,11 +74,9 @@ func (h *Handlers) librarySearch(w http.ResponseWriter, r *http.Request) {
 		return t.State != "removed" && h.TitleAllowed(r, t)
 	}
 	ctx := r.Context()
-	if h.TitleBatch != nil {
-		ctx = h.TitleBatch(ctx)
-	}
 	if kind != "people" {
-		ts, err := SearchTitles(ctx, h.Store, term)
+		want := map[string]string{"movie": "movie", "show": "show", "music": "artist"}[kind]
+		ts, err := SearchTitlesOfKind(ctx, h.Store, term, want)
 		if errors.Is(err, ErrTitleSearchQuery) {
 			webserver.Fail(w, http.StatusBadRequest, err.Error())
 			return
@@ -87,15 +85,24 @@ func (h *Handlers) librarySearch(w http.ResponseWriter, r *http.Request) {
 			webserver.Internal(w, "api", err)
 			return
 		}
-		want := map[string]string{"movie": "movie", "show": "show", "music": "artist"}[kind]
-		views := []any{}
+		picked := make([]Title, 0, min(len(ts), librarySearchMax))
 		for _, t := range ts {
-			if len(views) == librarySearchMax {
+			if len(picked) == librarySearchMax {
 				break
 			}
-			if (want != "" && t.Kind != want) || !visible(t) {
+			if !visible(t) {
 				continue
 			}
+			picked = append(picked, t)
+		}
+		if len(picked) > 0 && h.TitleBatch != nil {
+			if ctx, err = h.TitleBatch(ctx, picked); err != nil {
+				webserver.Internal(w, "api", err)
+				return
+			}
+		}
+		views := make([]any, 0, len(picked))
+		for _, t := range picked {
 			v, err := h.TitleView(ctx, t)
 			if err != nil {
 				webserver.Internal(w, "api", err)
@@ -138,33 +145,71 @@ func (h *Handlers) libraryAlbums(r *http.Request, words []string, visible func(T
 	artists := map[int64]*Title{}
 	out := []LibraryAlbum{}
 	var names []AlbumName
-	for _, p := range ps {
-		if len(out) == librarySearchMax {
-			break
+	var pending []Part
+	var needIDs []int64
+	queued := map[int64]bool{}
+
+	flush := func() error {
+		if len(needIDs) > 0 {
+			ts, err := titlesByID(r.Context(), h.Store.Read(), needIDs)
+			if err != nil {
+				return err
+			}
+			for _, id := range needIDs {
+				artists[id] = nil
+			}
+			for i := range ts {
+				if visible(ts[i]) {
+					t := ts[i]
+					artists[t.ID] = &t
+				}
+			}
+			needIDs = needIDs[:0]
 		}
+		for _, p := range pending {
+			if len(out) == librarySearchMax {
+				break
+			}
+			t := artists[p.TitleID]
+			if t == nil {
+				continue
+			}
+			al := LibraryAlbum{ID: p.ID, TitleID: p.TitleID, Name: p.Name, Artist: t.Name}
+			if p.ReleaseDate != nil {
+				al.Year = p.ReleaseDate.Year()
+			}
+			if rg := strings.ToLower(p.SourceIDs["musicbrainz"]); rg != "" {
+				al.Image = musicArtPrefix + "album/" + rg
+				names = append(names, AlbumName{MBID: rg, Name: p.Name, Artist: t.Name})
+			}
+			out = append(out, al)
+		}
+		pending = pending[:0]
+		return nil
+	}
+
+	for _, p := range ps {
 		if !FoldMatch(p.Name, words) {
 			continue
 		}
-		t, seen := artists[p.TitleID]
-		if !seen {
-			var x Title
-			if err := database.Get(r.Context(), h.Store.Read(), "titles", p.TitleID, &x); err == nil && visible(x) {
-				t = &x
+		pending = append(pending, p)
+		if _, seen := artists[p.TitleID]; !seen && !queued[p.TitleID] {
+			queued[p.TitleID] = true
+			needIDs = append(needIDs, p.TitleID)
+		}
+		if len(needIDs) >= librarySearchMax || len(pending) >= librarySearchMax {
+			if err := flush(); err != nil {
+				return nil, err
 			}
-			artists[p.TitleID] = t
+			if len(out) == librarySearchMax {
+				break
+			}
 		}
-		if t == nil {
-			continue
+	}
+	if len(out) < librarySearchMax && len(pending) > 0 {
+		if err := flush(); err != nil {
+			return nil, err
 		}
-		al := LibraryAlbum{ID: p.ID, TitleID: p.TitleID, Name: p.Name, Artist: t.Name}
-		if p.ReleaseDate != nil {
-			al.Year = p.ReleaseDate.Year()
-		}
-		if rg := strings.ToLower(p.SourceIDs["musicbrainz"]); rg != "" {
-			al.Image = musicArtPrefix + "album/" + rg
-			names = append(names, AlbumName{MBID: rg, Name: p.Name, Artist: t.Name})
-		}
-		out = append(out, al)
 	}
 	// The covers come from the same chain and prefetch as Explore's rows.
 	if h.AlbumNames != nil {

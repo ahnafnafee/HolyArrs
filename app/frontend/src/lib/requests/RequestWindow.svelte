@@ -19,7 +19,8 @@
 	import { askHref } from './board.ts';
 	import { askedFor } from './asked-for.ts';
 	import QualityPills from './QualityPills.svelte';
-	import { qualityTag } from './quality-row.ts';
+	import { askedQuality, qualityTag } from './quality-row.ts';
+	import { copyKey, copyPills, MAIN, planApprove } from './approve-copies.ts';
 	import type { PartsPick } from './ask-parts.ts';
 	import { watchlistLine } from '../accounts/index.ts';
 	import { tick, untrack } from 'svelte';
@@ -165,15 +166,41 @@
 	// The Quality row: the line that was asked is picked; the approver may change it before approving.
 	const row = $derived(ctx.qualityRow(picked));
 	let quality = $state('');
-	const chosen = $derived(row.pills.find((p) => p.key === quality) ?? row.pills.find((p) => p.key === row.asked));
+	// The copies: one tick each for the main copy and every copy kept apart, on for what was asked (also in another request).
+	const found = $derived(waiting(picked) ? ctx.siblings(picked) : []);
+	// The requests there when the ticks were set: one arriving later is never declined unseen.
+	let known = $state<number[]>([]);
+	const others = $derived(found.filter((a) => known.includes(a.id)));
+	const copies = $derived(copyPills(row.pills, t('discover.titleLibrary.mainCopy')));
+	const askedCopies = $derived([...new Set([picked, ...others].map((a) => copyKey(row.pills, a)))]);
+	let copy = $state('');
+	let moreCopies = $state<string[]>([]);
+	const ticked = $derived(copies.length ? [copy, ...moreCopies].filter(Boolean) : []);
+	const withMain = $derived(!copies.length || ticked.includes(MAIN));
+	// With copies to tick, Quality is the main copy's alone.
+	const qualities = $derived(copies.length ? row.pills.filter((p) => !p.extra) : row.pills);
+	const mainAsked = $derived([picked, ...others].find((a) => copyKey(row.pills, a) === MAIN));
 	const askedLabel = $derived(row.pills.find((p) => p.key === row.asked)?.label ?? '');
+	const askedNames = $derived(others.length ? [...new Set([picked, ...others].sort((a, b) => Number(copyKey(row.pills, b) === MAIN) - Number(copyKey(row.pills, a) === MAIN)).map((a) => row.pills.find((p) => p.key === askedQuality(a))?.label ?? askedLabel))].join(' + ') : askedLabel);
+	const folders = $derived(ctx.foldersFor(picked));
+	let folderId = $state(0);
+	function resetChoices() {
+		known = untrack(() => found.map((a) => a.id));
+		const asked = untrack(() => askedCopies);
+		copy = asked[0] ?? '';
+		moreCopies = asked.slice(1);
+		quality = untrack(() => (mainAsked ? ctx.qualityRow(mainAsked).asked : (row.pills.find((p) => !p.extra)?.key ?? row.asked)));
+		// The folder asked for the main copy, else this request's.
+		folderId = untrack(() => (mainAsked ?? picked).library_folder_id ?? 0);
+	}
+	const chosen = $derived(row.pills.find((p) => p.key === quality) ?? row.pills.find((p) => p.key === row.asked));
 	// Keyed on the id value only: a list refresh hands a new object for the same ask and must not throw away the ticks and the Quality pick.
 	const pid = $derived(picked.id);
 	$effect(() => {
 		void pid;
 		untrack(() => {
 			pick = { seasons: null, albums: null, empty: false };
-			quality = row.asked;
+			resetChoices();
 			// Stepping from one waiting ask to the next keeps What to add open (no half close).
 			if (!(choosing && waiting(picked) && !status)) choosing = false;
 		});
@@ -230,16 +257,17 @@
 	const changed = $derived(!!(pick.seasons || pick.episodes || pick.albums || pick.songs));
 	function approveChosen() {
 		if (pick.empty) return;
-		ctx.approveWith(picked, {
-			...(chosen ? { quality: chosen.quality } : {}),
-			rulesId: chosen?.rulesId ?? 0,
+		const base = {
+			rulesId: 0,
 			langs: [],
 			note: '',
 			...(pick.seasons ? { seasons: pick.seasons } : {}),
 			...(pick.episodes ? { episodes: pick.episodes } : {}),
 			...(pick.albums ? { albums: pick.albums } : {}),
 			...(pick.songs ? { songs: pick.songs } : {})
-		});
+		};
+		if (copies.length) ctx.decide(planApprove({ ask: picked, others, pills: row.pills, ticked, main: chosen, folderId, base }));
+		else ctx.approveWith(picked, { ...base, ...(chosen ? { quality: chosen.quality } : {}), rulesId: chosen?.rulesId ?? 0, folderId });
 		closeSheet();
 	}
 	// Closing the sheet hands focus back to the button that opens it (or the window).
@@ -248,7 +276,7 @@
 		// Hide drops the ticks with the list, so the Quality pick goes with them: reopening always starts from what was asked, never half of an earlier choice.
 		if (!status) {
 			pick = { seasons: null, albums: null, empty: false };
-			quality = row.asked;
+			resetChoices();
 		}
 		choosing = false;
 		void tick().then(() => {
@@ -356,10 +384,19 @@
 								<AskParts {ctx} a={picked} editable unfolded layout="split" bind:pick />
 							{/if}
 						{/if}
-						{#if row.pills.length && !status}
+						{#if !status && (row.pills.length || folders.length > 1)}
 							<div class="quality">
-								<QualityPills pills={row.pills} bind:selected={quality} />
-								<p class="q-line" data-testid="quality-asked"><PersonText text={t('requests.window.askedFor', { name: ctx.who(picked).name, quality: askedLabel })} />{#if chosen?.extra}{' '}{t('requests.window.addsOnly', { quality: chosen.label })}{/if}</p>
+								{#if copies.length}<QualityPills pills={copies} bind:selected={copy} bind:more={moreCopies} multi hint={false} label={t('mediafiles.copies.heading')} testid="copy-row" />{/if}
+								{#if qualities.length && withMain}<QualityPills pills={qualities} bind:selected={quality} />{/if}
+								{#if row.pills.length}<p class="q-line" data-testid="quality-asked"><PersonText text={t('requests.window.askedFor', { name: ctx.who(picked).name, quality: askedNames })} />{#if !copies.length && chosen?.extra}{' '}{t('requests.window.addsOnly', { quality: chosen.label })}{/if}</p>{/if}
+								{#if folders.length > 1}
+									<label class="fold"><span>{t('requests.add.folder')}</span>
+										<select class="input" bind:value={folderId} data-testid="ask-folder">
+											<option value={0}>{t('requests.window.usualFolder')}</option>
+											{#each folders as f (f.id)}<option value={f.id}>{f.label || f.path}</option>{/each}
+										</select>
+									</label>
+								{/if}
 							</div>
 						{/if}
 					</div>
@@ -385,8 +422,8 @@
 	button { font: inherit; color: inherit; }
 	button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
-	.frame { position: relative; height: var(--h); border-radius: 24px; overflow: hidden; isolation: isolate; box-shadow: 0 0 0 1px var(--line), 0 40px 80px -40px rgb(0 0 0 / 0.7); }
-	.frame :global(.ui-billboard) { height: 100%; min-height: 0; margin: 0; border-radius: 24px; }
+	.frame { position: relative; height: var(--h); border-radius: calc(24px * var(--radius-scale, 1)); overflow: hidden; isolation: isolate; box-shadow: 0 0 0 1px var(--line), 0 40px 80px -40px color-mix(in srgb, var(--shade, #000) 70%, transparent); }
+	.frame :global(.ui-billboard) { height: 100%; min-height: 0; margin: 0; border-radius: calc(24px * var(--radius-scale, 1)); }
 	/* Trailers ship letterboxed (wide films in a 16:9 file) and the tall frame would show the bands, so zoom past them. */
 	.frame :global(.ui-billboard .art video), .frame :global(.ui-billboard .art iframe) { scale: 1.34; }
 	.mv { position: absolute; inset: 0; }
@@ -410,8 +447,8 @@
 	.acts.gone { opacity: 0; transform: translateY(8px); pointer-events: none; }
 	.act { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px; border: 0; border-radius: var(--r-pill); font: var(--t-headline); cursor: pointer; transition: transform 160ms var(--ease-out), background 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
 	.act:active { transform: scale(0.96); }
-	.act.primary { background: #fff; color: #0b0b0c; box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.6); }
-	.act.primary:hover { transform: translateY(-1px); box-shadow: 0 14px 34px -10px rgb(0 0 0 / 0.7); }
+	.act.primary { background: #fff; color: #0b0b0c; box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--shade, #000) 60%, transparent); }
+	.act.primary:hover { transform: translateY(-1px); box-shadow: 0 14px 34px -10px color-mix(in srgb, var(--shade, #000) 70%, transparent); }
 	.act.primary:disabled { opacity: 0.4; cursor: default; transform: none; }
 	.act.glass { background: rgb(255 255 255 / 0.18); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
 	.act.glass:hover { background: rgb(255 255 255 / 0.28); }
@@ -421,7 +458,7 @@
 
 	.life { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(127 127 127 / 0.08); overflow: hidden; pointer-events: none; }
 	.life.edge { z-index: 3; height: 4px; background: rgb(255 255 255 / 0.12); }
-	.fill { display: block; height: 100%; border-radius: 0 3px 3px 0; transition: width 900ms cubic-bezier(0.22, 1, 0.36, 1), background 400ms var(--ease-out); }
+	.fill { display: block; height: 100%; border-radius: 0 calc(3px * var(--radius-scale, 1)) calc(3px * var(--radius-scale, 1)) 0; transition: width 900ms cubic-bezier(0.22, 1, 0.36, 1), background 400ms var(--ease-out); }
 	.tone-wait .fill { background: var(--wait); }
 	.tone-go .fill { background: linear-gradient(90deg, var(--info, #3b82f6), color-mix(in srgb, var(--info, #3b82f6) 55%, #fff)); background-size: 200% 100%; animation: flow 2.4s linear infinite; }
 	.tone-ok .fill { background: var(--ok); }
@@ -429,7 +466,7 @@
 	.tone-bad .fill { background: var(--fail, #e5484d); }
 	@keyframes flow { to { background-position: -200% 0; } }
 
-	.sheet { position: absolute; left: 14px; right: 14px; top: var(--sheet-top, 180px); bottom: 14px; z-index: 4; display: flex; flex-direction: column; border-radius: 20px; background: color-mix(in srgb, var(--bg) 84%, transparent); color: var(--text); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 30px 60px -20px rgb(0 0 0 / 0.7); -webkit-backdrop-filter: blur(30px) saturate(1.5); backdrop-filter: blur(30px) saturate(1.5); }
+	.sheet { position: absolute; left: 14px; right: 14px; top: var(--sheet-top, 180px); bottom: 14px; z-index: 4; display: flex; flex-direction: column; border-radius: var(--r-modal); background: color-mix(in srgb, var(--bg) 84%, transparent); color: var(--text); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 30px 60px -20px color-mix(in srgb, var(--shade, #000) 70%, transparent); -webkit-backdrop-filter: blur(30px) saturate(1.5); backdrop-filter: blur(30px) saturate(1.5); }
 	.sh-h { display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 6px 16px; }
 	.sh-h h3 { font: var(--t-headline); }
 	.sh-h h3:has(.sh-title) { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
@@ -445,7 +482,7 @@
 		.sh-h h3:has(.sh-title) { flex: 1 0 100%; flex-direction: column; align-items: flex-start; gap: 2px; }
 		.sh-h:has(.sh-title) .tl-sheet { margin-left: 0; }
 	}
-	.sheet :global(.parts) { background: none; box-shadow: inset 0 0 0 1px var(--line); border-radius: 12px; }
+	.sheet :global(.parts) { background: none; box-shadow: inset 0 0 0 1px var(--line); border-radius: var(--r-card); }
 	.sheet :global(.head) { min-height: 38px; font: var(--t-footnote); font-weight: 600; color: var(--text-muted); }
 	.sheet :global(.line) { min-height: 36px; gap: 10px; }
 	.sheet :global(.cover) { width: 26px; height: 26px; }
@@ -476,8 +513,11 @@
 	.sh-body > :global(.parts) { flex: none; }
 	.quality { flex: none; display: flex; flex-direction: column; gap: 8px; }
 	.q-line { color: var(--text-muted); font: var(--t-footnote); }
-	.one { display: flex; align-items: center; gap: 14px; padding: 10px; border-radius: 14px; background: var(--surface-2); }
-	.one-pic { width: 44px; border-radius: 6px; overflow: hidden; --poster-ratio: 2 / 3; }
+	.fold { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-2); color: var(--text-muted); font: var(--t-footnote); font-weight: 600; }
+	.fold select { flex: 1; min-width: 0; min-height: 36px; font: var(--t-subhead); }
+	@media (pointer: coarse) { .fold select { min-height: 44px; } }
+	.one { display: flex; align-items: center; gap: 14px; padding: 10px; border-radius: calc(14px * var(--radius-scale, 1)); background: var(--surface-2); }
+	.one-pic { width: 44px; border-radius: var(--r-sm); overflow: hidden; --poster-ratio: 2 / 3; }
 	.one div { flex: 1; display: flex; flex-direction: column; font: var(--t-callout); }
 	.one div span { color: var(--text-muted); font: var(--t-footnote); }
 	.sh-f { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 16px; border-top: 1px solid var(--line); }

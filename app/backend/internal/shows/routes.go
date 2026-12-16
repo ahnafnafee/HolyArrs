@@ -39,12 +39,12 @@ type Deps struct {
 	// AnimeMap is the metadata server's anime ID mapping, nil when unset.
 	AnimeMap func(ctx context.Context, by, id string) (metadata.AnimeMap, error)
 	// KidMax is the signed-in person's age-rating limit ("" for none).
-	KidMax func(*http.Request) string
+	KidMax func(*http.Request) metadata.View
 	// KidLimited counts one Kid lookup against the Explore minute limit;
 	// true when it already answered 429.
 	KidLimited func(w http.ResponseWriter, r *http.Request) bool
 	// KidShows keeps the shows under max.
-	KidShows func(ctx context.Context, max string, shows []metadata.Show) []metadata.Show
+	KidShows func(ctx context.Context, max metadata.View, shows []metadata.Show) []metadata.Show
 	// KindsOn are the asked kinds whose part is on.
 	KindsOn func(kind string) []string
 	// LibraryRating is a Library title's rating and whether it is there.
@@ -205,7 +205,7 @@ func (h *SeasonHandlers) setSeason(w http.ResponseWriter, r *http.Request) {
 		webserver.Fail(w, http.StatusBadRequest, KeepHelp)
 		return
 	}
-	if err := New(h.Lib).SetSeason(r.Context(), t.ID, n, *body.KeepUpToDate, actor(r)); err != nil {
+	if err := New(h.Lib).TickSeason(r.Context(), t.ID, n, *body.KeepUpToDate, actor(r)); err != nil {
 		h.Fail(w, err)
 		return
 	}

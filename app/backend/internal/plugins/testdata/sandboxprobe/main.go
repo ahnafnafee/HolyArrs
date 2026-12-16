@@ -1,10 +1,11 @@
 // Command sandboxprobe tries one action and exits 0 only if it worked.
 // Usage: sandboxprobe read|write <path> | signalparent | fork <pidfile> | escape <pidfile> | forkmany <n> | sleep |
-// httpget <url> | tls <addr> <name> | tcp <addr> | udp | socket <family> <type> | iouring | unix <path> | symlink <target> <link>
+// httpget <url> | tls <addr> <name> | tcp <addr> | udp | socket <family> <type> | iouring | unix <path> | listen | symlink <target> <link>
 package main
 
 import (
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -110,6 +111,42 @@ func main() {
 		var c net.Conn
 		if c, err = net.Dial("unix", os.Args[2]); err == nil {
 			c.Close()
+		}
+	case "listen":
+		// What NVIDIA's library does as it starts.
+		var fd int
+		if fd, err = syscall.Socket(syscall.AF_UNIX, syscall.SOCK_SEQPACKET, 0); err == nil {
+			if err = syscall.Bind(fd, &syscall.SockaddrUnix{Name: "@probe-" + strconv.Itoa(os.Getpid())}); err == nil {
+				err = syscall.Listen(fd, 1)
+			}
+			syscall.Close(fd)
+		}
+	case "listennet":
+		// Succeeds only if the plugin listens where the network reaches it:
+		// first an explicit bind to every address, then a bare listen.
+		var fd int
+		if fd, err = syscall.Socket(syscall.AF_INET, syscall.SOCK_STREAM, 0); err == nil {
+			if syscall.Bind(fd, &syscall.SockaddrInet4{}) == nil && syscall.Listen(fd, 1) == nil {
+				break
+			}
+			syscall.Close(fd)
+		}
+		if fd, err = syscall.Socket(syscall.AF_INET, syscall.SOCK_STREAM, 0); err == nil {
+			if err = syscall.Listen(fd, 1); err == nil {
+				var sa syscall.Sockaddr
+				if sa, err = syscall.Getsockname(fd); err == nil {
+					if a, ok := sa.(*syscall.SockaddrInet4); ok && a.Addr[0] == 127 {
+						err = errors.New("listening on loopback only")
+					}
+				}
+			}
+			syscall.Close(fd)
+		}
+	case "openw":
+		// Open for writing only, so a refused open is told from a bad value.
+		var f *os.File
+		if f, err = os.OpenFile(os.Args[2], os.O_WRONLY, 0); err == nil {
+			f.Close()
 		}
 	case "symlink":
 		err = os.Symlink(os.Args[2], os.Args[3])

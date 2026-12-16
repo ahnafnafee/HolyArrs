@@ -48,6 +48,17 @@ func (a *Auth) Middleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+		// A calendar app cannot send a header, so the feed takes its key in
+		// the address: this one route, and only a key that reaches nothing else.
+		if feedByAddress(r) {
+			who, ok := a.checkKey(r.Context(), r.URL.Query().Get("key"))
+			if !ok || !onlyCalendar(who.Scopes) || !internetKeyOK(r, who) {
+				fail(w, http.StatusUnauthorized, "API key not accepted")
+				return
+			}
+			next.ServeHTTP(w, r.WithContext(webserver.ContextWith(r.Context(), who)))
+			return
+		}
 		if public(r) {
 			// First-run setup only from the home network, never through a plugin.
 			if setupRoute(r) && r.Header.Get(PluginProxyHeader) != "" {
@@ -57,7 +68,17 @@ func (a *Auth) Middleware(next http.Handler) http.Handler {
 			// First-run setup checks the host name itself: a home name is
 			// accepted there with no proxy in between (hosts.go).
 			setup := r.Method == http.MethodPost && r.URL.Path == "/api/v1/auth/setup" || setupOutsidePath(r)
-			if unsafeMethod(r.Method) && a.refuse(w, r, !setup) {
+			// A browser add-on's hand-off comes from another origin by nature
+			// and carries a one-time code the browser never adds on its own, so
+			// the cross-site guard would stop only the add-on; the host name is
+			// still checked.
+			if r.Method == http.MethodPost && r.URL.Path == "/api/v1/sources/handoff" {
+				if !a.hostAllowed(r) {
+					a.logRefusedHost(r.Host)
+					fail(w, http.StatusForbidden, hostRefusedMsg(r.Host))
+					return
+				}
+			} else if unsafeMethod(r.Method) && a.refuse(w, r, !setup) {
 				return
 			}
 			next.ServeHTTP(w, r)
@@ -89,13 +110,7 @@ func (a *Auth) Middleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r.WithContext(webserver.ContextWith(ctx, who)))
 			return
 		}
-		k := r.Header.Get(APIKeyHeader)
-		if k == "" && mcpPath(r.URL.Path) {
-			// AI clients send their key as a bearer token.
-			if v, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
-				k = strings.TrimSpace(v)
-			}
-		}
+		k := requestKey(r)
 		if k == "" && mcpPath(r.URL.Path) {
 			// An AI app without a key is told where to sign in, even on the
 			// local network or beside a browser session.
@@ -105,6 +120,10 @@ func (a *Auth) Middleware(next http.Handler) http.Handler {
 		}
 		if k != "" {
 			who, ok := a.checkKey(r.Context(), k)
+			// Off the AI route a bearer counts only for an app sign-in.
+			ok = ok && (!bearerOffAI(r) || isApp(who))
+			// From the internet only an AI key works (#1604).
+			ok = ok && internetKeyOK(r, who)
 			if !ok {
 				if mcpPath(r.URL.Path) {
 					w.Header().Set("WWW-Authenticate", `Bearer error="invalid_token", resource_metadata="`+a.aiResourceMetadataURL(r)+`"`)
@@ -115,7 +134,8 @@ func (a *Auth) Middleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r.WithContext(webserver.ContextWith(r.Context(), who)))
 			return
 		}
-		if who, ok := a.session(w, r); ok {
+		if who, picked, ok := a.sessionPick(w, r); ok {
+			r = withPickedCookie(r, picked)
 			if unsafeMethod(r.Method) {
 				if a.refuse(w, r, true) {
 					return
@@ -147,7 +167,7 @@ func (a *Auth) Middleware(next http.Handler) http.Handler {
 				return
 			}
 		}
-		if wantsPage(r) {
+		if wantsPage(r) && r.URL.Path != "/metrics" {
 			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
@@ -171,8 +191,9 @@ func public(r *http.Request) bool {
 		"POST /api/v1/auth/media-server/jellyfin", "POST /api/v1/auth/media-server/emby", "POST /api/v1/auth/media-server/silo",
 		"POST /api/v1/auth/setup/plex/start", "POST /api/v1/auth/setup/plex/finish",
 		"POST /api/v1/auth/setup/media-server/jellyfin", "POST /api/v1/auth/setup/media-server/emby",
-		"GET /api/v1/auth/setup/discover", "GET /api/v1/public/languages",
-		"POST /api/v1/auth/owner-reset/code", "POST /api/v1/auth/owner-reset/check", "POST /api/v1/auth/owner-reset/finish":
+		"GET /api/v1/auth/setup/discover", "GET /api/v1/public/languages", "GET /api/v1/public/custom.css",
+		"POST /api/v1/auth/owner-reset/code", "POST /api/v1/auth/owner-reset/check", "POST /api/v1/auth/owner-reset/finish",
+		"POST /api/v1/sources/handoff": // a browser add-on hands over a site cookie; the one-time code is the key
 		return true
 	}
 	if rest, ok := strings.CutPrefix(r.URL.Path, "/api/v1/auth/setup/language/"); ok && (r.Method == http.MethodPost || r.Method == http.MethodDelete) && rest != "" && !strings.Contains(rest, "/") {
@@ -180,6 +201,10 @@ func public(r *http.Request) bool {
 	}
 	// Language packs: the sign-in page shows in the picked language too.
 	if rest, ok := strings.CutPrefix(r.URL.Path, "/api/v1/languages/"); ok && r.Method == http.MethodGet && strings.Count(rest, "/") == 1 && strings.HasSuffix(rest, "/pack") {
+		return true
+	}
+	// Theme pack pictures and videos: the sign-in page can wear a pack too.
+	if rest, ok := strings.CutPrefix(r.URL.Path, "/api/v1/public/theme-assets/"); ok && r.Method == http.MethodGet && strings.Count(rest, "/") >= 2 {
 		return true
 	}
 	// Plugin page files: a random, short-lived token in the path is the only
@@ -304,6 +329,11 @@ func (a *Auth) behindHTTPS(r *http.Request) bool {
 	if o := r.Header.Get("Origin"); len(o) >= 7 && strings.EqualFold(o[:7], "http://") {
 		return false
 	}
+	// A forwarding plugin that took the visit over TLS (Tailscale on its
+	// ts.net name) says so; believed only with its live mark (#1604).
+	if pluginHTTPS(r) {
+		return true
+	}
 	if !strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
 		return false
 	}
@@ -317,6 +347,30 @@ func (a *Auth) behindHTTPS(r *http.Request) bool {
 
 func wantsPage(r *http.Request) bool {
 	return r.Method == http.MethodGet && !strings.HasPrefix(r.URL.Path, "/api/") && r.URL.Path != "/live"
+}
+
+// requestKey is the key a request sends: the X-Api-Key header, else a
+// bearer token. AI clients send any bearer on the AI route; elsewhere only
+// a HolyArrs key counts (phone and TV apps, #1676), so other bearer tokens
+// still fall through to the session.
+func requestKey(r *http.Request) string {
+	if k := r.Header.Get(APIKeyHeader); k != "" {
+		return k
+	}
+	v, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if v = strings.TrimSpace(v); !ok || v == "" {
+		return ""
+	}
+	if mcpPath(r.URL.Path) || strings.HasPrefix(v, keyPrefix) {
+		return v
+	}
+	return ""
+}
+
+// bearerOffAI says the request's key came as a bearer token off the AI
+// route and off /metrics (Prometheus sends its key as a bearer token).
+func bearerOffAI(r *http.Request) bool {
+	return r.Header.Get(APIKeyHeader) == "" && !mcpPath(r.URL.Path) && r.URL.Path != "/metrics"
 }
 
 // mcpPath is the AI connection route, the only one a bearer key reaches.

@@ -144,17 +144,17 @@ func TestMoveImportsFormatsOnce(t *testing.T) {
 	if n := l.count(t, "SELECT count(*) FROM pick_rules WHERE json_extract(body, '$.synced.from') = 'import'"); n != 1 {
 		t.Fatalf("after a second move %d imported Pick rules", n)
 	}
-	// Undo: a title the move added stays in the Library as removed, so the
-	// Pick rules it used stay, and so do their traits.
+	// Undo: a title the move added stays in the Library as removed, and a removed
+	// title no longer holds a Pick rule, so undo takes the rules and their traits away.
 	u := l.undo(t, mv.ID)
 	if u.State != "undone" {
 		t.Fatalf("undo %+v", u)
 	}
 	key := "pick_rules:" + strconv.FormatInt(l.snaps[0], 10) + ":radarr:2"
-	if ln := lineOf(t, u.Report, key); ln.Result != ResKept {
+	if ln := lineOf(t, u.Report, key); ln.Result != ResRemoved {
 		t.Fatalf("undo of the Pick rules %+v", ln)
 	}
-	if n := l.count(t, "SELECT count(*) FROM own_traits WHERE source = 'import'"); n != 2 {
+	if n := l.count(t, "SELECT count(*) FROM own_traits WHERE source = 'import'"); n != 0 {
 		t.Fatalf("after undo %d traits", n)
 	}
 }

@@ -63,10 +63,12 @@ func (b *builder) importedRules(s *Snapshot, p Profile, preset string) (*RulesPl
 		return nil, false
 	}
 	app := string(s.Kind)
+	properMode := library.OldProperMode(str(s.Settings["download_propers_and_repacks"]))
 	body, notes := library.OldProfileRules(library.OldProfile{Qualities: p.Qualities, CutoffQualities: p.CutoffQualities, Groups: p.Groups,
 		UpgradeAllowed: p.UpgradeAllowed, MinScore: p.MinScore, CutoffScore: p.CutoffScore, MinUpgradeScore: p.MinUpgradeScore,
-		Language: p.Language, LanguageCode: subtitles.NormLanguage(strings.ToLower(strings.TrimSpace(p.Language))), FourK: preset == "4K", Sizes: s.QualitySizes})
-	if !scoresFormats(p) && sameSteps(body, preset) && !sizesChanged(s.Kind, s.QualitySizes) {
+		Language: p.Language, LanguageCode: subtitles.NormLanguage(strings.ToLower(strings.TrimSpace(p.Language))), FourK: preset == "4K", Sizes: s.QualitySizes,
+		ProperMode: properMode})
+	if !scoresFormats(p) && sameSteps(body, preset) && !sizesChanged(s.Kind, s.QualitySizes) && (properMode == "" || properMode == "take_any") {
 		return nil, false
 	}
 	name := clip(b.named(p.Name), maxName)
@@ -182,7 +184,7 @@ func formatLanguage(name string) string {
 	case "flemish":
 		return "nl"
 	case "spanish (latino)":
-		return "es"
+		return "es-419"
 	}
 	return subtitles.NormLanguage(n)
 }

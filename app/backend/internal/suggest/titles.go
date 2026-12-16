@@ -79,7 +79,7 @@ var kidBanned = regexp.MustCompile(`(?i)horror|scar[ey]|fright|after dark|lights
 
 // fixedTypes are the row types that keep their title and get a subtitle.
 var fixedTypes = map[string]bool{TypeTopServices: true, TypeTopPicks: true, TypeTrending: true, TypeBest: true, TypeBecauseHave: true, TypeBecauseAsked: true,
-	TypeCollection: true, TypeCinemas: true, TypeNewSeasons: true, TypeReturning: true, TypeClassics: true}
+	TypeCollection: true, TypeCinemas: true, TypeNewSeasons: true, TypeReturning: true, TypeClassics: true, TypeReady: true}
 
 // requiredSlot is the slot the titles of a row type must name.
 var requiredSlot = map[string]string{TypeBecauseHave: "name_of_seed", TypePerson: "person", TypeDecade: "decade", TypePopularDecade: "decade"}
@@ -404,6 +404,8 @@ func fixedSubtitle(r Row, c TitleContext) string {
 		return "Shows you have that are airing, then new shows"
 	case TypeReturning:
 		return "Back in the next two months"
+	case TypeReady:
+		return "In your Library, not watched yet"
 	}
 	return ""
 }

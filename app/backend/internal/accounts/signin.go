@@ -112,23 +112,53 @@ func cookieNameFor(r *http.Request) string {
 	return CookieName
 }
 
-// sessionCookie is this address's session cookie, or the plain-named one a
-// sign-in from before the per-port name left.
+// sessionCookie is the session cookie this request signed in with: the one
+// the auth middleware matched to a live session, else the first candidate.
 func sessionCookie(r *http.Request) (*http.Cookie, error) {
-	if ck, err := r.Cookie(cookieNameFor(r)); err == nil {
-		return ck, nil
+	if v, ok := r.Context().Value(pickedCookieKey{}).(string); ok {
+		return &http.Cookie{Name: cookieNameFor(r), Value: v}, nil
 	}
-	if ck, err := r.Cookie(CookieName); err == nil {
-		return ck, nil
-	}
-	// Asked under another address than the one that signed in (a host check
-	// then refuses it, or it is the same server): any session cookie of ours.
-	for _, ck := range r.Cookies() {
-		if strings.HasPrefix(ck.Name, CookieName+"_") {
-			return ck, nil
-		}
+	if cs := sessionCookies(r); len(cs) > 0 {
+		return cs[0], nil
 	}
 	return nil, http.ErrNoCookie
+}
+
+type pickedCookieKey struct{}
+
+// maxSessionCookies bounds how many same-named cookies one request may make
+// us look up.
+const maxSessionCookies = 4
+
+// sessionCookies lists the request's session cookies, best first: this
+// address's name, the plain name a sign-in from before the per-port name
+// left, then any of ours from another address. A browser can hold several of
+// one name (an old one for the parent domain, or on a longer path) and sends
+// them all; only one may still be live (#1350).
+func sessionCookies(r *http.Request) []*http.Cookie {
+	var first, plain, other []*http.Cookie
+	own := cookieNameFor(r)
+	for _, ck := range r.Cookies() {
+		switch {
+		case ck.Value == "":
+		case ck.Name == own:
+			first = append(first, ck)
+		case ck.Name == CookieName:
+			plain = append(plain, ck)
+		case strings.HasPrefix(ck.Name, CookieName+"_"):
+			other = append(other, ck)
+		}
+	}
+	out := append(append(first, plain...), other...)
+	if len(out) > maxSessionCookies {
+		out = out[:maxSessionCookies]
+	}
+	return out
+}
+
+// withPickedCookie keeps the matched session cookie for the rest of the request.
+func withPickedCookie(r *http.Request, v string) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), pickedCookieKey{}, v))
 }
 
 // startSession drops the session the request came with (so a planted id
@@ -178,7 +208,7 @@ func (a *Auth) startSessionIn(w http.ResponseWriter, r *http.Request, userID int
 	now := a.now()
 	tok, csrf := token(32), token(32)
 	err := a.s.WriteCore(r.Context(), func(tx *sql.Tx) error {
-		if ck, err := sessionCookie(r); err == nil {
+		for _, ck := range sessionCookies(r) {
 			if err := deletePresentedFamily(tx, ck.Value); err != nil {
 				return err
 			}
@@ -208,19 +238,48 @@ func (a *Auth) startSessionIn(w http.ResponseWriter, r *http.Request, userID int
 // session checks the cookie, ends idle or old sessions, and rotates the id
 // once an hour while the session is used.
 func (a *Auth) session(w http.ResponseWriter, r *http.Request) (webserver.Caller, bool) {
-	ck, err := sessionCookie(r)
-	if err != nil || ck.Value == "" {
-		return webserver.Caller{}, false
+	who, _, ok := a.sessionPick(w, r)
+	return who, ok
+}
+
+// sessionPick is session that also gives the cookie value it matched, so the
+// rest of the request reads that same cookie (withPickedCookie).
+func (a *Auth) sessionPick(w http.ResponseWriter, r *http.Request) (webserver.Caller, string, bool) {
+	var (
+		ck  *http.Cookie
+		who webserver.Caller
+		row sessionRow
+		err error = http.ErrNoCookie
+	)
+	now := a.now()
+	ended := false
+	// The first cookie with a live session wins; a dead one sent ahead of it
+	// no longer bounces every sign-in (#1350). Ended sessions found on the
+	// way are removed, and the cookie is cleared only when none is live.
+	for _, c := range sessionCookies(r) {
+		who = webserver.Caller{}
+		if row, err = sessionBy(r.Context(), a.s.Read(), sum(c.Value), &who); err != nil {
+			continue
+		}
+		if !now.Before(parseTime(row.expires)) || now.Sub(parseTime(row.seen)) > IdleTimeout {
+			_ = a.s.WriteCore(r.Context(), func(tx *sql.Tx) error {
+				return deleteSession(r.Context(), tx, sum(c.Value))
+			})
+			ended, err = true, http.ErrNoCookie
+			continue
+		}
+		ck = c
+		break
+	}
+	if err != nil {
+		if ended {
+			a.setCookie(w, r, "", -1)
+		}
+		return webserver.Caller{}, "", false
 	}
 	h := sum(ck.Value)
-	var who webserver.Caller
-	row, err := sessionBy(r.Context(), a.s.Read(), h, &who)
-	if err != nil {
-		return webserver.Caller{}, false
-	}
-	created, rotated, seen, expires, localAuthAt, family := row.created, row.rotated, row.seen, row.expires, row.localAuthAt, row.family
+	created, rotated, seen, localAuthAt, family := row.created, row.rotated, row.seen, row.localAuthAt, row.family
 	a.fill(&who, row.perms)
-	now := a.now()
 	localAt := parseTime(localAuthAt)
 	localMethod := who.AuthMethod == AuthMethodLocalPassword || who.AuthMethod == AuthMethodLocalSetup
 	who.LocalRecent = localMethod && !localAt.IsZero() && !localAt.After(now) && now.Sub(localAt) < localRecentFor
@@ -235,13 +294,6 @@ func (a *Auth) session(w http.ResponseWriter, r *http.Request) (webserver.Caller
 	if strings.HasPrefix(family, setupFamily) {
 		at := parseTime(created)
 		who.SetupRecent = !at.IsZero() && !at.After(now) && now.Sub(at) < setupRecentFor
-	}
-	if !now.Before(parseTime(expires)) || now.Sub(parseTime(seen)) > IdleTimeout {
-		_ = a.s.WriteCore(r.Context(), func(tx *sql.Tx) error {
-			return deleteSession(r.Context(), tx, h)
-		})
-		a.setCookie(w, r, "", -1)
-		return webserver.Caller{}, false
 	}
 	who.Via = "session"
 	t := database.FormatTime(now)
@@ -268,7 +320,7 @@ func (a *Auth) session(w http.ResponseWriter, r *http.Request) (webserver.Caller
 			return touchSession(r.Context(), tx, t, h)
 		})
 	}
-	return who, true
+	return who, ck.Value, true
 }
 
 func (a *Auth) logout(w http.ResponseWriter, r *http.Request) {
@@ -297,13 +349,14 @@ func (a *Auth) me(w http.ResponseWriter, r *http.Request) {
 	setupOpen, setupSkipped := false, false
 	if who.Role == webserver.RoleOwner {
 		setupOpen = database.SettingOr(r.Context(), a.s.Read(), settingsGroup, settingFirstRunDone, "") != "1"
-		setupSkipped = !setupOpen && database.SettingOr(r.Context(), a.s.Read(), settingsGroup, settingFirstRunSkipped, "") == "1"
+		setupSkipped = !setupOpen && database.SettingOr(r.Context(), a.s.Read(), settingsGroup, settingFirstRunSkipped, "") == "1" && !a.setupCardHidden.Load()
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"id": who.UserID, "name": who.Name, "via": who.Via, "csrf": who.CSRF, "role": who.Role,
 		"perms": who.Effective(), "two_factor": who.TwoFactor, "must_two_factor": who.MustTwoFactor, "auth_method": who.AuthMethod,
 		"local_recent": who.LocalRecent, "outside_recent": who.OutsideRecent, "setup_recent": who.SetupRecent, "recent_proof": RecentLocal(r), "setup_open": setupOpen, "setup_skipped": setupSkipped, "has_password": hasPw,
 		"avatar": a.avatarOf(r.Context(), who.UserID), "safe_mode": a.safeMode, "held": startup.FeaturesOff(), "max_rating": who.MaxRating, "rating_country": countryOr(who.RatingCountry),
-		"views": a.viewsOf(r.Context(), who.UserID), "opens_on": a.opensOnOf(r.Context(), who.UserID), "hands_off": parts.HandsOff(r.Context(), a.s.Read())})
+		"views": a.viewsOf(r.Context(), who.UserID), "opens_on": a.opensOnOf(r.Context(), who.UserID), "hands_off": parts.HandsOff(r.Context(), a.s.Read()),
+		"custom_css": a.customCSS(r.Context()) != ""})
 }
 
 type outsideProofKey struct{}

@@ -170,6 +170,10 @@ func UnlinkVersionFilesTx(ctx context.Context, tx *sql.Tx, versionID, keep int64
 	return nil
 }
 
+// ReasonNumberedOtherwise is the leftover reason of a file whose season is
+// numbered another way here than in its name: a rescan never links it.
+const ReasonNumberedOtherwise = "season_numbered_otherwise"
+
 // SetLeftoverReason stores why a found File fills no episode.
 func SetLeftoverReason(ctx context.Context, q database.Execer, fileID int64, reason string) error {
 	_, err := q.ExecContext(ctx, `UPDATE files SET leftover_reason = ? WHERE id = ? AND origin = 'found' AND leftover_reason IS NOT ?`, reason, fileID, reason)

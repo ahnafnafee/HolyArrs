@@ -63,7 +63,7 @@ func TestLabBridgeProwlarr(t *testing.T) {
 	_ = json.Unmarshal([]byte(out), &v)
 	// Prowlarr's sync runs in the background there: wait for its Sources.
 	deadline := time.Now().Add(90 * time.Second)
-	for v.Sources < 2 && time.Now().Before(deadline) {
+	for v.Sources < 1 && time.Now().Before(deadline) {
 		time.Sleep(2 * time.Second)
 		_, out = f.session("GET", "/api/v1/bridges", "")
 		var list struct {
@@ -74,8 +74,8 @@ func TestLabBridgeProwlarr(t *testing.T) {
 			v = list.Bridges[0]
 		}
 	}
-	if v.Sources < 2 {
-		t.Fatalf("Prowlarr wrote %d Sources, want one per side at least: %s", v.Sources, out)
+	if v.Sources < 1 {
+		t.Fatalf("Prowlarr wrote %d Sources, want the one site: %s", v.Sources, out)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()

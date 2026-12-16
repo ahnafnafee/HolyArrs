@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { accountChoice } from './media-link.ts';
+import { accountChoice, isPluginLink, isServerLink, linkWord } from './media-link.ts';
 
 const mine = readFileSync(new URL('./MediaServerLink.svelte', import.meta.url), 'utf8');
 const t = (key: string, vars?: Record<string, string | number>) => key + (vars ? ` ${vars.name}` : '');
@@ -21,5 +21,18 @@ describe('accountChoice', () => {
 	});
 	it('marks an account linked to someone else as taken, with their name', () => {
 		expect(accountChoice({ id: 'k', name: 'Kid', taken_by: 9, taken_name: 'leo' }, 4, t)).toEqual({ label: 'Kid · settings.users.accountLinked leo', taken: true });
+	});
+});
+
+describe('server links', () => {
+	it('takes plugin links next to Jellyfin, Emby and Silo', () => {
+		expect(['jellyfin', 'emby', 'silo', 'plugin:tofa', 'plex', 'plugin:', 'google'].map(isServerLink)).toEqual([true, true, true, true, false, false, false]);
+		expect(isPluginLink('plugin:tofa')).toBe(true);
+	});
+	it('names a plugin link by the plugin', () => {
+		expect([linkWord('emby'), linkWord('silo'), linkWord('jellyfin'), linkWord('plugin:tofa')]).toEqual(['Emby', 'Silo', 'Jellyfin', 'tofa']);
+	});
+	it('never offers a password sign-in for a plugin server', () => {
+		expect(mine).toMatch(/kind !== 'plugin'/);
 	});
 });

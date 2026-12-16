@@ -94,7 +94,7 @@
 		padding: 15px 6px 10px;
 		text-align: center;
 		border: 1px solid rgb(255 255 255 / 0.08);
-		border-radius: 16px;
+		border-radius: var(--r-panel);
 		background: rgb(118 118 128 / 0.22);
 		color: rgb(255 255 255 / 0.78);
 		font: 500 12px/1.2 var(--font-ui);

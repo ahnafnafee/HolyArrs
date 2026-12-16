@@ -24,3 +24,9 @@ func knownAddresses(ctx context.Context, db *sql.DB) []string {
 	}
 	return out
 }
+
+// titleNameYear is a title's name and year (0 when none); zeros when it cannot be read.
+func titleNameYear(ctx context.Context, db *sql.DB, id int64) (name string, year int) {
+	_ = db.QueryRowContext(ctx, "SELECT name, COALESCE(year, 0) FROM titles WHERE id = ?", id).Scan(&name, &year)
+	return name, year
+}

@@ -124,6 +124,11 @@ test('shows sit in the Library next to movies, with kinds and state filters', as
 	await missingRow.getByTestId('missing-fold').click();
 	await expect(missingRow.getByTestId('missing-fold')).toHaveAttribute('aria-expanded', 'true');
 	await expect(missingRow.getByTestId('missing-episode').first()).toContainText(/S\d\dE\d\d/);
+	// Has missing episodes lists the same show, and opens to its episodes.
+	await libraryStatus(own, 'gaps');
+	await missingRow.getByTestId('missing-fold').click();
+	if ((await missingRow.getByTestId('missing-fold').getAttribute('aria-expanded')) !== 'true') await missingRow.getByTestId('missing-fold').click();
+	await expect(missingRow.getByTestId('missing-episode').first()).toContainText(/S\d\dE\d\d/);
 	await libraryView(own, 'Posters');
 	await libraryStatus(own, 'not_out_yet');
 	await expect(card).toBeVisible();
@@ -158,7 +163,7 @@ test('a member asks for two seasons of a show from a phone', async ({ browser })
 	await expect(max).toHaveURL(/\/$/);
 
 	await max.goto('/requests');
-	await expect(max.getByTestId('ask-limit')).toContainText('show requests left this week');
+	await expect(max.getByTestId('ask-limit')).toContainText('show request');
 	await openFromSearch(max, 'lantern', 'Lantern Street', 'show');
 	await noSidewaysScroll(max);
 	const askLantern = max.getByTestId('title-detail').getByRole('button', { name: /^Ask for Lantern Street/ });

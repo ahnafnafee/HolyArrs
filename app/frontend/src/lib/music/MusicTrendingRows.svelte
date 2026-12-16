@@ -421,7 +421,7 @@
 <style>
 	.music { position: relative; display: flex; flex-direction: column; gap: 32px; }
 	.sk-shelf { display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
-	.sk-h { display: block; width: 220px; height: 46px; border-radius: 8px; background: var(--surface-2); }
+	.sk-h { display: block; width: 220px; height: 46px; border-radius: calc(8px * var(--radius-scale, 1)); background: var(--surface-2); }
 	.sk-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: var(--explore-item); gap: var(--shelf-gap); padding: 6px 0 14px; }
 	.sk-tile { display: block; aspect-ratio: 1; margin-bottom: 45px; border-radius: var(--r-card); background: var(--surface-2); }
 	.row { position: relative; min-width: 0; }
@@ -430,10 +430,10 @@
 	/* nowrap: the global .row utility wraps, and a wrapping column flexbox sizes the tile grid at its 0 px max-content width, so its rows collapse. */
 	.plain { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 12px; }
 	.rhead { margin: 0; font-size: 17px; font-weight: 700; }
-	.band { position: relative; display: flex; align-items: flex-end; min-height: 260px; padding: 28px 32px; border-radius: 14px; overflow: hidden; background: linear-gradient(135deg, var(--hue), var(--hue2)); color: #fff; isolation: isolate; }
+	.band { position: relative; display: flex; align-items: flex-end; min-height: 260px; padding: 28px 32px; border-radius: calc(14px * var(--radius-scale, 1)); overflow: hidden; background: linear-gradient(135deg, var(--hue), var(--hue2)); color: #fff; isolation: isolate; }
 	.band::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(0 0 0 / .55) 0%, rgb(0 0 0 / .2) 55%, transparent 100%), linear-gradient(0deg, rgb(0 0 0 / .45), transparent 60%); }
 	.collage { position: absolute; z-index: -2; top: 50%; left: 45%; right: -6%; display: flex; justify-content: flex-end; gap: 14px; overflow: hidden; transform: translateY(-50%) rotate(-8deg); -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%); mask-image: linear-gradient(90deg, transparent 0%, #000 30%); padding: 30px 0; }
-	.collage img { width: clamp(110px, 14vw, 190px); aspect-ratio: 1; object-fit: cover; border-radius: 8px; box-shadow: 0 12px 30px rgb(0 0 0 / .45); opacity: 0; transition: opacity var(--dur-slow) var(--ease-out); }
+	.collage img { width: clamp(110px, 14vw, 190px); aspect-ratio: 1; object-fit: cover; border-radius: calc(8px * var(--radius-scale, 1)); box-shadow: 0 12px 30px color-mix(in srgb, var(--shade, #000) 45%, transparent); opacity: 0; transition: opacity var(--dur-slow) var(--ease-out); }
 	/* A cover that fails keeps its slot, so the others never slide over. */
 	.collage img.in { opacity: .9; }
 	.collage img.bad { visibility: hidden; }
@@ -455,29 +455,29 @@
 	.pick { position: absolute; right: 0; top: 0; z-index: 1; display: flex; gap: 8px; align-items: center; }
 	.music { --spot-item: min(86vw, 430px); }
 	.spot :global(header) { margin-bottom: 2px; }
-	.feature { display: flex; flex-direction: column; min-width: 0; color: var(--text); text-decoration: none; border-radius: 14px; }
+	.feature { display: flex; flex-direction: column; min-width: 0; color: var(--text); text-decoration: none; border-radius: calc(14px * var(--radius-scale, 1)); }
 	.feature:focus-visible { outline: none; }
 	.feature:focus-visible .frame { box-shadow: var(--focus-ring); }
 	.kicker { font: 700 11px/1.2 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
 	.ftitle { margin-top: 4px; font-size: 20px; line-height: 1.2; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.fsub { font-size: 15px; line-height: 1.3; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.frame { position: relative; display: block; margin-top: 10px; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; isolation: isolate; background: var(--surface-2); transition: transform var(--dur-slow) var(--ease-out), box-shadow var(--dur-slow) var(--ease-out); }
-	.feature:hover .frame { transform: translateY(-2px); box-shadow: 0 14px 28px -16px rgb(0 0 0 / .7); }
+	.frame { position: relative; display: block; margin-top: 10px; aspect-ratio: 4 / 3; border-radius: calc(14px * var(--radius-scale, 1)); overflow: hidden; isolation: isolate; background: var(--surface-2); transition: transform var(--dur-slow) var(--ease-out), box-shadow var(--dur-slow) var(--ease-out); }
+	.feature:hover .frame { transform: translateY(-2px); box-shadow: 0 14px 28px -16px color-mix(in srgb, var(--shade, #000) 70%, transparent); }
 	.blur { position: absolute; inset: 0; width: 100%; height: 100%; transform: scale(1.35); object-fit: cover; filter: blur(28px) saturate(1.3) brightness(.7); z-index: -1; }
-	.sq { position: absolute; top: 50%; left: 50%; height: 78%; aspect-ratio: 1; translate: -50% -50%; object-fit: cover; border-radius: 8px; box-shadow: 0 12px 30px -8px rgb(0 0 0 / .65); }
-	:global(html[data-look='minimal']) .sq { box-shadow: 0 4px 12px -6px rgb(0 0 0 / .35); }
+	.sq { position: absolute; top: 50%; left: 50%; height: 78%; aspect-ratio: 1; translate: -50% -50%; object-fit: cover; border-radius: calc(8px * var(--radius-scale, 1)); box-shadow: 0 12px 30px -8px color-mix(in srgb, var(--shade, #000) 65%, transparent); }
+	:global(html[data-look='minimal']) .sq { box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--shade, #000) 35%, transparent); }
 	.photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; opacity: 0; transition: opacity var(--dur) var(--ease-out); }
 	.photo.in { opacity: 1; }
-	.mini { position: absolute; right: 12px; bottom: 10px; z-index: 1; width: 56px; height: 56px; border-radius: 4px; object-fit: cover; box-shadow: 0 2px 10px rgb(0 0 0 / .45); }
+	.mini { position: absolute; right: 12px; bottom: 10px; z-index: 1; width: 56px; height: 56px; border-radius: calc(4px * var(--radius-scale, 1)); object-fit: cover; box-shadow: 0 2px 10px color-mix(in srgb, var(--shade, #000) 45%, transparent); }
 	.cap-below { display: block; margin-top: 8px; color: var(--text-muted); font-size: 13px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.sk-spot { display: grid; grid-auto-flow: column; grid-auto-columns: var(--spot-item); gap: var(--shelf-gap, 16px); overflow: hidden; padding-top: 58px; }
 	.sk-card { display: flex; flex-direction: column; gap: 6px; }
-	.sk-k, .sk-t, .sk-img { display: block; border-radius: 6px; background: var(--surface-2); }
+	.sk-k, .sk-t, .sk-img { display: block; border-radius: var(--r-sm); background: var(--surface-2); }
 	.sk-k { width: 80px; height: 12px; }
 	.sk-t { width: 60%; height: 40px; }
-	.sk-img { aspect-ratio: 4 / 3; border-radius: 14px; margin-top: 4px; }
+	.sk-img { aspect-ratio: 4 / 3; border-radius: calc(14px * var(--radius-scale, 1)); margin-top: 4px; }
 	@media (prefers-reduced-motion: reduce) { .frame { transition: none; } .feature:hover .frame { transform: none; } }
-	select { font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border, transparent); background: var(--surface-2); color: var(--text); max-width: 160px; }
+	select { font: inherit; font-size: 13px; padding: 4px 8px; border-radius: calc(8px * var(--radius-scale, 1)); border: 1px solid var(--border, transparent); background: var(--surface-2); color: var(--text); max-width: 160px; }
 	@media (max-width: 640px) {
 		.ftitle { font-size: 18px; }
 		.pick { position: static; margin-bottom: 8px; justify-content: flex-end; }
@@ -487,6 +487,6 @@
 	.thin-title { font: var(--t-title3); margin: 0; }
 	.thin-text { margin: 0; color: var(--text-muted); }
 	.thin ul { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
-	.thin a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--surface-2, rgba(127, 127, 127, .15)); color: inherit; text-decoration: none; }
+	.thin a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--r-pill); background: var(--surface-2, rgba(127, 127, 127, .15)); color: inherit; text-decoration: none; }
 	.thin a:hover { text-decoration: underline; }
 </style>

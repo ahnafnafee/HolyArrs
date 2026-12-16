@@ -2,8 +2,10 @@ Accept
 Accept-Encoding
 Accept-Language
 Access-Control-Allow-Origin
+Actions
 Allow
 Api-Key
+Attach
 Authorization
 CSRF-Token
 Cache-Control
@@ -14,6 +16,7 @@ Connection
 Content-Disposition
 Content-Encoding
 Content-Length
+Content-Range
 Content-Security-Policy
 Content-Type
 Cookie
@@ -57,6 +60,8 @@ X-Forwarded-Proto
 X-Goog-Visitor-Id
 X-Gotify-Key
 X-HolyArrs-Language
+X-Media-Filename
+X-Media-Size
 X-MediaBrowser-Token
 X-Metadata-Placeholder
 X-Plex-Client-Identifier
@@ -69,5 +74,8 @@ X-Transmission-Session-Id
 X-XSRF-TOKEN
 X-YouTube-Client-Name
 X-YouTube-Client-Version
+simkl-api-key
 trakt-api-key
 trakt-api-version
+wetrakr-api-key
+wetrakr-api-version

@@ -62,6 +62,11 @@ func WithoutTitleWords(name string, h Hints, langs []string, titles ...string) [
 	}
 	b.WriteString(name[last:])
 	rest := reNameGaps.ReplaceAllStringFunc(b.String(), func(s string) string { return s[:1] })
+	// A name that lost its first words still needs a title in front, or the
+	// codes after the year are read as one ("(2025)(CZ/EN)").
+	if !keep[0] {
+		rest = "x" + rest
+	}
 	read, again := Parse(name, h).Languages, Parse(rest, h).Languages
 	out := make([]string, 0, len(langs))
 	for _, l := range langs {

@@ -186,11 +186,11 @@
 	.sbtn { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 	.sbtn :global(.ui-btn) { min-height: var(--h); min-width: 0; padding: 0 10px; font-size: 12px; border-radius: 8px; white-space: normal; overflow-wrap: anywhere; box-shadow: 0 0 0 1px var(--line-strong); }
 	.pact { position: sticky; bottom: 0; z-index: 1; display: flex; justify-content: flex-end; gap: var(--s-2); margin-inline: calc(-1 * var(--s-4)); padding: 8px var(--s-4) 12px; background: linear-gradient(to bottom, transparent, var(--surface-1) 30%); }
-	.pact :global(.ui-btn) { height: var(--h); min-height: var(--h); padding: 0 14px; font-size: 13px; border-radius: 999px; }
+	.pact :global(.ui-btn) { height: var(--h); min-height: var(--h); padding: 0 14px; font-size: 13px; border-radius: var(--r-pill); }
 
 	/* Quiet inset rows: each row its own soft inset tile; the section name is a small label above. */
 	.rows { gap: 4px; }
-	.prow { border-radius: 10px; background: color-mix(in srgb, var(--surface-2) 70%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 60%, transparent); }
+	.prow { border-radius: var(--r-btn); background: color-mix(in srgb, var(--surface-2) 70%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 60%, transparent); }
 	.prow:hover, .prow:focus-within { background: var(--surface-2); }
 
 

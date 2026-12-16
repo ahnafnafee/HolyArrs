@@ -40,7 +40,7 @@
 
 <style>
 	.brought { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
-	li { padding: 12px 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); min-width: 0; }
+	li { padding: 12px 14px; border-radius: calc(14px * var(--radius-scale, 1)); background: var(--surface-2); border: 1px solid var(--line); min-width: 0; }
 	.top { display: flex; align-items: center; gap: 12px; min-width: 0; }
 	.text { flex: 1; min-width: 0; }
 	.text b { display: block; font: 600 15px/1.3 var(--font-ui); color: var(--text); }

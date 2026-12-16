@@ -341,7 +341,7 @@ func (p *serviceShows) tmdbDetail(ctx context.Context, showID string, item servi
 			maxEpisode = max(maxEpisode, raw.Number)
 			ep := Episode{Season: raw.Season, Number: raw.Number, Name: name, Runtime: raw.Runtime, ID: strconv.FormatInt(raw.ID, 10)}
 			if raw.AirDate != nil {
-				ep.AirDate, ep.AirDay = dayEnd(*raw.AirDate)
+				ep.AirDate, ep.AirDay = dayStart(*raw.AirDate)
 			}
 			out.Episodes = append(out.Episodes, ep)
 		}

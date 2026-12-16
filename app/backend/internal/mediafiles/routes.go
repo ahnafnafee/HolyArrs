@@ -17,7 +17,7 @@ type Deps struct {
 	// Metadata answers the TMDB rating lookups for Kid limits.
 	Metadata metadata.Provider
 	// KidMax is the signed-in person's age-rating limit ("" for none).
-	KidMax func(*http.Request) string
+	KidMax func(*http.Request) metadata.View
 	// DetailsRating is a rating a cached details page already knows
 	// (discover's cache); nil for none.
 	DetailsRating func(kind, tmdbID string) (string, bool)
@@ -27,9 +27,9 @@ type Deps struct {
 	// TitleView is how a Library title is shown (api's title view until
 	// the join step).
 	TitleView func(ctx context.Context, t Title) (any, error)
-	// TitleBatch readies ctx for many TitleView calls (api's lookup memo);
-	// nil for none.
-	TitleBatch func(ctx context.Context) context.Context
+	// TitleBatch readies ctx for many TitleView calls (facts and batch reads
+	// scoped to the matched titles); nil for none.
+	TitleBatch func(ctx context.Context, ts []Title) (context.Context, error)
 	// AlbumNames hands the albums a search matched to the music picture
 	// warmer; nil for none.
 	AlbumNames func([]AlbumName)

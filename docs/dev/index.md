@@ -18,7 +18,7 @@ Do these in order.
 ## Learn the code
 
 - [Architecture](architecture.md): the folder map, the data files and the rules that keep modules apart.
-- [Modules](modules.md): what each of the 20 modules owns, the layer order and the structure checks.
+- [Modules](modules.md): what each module owns, the layer order and the structure checks.
 
 ## Build on HolyArrs
 

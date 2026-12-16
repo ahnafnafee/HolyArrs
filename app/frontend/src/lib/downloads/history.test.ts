@@ -75,8 +75,9 @@ describe('history', () => {
 		const q = new URLSearchParams(historyQuery({ title: 7, groups: ['rename', 'health'], from: '2026-10-01', to: '2026-10-31', limit: 50, offset: 100 }));
 		expect(q.get('title')).toBe('7');
 		expect(q.get('kind')).toBe('renamed,rename_planned,health_*');
-		expect(q.get('from')).toBe('2026-10-01');
-		expect(q.get('to')).toBe('2026-10-31');
+		// The server gets the viewer's own day: local midnight to the midnight after.
+		expect(q.get('from')).toBe(new Date(2026, 9, 1).toISOString());
+		expect(q.get('to')).toBe(new Date(2026, 10, 1).toISOString());
 		expect(q.get('limit')).toBe('50');
 		expect(q.get('offset')).toBe('100');
 		expect(historyQuery({ groups: [], limit: 50, offset: 0 })).toBe('limit=50');

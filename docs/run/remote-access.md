@@ -16,7 +16,7 @@ Open HolyArrs away from home on your own devices, without opening a port on your
 
 ## Set it up
 
-1. Open **System > Plugins** and select **Install** on the **Tailscale** card. See [Plugins](plugins.md).
+1. Open **System > Add-ons** and select **Install** on the **Tailscale** card. See [Plugins](plugins.md).
 2. Select **Open** on the card, or open **Settings > Remote access**.
 3. Select **Connect to Tailscale**. While HolyArrs fetches your link you see **Getting your sign-in link…**.
 4. Tailscale's sign-in opens in a new tab. Sign in and add the device. On a phone, you can scan the QR code under **Or scan this with your phone** instead.

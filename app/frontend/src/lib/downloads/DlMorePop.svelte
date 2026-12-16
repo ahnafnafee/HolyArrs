@@ -60,7 +60,7 @@
 	.mch .dot.warn { background: var(--wait); }
 	.mch .dot.bad { background: var(--fail); }
 	.cname { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-	.mch .kind { flex: none; padding: 1px 8px; border-radius: 999px; box-shadow: 0 0 0 1px var(--line-strong); color: var(--text-muted); font: var(--t-caption); }
+	.mch .kind { flex: none; padding: 1px 8px; border-radius: var(--r-pill); box-shadow: 0 0 0 1px var(--line-strong); color: var(--text-muted); font: var(--t-caption); }
 	.mch .cn { flex: none; color: var(--text-muted); font: var(--t-caption); }
 	.mch .retry { flex: none; min-height: 28px; padding: 0 10px; }
 	.mcg, .mt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }

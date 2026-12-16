@@ -22,7 +22,7 @@ const (
 	// (few rows, often none), then each followed title and its slots. Left to
 	// choose, the database started from every movie and every slot, which
 	// took most of a minute on a Library of a few thousand movies.
-	tellMovieFollowsSQL = `SELECT t.id, t.name, f.tmdb_id, u.id, u.name, coalesce(x.email, ''), coalesce(x.discord_id, '')
+	tellMovieFollowsSQL = `SELECT t.id, t.name, f.tmdb_id, u.id, u.name, coalesce(x.email, ''), coalesce(x.discord_id, ''), coalesce(x.pushover_key, '')
 		FROM tmdb_movie_follows f CROSS JOIN users u ON u.id = f.user_id LEFT JOIN user_ask_settings x ON x.user_id = u.id
 		CROSS JOIN follows fo ON fo.user_id = f.user_id
 		CROSS JOIN titles t ON t.id = fo.title_id AND t.kind = 'movie' AND t.state != 'removed' AND json_extract(t.source_ids, '$.tmdb') = f.tmdb_id
@@ -32,10 +32,10 @@ const (
 	tellMovieFollowsSQL2 = "DELETE FROM tmdb_movie_follows WHERE user_id = ? AND tmdb_id = ?"
 	tellMovieFollowsSQL3 = "INSERT INTO messages (created_at, user_id, kind, text, title_id) VALUES (?, ?, 'ready', ?, ?)"
 	landTMDBFollowsSQL   = "SELECT name, coalesce(json_extract(source_ids, '$.tmdb'), ''), kind FROM titles WHERE id = ? AND kind IN ('show', 'movie')"
-	landTMDBFollowsSQL2  = `SELECT u.id, u.name, coalesce(x.email, ''), coalesce(x.discord_id, ''), coalesce(x.new_episodes, 1), u.max_rating
+	landTMDBFollowsSQL2  = `SELECT u.id, u.name, coalesce(x.email, ''), coalesce(x.discord_id, ''), coalesce(x.pushover_key, ''), coalesce(x.new_episodes, 1), u.max_rating
 		FROM tmdb_follows f JOIN users u ON u.id = f.user_id LEFT JOIN user_ask_settings x ON x.user_id = u.id
 		WHERE f.kind = 'show' AND f.tmdb_id = ? AND u.state != 'disabled' ORDER BY u.id`
-	landTMDBFollowsSQL3 = `SELECT u.id, u.name, coalesce(x.email, ''), coalesce(x.discord_id, '') FROM users u
+	landTMDBFollowsSQL3 = `SELECT u.id, u.name, coalesce(x.email, ''), coalesce(x.discord_id, ''), coalesce(x.pushover_key, '') FROM users u
 			LEFT JOIN user_ask_settings x ON x.user_id = u.id WHERE u.state != 'disabled' AND coalesce(x.new_episodes, 1) = 1 AND u.id IN (SELECT user_id FROM tmdb_follows WHERE kind = 'show' AND tmdb_id = ?) ORDER BY u.id`
 	landTMDBFollowsSQL4 = "DELETE FROM tmdb_follows WHERE kind = 'show' AND tmdb_id = ?"
 	landTMDBFollowsSQL5 = "INSERT INTO follows (user_id, title_id, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING"

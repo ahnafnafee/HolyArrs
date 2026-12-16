@@ -1,4 +1,4 @@
-import { rowItems } from './rowmenu.ts';
+import { paneKeys, rowItems } from './rowmenu.ts';
 import { describe, expect, it } from 'vitest';
 
 const tor = { can_act: true, protocol: 'torrent', downloader_kind: 'qbittorrent', downloader_id: 1, hash: 'h', phase: 'downloading', state: 'downloading' };
@@ -48,5 +48,18 @@ describe('row actions menu', () => {
 	it('never offers a client change on a read-only row', () => {
 		expect(rowItems({ ...tor, can_act: false, title_id: 4 })).toEqual(['library']);
 		expect(rowItems({ ...tor, can_act: false })).toEqual([]);
+	});
+});
+
+describe('pane menu keys', () => {
+	it('leaves Remove to the pane button for the open row', () => {
+		expect(paneKeys(tor)).not.toContain('remove');
+	});
+	it('keeps Remove in a copy menu in the Trackers list', () => {
+		expect(paneKeys(tor, true)).toContain('remove');
+	});
+	it('gives a copy no Remove where the row may not be removed', () => {
+		expect(paneKeys({ ...tor, client_locked: true }, true)).not.toContain('remove');
+		expect(paneKeys({ ...tor, can_act: false }, true)).not.toContain('remove');
 	});
 });

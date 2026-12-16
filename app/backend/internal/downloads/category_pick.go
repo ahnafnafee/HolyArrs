@@ -83,13 +83,11 @@ func (s *Sabnzbd) ListCategories(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	var c struct {
-		Categories []string `json:"categories"`
+	cats, err := sabCategories(b)
+	if err != nil {
+		return nil, err
 	}
-	if err := json.Unmarshal(b, &c); err != nil {
-		return nil, fmt.Errorf("sabnzbd get_cats: %w", err)
-	}
-	return slices.DeleteFunc(c.Categories, func(x string) bool { return x == "*" || strings.TrimSpace(x) == "" }), nil
+	return slices.DeleteFunc(cats, func(x string) bool { return x == "*" || strings.TrimSpace(x) == "" }), nil
 }
 
 // ListCategories returns NZBGet's categories (Category1.Name and on).

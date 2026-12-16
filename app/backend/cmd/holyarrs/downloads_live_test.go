@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -45,7 +46,7 @@ func TestPublishDLAudiences(t *testing.T) {
 		out: {ID: out, Name: "Secret.Outside", Progress: 0.1, State: downloads.StateDownloading},
 	}
 	cur := map[string]downloads.Job{
-		own:           {ID: own, Name: "Salt", Progress: 0.5, Speed: 200, State: downloads.StateDownloading},
+		own:           {ID: own, Name: "Salt", Progress: 0.5, Speed: 200, State: downloads.StateDownloading, Category: "films", Tags: []string{"keep"}},
 		out:           {ID: out, Name: "Secret.Outside", Progress: 0.2, State: downloads.StateDownloading},
 		"f" + out[1:]: {ID: "f" + out[1:], Name: "New.Outside", State: downloads.StateQueued},
 		standalone:    {ID: standalone, Name: "Private.Release", Category: "nsfw", State: downloads.StateQueued},
@@ -66,6 +67,9 @@ func TestPublishDLAudiences(t *testing.T) {
 	if keys[k(own)]["progress"] != 0.5 || keys[k(out)]["progress"] != 0.2 || keys["f"] != nil || keys[k("f"+out[1:])]["name"] != "New.Outside" {
 		t.Fatalf("manager upserts %+v", mgr[0].Upsert)
 	}
+	if keys[k(own)]["category"] != "films" || fmt.Sprint(keys[k(own)]["tags"]) != "[keep]" {
+		t.Fatalf("manager does not see the new category and tags live: %+v", keys[k(own)])
+	}
 	if _, ok := keys[k(own)]["name"]; ok {
 		t.Fatalf("own row patch carries more than live numbers: %+v", keys[k(own)])
 	}
@@ -85,6 +89,9 @@ func TestPublishDLAudiences(t *testing.T) {
 	}
 	if len(ana[0].Upsert) != 1 || ana[0].Upsert[0]["key"] != k(own) || len(ana[0].Remove) != 0 || len(ana[1].Remove) != 0 || ana[0].Totals != nil {
 		t.Fatalf("member got %+v", ana)
+	}
+	if _, ok := ana[0].Upsert[0]["category"]; ok {
+		t.Fatalf("member sees the category: %+v", ana[0].Upsert[0])
 	}
 	bo := dlPatches(t, frames(st[3], 200*time.Millisecond))
 	if len(bo) != 2 || len(bo[0].Upsert) != 0 || len(bo[1].Upsert) != 0 || len(bo[0].Remove)+len(bo[1].Remove) != 0 {

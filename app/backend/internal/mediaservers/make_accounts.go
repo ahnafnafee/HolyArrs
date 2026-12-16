@@ -71,7 +71,7 @@ func (l *Linker) AccountLibraries(ctx context.Context, serverID int64) ([]accoun
 // MakeAccount makes an account named name with password on a Jellyfin or
 // Emby server. libraries are the ids from AccountLibraries the account may
 // see; nil means every library. It returns the account's id there.
-func (l *Linker) MakeAccount(ctx context.Context, serverID int64, name, password string, libraries []string) (string, error) {
+func (l *Linker) MakeAccount(ctx context.Context, serverID int64, name, password string, libraries []string, copyFrom string) (string, error) {
 	m, err := getServer(ctx, l.Store.Read(), serverID)
 	if err != nil {
 		return "", err
@@ -92,6 +92,14 @@ func (l *Linker) MakeAccount(ctx context.Context, serverID int64, name, password
 	if m.Kind == "jellyfin" {
 		create["Password"] = password // Emby ignores it here; its password is set below
 	}
+	// The settings to copy are read first, so a template that may not be
+	// copied makes no account.
+	var template map[string]any
+	if copyFrom != "" {
+		if template, err = l.templatePolicy(ctx, m, copyFrom); err != nil {
+			return "", err
+		}
+	}
 	body, _ := json.Marshal(create)
 	b, err := l.do(ctx, m, http.MethodPost, "/Users/New", body)
 	if err != nil {
@@ -103,7 +111,7 @@ func (l *Linker) MakeAccount(ctx context.Context, serverID int64, name, password
 	if json.Unmarshal(b, &made) != nil || made.ID == "" {
 		return "", errors.New("the server did not say which account it made")
 	}
-	if err := l.finishAccount(ctx, m, made.ID, password, libraries); err != nil {
+	if err := l.finishAccount(ctx, m, made.ID, password, libraries, template); err != nil {
 		if rmErr := l.RemoveAccount(context.WithoutCancel(ctx), serverID, made.ID); rmErr != nil {
 			log.Printf("media servers: removing the half-made account on %s: %v", m.Name, rmErr)
 		}
@@ -113,7 +121,7 @@ func (l *Linker) MakeAccount(ctx context.Context, serverID int64, name, password
 }
 
 // finishAccount sets the password (Emby) and the libraries of a new account.
-func (l *Linker) finishAccount(ctx context.Context, m domain.MediaServer, id, password string, libraries []string) error {
+func (l *Linker) finishAccount(ctx context.Context, m domain.MediaServer, id, password string, libraries []string, template map[string]any) error {
 	path := "/Users/" + url.PathEscape(id)
 	if m.Kind == "emby" {
 		pw, _ := json.Marshal(map[string]any{"NewPw": password, "CurrentPw": "", "ResetPassword": false})
@@ -123,22 +131,24 @@ func (l *Linker) finishAccount(ctx context.Context, m domain.MediaServer, id, pa
 	}
 	// The policy is read and sent back whole: the servers replace it, so a
 	// partial one would reset every other setting to its zero value.
-	b, err := l.do(ctx, m, http.MethodGet, path, nil)
+	got, err := l.accountPolicy(ctx, m, id)
 	if err != nil {
 		return fmt.Errorf("reading the new account: %w", err)
 	}
-	var user struct {
-		Policy map[string]any `json:"Policy"`
+	if template != nil {
+		for _, key := range copiedPolicy {
+			if v, ok := template[key]; ok {
+				got[key] = v
+			}
+		}
+	} else {
+		got["EnableAllFolders"] = libraries == nil
+		if libraries == nil {
+			libraries = []string{}
+		}
+		got["EnabledFolders"] = libraries
 	}
-	if json.Unmarshal(b, &user) != nil || user.Policy == nil {
-		return errors.New("the server did not send the new account's settings")
-	}
-	user.Policy["EnableAllFolders"] = libraries == nil
-	if libraries == nil {
-		libraries = []string{}
-	}
-	user.Policy["EnabledFolders"] = libraries
-	policy, _ := json.Marshal(user.Policy)
+	policy, _ := json.Marshal(got)
 	if _, err := l.do(ctx, m, http.MethodPost, path+"/Policy", policy); err != nil {
 		return fmt.Errorf("setting the libraries: %w", err)
 	}

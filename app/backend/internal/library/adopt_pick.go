@@ -112,3 +112,19 @@ func RecordedMovieVideo(root, folder, rel string) (AdoptVideo, bool) {
 	}
 	return v, true
 }
+
+// looseChoice says an adopt choice names a video file directly in the
+// Library folder: a movie kept without a folder of its own.
+func looseChoice(root, name string) bool {
+	if name == "" || strings.ContainsAny(name, `/\`) || !validFolder(name) || !videoExt[strings.ToLower(filepath.Ext(name))] {
+		return false
+	}
+	fi, err := os.Lstat(filepath.Join(root, name))
+	if err != nil {
+		return false
+	}
+	if _, isLink := importer.LinkedFile(filepath.Join(root, name)); isLink {
+		return true
+	}
+	return fi.Mode().IsRegular()
+}

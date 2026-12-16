@@ -46,9 +46,16 @@ func SetWatchHistory(ctx context.Context, s *database.Store, on bool, by domain.
 		if _, err := tx.Exec("DELETE FROM trakt_watch_state"); err != nil {
 			return err
 		}
+		if _, err := tx.Exec("DELETE FROM simkl_watch_state"); err != nil {
+			return err
+		}
+		// Every Simkl read is forgotten too, so turning it back on reads again.
+		if err := database.PutSetting(tx, watchGroup, simklSeenKey, "", by, time.Now().UTC()); err != nil {
+			return err
+		}
 		var read []string
 		if err := database.EachSetting(ctx, tx, watchGroup, func(k, _ string) {
-			if strings.HasPrefix(k, watchReadKey) {
+			if strings.HasPrefix(k, watchReadKey) || strings.HasPrefix(k, watchMarkKey) {
 				read = append(read, k)
 			}
 		}); err != nil {
@@ -80,30 +87,68 @@ func replaceWatchState(ctx context.Context, s *database.Store, serverID int64, r
 		if !WatchHistoryOn(ctx, tx) {
 			return nil
 		}
-		if _, err := tx.Exec("DELETE FROM watch_state WHERE media_server_id = ?", serverID); err != nil {
-			return err
-		}
-		st, err := tx.Prepare(`INSERT INTO watch_state(media_server_id, account_key, account_name, title_id, kind, season, episode, plays, last_watched_at, read_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-		if err != nil {
-			return err
-		}
-		defer st.Close()
-		readAt := database.FormatTime(at)
-		if err := database.PutSetting(tx, watchGroup, watchReadKey+strconv.FormatInt(serverID, 10), readAt, domain.System, at); err != nil {
-			return err
-		}
-		for _, r := range rows {
-			var last any
-			if r.last != nil {
-				last = database.FormatTime(*r.last)
-			}
-			if _, err := st.Exec(serverID, r.account, r.name, r.title, r.kind, r.season, r.episode, r.plays, last, readAt); err != nil {
-				return err
-			}
-		}
-		return nil
+		return replaceWatchRows(tx, serverID, rows, at)
 	})
+}
+
+// replaceWatchRows swaps one server's rows in tx.
+func replaceWatchRows(tx *sql.Tx, serverID int64, rows []watchRow, at time.Time) error {
+	if _, err := tx.Exec("DELETE FROM watch_state WHERE media_server_id = ?", serverID); err != nil {
+		return err
+	}
+	return addWatchRows(tx, serverID, rows, at)
+}
+
+// addWatchRows adds plays to one server's rows and notes the read.
+func addWatchRows(tx *sql.Tx, serverID int64, rows []watchRow, at time.Time) error {
+	readAt := database.FormatTime(at)
+	if err := database.PutSetting(tx, watchGroup, watchReadKey+strconv.FormatInt(serverID, 10), readAt, domain.System, at); err != nil {
+		return err
+	}
+	st, err := tx.Prepare(`INSERT INTO watch_state(media_server_id, account_key, account_name, title_id, kind, season, episode, plays, last_watched_at, read_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(media_server_id, account_key, title_id, season, episode) DO UPDATE SET plays = plays + excluded.plays,
+		account_name = excluded.account_name, read_at = excluded.read_at,
+		last_watched_at = nullif(max(coalesce(last_watched_at, ''), coalesce(excluded.last_watched_at, '')), '')`)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	for _, r := range rows {
+		var last any
+		if r.last != nil {
+			last = database.FormatTime(*r.last)
+		}
+		if _, err := st.Exec(serverID, r.account, r.name, r.title, r.kind, r.season, r.episode, r.plays, last, readAt); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// watchedOfTitle are a show's episodes anyone watched on one server.
+func watchedOfTitle(ctx context.Context, q database.Lister, server, title int64) ([][2]int, error) {
+	rows, err := q.QueryContext(ctx, "SELECT season, episode FROM watch_state WHERE media_server_id = ? AND title_id = ? AND kind = 'episode'", server, title)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out [][2]int
+	for rows.Next() {
+		var n [2]int
+		if err := rows.Scan(&n[0], &n[1]); err != nil {
+			return nil, err
+		}
+		out = append(out, n)
+	}
+	return out, rows.Err()
+}
+
+// watchRowCount is how many rows one server's last kept pass left.
+func watchRowCount(ctx context.Context, q database.Querier, serverID int64) (int, error) {
+	var n int
+	err := q.QueryRowContext(ctx, "SELECT count(*) FROM watch_state WHERE media_server_id = ?", serverID).Scan(&n)
+	return n, err
 }
 
 // WatchedPerson is what one account on one media server watched.
@@ -125,6 +170,8 @@ type WatchedPerson struct {
 	LastWatchedAt *string `json:"last_watched_at,omitempty"`
 
 	account string // the account's id on the server
+	// provider is the kind its links are kept under (see linkKind).
+	provider string
 }
 
 // WatchedSummary is who watched what, for people who manage the Library.
@@ -144,7 +191,7 @@ type watchReader interface {
 func watchedRows(ctx context.Context, q watchReader) (WatchedSummary, error) {
 	out := WatchedSummary{Enabled: WatchHistoryOn(ctx, q), People: []WatchedPerson{}}
 	var readAt sql.NullString
-	if err := q.QueryRowContext(ctx, "SELECT max(read_at) FROM (SELECT read_at FROM watch_state UNION ALL SELECT read_at FROM trakt_watch_state)").Scan(&readAt); err != nil {
+	if err := q.QueryRowContext(ctx, "SELECT max(read_at) FROM (SELECT read_at FROM watch_state UNION ALL SELECT read_at FROM trakt_watch_state WHERE user_id = ?)", traktOwner(ctx, q)).Scan(&readAt); err != nil {
 		return out, err
 	}
 	// The newest whole read of a server still here, rows or not.
@@ -166,10 +213,10 @@ func watchedRows(ctx context.Context, q watchReader) (WatchedSummary, error) {
 	if readAt.Valid {
 		out.ReadAt = &readAt.String
 	}
-	rows, err := q.QueryContext(ctx, `SELECT ws.media_server_id, ms.name, ms.kind, ws.account_key, max(ws.account_name),
+	rows, err := q.QueryContext(ctx, `SELECT ws.media_server_id, ms.name, ms.kind, ms.url, ws.account_key, max(ws.account_name),
 		sum(ws.kind = 'movie'), count(DISTINCT CASE WHEN ws.kind = 'episode' THEN ws.title_id END), sum(ws.kind = 'episode'), sum(ws.plays), max(ws.last_watched_at)
 		FROM watch_state ws JOIN media_servers ms ON ms.id = ws.media_server_id
-		GROUP BY ws.media_server_id, ws.account_key ORDER BY 8 DESC, 4`)
+		GROUP BY ws.media_server_id, ws.account_key ORDER BY 9 DESC, 5`)
 	if err != nil {
 		return out, err
 	}
@@ -178,10 +225,12 @@ func watchedRows(ctx context.Context, q watchReader) (WatchedSummary, error) {
 		var p WatchedPerson
 		var last sql.NullString
 		var server int64
-		if err := rows.Scan(&server, &p.Server, &p.ServerKind, &p.account, &p.Name, &p.Movies, &p.Shows, &p.Episodes, &p.Plays, &last); err != nil {
+		var addr string
+		if err := rows.Scan(&server, &p.Server, &p.ServerKind, &addr, &p.account, &p.Name, &p.Movies, &p.Shows, &p.Episodes, &p.Plays, &last); err != nil {
 			return out, err
 		}
 		p.Key = strconv.FormatInt(server, 10) + "/" + p.account
+		p.provider = linkKind(domain.MediaServer{Kind: p.ServerKind, URL: addr})
 		if last.Valid {
 			p.LastWatchedAt = &last.String
 		}
@@ -231,13 +280,48 @@ func eachWatchedBy(ctx context.Context, q database.Lister, a watchAccount, fn fu
 	return rows.Err()
 }
 
+// RecentShows lists the shows a person saw an episode of since a time, on
+// their linked accounts, Trakt or Simkl. A play without a date counts. The
+// owner's own extras (Kodi, marks set here) are left out.
+func RecentShows(ctx context.Context, q watchReader, userID int64, since time.Time) ([]int64, error) {
+	if userID == 0 || !WatchHistoryOn(ctx, q) {
+		return nil, nil
+	}
+	mine, err := accountsOf(ctx, q, userID)
+	if err != nil {
+		return nil, err
+	}
+	const recent = " AND episode > 0 AND (last_watched_at IS NULL OR last_watched_at >= ?)"
+	day := since.UTC().Format("2006-01-02")
+	query := "SELECT title_id FROM trakt_watch_state WHERE user_id = ?" + recent + " UNION SELECT title_id FROM simkl_watch_state WHERE user_id = ?" + recent
+	args := []any{userID, day, userID, day}
+	for _, a := range mine {
+		query += " UNION SELECT title_id FROM watch_state WHERE media_server_id = ? AND account_key = ?" + recent
+		args = append(args, a.server, a.key, day)
+	}
+	rows, err := q.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
 // WatchedByAnyone lists the titles any account watched, linked here or not.
 func WatchedByAnyone(ctx context.Context, q watchReader) (AnyoneWatched, error) {
 	out := AnyoneWatched{Enabled: WatchHistoryOn(ctx, q), Titles: []int64{}}
 	if !out.Enabled {
 		return out, nil
 	}
-	rows, err := q.QueryContext(ctx, "SELECT title_id FROM watch_state UNION SELECT title_id FROM trakt_watch_state ORDER BY title_id")
+	rows, err := q.QueryContext(ctx, "SELECT title_id FROM watch_state UNION SELECT title_id FROM trakt_watch_state WHERE user_id = ? UNION SELECT title_id FROM watched_local WHERE watched = 1 ORDER BY title_id", traktOwner(ctx, q))
 	if err != nil {
 		return out, err
 	}

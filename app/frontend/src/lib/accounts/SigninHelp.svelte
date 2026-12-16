@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { copyText } from '#lib/ui/clipboard.ts';
 	import { RESET_CMD } from './reset-owner.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 	// onforgot opens "Forgot password?" when the server offers it.
@@ -10,7 +11,7 @@
 	let cmdEl = $state<HTMLElement>();
 	async function copyCmd() {
 		try {
-			await navigator.clipboard.writeText(RESET_CMD);
+			if (!(await copyText(RESET_CMD))) throw new Error('copy');
 			copied = true;
 			setTimeout(() => (copied = false), 1500);
 		} catch {
@@ -90,9 +91,9 @@
 	.help .ans + .ans { border-top: 1px solid rgb(255 255 255 / 0.08); }
 	.help .ans b { display: block; color: var(--text); font-weight: 600; }
 	.help .note { margin-top: 10px; text-align: left; font-size: 12px; }
-	.cmd { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 6px 6px 12px; border-radius: 10px; background: rgb(255 255 255 / 0.06); border: 1px solid rgb(255 255 255 / 0.08); }
+	.cmd { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 6px 6px 12px; border-radius: var(--r-btn); background: rgb(255 255 255 / 0.06); border: 1px solid rgb(255 255 255 / 0.08); }
 	.cmd code { flex: 1; min-width: 0; font-size: 12px; line-height: 1.45; }
-	.cp { flex: none; min-height: 32px; min-width: 64px; padding: 0 12px; border-radius: 8px; border: 1px solid rgb(255 255 255 / 0.14); background: transparent; color: var(--text); font: 500 12px/1 var(--font-ui); cursor: pointer; }
+	.cp { flex: none; min-height: 32px; min-width: 64px; padding: 0 12px; border-radius: calc(8px * var(--radius-scale, 1)); border: 1px solid rgb(255 255 255 / 0.14); background: transparent; color: var(--text); font: 500 12px/1 var(--font-ui); cursor: pointer; }
 	.cp:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	/* Text links, the help summary and Copy: a faint wash on hover, a firmer one on press. */
 	@media (hover: hover) {

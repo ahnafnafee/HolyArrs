@@ -610,7 +610,7 @@ func TestMoveOutsideLists(t *testing.T) {
 		t.Fatal("the watchlist did not come over paused")
 	}
 	next := strings.Join(mv.Report.Next, "\n")
-	if !strings.Contains(next, "Outside lists come over paused") || !strings.Contains(next, "Add your Trakt key under Settings > Outside lists") {
+	if !strings.Contains(next, "Outside lists come over paused") || !strings.Contains(next, "Add your Trakt key under Settings › Lists & Tracking") {
 		t.Fatalf("next %v", mv.Report.Next)
 	}
 	again := l.move(t, Choices{})

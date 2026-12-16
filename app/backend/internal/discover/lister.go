@@ -180,7 +180,7 @@ func (s ListerSource) List(ctx context.Context, q engine.Request) ([]engine.Item
 			continue
 		}
 		items = append(items, engine.Item{TMDBID: d.TMDBID, Kind: d.Kind, Name: d.Name, Year: d.Year, Poster: d.Poster, Backdrop: d.Backdrop,
-			Overview: d.Overview, Genres: d.Genres, Pop: d.Popularity, Vote: d.VoteAverage, Votes: d.VoteCount, Released: d.Released})
+			Overview: d.Overview, Genres: d.Genres, Pop: d.Popularity, Vote: d.VoteAverage, Votes: d.VoteCount, Released: d.Released, Lang: d.Lang})
 	}
 	return items, nil
 }

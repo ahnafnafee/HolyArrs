@@ -22,6 +22,8 @@ type OwnTraitInput struct {
 	Name  string   `json:"name"`
 	Match string   `json:"match"`
 	Terms []string `json:"terms"`
+	// Specs are the conditions of a trait with Match "specs".
+	Specs []mediafiles.OwnSpec `json:"specs"`
 }
 
 // OwnTraits lists every own trait by name.
@@ -69,7 +71,7 @@ func ownNameTaken(tx *sql.Tx, name string, not int64) error {
 
 // CreateOwnTrait checks and stores a new own trait.
 func CreateOwnTrait(ctx context.Context, st *database.Store, in OwnTraitInput, by domain.Actor) (mediafiles.OwnTrait, error) {
-	t := mediafiles.OwnTrait{Name: in.Name, Match: in.Match, Terms: in.Terms}
+	t := mediafiles.OwnTrait{Name: in.Name, Match: in.Match, Terms: in.Terms, Specs: in.Specs}
 	if err := mediafiles.CheckOwnTrait(&t); err != nil {
 		return t, err
 	}
@@ -90,7 +92,7 @@ func CreateOwnTrait(ctx context.Context, st *database.Store, in OwnTraitInput, b
 // UpdateOwnTrait changes an own trait; Pick rules that use it judge by the
 // new terms from then on.
 func UpdateOwnTrait(ctx context.Context, st *database.Store, id int64, in OwnTraitInput, by domain.Actor) (mediafiles.OwnTrait, error) {
-	next := mediafiles.OwnTrait{Name: in.Name, Match: in.Match, Terms: in.Terms}
+	next := mediafiles.OwnTrait{Name: in.Name, Match: in.Match, Terms: in.Terms, Specs: in.Specs}
 	if err := mediafiles.CheckOwnTrait(&next); err != nil {
 		return next, err
 	}
@@ -111,7 +113,39 @@ func UpdateOwnTrait(ctx context.Context, st *database.Store, id int64, in OwnTra
 		if err := ownNameTaken(tx, next.Name, id); err != nil {
 			return err
 		}
-		t.Name, t.Match, t.Terms = next.Name, next.Match, next.Terms
+		t.Name, t.Match, t.Terms, t.Specs = next.Name, next.Match, next.Terms, next.Specs
+		return database.Update(tx, "own_traits", &t, by)
+	})
+	if err != nil {
+		return t, err
+	}
+	reload(ctx, st)
+	return t, nil
+}
+
+// RenameOwnTrait changes only a trait's name: its tests, its source and the
+// Pick rules that use it stay. A trait synced from TRaSH Guides is refused,
+// since the next sync names it again.
+func RenameOwnTrait(ctx context.Context, st *database.Store, id int64, name string, by domain.Actor) (mediafiles.OwnTrait, error) {
+	var t mediafiles.OwnTrait
+	name, err := mediafiles.CheckOwnName(name)
+	if err != nil {
+		return t, err
+	}
+	err = st.Write(ctx, func(tx *sql.Tx) error {
+		if err := database.Get(ctx, tx, "own_traits", id, &t); err != nil {
+			return err
+		}
+		if t.Source != "" && !t.OldApp() {
+			return &mediafiles.FieldError{Field: "name", Text: "This trait comes from TRaSH Guides; sync the Pick rules again to update it."}
+		}
+		if t.Name == name {
+			return nil
+		}
+		if err := ownNameTaken(tx, name, id); err != nil {
+			return err
+		}
+		t.Name, t.Renamed = name, t.OldApp()
 		return database.Update(tx, "own_traits", &t, by)
 	})
 	if err != nil {

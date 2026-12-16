@@ -26,7 +26,7 @@ func (m *fakeMaker) wire(f *fixture) {
 		Libraries: func(context.Context, int64) ([]AccountLibrary, error) {
 			return []AccountLibrary{{ID: "f1", Name: "Movies"}, {ID: "f2", Name: "Shows"}}, nil
 		},
-		Make: func(_ context.Context, server int64, name, password string, libs []string) (string, error) {
+		Make: func(_ context.Context, server int64, name, password string, libs []string, _ string) (string, error) {
 			m.mu.Lock()
 			defer m.mu.Unlock()
 			if m.fail != nil {

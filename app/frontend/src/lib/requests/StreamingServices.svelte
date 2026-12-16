@@ -87,5 +87,5 @@
 	ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 0 var(--s-3); max-height: 320px; overflow-y: auto; }
 	.svc { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; min-width: 0; font: var(--t-callout); }
 	.svc span { overflow-wrap: anywhere; }
-	img { border-radius: 6px; flex: none; }
+	img { border-radius: var(--r-sm); flex: none; }
 </style>

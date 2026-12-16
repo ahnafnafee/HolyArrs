@@ -63,13 +63,41 @@ test('test_token_scoped_and_pinned', () => {
 
 test('test_projects_job_runs_after_desk_and_never_runs_pr_code', () => {
   const j = job('projects');
-  assert.match(j, /needs: \[issue, pr\]/);
+  assert.match(j, /needs: \[issue, pr, others\]/);
   assert.match(j, /!cancelled\(\)/);
   assert.doesNotMatch(j, /actions\/checkout/);
-  assert.match(j, /ref: context\.sha/);
+  assert.match(j, /context\.sha/);
+  // A review event's sha is the PR's merge commit: scripts come from the default branch.
+  assert.match(j, /context\.eventName === 'pull_request_review' \? context\.payload\.repository\.default_branch : context\.sha/);
+});
+
+test('test_pr_events_refresh_the_dashboard', () => {
+  assert.match(yml, /pull_request_review:\r?\n\s+types: \[submitted\]/);
+  const j = job('projects');
+  assert.match(j, /github\.event_name == 'issue_comment' && github\.event\.issue\.pull_request/);
+  // Fork reviews carry no secrets; the sweep covers them.
+  assert.match(j, /github\.event_name == 'pull_request_review' && github\.event\.pull_request\.head\.repo\.full_name == github\.repository/);
+  assert.match(j, /github\.event\.sender\.login != 'holyarrs-bot\[bot\]'/);
+  // Reviews never reach the issue job (no issue number would mean a full sweep there).
+  assert.match(job('issue'), /github\.event_name != 'pull_request_review'/);
+  // The pr job only runs for the actions decidePR handles.
+  assert.match(job('pr'), /\["opened","reopened","closed","edited"\]/);
 });
 
 test('test_event_action_and_old_body_reach_the_scripts', () => {
   assert.match(job('issue'), /action: context\.payload\.action/);
   assert.match(job('pr'), /previousBody: context\.payload\.changes\?\.body\?\.from/);
+});
+
+test('manual runs take a force input and pass it on', () => {
+  assert.match(yml, /\n      force:\n[\s\S]*?type: boolean\n\s+default: false/);
+  assert.match(yml, /syncIssue\(github, owner, repo, number, \{[^}]*force \}/);
+  assert.match(yml, /syncAll\(github, owner, repo, \{ log, force \}/);
+});
+
+test('the other-repos job never runs pull request code or on fork reviews', () => {
+  const j = job('others');
+  assert.doesNotMatch(j, /actions\/checkout|head\.sha|permission-organization/);
+  assert.match(j, /ref: context\.sha/);
+  assert.match(j, /github\.event_name != 'pull_request_review'/);
 });

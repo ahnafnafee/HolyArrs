@@ -15,7 +15,7 @@ func TestUnknownHostRefusalSaysCauseAndFix(t *testing.T) {
 	if resp.StatusCode != 403 {
 		t.Fatalf("unknown host write: %d, want 403", resp.StatusCode)
 	}
-	want := "Saving is blocked because HolyArrs doesn't know the name media.unknown.example. Open HolyArrs at its local address and add this name under Settings > Sign-in and security > Allowed host names, or add it to HOLYARRS_ALLOWED_HOSTS."
+	want := "Saving is blocked because HolyArrs doesn't know the name media.unknown.example. Open HolyArrs at its local address and add this name under Settings › Sign-in › Allowed host names, or add it to HOLYARRS_ALLOWED_HOSTS."
 	if msg != want {
 		t.Errorf("message = %q\nwant      %q", msg, want)
 	}

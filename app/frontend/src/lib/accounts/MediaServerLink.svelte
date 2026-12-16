@@ -8,8 +8,9 @@
 	import { api } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
+	import { isPluginLink, linkWord } from './media-link.ts';
 
-	type Server = { id: number; name: string; kind: 'jellyfin' | 'emby' | 'silo' };
+	type Server = { id: number; name: string; kind: 'jellyfin' | 'emby' | 'silo' | 'plugin' };
 	type Link = { provider: string; name: string };
 	let servers = $state<Server[]>([]);
 	let links = $state<Link[]>([]);
@@ -20,13 +21,13 @@
 	let error = $state('');
 	let unlinking = $state('');
 
-	const kindWord = (k: string) => (k === 'emby' ? 'Emby' : k === 'silo' ? 'Silo' : 'Jellyfin');
 	const linkOf = (k: string) => links.find((l) => l.provider === k);
 
 	onMount(load);
 	async function load() {
 		const r = await api.get<{ servers: Server[]; links: Link[] }>('/auth/media-link').catch(() => null);
-		servers = r?.servers ?? [];
+		// A plugin's server has no sign-in here: the owner links its people in Settings > Users.
+		servers = (r?.servers ?? []).filter((s) => s.kind !== 'plugin');
 		links = r?.links ?? [];
 	}
 
@@ -52,7 +53,7 @@
 	async function unlink(kind: string) {
 		busy = true;
 		try {
-			await api.del(`/auth/media-link/${kind}`);
+			await api.del(`/auth/media-link/${encodeURIComponent(kind)}`);
 			links = links.filter((l) => l.provider !== kind);
 			unlinking = '';
 			toasts.push(t('accounts.watch.unlinked'), 'ok');
@@ -78,8 +79,10 @@
 			<ul class="below my-links">
 				{#each links as l (l.provider)}
 					<li>
-						<span class="small">{t('accounts.watch.as', { server: kindWord(l.provider), name: l.name })}</span>
-						{#if unlinking === l.provider}
+						<span class="small">{t('accounts.watch.as', { server: linkWord(l.provider), name: l.name })}</span>
+						{#if isPluginLink(l.provider)}
+							<!-- The owner set this link; only the owner removes it. -->
+						{:else if unlinking === l.provider}
 							<Confirm action="link" onCancel={() => (unlinking = '')}>
 								<div class="row acts">
 									<Button variant="secondary" type="button" onclick={() => unlink(l.provider)} busy={busy}>{t('accounts.security.unlink')}</Button>

@@ -46,8 +46,8 @@ func (e *Engine) sameDownloaders(ctx context.Context) ([]Result, error) {
 // sharedCategory is the first category two Downloaders both use (after-import
 // ones included), or "" when they share none.
 func sharedCategory(a, b domain.Downloader) string {
-	for _, x := range a.Categories() {
-		for _, y := range b.Categories() {
+	for _, x := range a.OwnCategories() {
+		for _, y := range b.OwnCategories() {
 			if strings.EqualFold(strings.TrimSpace(x), strings.TrimSpace(y)) {
 				return strings.TrimSpace(x)
 			}

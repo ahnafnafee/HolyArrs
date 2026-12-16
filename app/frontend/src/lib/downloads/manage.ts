@@ -1,4 +1,5 @@
 // Helpers for steering a torrent Downloader by hand from the Downloads page: the Add sheet, the selection, the seeding rules and the row actions. Pure, so they can be tested.
+import { personText } from '../core/plain.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 
 /** One add's answer from the server. */
@@ -16,7 +17,7 @@ export interface AddOutcome {
 /** Actions the selection bar and row menu send in one call per Downloader. */
 export type BulkAction = 'start' | 'pause' | 'recheck' | 'reannounce' | 'top' | 'bottom' | 'up' | 'down' | 'force' | 'unforce';
 
-type Addressed = { downloader_id?: number; hash?: string; protocol?: string };
+type Addressed = { downloader_id?: number; hash?: string; protocol?: string; downloader_kind?: string };
 
 /** A torrent's own seeding rules: -2 follows the Downloader's rule, -1 is no limit. */
 export interface ShareLimits {
@@ -35,7 +36,7 @@ export type SteerMode = 'seed' | 'location' | 'speed';
 /** Tracker filter: '' is all, host:<name> one tracker host, p:<problem> a problem. */
 export type TrackerProblem = 'error' | 'warning' | 'announce';
 
-type Tracked = { tracker?: string; tracker_problem?: TrackerProblem };
+type Tracked = { tracker?: string; tracker_problem?: TrackerProblem; members?: Tracked[] };
 
 /** What the toolbar's Start, Pause and Remove work on: the ticked rows if any, else the open row. */
 export type ToolTarget = { protocol?: string; downloader_kind?: string; state?: string; can_act: boolean; client_locked?: boolean; phase?: string };
@@ -82,15 +83,26 @@ export function pickRange(ids: number[], a: number, b: number): number[] {
 	return ids.slice(Math.min(i, j), Math.max(i, j) + 1);
 }
 
-/** Groups rows a torrent Downloader can act on by Downloader id; rows with no hash (Usenet, not sent yet) are left out. */
+/** Whether the row's Downloader takes one call for many items: only qBittorrent does. An unknown kind is sent and the server answers. */
+const takesMany = (r: Addressed) => (!r.protocol || r.protocol === 'torrent') && (!r.downloader_kind || r.downloader_kind === 'qbittorrent');
+
+/** Groups the rows one call can act on by Downloader id; rows with no hash (not sent yet) are left out. */
 export function byClient<T extends Addressed>(rows: T[]): Map<number, T[]> {
 	const m = new Map<number, T[]>();
 	for (const r of rows) {
-		if (!r.downloader_id || !r.hash || (r.protocol && r.protocol !== 'torrent')) continue;
-		m.set(r.downloader_id, [...(m.get(r.downloader_id) ?? []), r]);
+		if (!r.downloader_id || !r.hash || !takesMany(r)) continue;
+		let list = m.get(r.downloader_id);
+		if (!list) {
+			list = [];
+			m.set(r.downloader_id, list);
+		}
+		list.push(r);
 	}
 	return m;
 }
+
+/** The rows byClient leaves out that still name an item in a Downloader: one call each. */
+export const oneByOne = <T extends Addressed>(rows: T[]): T[] => rows.filter((r) => !!r.downloader_id && !!r.hash && !takesMany(r));
 
 /** The toast after a selection action: "3 downloads paused". */
 export const BULK_DONE: Record<BulkAction, string> = {
@@ -167,9 +179,67 @@ export function trackerOptions(rows: Tracked[]): { key: string; label: string; c
 /** Whether a row passes the tracker filter; 'p:any' is any tracker problem. */
 export function byTracker(r: Tracked, key: string): boolean {
 	if (!key) return true;
+	// A cross-seed group passes when any of its torrents does.
+	if (r.members) return r.members.some((m) => byTracker(m, key));
 	if (key === 'p:any') return !!r.tracker_problem;
 	if (key.startsWith('p:')) return r.tracker_problem === key.slice(2);
 	return key.startsWith('host:') && r.tracker === key.slice(5);
+}
+
+type Labelled = { requested_by?: string; category?: string; tags?: string[]; automatic?: boolean };
+export type LabelKind = 'who' | 'category' | 'tag';
+export type LabelPick = Record<LabelKind, string>;
+export const NO_LABELS: LabelPick = { who: '', category: '', tag: '' };
+
+/** The picker key for downloads HolyArrs started itself. */
+export const AUTOMATIC = 'auto';
+/** The picker key for rows with no category, or no tags (as qBittorrent's Uncategorized and Untagged). */
+export const NONE = '-';
+
+// A row's keys per filter. Names carry "=" so none can read as a fixed key.
+const labelKeys: Record<LabelKind, (r: Labelled) => string[]> = {
+	who: (r) => [...(r.automatic ? [AUTOMATIC] : []), ...(r.requested_by ? [`=${r.requested_by}`] : [])],
+	category: (r) => [r.category ? `=${r.category}` : NONE],
+	tag: (r) => (r.tags?.length ? r.tags.map((x) => `=${x}`) : [NONE])
+};
+const fixedWord = (kind: LabelKind, key: string) =>
+	key === AUTOMATIC ? t('downloads.bar.automatic') : key === NONE ? t(kind === 'tag' ? 'downloads.bar.noTags' : 'downloads.bar.noCategory') : '';
+
+/** The people, categories or tags in these rows, with counts, by name; "added automatically" and "no category/tags" come first. None when no row has a real one. */
+export function labelOptions(rows: Labelled[], kind: LabelKind): { key: string; label: string; count: number }[] {
+	const seen = new Map<string, number>();
+	for (const r of rows) for (const k of labelKeys[kind](r)) seen.set(k, (seen.get(k) ?? 0) + 1);
+	if (![...seen.keys()].some((k) => k.startsWith('='))) return [];
+	return [...seen]
+		.map(([key, count]) => ({ key, label: fixedWord(kind, key) || (kind === 'who' ? personText(key.slice(1)) : key.slice(1)), count }))
+		.sort((a, b) => Number(!b.key.startsWith('=')) - Number(!a.key.startsWith('=')) || a.label.localeCompare(b.label));
+}
+
+const PARAM: Record<LabelKind, [name: string, fixed: string, flag: string]> = { who: ['who', AUTOMATIC, 'auto'], category: ['cat', NONE, 'nocat'], tag: ['tag', NONE, 'notag'] };
+
+/** The picks kept in the page address (auto=1, nocat=1 and notag=1 for the fixed choices), so a reload or a shared link keeps them. */
+export function labelsFrom(q: Pick<URLSearchParams, 'get'>): LabelPick {
+	const one = (k: LabelKind) => {
+		const [name, fixed, flag] = PARAM[k];
+		return q.get(flag) === '1' ? fixed : q.get(name) ? `=${q.get(name)}` : '';
+	};
+	return { who: one('who'), category: one('category'), tag: one('tag') };
+}
+
+/** Writes the picks into the address; empty picks leave no trace. */
+export function labelsInto(q: URLSearchParams, pick: LabelPick): void {
+	for (const k of Object.keys(PARAM) as LabelKind[]) {
+		const [name, fixed, flag] = PARAM[k];
+		q.delete(name);
+		q.delete(flag);
+		if (pick[k] === fixed) q.set(flag, '1');
+		else if (pick[k].startsWith('=')) q.set(name, pick[k].slice(1));
+	}
+}
+
+/** Whether a row passes every picked person, category and tag. */
+export function byLabels(r: Labelled, pick: LabelPick): boolean {
+	return (Object.keys(labelKeys) as LabelKind[]).every((k) => !pick[k] || labelKeys[k](r).includes(pick[k]));
 }
 
 /** Reads the Add trackers box: one address per line. */
@@ -197,8 +267,23 @@ export function filterFiles<T extends { name: string }>(files: T[], q: string): 
 
 /** Every file index at or under the picked keys (a file, or a folder and its files), once each. */
 export function indexesUnder(files: { name: string; index: number }[], keys: Iterable<string>): number[] {
+	const keySet = new Set(keys);
+	if (keySet.size === 0) return [];
 	const out = new Set<number>();
-	for (const k of keys) for (const f of files) if (f.name === k || f.name.startsWith(k + '/')) out.add(f.index);
+	for (const f of files) {
+		if (keySet.has(f.name)) {
+			out.add(f.index);
+			continue;
+		}
+		let slash = f.name.indexOf('/');
+		while (slash !== -1) {
+			if (keySet.has(f.name.slice(0, slash))) {
+				out.add(f.index);
+				break;
+			}
+			slash = f.name.indexOf('/', slash + 1);
+		}
+	}
 	return [...out].sort((a, b) => a - b);
 }
 

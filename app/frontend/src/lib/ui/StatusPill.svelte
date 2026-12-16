@@ -44,7 +44,7 @@
 {/if}
 
 <style>
-	.ui-pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 8px; border-radius: 999px; background: var(--surface-2); color: var(--text); font: var(--t-subhead); white-space: nowrap; font-variant-numeric: tabular-nums; max-width: 100%; min-width: 0; }
+	.ui-pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 8px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text); font: var(--t-subhead); white-space: nowrap; font-variant-numeric: tabular-nums; max-width: 100%; min-width: 0; }
 	/* long labels truncate instead of widening the pill */
 	.t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	/* the dot carries the tone, the text stays neutral except ok and fail */

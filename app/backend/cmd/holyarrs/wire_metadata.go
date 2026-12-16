@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/secrets"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
@@ -95,7 +96,8 @@ func (a *handlers) metadataModeHandlers() *metadata.ModeHandlers {
 // traktAuth keeps the Trakt sign-in, shared by Outside lists and the watch
 // history read.
 func traktAuth(vault *secrets.Vault) *metadata.TraktAuth {
-	return &metadata.TraktAuth{Secrets: vault, Base: os.Getenv("HOLYARRS_TRAKT_URL")}
+	return &metadata.TraktAuth{Secrets: vault, Base: os.Getenv("HOLYARRS_TRAKT_URL"),
+		OwnerID: func(ctx context.Context) int64 { return accounts.OwnerID(ctx, vault.Store().Read()) }}
 }
 
 // traktRatings reads Library titles' Trakt ratings with the Trakt client id.

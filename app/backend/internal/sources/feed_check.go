@@ -75,6 +75,7 @@ func (s *Searcher) ProbeFeed(ctx context.Context, now time.Time) (bool, any, err
 		showsWanted = showsWanted || ref.Kind == "show"
 		musicWanted = musicWanted || ref.Kind == "artist"
 	}
+	showsWanted = showsWanted || groupsFollowed(ctx, db)
 
 	// A failed read, a recovering Source or a changed Source list all count as work, so the real check can record them.
 	probeCtx, cancel := context.WithTimeout(ctx, feedProbeTimeout)
@@ -127,6 +128,7 @@ func (s *Searcher) ProbeFeed(ctx context.Context, now time.Time) (bool, any, err
 	}
 	prepared := &feedPrepared{answers: answers, fingerprint: feedSourceFingerprint(srcs), showsWanted: showsWanted, musicWanted: musicWanted}
 
+	groups := followedFolds(ctx, db)
 	hasShow := slices.ContainsFunc(refs, func(r mediafiles.TitleRef) bool { return r.Kind == "show" })
 	hasArtist := slices.ContainsFunc(refs, func(r mediafiles.TitleRef) bool { return r.Kind == "artist" })
 	for _, answer := range answers {
@@ -136,15 +138,35 @@ func (s *Searcher) ProbeFeed(ctx context.Context, now time.Time) (bool, any, err
 		if answer.err != nil || answer.recovery {
 			return true, prepared, nil
 		}
-		for _, item := range answer.items {
-			seen, _, err := releaseSeen(ctx, db, answer.src.ID, item.Title)
-			if err != nil {
-				return true, nil, err
+		seenByTitle, err := releasesSeen(ctx, db, answer.src.ID, answer.items)
+		if err != nil {
+			return true, nil, err
+		}
+		var unseenTitles []string
+		if len(groups) > 0 {
+			for _, item := range answer.items {
+				if !seenByTitle[item.Title].seen {
+					unseenTitles = append(unseenTitles, item.Title)
+				}
 			}
-			if seen {
+		}
+		var noted map[string]bool
+		var notedLoaded bool
+		for _, item := range answer.items {
+			if seenByTitle[item.Title].seen {
 				continue
 			}
 			p := releasename.Parse(item.Title, releasename.Hints{Size: item.Size})
+			// A new Release from a followed group is work too: the check notes it.
+			if _, ok := groups.match(p); ok {
+				if !notedLoaded {
+					noted, _ = groups.notedSet(ctx, db, answer.src.ID, unseenTitles)
+					notedLoaded = true
+				}
+				if !noted[item.Title] {
+					return true, prepared, nil
+				}
+			}
 			m := mediafiles.MatchRelease(p, refs)
 			if m.Title == nil && hasShow {
 				m = mediafiles.MatchRelease(mediafiles.ParseForLibrary(item.Title, releasename.Hints{Size: item.Size, Show: true}, refs), refs)

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -314,5 +315,73 @@ func TestDownloadsViewAsked(t *testing.T) {
 	exec41(t, x.s, `UPDATE asks SET state = 'approved'`)
 	if n := get(); n != 1 {
 		t.Fatalf("approved ask, got %d rows", n)
+	}
+}
+
+// ?asked=1 keeps only downloads that fit an approved ask's own parts and copy,
+// the same rule that names the requester: another episode or another copy of
+// the same title stays off the Requests page.
+func TestDownloadsViewAskedExcludesUnmatchedDownload(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, seasons, episodes, fourK string
+		want                           int
+	}{
+		{"another episode", `[]`, `[{"season":2,"episodes":[2]}]`, "0", 0},
+		{"the asked episode", `[]`, `[{"season":2,"episodes":[1]}]`, "0", 1},
+		{"the whole season", `[2]`, `[]`, "0", 1},
+		{"another season", `[3]`, `[]`, "0", 0},
+		{"asked episode, 4K copy asked", `[]`, `[{"season":2,"episodes":[1]}]`, "1", 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			x := seed41(t, mediafiles.SlotDownloading, "failed")
+			exec41(t, x.s, `INSERT INTO users(id, created_at, created_by, updated_at, updated_by, name, role, password_hash) VALUES (2, 't', '{}', 't', '{}', 'ana', 'member', 'x')`)
+			exec41(t, x.s, `UPDATE titles SET kind = 'show'; UPDATE items SET kind = 'episode', numbers = '{"season":2,"episode":1}'`)
+			exec41(t, x.s, `INSERT INTO asks (id, created_at, created_by, updated_at, updated_by, kind, tmdb_id, name, state, title_id, asked_by, asked_at, seasons, episodes, four_k)
+				SELECT 1, 't', '{}', 't', '{}', 'show', '1', 'Salt Choir', 'approved', t.id, 2, 't', '`+c.seasons+`', '`+c.episodes+`', `+c.fourK+` FROM titles t LIMIT 1`)
+			var out viewRows
+			_ = json.Unmarshal(do(t, "GET", x.srv.URL+"/api/v1/downloads/view?asked=1", "", 200), &out)
+			if len(out.Downloads) != c.want {
+				t.Fatalf("got %d rows on the Requests page, want %d: %+v", len(out.Downloads), c.want, out.Downloads)
+			}
+		})
+	}
+}
+
+// An old finished download a Slot still waits on is sent however far back it
+// is, and is not counted a second time in own_rest.
+func TestDownloadsViewKeepsOldOpenDownloads(t *testing.T) {
+	for _, state := range []mediafiles.SlotState{mediafiles.SlotImporting, mediafiles.SlotDownloading, mediafiles.SlotNeedsADecision} {
+		x := seed41(t, state, "finished")
+		copyDownloads(t, x, 120)
+		exec41(t, x.s, "UPDATE slots SET active_download_id = ? WHERE id = ?", x.dlID, x.slotID)
+		v := historyView(t, x.srv.URL+"/api/v1/downloads/view?limit=100")
+		rest := 0
+		for _, e := range v.OwnRest {
+			for _, n := range e.Stages {
+				rest += n
+			}
+		}
+		found := slices.ContainsFunc(v.Downloads, func(r DownloadRow) bool { return r.ID == x.dlID })
+		if !found || len(v.Downloads) != 101 || rest != 20 {
+			t.Errorf("slot %s: on page %v, %d rows, %d counted; want true, 101, 20", state, found, len(v.Downloads), rest)
+		}
+	}
+}
+
+// ?rest=0 (the sidebar counter) sends the same rows and counts no history.
+func TestDownloadsViewRestZeroSkipsTheCount(t *testing.T) {
+	x := seed41(t, mediafiles.SlotNeedsADecision, "finished")
+	copyDownloads(t, x, 120)
+	exec41(t, x.s, "UPDATE slots SET active_download_id = ? WHERE id = ?", x.dlID, x.slotID)
+	full := historyView(t, x.srv.URL+"/api/v1/downloads/view?limit=100")
+	bare := historyView(t, x.srv.URL+"/api/v1/downloads/view?limit=100&rest=0")
+	if len(bare.Downloads) != len(full.Downloads) || len(bare.OwnRest) != 0 || len(full.OwnRest) == 0 {
+		t.Fatalf("rest=0: %d rows, own_rest %v; full: %d rows, own_rest %v", len(bare.Downloads), bare.OwnRest, len(full.Downloads), full.OwnRest)
+	}
+	// The plain row past the limit is still left off.
+	if !slices.ContainsFunc(bare.Downloads, func(r DownloadRow) bool { return r.ID == x.dlID }) || len(bare.Downloads) != 101 {
+		t.Fatalf("rest=0: %d rows, open download on page %v", len(bare.Downloads), slices.ContainsFunc(bare.Downloads, func(r DownloadRow) bool { return r.ID == x.dlID }))
 	}
 }

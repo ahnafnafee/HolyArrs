@@ -52,6 +52,7 @@ export { reaskWhileIncomplete } from './reask.ts';
 export { sameLists } from './reask.ts';
 export { sameTracks } from './reask.ts';
 export { sampleCover } from './album-tint.ts';
+export { showWhileFilling } from './reask.ts';
 export { sleep } from './reask.ts';
 export { tintOf } from './album-tint.ts';
 export { toggle } from './labels.ts';

@@ -187,13 +187,13 @@ func TestHomeSoonDays(t *testing.T) {
 		return time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, time.UTC)
 	}
 
-	// A day-only episode in a week: stored as the end of its day.
+	// A day-only episode in a week: stored as the start of its day.
 	day := midnight(7)
-	dayEnd := day.AddDate(0, 0, 1)
+	dayStart := day
 	dayText := day.Format("2006-01-02")
 	u, uv := f.title("show", "Day Only")
 	u2 := f.part(u, "season", homeNum(2), "Season 2")
-	f.item(mediafiles.Item{TitleID: u.ID, PartID: &u2, Kind: "episode", AirDate: &dayEnd, AirDay: &dayText, Numbers: mediafiles.Numbers{Season: homeNum(2), Episode: homeNum(1)}}, uv, nil, "not_out_yet")
+	f.item(mediafiles.Item{TitleID: u.ID, PartID: &u2, Kind: "episode", AirDate: &dayStart, AirDay: &dayText, Numbers: mediafiles.Numbers{Season: homeNum(2), Episode: homeNum(1)}}, uv, nil, "not_out_yet")
 
 	// A timed episode at 02:00 UTC is 21:00 the evening before here.
 	timedAt := midnight(9).Add(2 * time.Hour)
@@ -249,7 +249,7 @@ func TestHomeAirDay(t *testing.T) {
 		day, at2 string
 	}{
 		{"2026-11-11T00:00:00.000000000Z", false, "2026-11-10", "2026-11-10", "2026-11-10"},
-		{"2026-11-11T00:00:00.000000000Z", false, "", "2026-11-10", "2026-11-10"},
+		{"2026-11-10T00:00:00.000000000Z", false, "", "2026-11-10", "2026-11-10"},
 		{"2026-11-11T02:00:00.000000000Z", true, "2026-11-10", "2026-11-10", "2026-11-10T21:00:00-05:00"},
 		{"2026-11-11T15:00:00.000000000Z", true, "", "2026-11-11", "2026-11-11T10:00:00-05:00"},
 		{"odd", false, "", "odd", "odd"},

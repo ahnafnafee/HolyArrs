@@ -130,6 +130,27 @@
       "annotations": {
         "readOnlyHint": true
       },
+      "description": "Why one download is where it is: its state, last error, the Downloader's numbers and its log lines. The id comes from downloads. Read only.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "The download's id.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "download_detail",
+      "title": "Download detail"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
       "description": "Movies, episodes and tracks waiting for a person to decide, and why. Read only.",
       "inputSchema": {
         "additionalProperties": false,
@@ -159,7 +180,12 @@
       "description": "Whether HolyArrs and the apps it uses are working.",
       "inputSchema": {
         "additionalProperties": false,
-        "properties": {},
+        "properties": {
+          "detail": {
+            "description": "Also list each check with its message, each Downloader (reachable, speed, free space) and Library disk space.",
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "name": "health",
@@ -167,9 +193,45 @@
     },
     {
       "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "Each Source's health, its calls in the last day and its recent failures. Read only.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "name": "list_sources",
+      "title": "Sources"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "The Library folders movies, shows and music can be added to, with their ids, for ask_for_title's library_folder_id. Read only.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "description": "Only folders of this kind.",
+            "enum": [
+              "movie",
+              "show",
+              "music"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "name": "library_folders",
+      "title": "Library folders"
+    },
+    {
+      "annotations": {
         "readOnlyHint": false
       },
-      "description": "Ask for a movie or show by its TMDB id. The first call returns a summary and a confirm_token; call again with the token after the person approves it at the approve_at link.",
+      "description": "Ask for a movie or show by its TMDB id. For a show you may choose seasons and episodes; with neither it is the whole show. People who manage the Library may choose the Library folder it lands in (library_folder_id from library_folders); without one it goes to the usual folder. The first call returns a summary and a confirm_token; call again with the token after the person approves it at the approve_at link.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -177,12 +239,34 @@
             "description": "Leave out on the first call. Send the confirm_token from the first answer after the person approved it at the approve_at link.",
             "type": "string"
           },
+          "episodes": {
+            "description": "Shows only: single episodes to ask for, like [\"S01E01\"].",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": "array"
+          },
           "kind": {
             "enum": [
               "movie",
               "show"
             ],
             "type": "string"
+          },
+          "library_folder_id": {
+            "description": "Optional: the Library folder it lands in, an id from library_folders of the same kind. Leave out for the usual folder.",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "seasons": {
+            "description": "Shows only: whole seasons to ask for, like [1, 2]. 0 is the specials.",
+            "items": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 50,
+            "type": "array"
           },
           "tmdb_id": {
             "description": "The TMDB id, like 693134.",

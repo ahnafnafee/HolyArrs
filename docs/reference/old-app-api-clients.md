@@ -47,7 +47,7 @@ If it does not work:
 | Progress bars | Read HolyArrs downloads, one line per episode. |
 | Available | A movie with a file. A season once every episode has a file; a season still airing stays partly available. |
 | Remove | Takes the title out of the Library. Files follow **Let these apps delete files**. An exclusion puts it on the Never-add list. |
-| Per-user tags | Made and kept, not attached to titles. |
+| Per-user tags | Attached to titles on add, import and edit, and returned on title responses; not used for Downloader or Source routing. |
 | Open in Sonarr/Radarr | Opens the title in HolyArrs. |
 
 </details>
@@ -68,7 +68,7 @@ Through a reverse proxy or Cloudflare, use port `443` with **Use SSL** on.
 | **Test** fails with 401 | **URL Base** is empty, or the key is the other side's. |
 | **Test** fails with 404 | The feature is off, or **URL Base** is wrong. |
 
-The calls Agregarr's test makes have been checked against HolyArrs. Agregarr itself has not been tried.
+The calls Agregarr's test makes have been checked against HolyArrs, and `monitorType` (`all`, `firstSeason`, `lastSeason`, `future`, `recent`, `existing`, `pilot`, `none`) and `searchOnAdd` map to HolyArrs season choices (`searchOnAdd` stays off when `monitorType` is `none`). Agregarr itself has not been tried end to end.
 
 ## Bazarr
 
@@ -78,7 +78,7 @@ The calls Agregarr's test makes have been checked against HolyArrs. Agregarr its
 4. Repeat in **Settings > Radarr** with `/radarr` and the Radarr-side key.
 5. Turn Bazarr's live feed off. HolyArrs has none; its scheduled sync finds new files.
 
-The built-in subtitle search is held back in this release, so use Bazarr for subtitles.
+HolyArrs includes built-in subtitle search (see [Subtitles](../library/subtitles.md)). Connect Bazarr here only if you prefer to keep Bazarr managing subtitles instead.
 
 <details class="ha-more"><summary>What syncs and what doesn't</summary>
 
@@ -132,6 +132,10 @@ The key's maker must be allowed to change settings and manage the Library, or Pr
 | Testing | Each Test and save asks Prowlarr's feed for its capabilities. If that fails, Prowlarr's force save still makes the Source, paused. |
 
 </details>
+
+## Download client lists
+
+Tools that look up the download clients in Sonarr and Radarr can read your Downloaders at `/sonarr/api/v3/downloadclient` and `/radarr/api/v3/downloadclient`. Each one shows its name, address, sign-in name, category and whether it is on. Passwords and keys show as `********`, so type them into the tool yourself. The list is read only, and Downloaders added by plugins are not in it.
 
 ## Unpackerr
 

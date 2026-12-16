@@ -1,5 +1,6 @@
 // Requests page: the context every Inbox arrangement and the one-by-one review get from the page, and the small rules they share.
 
+import type { Decision } from './approve-copies.ts';
 import type { StatusKind } from '#lib/ui/StatusPill.svelte';
 import type { ApproverTab, AskTab } from './ask-words.ts';
 import type { AskInfo, EpisodeInfo } from './inbox.ts';
@@ -23,6 +24,10 @@ export interface DecideOptions {
 	albums?: string[];
 	/** Songs kept in partly ticked albums (recording ids). */
 	songs?: { album: string; recordings: string[] }[];
+	/** The Library folder picked (0 or missing: the usual one). */
+	folderId?: number;
+	/** Further copies added with this one, asked by nobody. */
+	also?: { quality: string; pick_rules_id: number; library_folder_id: number }[];
 }
 
 /** A person who asked, with what the page knows about them. */
@@ -73,6 +78,8 @@ export interface BoardCtx {
 	/** Choose all of these, or clear the choice when all are chosen already. */
 	chooseAll(list: Ask[]): void;
 	isPending(id: number): boolean;
+	/** The other waiting requests for the same movie or show. */
+	siblings(a: Ask): Ask[];
 	/** Approve with the Undo toast (the quick ✓). */
 	approve(list: Ask[]): void;
 	/** Approve all: every waiting request that `match` keeps (read past the loaded ones when the list is cut), after a confirm that says how many. */
@@ -81,6 +88,8 @@ export interface BoardCtx {
 	loadMore(): void;
 	/** Approve one ask with the approver's rule, language and note (with the Undo toast). */
 	approveWith(a: Ask, opt: DecideOptions): void;
+	/** Approve and decline the requests of one title together, with one Undo. */
+	decide(list: Decision[]): void;
 	/** Turn down with an optional note (the sheet with Undo). */
 	turnDown(list: Ask[]): void;
 	/** Turn down one ask with this note straight into the Undo toast. */

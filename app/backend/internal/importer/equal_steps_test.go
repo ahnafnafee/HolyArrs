@@ -102,6 +102,9 @@ func TestLieOfUsesReleaseNameStep(t *testing.T) {
 	}
 	if why := lieOf(file, file, true, old, rules, facts); !strings.Contains(why, "lower than the copy in place") {
 		t.Errorf("plain bluray file not refused: %q", why)
+	} else if strings.Contains(why, "_") || !strings.Contains(why, mediafiles.StepWord("1080p_bluray")) {
+		// The reason names steps in the words the screen translates (#2220), never the stored ids.
+		t.Errorf("reason uses step ids, not their words: %q", why)
 	}
 }
 

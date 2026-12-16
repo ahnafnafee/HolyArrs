@@ -84,3 +84,12 @@ describe('Home and the asks totals (#1619)', () => {
 		expect([v.mineOpen, v.mineDeclined, v.waitingCount]).toEqual([0, 0, 0]);
 	});
 });
+
+// #2234: the all-Indexers warnings name no Source, so the Sources tile still counts every working one.
+describe('Home and the all-Indexers warnings', () => {
+	it('does not count them as a failing Source', () => {
+		const warn = (key: string) => ({ key, kind: 'source', subject: 'Indexers', state: 'warning', message: '', since: '' });
+		const a = home([{ name: 'Nyaa', state: 'working' }, { name: 'YTS', state: 'working' }], { checks: { checks: [warn('sources:feed'), warn('sources:auto')] } });
+		expect(a.srcs).toMatchObject({ total: 2, failing: 0 });
+	});
+});

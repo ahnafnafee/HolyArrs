@@ -1,6 +1,14 @@
 package library
 
-import "testing"
+import (
+	"context"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
+)
 
 // TestPictureSourcesTVMaze: TVmaze posters come through on the exact
 // https host only.
@@ -31,3 +39,54 @@ func TestPictureSourcesTVMaze(t *testing.T) {
 		}
 	}
 }
+
+// TestRehomeOldPictureStore: on the official server a picture saved with
+// another host's /v1/img/ store is asked from the official one; a
+// self-hosted server keeps addresses as they are.
+func TestRehomeOldPictureStore(t *testing.T) {
+	own := metadata.DefaultServiceURL
+	c := &ArtworkCache{Allowed: PictureSources(own), Server: own}
+	old := "https://old.example/v1/img/person/287/500.webp?v=2"
+	if got := c.rehome(old); got != own+"/v1/img/person/287/500.webp?v=2" {
+		t.Fatalf("rehome = %s", got)
+	}
+	if !c.allowed(old) {
+		t.Fatal("old picture store refused")
+	}
+	for _, u := range []string{"http://old.example/v1/img/a.png", "https://old.example/v1/other/a.png", "https://u@old.example/v1/img/a.png", "https://old.example/v1/img/../a.png"} {
+		if c.allowed(u) {
+			t.Errorf("allowed %s", u)
+		}
+	}
+	if c.allowedAt(old) {
+		t.Fatal("a redirect to the old host itself must stay refused")
+	}
+	self := &ArtworkCache{Allowed: PictureSources("https://my.server"), Server: "https://my.server"}
+	if self.rehome(old) != old || self.allowed(old) {
+		t.Fatal("self-hosted server took another host's pictures")
+	}
+}
+
+// TestRehomeFetchesFromOwnServer: the download goes to the official
+// server, while the cache name stays on the saved address.
+func TestRehomeFetchesFromOwnServer(t *testing.T) {
+	var asked string
+	tr := roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		asked = r.URL.String()
+		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"image/png"}}, Body: io.NopCloser(strings.NewReader("png")), Request: r}, nil
+	})
+	own := metadata.DefaultServiceURL
+	c := &ArtworkCache{Dir: t.TempDir(), Allowed: PictureSources(own), Server: own, HTTP: &http.Client{Transport: tr}}
+	old := "https://old.example/v1/img/logo/603/500.png"
+	name, err := c.Fetch(context.Background(), old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if asked != own+"/v1/img/logo/603/500.png" || name != ArtworkName(old) {
+		t.Fatalf("asked %s, name %s", asked, name)
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }

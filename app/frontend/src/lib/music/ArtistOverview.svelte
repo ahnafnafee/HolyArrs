@@ -17,6 +17,7 @@
 
 <script lang="ts">
 	import { dragScroll } from '#lib/ui/drag-scroll.ts';
+	import { copyText } from '#lib/ui/clipboard.ts';
 	import PageLoader from '#lib/ui/PageLoader.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import Shelf from '#lib/ui/Shelf.svelte';
@@ -415,7 +416,7 @@
 
 	async function copyLink(href: string) {
 		try {
-			await navigator.clipboard.writeText(new URL(href, location.href).href);
+			if (!(await copyText(new URL(href, location.href).href))) throw new Error('copy');
 			toasts.push(t('music.linkCopied'), 'ok');
 		} catch {
 			toasts.push(t('music.couldnTCopyLink'), 'fail', { body: t('music.selectItInstead') });
@@ -704,7 +705,7 @@
 
 	.cline { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 20px; margin-top: calc(var(--gap) * -1 - 52px); position: relative; z-index: 1; }
 	.c-photo { --photo: 136px; display: block; }
-	.photo { width: var(--photo); height: var(--photo); border-radius: 50%; object-fit: cover; flex: none; background: #1c1d21; box-shadow: 0 12px 32px rgb(0 0 0 / .35), 0 0 0 4px var(--bg); }
+	.photo { width: var(--photo); height: var(--photo); border-radius: 50%; object-fit: cover; flex: none; background: #1c1d21; box-shadow: 0 12px 32px color-mix(in srgb, var(--shade, #000) 35%, transparent), 0 0 0 4px var(--bg); }
 	.photo.crop { object-position: 50% 22%; }
 	.photo.none { position: relative; overflow: hidden; }
 	.c-words { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-bottom: 8px; }
@@ -719,26 +720,31 @@
 
 	.slimwrap { position: sticky; top: var(--topbar); z-index: 25; height: 0; margin-bottom: calc(var(--gap) * -1); transition: transform var(--bar-glide); }
 	:global(html.bar-hidden) .slimwrap { transform: translateY(calc(-1 * var(--topbar))); }
-	.slim { --tint: #3a3d44; position: absolute; top: 0; left: calc(var(--gutter) * -1); right: calc(var(--gutter) * -1); display: flex; align-items: center; gap: 14px; height: 64px; padding: 0 var(--gutter); box-sizing: border-box; background: color-mix(in srgb, var(--tint) 45%, #0b0c0f); color: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / .22); opacity: 0; translate: 0 -8px; pointer-events: none; transition: opacity var(--dur) var(--ease-out), translate var(--dur) var(--ease-out); }
+	.slim { --tint: #3a3d44; position: absolute; top: 0; left: calc(var(--gutter) * -1); right: calc(var(--gutter) * -1); display: flex; align-items: center; gap: 14px; height: 64px; padding: 0 var(--gutter); box-sizing: border-box; background: color-mix(in srgb, var(--tint) 45%, #0b0c0f); color: #fff; box-shadow: 0 8px 24px color-mix(in srgb, var(--shade, #000) 22%, transparent); opacity: 0; translate: 0 -8px; pointer-events: none; transition: opacity var(--dur) var(--ease-out), translate var(--dur) var(--ease-out); }
 	/* Minimal: no banner, so the row is a plain header under the top bar, and the slim bar takes the theme. */
 	.artist.minimal .cline { margin-top: 0; padding-top: 8px; }
-	.artist.minimal .photo { box-shadow: 0 4px 12px rgb(0 0 0 / .18), 0 0 0 4px var(--bg); }
+	.artist.minimal .photo { box-shadow: 0 4px 12px color-mix(in srgb, var(--shade, #000) 18%, transparent), 0 0 0 4px var(--bg); }
 	.artist.minimal .slim { background: var(--bg); color: var(--text); border-bottom: 1px solid var(--line); box-shadow: none; }
 	:global(html:not([data-theme='dark'])) .artist.minimal .slim :global(.ui-act.primary) { background: var(--text); border-color: var(--text); color: var(--bg); box-shadow: none; }
 	.slim.on { opacity: 1; translate: 0 0; pointer-events: auto; }
+	/* Ultrawide: the top bar spans the workspace, so the slim bar paints its colour and shadow out to the same edges (paint only). */
+	@media (min-width: 2100px) {
+		.slim { border-image: linear-gradient(to top, transparent, color-mix(in srgb, var(--shade, #000) 7%, transparent) 12px, color-mix(in srgb, var(--shade, #000) 22%, transparent) 30px, color-mix(in srgb, var(--tint) 45%, #0b0c0f) 30px) fill 0 / 0 / 0 100vw 30px; box-shadow: none; }
+		.artist.minimal .slim { border-image: linear-gradient(to top, transparent 30px, var(--line) 30px 31px, var(--bg) 31px) fill 0 / 0 / 0 100vw 30px; box-shadow: none; }
+	}
 	.slim-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 22px/1.1 var(--font-display); letter-spacing: -.01em; }
 	@media (prefers-reduced-motion: reduce) { .slim, .slimwrap { transition: none; translate: none; } }
 
 	.libbits { display: flex; flex-direction: column; gap: 8px; margin-top: calc(var(--gap) * -1 + 16px); }
 	.libline { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--text-muted); font: var(--t-footnote); }
 	.libword { color: var(--text); font-weight: 600; }
-	.bar { width: 120px; height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; }
+	.bar { width: 120px; height: 4px; border-radius: calc(99px * var(--radius-scale, 1)); background: var(--line); overflow: hidden; }
 	.bar i { display: block; height: 100%; background: var(--text); border-radius: inherit; }
 
 	.block { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-	.cov { position: relative; display: block; flex: none; width: 48px; height: 48px; overflow: hidden; border-radius: 6px; background: var(--surface-2); }
+	.cov { position: relative; display: block; flex: none; width: 48px; height: 48px; overflow: hidden; border-radius: var(--r-sm); background: var(--surface-2); }
 	.cov img { width: 100%; height: 100%; object-fit: cover; }
-	.cov.small { width: 72px; height: 72px; border-radius: 8px; }
+	.cov.small { width: 72px; height: 72px; border-radius: calc(8px * var(--radius-scale, 1)); }
 	.soon-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 
 	.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--music-item), 1fr)); gap: 24px 16px; margin: 0; padding: 0; list-style: none; --poster-ratio: 1; }

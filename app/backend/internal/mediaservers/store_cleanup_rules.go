@@ -16,6 +16,42 @@ import (
 // keeps it.
 const leavingLabel = "leaving soon"
 
+// leavingItem starts the media_labels row of one item HolyArrs put in a
+// Jellyfin or Emby Leaving soon collection; the item's id follows.
+const leavingItem = leavingLabel + ":"
+
+// leavingSent goes before the id of an item whose add is not answered yet.
+const leavingSent = "+"
+
+// leavingShown says a switched-on server still shows something HolyArrs
+// marked as leaving soon.
+func leavingShown(ctx context.Context, q database.Querier) (bool, error) {
+	var n int
+	err := q.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM media_labels l JOIN media_servers s ON s.id = l.media_server_id
+		WHERE s.enabled = 1 AND s.token_secret_id IS NOT NULL AND (l.label = ? OR instr(l.label, ?) = 1))`, leavingLabel, leavingItem).Scan(&n)
+	return n == 1, err
+}
+
+// leavingItems lists the items HolyArrs put in a server's Leaving soon
+// collection, each with its title.
+func leavingItems(ctx context.Context, q database.Lister, serverID int64) (map[string]int64, error) {
+	rows, err := q.QueryContext(ctx, "SELECT title_id, label FROM media_labels WHERE media_server_id = ? AND instr(label, ?) = 1", serverID, leavingItem)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]int64{}
+	for rows.Next() {
+		var id int64
+		var label string
+		if err := rows.Scan(&id, &label); err != nil {
+			return nil, err
+		}
+		out[strings.TrimPrefix(label, leavingItem)] = id
+	}
+	return out, rows.Err()
+}
+
 // cleanupMark is one title on the Leaving soon list.
 type cleanupMark struct {
 	TitleID  int64

@@ -84,7 +84,7 @@ func (h *Handlers) listApprovals(w http.ResponseWriter, r *http.Request) {
 		}
 		item := map[string]any{"token": tok, "tool": t.tool, "client": t.client, "approved": t.approved,
 			"expires_in_s": int(t.until.Sub(now).Seconds()), "made": t.made.UTC().Format(time.RFC3339)}
-		for _, k := range []string{"tmdb_id", "kind", "name", "year", "plugin_tool", "args"} {
+		for _, k := range []string{"tmdb_id", "kind", "name", "year", "choice", "library_folder", "plugin_tool", "args"} {
 			if v, has := t.shown[k]; has {
 				item[k] = v
 			}

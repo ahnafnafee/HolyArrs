@@ -67,7 +67,7 @@ func TestWatchHistoryFromTrakt(t *testing.T) {
 	movie, show := watchTitles(t, w)
 	err := w.s.Write(ctx, func(tx *sql.Tx) error {
 		_, err := tx.Exec(`INSERT INTO users(id, created_at, created_by, updated_at, updated_by, name, role, password_hash) VALUES
-			(7, 't', '{}', 't', '{}', 'Ana B', 'member', ''), (9, 't', '{}', 't', '{}', 'Bo', 'member', 'x')`)
+			(7, 't', '{}', 't', '{}', 'Ana B', 'owner', ''), (9, 't', '{}', 't', '{}', 'Bo', 'member', 'x')`)
 		return err
 	})
 	if err != nil {
@@ -89,7 +89,7 @@ func TestWatchHistoryFromTrakt(t *testing.T) {
 	if _, err := auth.StartSignIn(ctx, 7, by); err != nil {
 		t.Fatal(err)
 	}
-	if s, err := auth.CheckSignIn(ctx); s != metadata.TraktSignedIn || err != nil {
+	if s, err := auth.CheckSignIn(ctx, 7, true); s != metadata.TraktSignedIn || err != nil {
 		t.Fatalf("sign-in %q %v", s, err)
 	}
 	if err := l.ReadWatchHistory(ctx); err != nil {
@@ -126,7 +126,7 @@ func TestWatchHistoryFromTrakt(t *testing.T) {
 	if err := l.ReadWatchHistory(ctx); err == nil {
 		t.Fatal("a refused token was not an error")
 	}
-	if auth.Status(ctx).SignedIn {
+	if auth.Status(ctx, 7).SignedIn {
 		t.Fatal("still signed in after Trakt refused the token")
 	}
 	if got := mine(t, w, 7); len(got.Movies) != 0 || len(got.Shows) != 0 {

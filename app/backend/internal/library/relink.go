@@ -102,16 +102,29 @@ func (s *Service) RelinkCandidates(ctx context.Context, titleID, versionID int64
 	if err := database.Get(ctx, s.Store.Read(), "titles", titleID, &t); err != nil {
 		return nil, 0, err
 	}
-	out := []RelinkCandidate{}
 	if t.State == "removed" || v.SharedFolder || v.FolderName == "" {
-		return out, 0, nil
-	}
-	var lf mediafiles.LibraryFolder
-	if err := database.Get(ctx, s.Store.Read(), "library_folders", v.LibraryFolderID, &lf); err != nil {
-		return nil, 0, err
+		return []RelinkCandidate{}, 0, nil
 	}
 	missing, err := mediafiles.VersionMissingPaths(ctx, s.Store.Read(), v.ID)
 	if err != nil {
+		return nil, 0, err
+	}
+	out, _, err := s.relinkCandidates(ctx, t, v, missing, nil)
+	if err != nil {
+		return nil, 0, err
+	}
+	n, err := mediafiles.VersionMissingCount(ctx, s.Store.Read(), v.ID)
+	return out, n, err
+}
+
+// relinkCandidates lists the folders beside v's old one that hold its
+// missing files (or carry t's name when none are under the old folder),
+// best first, at most 10, and how many missing files are under the old
+// folder. dirs, when not nil, keeps each folder listing for the next call.
+func (s *Service) relinkCandidates(ctx context.Context, t mediafiles.Title, v mediafiles.Version, missing []string, dirs map[string][]os.DirEntry) ([]RelinkCandidate, int, error) {
+	out := []RelinkCandidate{}
+	var lf mediafiles.LibraryFolder
+	if err := database.Get(ctx, s.Store.Read(), "library_folders", v.LibraryFolderID, &lf); err != nil {
 		return nil, 0, err
 	}
 	// Each missing file's path under the old folder.
@@ -123,11 +136,18 @@ func (s *Service) RelinkCandidates(ctx context.Context, titleID, versionID int64
 		}
 	}
 	parent := path.Dir(v.FolderName)
-	entries, err := os.ReadDir(filepath.Join(lf.Path, filepath.FromSlash(parent)))
-	if err != nil {
-		return out, len(rest), nil
+	listed := filepath.Join(lf.Path, filepath.FromSlash(parent))
+	entries, ok := dirs[listed]
+	if !ok {
+		var err error
+		if entries, err = os.ReadDir(listed); err != nil {
+			return out, len(rest), nil
+		}
+		if dirs != nil {
+			dirs[listed] = entries
+		}
 	}
-	want := nameWords(t.Name)
+	want, alt := nameWords(t.Name), nameWords(t.SearchName())
 	seen := 0
 	for _, e := range entries {
 		if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
@@ -156,7 +176,7 @@ func (s *Service) RelinkCandidates(ctx context.Context, titleID, versionID int64
 				found++
 			}
 		}
-		if found == 0 && (len(rest) > 0 || strings.TrimSpace(want) == "" || !strings.Contains(nameWords(e.Name()), want)) {
+		if found == 0 && (len(rest) > 0 || strings.TrimSpace(want) == "" || (!strings.Contains(nameWords(e.Name()), want) && !strings.Contains(nameWords(e.Name()), alt))) {
 			continue
 		}
 		if !importer.InsideReal(lf.Path, dir) {
@@ -183,8 +203,7 @@ func (s *Service) RelinkCandidates(ctx context.Context, titleID, versionID int64
 	if len(out) > 10 {
 		out = out[:10]
 	}
-	n, err := mediafiles.VersionMissingCount(ctx, s.Store.Read(), v.ID)
-	return out, n, err
+	return out, len(rest), nil
 }
 
 // nameWords is a name in lower case with only its letters and digits, one

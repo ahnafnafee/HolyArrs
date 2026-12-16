@@ -3,6 +3,11 @@ import { ApiError } from '../core/api.ts';
 import { detailPath, fourKOffer, fromMetadata, loadDetails, metaLine } from './title-details.ts';
 
 describe('title details', () => {
+	it('keeps the partial mark a plugin-filled page carries', () => {
+		expect(fromMetadata('movie', '1', { name: 'Dune', partial: true }).partial).toBe(true);
+		expect(fromMetadata('movie', '1', { name: 'Dune' }).partial).toBeUndefined();
+	});
+
 	it('builds the detail path', () => {
 		expect(detailPath('movie', '438631')).toBe('/title/movie/438631');
 	});
@@ -171,6 +176,9 @@ describe('owned on a media server', () => {
 		expect(fromMetadata('movie', '603', { title: 'The Matrix', owned_on: ['Debrid Plex', 7] }).ownedOn).toEqual(['Debrid Plex']);
 		expect(fromMetadata('movie', '603', { title: 'The Matrix', owned_on: [] }).ownedOn).toBeUndefined();
 		expect(fromMetadata('movie', '603', { title: 'The Matrix' }).ownedOn).toBeUndefined();
+		expect(fromMetadata('movie', '603', { title: 'The Matrix', server_copy: { quality: '720p · H264', upgrade: true } }).serverCopy).toEqual({ quality: '720p · H264', upgrade: true });
+		expect(fromMetadata('movie', '603', { title: 'The Matrix', server_copy: { quality: '', upgrade: true } }).serverCopy).toBeUndefined();
+		expect(fromMetadata('movie', '603', { title: 'The Matrix', server_copy: 'odd' }).serverCopy).toBeUndefined();
 	});
 
 	describe('the metadata server is down for a Library title', () => {

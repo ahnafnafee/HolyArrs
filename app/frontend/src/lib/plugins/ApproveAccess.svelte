@@ -178,12 +178,13 @@
 	.need { display: flex; gap: var(--s-2); align-items: flex-start; margin: 0; color: var(--wait); }
 	.need :global(svg) { flex: none; margin-top: 2px; }
 	.nchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-	.nchip { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 10px 3px 8px; border-radius: 999px; background: var(--surface-2); box-shadow: 0 0 0 1px var(--line); }
+	.nchip { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 3px 10px 3px 8px; border-radius: var(--r-pill); background: var(--surface-2); box-shadow: 0 0 0 1px var(--line); }
 	.boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(120px, 100%), 1fr)); gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
 	.limits legend { grid-column: 1 / -1; padding: 0; margin-bottom: 4px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
 	.limits legend.lab { font-size: 12px; }
 	.row { display: grid; gap: 4px; align-content: start; min-width: 0; }
-	.add { align-content: end; }
+	/* The whole line: one number box's column is too narrow for the button's words. */
+	.add { grid-column: 1 / -1; justify-items: start; }
 	/* The own-server box spans the card so its example address shows in full. */
 	.wide { grid-column: 1 / -1; }
 	.lab { font-size: 12px; overflow-wrap: anywhere; }

@@ -2,10 +2,10 @@ package accounts
 
 import "context"
 
-// mediaLinksOf lists a person's Jellyfin and Emby links.
+// mediaLinksOf lists a person's Jellyfin, Emby, Silo and plugin server links.
 func mediaLinksOf(ctx context.Context, q conn, userID int64) ([]LinkView, error) {
 	rows, err := q.QueryContext(ctx, `SELECT provider, external_name FROM user_links
-		WHERE user_id = ? AND provider IN ('jellyfin', 'emby', 'silo') ORDER BY provider`, userID)
+		WHERE user_id = ? AND (provider IN ('jellyfin', 'emby', 'silo') OR provider GLOB 'plugin:*') ORDER BY provider`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -30,11 +30,11 @@ func deleteMediaLink(ctx context.Context, q conn, userID int64, provider string)
 	return res.RowsAffected()
 }
 
-// waysInBesidesLink counts a person's links of other kinds plus their single
-// sign-on links.
+// waysInBesidesLink counts a person's links of other kinds that sign in,
+// plus their single sign-on links.
 func waysInBesidesLink(ctx context.Context, q conn, userID int64, provider string) (int, error) {
 	var n int
-	err := q.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM user_links WHERE user_id = ? AND provider <> ?) +
+	err := q.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM user_links WHERE user_id = ? AND provider <> ? AND `+notPluginSQL+`) +
 			(SELECT count(*) FROM sso_links WHERE user_id = ?)`, userID, provider, userID).Scan(&n)
 	return n, err
 }

@@ -69,15 +69,19 @@ type Job struct {
 	// ID is the external id (the info hash for torrents).
 	ID string
 	// AltID is a second id the job is known by: the v1 info hash of a hybrid torrent that qBittorrent lists by its v2 hash.
-	AltID       string
-	Name        string
-	Category    string
+	AltID    string
+	Name     string
+	Category string
+	// Tags are the client's own tags on this torrent (qBittorrent tags, Transmission's other labels).
+	Tags        []string `json:",omitempty"`
 	SavePath    string
 	ContentPath string
-	Size        int64
-	Progress    float64
-	Speed       int64
-	UpSpeed     int64
+	// MoveTo is the folder the client moves the files to once the job finishes (Deluge "move completed"), empty if none.
+	MoveTo   string `json:",omitempty"`
+	Size     int64
+	Progress float64
+	Speed    int64
+	UpSpeed  int64
 	// Seeds and Peers count connections; the Total fields count the whole swarm. Torrents only.
 	Seeds      int
 	Peers      int

@@ -28,6 +28,19 @@ func removePersonRow(ctx context.Context, q conn, id int64, now, by string) erro
 		"DELETE FROM user_profiles WHERE user_id = ?",
 		"DELETE FROM user_avatars WHERE user_id = ?",
 		"DELETE FROM plex_watchlist_people WHERE user_id = ?",
+		// Their Trakt sign-in, its tokens and their Trakt watched marks.
+		"DELETE FROM secrets WHERE id IN (SELECT tokens_secret FROM trakt_people WHERE user_id = ?)",
+		"DELETE FROM trakt_people WHERE user_id = ?",
+		"DELETE FROM trakt_watch_state WHERE user_id = ?",
+		// Their Simkl sign-in, its tokens and their Simkl watched marks.
+		"DELETE FROM secrets WHERE id IN (SELECT tokens_secret FROM simkl_people WHERE user_id = ?)",
+		"DELETE FROM simkl_people WHERE user_id = ?",
+		"DELETE FROM simkl_watch_state WHERE user_id = ?",
+		// Their WeTrakr sign-in, its tokens and their watchlist records.
+		"DELETE FROM secrets WHERE id IN (SELECT tokens_secret FROM wetrakr_people WHERE user_id = ?)",
+		"DELETE FROM wetrakr_people WHERE user_id = ?",
+		"DELETE FROM wetrakr_items WHERE user_id = ?",
+		"DELETE FROM wetrakr_added WHERE user_id = ?",
 		"DELETE FROM invites WHERE created_by = ? AND used_at IS NULL",
 		"DELETE FROM compat_keys WHERE owner_user_id = ?",
 		"DELETE FROM user_ask_settings WHERE user_id = ?",
@@ -40,6 +53,8 @@ func removePersonRow(ctx context.Context, q conn, id int64, now, by string) erro
 		"DELETE FROM album_follows WHERE user_id = ?",
 		"DELETE FROM plex_watchlist_items WHERE user_id = ?",
 		"DELETE FROM plex_watchlist_added WHERE user_id = ?",
+		"DELETE FROM media_favourite_people WHERE user_id = ?",
+		"DELETE FROM media_favourites WHERE user_id = ?",
 		"DELETE FROM explore_pool WHERE member_id = ?",
 		"DELETE FROM explore_prefs WHERE member_id = ?",
 		"DELETE FROM explore_counts WHERE member_id = ?",

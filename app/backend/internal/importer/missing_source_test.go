@@ -281,7 +281,7 @@ func TestMovieImportWithNoSaveFolderKeepsTheNoMatchLine(t *testing.T) {
 
 // The line names where to look and keeps the word that sorts it as a stuck import.
 func TestNotThereLineSaysWhereToLook(t *testing.T) {
-	for _, part := range []string{"path pair", "Settings > Downloaders", "mounted", "import again"} {
+	for _, part := range []string{"path pair", "Settings › Downloaders", "mounted", "import again"} {
 		if !strings.Contains(notThereWhy, part) {
 			t.Fatalf("%q lacks %q", notThereWhy, part)
 		}

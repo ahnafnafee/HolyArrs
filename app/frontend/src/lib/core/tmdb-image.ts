@@ -5,6 +5,9 @@ import { minimalLook } from './look.svelte.ts';
 // Strict form: https only, used when we pick the size ourselves.
 const tmdb = /^https:\/\/image\.tmdb\.org\/t\/p\/(?:w\d+|original)\/([A-Za-z0-9_-]+\.(?:jpg|png|webp))$/;
 
+// Our own cached copy at any size, as a path (optionally under a base path).
+const ownTmdb = /^(?:\/[^?#]*)?\/api\/v1\/artwork\/tmdb\/(?:w\d+|h\d+|original)\/([A-Za-z0-9_-]+\.(?:jpg|png|webp))$/;
+
 // Loose form: also http and any size, so old links still get proxied.
 const tmdbAny = /^https?:\/\/image\.tmdb\.org\/t\/p\/(w\d+|h\d+|original)\/([A-Za-z0-9_-]+\.(?:jpg|png|webp))$/;
 // Sizes the server cache holds; anything else falls back to w500.
@@ -35,8 +38,9 @@ export function pick(as: 'poster' | 'backdrop' | 'large', css = 0, ratio = globa
 }
 
 export function sized(url: string | null | undefined, as: 'poster' | 'backdrop' | 'large', css = 0): string {
-	const m = url ? tmdb.exec(url) : null;
-	return m ? to(`/api/v1/artwork/tmdb/w${pick(as, css)}/${m[1]}`) : toOwn(url ?? '');
+	// Already proxied links (often w500) are re-sized too, so a small slot never pulls a big copy.
+	const file = url ? (tmdb.exec(url)?.[1] ?? ownTmdb.exec(url)?.[1]) : undefined;
+	return file ? to(`/api/v1/artwork/tmdb/w${pick(as, css)}/${file}`) : toOwn(url ?? '');
 }
 
 // Hero art only goes to original on wide or dense screens, where w1280 would look soft.

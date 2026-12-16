@@ -60,7 +60,7 @@
 	import Billboard from './Billboard.svelte';
 	import ActionButton from './ActionButton.svelte';
 	import RatingsStrip from './RatingsStrip.svelte';
-	import { awardsTip, loadWikiFacts, type WikiFacts } from './wiki-facts.ts';
+	import { awardsTip, awardWord, loadWikiFacts, type WikiFacts } from './wiki-facts.ts';
 	import { loadExtras, type Extras } from './outside-ratings.ts';
 	import { ratingPicks, shownRatings } from './rating-picks.svelte.ts';
 	import { setTopCrumbs } from '../core/top-crumbs.svelte.ts';
@@ -97,9 +97,11 @@
 		settled = true,
 		byline,
 		actions: actionRow,
+		trailerFirst = false,
 		ratings = true,
 		showFacts = true,
-		tagline
+		tagline,
+		originalName
 	}: {
 		title: string;
 		kind?: 'movie' | 'show';
@@ -125,9 +127,13 @@
 		settled?: boolean;
 		byline?: Snippet;
 		actions?: Snippet;
+		/** The trailer leads as the white main button, before the row (as on the Explore banner). */
+		trailerFirst?: boolean;
 		ratings?: boolean;
 		showFacts?: boolean;
 		tagline?: string | null;
+		/** The details source's name, shown under the user's own title; the source's logo then stays off. */
+		originalName?: string | null;
 	} = $props();
 
 	let backdropFailed = $state(false);
@@ -143,7 +149,7 @@
 	let still = $state(true);
 
 	// the title logo wins; fan art logo is the fallback when it fails to load
-	const shownLogo = $derived(logo && !logoFailed ? proxied(logo) : extras.logo && !fanartLogoFailed ? extras.logo : null);
+	const shownLogo = $derived(originalName ? null : logo && !logoFailed ? proxied(logo) : extras.logo && !fanartLogoFailed ? extras.logo : null);
 	const heroBackdrop = $derived(backdrop || (mbid ? extras.backgrounds[0] : null));
 	const heroPoster = $derived(poster || (mbid ? extras.thumb : null));
 
@@ -276,6 +282,7 @@
 			{:else}
 				<h1 class="bb-name" class:short={!!cover}>{title}</h1>
 			{/if}
+			{#if originalName}<p class="hero-original" data-testid="hero-original" dir="auto">{t('mediafiles.ownTitle.original', { name: originalName })}</p>{/if}
 			{#if tagline}<p class="hero-tagline" data-testid="hero-tagline" dir="auto">{tagline}</p>{/if}
 		{/snippet}
 		{#snippet meta()}
@@ -283,13 +290,15 @@
 			{#if showFacts && certification}<span class="b cert" title={t('ui.titleHero.ageRating')}>{certification}</span>{/if}
 			{#if ratings && scoreText}<span class="b score" title={t('ui.titleHero.scoreOutOf10')}><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 .8l1.6 3.3 3.6.5-2.6 2.5.6 3.6L6 9l-3.2 1.7.6-3.6L.8 4.6l3.6-.5z" fill="currentColor" /></svg>{scoreText}</span>{/if}
 			{#if ratings}<RatingsStrip scores={shown.scores} />{/if}
-			{#each showFacts ? wiki.badges.slice(0, 2) : [] as b (b)}<span class="b award" title={awardsTip(wiki.awards)} data-testid="award-badge"><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1h6v2.4a3 3 0 0 1-6 0zM3 2H1.2v.8A2 2 0 0 0 3 4.8M9 2h1.8v.8A2 2 0 0 1 9 4.8M5.3 6.3h1.4v2.2H5.3zM3.6 8.5h4.8V11H3.6z" fill="currentColor" /></svg>{b}</span>{/each}
+			{#each showFacts ? wiki.badges.slice(0, 2) : [] as b (b)}<span class="b award" title={awardsTip(wiki.awards)} data-testid="award-badge"><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1h6v2.4a3 3 0 0 1-6 0zM3 2H1.2v.8A2 2 0 0 0 3 4.8M9 2h1.8v.8A2 2 0 0 1 9 4.8M5.3 6.3h1.4v2.2H5.3zM3.6 8.5h4.8V11H3.6z" fill="currentColor" /></svg>{awardWord(b)}</span>{/each}
 			{#each badges as b (b)}<span class="b">{serverWords(b)}</span>{/each}
 			{#if status}<StatusPill kind={status} {percent} label={statusLabel} on="art" />{/if}
 		{/snippet}
 		{#snippet actions()}
+			{@const lead = trailerFirst && kind && tmdb && videos?.length}
+			{#if lead}<ActionButton icon="play" label={t('ui.titleHero.playTheTrailer')} caption={t('ui.titleHero.trailer')} primary class="lead" onclick={playTrailer} busy={opening} data-testid="hero-trailer" data-off-while-playing />{/if}
 			{@render actionRow?.()}
-			{#if kind && tmdb && videos?.length}
+			{#if !lead && kind && tmdb && videos?.length}
 				<ActionButton icon="play" label={t('ui.titleHero.playTheTrailer')} caption={t('ui.titleHero.trailer')} pill={still} onclick={playTrailer} busy={opening} data-testid="hero-trailer" data-off-while-playing />
 			{/if}
 		{/snippet}
@@ -310,17 +319,20 @@
 	.bd { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; filter: saturate(1.1) brightness(.75); }
 	.bd.square { object-position: center 35%; }
 	.bd.blur { filter: blur(40px) saturate(1.3) brightness(.6); transform: scale(1.2); }
-	.cover { display: block; width: clamp(120px, 14vw, 220px); aspect-ratio: 1; object-fit: cover; border-radius: 12px; box-shadow: 0 12px 40px rgb(0 0 0 / 50%); margin-bottom: 12px; }
+	.cover { display: block; width: clamp(120px, 14vw, 220px); aspect-ratio: 1; object-fit: cover; border-radius: var(--r-card); box-shadow: 0 12px 40px color-mix(in srgb, var(--shade, #000) 50%, transparent); margin-bottom: 12px; }
 	.ui-thero :global(.bb-name.short) { min-height: 0; }
 	/* lifts the hero above later sections while a popover is open */
 	.ui-thero:has(:global(.ui-pop > .panel)) { position: relative; z-index: 10; }
-	.b { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: 5px; border: 1px solid rgb(255 255 255 / 55%); color: rgb(255 255 255 / 92%); font: 700 11.5px/1 var(--font-ui); letter-spacing: .03em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+	.b { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: calc(5px * var(--radius-scale, 1)); border: 1px solid rgb(255 255 255 / 55%); color: rgb(255 255 255 / 92%); font: 700 11.5px/1 var(--font-ui); letter-spacing: .03em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.b.award { border-color: rgb(245 197 24 / 75%); color: #f5c518; }
 	.cert { border-width: 1.5px; border-color: rgb(255 255 255 / 80%); }
-	.score { border-radius: 999px; padding: 0 9px 0 7px; background: rgb(255 255 255 / 12%); border-color: rgb(255 255 255 / 30%); }
+	.score { border-radius: var(--r-pill); padding: 0 9px 0 7px; background: rgb(255 255 255 / 12%); border-color: rgb(255 255 255 / 30%); }
 	.score svg { color: #f5c518; }
+	.hero-original { margin: 6px 0 0; max-width: 40ch; overflow-wrap: anywhere; color: rgb(255 255 255 / 80%); font: 500 clamp(13px, 1.1vw, 15px)/1.35 var(--font-ui); text-shadow: 0 1px 3px rgb(0 0 0 / 55%); }
 	.hero-tagline { margin: 10px 0 0; max-width: 40ch; color: rgb(255 255 255 / 88%); font: italic 500 clamp(15px, 1.3vw, 18px)/1.35 var(--font-ui); text-shadow: 0 1px 3px rgb(0 0 0 / 55%), 0 0 18px rgb(0 0 0 / 45%); }
 	.story { max-width: 72ch; margin: var(--s-5) 0 0; font: 400 16px/1.55 var(--font-ui); color: var(--text); }
 	/* 44px keeps the member control a comfortable touch target */
 	.status-line { margin-top: var(--s-4); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font: 500 15px/1.4 var(--font-ui); color: var(--text-muted); }
+	/* Phones: a leading trailer shares one row with the round buttons, as on Apple TV. */
+	@media (max-width: 767px) { :global(html .ui-billboard .actions .ui-act.primary.lead) { flex: 1 1 0; min-width: 0; } }
 </style>

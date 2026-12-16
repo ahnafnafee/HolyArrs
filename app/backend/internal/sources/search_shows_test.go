@@ -1009,3 +1009,42 @@ func TestHandleSeason_TakesRoundBracketBatch(t *testing.T) {
 		}
 	}
 }
+
+// A library_folder_id keeps a bulk search to the Versions in that Library
+// folder, as the Library's folder filter shows them.
+func TestMissingSearch_OneLibraryFolder(t *testing.T) {
+	ts := &tvServer{answer: func(url.Values) []string { return nil }}
+	f := seedShow(t, ts.start(t), nil)
+	var movieFolder, showFolder float64
+	_ = f.s.Read().QueryRow("SELECT v.library_folder_id FROM slots s JOIN versions v ON v.id = s.version_id WHERE s.id = ?", f.slotID).Scan(&movieFolder)
+	_ = f.s.Read().QueryRow("SELECT library_folder_id FROM versions WHERE title_id = ?", f.titleID).Scan(&showFolder)
+	if movieFolder == showFolder {
+		err := f.s.Write(context.Background(), func(tx *sql.Tx) error {
+			res, err := tx.Exec("INSERT INTO library_folders (path, kind, label, health, same_disk_as, created_at, updated_at, created_by, updated_by) VALUES ('/other-shows', 'show', '', 'ok', '', ?, ?, 'test', 'test')", time.Now().UTC(), time.Now().UTC())
+			if err != nil {
+				return err
+			}
+			id, _ := res.LastInsertId()
+			showFolder = float64(id)
+			_, err = tx.Exec("UPDATE versions SET library_folder_id = ? WHERE title_id = ?", id, f.titleID)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	sr := &Searcher{Store: f.s}
+	j := runKind(t, f.fixture, sr, jobs.KindSearchMissing, nil, map[string]any{"which": "missing", "library_folder_id": showFolder})
+	if n, _ := j.Result["slots"].(float64); j.State != "done" || n != 4 {
+		t.Fatalf("show folder: %s %+v", j.State, j.Result)
+	}
+	var movie int
+	_ = f.s.Read().QueryRow("SELECT count(*) FROM jobs WHERE kind = ? AND json_extract(subject, '$.id') = ?", jobs.KindSearchSlot, f.slotID).Scan(&movie)
+	if movie != 0 {
+		t.Fatalf("the movie in another folder was searched too (%d)", movie)
+	}
+	j = runKind(t, f.fixture, sr, jobs.KindSearchMissing, nil, map[string]any{"which": "missing", "library_folder_id": float64(987654)})
+	if n, _ := j.Result["slots"].(float64); j.State != "done" || n != 0 {
+		t.Fatalf("unknown folder: %s %+v", j.State, j.Result)
+	}
+}

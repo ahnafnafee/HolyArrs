@@ -14,6 +14,7 @@ type colour struct {
 	mastering bool // mastering display or content light levels are written
 	dv        bool // a Dolby Vision setup is written
 	dvCompat  int  // Dolby Vision base layer compatibility id; -1 when not read
+	dvProfile int  // Dolby Vision profile; 0 when not read
 }
 
 // hdrName names the HDR kind: "", "HDR10", "HLG", "DV" or "DV+HDR10".
@@ -40,6 +41,9 @@ func (c colour) hdrName() string {
 // dvwC) and marks c.
 func (c *colour) readDolbyVision(b []byte) {
 	c.dv = true
+	if len(b) >= 3 {
+		c.dvProfile = int(b[2] >> 1)
+	}
 	if len(b) >= 5 {
 		c.dvCompat = int(b[4] >> 4)
 	}

@@ -39,7 +39,15 @@ const (
 	// only on a genre page.
 	TypeMood     = "mood"
 	TypeClassics = "classics"
+	// TypeReady is the Library titles that fit the member's taste and that
+	// they have not watched yet.
+	TypeReady = "ready"
 )
+
+// ReadyBump is what an item adds to its score when it is in the Library and
+// the member has not watched it: enough to tip a close call toward what is
+// already on the server, never enough to beat a clearly better match.
+const ReadyBump = 0.08
 
 // RowMax is the most cards a row shows.
 const RowMax = 20
@@ -71,6 +79,7 @@ var catalog = map[string]rowKind{
 	TypeReturning:     {4, 0.7, false},
 	TypeMood:          {8, 0.5, false},
 	TypeClassics:      {8, 0.45, false},
+	TypeReady:         {4, 0.9, true},
 }
 
 // dropsOwned are the row types that leave out Library titles.
@@ -91,9 +100,14 @@ type Item struct {
 	Vote     float64  `json:"vote,omitempty"`
 	Votes    int      `json:"votes,omitempty"`
 	Released string   `json:"released,omitempty"`
+	// Lang is the original language, when the list gave it.
+	Lang string `json:"lang,omitempty"`
 	// Collection is the TMDB collection, the franchise, when known.
 	Collection int64 `json:"collection,omitempty"`
 	Owned      bool  `json:"owned,omitempty"`
+	// Ready says it is in the Library and this member has not watched it. It
+	// is only set when their watch history is a signal, while a pool is built.
+	Ready bool `json:"-"`
 	// HH is the household signal from asks.
 	HH float64 `json:"hh,omitempty"`
 	// Sim is the similarity to the row's seed, 0 to 1.
@@ -204,6 +218,9 @@ func (s Scorer) Rank(t string, items []Item) []Item {
 	}
 	for i := range out {
 		out[i].Score = s.ItemScore(t, out[i])
+		if out[i].Ready && t != TypeHousehold {
+			out[i].Score += ReadyBump
+		}
 	}
 	sort.SliceStable(out, func(i, j int) bool {
 		if out[i].Score != out[j].Score {
@@ -245,6 +262,8 @@ func (s Scorer) ItemScore(t string, it Item) float64 {
 		return 0.5*r + 0.3*aff + 0.2*p
 	case TypeHidden:
 		return 0.6*r + 0.4*aff
+	case TypeReady:
+		return 0.7*aff + 0.2*r + 0.1*fresh(it, s.Now, 365)
 	}
 	return 0
 }
@@ -304,6 +323,8 @@ func RowTitle(t, arg string) string {
 		return "Returning soon"
 	case TypeClassics:
 		return "Classics"
+	case TypeReady:
+		return "Ready to watch"
 	}
 	return arg
 }

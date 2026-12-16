@@ -100,10 +100,10 @@
 	.wait .node { background: var(--wait); }
 	.idle .node { width: 5px; height: 5px; margin-left: 1px; background: var(--text-faint); }
 	.art { display: grid; place-items: center; width: var(--art); height: 32px; --poster-ratio: 2 / 3; }
-	.art :global(.poster) { width: auto; height: 32px; border-radius: 4px; box-shadow: 0 0 0 1px var(--line); }
+	.art :global(.poster) { width: auto; height: 32px; border-radius: calc(4px * var(--radius-scale, 1)); box-shadow: 0 0 0 1px var(--line); }
 	.art.square { --poster-ratio: 1; }
-	.art.square :global(.poster) { border-radius: 5px; }
-	.sysi { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: var(--well, color-mix(in srgb, var(--text) 5%, transparent)); color: var(--text-muted); }
+	.art.square :global(.poster) { border-radius: calc(5px * var(--radius-scale, 1)); }
+	.sysi { display: grid; place-items: center; width: 22px; height: 22px; border-radius: calc(7px * var(--radius-scale, 1)); background: var(--well, color-mix(in srgb, var(--text) 5%, transparent)); color: var(--text-muted); }
 	.fail .sysi { background: color-mix(in srgb, var(--fail) 14%, transparent); color: var(--fail); }
 	.tx { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; }
 	.l1 { display: flex; align-items: center; gap: 8px; min-width: 0; }

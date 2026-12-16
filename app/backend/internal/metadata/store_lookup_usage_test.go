@@ -1,9 +1,9 @@
 package metadata
 
 import (
-	"database/sql"
 	"bytes"
 	"context"
+	"database/sql"
 	"strings"
 	"testing"
 	"time"

@@ -19,6 +19,8 @@
 		// The Jellyfin or Emby server the link makes each person's account on (0 for none), named while it is connected.
 		media_server?: number;
 		media_server_name?: string;
+		// How many accounts and Plex shares the link made that are still on.
+		media_accounts?: number;
 	}
 </script>
 
@@ -36,12 +38,23 @@
 	import { ago, date } from '#lib/core/format.ts';
 	import { kidLabel } from './kid.ts';
 
-	let { invites, roleWord, onchange }: { invites: Invite[]; roleWord: Record<string, string>; onchange: () => Promise<void> } = $props();
+	let { invites, roleWord, isOwner = false, onchange }: { invites: Invite[]; roleWord: Record<string, string>; isOwner?: boolean; onchange: () => Promise<void> } = $props();
+
+	// A link that made accounts asks first, so the owner can turn them off too.
+	let asking = $state('');
+	let alsoOff = $state(false);
+	function press(i: Invite, ended = false) {
+		if (!isOwner || !i.media_accounts) return takeBack(i, ended);
+		alsoOff = false;
+		asking = i.id;
+	}
 
 	// An open link people joined through stays in the list, ended; one nobody used, or an ended one, goes. The page reads the list again.
-	async function takeBack(i: Invite, ended = false) {
+	async function takeBack(i: Invite, ended = false, off = false) {
 		try {
-			await api.del(`/users/invites/${i.id}`);
+			const r = await api.del<{ media_failed?: string[] } | undefined>(`/users/invites/${i.id}${off ? '?media=off' : ''}`);
+			asking = '';
+			if (r?.media_failed?.length) toasts.push(t('settings.users.mediaOffFailed', { servers: r.media_failed.join(', ') }), 'fail');
 			await onchange();
 			toasts.push(t(ended ? 'settings.users.inviteRemoved' : 'settings.users.takenBack'), 'ok');
 		} catch (e) {
@@ -78,9 +91,19 @@
 						<div class="xs muted"><PersonText text={t('settings.users.madeBy', { who: shownPerson(i.created_by), ago: ago(i.created_at) })} /> · <PersonText text={inviteState(i)} />{#if inviteJoined(i)} · <PersonText text={inviteJoined(i)} />{/if}</div>
 					</div>
 					{#if !i.used_at && new Date(i.expires_at).getTime() > Date.now()}
-						<Button variant="secondary" type="button" onclick={() => takeBack(i)}>{t('settings.users.revoke')}</Button>
+						<Button variant="secondary" type="button" onclick={() => press(i)}>{t('settings.users.revoke')}</Button>
 					{:else}
-						<Button variant="secondary" type="button" onclick={() => takeBack(i, true)}>{t('settings.users.removeInvite')}</Button>
+						<Button variant="secondary" type="button" onclick={() => press(i, true)}>{t('settings.users.removeInvite')}</Button>
+					{/if}
+					{#if asking === i.id}
+						{@const ended = !!i.used_at || new Date(i.expires_at).getTime() < Date.now()}
+						<div class="off-ask" data-testid="invite-off-ask">
+							<label class="checkline"><input type="checkbox" bind:checked={alsoOff} /> {t('settings.users.mediaOffLink', { n: i.media_accounts ?? 0 })}</label>
+							<div class="row">
+								<Button variant="destructive" type="button" onclick={() => takeBack(i, ended, alsoOff)}>{t(ended ? 'settings.users.removeInvite' : 'settings.users.revoke')}</Button>
+								<Button variant="plain" type="button" onclick={() => (asking = '')}>{t('settings.users.keep')}</Button>
+							</div>
+						</div>
 					{/if}
 				</li>
 			{/each}
@@ -89,6 +112,17 @@
 </SettingsCard>
 
 <style>
+	li {
+		flex-wrap: wrap;
+	}
+	.off-ask {
+		flex-basis: 100%;
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-3);
+		border: 1px solid var(--line);
+		border-radius: var(--r-2, 8px);
+	}
 	/* The same name line the People rows of the page have. */
 	.name {
 		font-weight: var(--weight-semibold);

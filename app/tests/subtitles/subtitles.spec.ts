@@ -62,9 +62,9 @@ test.beforeAll(async ({ browser }) => {
 
 test('Settings > Subtitles: English and Spanish become the default languages; the Pass marks say what they mean', async () => {
 	await page.goto('/settings');
-	// Open the Library card first.
-	await page.getByTestId('settings-group').filter({ hasText: 'Library' }).click();
-	await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'Subtitles' }).click();
+	// Open the Libraries section first; its page lists the pages inside it.
+	await page.getByTestId('settings-group').filter({ hasText: 'Libraries' }).click();
+	await page.getByTestId('section-pages').getByRole('link', { name: /^Subtitles/ }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Subtitles' })).toBeVisible();
 	const editor = page.getByTestId('wish-editor').first();
 	await expect(editor).toContainText('No languages yet. Add one to get subtitles.');
@@ -73,32 +73,95 @@ test('Settings > Subtitles: English and Spanish become the default languages; th
 	await expect(editor.getByTestId('wish-row')).toHaveCount(2);
 	await page.locator('#def-lang-0').selectOption('en');
 	await page.locator('#def-lang-1').selectOption('es');
-	await openAdvanced(page);
+	await openAll(page);
 	await expect(page.getByLabel('Pass mark for episodes')).toHaveValue('90');
 	await expect(page.getByLabel('Pass mark for movies')).toHaveValue('70');
 	await page.getByTestId('pass-mark-help').locator('summary').click();
 	await expect(page.getByTestId('pass-mark-help')).toContainText('match score from 0 to 100');
 	await expect(page.getByLabel('Frame rate from')).toHaveValue('25');
 	await expect(page.getByLabel('Frame rate to')).toHaveValue('23.976');
+	await expect(page.getByLabel('Files per run, at most')).toHaveValue('100');
+	await page.getByLabel('Files per run, at most').fill('50');
+	await expect(page.locator('#slow-down')).toBeChecked();
+	await page.locator('#slow-down').uncheck();
+	await expect(page.locator('#hi-suffix')).toHaveValue('hi');
+	await page.locator('#hi-suffix').selectOption('sdh');
 	await page.getByTestId('savebar').getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByText('Subtitle settings saved')).toBeVisible();
 	await page.reload();
 	await expect(page.locator('#def-lang-0')).toHaveValue('en');
 	await expect(page.locator('#def-lang-1')).toHaveValue('es');
+	await openAll(page);
+	await expect(page.getByLabel('Files per run, at most')).toHaveValue('50');
+	await expect(page.locator('#slow-down')).not.toBeChecked();
+	await expect(page.locator('#hi-suffix')).toHaveValue('sdh');
+	// Back to the defaults the later tests count on.
+	await page.getByLabel('Files per run, at most').fill('100');
+	await page.locator('#slow-down').check();
+	await page.locator('#hi-suffix').selectOption('hi');
+	await page.getByTestId('savebar').getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByText('Subtitle settings saved')).toBeVisible();
 	await axe(page, 'settings subtitles');
 });
+
+for (const locale of ['en', 'de']) {
+	test(`Saved and new subtitle pickers show their selections in ${locale}`, async ({ page }) => {
+		await signIn(page, owner());
+		if (locale === 'de') {
+			// A small named pack keeps the test independent of downloaded translations.
+			const words = {
+				'subtitles.wants.add': 'Sprache hinzufügen',
+				'subtitles.wants.language': 'Sprache',
+				'subtitles.wants.hi': 'Untertitelart',
+				'subtitles.wants.forced': 'Nur fremdsprachige Stellen',
+				'subtitles.hi.normal': 'Zuerst normale (für Hörgeschädigte, wenn es nur die gibt)',
+				'subtitles.hi.either': 'Egal'
+			};
+			await page.route('**/api/v1/languages/de/pack', (route) => route.fulfill({ json: { keys: Object.keys(words), values: Object.values(words) } }));
+			await page.route('**/api/v1/my/profile', (route) => route.fulfill({ json: { language: 'de', display_name: '' } }));
+		}
+		const languages = page.waitForResponse('**/api/v1/subtitles/languages');
+		await page.goto('/settings/subtitles');
+		expect((await languages).status()).toBe(200);
+		await expect(page.locator('#def-lang-0')).toHaveValue('en');
+		await expect(page.locator('#def-hi-0')).toHaveValue('normal');
+		await page.getByRole('button', { name: locale === 'de' ? 'Sprache hinzufügen' : 'Add a language' }).click();
+		for (const [i, code, name] of [[0, 'de', locale === 'de' ? 'Deutsch' : 'German'], [2, 'it', locale === 'de' ? 'Italienisch' : 'Italian']] as const) {
+			const language = page.locator(`#def-lang-${i}`);
+			const type = page.locator(`#def-hi-${i}`);
+			// The label sits above its picker, never beside or over it.
+			for (const id of [`def-lang-${i}`, `def-hi-${i}`]) {
+				const label = (await page.locator(`label[for="${id}"]`).boundingBox())!;
+				expect(label.y + label.height).toBeLessThanOrEqual((await page.locator(`#${id}`).boundingBox())!.y + 1);
+			}
+			// selectOption also works on a picker squeezed down to its arrow.
+			for (const picker of [language, type]) {
+				expect(await picker.evaluate((el) => el.clientWidth)).toBeGreaterThan(120);
+			}
+			await language.selectOption(code);
+			await expect(language.locator('option:checked')).toHaveText(name);
+			await type.selectOption('either');
+			await expect(type.locator('option:checked')).toHaveText(locale === 'de' ? 'Egal' : 'No preference');
+		}
+	});
+}
 
 test('Subtitle sites: the lab site is added and tested; a site that needs your account waits for its key; pause and remove', async () => {
 	await page.getByRole('button', { name: 'Add a Subtitle site' }).click();
 	await page.getByRole('radio', { name: /^Lab subtitle site \(/ }).check();
 	await page.getByRole('textbox', { name: 'Address' }).fill(siteURL);
-	await page.getByText('Limits', { exact: true }).click();
+	// Its call limits start at the defaults and can be changed.
+	await page.getByTestId('site-limits').locator('summary').click();
+	await expect(page.getByLabel('Calls per window, at most')).toHaveValue('60');
+	await expect(page.getByLabel('Window (seconds)')).toHaveValue('3600');
 	await page.getByLabel('Wait between calls (ms)').fill('10');
 	await page.getByLabel('Calls per window, at most').fill('5000');
+	await page.getByLabel('Downloads a day (0 for no limit)').fill('500');
 	await page.getByLabel(/Reach the local network/).check();
 	await page.locator('form[aria-labelledby="h-site-form"]').getByRole('button', { name: 'Save', exact: true }).click();
 	const lab = page.getByTestId('subtitle-site').filter({ hasText: 'Lab subtitle site' }).first();
 	await expect(lab.getByTestId('subtitle-site-state')).toHaveText('On');
+	await expect(lab).toContainText(/of 500/);
 	await expect(lab.getByTestId('subtitle-site-test')).toHaveText(/· \d+ subtitles?$/, { timeout: 15_000 });
 
 	// A site that needs your account: refused until the key is there; the key field is masked.
@@ -144,6 +207,7 @@ test('Subtitle sites: the lab site is added and tested; a site that needs your a
 });
 
 test('Missing subtitles: every movie missing Spanish, by show too, and Search all with its progress', async () => {
+	test.setTimeout(180_000); // its own waits add up to more than the default
 	await adopt(moviesDir, 'Quill Atlas', 'Adopt 1 movie', '1 movie is now in the Library');
 	await adopt(showsDir, 'Fennel Clock', 'Adopt 1 show', '1 show is now in the Library');
 	await page.goto('/library');
@@ -195,9 +259,11 @@ test('Movie page: its own languages, every result with score and reasons, Choose
 	await card.getByRole('button', { name: 'Take Spanish off' }).click();
 	await card.getByRole('button', { name: 'Add a language' }).click();
 	await card.locator('select[id$="-lang-1"]').selectOption('fr');
+	// French only without French audio: this file's audio is unread, so it stays wanted.
+	await card.locator('select[id$="-audio-1"]').selectOption({ label: 'Only without French audio' });
 	await card.getByRole('button', { name: 'Save languages' }).click();
 	await expect(page.getByText('Subtitle languages saved')).toBeVisible();
-	await expect(card.getByTestId('subtitle-wish')).toContainText('English · French · set for this movie');
+	await expect(card.getByTestId('subtitle-wish')).toContainText('English · French, only without French audio · set for this movie');
 	await expect(card.getByTestId('subtitle-missing')).toContainText('French');
 
 	// Choose a subtitle by hand: every result with its score and reasons.
@@ -279,6 +345,40 @@ test('Show page: the show follows the default languages', async () => {
 	await expect(showCard.getByTestId('subtitle-missing-link')).toContainText('2 subtitles missing');
 });
 
+test('Shows can have default languages of their own, and go back to following', async () => {
+	await page.goto('/settings/subtitles');
+	await page.getByTestId('subtitle-shows-own').check();
+	// The list for shows starts as a copy; take Spanish off it.
+	await expect(page.locator('#def-shows-lang-1')).toHaveValue('es');
+	await page.getByTestId('wish-editor').nth(1).getByTestId('wish-row').nth(1).getByRole('button', { name: /Spanish/ }).click();
+	await page.getByTestId('savebar').getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByText('Subtitle settings saved')).toBeVisible();
+	await page.reload();
+	await expect(page.locator('#def-shows-lang-0')).toHaveValue('en');
+	await expect(page.locator('#def-lang-1')).toHaveValue('es');
+	await axe(page, 'settings subtitles, shows own');
+	// With search off for shows, their list does nothing, so it hides; switching back brings it back.
+	await page.getByTestId('subtitle-search-shows').uncheck();
+	await expect(page.locator('#def-shows-lang-0')).toHaveCount(0);
+	await expect(page.getByTestId('subtitle-shows-own')).toHaveCount(0);
+	await expect(page.locator('#def-lang-0')).toHaveValue('en');
+	await page.getByTestId('subtitle-search-movies').uncheck();
+	await page.getByTestId('subtitle-search-shows').check();
+	await expect(page.locator('#def-lang-0')).toHaveCount(0);
+	await expect(page.locator('#def-shows-lang-0')).toHaveValue('en');
+	await page.getByTestId('subtitle-search-movies').check();
+	await expect(page.locator('#def-lang-1')).toHaveValue('es');
+	await page.goto('/library?kind=show');
+	await page.getByRole('link', { name: /Fennel Clock/ }).first().click();
+	await expect((await openSubtitles(page)).getByTestId('subtitle-wish')).toContainText('English · the default languages');
+	await page.goto('/settings/subtitles');
+	await page.getByTestId('subtitle-shows-own').uncheck();
+	await page.getByTestId('savebar').getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByText('Subtitle settings saved')).toBeVisible();
+	await page.reload();
+	await expect(page.getByTestId('subtitle-shows-own')).not.toBeChecked();
+});
+
 test('Show page: one episode gets its own subtitle languages in its sheet', async () => {
 	await page.goto('/library');
 	await page.getByRole('link', { name: /Fennel Clock/ }).first().click();
@@ -301,6 +401,74 @@ test('Show page: one episode gets its own subtitle languages in its sheet', asyn
 	await sheet.getByTestId('subtitle-search').click();
 	await expect(page.getByText('Searching for subtitles')).toBeVisible();
 	await page.keyboard.press('Escape');
+});
+
+test('An episode loads only its own subtitles, and Clean all still asks about the whole show', async () => {
+	const asked: string[] = [];
+	const cleans: string[] = [];
+	const found = (id: number, name: string) => ({ ID: id, language: 'en', forced: false, hearing_impaired: false, place: 'beside', origin: 'found', state: 'present', relative_path: name, score_parts: [], tries: 0, sync: {} });
+	// The lab show has one episode file, so a second one is added to the whole show's answer.
+	await page.route(/\/api\/v1\/titles\/\d+\/subtitles(\?|$)/, async (route) => {
+		const url = new URL(route.request().url());
+		asked.push(url.search);
+		const res = await route.fetch();
+		const body = await res.json();
+		const own = body.files[0];
+		own.subtitles = [...own.subtitles, found(900001, 'S01E01.en.srt')];
+		if (!url.searchParams.has('item_id')) body.files.push({ ...own, file_id: 900000, item_id: 900000, subtitles: [found(900002, 'S01E02.en.srt')] });
+		await route.fulfill({ response: res, json: body });
+	});
+	await page.route(/\/subtitles\/clean(\?|$)/, (route) => {
+		cleans.push(new URL(route.request().url()).search);
+		return route.fulfill({ json: { changed: 0 } });
+	});
+	await page.goto('/library');
+	await page.getByRole('link', { name: /Fennel Clock/ }).first().click();
+	await openLibraryTab(page);
+	await openSeasonNamed(page, 'Season 1');
+	await page.waitForLoadState('networkidle');
+	asked.length = 0;
+	await episodeAction(page, 'S01E01', 'History');
+	await page.getByTestId('episode-subtitles-row').getByRole('button', { name: 'Subtitle options' }).click();
+	await page.getByRole('menuitem', { name: 'Choose languages…' }).click();
+	const sheet = page.getByTestId('episode-subtitles');
+	await expect(sheet.getByTestId('subtitle-file')).toHaveCount(1);
+	expect(asked.length).toBeGreaterThan(0);
+	expect(asked.every((q) => /^\?item_id=\d+$/.test(q)), asked.join(' ')).toBe(true);
+	await sheet.getByTestId('subtitle-clean-all').click();
+	const ask = page.getByRole('dialog').filter({ hasText: 'Subtitles saved by another app' });
+	await expect(ask).toContainText('another app: 2.');
+	expect(asked.at(-1)).toBe('');
+	expect(cleans).toEqual([]);
+	await ask.getByRole('button', { name: 'Clean all' }).click();
+	await expect.poll(() => cleans).toEqual(['?found=true']);
+	await page.unrouteAll({ behavior: 'wait' });
+	await page.keyboard.press('Escape');
+});
+
+test('search off for shows: the show wants nothing and leaves the missing list; on again it is back', async () => {
+	const save = async (on: boolean) => {
+		await page.goto('/settings/subtitles');
+		await page.getByTestId('subtitle-search-shows').setChecked(on);
+		await page.getByTestId('savebar').getByRole('button', { name: 'Save' }).click();
+		await expect(page.getByText('Subtitle settings saved').first()).toBeVisible();
+	};
+	const openShow = async () => {
+		await page.goto('/library?kind=show');
+		await page.getByRole('link', { name: /Fennel Clock/ }).first().click();
+		return openSubtitles(page);
+	};
+	await save(false);
+	await expect((await openShow()).getByTestId('subtitle-wish')).toContainText('None · search is off for shows');
+	await expect(page.getByTestId('subtitle-off-link')).toHaveAttribute('href', /\/settings\/subtitles$/);
+	await page.goto('/library/missing-subtitles');
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	await expect(page.locator('main')).not.toContainText('Fennel Clock');
+	await save(true);
+	await expect(async () => {
+		await expect((await openShow()).getByTestId('subtitle-wish')).toContainText('English · set for this episode', { timeout: 2_000 });
+	}).toPass({ timeout: 30_000 });
 });
 
 test('the subtitle screens fit a phone and pass the accessibility scan', async ({ browser }) => {

@@ -90,19 +90,23 @@ type telegramAnswer struct {
 // telegramText is the plain text of m: subject, text, who asked and a short
 // description.
 func telegramText(m Message) string {
-	text := strings.TrimSpace(m.Subject + "\n" + m.Text)
+	return cutRunes(withAsker(strings.TrimSpace(m.Subject+"\n"+m.Text), m), telegramMax)
+}
+
+// withAsker adds who asked and a short description to text.
+func withAsker(text string, m Message) string {
 	if len(m.AskedBy) > 0 {
 		text += "\nRequested by " + strings.Join(m.AskedBy, ", ")
 	}
 	if about := strings.Join(strings.Fields(m.About), " "); about != "" {
 		text += "\n\n" + cutRunes(about, aboutMax)
 	}
-	return cutRunes(text, telegramMax)
+	return text
 }
 
-// telegramPhoto is the address Telegram fetches m's picture from, or "".
-// Our metadata server stores WebP and makes a JPEG of the same picture,
-// which Telegram takes as a photo.
+// telegramPhoto is the address Telegram (or an ntfy app) fetches m's picture
+// from, or "". Our metadata server stores WebP and makes a JPEG of the same
+// picture, which Telegram takes as a photo.
 func (s *Sender) telegramPhoto(m Message) string {
 	if !publicPicture(m.Poster) {
 		return ""

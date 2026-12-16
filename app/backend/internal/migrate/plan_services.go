@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/downloads"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
@@ -102,7 +103,7 @@ func (b *builder) indexers(s *Snapshot) {
 		if format == "" {
 			why := "HolyArrs reads Torznab, Newznab and RSS Sources; add this one through the Sources bridge"
 			if s.Kind == Prowlarr {
-				why = "a Prowlarr site definition; HolyArrs reaches such sites through the Sources bridge (Settings > Sources)"
+				why = "a Prowlarr site definition; HolyArrs reaches such sites through the Prowlarr or Jackett bridge (Settings › Indexers)"
 			}
 			b.not(GroupSources, from, ix.Name, why)
 			continue
@@ -132,7 +133,7 @@ func (b *builder) indexers(s *Snapshot) {
 		if format == "newznab" || ix.Protocol == "usenet" {
 			protocol = "usenet"
 		}
-		sp := &SourcePlan{Format: format, Protocol: protocol, URL: u, Kinds: sourceKinds(s.Kind), On: ix.Enabled}
+		sp := &SourcePlan{Format: format, Protocol: protocol, URL: u, Kinds: sourceKinds(s.Kind), UseFor: sourceUseFor(format, ix.Settings), On: ix.Enabled}
 		if ix.Priority >= 1 && ix.Priority <= 50 {
 			sp.Priority = ix.Priority
 		} else {
@@ -197,6 +198,34 @@ func (b *builder) indexers(s *Snapshot) {
 			b.not(GroupSources, from+"."+k, ix.Name+": "+k, "no Source setting matches it")
 		}
 	}
+}
+
+// sourceUseFor maps the old app's per-indexer RSS and search toggles onto
+// HolyArrs's SourceUse flags when at least one toggle is present.
+func sourceUseFor(format string, settings map[string]any) *domain.SourceUse {
+	has := false
+	for _, k := range []string{"link.enablerss", "link.enableautomaticsearch", "link.enableinteractivesearch"} {
+		if _, ok := settings[k]; ok {
+			has = true
+			break
+		}
+	}
+	if !has {
+		return nil
+	}
+	feed := true
+	if v, ok := settings["link.enablerss"]; ok {
+		feed = boolean(v)
+	}
+	auto := format != "rss"
+	if v, ok := settings["link.enableautomaticsearch"]; ok {
+		auto = auto && boolean(v)
+	}
+	hand := format != "rss"
+	if v, ok := settings["link.enableinteractivesearch"]; ok {
+		hand = hand && boolean(v)
+	}
+	return &domain.SourceUse{Feed: feed, AutoSearch: auto, HandSearch: hand}
 }
 
 func anyKey(m map[string]any, key string) any {
@@ -400,7 +429,7 @@ var patternWords = [][2]string{
 	{"{Artist NameThe}", "{artist_sort}"}, {"{Artist Name}", "{artist}"}, {"{Artist CleanName}", "{artist}"},
 	{"{Album Title}", "{album}"}, {"{Album CleanTitle}", "{album}"}, {"{Album Type}", "{album_type}"}, {"{Album Disambiguation}", "{edition}"},
 	{"{Track Title}", "{track_title}"}, {"{Track CleanTitle}", "{track_title}"}, {"{Track ArtistName}", "{track_artist}"},
-	{"{track:00}", "{track}"}, {"{track:0}", "{track}"}, {"{medium:00}", "{disc}"}, {"{medium:0}", "{disc}"},
+	{"{track:00}", "{track}"}, {"{track:0}", "{track}"}, {"{medium:00}", "{disc}"}, {"{medium:0}", "{disc}"}, {"{Medium Format}", "{medium_format}"},
 	// MediaInfo words with one of ours that gives the same value, written both ways as TRaSH does. The rest stay
 	// unmatched, 3D too: " {[MediaInfo 3D]}{[Quality Full]}" with the brackets moved out loses its space when empty.
 	{"{MediaInfo AudioCodec}", "{audio}"}, {"{Mediainfo AudioCodec}", "{audio}"}, {"{MediaInfo AudioChannels}", "{audio_channels}"},
@@ -467,7 +496,7 @@ var ourWords = map[string]bool{"title": true, "sort_title": true, "year": true, 
 // there (such as {quality}) is listed as no match, not moved to fail the
 // whole Lidarr naming line.
 var musicOurWords = map[string]bool{"artist": true, "artist_sort": true, "album": true, "album_type": true, "disc": true, "track": true,
-	"track_title": true, "track_artist": true, "year": true, "edition": true}
+	"track_title": true, "track_artist": true, "year": true, "edition": true, "medium_format": true}
 
 // splitMusicPattern splits a Lidarr track pattern, which may hold the album
 // folder (and a disc folder) before its file name, into those parts.
@@ -611,101 +640,6 @@ func musicPatterns(key, p string) (map[string]string, string) {
 		out["disc_folders"] = "true"
 	}
 	return out, ""
-}
-
-// subtitleSiteKinds maps their subtitle site names to ours.
-var subtitleSiteKinds = map[string]string{"podnapisi": "podnapisi", "gestdown": "gestdown", "yifysubtitles": "yifysubtitles",
-	"tvsubtitles": "tvsubtitles", "bsplayer": "bsplayer", "napiprojekt": "napiprojekt", "titlovi": "titlovi"}
-
-// subtitleSitesWithAccount are their names for the sites we have that need
-// the person's own account, which an import does not bring.
-var subtitleSitesWithAccount = map[string]bool{"opensubtitlescom": true, "subdl": true, "napisy24": true, "assrt": true}
-
-func (b *builder) subtitles(s *Snapshot) {
-	b.cover("subtitles")
-	sub := s.Subtitles
-	if sub == nil {
-		return
-	}
-	// The default profile's languages become the default wishes.
-	def := num(sub.Defaults["movie_default_profile"])
-	if def == 0 {
-		def = num(sub.Defaults["serie_default_profile"])
-	}
-	var wants []SubtitleWant
-	used := -1
-	for i, p := range sub.Profiles {
-		if p.ID == def && def != 0 {
-			used = i
-			for _, l := range p.Languages {
-				if code := clip(l.Language, 8); code != "" && len(wants) < 20 {
-					hi := "normal"
-					if l.HI {
-						hi = "hi"
-					}
-					wants = append(wants, SubtitleWant{Language: code, HearingImpaired: hi, Forced: l.Forced})
-				}
-			}
-		}
-	}
-	langFrom := b.from("subtitles.languages", -1)
-	if used < 0 {
-		for _, l := range sub.Languages {
-			if code := clip(l, 8); code != "" && len(wants) < 20 {
-				wants = append(wants, SubtitleWant{Language: code, HearingImpaired: "normal"})
-			}
-		}
-	} else {
-		langFrom = b.from("subtitles.profiles", used)
-		if len(sub.Languages) > 0 {
-			b.not(GroupSubtitles, b.from("subtitles.languages", -1), strings.Join(sub.Languages, ", "), "the default profile's languages were imported; the other enabled languages are only choices in Bazarr")
-		}
-	}
-	if len(wants) > 0 {
-		var names []string
-		for _, w := range wants {
-			names = append(names, w.Language)
-		}
-		b.add(GroupSubtitles, Item{Key: "subtitles:languages", Name: "Default subtitle languages", From: langFrom,
-			Detail: strings.Join(names, ", "), Why: "new movies and shows wish for these languages", Subtitles: &SubtitlePlan{Languages: wants}})
-	}
-	for i, p := range sub.Profiles {
-		if i == used {
-			continue
-		}
-		b.not(GroupSubtitles, b.from("subtitles.profiles", i), p.Name, "HolyArrs has one default list of languages and a list per title; set this one on the titles that used it")
-	}
-	for i, pr := range sub.Providers {
-		from := b.from("subtitles.providers", i)
-		kind := subtitleSiteKinds[strings.ToLower(pr.Kind)]
-		if kind == "" {
-			why := "HolyArrs has no subtitle site of this kind yet"
-			if strings.EqualFold(pr.Kind, "addic7ed") {
-				why = "HolyArrs reaches Addic7ed subtitles through Gestdown, with no account; add Gestdown under Settings > Subtitles"
-			} else if subtitleSitesWithAccount[strings.ToLower(pr.Kind)] {
-				why = "HolyArrs has this site, but it needs your own account, which an import does not bring; add it under Settings > Subtitles"
-			}
-			b.not(GroupSubtitles, from, pr.Name, why)
-			continue
-		}
-		b.add(GroupSubtitles, Item{Key: "subtitle_site:" + kind, Name: clip(pr.Name, 100), From: from, Detail: "subtitle site " + kind,
-			Subtitles: &SubtitlePlan{SiteKind: kind}})
-	}
-	keys := make([]string, 0, len(sub.Defaults))
-	for k := range sub.Defaults {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	for _, k := range keys {
-		from := b.from("subtitles.defaults", -1) + "." + k
-		switch k {
-		case "movie_default_profile", "serie_default_profile":
-			if used >= 0 {
-				continue
-			}
-		}
-		b.not(GroupSubtitles, from, k, "no HolyArrs subtitle setting matches it")
-	}
 }
 
 // personKey names a person from an app.

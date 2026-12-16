@@ -114,6 +114,10 @@ func (h *Handlers) exploreServiceTop(w http.ResponseWriter, r *http.Request) {
 		webserver.WriteJSON(w, http.StatusOK, out)
 		return
 	}
+	if metadata.SourceOff(err) {
+		metadata.WriteSourceOff(w) // off on this install: a calm note, nothing is down
+		return
+	}
 	if err != nil {
 		webserver.Fail(w, http.StatusBadGateway, "the metadata server did not answer; try again shortly")
 		return

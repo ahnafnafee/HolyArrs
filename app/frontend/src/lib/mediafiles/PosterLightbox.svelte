@@ -38,7 +38,7 @@
 	.lb { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: hidden; }
 	.lb::backdrop { background: rgb(10 10 14 / 72%); backdrop-filter: blur(2px); animation: fade var(--dur-fast) var(--ease-out) both; }
 	.fig { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; height: 100%; margin: 0; padding: 24px 16px; box-sizing: border-box; animation: rise var(--dur) var(--ease-out) both; }
-	img { display: block; height: min(720px, calc(100dvh - 140px)); max-width: calc(100vw - 32px); aspect-ratio: 2 / 3; object-fit: cover; border-radius: 14px; background: rgb(255 255 255 / 6%); box-shadow: 0 30px 80px rgb(0 0 0 / 60%), 0 0 0 1px rgb(255 255 255 / 8%); }
+	img { display: block; height: min(720px, calc(100dvh - 140px)); max-width: calc(100vw - 32px); aspect-ratio: 2 / 3; object-fit: cover; border-radius: calc(14px * var(--radius-scale, 1)); background: rgb(255 255 255 / 6%); box-shadow: 0 30px 80px color-mix(in srgb, var(--shade, #000) 60%, transparent), 0 0 0 1px rgb(255 255 255 / 8%); }
 	img.square { aspect-ratio: 1; }
 	figcaption { display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: min(560px, calc(100vw - 32px)); color: #fff; text-align: center; font: var(--t-callout); }
 	figcaption b { font: var(--t-headline); color: #fff; }

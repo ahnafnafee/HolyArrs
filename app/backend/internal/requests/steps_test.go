@@ -62,6 +62,21 @@ func TestAskSteps(t *testing.T) {
 			t.Fatalf("slot %s: step %+v, want %s", c.state, s, c.want)
 		}
 	}
+	// Not out yet: the step names the first date it comes out.
+	exec("UPDATE items SET air_date = '2027-03-05T00:00:00Z' WHERE title_id = ?", *got.TitleID)
+	if s := step(false); s == nil || s.Kind != "not_out" || s.OutAt == nil || s.OutAt.Format("2006-01-02") != "2027-03-05" {
+		t.Fatalf("not out with a date %+v", s)
+	}
+	// Every missing part failed: still waiting, and marked failed; a part
+	// that is only wanted is not a failure.
+	exec("UPDATE slots SET state = 'failed' WHERE "+slot, *got.TitleID)
+	if s := step(false); s == nil || s.Kind != "waiting" || !s.Failed {
+		t.Fatalf("failed %+v", s)
+	}
+	exec("UPDATE slots SET state = 'wanted' WHERE "+slot, *got.TitleID)
+	if s := step(false); s == nil || s.Failed {
+		t.Fatalf("wanted marked failed %+v", s)
+	}
 	exec("UPDATE slots SET state = 'in_library' WHERE "+slot, *got.TitleID)
 	if s := step(true); s != nil {
 		t.Fatalf("nothing left to get, step %+v", s)

@@ -23,9 +23,9 @@ const aboveLimit = metadata.AboveLimit
 
 type ratingRef = mediafiles.RatingRef
 
-// kidMax is the signed-in person's age-rating limit: "" for no limit, for
-// owners and admins, and without sign-in.
-func (a *handlers) kidMax(r *http.Request) string { return accounts.KidMax(r) }
+// kidMax is what the signed-in person may see: their age-rating limit and
+// the Library parts hidden from them (see accounts.KidMax).
+func (a *handlers) kidMax(r *http.Request) metadata.View { return accounts.KidMax(r) }
 
 // detailsRating is the rating a cached details page already knows.
 func (a *handlers) detailsRating(kind, tmdbID string) (string, bool) {
@@ -58,31 +58,31 @@ func (a *handlers) lookupRating(ctx context.Context, ref ratingRef) (string, boo
 	return a.mf.LookupRating(ctx, ref)
 }
 
-func (a *handlers) kidAllowed(ctx context.Context, max string, refs []ratingRef, n int) []bool {
+func (a *handlers) kidAllowed(ctx context.Context, max metadata.View, refs []ratingRef, n int) []bool {
 	return a.mf.KidAllowed(ctx, max, refs, n)
 }
 
-func (a *handlers) kidItems(ctx context.Context, max string, items []metadata.DiscoverItem, n int) []metadata.DiscoverItem {
+func (a *handlers) kidItems(ctx context.Context, max metadata.View, items []metadata.DiscoverItem, n int) []metadata.DiscoverItem {
 	return a.mf.KidItems(ctx, max, items, n)
 }
 
-func (a *handlers) kidMovies(ctx context.Context, max string, ms []metadata.Movie) []metadata.Movie {
+func (a *handlers) kidMovies(ctx context.Context, max metadata.View, ms []metadata.Movie) []metadata.Movie {
 	return a.mf.KidMovies(ctx, max, ms)
 }
 
-func (a *handlers) kidShows(ctx context.Context, max string, shows []metadata.Show) []metadata.Show {
+func (a *handlers) kidShows(ctx context.Context, max metadata.View, shows []metadata.Show) []metadata.Show {
 	return a.mf.KidShows(ctx, max, shows)
 }
 
-func (a *handlers) libraryMovieAllowed(ctx context.Context, max, tmdbID string) bool {
+func (a *handlers) libraryMovieAllowed(ctx context.Context, max metadata.View, tmdbID string) bool {
 	return a.mf.LibraryMovieAllowed(ctx, max, tmdbID)
 }
 
-func (a *handlers) kidKnownFor(ctx context.Context, max string, p *metadata.Person) {
+func (a *handlers) kidKnownFor(ctx context.Context, max metadata.View, p *metadata.Person) {
 	a.mf.KidKnownFor(ctx, max, p)
 }
 
-func (a *handlers) allowedTitleIDs(ctx context.Context, max string, ids []int64) (map[int64]bool, error) {
+func (a *handlers) allowedTitleIDs(ctx context.Context, max metadata.View, ids []int64) (map[int64]bool, error) {
 	return a.mf.AllowedTitleIDs(ctx, max, ids)
 }
 

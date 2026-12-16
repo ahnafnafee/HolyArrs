@@ -33,6 +33,31 @@ type Snapshot struct {
 	Shared   bool
 }
 
+// SnapshotMeta is one client's snapshot state without its item map.
+type SnapshotMeta struct {
+	Gen       uint64
+	Rev       uint64
+	ItemCount int
+	Complete  bool
+	ReadAt    time.Time
+	Fresh     bool
+	Stale     bool
+	Running   bool
+	Fallback  bool
+	Failed    bool
+	Shared    bool
+}
+
+// Meta returns the snapshot's metadata fields.
+func (snap Snapshot) Meta() SnapshotMeta {
+	return SnapshotMeta{
+		Gen: snap.Gen, Rev: snap.Rev, ItemCount: len(snap.Items),
+		Complete: snap.Complete, ReadAt: snap.ReadAt, Fresh: snap.Fresh,
+		Stale: snap.Stale, Running: snap.Running, Fallback: snap.Fallback,
+		Failed: snap.Failed, Shared: snap.Shared,
+	}
+}
+
 // Store holds the snapshots. The zero value is ready, and a nil *Store
 // answers every Current with Complete=false, so callers need no checks.
 type Store struct {
@@ -64,7 +89,8 @@ type client struct {
 	shared   bool
 }
 
-// Current returns a copy of one client's snapshot.
+// Current returns one client's snapshot. Items is read-only: a fresh snapshot
+// shares the stored map, which is replaced by each read and never edited.
 func (s *Store) Current(id int64) Snapshot {
 	if s == nil {
 		return Snapshot{}
@@ -76,16 +102,101 @@ func (s *Store) Current(id int64) Snapshot {
 		return Snapshot{}
 	}
 	fresh := s.fresh(c, s.now())
-	items := make(map[string]Job, len(c.items))
-	for k, v := range c.items {
-		if !fresh {
+	items := c.items
+	if !fresh {
+		items = make(map[string]Job, len(c.items))
+		for k, v := range c.items {
 			// These are last-known rows, so their speeds would be wrong.
 			v.Speed, v.UpSpeed, v.ETA = 0, 0, 0
+			items[k] = v
 		}
-		items[k] = v
 	}
 	return Snapshot{Gen: c.gen, Rev: c.rev, Items: items, Complete: c.complete, ReadAt: c.readAt, Fresh: fresh,
 		Stale: c.stale, Running: c.running, Fallback: c.fallback, Failed: c.failed, Shared: c.shared}
+}
+
+// Item returns one client item without copying the whole snapshot map.
+func (s *Store) Item(id int64, key string) (Job, bool) {
+	if s == nil || key == "" {
+		return Job{}, false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c := s.clients[id]
+	if c == nil {
+		return Job{}, false
+	}
+	v, ok := c.items[key]
+	if !ok {
+		return Job{}, false
+	}
+	if !s.fresh(c, s.now()) {
+		// These are last-known rows, so their speeds would be wrong.
+		v.Speed, v.UpSpeed, v.ETA = 0, 0, 0
+	}
+	return v, true
+}
+
+// Meta returns one client's snapshot metadata without copying its item map.
+func (s *Store) Meta(id int64) SnapshotMeta {
+	if s == nil {
+		return SnapshotMeta{}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c := s.clients[id]
+	if c == nil {
+		return SnapshotMeta{}
+	}
+	return SnapshotMeta{
+		Gen: c.gen, Rev: c.rev, ItemCount: len(c.items),
+		Complete: c.complete, ReadAt: c.readAt, Fresh: s.fresh(c, s.now()),
+		Stale: c.stale, Running: c.running, Fallback: c.fallback,
+		Failed: c.failed, Shared: c.shared,
+	}
+}
+
+// HasDownloading reports whether any stored item for one client is downloading,
+// without copying the snapshot map.
+func (s *Store) HasDownloading(id int64) bool {
+	if s == nil {
+		return false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c := s.clients[id]
+	if c == nil {
+		return false
+	}
+	for _, j := range c.items {
+		if j.State == StateDownloading {
+			return true
+		}
+	}
+	return false
+}
+
+// Totals sums active download and upload speeds across all fresh clients
+// without copying snapshot maps.
+func (s *Store) Totals() (speed, upSpeed int64) {
+	if s == nil {
+		return 0, 0
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := s.now()
+	for _, c := range s.clients {
+		if c == nil || !s.fresh(c, now) {
+			continue
+		}
+		for _, j := range c.items {
+			if j.State == StateDownloading {
+				speed += j.Speed
+			}
+			upSpeed += j.UpSpeed
+		}
+	}
+	return speed, upSpeed
 }
 
 // View returns one client as Manager reads it. It is degraded
@@ -105,10 +216,7 @@ func (s *Store) View(id int64) SyncView {
 	v := SyncView{Scope: c.scope, Complete: c.complete, Fresh: fresh, ReadAt: c.readAt,
 		Degraded: !c.running || !fresh && (c.since.IsZero() || now.Sub(c.since) >= s.boundOf(c))}
 	if fresh {
-		v.Items = make(map[string]Job, len(c.items))
-		for k, j := range c.items {
-			v.Items[k] = j
-		}
+		v.Items = c.items // read-only, as in Current
 	}
 	return v
 }

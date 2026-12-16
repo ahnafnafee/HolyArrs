@@ -120,7 +120,7 @@ func (h *handler) formatSpecs(f wireFormat) []library.FormatSpec {
 		fs := library.FormatSpec{Name: s.Name, Implementation: s.Implementation, Negate: s.Negate, Required: s.Required,
 			Value: fieldText(v["value"]), Min: fieldNum(v["min"]), Max: fieldNum(v["max"]), Except: v["exceptlanguage"] == true}
 		if s.Implementation == "LanguageSpecification" {
-			fs.Language = languageCode(sideLanguages[h.side][int64(fieldNum(v["value"]))])
+			fs.Language = formatLanguageCode(sideLanguages[h.side][int64(fieldNum(v["value"]))])
 		}
 		out = append(out, fs)
 	}

@@ -63,6 +63,7 @@ type Track struct {
 	FrameRate    float64 // frames per second, 0 when not written
 	BitDepth     int
 	HDR          string // "", "HDR10", "HLG", "DV" or "DV+HDR10"
+	DVProfile    int    // Dolby Vision profile; 0 when not written
 
 	// Audio.
 	Channels int
@@ -103,6 +104,7 @@ type Info struct {
 	FrameRate     float64
 	BitDepth      int
 	HDR           string
+	DVProfile     int
 
 	Duration time.Duration
 	// Bitrate is the whole file's average in bits per second (file size
@@ -276,7 +278,7 @@ func buildInfo(h headers, size int64) Info {
 			if firstVideo {
 				firstVideo = false
 				info.Width, info.Height, info.FrameRate, info.BitDepth, info.HDR = t.Width, t.Height, t.FrameRate, t.BitDepth, t.HDR
-				info.DisplayWidth = t.DisplayWidth
+				info.DisplayWidth, info.DVProfile = t.DisplayWidth, t.DVProfile
 			}
 		case "audio":
 			info.AudioTracks++

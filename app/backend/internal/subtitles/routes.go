@@ -1,12 +1,15 @@
 package subtitles
 
 import (
+	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
@@ -22,6 +25,8 @@ type Handlers struct {
 	store   *database.Store
 	secrets *secrets.Vault
 	svc     *Service
+	// Metadata, when set, gives the missing list its titles' names in the page's language.
+	Metadata metadata.Provider
 }
 
 // NewHandlers builds the subtitle routes on top of a store, the key vault and
@@ -94,7 +99,7 @@ func (a *Handlers) putSubtitleSettings(w http.ResponseWriter, r *http.Request) {
 	// A sent clean map replaces the old one whole, so a removed language goes.
 	oldClean := st.Clean
 	st.Clean = nil
-	if !webserver.Decode(w, r, &st, `send any of languages, pass_mark_movie, pass_mark_episode, use_built_in, ignore_picture_tracks, hi_suffix, search_hours, better, better_hours, better_days, batch, adaptive, sync_from_fps, sync_to_fps, sync_step_ms, clean`) {
+	if !webserver.Decode(w, r, &st, `send any of languages, show_languages, search_movies, search_shows, pass_mark_movie, pass_mark_episode, use_built_in, ignore_picture_tracks, hi_suffix, search_hours, better, better_hours, better_days, batch, adaptive, sync_from_fps, sync_to_fps, sync_step_ms, clean`) {
 		return
 	}
 	if st.Clean == nil {
@@ -120,6 +125,56 @@ type FileView struct {
 	Subtitles    []Subtitle `json:"subtitles"`
 }
 
+const titleSubtitleFilesSQL = `SELECT f.id, f.relative_path, f.version_id, s.item_id, COALESCE(ve.label, '')
+FROM files f
+JOIN slots s ON s.id = json_extract(f.slot_ids, '$[0]')
+LEFT JOIN versions ve ON ve.id = f.version_id
+WHERE f.id IN (SELECT value FROM json_each(?))
+ORDER BY f.id`
+
+// fileViews reads the Files of one title with their wishes and subtitle rows,
+// in the same few queries however many Files there are.
+func fileViews(ctx context.Context, db reader, titleID int64, ids []int64) ([]FileView, error) {
+	files := []FileView{}
+	if len(ids) == 0 {
+		return files, nil
+	}
+	raw, err := json.Marshal(ids)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.QueryContext(ctx, titleSubtitleFilesSQL, string(raw))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var v FileView
+		if err := rows.Scan(&v.FileID, &v.RelativePath, &v.VersionID, &v.ItemID, &v.VersionLabel); err != nil {
+			return nil, err
+		}
+		files = append(files, v)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	subs, err := ListForMany(ctx, db, ids)
+	if err != nil {
+		return nil, err
+	}
+	resolve := newWishResolver(ctx, db)
+	for i := range files {
+		v := &files[i]
+		if v.Wish, err = resolve.For(ctx, titleID, v.VersionID, v.ItemID); err != nil {
+			return nil, err
+		}
+		if v.Subtitles = subs[v.FileID]; v.Subtitles == nil {
+			v.Subtitles = []Subtitle{}
+		}
+	}
+	return files, nil
+}
+
 func (a *Handlers) titleSubtitles(w http.ResponseWriter, r *http.Request) {
 	t, ok := a.titleID(w, r)
 	if !ok {
@@ -131,21 +186,22 @@ func (a *Handlers) titleSubtitles(w http.ResponseWriter, r *http.Request) {
 		subtitleError(w, err)
 		return
 	}
-	ids, err := FilesOf(ctx, db, t.ID, 0)
+	var itemID int64
+	if raw := r.URL.Query().Get("item_id"); raw != "" {
+		if itemID, err = strconv.ParseInt(raw, 10, 64); err != nil || itemID <= 0 {
+			webserver.Fail(w, http.StatusBadRequest, "item_id must be the id of one episode")
+			return
+		}
+	}
+	ids, err := FilesOf(ctx, db, t.ID, itemID)
 	if err != nil {
 		webserver.Internal(w, "api", err)
 		return
 	}
-	files := []FileView{}
-	for _, id := range ids {
-		v := FileView{FileID: id}
-		if err := db.QueryRowContext(ctx, `SELECT f.relative_path, f.version_id, s.item_id, COALESCE(ve.label, '') FROM files f JOIN slots s ON s.id = json_extract(f.slot_ids, '$[0]') LEFT JOIN versions ve ON ve.id = f.version_id WHERE f.id = ?`,
-			id).Scan(&v.RelativePath, &v.VersionID, &v.ItemID, &v.VersionLabel); err != nil {
-			continue
-		}
-		v.Wish, _ = WishFor(ctx, db, t.ID, v.VersionID, v.ItemID)
-		v.Subtitles, _ = ListFor(ctx, db, id)
-		files = append(files, v)
+	files, err := fileViews(ctx, db, t.ID, ids)
+	if err != nil {
+		webserver.Internal(w, "api", err)
+		return
 	}
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"wishes": wishes, "files": files})
 }
@@ -278,6 +334,18 @@ func (a *Handlers) missingSubtitles(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		webserver.Internal(w, "api", err)
 		return
+	}
+	// titles holds every title the rows can name.
+	ids := make([]int64, 0, len(titles))
+	for _, t := range titles {
+		ids = append(ids, t.ID)
+	}
+	names := mediafiles.LocalNames(r, a.Metadata, db, ids)
+	for i := range titles {
+		titles[i].Name = cmp.Or(names[titles[i].ID], titles[i].Name)
+	}
+	for i := range rows {
+		rows[i].Title = cmp.Or(names[rows[i].TitleID], rows[i].Title)
 	}
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"missing": rows, "total": total, "titles": titles})
 }

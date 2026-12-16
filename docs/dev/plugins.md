@@ -32,8 +32,17 @@ Each published version has a `manifest.json`. The release tools build it from `h
 | `support_email`, `support_url` | How people reach the author for help. A listed plugin needs at least one; the URL must be https. The Plugins page shows them under Contact |
 | `size` | Size of the plugin file in bytes for that CPU type. Added by the release tools |
 | `download_types` | Optional. Download types the plugin brings itself, beyond torrent and usenet, such as `["soulseek"]`. Up to 4, each 2 to 31 lowercase letters, digits and dashes, starting with a letter. See [Own download types](#own-download-types) |
+| `themes` | Optional, HolyArrs 1.4.0 or newer. Theme files the plugin brings, such as `["themes/sunset.json"]`. See [Themes](#themes) |
 
 The Plugins page shows these lists to the owner before install. Installing approves the websites and events; each folder gets a real folder only once the owner picks one. An update that asks for more (a new website, event or folder, or `read_write` where `read` was approved) is installed but held until the owner approves it. An update that asks for less starts at once.
+
+### Themes
+
+A plugin can bring up to 10 themes. List them in `themes`; each path is `themes/<name>.json` (lowercase letters, digits, `-` and `_`) and the file is published next to `manifest.json` in the same version folder. For a developer-folder plugin, put the files in a `themes` folder beside `holyarrs-plugin.json`.
+
+Each file is a normal theme file, the same format people import in Settings > Appearance, checked the same way when the plugin installs or updates: unknown keys are dropped, colours are checked and text is nudged until it reads well. A file over 8 KB, one that is not a theme, a path of another shape, an id that a built-in theme uses or that the plugin already used, and anything past the tenth is skipped. The owner sees a plain warning for each skipped file when they open the plugin; the install itself never fails because of a theme.
+
+Good themes show under **From plugins** on the Add-ons page, Themes tab, and in Settings > Appearance, with the plugin's name. They are read-only. While the plugin is stopped, or once it is removed, its themes are gone, and anyone using one gets the server's default theme.
 
 ### What a plugin gets
 
@@ -63,6 +72,7 @@ A plugin that lists `access.events` is told each one as it happens: one line of 
 
 - Read standard input line by line. Each line is one event. `id` is the event's number in HolyArrs's history: it only grows, survives restarts and stays the same when an event is sent again. Keep the highest `id` you handled and skip anything at or below it. `delivery` is unique per line.
 - `payload` has the title it is about (`movie`, `show` with `episodes`, or `artist` with `tracks`) and, for most events, `text` and `data`. Links in them read `[link]` and full paths of the server are cut to their last name.
+- Events about a download include its id in `payload.data.download_id`, including during catch-up. Use it for `/api/v1/downloads/{id}/...` calls; the line's `id` identifies the History event instead. The field is absent when no download is associated with the event.
 - Requests and reports carry their ids and the title only, never who asked, who decided or what anyone wrote.
 - Events from different things can arrive out of order. A plugin that reads too slowly loses lines (up to 256 wait); HolyArrs never waits for it, and lost lines are not sent again. Delivery is at most once: if the plugin or HolyArrs stops suddenly, lines written but not yet read can be lost, and catch-up may skip an event that arrived just before a newer one. Use the `id` to skip any line you have already handled.
 - **Catch-up:** when a plugin starts again (after a stop, an update or a HolyArrs restart), it first gets the events it missed, up to 1000, then the live ones. The very first start, and the first start after the owner approved other events, begin with what happens from then on. If more than 1000 were missed, a line `{"event":"missed","payload":{"after":<id>}}` follows the 1000: read what you need from scratch.
@@ -145,11 +155,46 @@ The plugin asks for the `sources.import-check` action. The Plugins page shows it
 
 - `GET /api/v1/plugin-hooks/import-check` waits up to 25 seconds and answers `200` with a job, or `204` when none came. Ask again.
 - The job's `payload` has `download_id`, `release_id`, `protocol`, `kind` (`movie`, `show` or `album`), `title`; for an album also `artist`, `album` and `tracks` (`disc`, `number`, `title`, `seconds` when known, in order); and `files`: each file as `folder` and `path`, only where it sits in a folder the owner gave this plugin (the `access.folders` setting). A file outside every approved folder is not listed.
-- `POST /api/v1/plugin-hooks/import-check` with `{"job": "<id>", "data": {"answer": "pass" | "review" | "reject", "reason": "<short why>"}}`, or `{"job": "<id>", "error": "<why>"}`.
+- `POST /api/v1/plugin-hooks/import-check` with `{"job": "<id>", "data": {"answer": "pass" | "wait" | "replace" | "review" | "reject", "reason": "<short why>"}}`, or `{"job": "<id>", "error": "<why>"}`.
 
-`pass` imports as usual. `review` leaves the files where they are and puts the download in Review with the reason; a person importing it again skips the check. `reject` turns the Release down and searches again, like any other rejected import, and the reason names the plugin. With several plugins the strictest answer wins (reject, then review, then pass).
+`pass` imports as usual. `review` leaves the files where they are and puts the download in Review with the reason; a person importing it again skips the check. `reject` turns the Release down and searches again, like any other rejected import, and the reason names the plugin. With several plugins the strictest answer wins (reject, review, wait, replace, then pass).
 
 Every plugin is asked at once, and an import waits up to 10 minutes for the answers. When a plugin is stopped, too slow, or answers with an error or anything else, Health shows a warning for that plugin until its next good answer, and the import goes on unchecked. The owner can turn on **Hold downloads when it can't check them** for the plugin on the Plugins page; the download then waits in Review instead.
+
+### Working on a download first
+
+A plugin can change what is imported, for example by re-encoding the video. The download itself is never touched.
+
+`wait` says the plugin is still working. Nothing is placed, and HolyArrs asks again in a minute without holding anything up, so start the work and answer straight away. Ask by `download_id` whether it is done. A plugin that answered `wait` is still waited for while it restarts or answers with an error. After 48 hours the original is imported. Meanwhile the Downloads screen shows the download as **Processing**, followed by the first 60 characters of `reason`, so say there what you are doing, such as `encoding, 40%`.
+
+The job's `files` are everything in the download. `import_files` are the ones HolyArrs would import as it stands: the videos and the side files that go with them. Work on those only. It is empty when HolyArrs would not import every part the download was taken for, such as a fake, a sample or a file still being copied, so answer `pass`.
+
+`replace` hands back the files to import: `{"answer": "replace", "folder": "<name>", "path": "<folder inside it>"}`. It needs the `sources.import-replace` action as well, and `folder` must be a folder from `access.folders` with read and write access. Everything under `path` is imported as the download, so copy over the files you did not change. The files are moved into the Library, so do not hand back links into the download. If the original download is far smaller than its Release claimed, it is imported instead and refused as usual. It is enough to hand back what `import_files` listed. If HolyArrs would not import what you hand back for everything the download was taken for, it imports the originals. A plugin that is turned off or removed while waiting is no longer waited for.
+
+## File change hook
+
+Held back: it exists only while `process_files` is on (see [Setup](setup.md#turn-on-a-held-back-feature)).
+
+A plugin can change new files after import, for example to mark the audio track in the owner's language as default or to drop audio tracks they don't want. HolyArrs owns the timing, the check and the swap; the plugin only writes a new file.
+
+The plugin asks for the `files.process` action. The Plugins page shows it with the "Can replace your new videos" warning. It needs a folder in `access.folders` that holds the Library folder, with `"mode": "read_write"`, so it can write in the work folder. With several such plugins, the first by id serves.
+
+- `GET /api/v1/plugin-hooks/process` waits up to 25 seconds and answers `200` with a job, or `204` when none came. Ask again.
+- `POST /api/v1/plugin-hooks/process` with `{"job": "<id>", "data": {"name": "<file name>"}}`, or `{"job": "<id>", "error": "<why>"}`.
+
+The job's op is `"process"`:
+
+```json
+{"file_id": 4182, "file": {"folder": "media", "path": "movies/Arrival (2016)/Arrival (2016).mkv"},
+ "work": {"folder": "media", "path": "movies/.holyarrs-processing/4182"},
+ "audio": {"keep": [0, 1], "default": 1, "languages": ["en", "fr", "de"]}}
+```
+
+- `file` is the video, inside one of the plugin's folders. Read it; never change it.
+- `work` is an empty folder on the same disk. Write the new file there, with the same extension, and answer its name. HolyArrs empties the folder afterwards.
+- `audio.keep` lists the audio tracks to keep, in order, counted from 0 among the audio tracks only (ffmpeg's `0:a:N`). `audio.default` is the one to mark default, or `-1` to leave the marks. `audio.languages` is each original audio track's language, `""` when it names none. Copy every other track as it is.
+
+HolyArrs waits up to 6 hours, in a Job of its own. Then it checks the new file: a regular file in the work folder, the same video, a length within 1% of the original, the same number of subtitle tracks, and the audio tracks asked for, in order, with the right default. Only then does it rename the file into place and move the original to Recently deleted. Any other answer, an `error`, or a failed check leaves the original as it was, and History shows why; the Job is not tried again. A plugin that is stopped or restarting is asked again about once a minute, for a day.
 
 ## Subtitle site hook
 
@@ -209,9 +254,175 @@ What HolyArrs does with it:
 
 To line up a saved subtitle with the audio, a plugin with `files.subtitles.change` calls `POST /api/v1/subtitles/{id}/sync` with one `offset_ms`, or with `breaks` when the offset changes partway through, as it does for an extended cut or a recording with ad gaps. See [Subtitles](../library/subtitles.md#for-experts) for the rules. `POST /api/v1/subtitles/{id}/sync/undo` takes a fix back.
 
+To read a file before its torrent finishes, for example to check its tracks with MediaInfo, a plugin with `downloads.change` calls `PUT /api/v1/downloads/{id}/piece-order`. `{"first_last": true}` makes the Downloader fetch each file's first and last pieces first, and `{"sequential": true}` makes it fetch the pieces in order. Send `false` to turn one off; a switch left out stays as it is. The call sets the state rather than flipping it, so sending the same body twice changes nothing. It answers the torrent's order after the change, and `GET /api/v1/downloads/{id}/piece-order` (`downloads.read`) reads it. Only qBittorrent has these switches; other Downloaders answer `409`. `PUT /api/v1/downloads/{id}/files` sets which files to fetch and how soon.
+
+## Metadata hook
+
+A plugin can add to a title's page. It asks for the `sources.metadata` action and polls like the other hooks:
+
+- `GET /api/v1/plugin-hooks/metadata` waits up to 25 seconds and answers `200` with a job, or `204` when none came. Ask again.
+- `POST /api/v1/plugin-hooks/metadata` with `{"job": "<id>", "data": <answer>}`, or `{"job": "<id>", "error": "<why>"}`.
+
+The job's `op` says what is asked.
+
+**`ratings`** (`payload`: `kind`, `id`) answers `{"scores": [{"source": "Letterboxd", "value": 4.1, "max": 5, "votes": 900}]}`: up to 5 scores shown beside the server's own. A source the server already rates is never replaced.
+
+**`details`** (`payload`: `kind`, `ids`) is a fallback for a title in the Library that has no saved copy and whose metadata lookup failed, for example when the metadata server cannot be reached. `ids` are the Library's own ids for the title (`tmdb`, and `imdb` or `tvdb` when it has them). Answer with the texts your media server holds:
+
+```json
+{
+  "ids": {"tmdb": "438631", "imdb": "tt1160419"},
+  "overview": "A noble family...",
+  "tagline": "Long live the fighters.",
+  "genres": ["Science Fiction", "Adventure"],
+  "rating": "PG-13",
+  "runtime_minutes": 155,
+  "score": 8.0,
+  "votes": 1200,
+  "people": [{"name": "Ana Reyes", "role": "actor", "character": "Lead"}]
+}
+```
+
+The rules:
+
+- It is asked only when both hold: no saved copy exists and the lookup failed. A page the metadata server can answer never asks you.
+- Your answer fills gaps only. The page starts from what the Library already stores for the title (overview, genres, runtime, age rating, score, poster and backdrop), and your texts go only where that is empty. Your cast is used, since the Library keeps names without roles.
+- Your answer is never saved. The page is marked partial and asks the metadata server again once it is back.
+- `ids` must name at least one of the asked ids exactly (the `tmdb`, `tvdb` or `imdb` match is exact, not by name or year), and none you name may differ. Otherwise the answer is skipped.
+- The title's name and year stay the Library's. They drive file naming and release matching, so they are never taken from a plugin.
+- Texts are plain: no markup, an overview up to 4000 characters, up to 30 `people` with a `role` of `actor`, `director` or `creator`. Links and person ids in `people` are dropped. All metadata plugins together get 3 seconds; a slower answer is left out. When no plugin has the title, it is not asked again for a minute.
+- Pictures are not part of this answer. Send them with `POST /api/v1/plugin-hooks/artwork` (the `library.artwork.set` action) as bytes.
+- Keep your media server's address and token in your own plugin settings. HolyArrs never hands a token to a plugin, and your plugin needs the owner to add the media server's host on the Plugins page, as for any LAN address.
+
+### A Jellyfin or Plex details plugin
+
+For each `details` job the plugin looks the title up on the owner's media server by the asked id (Jellyfin `GET /Items?AnyProviderIdEquals=tmdb.438631&Fields=Overview,People,Genres,Taglines,ProviderIds`, Plex `GET /library/all?guid=tmdb://438631`, using the token kept in the plugin's settings), reads the first item, and answers with its `ProviderIds` as `ids` and its texts. When the server holds no such item the plugin answers `error`, and the page fails as before.
+
+## Media server hook
+
+A plugin can be a media server that HolyArrs tells about new files, reads libraries, people and watch history from, and links titles to, like Plex or Jellyfin.
+
+The plugin asks for the `media-servers.provider` action. The Plugins page shows it as "Act as a media server: refresh its library, list its people and share what they watched". The owner then adds a media server of kind **From a plugin** (`"kind": "plugin"`) with the address `plugin://<id>`. It has no token, address for browsers or local network switch: the plugin holds whatever its server needs.
+
+The plugin polls for work with its token and answers each job:
+
+- `GET /api/v1/plugin-hooks/mediaserver` waits up to 25 seconds and answers `200` with a job `{"id": "<id>", "op": "<op>", "payload": {...}}`, or `204` when none came. Ask again.
+- `POST /api/v1/plugin-hooks/mediaserver` with `{"job": "<id>", "data": <answer>}`, or `{"job": "<id>", "error": "<why>"}`.
+
+HolyArrs waits up to 30 seconds for each answer. A plugin that has not asked for work in 90 seconds counts as not running: the server's card then says **plugin not running**, and nothing read before is lost.
+
+| Op | Payload | Answer |
+| --- | --- | --- |
+| `health` | none | `{"name": "My server", "version": "2.1"}` |
+| `libraries` | none | `[{"key": "1", "title": "Movies", "kind": "movie", "paths": ["/media/movies"]}]` |
+| `refresh` | `{"folders": [{"path": "/media/movies/Arrival (2016)", "change": "Created", "kind": "movie"}]}` | anything; only an `error` counts |
+| `people` | none | `[{"id": "u1", "name": "Ana"}]` |
+| `watch_history` | `{"cursor": ""}` | `{"plays": [...], "next": "<cursor>"}` |
+| `item_link` | `{"kind": "movie", "ids": ["tmdb:329865", "imdb:tt2543164"]}` | `{"url": "https://media.example.com/item/42"}` |
+
+- **health**: answers **Test**. Name and version are cut to 60 characters each.
+- **libraries**: `kind` is `movie`, `show` or `music`; other kinds and empty keys are skipped. At most 200 libraries with 50 paths each; a longer list is turned down whole. Keys are up to 200 characters.
+- **refresh**: `change` is `Created`, `Modified` or `Deleted`, `kind` is `movie`, `show` or `artist`. Paths are on the server's side, after the owner's [path pair](../library/media-servers.md#paths). A library scan the owner starts sends each folder of the picked libraries as `Modified`.
+- **people**: up to 5000 accounts; ids up to 200 characters, repeats dropped. The owner links each person in **Settings > Users**. Plugin servers never offer sign-in, and a person's link shows as `plugin:<id>`.
+- **watch_history**: pages of up to 5000 `plays`, each `{"account": "u1", "account_name": "Ana", "kind": "movie" | "episode", "ids": ["tmdb:329865"], "season": 1, "episode": 2, "plays": 3, "last_played": "2026-11-30T20:15:00Z"}`. `ids` are `tmdb:`, `tvdb:` or `imdb:` ids, at most 5 used, the show's ids for an episode. An episode needs `episode` 1 or more; `last_played` is RFC 3339 or a plain date. Give `next` for the next page, or `""` on the last; the cursor is up to 500 characters, and a pass reads at most 200 pages. Rows for titles not in the Library are skipped.
+- **item_link**: the title's page on the server, `http` or `https` only, up to 2000 characters. Answer `{"url": ""}` when the server doesn't have the title. The **Open in** button is named after the media server.
+
+A watch history pass that comes back empty, or with under half the rows the last pass kept, is not saved: the old rows stay and the card says how many came back. So send the whole history in every pass, never only what changed.
+
 ## Plugin pages
 
 A plugin with the `pages.add` scope can add its own pages; each opens in a sandboxed frame. The frame fills the whole area under the top bar, edge to edge, and on phones it runs down to the tab bar. HolyArrs adds no padding around it, so give your page its own padding, and let the page itself scroll when its content is taller than the window.
+
+You declare your pages with `PUT /api/v1/plugin-hooks/pages` on every start:
+
+```json
+[
+  {"id": "gallery", "title": "Gallery", "file": "index.html"},
+  {"id": "pick-poster", "title": "Choose poster", "file": "pick.html", "on_titles": ["movie", "show"]}
+]
+```
+
+### An action on a title
+
+Add `on_titles` (`movie`, `show`, or both) and the page is also offered in the More menu of those titles in the library. The entry reads as the page's `title` with your plugin's name under it (its id if the manifest has no name). Choosing it opens the page with the title in its address, such as `pick.html?theme=dark&title_id=123&kind=movie`.
+
+- Only people who may open the page see the entry: the owner, plus whoever the owner chose for that page.
+- The same page can still be opened without a title, so handle a missing `title_id`.
+- Treat `title_id` as a hint from the address bar: your calls are still held to your permissions.
+- HolyArrs before 1.4.0 refuses a list with `on_titles` (400). If you support it, send the list again without it.
+
+### A place in the sidebar
+
+The owner can put a page in the sidebar with its **In the sidebar** switch, in the plugin's details. No page is there until they do. A plugin can suggest where it goes, and the owner can move it:
+
+```json
+{"id": "live", "title": "Live activity", "file": "live.html", "sidebar": {"section": "activity", "weight": 2}}
+{"id": "guide", "title": "Guide", "file": "guide.html", "sidebar": {"section": "live-tv", "heading": "Live TV", "section_weight": 3}}
+```
+
+- `section` is one of HolyArrs' own (`top`, `library`, `yours`, `activity`, `system`) or a new one of yours. A new one needs a `heading` of at most 40 characters.
+- Lower weights come first, from 0 to 1000. HolyArrs' sections and links weigh their place in the sidebar, counted from 0: in the `activity` section, Downloads is 0 and History is 1. At the same weight HolyArrs' own comes first.
+- Without a `weight` the page goes last in its section; without a `section_weight` a new section goes last. Without `sidebar` the page goes under **Plugin pages**.
+- Plugins that name the same new section share it. The lowest `section_weight` counts, and the heading comes from the plugin whose id sorts first.
+- A pinned link shows only to people who may open the page, and only while the plugin runs with `pages.add`.
+- HolyArrs before 1.4.0 refuses a list with `sidebar` (400). If you support it, send the list again without it.
+
+A page can send you to one of HolyArrs' own pages, for example the album it is talking about:
+
+```js
+window.parent.postMessage({id: 7, open: "/library/412/albums/61208"}, "*");
+```
+
+HolyArrs answers `{id, status: 200}` and opens the page, or `{id, status: 400}` and does nothing. It opens `/library`, `/downloads`, `/requests`, `/calendar`, `/explore`, `/popular`, `/search` and the pages under them, plus pages under `/title/`, `/music/`, `/people/` and `/plugins/`. Settings, account and sign-in pages are refused, and so are query strings, `#`, dots and outside addresses. Send it from a click or key press: a page can't move you on its own.
+
+A page can load its own files (scripts, module scripts, style sheets, pictures and fonts) by relative path, such as `app.js` or `fonts/body.woff2`; HolyArrs fetches each from your plugin. Nothing outside your plugin's files loads, and the page reaches HolyArrs only through the bridge.
+
+Your page is told the theme the person picked in HolyArrs, `light` or `dark`. Use it rather than `prefers-color-scheme`: inside the sandboxed frame that always follows the device, so it is wrong for anyone who picked a theme in HolyArrs that differs from their device's.
+
+- The page's address ends in `?theme=light` or `?theme=dark`, so you can draw in the right theme from the first paint.
+- The page gets a `{"theme": "dark"}` message when it has loaded and each time the person switches theme. The page is not reloaded.
+
+```html
+<script>
+  function setTheme(t) { document.documentElement.dataset.theme = t; document.documentElement.style.colorScheme = t; }
+  setTheme(new URLSearchParams(location.search).get('theme') === 'dark' ? 'dark' : 'light');
+  addEventListener('message', (e) => {
+    if (e.source === parent && (e.data?.theme === 'light' || e.data?.theme === 'dark')) setTheme(e.data.theme);
+  });
+</script>
+```
+
+Then style both with `:root[data-theme='dark'] { ... }`.
+
+### Theme colours and fonts
+
+From HolyArrs 1.4.0 your page also gets the whole theme the person picked, with nothing to add to your script. HolyArrs puts a small style sheet and script at the start of every HTML file of your page; they set these CSS variables on `<html>` before your page first paints, and update them when the person changes theme or mode.
+
+| Variable | What it is |
+|---|---|
+| `--ha-bg` | The page background |
+| `--ha-surface`, `--ha-surface-2`, `--ha-surface-3` | Cards, fields, raised parts |
+| `--ha-line`, `--ha-line-strong` | Borders |
+| `--ha-text`, `--ha-text-muted` | Text and quieter text |
+| `--ha-accent` | The accent colour, for marks and outlines |
+| `--ha-accent-fill`, `--ha-on-accent` | A button's background and the words on it |
+| `--ha-accent-text` | Links and other accent-coloured words |
+| `--ha-good`, `--ha-warn`, `--ha-bad`, `--ha-info` | Status colours |
+| `--ha-radius` | Corner radius of cards |
+| `--ha-font`, `--ha-font-title` | Text and title fonts |
+
+`<html>` also carries `data-ha-mode` (`light` or `dark`) and `data-ha-theme` (the theme's name; `Custom` for a theme the person made). Give each variable a fallback so your page still looks right on older versions:
+
+```css
+body { color: var(--ha-text, #1d1d1f); font-family: var(--ha-font, system-ui); }
+button { background: var(--ha-accent-fill, #d42d24); color: var(--ha-on-accent, #fff); border-radius: var(--ha-radius, 12px); }
+```
+
+- Leave `body` without a background to show the theme's own background behind your page. A background you set yourself is kept.
+- With a theme other than the default, HolyArrs also sets the names it uses itself (`--bg`, `--surface-1` to `--surface-3`, `--line`, `--line-strong`, `--text`, `--text-muted`, `--accent`, `--accent-fill`, `--accent-text`, `--on-accent`, `--ok`, `--wait`, `--fail`, `--info`, `--r-card`, `--font-ui`), so a page already written with those names follows the theme. A page with no styles of its own gets the theme's text colour and font and a see-through background.
+- Your own CSS always wins over what HolyArrs adds, variables of the same name included. With a theme other than the default, text in the theme's colour that lands on a background you painted and can't be read there is turned black or white.
+- With the default theme only the `--ha-*` variables are set.
+- The font files of the built-in fonts are handed to your page; if one doesn't arrive, the next name in the font list is used.
 
 ## The sandbox
 
@@ -228,6 +439,22 @@ How the network lock works: a seccomp user-notify filter catches every `connect(
 The memory, processor and process caps need cgroups v2 and a cgroup HolyArrs may write to. Docker's default setup mounts `/sys/fs/cgroup` read-only inside the container, so there the caps are not applied: the log says so at startup and each plugin's page shows it under the caps it asks for. Don't mount the host's `/sys/fs/cgroup` read-write to get around this: that hands the container the whole host's cgroup tree. The other locks (files, network, the process group stop) work either way.
 
 Stopping: HolyArrs sends the plugin's process group SIGTERM and waits up to 5 seconds, so it can finish writing its files and exit. Anything still running after that is killed with SIGKILL, along with everything it started. Handle SIGTERM in your plugin.
+
+### Graphics card
+
+A plugin that asks for the `system.gpu` action can use the graphics card once the owner approves it and HolyArrs runs with `HOLYARRS_PLUGIN_GPU=true`. Without that setting the plugin starts without the card, and the log says so. With it, the sandbox also lets the plugin:
+
+- open `/dev/nvidia*`, `/dev/dri` and `/dev/dxg` (Docker Desktop on Windows);
+- read and run files in the system library folders (`/lib`, `/lib64`, `/usr/lib`, `/usr/lib64`), so a driver and a dynamically linked program load;
+- read `/proc` and the hardware folders under `/sys` that drivers look at;
+- write files that already exist under `/proc`, because NVIDIA's library names its threads there. HolyArrs marks itself not dumpable while such a plugin runs, so its own files there belong to root and the plugin cannot change it. Other plugins of the same user stay reachable for small settings such as their thread names or which is stopped first when memory runs out, never their memory or files;
+- call `listen()`, which NVIDIA's library needs on a local socket as it starts. The filter cannot tell socket kinds apart, so HolyArrs makes such a plugin's TCP sockets itself, bound to the loopback address: a listening one can be reached only from the same machine (inside the container, unless HolyArrs uses the host's network), never from the network. Without the network lock (the owner turned it off) it can also accept network connections.
+
+HolyArrs gives no card while it runs as root (`PUID=0`): as root, `/proc` reaches the kernel's own settings.
+
+This reaches well beyond the normal sandbox, so ask for it only when the plugin needs the card.
+
+In Docker, also start HolyArrs with NVIDIA's container toolkit (`--gpus all`, or `runtime: nvidia`) and set `NVIDIA_VISIBLE_DEVICES=all` and `NVIDIA_DRIVER_CAPABILITIES=compute,video,utility`. The image has no system libraries: a plugin brings its own glibc.
 
 ## Developer mode
 
@@ -252,6 +479,10 @@ A test version lets a few people try a plugin before everyone gets it. It is sig
 - To publish one, run the publish job with `--test` and a version such as `1.1.0-test.1`.
 - On the Plugins page, an owner opens the plugin and selects **Get test versions**. From then on, its update offers the newest test version when it is newer than the newest normal one. **Stop test versions** goes back to normal versions at the next update.
 - Apps before 1.3.1 never read the test lists.
+
+## Languages
+
+Translating your plugin is not required, but it is encouraged. Write it in English; when a plugin is listed, its catalog description is translated into every HolyArrs language for you. If you'd like, you can also translate your plugin's own text; anything left untranslated shows in English.
 
 ## How publishing works
 

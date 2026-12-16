@@ -186,4 +186,17 @@ func TestPluginTrackFilesOverHTTP(t *testing.T) {
 	if st, b := e.call(e.owner, "GET", fmt.Sprintf("/api/v1/titles/%d/episodes?files=1", show), ""); st != 200 || strings.Contains(string(b), "plugin_file") {
 		t.Fatalf("owner episodes: %d %s", st, b)
 	}
+	// #2018: a subtitle file beside the episode shows in its details, with where it comes from.
+	if err := e.store.Write(ctx, func(tx *sql.Tx) error {
+		ts := database.FormatTime(time.Now().UTC())
+		_, err := tx.Exec(`INSERT INTO subtitles (created_at, created_by, updated_at, updated_by, file_id, language, place, origin, state, relative_path)
+			VALUES (?, '{}', ?, '{}', ?, 'de', 'beside', 'found', 'present', 'Show/Season 01/x.de.srt')`, ts, ts, efid)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if st, b := e.call(e.owner, "GET", fmt.Sprintf("/api/v1/titles/%d/episodes?files=1", show), ""); st != 200 ||
+		!strings.Contains(string(b), `"subtitle_languages":["de"]`) || !strings.Contains(string(b), `"place":"beside"`) {
+		t.Fatalf("episode subtitles: %d %s", st, b)
+	}
 }

@@ -35,6 +35,9 @@ type Web struct {
 	Auth     *accounts.Auth
 	Library  *library.Service
 	Metadata metadata.Provider
+	// SeasonNames gives a show's episode names in the page language (shows
+	// SeasonNames); nil keeps the stored names.
+	SeasonNames func(ctx context.Context, md metadata.Provider, tmdbID, lang string, seasons []int) map[[2]int]string
 	Search   *sources.Searcher
 
 	// Given by the program.

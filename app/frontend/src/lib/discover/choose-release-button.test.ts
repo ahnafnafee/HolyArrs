@@ -48,8 +48,8 @@ describe('Check releases on the title page', () => {
 	});
 	it('adds a show in choose mode with nothing searched and the search choice left as saved', () => {
 		const dlg = readFileSync(new URL('../requests/AddShowDialog.svelte', import.meta.url), 'utf8');
-		expect(dlg).toContain('search_on_add: choose ? false : searchOnAdd');
-		expect(dlg).toContain("if (!choose) void saveSearchChoice('show', searchOnAdd)");
+		expect(dlg).toContain('search_on_add: choose || forLater ? false : searchOnAdd');
+		expect(dlg).toContain("if (!choose && !forLater && !upgrade) void saveSearchChoice('show', searchOnAdd)");
 		expect(dlg).toContain("choose ? t('requests.add.submitChoose')");
 		expect(dlg).toContain('onadded(picked, r.title, choose)');
 	});

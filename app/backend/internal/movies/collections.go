@@ -26,6 +26,8 @@ type MovieCollection struct {
 	SourceID    string `json:"source_id"`
 	Name        string `json:"name"`
 	OwnedTitles int    `json:"owned_titles"`
+	// KeepComplete: the series' newly released movies are added each day.
+	KeepComplete bool `json:"keep_complete"`
 	// TitleIDs lists the owned movies (list answer only), so the Library can
 	// tag series without asking for every collection.
 	TitleIDs []int64 `json:"title_ids,omitempty"`
@@ -82,11 +84,11 @@ type CollectionReview struct {
 // owned movie. Provider membership is persisted separately; this read never
 // invents membership from names or folders.
 func ListCollections(ctx context.Context, db library.Reader) ([]MovieCollection, error) {
-	rows, err := db.QueryContext(ctx, `SELECT c.id, c.source_id, c.name, count(t.id), group_concat(t.id)
+	rows, err := db.QueryContext(ctx, `SELECT c.id, c.source_id, c.name, c.keep_complete, count(t.id), group_concat(t.id)
 		FROM movie_collections c
 		JOIN movie_collection_titles ct ON ct.collection_id = c.id
 		JOIN titles t ON t.id = ct.title_id AND t.kind = 'movie' AND t.state != 'removed'
-		GROUP BY c.id, c.source_id, c.name ORDER BY lower(c.name), c.id`)
+		GROUP BY c.id, c.source_id, c.name, c.keep_complete ORDER BY lower(c.name), c.id`)
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +97,7 @@ func ListCollections(ctx context.Context, db library.Reader) ([]MovieCollection,
 	for rows.Next() {
 		var c MovieCollection
 		var ids string
-		if err := rows.Scan(&c.ID, &c.SourceID, &c.Name, &c.OwnedTitles, &ids); err != nil {
+		if err := rows.Scan(&c.ID, &c.SourceID, &c.Name, &c.KeepComplete, &c.OwnedTitles, &ids); err != nil {
 			return nil, err
 		}
 		for _, s := range strings.Split(ids, ",") {
@@ -112,8 +114,8 @@ func ListCollections(ctx context.Context, db library.Reader) ([]MovieCollection,
 // Versions and Files. It does not read or modify media on disk.
 func CollectionDetails(ctx context.Context, db library.Reader, id int64) (CollectionDetail, error) {
 	var out CollectionDetail
-	err := db.QueryRowContext(ctx, "SELECT id, source_id, name FROM movie_collections WHERE id = ?", id).
-		Scan(&out.ID, &out.SourceID, &out.Name)
+	err := db.QueryRowContext(ctx, "SELECT id, source_id, name, keep_complete FROM movie_collections WHERE id = ?", id).
+		Scan(&out.ID, &out.SourceID, &out.Name, &out.KeepComplete)
 	if errors.Is(err, sql.ErrNoRows) {
 		return out, ErrCollectionNotFound
 	}
@@ -433,4 +435,18 @@ func (s *Service) RemoveCollection(ctx context.Context, collectionID int64, sele
 	}
 	r.Applied = true
 	return r, nil
+}
+
+// SetKeepComplete marks a movie series to be kept complete, or stops it.
+func SetKeepComplete(ctx context.Context, s *library.Service, id int64, on bool) error {
+	return s.Store.Write(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, "UPDATE movie_collections SET keep_complete = ? WHERE id = ? AND substr(source_id, 1, 5) = 'tmdb:'", on, id)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return ErrCollectionNotFound
+		}
+		return nil
+	})
 }

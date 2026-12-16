@@ -83,7 +83,10 @@ export function loadUISettings(): Promise<void> {
 		.then((s) => {
 			state.autoplay = s.autoplay_trailers !== false;
 		})
-		.catch(() => {})
+		.catch(() => {
+			// A refused or failed read is asked again next time, not kept.
+			loading = null;
+		})
 		.finally(() => {
 			state.loaded = true;
 		});

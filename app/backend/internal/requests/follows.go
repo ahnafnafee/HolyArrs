@@ -260,7 +260,7 @@ func (s *Service) SendAlbumNotices(ctx context.Context) (int, error) {
 			m.Text = text + " are in the Library and ready to play."
 		}
 		for _, p := range people {
-			m.People = append(m.People, alerts.Person{Name: p.Name, Email: p.Email, DiscordID: p.DiscordID})
+			m.People = append(m.People, alerts.Person{Name: p.Name, Email: p.Email, DiscordID: p.DiscordID, PushoverKey: p.PushoverKey})
 		}
 		s.send(ctx, m)
 	}
@@ -285,7 +285,7 @@ func (s *Service) followers(ctx context.Context, titleID int64) ([]person, error
 	var out []person
 	for rows.Next() {
 		var p person
-		if err := rows.Scan(&p.ID, &p.Name, &p.Email, &p.DiscordID); err != nil {
+		if err := rows.Scan(&p.ID, &p.Name, &p.Email, &p.DiscordID, &p.PushoverKey); err != nil {
 			return nil, err
 		}
 		p.Name = strings.TrimSpace(p.Name)

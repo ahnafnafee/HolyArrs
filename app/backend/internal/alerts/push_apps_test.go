@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -465,4 +466,46 @@ func mustGet(t *testing.T, s *database.Store, id int64) domain.Alert {
 		t.Fatal(err)
 	}
 	return a
+}
+
+// A moment for the people who asked goes to each one's own Pushover key; a
+// staff moment, or nobody with a key, stays on the Alert's key (#1028).
+func TestPushoverPerPerson(t *testing.T) {
+	s, v := open(t)
+	ctx := context.Background()
+	annKey, benKey := strings.Repeat("a", 30), strings.Repeat("b", 30)
+	// Ben's first send fails for a moment, so only Ben is tried again.
+	base, got := fakeApp(t, func(n int) (int, string) {
+		if n == 2 {
+			return 500, `{}`
+		}
+		return 200, `{"status":1}`
+	})
+	t.Setenv("HOLYARRS_PUSHOVER_URL", base)
+	a, err := Add(ctx, s, v, Input{Name: "Push", Kind: "pushover", UserKey: pushUser, AppToken: pushToken, AllowLocal: &yes}, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snd := &Sender{Store: s, Vault: v, Backoff: []time.Duration{time.Millisecond}}
+	people := []Person{{Name: "Ann", PushoverKey: annKey}, {Name: "Ben", PushoverKey: benKey}, {Name: "Cy"}}
+	for _, m := range []Message{
+		{Moment: MomentReady, Subject: "Ready: Dune", People: people},
+		{Moment: MomentWaiting, Subject: "Asked: Dune", People: people},
+		{Moment: MomentReady, Subject: "Ready: Heat", People: []Person{{Name: "Cy"}}},
+	} {
+		if err := snd.SendOne(ctx, a, m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var users []string
+	for _, c := range got() {
+		f, err := url.ParseQuery(c.body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		users = append(users, f.Get("user"))
+	}
+	if want := []string{annKey, benKey, benKey, pushUser, pushUser}; !slices.Equal(users, want) {
+		t.Fatalf("sent to %v, want %v", users, want)
+	}
 }

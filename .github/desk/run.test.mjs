@@ -123,7 +123,7 @@ test('manual-move check reads the page before a short last page', async () => {
     async request(route, p) {
       pages.push(p.page ?? 1);
       if (!p.page) return { data: [], headers: { link: '<https://api.github.com/x?page=3>; rel="last"' } };
-      if (p.page === 3) return { data: [{ event: 'commented', created_at: '2026-12-03T00:00:00Z' }], headers: {} };
+      if (p.page === 3) return { data: [{ event: 'commented', created_at: '2026-12-01T00:00:00Z' }], headers: {} };
       return { data: [{ event: 'issue_field_changed', actor: { login: 'CoderLuii' }, performed_via_github_app: null, created_at: '2026-12-02T00:00:00Z' }], headers: {} };
     },
   };
@@ -180,4 +180,29 @@ test('assigns CoderLuii only when nobody is assigned', async () => {
   const b = fake(open(['CoderLuii']));
   await syncIssue(b, 'HolyArrs', 'HolyArrs', 7, { log: quiet, now: NOW });
   assert.ok(!b.calls.some((c) => JSON.stringify(c[1]) === '["CoderLuii"]'));
+});
+
+test('a label, milestone, type or comment change after a hand move lets the bot recompute', async () => {
+  const { lastManualDeskAt } = await import('./run.mjs');
+  const hand = { event: 'issue_field_changed', actor: { login: 'CoderLuii' }, performed_via_github_app: null, created_at: '2026-12-02T00:00:00Z' };
+  const gh = (data) => ({ async request() { return { data, headers: {} }; } });
+  for (const event of ['labeled', 'unlabeled', 'milestoned', 'demilestoned', 'issue_type_changed', 'commented']) {
+    assert.equal(await lastManualDeskAt(gh([hand, { event, created_at: '2026-12-03T00:00:00Z' }]), 'HolyArrs', 'HolyArrs', 7), null, event);
+  }
+  // Changes before the hand move keep it.
+  assert.equal(await lastManualDeskAt(gh([{ event: 'labeled', created_at: '2026-12-01T00:00:00Z' }, hand]), 'HolyArrs', 'HolyArrs', 7), '2026-12-02T00:00:00Z');
+});
+
+test('force on the sweep ignores hand moves', async () => {
+  const { syncAll } = await import('./run.mjs');
+  const n = node({ number: 7, state: 'OPEN', stateReason: null, closedAt: null, milestone: { title: '1.3.33' }, labels: { nodes: [{ name: '🔧 Fixing' }] },
+    issueFieldValues: { nodes: [{ name: 'Planned', field: { id: DESK_FIELD } }] } });
+  const base = fake(n);
+  const timeline = [{ event: 'issue_field_changed', actor: { login: 'CoderLuii' }, performed_via_github_app: null, created_at: '2099-01-01T00:00:00Z' }];
+  const mk = () => ({ ...base, calls: [], async graphql(q, v) { if (/issues\(/.test(q)) return { rateLimit: { remaining: 5000 }, repository: { issues: { pageInfo: { hasNextPage: false }, nodes: v.states[0] === 'OPEN' ? [n] : [] } } }; return base.graphql.call(this, q, v); },
+    async request(route, p) { if (route.includes('timeline')) return { data: timeline, headers: {} }; return base.request.call(this, route, p); } });
+  const held = mk();
+  assert.deepEqual((await syncAll(held, 'HolyArrs', 'HolyArrs', { log: quiet, now: NOW })).counts, { Planned: 1 });
+  const forced = mk();
+  assert.deepEqual((await syncAll(forced, 'HolyArrs', 'HolyArrs', { log: quiet, now: NOW, force: true })).counts, { Scheduled: 1 });
 });

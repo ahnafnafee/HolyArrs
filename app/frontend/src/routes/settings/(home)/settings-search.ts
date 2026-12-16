@@ -40,11 +40,57 @@ export const entryLabel = (entry: SettingEntry): string => (entry.id ? said(`${e
 /** The key the results list uses for each row; it must differ for every entry the search can return. Several hand-made entries open the same card (the Quality ones) or the same page as a page row, so they use their own id. */
 export const resultKey = (entry: SettingEntry): string => entry.id ?? `${entry.href}#${entry.anchor}`;
 
-/** The words a person might type for it, in their language. */
-export const entryWords = (entry: SettingEntry): string => (entry.id ? said(`${entry.id}.words`, entry.words ?? '') : (entry.words ?? ''));
+/** The words a person might type for it: the line in their language plus the built-in words, so English and old-app words still find it in every language. */
+export const entryWords = (entry: SettingEntry): string => {
+	const own = entry.words ?? '';
+	if (!entry.id) return own;
+	const line = said(`${entry.id}.words`, own);
+	return line === own ? own : `${line} ${own}`;
+};
+
+/** Words from the old apps (Sonarr, Radarr, Prowlarr, Bazarr, Seerr) for each page, so a page is found by the name people know it by. */
+export const pageWords: Record<string, string> = {
+	'/settings/naming': 'media management file naming rename episode format metadata nfo kodi',
+	'/settings/library-folders': 'root folders media management',
+	'/settings/tmdb': 'metadata nfo images posters',
+	'/settings/subtitles': 'bazarr subtitle providers languages profiles',
+	'/settings/cleanup': 'cleanup free up space maintainerr delete watched leaving soon disk space',
+	'/settings/sources': 'indexers prowlarr jackett trackers search sites',
+	'/settings/downloaders': 'download clients qbittorrent sabnzbd nzbget transmission deluge',
+	'/settings/download-handling': 'completed download handling failed download handling remote path mappings',
+	'/settings/pick-rules': 'quality profiles custom formats cutoff delay profiles release profiles quality definitions',
+	'/settings/search': 'missing search rss sync cutoff unmet',
+	'/settings/users': 'users permissions roles',
+	'/settings/requests': 'request limits quotas auto approve',
+	'/settings/sign-in': 'authentication security 2fa sso',
+	'/settings/remote-access': 'tailscale vpn',
+	'/settings/media-servers': 'connect plex jellyfin emby',
+	'/settings/outside-lists': 'import lists trakt watchlist imdb list letterboxd',
+	'/settings/request-apps': 'overseerr jellyseerr ombi seerr requests',
+	'/settings/move': 'migrate sonarr radarr lidarr',
+	'/settings/api': 'api key general',
+	'/settings/download-apps': 'prowlarr jackett apps app sync',
+	'/settings/alerts': 'connect notifications webhooks',
+	'/settings/email': 'smtp mail',
+	'/settings/parts': 'general media types',
+	'/settings/backups': 'backup restore export',
+	'/settings/danger': 'updates update restart shutdown',
+	'/settings/this-app': 'general host port url base proxy',
+	'/settings/health': 'system status health tasks',
+	'/settings/schedules': 'tasks scheduled jobs cron',
+	'/settings/storage': 'disk space',
+	'/settings/appearance': 'ui theme language',
+	'/settings/music': 'lidarr metadata profile',
+	'/settings/home-explore': 'home page discover rows',
+	'/settings/account': 'profile password username email'
+};
+
+/** Pages shown inside Maintenance: search opens Maintenance at their heading. */
+export const inMaintenance: Record<string, string> = { '/settings/schedules': 'jobs' };
 
 export const settingIndex: SettingEntry[] = [
 	e('/settings/appearance', 'theme', 'Theme', 'appearance light dark automatic mode colours colors night'),
+	e('/settings/appearance', 'theme-admin-card', 'Default theme for everyone', 'theme default server everyone sign-in page'),
 	e('/settings/appearance', 'look', 'Look', 'minimal plain simple calm no photos no glow autoplay'),
 	e('/settings/appearance', 'language', 'Language', 'language translation locale english words'),
 	e('/settings/appearance', 'autoplay-trailers', 'Play trailers by themselves', 'autoplay trailers video explore muted'),
@@ -52,7 +98,7 @@ export const settingIndex: SettingEntry[] = [
 	e('/settings/appearance', 'discreet-signin', 'Discreet sign-in', 'plain login hide posters artwork logo remembered accounts privacy'),
 	e('/settings/appearance', 'row-titles-card', 'Explore row titles', 'explore rows titles names layers taste'),
 	e('/settings/appearance', 'ratings', 'Ratings', 'ratings scores imdb rotten tomatoes critics audience metacritic letterboxd trakt tmdb'),
-	e('/settings/storage', 'storage-chart', 'Storage', 'disk space data folder database artwork metadata cache chart limit clear wipe clean up shrink size'),
+	e('/settings/appearance', 'motion-card', 'Show particles', 'particles effects animation amount theme'),
 	e('/settings/this-app', 'storage-card', 'Storage', 'paths config folder disk free space where things are stored', true),
 	e('/settings/this-app', 'count-install', 'Count this install', 'install count country privacy metadata server', true),
 	e('/settings/this-app', 'picture-storage', 'Picture storage', 'picture cache artwork posters covers gb', true),
@@ -61,25 +107,27 @@ export const settingIndex: SettingEntry[] = [
 	e('/settings/parts', 'parts-card', 'Turn parts on or off', 'parts movies shows music subtitles wishlist switch off disable enable'),
 	e('/settings/parts', 'stages-card', 'Pause or restart a stage', 'stages background work stuck restart pause resume'),
 	e('/settings/parts', 'links-card', 'Reconnect a linked app', 'reconnect downloader test source media server subtitle site'),
-	e('/settings/schedules', '', 'Schedules', 'timer every run now how often refresh jobs tasks interval'),
 
 	e('/settings/library-folders', '', 'Library folders', 'root folder path movies folder shows folder music folder where files live add folder'),
 	{
-		href: '/settings/library-folders',
+		href: '/settings/cleanup',
 		anchor: 'cleanup',
 		need: 'users',
 		get label() { return t('mediafiles.cleanup.title'); },
 		get words() { return `clean up cleanup delete remove watched unwatched old maintainerr ${t('mediafiles.cleanup.leavingSoon')}`; }
 	},
 	e('/settings/library-folders', 'import-folders', 'Extra import folders', 'import files by hand manual import allowed folders downloads loose files'),
+	e('/settings/library-folders', 'trailers', 'Trailer files', 'save trailers beside movies shows trailer quality audio language'),
 	e('/settings/title-defaults', 'td-movie-folder', 'Library folder for new movies', 'movies defaults root folder new movie add where'),
 	e('/settings/title-defaults', 'td-movie-rules', 'Quality for new movies', 'movies defaults quality profile new movie add'),
+	e('/settings/title-defaults', 'td-movie-4k', 'Also keep a 4K copy of new movies', 'movies defaults 4k uhd 2160p second copy'),
 	e('/settings/title-defaults', 'td-movie-keep', 'Keep new movies up to date', 'movies defaults monitor new movie add'),
 	e('/settings/title-defaults', 'td-movie-search', 'Search when a movie is added', 'movies defaults search on add start search now'),
 	e('/settings/title-defaults', 'td-gate', 'Release gate for new movies', 'minimum availability announced in cinemas released digital disc', true),
 	e('/settings/title-defaults', 'td-gate-days', 'Extra days after the Release gate', 'delay days gate wait', true),
 	e('/settings/title-defaults', 'td-show-folder', 'Library folder for new shows', 'shows tv defaults root folder new show add where'),
 	e('/settings/title-defaults', 'td-show-rules', 'Quality for new shows', 'shows tv defaults quality profile new show add'),
+	e('/settings/title-defaults', 'td-show-4k', 'Also keep a 4K copy of new shows', 'shows tv defaults 4k uhd 2160p second copy'),
 	e('/settings/title-defaults', 'td-show-keep', 'Keep new shows up to date', 'shows tv defaults monitor new show add'),
 	e('/settings/title-defaults', 'td-show-search', 'Search when a TV show is added', 'shows tv defaults search on add missing episodes'),
 	e('/settings/title-defaults', 'td-seasons', 'Seasons a new TV show keeps up to date', 'shows seasons monitor all future latest none', true),
@@ -108,11 +156,8 @@ export const settingIndex: SettingEntry[] = [
 	e('/settings/naming', 'disc-folder-pattern', 'Disc folder pattern', 'disc folder cd naming', true),
 	e('/settings/naming', 'read-tags', "Read a track's own tags", 'tags id3 metadata music files', true),
 	e('/settings/naming', 'rename-on-import', 'Rename files when they are imported', 'rename import'),
-	e('/settings/naming', 'scan-limit', 'Folders read per library scan', 'import a library scan limit', true),
-	e('/settings/naming', 'music-scan-limit', 'Artist folders read per music scan', 'music scan limit', true),
 	e('/settings/naming', 'holding-days', 'Keep deleted files for', 'holding folder recycle bin trash deleted days'),
 	e('/settings/naming', 'min-free', 'Always leave this much free space', 'free space disk minimum MB GB', true),
-	e('/settings/naming', 'skip-free-check', 'Skip the free-space check', 'free space disk check', true),
 	e('/settings/naming', 'holding-card', 'Empty the holding folder now', 'holding folder clean recycle bin trash'),
 	e('/settings/music', 'm-albums', 'Albums a new artist keeps up to date', 'music new artist albums monitor'),
 	e('/settings/music', 'm-new', 'New albums', 'music new albums release'),
@@ -122,14 +167,12 @@ export const settingIndex: SettingEntry[] = [
 	e('/settings/music', 'm-rule', 'Which Pressing an album follows', 'music pressing edition release', true),
 	e('/settings/music', 'm-url', 'MusicBrainz address', 'musicbrainz metadata mirror server', true),
 	e('/settings/music', 'm-hours', 'Keep MusicBrainz answers for', 'musicbrainz cache hours', true),
-	e('/settings/subtitles', 'lang-card', 'Default subtitle languages', 'subtitles languages english spanish'),
+	e('/settings/subtitles', 'lang-card', 'Default subtitle languages', 'subtitles languages english spanish movies shows'),
 	e('/settings/subtitles', 'pm-ep', 'Pass mark for episodes', 'subtitles score minimum episodes', true),
 	e('/settings/subtitles', 'pm-mov', 'Pass mark for movies', 'subtitles score minimum movies', true),
 	e('/settings/subtitles', 'embedded', 'Count subtitles inside the video', 'subtitles embedded inside', true),
 	e('/settings/subtitles', 'no-picture', 'Leave out picture subtitles', 'subtitles pgs vobsub image', true),
-	e('/settings/subtitles', 'hi-suffix', 'Hearing-impaired file names', 'subtitles hi cc sdh deaf', true),
 	e('/settings/subtitles', 's-hours', 'Look for missing subtitles every', 'subtitles hours how often', true),
-	e('/settings/subtitles', 's-batch', 'Subtitle files per run', 'subtitles batch', true),
 	e('/settings/subtitles', 'better-subs', 'Look for better subtitles', 'subtitles upgrade better'),
 	e('/settings/subtitles', 'sy-step', 'Sync fix shift', 'subtitles sync timing offset ms', true),
 	e('/settings/subtitles', 'sites-card', 'Subtitle sites', 'subtitles opensubtitles provider site add'),
@@ -143,6 +186,7 @@ export const settingIndex: SettingEntry[] = [
 	e('/settings/outside-lists', 'never-card', 'Never-add list', 'never add exclusion block list'),
 
 	e('/settings/sources', '', 'Sources', 'indexer torznab newznab rss tracker usenet add source'),
+	e('/settings/sources', 'limits-card', 'Indexer limits', 'minimum age retention maximum size usenet'),
 	e('/settings/search', 'feed-minutes', 'Check Source feeds every', 'rss feed minutes interval', true),
 	e('/settings/search', 'missing-count', 'Titles to search each night', 'nightly search missing'),
 	e('/settings/search', 'better-nightly', 'Also find better copies each night', 'upgrade better copy nightly'),
@@ -163,14 +207,15 @@ export const settingIndex: SettingEntry[] = [
 	e('/settings/search', 'hold-unknown', 'Hold Releases of unknown size or date', 'hold unknown', true),
 	e('/settings/search', 'search-now', 'Search now', 'search better copy feeds run'),
 	e('/settings/downloaders', 'downloaders-card', 'Downloaders', 'download client qbittorrent sabnzbd transmission deluge rtorrent rutorrent aria2 nzbget torrent client add'),
-	e('/settings/downloaders', 'st-stall', 'Stalled after', 'stalled stuck hours download', true),
-	e('/settings/downloaders', 'st-act', 'Give up and try the next Release after', 'give up hours retry', true),
-	e('/settings/downloaders', 'remove-failed', 'Remove failed downloads from the Downloader', 'failed remove cleanup'),
-	e('/settings/downloaders', 'fail-programs', 'Fail downloads that hold programs or fakes', 'exe virus fake', true),
-	e('/settings/downloaders', 'replace-removed', 'Replace downloads removed outside HolyArrs', 'removed outside', true),
-	e('/settings/downloaders', 'remove-defaults', 'What removing a download does by default', 'remove delete files turned down search again'),
-	e('/settings/downloaders', 'try-next-dl', 'Try the next Downloader', 'fallback downloader', true),
-	e('/settings/downloaders', 'st-gap', 'Wait between sends (seconds)', 'delay seconds send gap', true),
+	e('/settings/download-handling', 'st-stall', 'Stalled after', 'stalled stuck hours download', true),
+	e('/settings/download-handling', 'st-act', 'Give up and try the next Release after', 'give up hours retry', true),
+	e('/settings/download-handling', 'remove-failed', 'Remove failed downloads from the Downloader', 'failed remove cleanup'),
+	e('/settings/download-handling', 'remove-stalled', 'Remove stalled and dead torrents too', 'stalled dead torrents keep seeding holyarrs-keep tag'),
+	e('/settings/download-handling', 'replace-removed', 'Replace downloads removed outside HolyArrs', 'removed outside', true),
+	e('/settings/download-handling', 'remove-defaults', 'What removing a download does by default', 'remove delete files block search again leave it there'),
+	e('/settings/download-handling', 'wait-rule', 'Wait before grabbing', 'prefer usenet torrent delay wait other kind minutes'),
+	e('/settings/download-handling', 'auto-downloads', 'Download on its own', 'stop pause automatic grab manual only'),
+	e('/settings/download-handling', 'try-next-dl', 'Try the next Downloader', 'fallback downloader', true),
 	e('/settings/pick-rules', 'pick-rules-card', 'Quality', 'quality profile quality formats resolution 4k 1080p pick rules'),
 	// The editor works on one set at a time, so these open the list to pick which set to change.
 	e('/settings/pick-rules', 'pick-rules-card', 'New quality set', 'make add create copy new quality profile'),
@@ -181,6 +226,7 @@ export const settingIndex: SettingEntry[] = [
 	e('/settings/pick-rules', 'pick-rules-card', 'Waiting for a better Release', 'pick rules wait delay profile torrent usenet prefer protocol minutes'),
 	e('/settings/pick-rules', 'pick-rules-card', 'Release languages', 'pick rules language english french german spanish dubbed original audio'),
 	e('/settings/pick-rules', 'pick-rules-card', 'Fixed copies', 'pick rules proper repack fixed copy re-release'),
+	e('/settings/pick-rules', 'pick-rules-card', 'Library folder for a quality set', 'quality set library folder root folder where new titles go'),
 
 	e('/settings/requests', 'per-week-movies', 'Movie requests each week', 'wishlist limit request quota movies'),
 	e('/settings/requests', 'per-week-shows', 'Show requests each week', 'wishlist limit request quota shows'),
@@ -188,8 +234,13 @@ export const settingIndex: SettingEntry[] = [
 	e('/settings/requests', 'ask-folder', 'Library folder for approved requests', 'wishlist approved folder'),
 	e('/settings/requests', 'ask-rules', 'Quality for approved requests', 'wishlist approved pick rules quality', true),
 	e('/settings/requests', 'search-approved', 'Search when approved', 'wishlist approved search'),
+	e('/settings/requests', 'approvals', 'Approve movie and show requests automatically', 'auto approve movies shows music separate approvals owner'),
+	e('/settings/requests', 'anime', 'Anime requests', 'anime movies shows folder quality 4k requests', true),
 	e('/settings/requests', 'plex-watchlists', 'Request from Plex watchlists', 'plex watchlist requests everyone automatic'),
+	e('/settings/requests', 'wetrakr-watchlists', 'WeTrakr watchlists', 'wetrakr watchlist requests client id app key'),
+	e('/settings/requests', 'media-favourites', 'Jellyfin and Emby favourites', 'jellyfin emby favorites favourites requests'),
 	e('/settings/users', 'inv-note', 'Invite someone', 'invite link add user family friend new user'),
+	e('/settings/users', 'inv-note', 'Media server account for an invite', 'invite plex jellyfin emby account share libraries copy settings'),
 	e('/settings/users', 'people-card', 'Users and roles', 'users people roles permissions admin member kid preset devices'),
 	e('/settings/users', 'invites-card', 'Invite links', 'invites take back links'),
 
@@ -206,6 +257,8 @@ export const settingIndex: SettingEntry[] = [
 	e('/settings/api', 'keys-card', 'API keys', 'api key token make revoke'),
 
 	e('/settings/media-servers', '', 'Media servers', 'plex jellyfin emby silo library update notify'),
+	e('/settings/media-servers', 'playback-monitoring', 'Monitor playback', 'plex playback monitoring watching now history'),
+	e('/settings/media-servers', 'ms-artwork', 'Plex posters and artwork', 'plex posters artwork backgrounds keep same pictures'),
 	e('/settings/alerts', '', 'Alerts', 'notifications discord telegram ntfy gotify pushover push email webhook notify'),
 	e('/settings/alerts', 'pack-alerts', 'Season pack Alerts', 'season pack one alert per episode'),
 	e('/settings/ai', 'ai-switch', 'AI apps', 'ai assistant claude chatgpt mcp llm agent bot connect turn on off'),
@@ -220,19 +273,23 @@ export const settingIndex: SettingEntry[] = [
 	e('/settings/backups', 'backup-key', 'Master key', 'master key kit encryption secrets restore another server'),
 	e('/settings/backups', 'backup-often', 'How often backups are made', 'backup schedule'),
 	e('/settings/backups', 'backup-list', 'Restore from a backup', 'restore backup download delete'),
-	e('/settings/logs', 'lg-level', 'Logs', 'log level errors warnings debug download log'),
+	e('/settings/logs', '', 'Logs', 'status log level errors warnings debug download log files trace'),
 	e('/settings/health', 'health-checks-card', 'Health check results', 'health checks problems check again'),
 	e('/settings/health', 'hs-every', 'Check health every', 'health minutes interval', true),
 	e('/settings/health', 'hs-guard', 'Alert after this many runs in a row', 'health flap', true),
 	e('/settings/health', 'hs-low', 'Warn when free space is under', 'free space low disk MB', true),
+	e('/settings/health', 'hs-full', 'Warn when a disk will be full within', 'disk full date days forecast', true),
 	e('/settings/health', 'hs-days', 'Check for a newer HolyArrs', 'update check daily every days'),
 	e('/settings/health', 'hs-upd', 'Release feed', 'update feed url', true),
+	e('/settings/health', 'hs-pre', 'Update channel', 'update channel beta prerelease preview develop nightly branch test builds'),
 	e('/settings/danger', 'danger-card', 'Restart or shut down HolyArrs', 'restart reboot shutdown safe mode stop danger'),
 
 	e('/settings/account', 'pw-current', 'Change my password', 'password my account change'),
 	e('/settings/account', 'twofactor-me', 'My two-factor sign-in', '2fa two-factor otp authenticator backup codes'),
 	e('/settings/account', 'alerts-me', 'Alerts for me', 'my email discord notifications'),
 	e('/settings/account', 'watchlist-me', 'My Plex watchlist', 'plex watchlist requests my account'),
+	e('/settings/account', 'wetrakr-me', 'My WeTrakr watchlist', 'wetrakr watchlist requests sign in my account'),
+	e('/settings/account', 'calendar-link', 'Calendar link', 'calendar ical ics subscribe google apple thunderbird'),
 	e('/settings/account', 'sessions-me', 'My signed-in devices', 'sessions devices sign out everywhere')
 ];
 

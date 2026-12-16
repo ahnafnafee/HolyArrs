@@ -45,6 +45,10 @@ type Details struct {
 	LogosRead      bool              `json:"logos_read,omitempty"`
 	RuntimeMinutes int               `json:"runtime_minutes,omitempty"`
 	Rating         string            `json:"rating,omitempty"`
+	// Ratings are the age ratings of the reader's country, by app language,
+	// where it has one that differs from Rating; shown on the page only.
+	// Kids limits keep reading Rating.
+	Ratings map[string]string `json:"ratings,omitempty"`
 	// Score is TMDB's average vote out of 10 and Votes how many voted.
 	Score  float64        `json:"score,omitempty"`
 	Votes  int            `json:"votes,omitempty"`
@@ -309,6 +313,7 @@ func (t *TMDB) Details(ctx context.Context, kind, tmdbID string) (Details, error
 		d.DiscoverItem = DiscoverItem{TMDBID: tmdbID, Kind: kind, Name: mv.Name, Year: mv.Year, Poster: mv.Poster, Backdrop: mv.Backdrop,
 			Overview: mv.Overview, Genres: append([]string{}, mv.Genres...)}
 		d.Logo, d.RuntimeMinutes, d.Rating = mv.Logo, mv.Runtime, mv.Rating
+		d.Ratings = localRatings(m.certificationIn, d.Rating)
 		if o := strings.TrimSpace(raw.OriginalTitle); o != "" && !strings.EqualFold(o, mv.Name) {
 			d.OriginalTitle = o
 		}
@@ -329,6 +334,7 @@ func (t *TMDB) Details(ctx context.Context, kind, tmdbID string) (Details, error
 		d.DiscoverItem = DiscoverItem{TMDBID: tmdbID, Kind: kind, Name: sh.Name, Year: sh.Year, Poster: sh.Poster, Backdrop: sh.Backdrop,
 			Overview: sh.Overview, Genres: append([]string{}, sh.Genres...)}
 		d.Logo, d.RuntimeMinutes, d.Rating = sh.Logo, sh.Runtime, sh.Rating
+		d.Ratings = localRatings(m.ratingIn, d.Rating)
 		if o := strings.TrimSpace(raw.OriginalName); o != "" && !strings.EqualFold(o, sh.Name) {
 			d.OriginalTitle = o
 		}
@@ -543,7 +549,7 @@ func (t *TMDB) SeasonEpisodes(ctx context.Context, tmdbID string, season int) ([
 			ep.Still = t.images() + "/w780" + e.Still
 		}
 		if e.AirDate != nil {
-			_, ep.AirDay = dayEnd(*e.AirDate)
+			_, ep.AirDay = dayStart(*e.AirDate)
 		}
 		out = append(out, ep)
 	}

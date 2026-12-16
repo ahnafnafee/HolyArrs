@@ -7,7 +7,7 @@
 	import { api, message } from '#lib/core/api.ts';
 
 	// An AI app asked to do something as this person; it waits here until they approve or deny it.
-	type Item = { token: string; tool: string; client: string; approved: boolean; expires_in_s: number; tmdb_id?: string; kind?: string; name?: string; year?: number; plugin_tool?: string; args?: string };
+	type Item = { token: string; tool: string; client: string; approved: boolean; expires_in_s: number; tmdb_id?: string; kind?: string; name?: string; year?: number; choice?: string; library_folder?: string; plugin_tool?: string; args?: string };
 
 	let items = $state<Item[] | null>(null);
 	let error = $state('');
@@ -59,6 +59,8 @@
 		{#each items as it (it.token)}
 			<div class="card" data-testid="ai-approve-item">
 				<h2>{label(it)}</h2>
+				{#if it.choice}<p class="choice" data-testid="ai-approve-choice">{it.choice}</p>{/if}
+				{#if it.library_folder}<p class="choice" data-testid="ai-approve-folder">{t('arrapi.aiApprove.folder', { name: it.library_folder })}</p>{/if}
 				{#if it.plugin_tool && it.args && it.args !== '{}'}<pre class="args" data-testid="ai-approve-args">{it.args}</pre>{/if}
 				<p class="small muted">
 					{t('arrapi.aiApprove.via', { client: it.client || t('arrapi.aiApprove.anApp') })} · {t('arrapi.aiApprove.waits', { min: Math.max(1, Math.ceil(it.expires_in_s / 60)) })}
@@ -93,6 +95,10 @@
 	h2 {
 		font-size: var(--text-lg, 18px);
 		font-weight: 500;
+		margin: 0 0 var(--s-2);
+		overflow-wrap: anywhere;
+	}
+	.choice {
 		margin: 0 0 var(--s-2);
 		overflow-wrap: anywhere;
 	}

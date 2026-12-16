@@ -105,6 +105,7 @@ Remove the name and restart to turn it off. Hidden settings come back when you t
 | `ai_apps` | Connect AI apps: **Settings > AI apps**, the `/ai` page and its routes |
 | `row_title_stats` | Explore row title statistics in Appearance |
 | `go_back` | The **Go back** panel on the Status page. The steps in [Go back](#go-back-to-the-older-version) work without it |
+| `process_files` | A plugin changes new files after import: **Default audio after import** in **Settings > Library folders**. See [Pick the default audio track after import](../library/audio-versions.md#pick-the-default-audio-track-after-import) |
 
 Nothing changed after adding a switch? Check the spelling (lowercase, underscores) and restart the container, not only the page.
 

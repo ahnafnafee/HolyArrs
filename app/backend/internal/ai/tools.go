@@ -37,6 +37,8 @@ type toolSpec struct {
 	// keep names answer fields this tool keeps through Tidy (a trailer
 	// link is the answer, not bulk).
 	keep []string
+	// outside marks the answer text written outside HolyArrs.
+	outside outside
 }
 
 // overLimit is a tool's answer when the key is at its actions an hour.
@@ -126,17 +128,29 @@ func (h *Handlers) tools() []toolSpec {
 		{name: "calendar", title: "Calendar", about: "What comes out in the next days: movies and episodes of shows in the Library.",
 			schema: object(map[string]any{"days": intProp("How many days ahead, 1 to 60 (default 14).")}), off: mediaOff, run: toolCalendar},
 		{name: "downloads", title: "Downloads", about: "What is downloading now and how far along it is. Read only.",
-			schema: object(map[string]any{}), off: always, run: toolDownloads},
+			schema: object(map[string]any{}), off: always, run: toolDownloads, outside: downloadsOutside},
+		{name: "download_detail", title: "Download detail", about: "Why one download is where it is: its state, last error, the Downloader's numbers and its log lines. The id comes from downloads. Read only.",
+			schema: object(map[string]any{"id": intProp("The download's id.")}, "id"), off: needPerm(webserver.PermManageLibrary, always), run: toolDownloadDetail, outside: detailOutside},
 		{name: "needs_decision", title: "Needs a decision", about: "Movies, episodes and tracks waiting for a person to decide, and why. Read only.",
-			schema: object(map[string]any{}), off: needPerm(webserver.PermManageLibrary, always), run: toolNeedsDecision},
+			schema: object(map[string]any{}), off: needPerm(webserver.PermManageLibrary, always), run: toolNeedsDecision, outside: decisionOutside},
 		{name: "my_asks", title: "My requests", about: "The person's own requests and their state, and how many more they may ask for.",
 			schema: object(map[string]any{}), off: asksOff, run: toolMyAsks},
 		{name: "health", title: "Health", about: "Whether HolyArrs and the apps it uses are working.",
-			schema: object(map[string]any{}), off: needPerm(webserver.PermManageLibrary, always), run: toolHealth},
+			schema: object(map[string]any{"detail": map[string]any{"type": "boolean", "description": "Also list each check with its message, each Downloader (reachable, speed, free space) and Library disk space."}}),
+			off:    needPerm(webserver.PermManageLibrary, always), run: toolHealth, outside: healthOutside, long: true},
+		{name: "list_sources", title: "Sources", about: "Each Source's health, its calls in the last day and its recent failures. Read only.",
+			schema: object(map[string]any{}), off: needPerm(webserver.PermManageLibrary, always), run: toolListSources, long: true},
+		{name: "library_folders", title: "Library folders", about: "The Library folders movies, shows and music can be added to, with their ids, for ask_for_title's library_folder_id. Read only.",
+			schema: object(map[string]any{"kind": map[string]any{"type": "string", "enum": []string{"movie", "show", "music"}, "description": "Only folders of this kind."}}),
+			off:    needPerm(webserver.PermManageLibrary, asksOff), run: toolLibraryFolders},
 		{name: "ask_for_title", title: "Ask for a title", action: true,
-			about:  "Ask for a movie or show by its TMDB id. The first call returns a summary and a confirm_token; call again with the token after the person approves it at the approve_at link.",
-			schema: object(map[string]any{"tmdb_id": strProp("The TMDB id, like 693134."), "kind": map[string]any{"type": "string", "enum": []string{"movie", "show"}}, "confirm_token": tokProp}, "tmdb_id"),
-			off:    needPerm(webserver.PermAsk, asksOff), run: toolAsk},
+			about: "Ask for a movie or show by its TMDB id. For a show you may choose seasons and episodes; with neither it is the whole show. People who manage the Library may choose the Library folder it lands in (library_folder_id from library_folders); without one it goes to the usual folder. The first call returns a summary and a confirm_token; call again with the token after the person approves it at the approve_at link.",
+			schema: object(map[string]any{"tmdb_id": strProp("The TMDB id, like 693134."), "kind": map[string]any{"type": "string", "enum": []string{"movie", "show"}},
+				"seasons":           map[string]any{"type": "array", "items": map[string]any{"type": "integer", "minimum": 0}, "maxItems": askPartsMax, "description": "Shows only: whole seasons to ask for, like [1, 2]. 0 is the specials."},
+				"episodes":          map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "maxItems": askPartsMax, "description": "Shows only: single episodes to ask for, like [\"S01E01\"]."},
+				"library_folder_id": map[string]any{"type": "integer", "minimum": 1, "description": "Optional: the Library folder it lands in, an id from library_folders of the same kind. Leave out for the usual folder."},
+				"confirm_token":     tokProp}, "tmdb_id"),
+			off: needPerm(webserver.PermAsk, asksOff), run: toolAsk},
 		{name: "decide", title: "Decide", action: true,
 			about: "Decide what happens to a slot from needs_decision: search again, turn the release down and search again, import the finished file, or stop looking. Stopping, and an import that replaces the file the title has, ask the person to approve first (two calls, like ask_for_title).",
 			schema: object(map[string]any{"slot_id": intProp("The slot_id from needs_decision."), "action": map[string]any{"type": "string", "enum": []string{"search", "turn_down", "stop", "import"}},
@@ -187,11 +201,13 @@ func (h *Handlers) callTool(r *http.Request, who webserver.Caller, name string, 
 	if t.long {
 		most = listPage
 	}
+	t.outside.redact(out)
 	data := tidyKeep(out, 0, most, keepSet(t.keep), false)
 	m, ok := data.(map[string]any)
 	if !ok {
 		m = map[string]any{"items": data}
 	}
+	t.outside.mark(m)
 	return structured(m), 0
 }
 
@@ -459,10 +475,6 @@ func toolCalendar(h *Handlers, r *http.Request, who webserver.Caller, args map[s
 	return h.read(r, who, "/api/v1/calendar?from="+from.Format("2006-01-02")+"&to="+to.Format("2006-01-02"))
 }
 
-func toolDownloads(h *Handlers, r *http.Request, who webserver.Caller, _ map[string]any) (any, error) {
-	return h.read(r, who, "/api/v1/downloads/view")
-}
-
 func toolNeedsDecision(h *Handlers, r *http.Request, who webserver.Caller, _ map[string]any) (any, error) {
 	return h.read(r, who, "/api/v1/needs-decision")
 }
@@ -486,19 +498,6 @@ func toolMyAsks(h *Handlers, r *http.Request, who webserver.Caller, _ map[string
 	return out, nil
 }
 
-// toolHealth is the parts' states, with the metadata server's.
-func toolHealth(h *Handlers, r *http.Request, who webserver.Caller, _ map[string]any) (any, error) {
-	v, err := h.read(r, who, "/api/v1/health/states")
-	out, ok := v.(map[string]any)
-	if err != nil || !ok {
-		return v, err
-	}
-	if m, err := h.read(r, who, "/api/v1/metadata/health"); err == nil {
-		out["metadata_server"] = m
-	}
-	return out, nil
-}
-
 // confirmStep is the first or second call of an action. The first returns
 // a token and a link; the person opens the link while signed in to
 // HolyArrs and approves. Only then does a second call with the token go
@@ -509,6 +508,7 @@ func (h *Handlers) confirmStep(r *http.Request, who webserver.Caller, tool strin
 	key := strings.Join([]string{
 		tool, str(args, "tmdb_id"), str(args, "kind"), str(args, "ask_id"), str(args, "note"),
 		str(args, "slot_id"), str(args, "action"), flagArg(args, "pack"), flagArg(args, "replace"),
+		str(args, "choice"), str(args, "library_folder_id"),
 	}, "|")
 	if strings.HasPrefix(tool, "plugin.") {
 		// A plugin tool's arguments are its own: the token binds all of
@@ -582,7 +582,27 @@ func toolAsk(h *Handlers, r *http.Request, who webserver.Caller, args map[string
 	if p, _ := parts.ForTitleKind(kind); !h.partOn(p) {
 		return nil, failure{p.Label() + " is off"}
 	}
+	seasons, episodes, err := askParts(args)
+	if err != nil {
+		return nil, err
+	}
+	choice := partCodes(seasons, episodes)
+	if kind == "movie" && choice != "" {
+		return nil, failure{"a movie has no seasons or episodes; send kind show"}
+	}
+	// Always set here, never taken from the app: the token binds it.
+	delete(args, "choice")
 	summary := map[string]any{"tmdb_id": id, "kind": kind}
+	if choice != "" {
+		args["choice"], summary["choice"] = choice, choice
+	}
+	folder, folderName, err := h.askFolderPick(r, who, args, kind)
+	if err != nil {
+		return nil, err
+	}
+	if folder != 0 {
+		summary["library_folder_id"], summary["library_folder"] = folder, folderName
+	}
 	if str(args, "confirm_token") == "" {
 		// The details page first, then the lookup the add screens use.
 		lookup := map[string]string{"movie": "/api/v1/titles/lookup?term=tmdb:", "show": "/api/v1/shows/lookup?term=tmdb:"}[kind]
@@ -596,6 +616,11 @@ func toolAsk(h *Handlers, r *http.Request, who webserver.Caller, args map[string
 				}
 			}
 			if m, ok := v.(map[string]any); ok && err == nil && m["name"] != nil {
+				if known, ok := m["seasons"].([]any); ok && len(known) > 0 {
+					if err := partsExist(seasons, episodes, known); err != nil {
+						return nil, err
+					}
+				}
 				for _, k := range []string{"name", "year", "overview"} {
 					if m[k] != nil {
 						summary[k] = m[k]
@@ -607,13 +632,30 @@ func toolAsk(h *Handlers, r *http.Request, who webserver.Caller, args map[string
 		if summary["name"] == nil {
 			summary["note"] = "The name could not be looked up; check the TMDB id with the person."
 		}
-		summary["will_do"] = "Ask for this " + kind + " as " + who.Name + "."
+		what := "this " + kind
+		if choice != "" {
+			what = choice + " of this show"
+		}
+		summary["will_do"] = "Ask for " + what + " as " + who.Name + "."
+		if folder != 0 {
+			summary["will_do"] = "Ask for " + what + " as " + who.Name + ", into the Library folder " + folderName + "."
+		}
 	}
 	out, goAhead, err := h.confirmStep(r, who, "ask_for_title", args, summary)
 	if err != nil || !goAhead {
 		return out, err
 	}
-	code, v := h.call(r, who, webserver.ScopeWrite, http.MethodPost, "/api/v1/asks", map[string]any{"id": "tmdb:" + id, "kind": kind})
+	body := map[string]any{"id": "tmdb:" + id, "kind": kind}
+	if len(seasons) > 0 {
+		body["seasons"] = seasons
+	}
+	if len(episodes) > 0 {
+		body["episodes"] = episodes
+	}
+	if folder != 0 {
+		body["library_folder_id"] = folder
+	}
+	code, v := h.call(r, who, webserver.ScopeWrite, http.MethodPost, "/api/v1/asks", body)
 	return h.acted(r, who, "ask_for_title", args, "ai_ask_made", "asked for", code, v)
 }
 

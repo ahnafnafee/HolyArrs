@@ -1,0 +1,76 @@
+version = "1.4.2"
+theme = "TorrentDay, plugin graphics, playback per Library and a faster Home."
+images = [
+  {registry = "Docker Hub", name = "holyarrs/holyarrs"},
+]
+docs_url = ""
+credits = [
+  {github = "grtn91", link = "https://github.com/HolyArrs/HolyArrs/issues/2233", issues = [2233, 2232, 2231, 2234, 2235]},
+  {github = "jcharette", link = "https://github.com/HolyArrs/HolyArrs/pull/2281", issues = [2227]},
+  {github = "sittingmongoose", link = "https://github.com/HolyArrs/HolyArrs/issues/2227", issues = [2227]},
+  {github = "thommonz", link = "https://github.com/HolyArrs/HolyArrs/issues/1990", issues = [1990]},
+  {github = "roormonger", link = "https://github.com/HolyArrs/HolyArrs/pull/2268", issues = [2268, 2273]},
+  {github = "lightningdocfd", link = "https://github.com/HolyArrs/HolyArrs/issues/2245", issues = [2245]},
+  {github = "jt196", link = "https://github.com/HolyArrs/HolyArrs/issues/2258", issues = [2258]},
+  {github = "espensgr", link = "https://github.com/HolyArrs/HolyArrs/issues/2259", issues = [2259]},
+  {github = "baptiste-gislot", link = "https://github.com/HolyArrs/HolyArrs/pull/2256", issues = [2256]},
+  {github = "tydude001", link = "https://github.com/HolyArrs/HolyArrs/issues/2274", issues = [2274]},
+  {github = "daviddu26", link = "https://github.com/HolyArrs/HolyArrs/issues/2257", issues = [2257]},
+  {github = "BuzzMoody", link = "https://github.com/HolyArrs/HolyArrs/issues/2254", issues = [2254]},
+  {github = "NotCavnfox", link = "https://github.com/HolyArrs/HolyArrs/issues/1280", issues = [1280]},
+  {github = "spupuz", link = "https://github.com/HolyArrs/HolyArrs/issues/1128", issues = [1128]},
+]
+
+[[highlights]]
+line = "TorrentDay is built in, and signs in with your browser cookie."
+issues = [2245]
+shot = "Sources, TorrentDay card with the cookie box"
+
+[[highlights]]
+line = "Playback counts per Library for Plex, Jellyfin and Emby."
+issues = [1128]
+shot = "Playback page with the Library column"
+
+[[highlights]]
+line = "Plugins can use your graphics card, once you approve it."
+issues = [2268]
+shot = "Plugin details, graphics card access"
+
+[groups]
+Library = [
+  "Shows list their episodes and how many are in the Library. (#1990)",
+  "Personal view: request status on Home, watch history in picks. (#1280)",
+  "Fixed: Movies and Home load faster on very big Libraries. (#2227)",
+  "Fixed: a title on the Never-add list can be allowed again. (#2258)",
+  "Fixed: removed titles no longer block deleting a Pick rule. (#2257)",
+  "Fixed: Sonarr imports place files that TMDB names only Episode N. (#2274)",
+]
+Downloads = [
+  "Fixed: a qBittorrent Fails answer turns the release down. (#2259)",
+  "Fixed: a download's Log shows only its own events. (#2265)",
+]
+Indexers = [
+  "Fixed: a healthy Indexer no longer shows Needs attention. (#2232)",
+  "Fixed: RSS monitoring is explained and its warning is translated. (#2234)",
+]
+Setup = [
+  "Fixed: Folders and Storage show in Settings navigation. (#2233)",
+  "Fixed: the top bar reaches the edges on very wide screens. (#2235)",
+  "Fixed: TheTVDB can be picked in Details from without an own key. (#2254)",
+]
+Subtitles = [
+  "Fixed: language and type pickers are readable in Settings. (#2231)",
+]
+Music = [
+  "Fixed: unmatched files name the closest song and offer a next step. (#2266)",
+]
+Plugins = [
+  "Plugins can work on a download before it is imported. (#2273)",
+  "Plugins can change new files after import. (#2256)",
+  "Fixed: a plugin's version link opens its real release page. (#2293)",
+]
+
+[stats]
+issues_done = 16
+still_building = 3
+people_credited = 14

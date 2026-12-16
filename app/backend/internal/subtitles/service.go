@@ -128,7 +128,7 @@ func (fc *fileCtx) video() string {
 }
 
 func (fc *fileCtx) videoFacts() Video {
-	v := Video{Kind: fc.item.Kind, Title: fc.title.Name, Aliases: fc.title.Aliases}
+	v := Video{Kind: fc.item.Kind, Title: fc.title.SearchName(), Aliases: fc.title.SearchAliases()}
 	if fc.title.Year != nil {
 		v.Year = *fc.title.Year
 	}
@@ -142,6 +142,7 @@ func (fc *fileCtx) videoFacts() Video {
 	if fc.file.ReleaseName != nil && *fc.file.ReleaseName != "" {
 		v.ReleaseName = *fc.file.ReleaseName
 	}
+	v.FPS, _ = fc.file.MediaInfo["frame_rate"].(float64)
 	return v
 }
 
@@ -396,8 +397,8 @@ func (s *Service) look(ctx context.Context, fc *fileCtx, by domain.Actor) (Statu
 		return st, err
 	}
 	st.Haves = append(append(st.Haves, inside...), beside...)
-	st.Missing = Missing(wish.Wants, st.Haves)
-	wishJSON, _ := json.Marshal(wish.Wants)
+	st.Missing = Missing(judged(fc.video(), fc.file.MediaInfo, wish.Wants).wanted(wish.Wants), st.Haves)
+	key := lookKey(wish.Wants, audioOf(fc.file.MediaInfo))
 	err = s.Store.Write(ctx, func(tx *sql.Tx) error {
 		if !same { // otherwise the recorded built-in rows stay
 			if _, err := tx.ExecContext(ctx, "DELETE FROM subtitles WHERE file_id = ? AND place = 'built_in'", fc.file.ID); err != nil {
@@ -473,7 +474,7 @@ func (s *Service) look(ctx context.Context, fc *fileCtx, by domain.Actor) (Statu
 			ON CONFLICT (file_id) DO UPDATE SET looked_at = excluded.looked_at, wish = excluded.wish,
 				video_hash = CASE WHEN video_size IS excluded.video_size AND video_modified IS excluded.video_modified THEN video_hash END,
 				video_size = excluded.video_size, video_modified = excluded.video_modified, video_read = excluded.video_read`,
-			fc.file.ID, database.FormatTime(now()), string(wishJSON), size, mod, read)
+			fc.file.ID, database.FormatTime(now()), key, size, mod, read)
 		return err
 	})
 	sort.SliceStable(st.Haves, func(i, j int) bool { return st.Haves[i].Language < st.Haves[j].Language })
@@ -510,16 +511,37 @@ func FilesOf(ctx context.Context, db *sql.DB, titleID, itemID int64) ([]int64, e
 	return out, rows.Err()
 }
 
+const listForManyWhere = "file_id IN (SELECT value FROM json_each(?)) ORDER BY file_id, place, language, id DESC"
+
 // ListFor lists a File's subtitle rows, newest first within each place.
 func ListFor(ctx context.Context, db *sql.DB, fileID int64) ([]Subtitle, error) {
-	rs, err := database.Select[Subtitle](ctx, db, "subtitles", "file_id = ? ORDER BY place, language, id DESC", fileID)
-	if rs == nil {
-		rs = []Subtitle{}
+	m, err := ListForMany(ctx, db, []int64{fileID})
+	if rs := m[fileID]; rs != nil {
+		return rs, err
+	}
+	return []Subtitle{}, err
+}
+
+// ListForMany lists subtitle rows for many Files in one query, grouped by file_id
+// in the same order as ListFor.
+func ListForMany(ctx context.Context, db database.Lister, fileIDs []int64) (map[int64][]Subtitle, error) {
+	out := make(map[int64][]Subtitle, len(fileIDs))
+	if len(fileIDs) == 0 {
+		return out, nil
+	}
+	raw, err := json.Marshal(fileIDs)
+	if err != nil {
+		return nil, err
+	}
+	rs, err := database.Select[Subtitle](ctx, db, "subtitles", listForManyWhere, string(raw))
+	if err != nil {
+		return nil, err
 	}
 	for i := range rs {
 		rs[i].Picture = rs[i].Place == "built_in" && rs[i].Codec != nil && container.PictureCodec(*rs[i].Codec)
+		out[rs[i].FileID] = append(out[rs[i].FileID], rs[i])
 	}
-	return rs, err
+	return out, nil
 }
 
 func fmtWant(w Want) string {

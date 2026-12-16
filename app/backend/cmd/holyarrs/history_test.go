@@ -62,7 +62,15 @@ func TestEventsFilters(t *testing.T) {
 	if p := get("limit=2&offset=4", 200); p.Total != 5 || len(p.Events) != 1 || p.Events[0].Kind != "title_added" {
 		t.Fatalf("paging: %+v", p)
 	}
-	for _, bad := range []string{"title=x", "from=yesterday", "to=13/10/2026", "offset=-1"} {
+	// Every step of the History Filter picked at once is about 66 kinds.
+	many := make([]string, 128)
+	for i := range many {
+		many[i] = "k" + lbItoa(int64(i))
+	}
+	if p := get("from=2026-10-02T04:00:00.000Z&kind=download_sent,"+strings.Join(many[:100], ","), 200); p.Total != 1 {
+		t.Fatalf("many kinds, local-midnight from: %+v", p)
+	}
+	for _, bad := range []string{"title=x", "from=yesterday", "to=13/10/2026", "offset=-1", "kind=" + strings.Join(many, ",") + ",x"} {
 		get(bad, 400)
 	}
 }

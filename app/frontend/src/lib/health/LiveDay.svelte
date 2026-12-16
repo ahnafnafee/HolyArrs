@@ -40,7 +40,7 @@
 			const s = t(j.started_at ?? j.queued_at);
 			const p = Math.min(1, Math.max(0, j.progress));
 			const top = Math.min(yNow - 4, Math.max(yNow - CH + 4, Number.isFinite(s) ? y(s) : yNow));
-			evs.push({ key: `r${j.id}`, at: s, top, name: j.label, time: Number.isFinite(s) ? hm(s) : say('health.until.now'), kind: 'run', c: 'var(--accent)', fill: p, label: p > 0 ? say('health.day.runningPct', { name: j.label, pct: Math.round(p * 100) }) : say('health.day.running', { name: j.label }), lane: 0, lanes: 1 });
+			evs.push({ key: `r${j.id}`, at: s, top, name: lj.nameOf(j.kind), time: Number.isFinite(s) ? hm(s) : say('health.until.now'), kind: 'run', c: 'var(--accent)', fill: p, label: p > 0 ? say('health.day.runningPct', { name: lj.nameOf(j.kind), pct: Math.round(p * 100) }) : say('health.day.running', { name: lj.nameOf(j.kind) }), lane: 0, lanes: 1 });
 		}
 		for (const j of lj.finished) {
 			const s = Number.isFinite(t(j.StartedAt)) ? t(j.StartedAt) : t(j.EndedAt);
@@ -166,13 +166,13 @@
 	.col { --rule: 40px; position: relative; box-sizing: border-box; padding: var(--pad) 0; }
 
 	/* Faint wash over hours already gone. */
-	.gone { position: absolute; top: var(--pad); left: var(--rule); right: 0; border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--text) 3.5%, transparent); }
+	.gone { position: absolute; top: var(--pad); left: var(--rule); right: 0; border-radius: var(--r-sm) var(--r-sm) 0 0; background: color-mix(in srgb, var(--text) 3.5%, transparent); }
 	.hr, .hf { position: absolute; left: var(--rule); right: 0; height: 0; margin-top: var(--pad); border-top: 1px solid var(--line); }
 	.hf { border-top: 1px dashed color-mix(in srgb, var(--text) 5%, transparent); }
 	.hl { position: absolute; left: 0; width: calc(var(--rule) - 10px); margin-top: var(--pad); transform: translateY(-50%); text-align: right; font: 500 10.5px/1 var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
 	.nw { position: absolute; left: 0; right: 0; height: 0; margin-top: var(--pad); z-index: 3; pointer-events: none; }
-	.nw::after { content: ''; position: absolute; left: calc(var(--rule) - 3px); right: 0; top: -1px; height: 2px; border-radius: 1px; background: var(--accent); }
+	.nw::after { content: ''; position: absolute; left: calc(var(--rule) - 3px); right: 0; top: -1px; height: 2px; border-radius: calc(1px * var(--radius-scale, 1)); background: var(--accent); }
 	.nt { position: absolute; left: 0; width: calc(var(--rule) - 10px); transform: translateY(-50%); text-align: right; font: 700 10.5px/1 var(--font-ui); color: var(--accent-text); font-variant-numeric: tabular-nums; }
 	.nd { position: absolute; left: calc(var(--rule) - 6px); top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
 
@@ -185,7 +185,7 @@
 		gap: 6px;
 		box-sizing: border-box;
 		padding: 0 7px 0 9px;
-		border-radius: 6px;
+		border-radius: var(--r-sm);
 		overflow: hidden;
 		font: 500 11.5px/1 var(--font-ui);
 		min-width: 0;

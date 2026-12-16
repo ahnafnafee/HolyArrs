@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { abilities, categories, categoryLabel, developers, findPlugins, inTab, notices, platformLabel, safeLink, shownName, sortPlugins, reaches, pluginName, pluginState, shownVersion, noLockNotice, showsNoLockCard, showsNoLockTag, stateLabel } from './view.ts';
+import { abilities, categories, categoryLabel, categoryOf, developers, findPlugins, inTab, notices, platformLabel, safeLink, shownName, sortPlugins, reaches, pluginName, pluginState, shownVersion, noLockNotice, showsNoLockCard, showsNoLockTag, stateLabel, pluginAbout } from './view.ts';
 import { eventLabel, needLabel, newAbilities } from './view.ts';
 import { isNew, freshUpdate, trendingIds, shortDate, pluginIcon, devPicture, takesOwnerHosts, showsSigned } from './view.ts';
-import { approveSnapshot, folderChoices } from './view.ts';
+import { approveSnapshot, folderChoices, scopeLine, scopeLines } from './view.ts';
 import type { Plugin } from './types.ts';
 
 const base: Plugin = { id: 'tailscale', version: '1.2.0', installed: false, running: false, enabled: false, access: null };
@@ -100,11 +100,22 @@ describe('directory tiles and panel', () => {
 		expect(sortPlugins([a, b, c], 'new').map((p) => p.id)).toEqual(['theme-pack', 'watch-sync', 'no-cat']);
 	});
 	it('groups by category with Other last, and filters tabs', () => {
-		expect(categories([c, a, b])).toEqual(['Look', 'Sync', 'Other']);
+		expect(categories([c, a, b])).toEqual(['Alerts', 'Other']);
 		expect(inTab([a, b, c], 'installed').map((p) => p.id)).toEqual(['theme-pack']);
-		expect(inTab([a, b, c], 'cat:Other').map((p) => p.id)).toEqual(['no-cat']);
-		expect(categoryLabel('Sync')).toBe('Sync');
+		expect(inTab([a, b, c], 'cat:Other').map((p) => p.id)).toEqual(['theme-pack', 'no-cat']);
+		expect(inTab([a, b, c], 'cat:Alerts').map((p) => p.id)).toEqual(['watch-sync']);
+		expect(categoryLabel('Alerts')).toBe('Alerts');
+		expect(categoryLabel('Media servers')).toBe('Media servers');
 		expect(categoryLabel('Weird')).toBe('Weird');
+	});
+	it('maps every listed category to the seven, in order, unknown to Other', () => {
+		const cat = (category: string) => categoryOf({ ...base, category });
+		expect(['Remote access', 'Library tools', 'Sources', 'Community', 'Subtitles', 'Library', 'Media servers', 'Downloads', 'Sync', 'Tools'].map(cat)).toEqual(['Remote access', 'Library', 'Sources', 'Alerts', 'Subtitles', 'Library', 'Media servers', 'Downloads', 'Alerts', 'Library']);
+		expect(cat('notifications')).toBe('Alerts');
+		expect(cat('media_servers')).toBe('Media servers');
+		expect(cat('Look')).toBe('Other');
+		const all = ['Remote access', 'Sync', 'Subtitles', 'Downloads', 'Library', 'Look', 'Sources', 'Media servers'].map((category, i) => ({ ...base, id: `p${i}`, category }));
+		expect(categories(all)).toEqual(['Downloads', 'Sources', 'Library', 'Subtitles', 'Media servers', 'Alerts', 'Remote access', 'Other']);
 	});
 	it('says actions, folders and any host in plain words', () => {
 		expect(reaches(a)).toEqual(['Connect to api.example.net', 'Reach nothing else: other websites and devices are blocked', 'See your library', 'Use HolyArrs for: odd.thing', 'Use the folders you choose: imports (read only), exports (read and write)']);
@@ -254,5 +265,27 @@ describe('approveSnapshot', () => {
 		const typed = approveSnapshot(['/data/movies', ''], 'whisper:9000', false, [null, 2, undefined, '']);
 		expect(typed).toBe(snap());
 		expect(approveSnapshot(['/data/movies', ''], 'whisper:9000', false, [512, 2, null, null])).not.toBe(snap());
+	});
+});
+
+describe('the media server scope', () => {
+	it('says in plain words what a plugin acting as a media server can do', () => {
+		expect(scopeLine('media-servers.provider', 'media-servers')).toBe('Act as a media server: refresh its library, list its people and share what they watched');
+		expect(scopeLines([{ id: 'media-servers', scopes: ['media-servers.read', 'media-servers.provider'] }] as never).map((x) => x.line)[0]).toBe("Can see your media servers and what's playing");
+	});
+	it('names it in the approval list', () => {
+		const p = { id: 'tofa', scope_groups: [{ id: 'media-servers', scopes: ['media-servers.provider'] }] } as unknown as Plugin;
+		expect(needLabel('scope:media-servers.provider', p)).toContain('Act as a media server');
+	});
+});
+
+describe('pluginAbout', () => {
+	const line = 'Search and download music albums from Internet Archive.';
+	const of = (id: string, description?: string) => pluginAbout({ id, description } as Plugin);
+	it('uses our line only while the signed English is unchanged', () => {
+		expect(of('archive', line)).toBe(line);
+		expect(of('archive', 'Something new.')).toBe('Something new.');
+		expect(of('unlisted', line)).toBe(line);
+		expect(of('archive')).toBe('');
 	});
 });

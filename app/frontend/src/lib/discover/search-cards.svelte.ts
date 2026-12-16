@@ -8,6 +8,7 @@ import { appPicture, artistHref } from '#lib/music/index.ts';
 import { detailPath } from '#lib/metadata/index.ts';
 import type { LookupArtist } from '#lib/music/index.ts';
 import { to } from '#lib/core/paths.ts';
+import { serverWords } from '#lib/core/i18n/server-words.ts';
 import type { LookupMovie, TitleView } from '#lib/core/types.ts';
 import type { LookupShow } from '#lib/core/types.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
@@ -37,4 +38,4 @@ export const showCard = (s: LookupShow, i: number): Card => {
 	return { key: `s${s.source}${s.ids[s.source] ?? s.name}${i}`, type: 'show', titleId: s.title_id || undefined, name: s.name, year: s.year, subtitle: s.year ? String(s.year) : undefined, image: s.poster, wide: s.backdrop, logo: s.logo, art: pickFrom(s.card), href: s.title_id ? to(`/library/${s.title_id}`) : tmdb ? to(detailPath('show', tmdb)) : '', owned: s.title_id ? inLibrary : s.owned_on?.length ? ownedOnMark(s.owned_on[0]) : s.hidden ? hiddenMark : askMark(s.ask), preview: tmdb ? { kind: 'show', tmdb, year: s.year, titleId: s.title_id || undefined } : undefined, show: tmdb ? undefined : s, ec: tmdb ? asCard(`s${s.source}${s.ids[s.source] ?? s.name}${i}`, 'show', s.name, s.year, tmdb, s.title_id || undefined, s.ask, s.owned_on) : undefined };
 };
 export const artistCard = (a: LookupArtist): Card => ({ key: `a${a.mbid}`, type: 'music', titleId: a.title_id || undefined, name: a.name, subtitle: a.disambiguation || [a.type, a.country].filter(Boolean).join(' · ') || undefined, image: appPicture(a.image), href: artistHref(a.mbid), owned: a.title_id ? inLibrary : askMark(a.ask), artist: a });
-export const personCard = (p: PersonSummary): Card => ({ key: `p${p.id}`, type: 'people', name: p.name, subtitle: p.department, image: p.profile, href: to(`/people/${encodeURIComponent(p.id)}`), owned: null });
+export const personCard = (p: PersonSummary): Card => ({ key: `p${p.id}`, type: 'people', name: p.name, subtitle: serverWords(p.department), image: p.profile, href: to(`/people/${encodeURIComponent(p.id)}`), owned: null });

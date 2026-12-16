@@ -19,6 +19,12 @@ The next timed run does not move. A job already waiting or running is not starte
 1. Select **Change** on the row. It needs the **Change settings** permission.
 2. Pick an interval inside the allowed range and save. You should see the next run move to now plus the new interval.
 
+## If HolyArrs was off
+
+A job that came due while HolyArrs or your computer was off runs once, within a minute of the next start. Its next run then counts from that time, so jobs have no fixed hour.
+
+If the network, VPN or Prowlarr is not up yet, searches and the movie, show and artist refreshes wait and try again after 1, 2, 4 and 8 minutes.
+
 ## What a row shows
 
 - What the job does, in one line.
@@ -59,7 +65,7 @@ Two schedules can be turned off: **Refresh movie details** and **Rescan the Libr
 | Rescan the Library | Files you add by hand show up only after **Run now** |
 | Refresh movie details | Queued runs that have not started are cancelled. Names, dates and artwork can go stale. Manual refresh still works |
 
-Turning one back on plans a run at now plus its interval. Missed runs are not replayed.
+Turning one back on plans a run at now plus its interval. Runs missed while it was turned off are not replayed.
 
 ### Background loops
 

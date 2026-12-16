@@ -71,7 +71,7 @@ func TestDownloadsView(t *testing.T) {
 func TestRemoveDownloadRoute(t *testing.T) {
 	x := seed41(t, mediafiles.SlotDownloading, "downloading")
 	do(t, "POST", x.srv.URL+"/api/v1/downloads/"+dlItoa(x.dlID)+"/remove", `{"delete_files":"yes"}`, 400)
-	// Defaults: delete files, keep the Release, the movie goes back to wanted.
+	// Defaults: remove it with its files, block the Release and search again.
 	var v downloads.DownloadView
 	_ = json.Unmarshal(do(t, "POST", x.srv.URL+"/api/v1/downloads/"+dlItoa(x.dlID)+"/remove", "", 200), &v)
 	if v.State != "cleaned" || v.Label != "Removed" || v.Active || !strings.HasPrefix(v.Text, "Removed") {
@@ -80,7 +80,7 @@ func TestRemoveDownloadRoute(t *testing.T) {
 	if d := x.removed(); len(d) != 1 || !strings.HasSuffix(d[0], "|true") {
 		t.Fatalf("deleted %v", d)
 	}
-	if st := x.slotState(t); st != "wanted" {
+	if st := x.slotState(t); st == "wanted" || st == "downloading" {
 		t.Fatalf("slot %s", st)
 	}
 	do(t, "POST", x.srv.URL+"/api/v1/downloads/"+dlItoa(x.dlID)+"/remove", "", 409)

@@ -20,7 +20,7 @@ const (
 	targetTakenWhy = "a file with the same name that HolyArrs did not place is already in the folder; move it out of the folder, then import again"
 	noWriteWhy     = "HolyArrs may not write to the folder this file goes to in the Library; give the user HolyArrs runs as (PUID and PGID) write access to it, then import again"
 	noReadWhy      = "HolyArrs may not read the downloaded file; give the user HolyArrs runs as (PUID and PGID) read access to the file and the folder it is in, then import again"
-	notThereWhy    = "HolyArrs can't find the downloaded file where the Downloader says it is; check the path pair in Settings > Downloaders and that the download folder is mounted, then import again"
+	notThereWhy    = "HolyArrs can't find the downloaded file where the Downloader says it is; check the path pair in Settings › Downloaders and that the download folder is mounted, then import again"
 )
 
 // What a plan step says when the file could not be read to check it, or was not there.

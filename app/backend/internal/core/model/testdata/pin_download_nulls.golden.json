@@ -31,5 +31,6 @@
   "ProgressAt": null,
   "CleanedAt": null,
   "ConfirmedEdition": "",
-  "PackFiles": null
+  "PackFiles": null,
+  "Category": ""
 }

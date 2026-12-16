@@ -138,7 +138,7 @@ func (h *Handlers) serveRPC(w http.ResponseWriter, r *http.Request) {
 	}
 	who, ok := webserver.From(r.Context())
 	if !ok || who.Via != "api_key" || !slices.Contains(who.Scopes, webserver.ScopeMCP) {
-		webserver.Fail(w, http.StatusForbidden, "use an AI key (Settings > AI connections)")
+		webserver.Fail(w, http.StatusForbidden, "use an AI key (Settings › AI Apps)")
 		return
 	}
 	if o := r.Header.Get("Origin"); o != "" {

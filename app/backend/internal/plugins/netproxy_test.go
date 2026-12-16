@@ -530,3 +530,41 @@ func TestProxyStripsUnknownUpgrade(t *testing.T) {
 		t.Errorf("h2c upgrade reached the far side: %q", got)
 	}
 }
+
+// A quick stop and start registers a plugin again while its last handle is
+// still open: the new one takes over and the old listener closes.
+func TestProxyRegisterTwice(t *testing.T) {
+	p := &Proxy{}
+	first, err := p.Register("t", nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type result struct {
+		h   *ProxyHandle
+		err error
+	}
+	done := make(chan result, 1)
+	go func() {
+		h, err := p.Register("t", nil, nil)
+		done <- result{h, err}
+	}()
+	var second *ProxyHandle
+	select {
+	case r := <-done:
+		if r.err != nil {
+			t.Fatal(r.err)
+		}
+		second = r.h
+	case <-time.After(5 * time.Second):
+		t.Fatal("registering the same plugin again hangs")
+	}
+	defer second.Close()
+	if !first.closed.Load() {
+		t.Error("the old handle is still open")
+	}
+	first.Close() // the stopped run's own late close
+	second.block("x.example.com", 443, "test")
+	if n, _ := p.Blocked("t"); n != 1 {
+		t.Errorf("blocked = %d, want 1: the new handle is not the registered one", n)
+	}
+}

@@ -1,7 +1,6 @@
 package arrapi
 
 import (
-	"database/sql"
 	"net/http"
 	"slices"
 
@@ -351,9 +350,7 @@ func (h *handler) putNaming(w http.ResponseWriter, r *http.Request) {
 	if s, ok := in["multiEpisodeStyle"].(float64); ok && h.side == "sonarr" && s >= 0 && int(s) < len(multiOurs) && multiOurs[int(s)] != "" {
 		n.MultiEpisodeStyle = multiOurs[int(s)]
 	}
-	if err := mediafiles.PutNamingSettings(ctx, h.Store, n, actor(r), func(tx *sql.Tx) error {
-		return library.RepointMissingFolders(ctx, tx, n)
-	}); err != nil {
+	if err := library.SaveNamingAndRepoint(ctx, h.Store, n, actor(r)); err != nil {
 		internalError(w, err)
 		return
 	}

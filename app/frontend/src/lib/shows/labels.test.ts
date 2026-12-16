@@ -80,7 +80,7 @@ describe('shows in the Library filters', () => {
 		expect(matches(a, 'not_out_yet')).toBe(true);
 		expect(matches(b, 'missing')).toBe(false);
 		expect(matches(b, 'better')).toBe(true);
-		expect(counts([a, b])).toEqual({ all: 2, missing: 1, file_missing: 0, not_out_yet: 1, better: 1, have: 2 });
+		expect(counts([a, b])).toEqual({ all: 2, missing: 1, gaps: 0, file_missing: 0, not_out_yet: 1, better: 1, have: 2 });
 	});
 	it('picks by kind', () => {
 		expect(ofKind(a, 'show')).toBe(true);

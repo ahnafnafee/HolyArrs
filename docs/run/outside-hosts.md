@@ -17,15 +17,19 @@ HolyArrs connects to these directly. It ignores `HTTP_PROXY`, `HTTPS_PROXY` and 
 
 Clash and Surge in fake-IP mode answer names with 198.18.x.x addresses. HolyArrs refuses those and tells you which address to put on the direct list.
 
-If an address only works through the proxy, set `HOLYARRS_ALLOW_FAKEIP=1` and restart. It covers the built-in detail, picture and update addresses on this page, on port 443. It does not cover trailers, Plex, Trakt, TRaSH Guides, MDBList public links or the services you add yourself.
+If an address only works through the proxy, set `HOLYARRS_ALLOW_FAKEIP=1` and restart. It covers the built-in detail, picture and update addresses on this page, on port 443. It does not cover the services you add yourself.
+
+Trailers, Trakt, TRaSH Guides, Plex sign-in, Plex watchlists and MDBList public links need no setting: they already accept fake addresses.
+
+If your proxy hands out another range, set `HOLYARRS_FAKEIP_RANGES` to it instead, for example `100.64.0.0/10`, and restart. That turns the same exception on for your range and 198.18.x.x. Separate several with commas. Each one must be a network address (`100.64.0.0/10`, not `100.64.0.1/10`) inside `100.64.0.0/10`, `198.18.0.0/15`, `240.0.0.0/4` or `fc00::/7`. Anything else is left out, and the log says so at start.
 
 ## The metadata server
 
 | Address | `api.holyarrs.com` |
 |---|---|
-| What for | Title, show and music lookups, charts, trailer lists, ratings, Wikipedia details, anime episode maps, extra artwork, and TMDB lookups unless you set your own TMDB key |
+| What for | Title, show and music lookups, charts, trailer lists, ratings, Wikipedia details, anime episode maps, extra artwork, the **Public address** check (`/cdn-cgi/trace`, answered by Cloudflare in front of the server with the address your install comes from; no install token, nothing stored; asked while the Status page shows the card, and every few minutes when it is set to warn; a server not behind Cloudflare is asked at `/v1/ip`), and TMDB lookups unless you set your own TMDB key |
 | When | On first start (to get an install token), then whenever a page or job looks something up |
-| Turn off | Pick **Your own keys** or **Off** under **Where details come from** in **Settings > Metadata** (or set `HOLYARRS_METADATA_MODE`). Nothing is sent to it then. See [By choice](#by-choice) |
+| Turn off | Pick **Your own keys** or **Off** under **Where details come from** in **Settings > Metadata** (or set `HOLYARRS_METADATA_MODE`). Nothing is sent to it then, unless you tick extras under Your own keys. See [By choice](#by-choice) |
 | Point elsewhere | `HOLYARRS_METADATA_URL`. Restart after changing |
 
 `holyarrs-api.coderluii.dev` is the server's old address. HolyArrs still loads pictures saved under it, but only while `HOLYARRS_METADATA_URL` is unset. It answers until version 2.
@@ -36,12 +40,18 @@ What the install sends is listed in [Metadata](../library/metadata.md#for-expert
 
 | Address | What for | When | Turn off or change |
 |---|---|---|---|
+| `plugins.holyarrs.com` | The signed plugin list, blocklist and plugin files, and language packs | At start and every 6 hours, language packs once a day, and when you open Add-ons or install something | `HOLYARRS_PLUGIN_LIST_URL` |
+| `themes.holyarrs.com` | The signed theme list, and theme files for preview and install | Only when an admin opens **Add-ons** > **Themes** or installs a theme | `HOLYARRS_THEME_LIST_URL` |
+| `indexers.holyarrs.com` | The signed list of built-in site cards, and each site's last check shown on **Add-ons** > **Indexers** | The card list about a minute after start, then daily; the check results when the Indexers tab opens, at most once an hour | `HOLYARRS_CARD_LIST_URL` for the card list. The check results have no switch |
 | `image.tmdb.org` | Posters and backdrops | When a picture is first saved, and to keep saved ones fresh | Always on. If it cannot be reached, the picture comes through the metadata server |
 | `api.themoviedb.org` | Movie, show, people and Explore lookups, and TMDB lists | Only with `HOLYARRS_TMDB_KEY` set, or while the metadata server is down if a TMDB key is saved in **Settings > Metadata** | Unset the key to use the metadata server instead |
-| `www.youtube.com` | Reads a trailer's video address. Downloads nothing, never signs in | Trailer lookup rounds, every 5 min | Turn off **Play trailers by themselves** in **Settings > Appearance** |
-| `*.googlevideo.com` | Passes a trailer stream through to your browser, without storing it | Only when the browser cannot play the stream itself, or needs it for sound | Same switch as above |
+| `www.youtube.com` | Reads a trailer's video address. Never signs in | Trailer lookup rounds, every 5 min, and when a trailer file is saved | Turn off **Play trailers by themselves** in **Settings > Appearance** and **Trailer files** in **Settings > Libraries > Folders** |
+| `*.googlevideo.com` | Passes a trailer stream through to your browser without storing it, and downloads saved trailer files | When the browser cannot play the stream itself or needs it for sound, and when a trailer file is saved | Same switches as above |
 | `updates.holyarrs.com` (`v1/manifest.json` and `.minisig`), then `api.github.com` and `github.com` | Update check: the signed list of HolyArrs releases. GitHub releases stay the fallback for the update notice and hold the program files | Once a day by default | Turn off **Tell me about new versions** on the **Status** page, or set `HOLYARRS_UPDATE_CHECK=off`. See [Updates](updates.md#turn-the-check-off) |
 | The public trackers named in a torrent (its `udp://` announce addresses) | Seeder check: asks how many seeders a torrent really has. Sends only the torrent's info hash | Each search with torrent Releases, from your own address unless `HOLYARRS_SCRAPE_RELAY` sends it through a relay | Set `HOLYARRS_TRACKER_CHECK=off`. See [env vars](../reference/env-vars.md#tracker-checks) |
+| `indexers.holyarrs.com` (`cards.signed.json`, `status.json`) | The signed list of built-in site cards, and each site's last check shown on **Add-ons** > **Indexers** | The card list about a minute after start, then daily; the checks when the Indexers tab is opened, at most hourly | `HOLYARRS_CARD_LIST_URL` moves the card list; the checks have no switch |
+| `plugins.holyarrs.com` | The signed plugin list, blocklist, plugin files and language packs | At start, then every few hours, and when you refresh Add-ons or download a plugin or language | `HOLYARRS_PLUGIN_LIST_URL` points it elsewhere |
+| `themes.holyarrs.com` | The signed theme list, and theme files for install and preview | Only when someone opens the theme list, previews or installs a theme | `HOLYARRS_THEME_LIST_URL` points it elsewhere |
 | `api.github.com`, `raw.githubusercontent.com` | TRaSH Guides profiles | Only when you pick or sync a TRaSH Guides profile | Do not use [TRaSH Guides scores](../library/trash-guides.md) |
 | `plex.tv`, `app.plex.tv` | Sign in with Plex | Only when someone signs in with Plex | Do not use Plex sign-in |
 | `discover.provider.plex.tv` | Plex watchlists | Only when [Plex watchlists](../requests/settings.md#plex-watchlists) are on | Turn Plex watchlists off |
@@ -62,12 +72,12 @@ When someone opens a show's season in a language other than English, the season 
 | Where details come from | Addresses lookups reach |
 |---|---|
 | HolyArrs server | `api.holyarrs.com`, `image.tmdb.org`, `www.youtube.com`, plus `api.themoviedb.org` with a saved TMDB key (only while the metadata server is down), `api4.thetvdb.com` and `artworks.thetvdb.com` with a TheTVDB key, and `www.omdbapi.com` with an OMDb key |
-| Your own keys | Never the metadata server. `api.themoviedb.org` and `image.tmdb.org` (with a TMDB token), `api.tvmaze.com`, `static.tvmaze.com`, `musicbrainz.org`, `api.deezer.com`, `cdn-images.dzcdn.net`, `coverartarchive.org`, `archive.org` and its numbered cover hosts (`ia<digits>.us.archive.org` and `dn<digits>.ca.archive.org`), `en.wikipedia.org`, `www.youtube.com`; `api.mdblist.com` and `webservice.fanart.tv`/`assets.fanart.tv` with those keys; TheTVDB and OMDb with their keys |
+| Your own keys | Never the metadata server, unless an extra is ticked. `api.themoviedb.org` and `image.tmdb.org` (with a TMDB token), `api.tvmaze.com`, `static.tvmaze.com`, `musicbrainz.org`, `api.deezer.com`, `cdn-images.dzcdn.net`, `coverartarchive.org`, `archive.org` and its numbered cover hosts (`ia<digits>.us.archive.org` and `dn<digits>.ca.archive.org`), `en.wikipedia.org`, `www.youtube.com`; `api.mdblist.com` and `webservice.fanart.tv`/`assets.fanart.tv` with those keys; TheTVDB and OMDb with their keys |
 | Off | None. Pictures and details already saved keep showing |
 
 With your own keys, artist photos come from Deezer when MusicBrainz links the artist, and album covers come from the Cover Art Archive by MusicBrainz release group.
 
-Music charts, new music rows, streaming Top 10s, Wikipedia facts and anime maps come only from the metadata server, so they are off with your own keys.
+Music charts, new music rows, streaming Top 10s, Wikipedia facts and anime maps come only from the metadata server, so they are off with your own keys. Under **Get these from the HolyArrs server** each one has its own tick box, all off by default: **Top 10 on streaming services**, **Music charts and new music rows**, **Wikipedia facts and awards** and **Anime names and episode numbers**. `api.holyarrs.com` is then asked for the ones you tick and for nothing else. In Docker, `HOLYARRS_METADATA_MODE=own+extras` ticks all four and `own+streaming+wiki` (any of `streaming`, `charts`, `wiki`, `anime` joined by `+`) ticks just those.
 
 ## Your own TMDB key and the metadata server
 

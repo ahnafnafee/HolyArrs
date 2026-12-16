@@ -151,6 +151,12 @@ func (s *Sender) webhook(ctx context.Context, a domain.Alert, m Message) error {
 // A plugin is someone else's program; a webhook goes where the owner chose.
 func PluginPayload(m Message) Payload {
 	p := payloadOf(m)
+	if m.Event != nil && m.Event.DownloadID != nil {
+		if p.Data == nil {
+			p.Data = map[string]any{}
+		}
+		p.Data["download_id"] = *m.Event.DownloadID
+	}
 	p.Report, p.People = nil, nil
 	p.Subject, p.Text = plainText(p.Subject), plainText(p.Text)
 	if p.Data != nil {

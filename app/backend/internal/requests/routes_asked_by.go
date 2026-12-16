@@ -9,15 +9,16 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
 // AskedByHandlers answer who asked for which titles.
 type AskedByHandlers struct {
 	Store *database.Store
 	// KidMax is the age limit of the signed-in Kid, or "" for everyone else.
-	KidMax func(r *http.Request) string
+	KidMax func(r *http.Request) metadata.View
 	// AllowedTitleIDs keeps the ids within a Kid's age limit.
-	AllowedTitleIDs func(ctx context.Context, max string, ids []int64) (map[int64]bool, error)
+	AllowedTitleIDs func(ctx context.Context, max metadata.View, ids []int64) (map[int64]bool, error)
 }
 
 // Routes registers the asked-by route.
@@ -69,7 +70,7 @@ func (h *AskedByHandlers) getAskedBy(w http.ResponseWriter, r *http.Request) {
 	}
 	me := viewerID(ctx)
 	out := map[string]AskedByEntry{}
-	if max := h.KidMax(r); max != "" && len(ids) > 0 {
+	if max := h.KidMax(r); max.Limited() && len(ids) > 0 {
 		ok, err := h.AllowedTitleIDs(ctx, max, ids)
 		if err != nil {
 			webserver.Internal(w, "requests", err)

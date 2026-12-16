@@ -28,7 +28,7 @@ func (h *Handlers) albumPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Kid members get no music pages, as with the other music routes (explicit marks are incomplete).
-	if h.KidMax(r) != "" {
+	if h.KidMax(r).NoMusic() {
 		webserver.Fail(w, http.StatusForbidden, aboveLimit)
 		return
 	}
@@ -44,7 +44,7 @@ func (h *Handlers) albumPage(w http.ResponseWriter, r *http.Request) {
 	if !h.musicPageOpen(w) {
 		return
 	}
-	kid := h.KidMax(r) != ""
+	kid := h.KidMax(r).NoMusic()
 	ctx := metadata.MemberLookup(r.Context())
 	// The pressings need only the album id: ask them while the artist is
 	// looked up (a bare link's artist too). Both go on after the page stopped waiting (kept for the

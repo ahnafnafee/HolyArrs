@@ -92,10 +92,10 @@ async function addList(name: string, kind: 'tmdb_list' | 'trakt_list', ref: stri
 	await form.getByLabel('Kind').selectOption(kind);
 	await form.getByLabel('Adds').selectOption('show');
 	// Show lists offer show folders and the season choices; movie lists do not.
-	await expect(form.getByLabel('Seasons to keep up to date')).toBeVisible();
+	await expect(form.getByLabel('Seasons to auto-download')).toBeVisible();
 	await form.getByLabel('Which list').fill(ref);
 	await form.getByLabel('Quality').selectOption({ label: '4K' });
-	await form.getByLabel('Seasons to keep up to date').selectOption(seasons);
+	await form.getByLabel('Seasons to auto-download').selectOption(seasons);
 	if (searchOnAdd) await form.getByRole('checkbox', { name: /^Search when added/ }).check();
 	await form.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(form).toBeHidden();
@@ -103,7 +103,7 @@ async function addList(name: string, kind: 'tmdb_list' | 'trakt_list', ref: stri
 
 test('a TMDB show list adds its shows with the first season kept, skips the Never-add list and looks for episodes', async () => {
 	await page.goto('/settings/outside-lists');
-	await expect(page.getByRole('heading', { level: 1, name: 'Outside lists' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Lists & Tracking' })).toBeVisible();
 
 	// Cinder Lane must never be added.
 	await page.getByLabel('Movie or show').selectOption('show');
@@ -170,8 +170,8 @@ test('change a show list, then remove both lists and take the show off the Never
 	const form = page.locator('form.sc-form');
 	// The form opens with the list's own choices.
 	await expect(form.getByLabel('Adds')).toHaveValue('show');
-	await expect(form.getByLabel('Seasons to keep up to date')).toHaveValue('first');
-	await form.getByLabel('Seasons to keep up to date').selectOption('future');
+	await expect(form.getByLabel('Seasons to auto-download')).toHaveValue('first');
+	await form.getByLabel('Seasons to auto-download').selectOption('future');
 	await expect(form.getByLabel('New seasons')).toBeDisabled();
 	await form.getByRole('checkbox', { name: /^Read this list/ }).uncheck();
 	await form.getByRole('button', { name: 'Save', exact: true }).click();

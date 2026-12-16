@@ -230,6 +230,9 @@ func Open(ctx context.Context, s *database.Store, key []byte) (*Vault, error) {
 	return v, nil
 }
 
+// Store is the database the vault keeps its secrets in.
+func (v *Vault) Store() *database.Store { return v.s }
+
 // PutTx stores a new secret inside an open write and returns its id.
 func (v *Vault) PutTx(tx *sql.Tx, kind, plain string, by database.Actor) (int64, error) {
 	t, who := now(), actor(by)

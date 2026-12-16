@@ -59,6 +59,9 @@ func Parse(names []string) (set Set, ok bool) {
 
 // overrides pin single routes whose path alone says the wrong thing.
 var overrides = map[string]Group{
+	"GET /api/v1/my/calendar-feed":                   Admin, // the person's own link is a key
+	"POST /api/v1/my/calendar-feed":                  Admin, // the person's own link is a key
+	"DELETE /api/v1/my/calendar-feed":                Admin, // the person's own link is a key
 	"GET /api/v1/auth/me":                            See,
 	"GET /api/v1/release-files/{id}":                 Control, // reads the .torrent from the Source, like a pick
 	"POST /api/v1/explore/counts":                    See,     // a read sent as POST
@@ -74,6 +77,7 @@ var overrides = map[string]Group{
 	"POST /mcp":                                      See,
 	"GET /api/v1/mcp":                                See,
 	"POST /api/v1/mcp":                               See,
+	"GET /metrics":                                   Admin, // for Prometheus keys, not AI apps
 	"GET /healthz":                                   See,
 	"HEAD /healthz":                                  See,
 	"GET /readyz":                                    See,
@@ -92,6 +96,10 @@ var overrides = map[string]Group{
 	"POST /api/v1/downloaders/{id}/test":             Settings,
 	"POST /api/v1/downloaders/{id}/category":         Settings,
 	"GET /api/v1/downloaders/{id}/categories":        Settings,
+	"GET /api/v1/media-servers/{id}/playback":               Admin,
+	"GET /api/v1/media-servers/{id}/playback/{play}/poster": Admin,
+	"PUT /api/v1/media-servers/{id}/playback":               Admin,
+	"DELETE /api/v1/media-servers/{id}/playback":            Admin,
 }
 
 // wildOverrides are the override patterns with a {wildcard}, sorted so the
@@ -108,11 +116,11 @@ var wildOverrides = func() []string {
 }()
 
 // roots are the first path words the app serves. Anything else is unknown.
-var roots = []string{
+var roots = []string{"metrics",
 	"", "api", "sonarr", "radarr", "lidarr", "mcp", "oauth", ".well-known", "login", "plex-done", "live", "invite", "healthz", "readyz", "ping",
 	// the old-app API, below /sonarr/ and /radarr/
 	"calendar", "command", "config", "customformat", "delayprofile", "episode", "exclusions", "importlistexclusion",
-	"indexer", "language", "languageprofile", "mediacover", "movie", "notification", "qualitydefinition", "qualityprofile",
+	"downloadclient", "indexer", "language", "languageprofile", "mediacover", "movie", "notification", "qualitydefinition", "qualityprofile",
 	"artist", "queue", "rootfolder", "series", "system", "tag", "wanted", "health", "history", "diskspace", "customfilter", "episodefile", "seasonpass",
 	"release", "blocklist", "log", "update", "moviefile",
 }
@@ -139,7 +147,7 @@ var settingsPrefixes = []string{
 	"/api/v1/schedules", "/api/v1/alerts", "/api/v1/ask-limits", "/api/v1/outside-lists", "/api/v1/my",
 	"/api/v1/account", "/api/v1/health/checks/run", "/api/v1/tags", "/api/v1/watch-services",
 	"/config", "/customformat", "/delayprofile", "/indexer", "/notification", "/qualitydefinition",
-	"/qualityprofile", "/rootfolder", "/tag", "/languageprofile",
+	"/downloadclient", "/qualityprofile", "/rootfolder", "/tag", "/languageprofile",
 }
 
 // deleteWords in a write path mean it takes something away.

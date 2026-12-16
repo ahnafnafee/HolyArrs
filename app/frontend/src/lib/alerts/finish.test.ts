@@ -55,7 +55,7 @@ describe('the Alerts page and the import', () => {
 	});
 
 	it('shows the settings an Alert left behind in the picked language, line by line', async () => {
-		const de = Object.assign({}, ...Object.values(import.meta.glob<{ default: Record<string, string> }>('../core/i18n/messages/de/server-lines.json', { eager: true })).map((f) => f.default));
+		const de = Object.assign({}, ...Object.values(import.meta.glob<{ default: Record<string, string> }>('../core/i18n/test-words/de/server-lines.json', { eager: true })).map((f) => f.default));
 		lang.value = 'de';
 		lang.words = { ...(en as Record<string, string>), ...de };
 		expect(serverWords('HolyArrs has no place for: the Telegram topic; sending silently')).toBe('HolyArrs hat keinen Platz für: das Telegram-Thema; stilles Senden');

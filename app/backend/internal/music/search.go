@@ -158,11 +158,16 @@ func (h *Handlers) SearchArtist(w http.ResponseWriter, r *http.Request, t mediaf
 // AlbumLabels names the albums of track Slots ("Low Tide Atlas"); "" when
 // none is a track.
 func (h *Handlers) AlbumLabels(ctx context.Context, slotIDs []int64) string {
+	if len(slotIDs) == 0 {
+		return ""
+	}
+	bySlot, err := mediafiles.SlotAlbumNames(ctx, h.Store.Read(), slotIDs)
+	if err != nil {
+		return ""
+	}
 	var names []string
 	for _, id := range slotIDs {
-		var name string
-		if h.Store.Read().QueryRowContext(ctx, `SELECT p.name FROM slots s JOIN items i ON i.id = s.item_id JOIN parts p ON p.id = i.part_id
-			WHERE s.id = ? AND i.kind = 'track'`, id).Scan(&name) == nil && !slices.Contains(names, name) {
+		if name, ok := bySlot[id]; ok && !slices.Contains(names, name) {
 			names = append(names, name)
 		}
 	}

@@ -15,7 +15,8 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
-// Metadata is the hook a plugin answers title ratings on (sources.metadata).
+// Metadata is the hook a plugin answers title ratings and, when the metadata
+// lookup failed, a title's texts on (sources.metadata).
 const Metadata = "metadata"
 
 func init() { Scopes[Metadata] = "sources.metadata" }
@@ -169,4 +170,108 @@ func (r *Registry) WithPluginRatings(next func(ctx context.Context, kind, id str
 		}
 		return rs, nil
 	}
+}
+
+// Limits on what a plugin may put on a title page.
+const (
+	maxOverview = 4000
+	maxPeople   = 30
+	maxGenres   = 8
+	detailsWait = 3 * time.Second
+	// detailsRetry keeps a title the plugins could not answer from slowing
+	// every view of it while the metadata server is down.
+	detailsRetry = time.Minute
+)
+
+// PluginDetails asks each metadata plugin for a title's texts from the
+// owner's media server. It is for a title with no saved copy whose lookup
+// failed. ids are the Library's own ids for the title; an answer is used
+// only when it names at least one of them and none conflicts. Name, year
+// and pictures are never taken.
+func (r *Registry) PluginDetails(ctx context.Context, kind string, ids map[string]string) (metadata.DetailsFallback, bool) {
+	providers := r.Broker.Providers(Metadata)
+	missKey := kind + "|" + ids["tmdb"]
+	if len(providers) == 0 {
+		return metadata.DetailsFallback{}, false
+	}
+	if at, ok := r.detailsMissed.Load(missKey); ok && time.Since(at.(time.Time)) < detailsRetry {
+		return metadata.DetailsFallback{}, false
+	}
+	// One wait for all plugins together: the page is already waiting on a
+	// failed lookup.
+	ctx, cancel := context.WithTimeout(ctx, detailsWait)
+	defer cancel()
+	for _, p := range providers {
+		raw, err := r.Broker.Call(ctx, p, Metadata, "details", map[string]any{"kind": kind, "ids": ids}, detailsWait)
+		if err != nil {
+			continue
+		}
+		var got metadata.DetailsFallback
+		if json.Unmarshal(raw, &got) != nil || !sameTitle(ids, got.IDs) {
+			continue
+		}
+		if d, ok := cleanDetails(got); ok {
+			r.detailsMissed.Delete(missKey)
+			return d, true
+		}
+	}
+	r.detailsMissed.Store(missKey, time.Now())
+	return metadata.DetailsFallback{}, false
+}
+
+// sameTitle says the answer is for the asked title: one id equal, none
+// different. Ids compare without case.
+func sameTitle(asked, got map[string]string) bool {
+	match := false
+	for k, v := range got {
+		want := asked[k]
+		if v == "" || want == "" {
+			continue
+		}
+		if !strings.EqualFold(v, want) {
+			return false
+		}
+		match = true
+	}
+	return match
+}
+
+// cleanDetails keeps what a page may show: plain short texts, a few people
+// without links or ids. It reports false when nothing is left to show.
+func cleanDetails(in metadata.DetailsFallback) (metadata.DetailsFallback, bool) {
+	var out metadata.DetailsFallback
+	if shortText(in.Overview, maxOverview, false) {
+		out.Overview = strings.TrimSpace(in.Overview)
+	}
+	if shortText(in.Tagline, 200, false) {
+		out.Tagline = strings.TrimSpace(in.Tagline)
+	}
+	if shortText(in.Rating, 20, false) {
+		out.Rating = strings.TrimSpace(in.Rating)
+	}
+	for _, g := range in.Genres {
+		if len(out.Genres) < maxGenres && shortText(g, 40, true) {
+			out.Genres = append(out.Genres, strings.TrimSpace(g))
+		}
+	}
+	if in.RuntimeMinutes > 0 && in.RuntimeMinutes <= 1500 {
+		out.RuntimeMinutes = in.RuntimeMinutes
+	}
+	if in.Score > 0 && in.Score <= 10 && !math.IsNaN(in.Score) && in.Votes >= 0 {
+		out.Score, out.Votes = in.Score, in.Votes
+	}
+	for _, p := range in.People {
+		if len(out.People) == maxPeople {
+			break
+		}
+		switch p.Role {
+		case "actor", "director", "creator":
+		default:
+			continue
+		}
+		if shortText(p.Name, 100, true) && shortText(p.Character, 100, false) {
+			out.People = append(out.People, metadata.DetailPerson{Name: strings.TrimSpace(p.Name), Role: p.Role, Character: strings.TrimSpace(p.Character)})
+		}
+	}
+	return out, out.Overview != "" || out.Tagline != "" || len(out.People) > 0 || len(out.Genres) > 0
 }

@@ -365,18 +365,18 @@
 	.fl { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 160px; }
 	.lb { font: var(--t-subhead); color: var(--text-muted); }
 	.opt { opacity: 0.75; }
-	textarea, input[type='text'], input[type='search'], select { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: var(--t-callout); }
+	textarea, input[type='text'], input[type='search'], select { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border-radius: var(--r-btn); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: var(--t-callout); }
 	textarea { resize: vertical; font-family: var(--font-mono); font-size: 13px; }
 	textarea:focus-visible, input:focus-visible, select:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.row2 { display: flex; flex-wrap: wrap; gap: 12px; }
-	.drop { border: 1px dashed var(--line-strong); border-radius: 12px; padding: 14px; color: var(--text-muted); font: var(--t-callout); text-align: center; transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out); }
+	.drop { border: 1px dashed var(--line-strong); border-radius: var(--r-card); padding: 14px; color: var(--text-muted); font: var(--t-callout); text-align: center; transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out); }
 	.drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 	.drop p { margin: 0; }
 	.fs { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; text-align: left; }
 	.fs li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; color: var(--text); }
 	.fn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 	.lk { background: none; border: 0; padding: 0; color: var(--accent-text); font: inherit; font-weight: 500; cursor: pointer; min-height: 24px; }
-	.lk:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 4px; }
+	.lk:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: calc(4px * var(--radius-scale, 1)); }
 	.ck { display: flex; gap: 10px; align-items: center; font: var(--t-callout); cursor: pointer; }
 	.ck input { width: 20px; height: 20px; accent-color: var(--accent); }
 	.destination { display: grid; gap: 8px; }

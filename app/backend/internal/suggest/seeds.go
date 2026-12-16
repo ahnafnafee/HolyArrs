@@ -14,6 +14,8 @@ type LibTitle struct {
 	Genres, People     []string
 	Rating             string
 	Added              time.Time
+	// Watched is when the member last watched it; zero when they did not.
+	Watched time.Time
 }
 
 // AskSeed is one ask by one person. Kid marks an ask made by a Kid.
@@ -39,11 +41,16 @@ type Seed struct {
 // Key returns the kind and TMDB id joined, which is unique per title.
 func (s Seed) Key() string { return s.Kind + ":" + s.TMDBID }
 
+// WatchWeight is what a watched title adds as a seed: between an own ask (2.0)
+// and a Library title (1.0).
+const WatchWeight = 1.5
+
 // Seeds weighs the member's signals, strongest first. An own ask counts 2.0 and
 // another member's 0.5. A Library title counts 1.0 if added within a year, else
 // 0.5. Each weight fades by exp(-days/120). A Kid is seeded by their own asks
 // only, and a Kid's asks never seed an adult. lib arrives already filtered to
-// the Kid's limit.
+// the Kid's limit. A Library title the member watched adds WatchWeight more,
+// faded the same way from the day they last watched it.
 func Seeds(member int64, kid bool, lib []LibTitle, asks []AskSeed, now time.Time) []Seed {
 	by := map[string]*Seed{}
 	add := func(s Seed, w float64) {
@@ -74,6 +81,9 @@ func Seeds(member int64, kid bool, lib []LibTitle, asks []AskSeed, now time.Time
 			w = 1.0
 		}
 		add(Seed{TMDBID: t.TMDBID, Kind: t.Kind, Name: t.Name, Year: t.Year, Genres: t.Genres, People: t.People, Recent: w == 1.0}, w*decay(now, t.Added))
+		if !t.Watched.IsZero() {
+			add(Seed{TMDBID: t.TMDBID, Kind: t.Kind, Name: t.Name, Year: t.Year, Genres: t.Genres, People: t.People, Recent: now.Sub(t.Watched) <= 365*24*time.Hour}, WatchWeight*decay(now, t.Watched))
+		}
 	}
 	for _, a := range asks {
 		w := 0.5

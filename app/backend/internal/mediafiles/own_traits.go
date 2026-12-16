@@ -18,7 +18,7 @@ import (
 type OwnTrait struct {
 	database.Meta
 	Name  string   `db:"name"`
-	Match string   `db:"match"` // name, group, size
+	Match string   `db:"match"` // name, group, size, specs
 	Terms []string `db:"terms,json"`
 	// Source and SourceID say where a synced trait came from ("trash",
 	// "sonarr:<trash id>"; "import", "<app>:<address>:<format id>" for one
@@ -28,6 +28,9 @@ type OwnTrait struct {
 	Source   string    `db:"source"`
 	SourceID string    `db:"source_id"`
 	Specs    []OwnSpec `db:"specs,json"`
+	// Renamed says the user named an old app's trait: an import or a push
+	// updates its tests and leaves the name.
+	Renamed bool `db:"renamed"`
 }
 
 // SourceArrAPI marks a trait or Pick rules an app sent through the arr API
@@ -80,14 +83,34 @@ func TermPattern(term string) (string, bool) {
 	return "", false
 }
 
+// CheckOwnName trims a trait's name and checks its length.
+func CheckOwnName(name string) (string, error) {
+	name = strings.TrimSpace(name)
+	if name == "" || !utf8.ValidString(name) || utf8.RuneCountInString(name) > 60 {
+		return name, fieldErr("name", "The name must hold 1 to 60 characters.")
+	}
+	return name, nil
+}
+
 // CheckOwnTrait checks a trait before it is saved and cleans its terms.
 func CheckOwnTrait(t *OwnTrait) error {
-	t.Name = strings.TrimSpace(t.Name)
-	if t.Name == "" || !utf8.ValidString(t.Name) || utf8.RuneCountInString(t.Name) > 60 {
-		return fieldErr("name", "The name must hold 1 to 60 characters.")
+	name, err := CheckOwnName(t.Name)
+	t.Name = name
+	if err != nil {
+		return err
+	}
+	if t.Match != MatchSpecs {
+		t.Specs = nil
 	}
 	switch t.Match {
 	case "name", "group":
+	case MatchSpecs:
+		specs, err := CheckOwnSpecs(t.Specs)
+		if err != nil {
+			return err
+		}
+		t.Specs, t.Terms = specs, []string{}
+		return nil
 	case "size":
 		var terms []string
 		for _, raw := range t.Terms {
@@ -105,7 +128,7 @@ func CheckOwnTrait(t *OwnTrait) error {
 		t.Terms = []string{SizeRangeValue(over, upTo)}
 		return nil
 	default:
-		return fieldErr("match", "Match the Release name, its release group or its size.")
+		return fieldErr("match", "Match the Release name, its release group, its size or your own conditions.")
 	}
 	var terms []string
 	for _, raw := range t.Terms {

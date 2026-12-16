@@ -148,7 +148,7 @@ test("an episode's History lists only that episode", async () => {
 test("the Calendar shows this week's episode, and the movies and shows filter", async () => {
 	await page.goto('/calendar');
 	await page.getByRole('radio', { name: 'List', exact: true }).click();
-	const item = page.getByTestId('cal-item').filter({ hasText: 'Quarry Bells' }).filter({ hasText: 'Season 2, Episode 1 · New Bell' });
+	const item = page.getByTestId('cal-item').filter({ hasText: 'Quarry Bells' }).filter({ hasText: 'New Bell' });
 	// The owner follows nothing here (the show was adopted, not asked for), so
 	// the Calendar opens on My follows with a way to the Whole Library.
 	const whole = page.getByRole('button', { name: 'Show the Whole Library' });
@@ -157,8 +157,8 @@ test("the Calendar shows this week's episode, and the movies and shows filter", 
 	// The episode airs tomorrow (UTC); the Calendar opens on the weeks from today.
 	await expect(item).toBeVisible();
 	// A list row names the episode as Season N, Episode N; a channel the browser's
-	// country does not know (Lab Three) is not named on it.
-	await expect(item.getByRole('link', { name: /^Quarry Bells, .*Season 2, Episode 1 · New Bell$/ })).toBeVisible();
+	// country does not know (Lab Three) is not named on it. Then how much of the season is in the Library.
+	await expect(item.getByRole('link', { name: /^Quarry Bells, .*Season 2, Episode 1 · New Bell, 0 of 2 in the Library$/ })).toBeVisible();
 	await page.getByTestId('cal-titles').getByRole('radio', { name: 'Movies' }).click();
 	await expect(item).toHaveCount(0);
 	await page.getByTestId('cal-titles').getByRole('radio', { name: 'TV shows', exact: true }).click();

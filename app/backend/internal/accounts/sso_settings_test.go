@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -347,5 +348,83 @@ func TestSSOChangeEndsTwoFactorSteps(t *testing.T) {
 	f.a.ssoMu.Unlock()
 	if code := <-done; code != 401 {
 		t.Fatalf("a dropped step finished: %d", code)
+	}
+}
+
+// HOLYARRS_OIDC_REDIRECT_URL is the callback for single sign-on set up in
+// Settings too: after a domain change behind a proxy, the variable and a
+// restart are enough, no save needed (#1784).
+func TestSSOSavedCallbackFromEnvironment(t *testing.T) {
+	const newCB = "https://new.example/api/v1/auth/oidc/callback"
+	t.Setenv("HOLYARRS_OIDC_REDIRECT_URL", " "+newCB+" ")
+	t.Setenv("HOLYARRS_OIDC_ENABLED", "")
+	os.Unsetenv("HOLYARRS_OIDC_ENABLED")
+	opt, err := SSOFromEnv("")
+	if err != nil || opt.OIDCFromEnv || opt.SavedRedirect != newCB {
+		t.Fatalf("from env: %+v %v", opt, err)
+	}
+	// Set up in Settings first, with no variable: the browser's address is saved.
+	f, own, idp := ssoFixture(t)
+	save := map[string]any{"on": true, "issuer": idp.srv.URL, "client_id": "holyarrs", "client_secret": "s"}
+	if resp, out := own.do(t, f, "PUT", "/api/v1/auth/sso", ssoBody(t, save)); resp.StatusCode != 200 || f.a.ssoNow().oidc.opt.RedirectURL == newCB {
+		t.Fatalf("first save: %d %s", resp.StatusCode, out)
+	}
+	// Restart with the variable: it is the callback in use, without a save.
+	moved := New(f.s, Options{Vault: f.a.vault, fastHash: true, SSO: SSOOptions{SavedLimits: OIDCLimits{AllowLoopbackHTTP: true}, SavedRedirect: opt.SavedRedirect}})
+	t.Cleanup(moved.Close)
+	if o := moved.ssoNow().oidc; o == nil || o.opt.RedirectURL != newCB || o.opt.ClientSecret != "s" {
+		t.Fatalf("after restart: %+v", o)
+	}
+	// Settings shows it and says where it comes from.
+	f.a.ssoOpt.SavedRedirect = opt.SavedRedirect
+	_, out := own.do(t, f, "GET", "/api/v1/auth/sso", "")
+	if !strings.Contains(out, `"redirect_url":"`+newCB+`"`) || !strings.Contains(out, `"redirect_from_env":true`) {
+		t.Fatalf("view: %s", out)
+	}
+	// Saving keeps it, and a typed callback still never wins.
+	save["redirect_url"] = "https://elsewhere.example/api/v1/auth/oidc/callback"
+	delete(save, "client_secret")
+	if resp, out := own.do(t, f, "PUT", "/api/v1/auth/sso", ssoBody(t, save)); resp.StatusCode != 200 || f.a.ssoNow().oidc.opt.RedirectURL != newCB {
+		t.Fatalf("save: %d %s", resp.StatusCode, out)
+	}
+	// Without the variable again, the last saved callback stays.
+	f.a.ssoOpt.SavedRedirect = ""
+	if s := f.a.savedOIDCNow(context.Background()); s.RedirectURL != newCB {
+		t.Fatalf("saved after removing the variable: %s", s.RedirectURL)
+	}
+}
+
+// A callback that does not fit this HolyArrs is ignored with a log line, so a
+// stale variable never stops an upgraded HolyArrs from starting.
+func TestSavedRedirectFromEnvIsChecked(t *testing.T) {
+	cases := []struct {
+		in, base, want string
+		loopback       bool
+	}{
+		{"", "", "", false},
+		{"  ", "", "", false},
+		{"https://a.example/api/v1/auth/oidc/callback", "", "https://a.example/api/v1/auth/oidc/callback", false},
+		{"https://a.example/holy/api/v1/auth/oidc/callback", "/holy", "https://a.example/holy/api/v1/auth/oidc/callback", false},
+		{"https://a.example/api/v1/auth/oidc/callback", "/holy", "", false},
+		{"https://a.example/holy/api/v1/auth/oidc/callback/", "/holy", "", false},
+		{"https://a.example/api/v1/auth/oidc/callback?x=1", "", "", false},
+		{"ftp://a.example/api/v1/auth/oidc/callback", "", "", false},
+		{"/api/v1/auth/oidc/callback", "", "", false},
+		{"https://a.example", "", "", false},
+		{"https://%zz/api/v1/auth/oidc/callback", "", "", false},
+		// Plain http would turn single sign-on off at start: only the loopback testing exception keeps it.
+		{"http://holy.lan/api/v1/auth/oidc/callback", "", "", false},
+		{"http://holy.lan/api/v1/auth/oidc/callback", "", "", true},
+		{"http://127.0.0.1:6262/api/v1/auth/oidc/callback", "", "", false},
+		{"http://127.0.0.1:6262/api/v1/auth/oidc/callback", "", "http://127.0.0.1:6262/api/v1/auth/oidc/callback", true},
+	}
+	for _, c := range cases {
+		if got := savedRedirectFromEnv(c.in, c.base, c.loopback); got != c.want {
+			t.Errorf("savedRedirectFromEnv(%q, %q, %v) = %q, want %q", c.in, c.base, c.loopback, got, c.want)
+		}
+	}
+	t.Setenv("HOLYARRS_OIDC_REDIRECT_URL", "https://a.example/wrong")
+	if opt, err := SSOFromEnv(""); err != nil || opt.SavedRedirect != "" {
+		t.Fatalf("stale variable: %+v %v", opt, err)
 	}
 }

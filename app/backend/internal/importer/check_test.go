@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
@@ -31,11 +32,15 @@ func TestPluginCheckBeforeImport(t *testing.T) {
 		{"pass", func(CheckAsk) CheckAnswer { return CheckAnswer{Answer: CheckPass} }, mediafiles.SlotInLibrary, true, "", false, false, false},
 		{"review", func(CheckAsk) CheckAnswer { return CheckAnswer{Answer: CheckReview, Reason: "fp: 2 tracks short"} }, mediafiles.SlotNeedsADecision, false, "held for review by a plugin: fp: 2 tracks short", false, false, false},
 		{"reject", func(CheckAsk) CheckAnswer { return CheckAnswer{Answer: CheckReject, Reason: "av: virus"} }, mediafiles.SlotRejected, false, "a plugin turned the download down: av: virus", true, true, true},
+		{"reject, added outside", func(CheckAsk) CheckAnswer { return CheckAnswer{Answer: CheckReject, Reason: "av: virus"} }, mediafiles.SlotWanted, false, "a plugin turned the download down: av: virus", false, false, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			w := setup(t)
 			ctx := context.Background()
+			if !strings.HasSuffix(tc.name, "added outside") {
+				sentByHolyArrs(t, w)
+			}
 			var asked CheckAsk
 			im := &Importer{Store: w.s}
 			if tc.check != nil {
@@ -73,7 +78,7 @@ func TestPluginCheckBeforeImport(t *testing.T) {
 			if tc.releaseOff {
 				var state string
 				_ = w.s.Read().QueryRow("SELECT state FROM releases WHERE id = (SELECT release_id FROM downloads WHERE id = ?)", w.dlID).Scan(&state)
-				if state != "" && state != "turned_down" { // the fixture download names no Release
+				if state != "turned_down" {
 					t.Fatalf("release is %q", state)
 				}
 			}
@@ -259,5 +264,25 @@ func TestPluginCheckSeesFileInSameNamedFolder(t *testing.T) {
 	}
 	if len(asked.Files) != 1 || asked.Files[0] != in {
 		t.Fatalf("plugin was asked %q, want %q", asked.Files, in)
+	}
+}
+
+// sentByHolyArrs gives the fixture download the Release it was sent for.
+func sentByHolyArrs(t *testing.T, w world) {
+	t.Helper()
+	if err := w.s.Write(context.Background(), func(tx *sql.Tx) error {
+		src := &domain.Source{Name: "Lab", Protocol: "torrent", Format: "torznab", URL: "http://lab", Kinds: []string{}, Categories: map[string][]int{}, State: "enabled", Extra: map[string]string{}}
+		if _, err := database.Insert(tx, "sources", src, domain.System); err != nil {
+			return err
+		}
+		rel := &domain.Release{SourceID: src.ID, Name: relName, LinkRef: "http://lab/r", Protocol: "torrent", Flags: []string{}, Parsed: map[string]any{},
+			MatchedSlotIDs: []int64{w.slotID}, Verdict: map[string]any{}, FoundBy: "auto_search", State: "chosen"}
+		if _, err := database.Insert(tx, "releases", rel, domain.System); err != nil {
+			return err
+		}
+		_, err := tx.Exec("UPDATE downloads SET release_id = ? WHERE id = ?", rel.ID, w.dlID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
 	}
 }

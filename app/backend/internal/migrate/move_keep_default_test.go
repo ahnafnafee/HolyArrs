@@ -11,7 +11,7 @@ import (
 // A movie the move brings in from its folder keeps what the move sets, even
 // with the Movies Keep up to date default saved off.
 func TestMoveLeavesTheSavedMovieKeepDefaultOut(t *testing.T) {
-	l := newMoveLab(t)
+	l := newMoveLabWith(t, func(radarr, _, _ *Snapshot) { radarr.Titles[0].Monitored = true })
 	err := library.SetTitleDefaults(context.Background(), l.st, library.TitleDefaults{}, []string{"movie_keep_up_to_date"}, domain.System)
 	if err != nil {
 		t.Fatal(err)

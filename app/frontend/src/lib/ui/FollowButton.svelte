@@ -2,7 +2,7 @@
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	// Follow toggle for a title or artist, synced with the server.
 	import ActionButton from './ActionButton.svelte';
-	import { followHint, followLabel, followPath, setFollow, type FollowTarget } from './follow.ts';
+	import { followLabel, followPath, setFollow, type FollowTarget } from './follow.ts';
 	import { api, message } from '../core/api.ts';
 	import { toasts } from '../core/toasts.svelte.ts';
 
@@ -33,4 +33,4 @@
 	}
 </script>
 
-<ActionButton icon="bell" pill label={followLabel(on)} title={followHint(kind, on, !titleId)} pressed={on} {busy} onclick={flip} data-testid="follow" />
+<ActionButton icon={on ? 'bellOn' : 'bell'} label={followLabel(on)} pressed={on} {busy} onclick={flip} data-testid="follow" />

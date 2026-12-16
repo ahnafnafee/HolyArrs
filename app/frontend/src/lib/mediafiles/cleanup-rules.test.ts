@@ -18,7 +18,7 @@ describe('ruleBody', () => {
 	it.each([
 		{ name: 'finished by everyone is the default', edit: {}, want: { finished_by: { people: [], days: 30 } } },
 		{ name: 'empty numbers leave conditions off', edit: { finished: false, lastWatched: null, addedUnwatched: null }, want: {} },
-		{ name: 'every condition at once', edit: { finished: false, lastWatched: 0, addedUnwatched: 90, askedBy: [4] }, want: { last_watched_days: 0, added_unwatched_days: 90, asked_by: [4] } }
+		{ name: 'every condition at once', edit: { finished: false, lastWatched: 0, addedUnwatched: 90, askedBy: [4], collection: ' Ask for deletion ' }, want: { last_watched_days: 0, added_unwatched_days: 90, asked_by: [4], in_collection: 'Ask for deletion' } }
 	])('$name', ({ edit, want }) => {
 		expect(ruleBody({ ...emptyDraft(), name: ' x ', ...edit }).conditions).toEqual(want);
 	});

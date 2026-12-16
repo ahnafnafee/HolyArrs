@@ -1,6 +1,7 @@
 package accounts
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -64,6 +65,7 @@ type SSOView struct {
 	ClientID    string        `json:"client_id"`
 	SecretSet   bool          `json:"secret_set"`
 	RedirectURL string        `json:"redirect_url"`
+	RedirectEnv bool          `json:"redirect_from_env"` // HOLYARRS_OIDC_REDIRECT_URL sets it
 	Suggested   string        `json:"suggested_redirect_url"`
 	AllowJoin   bool          `json:"allow_join"`
 	GroupsClaim string        `json:"groups_claim"`
@@ -122,7 +124,7 @@ func (a *Auth) savedOIDCNow(ctx context.Context) savedOIDC {
 		On:          a.signInSetting(ctx, ssoKeyOn) == "true",
 		Issuer:      a.signInSetting(ctx, ssoKeyIssuer),
 		ClientID:    a.signInSetting(ctx, ssoKeyClient),
-		RedirectURL: a.signInSetting(ctx, ssoKeyRedirect),
+		RedirectURL: cmp.Or(a.ssoOpt.SavedRedirect, a.signInSetting(ctx, ssoKeyRedirect)),
 		AllowJoin:   a.signInSetting(ctx, ssoKeyJoin) == "true",
 		SecretID:    id,
 	}
@@ -187,6 +189,9 @@ func ssoOwner(w http.ResponseWriter, r *http.Request) (webserver.Caller, bool) {
 // suggestedRedirect is the callback address as this browser reaches
 // HolyArrs; the owner registers it at the provider.
 func (a *Auth) suggestedRedirect(r *http.Request) string {
+	if a.ssoOpt.SavedRedirect != "" {
+		return a.ssoOpt.SavedRedirect
+	}
 	scheme := "http"
 	if r.TLS != nil || a.behindHTTPS(r) {
 		scheme = "https"
@@ -197,7 +202,7 @@ func (a *Auth) suggestedRedirect(r *http.Request) string {
 func (a *Auth) ssoView(r *http.Request) SSOView {
 	ctx := r.Context()
 	now := a.ssoNow()
-	v := SSOView{Source: "settings", Suggested: a.suggestedRedirect(r), LocalOK: a.ssoOpt.SavedLimits.AllowLocal, Running: now.oidc != nil}
+	v := SSOView{Source: "settings", Suggested: a.suggestedRedirect(r), RedirectEnv: a.ssoOpt.SavedRedirect != "", LocalOK: a.ssoOpt.SavedLimits.AllowLocal, Running: now.oidc != nil}
 	if a.ssoOpt.OIDCFromEnv {
 		v.Source = "environment"
 		if now.oidc != nil {

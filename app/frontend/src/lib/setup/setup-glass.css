@@ -6,8 +6,8 @@
 :root:not([data-input='keyboard']) .welcome.over-art[data-theme='light'] .sheet.glass .input:focus-visible { background-color: rgb(255 255 255 / 0.6); }
 .sheet.glass .cb-addr { color: #fff; font-weight: 600; }
 .sheet.glass .link, .sheet.glass .quiet { color: rgb(255 255 255 / 0.7); }
-.sheet.glass .ui-seg { display: grid; width: 100%; padding: 3px; border-radius: 12px; background: rgb(255 255 255 / 0.08); }
-.sheet.glass .ui-seg .thumb { top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n)); border-radius: 9px; background: rgb(255 255 255 / 0.92); }
+.sheet.glass .ui-seg { display: grid; width: 100%; padding: 3px; border-radius: calc(12px * var(--radius-scale, 1)); background: rgb(255 255 255 / 0.08); }
+.sheet.glass .ui-seg .thumb { top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n)); border-radius: calc(9px * var(--radius-scale, 1)); background: rgb(255 255 255 / 0.92); }
 .sheet.glass .ui-seg button { min-height: 40px; color: rgb(255 255 255 / 0.7); font-size: 15px; }
 .sheet.glass .ui-seg button[aria-checked='true'] { color: #111; }
 .sheet.glass .acts.one-row > .ui-btn { flex: 1 1 100%; }
@@ -67,7 +67,7 @@ html:has([data-signin-panel]) { scrollbar-gutter: auto; }
 /* The card's ink: white on the dark glass, near-black on the light glass. Every wizard text, box and line is drawn from it, so light mode never shows white-on-light. */
 .welcome.over-art { --ink: #fff; --ink-rgb: 255 255 255; --ink-inv: #111; }
 .welcome.over-art[data-theme='light'] {
-	--ink: #1d1d1f;
+	--ink: var(--text);
 	--ink-rgb: 29 29 31;
 	--ink-inv: #fff;
 	--g-bg: rgb(255 255 255 / 0.55);
@@ -85,7 +85,7 @@ html:has([data-signin-panel]) { scrollbar-gutter: auto; }
 .welcome.over-art[data-theme='light'] .sheet.glass .input::placeholder { color: rgb(var(--ink-rgb) / 0.45); }
 .welcome.over-art[data-theme='light'] .sheet.glass .input:focus-visible { border-color: rgb(var(--ink-rgb) / 0.45); box-shadow: 0 0 0 3px rgb(var(--ink-rgb) / 0.12); background-color: rgb(255 255 255 / 0.8); }
 .welcome.over-art[data-theme='light'] .sheet.glass select.input { color-scheme: light; }
-.welcome.over-art[data-theme='light'] .sheet.glass select.input option { background: #fff; color: #1d1d1f; }
+.welcome.over-art[data-theme='light'] .sheet.glass select.input option { background: #fff; color: var(--text); }
 .welcome.over-art[data-theme='light'] .sheet.glass .link,
 .welcome.over-art[data-theme='light'] .sheet.glass .quiet,
 .welcome.over-art[data-theme='light'] .sheet.glass .ui-seg button { color: rgb(var(--ink-rgb) / 0.72); }

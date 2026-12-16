@@ -15,7 +15,6 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
-	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
@@ -71,6 +70,7 @@ func (p *watchPass) list() []watchRow {
 // keeps it in watch_state, a whole pass per server: a server with a failed
 // or too-big page keeps the rows of its last whole pass.
 func (l *Linker) ReadWatchHistory(ctx context.Context) error {
+	ctx = background(ctx)
 	l.reading.Lock()
 	defer l.reading.Unlock()
 	if !WatchHistoryOn(ctx, l.Store.Read()) {
@@ -80,13 +80,21 @@ func (l *Linker) ReadWatchHistory(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	trakt := l.Trakt.Person(ctx)
-	if trakt == 0 {
-		if err := clearTraktWatchState(ctx, l.Store); err != nil {
-			return err
-		}
+	trakt, err := l.Trakt.Readers(ctx)
+	if err != nil {
+		return err
 	}
-	if len(ms) == 0 && trakt == 0 {
+	if err := keepTraktWatchState(ctx, l.Store, trakt); err != nil {
+		return err
+	}
+	simkl, err := l.Simkl.Readers(ctx)
+	if err != nil {
+		return err
+	}
+	if err := keepSimklWatchState(ctx, l.Store, simkl); err != nil {
+		return err
+	}
+	if len(ms) == 0 && len(trakt) == 0 && len(simkl) == 0 {
 		return nil
 	}
 	keys, err := mediafiles.TitlesBySourceID(ctx, l.Store.Read())
@@ -95,18 +103,30 @@ func (l *Linker) ReadWatchHistory(ctx context.Context) error {
 	}
 	var errs []error
 	for _, m := range ms {
+		if isPlugin(m) {
+			if err := l.readPluginWatch(ctx, m, keys); err != nil {
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
+				log.Printf("media servers: %s: watch history: %v", m.Name, err)
+				errs = append(errs, fmt.Errorf("%s: %w", m.Name, err))
+			}
+			continue
+		}
 		if m.TokenSecretID == nil || refreshOnly(m) {
 			continue
 		}
 		var p *watchPass
 		if m.Kind == "plex" {
-			p, err = l.plexWatchPass(ctx, m, keys)
+			err = l.readPlexWatch(ctx, m, keys)
 		} else if m.Kind == "silo" {
 			p, err = l.siloWatchPass(ctx, m, keys)
+		} else if m.Kind == "kodi" {
+			p, err = l.kodiWatchPass(ctx, m, keys)
 		} else {
 			p, err = l.jellyWatchPass(ctx, m, keys)
 		}
-		if err == nil {
+		if err == nil && p != nil {
 			err = replaceWatchState(ctx, l.Store, m.ID, p.list(), time.Now().UTC())
 		}
 		if err != nil {
@@ -117,13 +137,24 @@ func (l *Linker) ReadWatchHistory(ctx context.Context) error {
 			errs = append(errs, fmt.Errorf("%s: %w", m.Name, err))
 		}
 	}
-	if trakt != 0 {
-		if err := l.readTraktHistory(ctx, trakt, keys); err != nil {
+	// Each person's Trakt history on its own: one person's failure keeps
+	// everyone else's rows.
+	for _, person := range trakt {
+		if err := l.readTraktHistory(ctx, person, keys); err != nil {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
-			log.Printf("media servers: Trakt: watch history: %v", err)
+			log.Printf("media servers: Trakt (person %d): watch history: %v", person, err)
 			errs = append(errs, fmt.Errorf("Trakt: %w", err))
+		}
+	}
+	for _, person := range simkl {
+		if err := l.readSimklHistory(ctx, person, keys); err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			log.Printf("media servers: Simkl (person %d): watch history: %v", person, err)
+			errs = append(errs, fmt.Errorf("Simkl: %w", err))
 		}
 	}
 	return errors.Join(errs...)
@@ -137,6 +168,10 @@ func (l *Linker) ReadWatchHistorySoon() {
 		return
 	}
 	l.mu.Lock()
+	if l.stopped { // shutting down: Wait would wait for it
+		l.mu.Unlock()
+		return
+	}
 	if l.stopRead != nil {
 		l.stopRead() // a newer read replaces one still going
 	}
@@ -176,12 +211,12 @@ func Watched(ctx context.Context, q watchReader) (WatchedSummary, error) {
 			p.UserName = names[*p.UserID]
 			continue
 		}
-		byID, ok := links[p.ServerKind]
+		byID, ok := links[p.provider]
 		if !ok {
-			if byID, err = accounts.LinkedPeople(ctx, q, p.ServerKind); err != nil {
+			if byID, err = accounts.LinkedPeople(ctx, q, p.provider); err != nil {
 				return out, err
 			}
-			links[p.ServerKind] = byID
+			links[p.provider] = byID
 		}
 		lp, ok := byID[p.account]
 		if !ok && p.ServerKind == "plex" && p.account == "1" {
@@ -206,80 +241,6 @@ func byPlexName(links map[string]accounts.LinkedPerson, name string) (accounts.L
 		}
 	}
 	return found, n == 1
-}
-
-// plexWatchPass reads the server's accounts, its movie and show keys and the
-// history of every account, a page at a time.
-func (l *Linker) plexWatchPass(ctx context.Context, m domain.MediaServer, keys map[string]int64) (*watchPass, error) {
-	p := newWatchPass()
-	b, err := l.do(ctx, m, http.MethodGet, "/accounts", nil)
-	if err != nil {
-		return nil, err
-	}
-	var ac struct {
-		Accounts []struct {
-			ID   string `xml:"id,attr"`
-			Name string `xml:"name,attr"`
-		} `xml:"Account"`
-	}
-	if err := outbound.UnmarshalXML(b, &ac); err != nil {
-		return nil, errors.New("the server's answer was not a Plex account list")
-	}
-	for _, a := range ac.Accounts {
-		p.names[a.ID] = a.Name
-	}
-	movies, shows, err := l.plexTitleKeys(ctx, m, keys)
-	if err != nil {
-		return nil, err
-	}
-	for start := 0; ; start += watchPage {
-		b, err := l.do(ctx, m, http.MethodGet, "/"+plexHistoryPath+"?sort=viewedAt:desc"+plexRange(start), nil)
-		if err != nil {
-			return nil, err
-		}
-		var mc struct {
-			Videos []struct {
-				Type      string `xml:"type,attr"`
-				RatingKey string `xml:"ratingKey,attr"`
-				Key       string `xml:"key,attr"`
-				Show      string `xml:"grandparentKey,attr"`
-				Season    string `xml:"parentIndex,attr"`
-				Episode   string `xml:"index,attr"`
-				Account   string `xml:"accountID,attr"`
-				ViewedAt  int64  `xml:"viewedAt,attr"`
-			} `xml:"Video"`
-		}
-		if err := outbound.UnmarshalXML(b, &mc); err != nil {
-			return nil, errors.New("the server's answer was not a Plex watch history")
-		}
-		for _, v := range mc.Videos {
-			var at *time.Time
-			if v.ViewedAt > 0 {
-				t := time.Unix(v.ViewedAt, 0).UTC()
-				at = &t
-			}
-			switch v.Type {
-			case "movie":
-				rk := v.RatingKey
-				if rk == "" {
-					rk = strings.TrimPrefix(v.Key, "/library/metadata/")
-				}
-				if id := movies[rk]; id != 0 && v.Account != "" {
-					p.add(v.Account, id, 0, 0, 1, at)
-				}
-			case "episode":
-				s, err1 := strconv.Atoi(v.Season)
-				e, err2 := strconv.Atoi(v.Episode)
-				id := shows[strings.TrimPrefix(v.Show, "/library/metadata/")]
-				if id != 0 && v.Account != "" && err1 == nil && err2 == nil && e > 0 {
-					p.add(v.Account, id, s, e, 1, at)
-				}
-			}
-		}
-		if len(mc.Videos) < watchPage {
-			return p, nil
-		}
-	}
 }
 
 // plexTitleKeys maps the ratingKey of every movie and show on the server to
@@ -315,7 +276,7 @@ type jellyItem struct {
 // jellyWatchPass reads a Jellyfin or Emby server's series, its users and
 // each user's played movies and episodes, a page at a time.
 func (l *Linker) jellyWatchPass(ctx context.Context, m domain.MediaServer, keys map[string]int64) (*watchPass, error) {
-	series, _, err := l.jellyShows(ctx, m)
+	series, err := l.jellyItems(ctx, m, "Series")
 	if err != nil {
 		return nil, err
 	}

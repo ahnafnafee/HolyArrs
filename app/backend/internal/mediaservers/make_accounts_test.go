@@ -90,7 +90,7 @@ func TestMakeAccountJellyfin(t *testing.T) {
 	if err != nil || len(libs) != 2 || libs[0].ID != "f1" {
 		t.Fatalf("libraries %+v %v", libs, err)
 	}
-	id, err := l.MakeAccount(ctx, m.ID, "ana", "a long passphrase", []string{"f1"})
+	id, err := l.MakeAccount(ctx, m.ID, "ana", "a long passphrase", []string{"f1"}, "")
 	if err != nil || id != "new1" {
 		t.Fatalf("make %q %v", id, err)
 	}
@@ -112,7 +112,7 @@ func TestMakeAccountEmby(t *testing.T) {
 	if len(libs) != 2 || libs[0].ID != "g-1" || libs[1].ID != "f2" {
 		t.Fatalf("libraries %+v", libs)
 	}
-	if _, err := l.MakeAccount(ctx, m.ID, "ana", "a long passphrase", nil); err != nil {
+	if _, err := l.MakeAccount(ctx, m.ID, "ana", "a long passphrase", nil, ""); err != nil {
 		t.Fatal(err)
 	}
 	if _, has := f.created["Password"]; has {
@@ -132,14 +132,14 @@ func TestMakeAccountRefusals(t *testing.T) {
 	f := &fakeUserServer{}
 	l, m := userServerOf(t, "jellyfin", f)
 	ctx := context.Background()
-	if _, err := l.MakeAccount(ctx, m.ID, "MUM", "a long passphrase", nil); !errors.Is(err, accounts.ErrMediaNameTaken) {
+	if _, err := l.MakeAccount(ctx, m.ID, "MUM", "a long passphrase", nil, ""); !errors.Is(err, accounts.ErrMediaNameTaken) {
 		t.Fatalf("taken name: %v", err)
 	}
 	if slices.Contains(f.calls, "POST /Users/New") {
 		t.Fatal("an account was made for a taken name")
 	}
 	f.failPolicy = true
-	if _, err := l.MakeAccount(ctx, m.ID, "ana", "a long passphrase", nil); err == nil {
+	if _, err := l.MakeAccount(ctx, m.ID, "ana", "a long passphrase", nil, ""); err == nil {
 		t.Fatal("a refused policy was not an error")
 	}
 	if !slices.Equal(f.deleted, []string{"new1"}) {

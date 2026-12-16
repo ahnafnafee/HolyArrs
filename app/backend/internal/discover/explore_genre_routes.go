@@ -238,7 +238,7 @@ func (h *Handlers) genreBuild(ctx context.Context, r *http.Request, kind, genre 
 	now := h.Explore.Now().UTC()
 	lower := strings.ToLower(genre)
 	seed, hasSeed := h.genreSeed(ctx, r, kind, genre)
-	cacheKey := kind + "|" + genre + "|" + h.KidMax(r) + "|" + seed.TMDBID + "|" + now.Format("2006-01-02")
+	cacheKey := kind + "|" + genre + "|" + h.KidMax(r).Max + "|" + seed.TMDBID + "|" + now.Format("2006-01-02")
 	if rows, cached := h.genreRows.Get(cacheKey); cached {
 		return rows, false
 	}
@@ -253,7 +253,7 @@ func (h *Handlers) genreBuild(ctx context.Context, r *http.Request, kind, genre 
 	rows = append(rows, engine.Row{ID: "genre_trending", Type: engine.TypeTrending, Title: "Trending " + lower, Items: trending})
 	rows = append(rows, engine.Row{ID: "genre_best", Type: engine.TypeBest, Title: "Best new " + lower, Items: got[2]})
 	if hasSeed {
-		rows = append(rows, engine.Row{ID: "genre_because", Type: engine.TypeBecauseHave, Title: "Because you have " + seed.Name,
+		rows = append(rows, engine.Row{ID: "genre_because", Type: engine.TypeBecauseHave, Seed: seed.Key(), SeedName: seed.Name, Title: "Because you have " + seed.Name,
 			Items: inGenre(got[len(got)-1])})
 	}
 	rows = append(rows, engine.Row{ID: "genre_classics", Type: engine.TypeClassics, Title: "Top-rated " + lower + " classics", Items: got[3]})
@@ -284,7 +284,7 @@ func (h *Handlers) genreSeed(ctx context.Context, r *http.Request, kind, genre s
 		if rows.Scan(&it.TMDBID, &it.Name, &rating) != nil {
 			continue
 		}
-		if max != "" && !metadata.RatingAllows(max, kind, rating) {
+		if !max.Allows(kind, rating) {
 			continue
 		}
 		it.Kind = kind

@@ -75,10 +75,10 @@
 	.pts-meta { display: none; font-variant-numeric: tabular-nums; }
 	.ep + .ep { border-top: 1px solid var(--line); }
 	.num { color: var(--text-muted); font: 600 22px/1 var(--font-display); text-align: center; font-variant-numeric: tabular-nums; }
-	.still { position: relative; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: var(--surface-2); }
+	.still { position: relative; aspect-ratio: 16 / 9; border-radius: calc(8px * var(--radius-scale, 1)); overflow: hidden; background: var(--surface-2); }
 	.still img { width: 100%; height: 100%; object-fit: cover; display: block; }
 	.ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-muted); }
-	.here { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; background: var(--on-art-scrim-mid, rgb(0 0 0 / 50%)); color: var(--on-art, #fff); }
+	.here { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--r-pill); background: var(--on-art-scrim-mid, rgb(0 0 0 / 50%)); color: var(--on-art, #fff); }
 	.body { display: flex; flex-direction: column; gap: 4px; min-width: 0; align-self: start; }
 	.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
 	.name { margin: 0; font: 600 16px/1.3 var(--font-ui); overflow-wrap: anywhere; }

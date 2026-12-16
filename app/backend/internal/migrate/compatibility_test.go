@@ -34,15 +34,15 @@ func TestCompatibilityPlanKeepsLeastPrivilegeStableIdentityAndPerKindLimits(t *t
 	}
 	p := BuildPlan([]Input{{ID: 9, Snap: seerr}}, Choices{})
 	ana := item(t, p, GroupPeople, "person:seerr:plex:plex-9")
-	// REQUEST_4K becomes ask_four_k; nothing else is widened.
-	if !slices.Equal(ana.Person.Perms, []string{"ask", "ask_four_k"}) {
+	// REQUEST_4K becomes ask_four_k, AUTO_APPROVE_MOVIE auto_approve; nothing else is widened.
+	if !slices.Equal(ana.Person.Perms, []string{"ask", "ask_four_k", "auto_approve"}) {
 		t.Fatalf("Ana permissions widened or lost: %+v", ana.Person.Perms)
 	}
 	if ana.Person.MoviesPerWeek == nil || *ana.Person.MoviesPerWeek != 3 || ana.Person.ShowsPerWeek != nil {
 		t.Fatalf("per-kind limits not retained: %+v", ana.Person)
 	}
 	bo := item(t, p, GroupPeople, "person:seerr:12")
-	if len(bo.Person.Perms) != 0 {
+	if !slices.Equal(bo.Person.Perms, []string{"auto_approve_shows"}) {
 		t.Fatalf("kind-specific permission widened: %+v", bo.Person.Perms)
 	}
 	if _, ok := notMoved(p, "seerr users[1].permissions"); !ok {

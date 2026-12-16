@@ -41,6 +41,9 @@ func (e *Engine) Recovered(ctx context.Context, name string) {
 	check := e.sources
 	if name == "downloader" {
 		check = e.downloaders
+	} else {
+		// Source events can trigger a read as soon as the live state changes.
+		e.Status.Forget()
 	}
 	// Twenty Sources answering at once after a VPN comes up need one check,
 	// not twenty: a call while one is waiting to start joins it.
@@ -71,6 +74,10 @@ func (e *Engine) Recovered(ctx context.Context, name string) {
 			}
 			rs = slices.DeleteFunc(rs, func(r Result) bool { return r.State != OK })
 			_, _ = e.keep(ctx, rs, map[string]bool{}) // no kinds: nothing is dropped
+			// Downloader status still reads the saved check until keep completes.
+			if name == "downloader" {
+				e.Status.Forget()
+			}
 		})
 	}()
 }

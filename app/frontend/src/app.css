@@ -97,6 +97,10 @@ img {
 	display: block;
 	max-width: 100%;
 }
+/* A cover the page hides after it fails to load stays hidden, even where a component sets its own display. */
+img[hidden] {
+	display: none !important;
+}
 .mono {
 	font-family: var(--font-mono);
 }
@@ -528,3 +532,17 @@ html[data-tint='album'] .ui-tabbar { background: color-mix(in srgb, var(--tint-b
 .fit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--fit-col, 240px), 100%), 1fr)); gap: var(--fit-gap, 6px 16px); min-width: 0; }
 .fit-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--fit-lines, 4); line-clamp: var(--fit-lines, 4); overflow: hidden; }
 .fit-one { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Add-on details windows (plugin .info.clean and theme .twin): one fixed size on desktop, set only here so they never drift.
+   Width from the Language Checker window; height is what the theme window needs for its big preview. Clamped to the screen;
+   long content scrolls inside, the size never changes between tabs. Phones keep the full-screen sheet. */
+:root { --addon-win-w: 880px; --addon-win-h: 680px; }
+@media (min-width: 768px) {
+	.ui-sheet.lg:is(:has(.info.clean), :has(.twin)):not(.at-full) { --w: var(--addon-win-w); height: min(var(--addon-win-h), calc(100dvh - 48px)); max-height: none; }
+	.ui-sheet.lg:is(:has(.info.clean), :has(.twin)):not(.at-full) > .inner { height: 100%; }
+	.ui-sheet.lg:is(:has(.info.clean), :has(.twin)):not(.at-full) > .inner > .body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+}
+
+/* Selection and scrollbars follow the theme. */
+::selection { background: color-mix(in srgb, var(--accent) 32%, transparent); color: var(--text); }
+:root { scrollbar-color: var(--line-strong) transparent; }

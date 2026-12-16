@@ -94,12 +94,13 @@ test('Settings > Search has the music choices', async () => {
 	await openAdvanced(page.locator('#music-search'));
 	await page.getByLabel('Tracks an album Release may lack').fill('1');
 	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByRole('status')).toContainText('Search settings saved');
+	await expect(page.getByRole('status').filter({ hasText: 'Search settings saved' })).toBeVisible();
 	await page.reload();
 	await expect(page.getByLabel('Tracks an album Release may lack')).toHaveValue('1');
 	await page.getByLabel('Tracks an album Release may lack').fill('0');
 	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByRole('status')).toContainText('Search settings saved');
+	await expect(page.getByRole('status').filter({ hasText: 'Search settings saved' })).toBeVisible();
+	await page.evaluate(() => window.scrollTo(0, 0));
 	await axe(page, 'search settings with music');
 });
 

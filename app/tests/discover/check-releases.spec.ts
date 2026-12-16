@@ -112,6 +112,8 @@ test('a resolution filter the new list does not have is dropped', async ({ page 
 	const { sheet, rules, options } = await openCheck(page);
 	await sheet.getByTestId('release-sheet-search').click();
 	await expect(sheet.getByText('Iron.Lullaby.2015.2160p.UHD')).toBeVisible();
+	// The chips say what they filter, so they do not read as a second Pick rules choice (#1713).
+	await expect(sheet.getByRole('group', { name: 'Resolution' }).getByText('Resolution', { exact: true })).toBeVisible();
 	// Keep only the 2160p one with the resolution chip.
 	const chips = sheet.locator('.rs-chips button');
 	const uhd = chips.filter({ hasText: /4K|2160/i });

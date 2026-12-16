@@ -37,7 +37,7 @@ var (
 )
 
 // detailKeys are the optional manifest keys.
-var detailKeys = []string{"description", "icon", "icon_url", "long_description", "how_it_works", "whats_new", "developers", "updated", "licence", "repo", "category", "platforms", "support_email", "support_url", "size", "settings", "resources", "download_types"}
+var detailKeys = []string{"description", "icon", "icon_url", "long_description", "how_it_works", "whats_new", "developers", "updated", "licence", "repo", "category", "platforms", "support_email", "support_url", "size", "settings", "resources", "download_types", "themes"}
 
 // Limits for the optional page fields.
 const (
@@ -77,6 +77,10 @@ type Manifest struct {
 	// DownloadTypes are download types the plugin brings itself, such as
 	// "soulseek", for its Sources and Downloaders; optional.
 	DownloadTypes []string `json:"download_types,omitempty"`
+	// Themes are theme files the plugin brings, as paths next to its
+	// manifest such as "themes/x.json"; optional. A bad entry or file is
+	// skipped with a warning (themes.go), never refused here.
+	Themes        []string `json:"themes,omitempty"`
 	MinAppVersion string   `json:"min_app_version"`
 	SHA256        string   `json:"sha256"`
 }

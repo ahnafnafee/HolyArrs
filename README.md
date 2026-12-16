@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.32: a desktop Tags menu, 6 fixes and 3 security fixes.** 1.3.31 added Nyaa as a built-in site, Telegram poster photos, delete at once, and 7 more changes. [See what's new](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.2: TorrentDay, plugins that use your graphics card, playback per Library and a faster Home.** 1.4.1 added season packs that import episode by episode, and Jellyfin and Emby playback. [See what's new](https://holyarrs.com/whats-new/)
 
 > Every poster, trailer and score in your HolyArrs comes from a server I run and pay for myself, so it stays free for everyone. If HolyArrs made movie night a little better, a sponsor keeps the lights on for all of us 💛
 >

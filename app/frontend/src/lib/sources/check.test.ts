@@ -17,7 +17,7 @@ describe('source check', () => {
 		expect(checkCount(row({ count: 3 }))).toBe('');
 	});
 	it('sums up a whole test search', () => {
-		expect(checkSummary([])).toBe('No enabled Sources to ask.');
+		expect(checkSummary([])).toBe('No enabled Indexers to ask.');
 		expect(checkSummary([row({ answered: true }), row({}), row({ paused: true })])).toBe('1 of 3 connected, 1 failed, 1 paused.');
 	});
 });

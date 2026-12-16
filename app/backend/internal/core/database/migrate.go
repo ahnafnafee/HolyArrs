@@ -231,7 +231,11 @@ func migrate(w *writer, path string, ms []migration, cur int, backupDir, label s
 		return "", nil
 	}
 	pinned := ""
+	// An update of existing data says what it is doing (the saved log
+	// level is not applied yet): on a big library it takes a while.
+	began, to := time.Now(), ms[len(ms)-1].version
 	if cur > 0 {
+		log.Printf("store: updating %s data from %04d to %04d (%d steps)", label, cur, to, len(ms))
 		if onUpdating != nil {
 			onUpdating()
 		}
@@ -247,13 +251,15 @@ func migrate(w *writer, path string, ms []migration, cur int, backupDir, label s
 		} else if err := checkSpace(path, filepath.Dir(path), backupDir); err != nil {
 			return "", err
 		}
-		to := ms[len(ms)-1].version
 		var err error
 		if kept, from := cutOffBackup(backupDir, label); kept != "" {
 			// A raw, checked copy is only left when an update was cut off
 			// (a good start adopts it), so resume with that backup.
 			log.Printf("store: resuming an update that was cut off; keeping the backup from %d (%s)", from, kept)
 			pinned = kept
+		}
+		if pinned == "" {
+			log.Printf("store: backing up %s data first", label)
 		}
 		for try := 1; pinned == "" && try <= backupTries; try++ {
 			if pinned, err = takeBackup(w, backupDir, label, cur, to); err == nil {
@@ -289,7 +295,11 @@ func migrate(w *writer, path string, ms []migration, cur int, backupDir, label s
 		after = "FULL"
 	}
 	defer func() { _, _ = conn.ExecContext(ctx, "PRAGMA synchronous="+after) }()
-	for _, m := range ms {
+	for i, m := range ms {
+		// Written before the step runs, so a long one is named.
+		if cur > 0 {
+			log.Printf("store: %s update step %d of %d: %s", label, i+1, len(ms), m.name)
+		}
 		err := func() error {
 			tx, err := conn.BeginTx(ctx, nil)
 			if err != nil {
@@ -314,6 +324,9 @@ func migrate(w *writer, path string, ms []migration, cur int, backupDir, label s
 			return "", fmt.Errorf("%w: migration %s (%s): %v; this step was undone", ErrMigration, m.name, label, err)
 		}
 	}
+	if cur > 0 {
+		log.Printf("store: checking %s data after the update", label)
+	}
 	res, err := integrityCheck(conn)
 	if err == nil && res == "ok" {
 		var bad string
@@ -330,6 +343,9 @@ func migrate(w *writer, path string, ms []migration, cur int, backupDir, label s
 			where = "restore the backup " + pinned
 		}
 		return "", fmt.Errorf("%w (%s): %s; %s", ErrCheckFailed, label, res, where)
+	}
+	if cur > 0 {
+		log.Printf("store: %s data updated to %04d in %s", label, to, time.Since(began).Round(time.Millisecond))
 	}
 	return pinned, nil
 }

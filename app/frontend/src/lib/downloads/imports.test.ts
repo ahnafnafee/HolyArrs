@@ -1,6 +1,8 @@
 import type { ImportRecord } from './types.ts';
 import { byDownload, commonFolder, failReason, folder, placed, placedFolder, placedPath, statusDetail } from './imports.ts';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { lang } from '#lib/core/i18n/i18n.svelte.ts';
+import lines from '#lib/core/i18n/messages/en/server-lines.json';
 
 const im = (ID: number, DownloadID: number | null, State: string, more: Partial<ImportRecord> = {}): ImportRecord => ({ ID, DownloadID, State, CreatedAt: '2026-10-27T10:00:00Z', ...more });
 
@@ -45,6 +47,19 @@ describe('failReason and statusDetail', () => {
 		expect(failReason(im(1, 8, 'failed', { Result: [{ source_file: 'a', outcome: 'skipped' }] }))).toBe('no file could be placed');
 		expect(failReason(im(1, 8, 'failed', { Result: [{ source_file: 'a', outcome: 'failed', error: 'target exists' }] }))).toBe('target exists');
 		expect(failReason(im(1, 8, 'done'))).toBeNull();
+	});
+	it('says a failed import\'s server reason in the picked language, then shortens it (#2220)', () => {
+		const start = { value: lang.value, words: lang.words };
+		try {
+			lang.value = 'es';
+			lang.words = { ...start.words, ...Object.fromEntries(Object.entries(lines as Record<string, string>).map(([k, v]) => [k, `es:${v}`])) };
+			const why = failReason(im(1, 8, 'failed', { Result: [{ source_file: 'a', outcome: 'failed', error: 'the name has no Spanish audio, which this Version needs' }] })) ?? '';
+			expect(why).toMatch(/^es:the name has no español audio/i);
+			expect(why.length).toBeLessThanOrEqual(78);
+		} finally {
+			lang.value = start.value;
+			lang.words = start.words;
+		}
 	});
 	it('says what an import in progress is doing, the same for a torrent and a Usenet download', () => {
 		expect(statusDetail({ phase: 'downloading', state: 'downloading', progress: 1 }, undefined)).toBe('unpacking');
@@ -97,5 +112,13 @@ describe('placedPath', () => {
 		expect(placedFolder(plan('/movies/Se7en (1995)/Se7en (1995).mkv'))).toBe('/movies/Se7en (1995)');
 		expect(placedFolder(plan('/tv/S/Season 1/e1.mkv', '/tv/S/Season 1/e2.mkv'))).toBe('/tv/S/Season 1');
 		expect(placedFolder(undefined)).toBe('');
+	});
+});
+
+describe('statusDetail while a plugin works', () => {
+	it("shows the plugin's reason, or nothing", () => {
+		const held = { phase: 'waiting_to_import', state: 'finished', progress: 1, processing: true };
+		expect(statusDetail({ ...held, processing_note: 'encoding, 40%' }, undefined)).toBe('encoding, 40%');
+		expect(statusDetail(held, undefined)).toBe('');
 	});
 });

@@ -13,6 +13,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/subtitles"
 )
 
 // EpisodeSlot is one episode in one Version.
@@ -188,8 +189,18 @@ func (h *EpisodeHandlers) listEpisodes(w http.ResponseWriter, r *http.Request) {
 			webserver.Internal(w, "api", err)
 			return
 		}
+		shown := make([]*mediafiles.File, len(fs))
 		for i := range fs {
-			files[fs[i].ID] = &fs[i]
+			files[fs[i].ID], shown[i] = &fs[i], &fs[i]
+			if wantFiles {
+				mediafiles.NameAudio(&fs[i])
+			}
+		}
+		if wantFiles {
+			if err := subtitles.AddPresent(r.Context(), db, shown...); err != nil {
+				webserver.Internal(w, "api", err)
+				return
+			}
 		}
 	}
 	score := slotScorer(r.Context(), db, t, vs)
@@ -268,7 +279,8 @@ func (h *EpisodeHandlers) setEpisode(w http.ResponseWriter, r *http.Request) {
 		it, one, ver, err = New(h.Lib).SetEpisodeInVersion(r.Context(), id, *body.VersionID, body.KeepUpToDate, actor(r))
 		sl = &one
 	} else {
-		it, err = New(h.Lib).SetEpisode(r.Context(), id, *body.KeepUpToDate, actor(r))
+		// The season and show follow the tick (keep_ticks.go).
+		it, err = New(h.Lib).TickEpisode(r.Context(), id, *body.KeepUpToDate, actor(r))
 	}
 	if errors.Is(err, database.ErrNotFound) {
 		webserver.Fail(w, http.StatusNotFound, "no such episode")

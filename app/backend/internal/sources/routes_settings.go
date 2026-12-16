@@ -32,11 +32,17 @@ type SearchSettings struct {
 	RefuseEarlyReleases    bool `json:"refuse_early_releases"`     // a Release posted before its movie, episode or album came out is refused
 	EarlyReleaseGraceHours int  `json:"early_release_grace_hours"` // 0 to 720
 	RefuseTinyReleases     bool `json:"refuse_tiny_releases"`      // far too small for what it holds, or an empty or old-container file at import
+	TurnDownWrongAudio     bool `json:"turn_down_wrong_audio"`     // at import, turn down a Release whose tagged audio lacks the Version's languages and search again
 	ImportMinVideoMB       int  `json:"import_min_video_mb"`       // least video file placed; 0 uses the fixed floor (1 MB a minute, 20 MB unknown length)
 	ImportMinTrackKB       int  `json:"import_min_track_kb"`       // least track file placed; 0 uses the fixed floor (512 KB)
 	ImportSizeFloors       bool `json:"import_size_floors"`        // the fixed least sizes at import and the judged-size check; off leaves empty files and the sizes set above
 	HoldUnknownReleases    bool `json:"hold_unknown_releases"`     // automatic searches hold a Release of unknown size or dates for a person; off warns only
 	EpisodeDefaultMinutes  int  `json:"episode_default_minutes"`   // length taken for an episode of unknown length by the size floor; 1 to 240
+	// Indexer limits, 0 for none: a Usenet post younger than MinimumAgeMinutes
+	// or older than RetentionDays is refused, as is any Release over MaximumSizeMB.
+	MinimumAgeMinutes int `json:"minimum_age_minutes"` // 0 to 1440
+	RetentionDays     int `json:"retention_days"`      // 0 to 36500
+	MaximumSizeMB     int `json:"maximum_size_mb"`     // 0 to 10000000
 }
 
 func (h *Handlers) readSearchSettings(ctx context.Context) (SearchSettings, error) {
@@ -75,10 +81,13 @@ func (h *Handlers) readSearchSettings(ctx context.Context) (SearchSettings, erro
 	st.ArtistSearchCap = ArtistSearchCap(ctx, db)
 	ch := Checks(ctx, db)
 	st.RefuseEarlyReleases, st.EarlyReleaseGraceHours, st.RefuseTinyReleases = ch.Early, int(ch.Grace.Hours()), ch.Tiny
+	st.TurnDownWrongAudio = Setting(ctx, db, SettingTurnDownAudio) == "true"
 	st.ImportMinVideoMB, _ = strconv.Atoi(Setting(ctx, db, "import_min_video_mb"))
 	st.ImportMinTrackKB, _ = strconv.Atoi(Setting(ctx, db, "import_min_track_kb"))
 	st.ImportSizeFloors = Setting(ctx, db, SettingImportFloors) != "false"
 	st.HoldUnknownReleases, st.EpisodeDefaultMinutes = ch.HoldUnknown, ch.EpisodeMinutes
+	l := readIndexerLimits(ctx, db)
+	st.MinimumAgeMinutes, st.RetentionDays, st.MaximumSizeMB = l.minAge, l.retention, l.maxSize
 	return st, nil
 }
 
@@ -139,6 +148,10 @@ func (h *Handlers) putSearchSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.MissingSearchCount < 0 || in.MissingSearchCount > 500 {
 		webserver.Fail(w, http.StatusBadRequest, "missing_search_count is 0 (off) to 500")
+		return
+	}
+	if in.MinimumAgeMinutes < 0 || in.MinimumAgeMinutes > 1440 || in.RetentionDays < 0 || in.RetentionDays > 36500 || in.MaximumSizeMB < 0 || in.MaximumSizeMB > 10000000 {
+		webserver.Fail(w, http.StatusBadRequest, "minimum_age_minutes is 0 to 1440, retention_days 0 to 36500 and maximum_size_mb 0 to 10000000")
 		return
 	}
 	err = h.Store.Write(r.Context(), func(tx *sql.Tx) error { return saveSearchSettings(tx, in, actorOf(r), time.Now()) })

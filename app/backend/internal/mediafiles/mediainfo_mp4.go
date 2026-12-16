@@ -355,7 +355,7 @@ func (t *mp4TrackState) finish() Track {
 			// The track header holds the presentation size, aspect applied.
 			out.DisplayWidth = t.tkWidth
 		}
-		out.HDR = c.hdrName()
+		out.HDR, out.DVProfile = c.hdrName(), c.dvProfile
 		out.FrameRate = averageRate(t.frames, t.ticks, t.timescale)
 	case t.handler == "soun":
 		out.Kind = "audio"

@@ -6,7 +6,7 @@ import { cap, episodeBits, missingLine, checkMessage, folderGone, folderName, pl
 import { canFind, filterVerb, rowLinks, type GoLink } from './history-search.ts';
 import type { HistoryRow, StepKey } from './history.ts';
 import { bytes } from '../core/format.ts';
-import { serverWords } from '#lib/core/i18n/server-words.ts';
+import { indexerCheck, indexerCheckOf, serverWords } from '#lib/core/i18n/server-words.ts';
 import type { EventRecord, TitleView } from '../core/types.ts';
 
 /** One fact row: label, value and how the value is set. */
@@ -256,6 +256,8 @@ function subject(e: EventRecord): string {
 	if (k === 'health_broken') {
 		// What the check is about, with the word before it when the message has one ("Downloader NZBGet").
 		const msg = str(d.message) || e.Summary, sub = str(d.subject);
+		const ix = indexerCheck(d.check) ?? indexerCheck(indexerCheckOf(msg));
+		if (ix) return ix.label;
 		const i = sub ? msg.indexOf(sub) : -1;
 		if (i >= 0 && i <= 24) return msg.slice(0, i + sub.length).trim();
 		// A subject followed by a note ("Trailer reader, last good lookup ...") keeps its name only.

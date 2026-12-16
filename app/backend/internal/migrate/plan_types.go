@@ -277,10 +277,12 @@ type TitlePlan struct {
 	// app and oldRoot are the read's app address and the old folder the
 	// title's folder is in (never saved or sent).
 	app, oldRoot string
-	Kind     string            `json:"kind"` // movie, show, artist
-	ID       string            `json:"id"`   // tmdb:603, tvdb:81189, mbid:<id>
-	IDs      map[string]string `json:"ids"`
-	Year     int               `json:"year,omitempty"`
+	// seasonsOn are the seasons the app lists as monitored (shows).
+	seasonsOn []int
+	Kind         string            `json:"kind"` // movie, show, artist
+	ID           string            `json:"id"`   // tmdb:603, tvdb:81189, mbid:<id>
+	IDs          map[string]string `json:"ids"`
+	Year         int               `json:"year,omitempty"`
 	// Library is the Library folder's path here; Folder its folder in it.
 	Library      string `json:"library"`
 	Folder       string `json:"folder"`
@@ -303,6 +305,9 @@ type TitlePlan struct {
 	// is this server's default).
 	EpisodeOrder string `json:"episode_order,omitempty"`
 	NewSeasons   string `json:"new_seasons,omitempty"`
+	// SeasonFolders is the show's season folder choice from Sonarr's
+	// per-series switch (on, off; "": the naming setting).
+	SeasonFolders string `json:"season_folders,omitempty"`
 	// Qualities is the quality the old app recorded for each file, by the
 	// file's base name ("WEBDL-1080p").
 	Qualities map[string]string `json:"qualities,omitempty"`
@@ -333,6 +338,10 @@ type FourKPlan struct {
 	Folder       string `json:"folder"`
 	Preset       string `json:"pick_rules,omitempty"`
 	KeepUpToDate bool   `json:"keep_up_to_date"`
+	// SeasonsOff and EpisodesOff carry the 4K show app's unmonitored seasons
+	// and episodes so the 4K Version's Slots can differ from the main copy's.
+	SeasonsOff  []int                   `json:"seasons_off,omitempty"`
+	EpisodesOff []sources.EpisodeNumber `json:"episodes_off,omitempty"`
 	// Qualities is the quality the 4K app recorded for each file, by the
 	// file's base name.
 	Qualities map[string]string `json:"qualities,omitempty"`
@@ -349,6 +358,10 @@ type FourKPlan struct {
 	// copy is in, so a 4K folder found elsewhere can be suggested as a
 	// path rule for that app alone (SuggestRules; never saved or sent).
 	app, oldRoot string
+	// seasonsOn are the seasons the app lists as monitored (shows).
+	seasonsOn []int
+	// OldEpisodes are the 4K show app's episodes in each file, by base name.
+	OldEpisodes map[string][]OldEpisode `json:"old_episodes,omitempty"`
 }
 
 // MusicPolicyPlan is the supported part of an artist's Lidarr monitoring
@@ -417,8 +430,9 @@ type SourcePlan struct {
 	MinSeeders *int             `json:"min_seeders,omitempty"`
 	// MultiLanguages are the indexer's "Multi Languages": what MULTi means there.
 	MultiLanguages []string `json:"multi_languages,omitempty"`
-	Priority       int      `json:"priority"`
-	NeedsKey       bool     `json:"needs_key"`
+	Priority       int               `json:"priority"`
+	UseFor         *domain.SourceUse `json:"use_for,omitempty"`
+	NeedsKey       bool              `json:"needs_key"`
 	On             bool     `json:"on"`
 	// SameAs are the other old indexers that are this same Source (the
 	// same site through Prowlarr, or the same feed in another app); they
@@ -455,10 +469,14 @@ type DownloaderPlan struct {
 // SubtitlePlan is the default subtitle languages or one Subtitle site.
 type SubtitlePlan struct {
 	Languages []SubtitleWant `json:"languages,omitempty"`
-	SiteKind  string         `json:"site_kind,omitempty"`
-	SiteURL   string         `json:"site_url,omitempty"`
+	// Shows says Languages are the default for shows alone.
+	Shows    bool   `json:"shows,omitempty"`
+	SiteKind string `json:"site_kind,omitempty"`
+	SiteURL  string `json:"site_url,omitempty"`
 	// NeedsAccount says the site needs your account before it is used.
 	NeedsAccount bool `json:"needs_account,omitempty"`
+	// SearchOff names the kinds Bazarr does not search for: movies, shows.
+	SearchOff []string `json:"search_off,omitempty"`
 }
 
 // SubtitleWant is one wanted language (hearing impaired: normal, hi, either).
@@ -466,6 +484,7 @@ type SubtitleWant struct {
 	Language        string `json:"language"`
 	HearingImpaired string `json:"hearing_impaired"`
 	Forced          bool   `json:"forced"`
+	Audio           string `json:"audio,omitempty"`
 }
 
 // PersonPlan is one person from Seerr or Overseerr.

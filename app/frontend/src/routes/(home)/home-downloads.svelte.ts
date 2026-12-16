@@ -58,7 +58,7 @@ export function createHomeDownloads(ctx: Pick<HomeContext, 'waiting' | 'askPic' 
 			: []
 	);
 	// Keyed by the words the pill shows, so it follows the language.
-	const pillIcon = (): Record<string, IconName> => ({ [t('home.newSeason')]: 'sparkle', [t('home.newToday')]: 'sparkle', [t('home.newThisWeek')]: 'sparkle', [t('home.justArrived')]: 'check', [t('home.recentlyAdded2')]: 'check', [t('home.comingSoon2')]: 'calendar', [t('home.following')]: 'bell' });
+	const pillIcon = (): Record<string, IconName> => ({ [t('home.newSeason')]: 'sparkle', [t('home.newToday')]: 'sparkle', [t('home.newThisWeek')]: 'sparkle', [t('home.justArrived')]: 'check', [t('home.recentlyAdded2')]: 'check', [t('home.comingSoon2')]: 'calendar', [t('home.following')]: 'calendarCheck' });
 
 	return {
 		get dlCount() { return dlCount; },

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
@@ -74,6 +75,21 @@ func plainSources(tx *sql.Tx) ([]plainSource, error) {
 		out = append(out, x)
 	}
 	return out, rows.Err()
+}
+
+// CreatedAt is when a Source was added; ok is false for a Source that is
+// gone or a time that does not read.
+func CreatedAt(ctx context.Context, q database.Querier, id int64) (at time.Time, ok bool, err error) {
+	var raw string
+	err = q.QueryRowContext(ctx, "SELECT created_at FROM sources WHERE id = ?", id).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return time.Time{}, false, nil
+	}
+	if err != nil {
+		return time.Time{}, false, err
+	}
+	at, perr := time.Parse(database.TimeLayout, raw)
+	return at, perr == nil, nil
 }
 
 // ReleaseIDs lists the ids of the Releases one Source found.

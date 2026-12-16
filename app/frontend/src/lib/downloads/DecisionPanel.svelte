@@ -8,12 +8,12 @@
 	import { decisionName, groupDecisions, manyWords, whyWords, type DecisionGroup } from './downloaders.ts';
 	import { importAgainBeside, retryMinutes, decisionFix, packImportAgain, noMatchKind, reasonKind, reasonWords, refusedLine, type Fix } from './decision-fix.ts';
 	import { refreshDecisions } from './decisions.svelte.ts';
-	import { editionDecisionBody } from '../mediafiles/index.ts';
-	import { to } from '../core/paths.ts';
+	import { editionDecisionBody, readTags } from '../mediafiles/index.ts';
+		import { to } from '../core/paths.ts';
 	import { api, message } from '../core/api.ts';
 	import { toasts } from '../core/toasts.svelte.ts';
-	import { ago } from '../core/format.ts';
-	import { type Decision } from '../core/types.ts';
+	import { ago, bytes } from '../core/format.ts';
+	import { type Decision, type DecisionCopy } from '../core/types.ts';
 	import { session } from '../core/session.svelte.ts';
 	import { plainReason } from '../core/plain.ts';
 
@@ -22,6 +22,18 @@
 	let { items, ondone, onsearch, compact = false }: { items: Decision[]; ondone?: () => void; onsearch?: (slotID: number) => void; compact?: boolean } = $props();
 	const groups = $derived(groupDecisions(items));
 	const admin = $derived(session.can('settings'));
+	// What is on disk beside what arrived, each as one line of facts.
+	const sides = (d: Decision) => [['downloads.dp.onDisk', d.copy], ['downloads.dp.incoming', d.incoming]] as const;
+	const facts = (x: DecisionCopy) =>
+		[
+			x.size ? bytes(x.size) : '',
+			...readTags(x),
+			...(x.read?.edition ?? []),
+			x.runtime ? t('mediafiles.releaseSheet.minutes', { n: x.runtime }) : '',
+			x.read?.group ? `-${x.read.group}` : ''
+		]
+			.filter(Boolean)
+			.join(' · ');
 
 	type Action = 'search' | 'turn_down' | 'stop';
 	let busy = $state('');
@@ -62,14 +74,34 @@
 		}
 	}
 
-	// Import this file: the person says the download's one video is this movie. A movie with a file swaps it; the old one goes to Recently deleted.
+	// Import this file: the person says the download's one video is this movie. A movie with a file swaps it; the old one goes to Recently deleted, or is deleted for good when Delete files at once is on.
 	async function importFile(d: Decision, key: string) {
-		const ask = d.has_copy ? 'downloads.dp.askImportReplace' : 'downloads.dp.askImport';
+		const atOnce = d.has_copy && (await api.get<{ delete_at_once: boolean }>('/settings/files').then((r) => r.delete_at_once, () => false));
+		const ask = d.has_copy ? (atOnce ? 'downloads.dp.askImportReplaceForGood' : 'downloads.dp.askImportReplace') : 'downloads.dp.askImport';
 		if (!(await askSure(t(ask, { file: d.import_file ?? '', name: decisionName(d) }), { yes: t('ui.ask.import') }))) return;
 		busy = key;
 		try {
 			await api.post(`/needs-decision/${d.slot_id}/decide`, { action: 'import', replace: d.has_copy });
 			toasts.push(t('downloads.dp.imported', { name: decisionName(d) }), 'ok');
+			await refreshDecisions();
+			ondone?.();
+		} catch (e) {
+			toasts.push(t('downloads.dp.importFailed'), 'fail', { body: reasonWords(plainReason(message(e)).text) });
+			await refreshDecisions();
+		} finally {
+			busy = '';
+		}
+	}
+
+	// Replace it: the file HolyArrs did not place goes to Recently deleted and the download takes its place; it comes back if the import fails.
+	// Keep the one there: a rescan links that file to the movie or episode, and nothing on disk changes.
+	async function inTheWay(d: Decision, key: string, action: 'replace_in_the_way' | 'keep_in_the_way') {
+		const replace = action === 'replace_in_the_way';
+		if (replace && !(await askSure(t('downloads.dp.askReplaceInTheWay', { name: decisionName(d) }), { yes: t('downloads.dp.replaceIt') }))) return;
+		busy = key;
+		try {
+			await api.post(`/needs-decision/${d.slot_id}/decide`, { action });
+			toasts.push(t(replace ? 'downloads.dp.replacedInTheWay' : 'downloads.dp.keptInTheWay', { name: decisionName(d) }), 'ok');
 			await refreshDecisions();
 			ondone?.();
 		} catch (e) {
@@ -198,6 +230,21 @@
 			<span class="sub">· {d.version} · {ago(d.since)}</span>
 			{#if mins !== null}<span class="sub" data-testid="decision-retry">· {t('downloads.dp.retryIn', { count: mins })}</span>{/if}
 		</p>
+		{#if d.copy || d.incoming}
+			<dl class="cmp" data-testid="decision-compare">
+				{#each sides(d) as [label, side] (label)}
+					{#if side}
+						<div class="cmp-row">
+							<dt>{t(label)}</dt>
+							<dd>
+								<span class="cmp-meta">{facts(side)}</span>
+								{#if side.name}<span class="cmp-name mono">{side.name}</span>{/if}
+							</dd>
+						</div>
+					{/if}
+				{/each}
+			</dl>
+		{/if}
 		{#if done[key]}
 			<p class="state" role="status" data-testid="decision-done">{done[key]}</p>
 		{:else}
@@ -210,6 +257,9 @@
 					<Button size="sm" variant="primary" href={to('/settings/downloaders')} data-testid="decision-fix">{t('downloads.dp.openDownloaders')}</Button>
 				{:else if fix === 'import'}
 					<Button size="sm" variant="primary" onclick={() => importFile(d, key)} disabled={busy === key} busy={busy === key} data-testid="decision-fix">{t('downloads.dp.importFile')}</Button>
+				{:else if fix === 'replace'}
+					<Button size="sm" variant="primary" onclick={() => inTheWay(d, key, 'replace_in_the_way')} disabled={busy === key} busy={busy === key} data-testid="decision-fix">{t('downloads.dp.replaceIt')}</Button>
+					<Button size="sm" onclick={() => inTheWay(d, key, 'keep_in_the_way')} disabled={busy === key} data-testid="decision-keep-there">{t('downloads.dp.keepThere')}</Button>
 				{:else if fix === 'again'}
 					<Button size="sm" variant="primary" onclick={() => importAgain(d, key)} disabled={busy === key || !!d.reading} busy={busy === key} data-testid="decision-fix">{t('downloads.act.importAgain')}</Button>
 				{:else if fix === 'match'}
@@ -274,13 +324,19 @@
 	.one { font-weight: 600; margin-right: 6px; }
 	.sub { color: var(--text-muted); }
 	.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-	.whyb { min-height: 32px; padding: 0 8px; border: 0; background: none; color: var(--text-muted); font: var(--t-footnote); cursor: pointer; border-radius: 6px; }
+	.whyb { min-height: 32px; padding: 0 8px; border: 0; background: none; color: var(--text-muted); font: var(--t-footnote); cursor: pointer; border-radius: var(--r-sm); }
 	.whyb:hover, .whyb[aria-expanded='true'] { color: var(--text); }
 	.whyb:hover { text-decoration: underline; text-underline-offset: 3px; }
 	.whyb:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.raw { display: grid; gap: 4px; padding: 8px 10px; border-radius: var(--r-btn); background: var(--surface-2); color: var(--text-muted); font: var(--t-footnote); overflow-wrap: anywhere; }
 	.raw[hidden] { display: none; }
 	.mono { font-family: var(--font-mono); }
+	.cmp { display: grid; gap: 4px; margin: 0; padding: 8px 10px; border-radius: var(--r-btn); background: var(--surface-2); font: var(--t-footnote); }
+	.cmp-row { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; align-items: baseline; }
+	.cmp-row dt { color: var(--text-muted); font-weight: 600; }
+	.cmp-row dd { margin: 0; display: grid; gap: 2px; min-width: 0; }
+	.cmp-meta { color: var(--text); font-weight: 500; }
+	.cmp-name { color: var(--text-muted); overflow-wrap: anywhere; }
 	.ed { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 	.ed .input { flex: 1 1 180px; min-width: 0; height: 32px; }
 	.err { color: var(--fail-text); font: var(--t-footnote); }

@@ -2,6 +2,9 @@
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 
 export type Mode = 'full' | 'own' | 'off';
+// The server-only extras Your own keys can tick one by one; each shows under its source name.
+export type ExtraId = 'streaming' | 'charts' | 'wiki' | 'anime';
+export const EXTRA_IDS: ExtraId[] = ['streaming', 'charts', 'wiki', 'anime'];
 export type KeyName = 'tmdb_token' | 'tvdb_key' | 'tvdb_pin' | 'mdblist_key' | 'fanart_key' | 'omdb_key';
 export const KEY_NAMES: KeyName[] = ['tmdb_token', 'tvdb_key', 'tvdb_pin', 'mdblist_key', 'fanart_key', 'omdb_key'];
 
@@ -10,6 +13,7 @@ export const MASK = '••••••••';
 
 export interface MetadataAnswer {
 	mode: Mode;
+	extras: ExtraId[];
 	locked: boolean;
 	locked_note?: string;
 	docker_value?: string;

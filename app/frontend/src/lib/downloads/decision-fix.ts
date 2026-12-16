@@ -4,9 +4,9 @@ import { serverWords } from '#lib/core/i18n/server-words.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 import { cap } from './history-lines.ts';
 
-export type Fix = 'edition' | 'version' | 'hand' | 'search' | 'folder' | 'import' | 'match' | 'again';
+export type Fix = 'edition' | 'version' | 'hand' | 'search' | 'folder' | 'import' | 'match' | 'again' | 'replace';
 
-type D = Pick<Decision, 'kind' | 'why' | 'download_id' | 'reason'> & Partial<Pick<Decision, 'import_file' | 'import_folder'>>;
+type D = Pick<Decision, 'kind' | 'why' | 'download_id' | 'reason'> & Partial<Pick<Decision, 'import_file' | 'import_folder' | 'in_the_way'>>;
 
 // A placing that failed: what follows the lead may hold the system's words and file paths, which are never read for what to fix.
 const placingFailed = (r: string) => /^\s*the file (for .+? )?could not be placed\b/i.test(r);
@@ -81,6 +81,8 @@ export function refusedLine(r: string): string {
 export function decisionFix(d: D): Fix {
 	const r = d.reason ?? '';
 	if (noSaveFolder(r)) return 'folder';
+	// A file HolyArrs did not place sits where this one goes: Replace it leads, Keep the one there sits beside it.
+	if (d.in_the_way && d.download_id) return 'replace';
 	if (d.kind === 'movie' && d.download_id && editionRefusal(r)) return 'edition';
 	if (d.kind === 'movie' && copyInPlace(r)) return 'version';
 	// The movie's download holds one video: the person can say it is this movie.

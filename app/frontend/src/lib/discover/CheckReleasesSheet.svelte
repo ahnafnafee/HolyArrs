@@ -79,6 +79,6 @@
 
 <style>
 	.cr-rules { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); font: 600 12.5px/1 var(--font-ui); }
-	.cr-rules select { height: 34px; max-width: 100%; padding: 0 12px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); }
+	.cr-rules select { height: 34px; max-width: 100%; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); }
 	@media (pointer: coarse) { .cr-rules select { height: 44px; } }
 </style>

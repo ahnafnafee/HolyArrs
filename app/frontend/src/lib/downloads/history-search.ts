@@ -96,6 +96,7 @@ export const searchSteps: { key: string; label: string; kinds: string[] }[] = [
 	{ key: 'deleted', get label() { return W('Deleted'); }, kinds: ['title_removed', 'episodes_removed', 'movie_file_removed', 'file_held', 'holding_cleaned'] },
 	{ key: 'declined', get label() { return W('Turned down'); }, kinds: ['ask_turned_down', 'release_turned_down', 'ai_ask_turned_down', 'subtitle_turned_down'] },
 	{ key: 'failed', get label() { return W('Failed'); }, kinds: (tabKinds('problems') ?? []).filter((k) => !decideKinds.includes(k)) },
+	{ key: 'stalled', get label() { return W('Stalled'); }, kinds: ['download_stalled'] },
 	{ key: 'asked', get label() { return W('Asked'); }, kinds: ['ask_made', 'ai_ask_made'] },
 	{ key: 'approved', get label() { return W('Approved'); }, kinds: ['ask_approved', 'ai_ask_approved'] },
 	{ key: 'added', get label() { return W('Added'); }, kinds: ['title_added', 'list_synced', 'version_changed', 'gate_opened'] },
@@ -166,7 +167,8 @@ export function toggleStep(steps: string[], key: string): string {
 	return (steps.includes(key) ? steps.filter((s) => s !== key) : [...steps, key]).join(',');
 }
 
-const day = (d: Date) => d.toISOString().slice(0, 10);
+/** A date as the viewer's calendar has it, the way the date inputs write it. */
+const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /** A span back from now ('' is All time), or Custom (From and To). */
 export const whenSpans: { days: number; label: string }[] = [

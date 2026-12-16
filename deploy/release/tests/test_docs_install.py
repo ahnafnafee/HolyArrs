@@ -112,7 +112,7 @@ class InstallGuides(unittest.TestCase):
                 self.assertNotIn("runs as `1000:1000`", text)
                 self.assertNotIn("No `PUID`", text)
         template = section(RELEASING.read_text(encoding="utf-8"), "Unraid test template")
-        self.assertNotIn("--data ", template)
+        self.assertIn("--data ", template)
         self.assertIn("--movies", template)
 
 

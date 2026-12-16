@@ -12,6 +12,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/backups"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/migrate"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/plugins"
 )
 
 // maxBody is the largest API request body accepted.
@@ -21,7 +22,7 @@ const maxBody = 1 << 20
 func limitBodies(h http.Handler) http.Handler {
 	// These handlers set their own, larger limits.
 	ownLimit := func(path string) bool {
-		if path == backups.RestorePath || path == accounts.AvatarUploadPath || path == migrate.ReadPath {
+		if path == backups.RestorePath || path == accounts.AvatarUploadPath || path == migrate.ReadPath || path == plugins.ThemeImportPath {
 			return true
 		}
 		rest, ok := strings.CutPrefix(path, "/api/v1/downloaders/")

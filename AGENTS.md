@@ -13,6 +13,7 @@ Read the [README](README.md) for the project's scope and the [contribution guide
 - Use the [architecture guide](docs/dev/architecture.md) and [module rules](docs/dev/modules.md) to find where the change belongs. Use a module's Go service or frontend `index.ts` across module boundaries. Keep SQL in the owning module's store files and route outside calls through `core/outbound`.
 - Keep user-facing wording as it is unless wording is the task. Update the relevant user docs when behavior changes.
 - Put new app text in the English message files under `app/frontend/src/lib/core/i18n/messages/en/`, not in the page itself.
+- Other languages live in HolyArrs/HolyArrs-Languages, not here. Its packs for a version must be published before the release.
 - Keep stored and sent names as they are: tables, columns, settings keys, JSON fields, job names and API paths. Add new ones, never rename old ones.
 - A database change is a new numbered SQL file in `app/backend/internal/core/database/migrations/main/` (or `events/` for history rows). Take the next free number and never edit a released one.
 - Comments say why the code does something. No issue numbers, dates, names or em dashes in comments.

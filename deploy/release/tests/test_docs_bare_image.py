@@ -118,7 +118,7 @@ class HealthDocs(unittest.TestCase):
 
     def test_unraid_exclusive_switch(self):
         self.assertIn("Permit exclusive shares", read(PLATFORMS))
-        self.assertIn("Permit exclusive shares", read(ROOT / "app" / "backend" / "internal" / "core" / "files" / "configfolder.go"))
+        self.assertIn("Exclusive access", read(ROOT / "app" / "backend" / "internal" / "core" / "files" / "configfolder.go"))
 
 
 class Wording(unittest.TestCase):

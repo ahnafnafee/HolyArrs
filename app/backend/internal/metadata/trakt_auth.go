@@ -9,7 +9,6 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -45,8 +44,8 @@ var (
 	ErrTraktNoSignIn = errors.New("start the Trakt sign-in first")
 	// ErrTraktWantsSecret: an older Trakt app has a client secret and Trakt
 	// will not finish the sign-in without it.
-	ErrTraktWantsSecret = errors.New("Trakt wants this app's client secret; save it under Settings > Outside lists and sign in again")
-	ErrTraktSignedOut   = errors.New("Trakt ended the sign-in; sign in with Trakt again under Settings > Outside lists")
+	ErrTraktWantsSecret = errors.New("Trakt wants this app's client secret; save it under Settings › Lists & Tracking and sign in again")
+	ErrTraktSignedOut   = errors.New("Trakt ended the sign-in; sign in with Trakt again under Settings › Lists & Tracking")
 )
 
 // The answers of a sign-in check.
@@ -57,15 +56,22 @@ const (
 	TraktExpired  = "expired"
 )
 
-// TraktAuth keeps the Trakt sign-in. One refresh runs at a time.
+// TraktAuth keeps each person's Trakt sign-in: everyone signs in on
+// their own and their tokens are kept for them alone. One refresh runs at a
+// time per person.
 type TraktAuth struct {
 	Secrets *secrets.Vault
 	Base    string // default https://api.trakt.tv
 	HTTP    *http.Client
 	Now     func() time.Time
+	// OwnerID gives the owner's id: their sign-in is the one the Trakt tab
+	// uses, and a sign-in kept from before per-person sign-ins that names nobody is theirs.
+	OwnerID func(context.Context) int64
 
 	mu      sync.Mutex
-	pending *traktDevice
+	pending map[int64]*traktDevice // device sign-ins waiting, per person
+	locks   map[int64]*sync.Mutex  // one refresh per person at a time
+	moved   bool                   // the sign-in kept from before per-person sign-ins was moved
 	// noVIP is the sign-in token Trakt refused for a VIP-only read (the
 	// Trakt tab). Lists and watch history keep working; the tab stays
 	// hidden until the token changes.
@@ -98,7 +104,6 @@ type traktDevice struct {
 	until    time.Time
 	interval time.Duration
 	asked    time.Time // the last time Trakt was asked
-	person   int64
 	by       database.Actor
 }
 
@@ -110,8 +115,8 @@ type TraktDeviceCode struct {
 	Interval        int    `json:"interval"`
 }
 
-// TraktStatus is the sign-in as the settings page shows it. It never holds
-// a secret.
+// TraktStatus is one person's sign-in as the settings page and My account
+// show it. It never holds a secret.
 type TraktStatus struct {
 	ClientID     bool       `json:"client_id"`
 	ClientSecret bool       `json:"client_secret"`
@@ -121,6 +126,8 @@ type TraktStatus struct {
 	ExpiresAt    *time.Time `json:"expires_at,omitempty"`
 	Waiting      bool       `json:"waiting"`
 	Problem      string     `json:"problem,omitempty"`
+	// On: the person turned on "Bring in what I watch elsewhere".
+	On bool `json:"on"`
 }
 
 func (a *TraktAuth) now() time.Time {
@@ -168,19 +175,75 @@ func (a *TraktAuth) SetSecret(ctx context.Context, secret string, by database.Ac
 	return a.put(ctx, by, traktSecretName, secret)
 }
 
-// Status says whether the app is set up and who is signed in.
-func (a *TraktAuth) Status(ctx context.Context) TraktStatus {
+// moveOld moves the one sign-in kept from before per-person sign-ins into its person's row,
+// once. The caller holds a.mu.
+func (a *TraktAuth) moveOld(ctx context.Context) {
+	if a.moved || a.Secrets == nil {
+		return
+	}
+	old := map[string]string{}
+	for _, n := range []string{traktAccessName, traktRefreshName, traktExpiresName, traktUserName, traktPersonName, traktProblemName} {
+		old[n] = a.setting(ctx, n)
+	}
+	if old[traktAccessName] == "" && old[traktRefreshName] == "" && old[traktProblemName] == "" {
+		a.moved = true
+		return
+	}
+	if err := moveOldTraktSignIn(ctx, a.Secrets, old, a.Owner(ctx)); err != nil {
+		log.Printf("trakt: moving the sign-in to its person: %v", err)
+		return
+	}
+	if err := a.put(ctx, database.System, traktAccessName, "", traktRefreshName, "", traktExpiresName, "",
+		traktUserName, "", traktPersonName, "", traktProblemName, ""); err != nil {
+		log.Printf("trakt: clearing the old sign-in: %v", err)
+		return
+	}
+	a.moved = true
+}
+
+// person reads a person's row, after moving an old sign-in.
+func (a *TraktAuth) person(ctx context.Context, person int64) traktPerson {
+	a.mu.Lock()
+	a.moveOld(ctx)
+	a.mu.Unlock()
+	p, err := readTraktPerson(ctx, a.Secrets, person)
+	if err != nil {
+		log.Printf("trakt: reading a sign-in: %v", err)
+	}
+	return p
+}
+
+// lock is the person's refresh lock.
+func (a *TraktAuth) lock(person int64) *sync.Mutex {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.locks == nil {
+		a.locks = map[int64]*sync.Mutex{}
+	}
+	if a.locks[person] == nil {
+		a.locks[person] = &sync.Mutex{}
+	}
+	return a.locks[person]
+}
+
+// Status says whether the app is set up and whether person is signed in.
+func (a *TraktAuth) Status(ctx context.Context, person int64) TraktStatus {
 	id, secret := a.app(ctx)
-	st := TraktStatus{ClientID: id != "", ClientSecret: secret != "", Problem: a.setting(ctx, traktProblemName)}
-	if a.setting(ctx, traktRefreshName) != "" || a.setting(ctx, traktAccessName) != "" {
-		st.SignedIn, st.Username = true, a.setting(ctx, traktUserName)
-		st.PersonID, _ = strconv.ParseInt(a.setting(ctx, traktPersonName), 10, 64)
-		if t, err := time.Parse(time.RFC3339, a.setting(ctx, traktExpiresName)); err == nil {
+	st := TraktStatus{ClientID: id != "", ClientSecret: secret != ""}
+	if a.Secrets == nil || person == 0 {
+		return st
+	}
+	p := a.person(ctx, person)
+	st.Problem, st.On = p.problem, p.on
+	if p.access != "" || p.refresh != "" {
+		st.SignedIn, st.Username, st.PersonID = true, p.username, person
+		if t, err := time.Parse(time.RFC3339, p.expires); err == nil {
 			st.ExpiresAt = &t
 		}
 	}
 	a.mu.Lock()
-	st.Waiting = a.pending != nil && a.now().Before(a.pending.until)
+	d := a.pending[person]
+	st.Waiting = d != nil && a.now().Before(d.until)
 	a.mu.Unlock()
 	return st
 }
@@ -193,17 +256,44 @@ func (a *TraktAuth) ClientID(ctx context.Context) string {
 	return a.setting(ctx, TraktKeyName)
 }
 
-// Person is the id of the person here who signed in to Trakt; 0 when
-// nobody is signed in.
-func (a *TraktAuth) Person(ctx context.Context) int64 {
-	if a == nil || a.setting(ctx, traktRefreshName) == "" && a.setting(ctx, traktAccessName) == "" {
+// Owner is the owner's id: the sign-in the Trakt tab and reviews use.
+func (a *TraktAuth) Owner(ctx context.Context) int64 {
+	if a == nil || a.OwnerID == nil {
 		return 0
 	}
-	id, _ := strconv.ParseInt(a.setting(ctx, traktPersonName), 10, 64)
-	return id
+	return a.OwnerID(ctx)
 }
 
-// StartSignIn asks Trakt for a device code. person is who signs in here.
+// SignedIn says whether person has a Trakt sign-in here.
+func (a *TraktAuth) SignedIn(ctx context.Context, person int64) bool {
+	if a == nil || a.Secrets == nil || person == 0 {
+		return false
+	}
+	p := a.person(ctx, person)
+	return p.access != "" || p.refresh != ""
+}
+
+// Readers lists the people whose Trakt watch history is read: signed in,
+// with "Bring in what I watch elsewhere" on.
+func (a *TraktAuth) Readers(ctx context.Context) ([]int64, error) {
+	if a == nil || a.Secrets == nil {
+		return nil, nil
+	}
+	a.mu.Lock()
+	a.moveOld(ctx)
+	a.mu.Unlock()
+	return traktReaders(ctx, a.Secrets.Store().Read())
+}
+
+// SetOn saves person's "Bring in what I watch elsewhere" switch.
+func (a *TraktAuth) SetOn(ctx context.Context, person int64, on bool) error {
+	a.mu.Lock()
+	a.moveOld(ctx)
+	a.mu.Unlock()
+	return setTraktOn(ctx, a.Secrets.Store(), person, on)
+}
+
+// StartSignIn asks Trakt for a device code for person.
 func (a *TraktAuth) StartSignIn(ctx context.Context, person int64, by database.Actor) (TraktDeviceCode, error) {
 	id := a.setting(ctx, TraktKeyName)
 	if id == "" {
@@ -230,24 +320,28 @@ func (a *TraktAuth) StartSignIn(ctx context.Context, person int64, by database.A
 		out.ExpiresIn = 600
 	}
 	a.mu.Lock()
-	a.pending = &traktDevice{code: out.DeviceCode, until: a.now().Add(time.Duration(out.ExpiresIn) * time.Second),
-		interval: time.Duration(out.Interval) * time.Second, person: person, by: by}
+	if a.pending == nil {
+		a.pending = map[int64]*traktDevice{}
+	}
+	a.pending[person] = &traktDevice{code: out.DeviceCode, until: a.now().Add(time.Duration(out.ExpiresIn) * time.Second),
+		interval: time.Duration(out.Interval) * time.Second, by: by}
 	a.mu.Unlock()
 	return out.TraktDeviceCode, nil
 }
 
-// CheckSignIn asks Trakt once whether the person approved the device code.
+// CheckSignIn asks Trakt once whether person approved their device code.
 // It asks no more often than Trakt's interval; in between it says waiting.
-func (a *TraktAuth) CheckSignIn(ctx context.Context) (string, error) {
+// on is history_on for a first sign-in.
+func (a *TraktAuth) CheckSignIn(ctx context.Context, person int64, on bool) (string, error) {
 	a.mu.Lock()
-	d := a.pending
+	d := a.pending[person]
 	now := a.now()
 	switch {
 	case d == nil:
 		a.mu.Unlock()
 		return "", ErrTraktNoSignIn
 	case !now.Before(d.until):
-		a.pending = nil
+		delete(a.pending, person)
 		a.mu.Unlock()
 		return TraktExpired, nil
 	case now.Sub(d.asked) < d.interval:
@@ -267,8 +361,8 @@ func (a *TraktAuth) CheckSignIn(ctx context.Context) (string, error) {
 	}
 	end := func(state string) (string, error) {
 		a.mu.Lock()
-		if a.pending == d {
-			a.pending = nil
+		if a.pending[person] == d {
+			delete(a.pending, person)
 		}
 		a.mu.Unlock()
 		return state, nil
@@ -300,20 +394,14 @@ func (a *TraktAuth) CheckSignIn(ctx context.Context) (string, error) {
 	if tok.AccessToken == "" || tok.RefreshToken == "" {
 		return "", errors.New("Trakt sent a sign-in without tokens")
 	}
-	if err := a.signedIn(ctx, id, tok, d.person, d.by); err != nil {
+	name := a.username(ctx, id, tok.AccessToken)
+	a.mu.Lock()
+	a.moveOld(ctx)
+	a.mu.Unlock()
+	if err := saveTraktTokens(ctx, a.Secrets, person, tok.pair(), a.expiry(tok), &name, on, d.by); err != nil {
 		return "", err
 	}
 	return TraktSignedIn, nil
-}
-
-// signedIn keeps a new sign-in's tokens, its Trakt username and who here
-// signed in.
-func (a *TraktAuth) signedIn(ctx context.Context, id string, tok traktTokens, person int64, by database.Actor) error {
-	if err := a.save(ctx, tok, by); err != nil {
-		return err
-	}
-	name := a.username(ctx, id, tok.AccessToken)
-	return a.put(ctx, by, traktUserName, name, traktPersonName, strconv.FormatInt(person, 10), traktProblemName, "")
 }
 
 // withSecret adds the app's client secret to a token request when one is
@@ -333,7 +421,12 @@ type traktTokens struct {
 	CreatedAt    int64  `json:"created_at"`
 }
 
-func (a *TraktAuth) save(ctx context.Context, tok traktTokens, by database.Actor) error {
+func (t traktTokens) pair() traktPair {
+	return traktPair{Access: t.AccessToken, Refresh: t.RefreshToken}
+}
+
+// expiry is when tok ends, as RFC 3339.
+func (a *TraktAuth) expiry(tok traktTokens) string {
 	start := a.now()
 	if tok.CreatedAt > 0 {
 		start = time.Unix(tok.CreatedAt, 0).UTC()
@@ -342,8 +435,7 @@ func (a *TraktAuth) save(ctx context.Context, tok traktTokens, by database.Actor
 	if exp <= 0 {
 		exp = 24 * 3600
 	}
-	return a.put(ctx, by, traktAccessName, tok.AccessToken, traktRefreshName, tok.RefreshToken,
-		traktExpiresName, start.Add(time.Duration(exp)*time.Second).Format(time.RFC3339))
+	return start.Add(time.Duration(exp) * time.Second).Format(time.RFC3339)
 }
 
 // username reads the signed-in Trakt username; "" when Trakt does not say.
@@ -360,55 +452,56 @@ func (a *TraktAuth) username(ctx context.Context, id, token string) string {
 	return out.User.Username
 }
 
-// SignOut ends the sign-in here and asks Trakt to forget the token.
-func (a *TraktAuth) SignOut(ctx context.Context, by database.Actor) error {
+// SignOut ends person's sign-in here and asks Trakt to forget the token.
+func (a *TraktAuth) SignOut(ctx context.Context, person int64, by database.Actor) error {
+	l := a.lock(person)
+	l.Lock()
+	defer l.Unlock()
 	a.mu.Lock()
-	defer a.mu.Unlock()
-	a.pending = nil
+	delete(a.pending, person)
+	a.mu.Unlock()
+	p := a.person(ctx, person)
 	id, secret := a.app(ctx)
-	if tok := a.setting(ctx, traktAccessName); tok != "" && id != "" {
-		if _, err := a.post(ctx, "/oauth/revoke", withSecret(map[string]string{"token": tok, "client_id": id}, secret), nil); err != nil {
+	if p.access != "" && id != "" {
+		if _, err := a.post(ctx, "/oauth/revoke", withSecret(map[string]string{"token": p.access, "client_id": id}, secret), nil); err != nil {
 			log.Printf("trakt: sign-out: %v", err) // the tokens go here all the same
 		}
 	}
-	return a.clear(ctx, by, "")
+	return endTraktPerson(ctx, a.Secrets, person, "")
 }
 
-func (a *TraktAuth) clear(ctx context.Context, by database.Actor, problem string) error {
-	return a.put(ctx, by, traktAccessName, "", traktRefreshName, "", traktExpiresName, "", traktUserName, "", traktPersonName, "", traktProblemName, problem)
-}
-
-// Access returns the client id and a fresh access token, refreshing it
-// first when it ends within the hour. The token is "" when nobody is
-// signed in. A refresh Trakt refuses ends the sign-in (ErrTraktSignedOut);
-// one Trakt does not answer keeps it for the next try.
-func (a *TraktAuth) Access(ctx context.Context) (string, string, error) {
-	if a == nil || a.Secrets == nil {
-		return "", "", nil
+// Access returns the client id and a fresh access token of person,
+// refreshing it first when it ends within the hour. The token is "" when
+// they are not signed in. A refresh Trakt refuses ends only their sign-in
+// (ErrTraktSignedOut); one Trakt does not answer keeps it for the next try.
+func (a *TraktAuth) Access(ctx context.Context, person int64) (string, string, error) {
+	if a == nil || a.Secrets == nil || person == 0 {
+		return a.ClientID(ctx), "", nil
 	}
-	a.mu.Lock()
-	defer a.mu.Unlock()
+	l := a.lock(person)
+	l.Lock()
+	defer l.Unlock()
 	id, secret := a.app(ctx)
-	access, refresh := a.setting(ctx, traktAccessName), a.setting(ctx, traktRefreshName)
-	if refresh == "" && access == "" {
+	p := a.person(ctx, person)
+	if p.refresh == "" && p.access == "" {
 		return id, "", nil
 	}
-	exp, err := time.Parse(time.RFC3339, a.setting(ctx, traktExpiresName))
-	if access != "" && err == nil && a.now().Add(time.Hour).Before(exp) {
-		return id, access, nil
+	exp, err := time.Parse(time.RFC3339, p.expires)
+	if p.access != "" && err == nil && a.now().Add(time.Hour).Before(exp) {
+		return id, p.access, nil
 	}
-	if refresh == "" || id == "" {
-		return id, access, nil // nothing to refresh with; Trakt says if it is still good
+	if p.refresh == "" || id == "" {
+		return id, p.access, nil // nothing to refresh with; Trakt says if it is still good
 	}
 	// Refresh tokens are good once: the answer's pair replaces both.
 	var tok traktTokens
-	status, err := a.post(ctx, "/oauth/token", withSecret(map[string]string{"refresh_token": refresh, "client_id": id,
+	status, err := a.post(ctx, "/oauth/token", withSecret(map[string]string{"refresh_token": p.refresh, "client_id": id,
 		"redirect_uri": traktRedirect, "grant_type": "refresh_token"}, secret), &tok)
 	switch {
 	case err != nil:
 		return id, "", err
 	case status == http.StatusBadRequest || status == http.StatusUnauthorized || status == http.StatusForbidden:
-		if err := a.clear(ctx, database.System, ErrTraktSignedOut.Error()); err != nil {
+		if err := endTraktPerson(ctx, a.Secrets, person, ErrTraktSignedOut.Error()); err != nil {
 			return id, "", err
 		}
 		return id, "", ErrTraktSignedOut
@@ -416,26 +509,28 @@ func (a *TraktAuth) Access(ctx context.Context) (string, string, error) {
 		return id, "", fmt.Errorf("Trakt answered %d", status)
 	}
 	if tok.RefreshToken == "" {
-		tok.RefreshToken = refresh
+		tok.RefreshToken = p.refresh
 	}
-	if err := a.save(ctx, tok, database.System); err != nil {
+	if err := saveTraktTokens(ctx, a.Secrets, person, tok.pair(), a.expiry(tok), nil, p.on, database.System); err != nil {
 		return id, "", err
 	}
 	return id, tok.AccessToken, nil
 }
 
-// Refused ends the sign-in when Trakt refused token, the access token in
-// use, so the next read does not try it again.
-func (a *TraktAuth) Refused(ctx context.Context, token string) {
-	if a == nil || token == "" {
+// Refused ends person's sign-in when Trakt refused token, their access
+// token in use, so the next read does not try it again. Nobody else's
+// sign-in changes.
+func (a *TraktAuth) Refused(ctx context.Context, person int64, token string) {
+	if a == nil || token == "" || person == 0 {
 		return
 	}
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if a.setting(ctx, traktAccessName) != token {
+	l := a.lock(person)
+	l.Lock()
+	defer l.Unlock()
+	if a.person(ctx, person).access != token {
 		return // a newer token came in meanwhile
 	}
-	if err := a.clear(ctx, database.System, ErrTraktSignedOut.Error()); err != nil {
+	if err := endTraktPerson(ctx, a.Secrets, person, ErrTraktSignedOut.Error()); err != nil {
 		log.Printf("trakt: ending a refused sign-in: %v", err)
 	}
 }
@@ -485,10 +580,10 @@ func (a *TraktAuth) post(ctx context.Context, path string, body map[string]strin
 	return resp.StatusCode, nil
 }
 
-// Read GETs path from Trakt as the signed-in person. Nobody signed in, or
-// a token Trakt refuses (the sign-in then ends), is ErrTraktSignedOut.
-func (a *TraktAuth) Read(ctx context.Context, path string, into any) error {
-	id, token, err := a.Access(ctx)
+// Read GETs path from Trakt as person. Not signed in, or a token Trakt
+// refuses (their sign-in then ends), is ErrTraktSignedOut.
+func (a *TraktAuth) Read(ctx context.Context, person int64, path string, into any) error {
+	id, token, err := a.Access(ctx, person)
 	if err != nil {
 		return err
 	}
@@ -497,7 +592,7 @@ func (a *TraktAuth) Read(ctx context.Context, path string, into any) error {
 	}
 	k := &Trakt{Base: a.Base, ClientID: id, Token: token, HTTP: a.HTTP}
 	if _, err := k.get(ctx, path, into); errors.Is(err, ErrTraktLocked) {
-		a.Refused(ctx, token)
+		a.Refused(ctx, person, token)
 		return ErrTraktSignedOut
 	} else if err != nil {
 		return err

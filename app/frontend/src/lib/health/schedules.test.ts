@@ -18,7 +18,7 @@ describe('schedules', () => {
 		expect(lastSeen(row)).toMatchObject(want);
 	});
 	it('says why a job did nothing', () => {
-		expect(skipWords('sync_plex_watchlists', 'setting_off')).toBe('Off: turn on Request from Plex watchlists in Request rules');
+		expect(skipWords('sync_plex_watchlists', 'setting_off')).toBe('Off: turn on Request from Plex watchlists in Requests');
 		expect(skipWords('sync_plex_watchlists', 'nobody')).toBe('Nothing to do: no one has turned their Plex watchlist on');
 		expect(skipWords('feed_check', 'setting_off')).toBe('Off: turn it on in its settings');
 		expect(skipWords('feed_check', 'nobody')).toBe('Nothing to do');

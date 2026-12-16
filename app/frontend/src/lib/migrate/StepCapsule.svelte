@@ -45,7 +45,7 @@
 <style>
 	.st-cap {
 		--st-h: 40px;
-		--st-r: 12px;
+		--st-r: calc(12px * var(--radius-scale, 1));
 		position: relative;
 		overflow: hidden;
 		display: flex;

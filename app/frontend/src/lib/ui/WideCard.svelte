@@ -285,7 +285,7 @@
 	.act { position: absolute; right: 8px; top: 8px; }
 	.act.below { top: 42px; }
 	.cover .art { margin-bottom: 0; }
-	.art img.inset { position: absolute; left: 8%; top: 50%; translate: 0 -50%; right: auto; bottom: auto; width: 34%; height: auto; aspect-ratio: 1; object-fit: cover; opacity: 1; border-radius: 6px; box-shadow: 0 6px 18px rgb(0 0 0 / .45); z-index: 1; }
+	.art img.inset { position: absolute; left: 8%; top: 50%; translate: 0 -50%; right: auto; bottom: auto; width: 34%; height: auto; aspect-ratio: 1; object-fit: cover; opacity: 1; border-radius: var(--r-sm); box-shadow: 0 6px 18px color-mix(in srgb, var(--shade, #000) 45%, transparent); z-index: 1; }
 	.big .art { border-radius: var(--r-panel); }
 	/* The grow preview replaces the art, so the original hides under it. */
 	.cover.grown .art { visibility: hidden; }

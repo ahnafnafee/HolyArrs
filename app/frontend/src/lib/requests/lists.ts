@@ -25,7 +25,8 @@ export const listSeasons: [string, string, string][] = [
 export const listKinds: [string, string, string][] = [
 	words<[string, string, string]>('tmdb_list', () => t('requests.lists.tmdb'), () => t('requests.lists.tmdbHint')),
 	words<[string, string, string]>('trakt_list', () => t('requests.lists.trakt'), () => t('requests.lists.traktHint')),
-	words<[string, string, string]>('mdblist_list', () => t('requests.lists.mdblist'), () => t('requests.lists.mdblistHint'))
+	words<[string, string, string]>('mdblist_list', () => t('requests.lists.mdblist'), () => t('requests.lists.mdblistHint')),
+	words<[string, string, string]>('simkl_list', () => t('requests.lists.simkl'), () => t('requests.lists.simklHint'))
 ];
 
 /** Where a list can be seen on its own site. */

@@ -28,9 +28,10 @@ func writeVideo(t *testing.T, p, body string) {
 // Version, by their path in the Library folder.
 func versionFiles(t *testing.T, l *moveLab, fourK bool) []string {
 	t.Helper()
-	q := "SELECT f.relative_path FROM files f JOIN versions v ON v.id = f.version_id WHERE v.is_main = 1 AND f.state = 'present'"
+	// The file a Slot links: extra copies in the folder are recorded on the Version too.
+	q := "SELECT f.relative_path FROM files f JOIN versions v ON v.id = f.version_id JOIN slots s ON s.file_id = f.id WHERE v.is_main = 1 AND f.state = 'present'"
 	if fourK {
-		q = "SELECT f.relative_path FROM files f JOIN versions v ON v.id = f.version_id WHERE v.four_k = 1 AND v.is_main = 0 AND f.state = 'present'"
+		q = "SELECT f.relative_path FROM files f JOIN versions v ON v.id = f.version_id JOIN slots s ON s.file_id = f.id WHERE v.four_k = 1 AND v.is_main = 0 AND f.state = 'present'"
 	}
 	rows, err := l.st.Read().Query(q)
 	if err != nil {

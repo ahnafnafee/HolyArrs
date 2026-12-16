@@ -12,8 +12,8 @@ describe('outside lists', () => {
 		expect(listLink('mdblist_list', 'lab/top-picks')).toBe('https://mdblist.com/lists/lab/top-picks');
 		expect(listLink('mdblist_list', 'bad')).toBe('');
 	});
-	it('offers MDBList lists beside TMDB and Trakt', () => {
-		expect(listKinds.map(([k]) => k)).toEqual(['tmdb_list', 'trakt_list', 'mdblist_list']);
+	it('offers MDBList and Simkl lists beside TMDB and Trakt', () => {
+		expect(listKinds.map(([k]) => k)).toEqual(['tmdb_list', 'trakt_list', 'mdblist_list', 'simkl_list']);
 	});
 	it('offers the show season choices plus the first season', () => {
 		expect(listSeasons.map(([v]) => v)).toEqual(['all', 'future', 'latest', 'first', 'none']);

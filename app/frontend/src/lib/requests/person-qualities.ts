@@ -1,3 +1,5 @@
+import { FOUR_K } from './quality-row.ts';
+
 // The qualities one person may pick, as the person editor ticks them: null is every line (also the ones the owner adds later).
 
 /** Line id is ticked for a person with this choice. */
@@ -22,4 +24,9 @@ export function tickLine(lines: { id: string }[], chosen: string[] | null | unde
 export function editorLines<L extends { id: string; hidden: boolean }>(lines: L[], chosen: string[] | null | undefined): L[] {
 	const out = lines.filter((l) => !l.hidden || (!!chosen && chosen.includes(l.id)));
 	return out.length > 1 || (chosen && out.length) ? out : [];
+}
+
+/** The "both copies" switch of a kind is offered once its 4K copy is set up, or to turn a saved one off. */
+export function offersBoth(lines: { id: string; ready: boolean }[], both: boolean | undefined): boolean {
+	return !!both || lines.some((l) => l.id === FOUR_K && l.ready);
 }

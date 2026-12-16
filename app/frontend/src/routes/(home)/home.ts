@@ -6,7 +6,7 @@ import { stageOf } from '#lib/downloads/index.ts';
 import type { CalendarEntry, HealthCheck, TitleView } from '#lib/core/types.ts';
 import type { Fresh } from '#lib/ui/fresh.ts';
 import { t, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
-import { serverWords } from '#lib/core/i18n/server-words.ts';
+import { indexerCheck, serverWords } from '#lib/core/i18n/server-words.ts';
 import { serverRow, type ServerRow } from '#lib/discover/index.ts';
 import type { ExploreRow } from '#lib/ui/title-cards.ts';
 
@@ -169,6 +169,11 @@ function healthItem(c: HealthCheck, tone: 'fail' | 'wait', word: string, action:
 	const w = healthWords()[kind];
 	const level = tone === 'fail' ? 'error' : 'warning';
 	const href = admin ? healthFix(c.kind) : '/health';
+	const ix = indexerCheck(c.key);
+	if (ix) {
+		const { label, message } = ix;
+		return { key: `h${c.key}`, tone, word, text: message, title: label, reason: message, cause: `health:${c.key}`, detail: `${label}: ${message}`, href, action };
+	}
 	return {
 		key: `h${c.key}`,
 		tone,
@@ -266,7 +271,7 @@ export function groupAttention(items: Attention[]): AttentionGroup[] {
 		const level = cause.endsWith(':error') ? 'error' : 'warning';
 		const names = list.map((i) => i.subject).filter(Boolean);
 		if (w) out.push({ ...base, key: `g${cause}`, title: `${n} ${w.many}`, reason: names.length === n ? `${names.join(', ')} ${w[level][1]}` : w[level][1] });
-		else if (cause === 'decision') out.push({ ...base, key: `g${cause}`, title: t('home.needADecision', { n: n }), reason: list.map((i) => i.title).join(', ') });
+		else if (cause === 'decision') out.push({ ...base, key: `g${cause}`, title: t(n === 1 ? 'home.needADecisionOne' : 'home.needADecision', { n: n }), reason: list.map((i) => i.title).join(', ') });
 		else out.push({ ...base, key: `g${cause}`, title: t('home.downloadsFailed', { n: n }), reason: list.map((i) => i.title).join(', ') });
 	}
 	return out;
@@ -401,6 +406,8 @@ export interface AskProgress {
 export interface HomeAnswer {
 	rows: HomeRow[];
 	owner: boolean;
+	// Set with the personal view on.
+	personal?: boolean;
 	kid: boolean;
 	arrived: HomeCard[];
 	new_seasons: HomeCard[];

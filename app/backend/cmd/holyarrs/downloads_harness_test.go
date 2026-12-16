@@ -398,7 +398,7 @@ func (w *dlPinWorld) seed(t *testing.T) {
 			}
 			// Every fifth title is asked for by ana (the member's own downloads).
 			if i%5 == 0 {
-				ask := &domain.Ask{Kind: "movie", TMDBID: fmt.Sprint(1000 + i), Name: name, State: "approved", TitleID: &ti.ID, AskedBy: w.ana, AskedAt: time.Now().UTC(), Ref: fmt.Sprintf("tmdb:%d", 1000+i)}
+				ask := &domain.Ask{Kind: kind, TMDBID: fmt.Sprint(1000 + i), Name: name, State: "approved", TitleID: &ti.ID, AskedBy: w.ana, AskedAt: time.Now().UTC(), Ref: fmt.Sprintf("tmdb:%d", 1000+i)}
 				if _, err := database.Insert(tx, "asks", ask, domain.System); err != nil {
 					return err
 				}

@@ -3,6 +3,7 @@ package downloads
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"reflect"
 	"sort"
 	"strconv"
@@ -36,6 +37,18 @@ func LiveKey(downloaderID int64, externalID string) string {
 // ownNumbers are the fields of a HolyArrs row a patch may move: the client's
 // live numbers. State, phase and words come from the Manager's own writes,
 // which reach the page through the "download" event and a page read.
+// ownLabels are the client's category and tags on one of HolyArrs' own rows.
+func ownLabels(j Job) map[string]any {
+	m := map[string]any{"category": nil, "tags": nil}
+	if j.Category != "" {
+		m["category"] = j.Category
+	}
+	if len(j.Tags) > 0 {
+		m["tags"] = j.Tags
+	}
+	return m
+}
+
 func ownNumbers(j Job) map[string]any {
 	m := map[string]any{
 		"progress": j.Progress, "speed": j.Speed, "up_speed": j.UpSpeed, "seeds": j.Seeds, "peers": j.Peers,
@@ -84,35 +97,23 @@ type dlOwn struct {
 
 // ownRows reads which keys of client id are HolyArrs' own rows on the page
 // and, when anyone but a manager watches, whose asks each serves.
-func (a *Web) ownRows(ctx context.Context, id int64, keys []string, people bool) dlOwn {
+func (a *Web) ownRows(ctx context.Context, id int64, ids []string, people bool) dlOwn {
 	o := dlOwn{keys: map[string]bool{}, users: map[string]map[int64]bool{}}
 	db := a.read()
-	// The same list the view shows: the newest 100 live downloads. A cleaned
-	// row is not on the page, even when the Downloader still lists its job.
-	if rs, err := db.QueryContext(ctx, "SELECT downloader_id, external_id FROM downloads WHERE state NOT IN ('cleaned', 'vanished') ORDER BY id DESC LIMIT 100"); err == nil {
-		for rs.Next() {
-			var did int64
-			var ext string
-			if rs.Scan(&did, &ext) == nil && did == id && ext != "" {
-				o.keys[LiveKey(did, ext)] = true
-			}
+	// The same list the view shows: the newest 100 live downloads, plus any
+	// open download however old. A cleaned row is not on the page, even when
+	// the Downloader still lists its job.
+	if exts, err := ownWindowExternalIDs(ctx, db, id, ids, 100); err == nil {
+		for _, ext := range exts {
+			o.keys[LiveKey(id, ext)] = true
 		}
-		rs.Close()
 	}
-	if !people || len(keys) == 0 {
+	if !people || len(ids) == 0 {
 		return o
-	}
-	ids := make([]any, 0, len(keys)+1)
-	ids = append(ids, id)
-	marks := make([]string, 0, len(keys))
-	for _, k := range keys {
-		_, ext, _ := strings.Cut(k, ":")
-		ids = append(ids, ext)
-		marks = append(marks, "?")
 	}
 	rs, err := db.QueryContext(ctx, `SELECT DISTINCT lower(d.external_id), p.user_id FROM downloads d, json_each(d.slot_ids) j
 		JOIN slots s ON s.id = j.value JOIN items i ON i.id = s.item_id JOIN asks a ON a.title_id = i.title_id JOIN ask_people p ON p.ask_id = a.id
-		WHERE d.downloader_id = ? AND lower(d.external_id) IN (`+strings.Join(marks, ",")+`)`, ids...)
+		WHERE d.downloader_id = ? AND d.external_id IN (SELECT value FROM json_each(?))`, id, idForms(ids))
 	if err != nil {
 		return o
 	}
@@ -148,10 +149,10 @@ func (a *Web) PublishDL(ctx context.Context, id int64, fromRev, toRev uint64, pr
 	keyOf := func(ext string) string { return LiveKey(id, ext) }
 	var moved []string
 	for _, ext := range ch.Added {
-		moved = append(moved, keyOf(ext))
+		moved = append(moved, ext)
 	}
 	for _, fc := range ch.Changed {
-		moved = append(moved, keyOf(fc.ID))
+		moved = append(moved, fc.ID)
 	}
 	own := a.ownRows(ctx, id, moved, len(viewers) > 0)
 	outsideShown := d.Protocol == "torrent" || d.Protocol == "usenet" && a.DLSync.SABOutside(ctx)
@@ -164,20 +165,26 @@ func (a *Web) PublishDL(ctx context.Context, id int64, fromRev, toRev uint64, pr
 	}
 	var added []DownloadRow
 	upsertOwn := func(k string, p, c Job, isNew bool) {
-		f := ownNumbers(c)
+		f, lf := ownNumbers(c), ownLabels(c)
 		if !isNew {
-			f = changed(ownNumbers(p), f)
+			f, lf = changed(ownNumbers(p), f), changed(ownLabels(p), lf)
 		}
-		if len(f) == 0 {
-			return
-		}
-		f["key"] = k
-		mgr.Upsert = append(mgr.Upsert, f)
-		for uid := range own.users[k] {
-			if pp := per[uid]; pp != nil {
-				pp.Upsert = append(pp.Upsert, f)
+		if len(f) > 0 {
+			f["key"] = k
+			for uid := range own.users[k] {
+				if pp := per[uid]; pp != nil {
+					pp.Upsert = append(pp.Upsert, f)
+				}
 			}
 		}
+		// Category and tags go only to people who manage the Library.
+		if len(f)+len(lf) == 0 {
+			return
+		}
+		mf := maps.Clone(f)
+		maps.Copy(mf, lf)
+		mf["key"] = k
+		mgr.Upsert = append(mgr.Upsert, mf)
 	}
 	for _, ext := range ch.Added {
 		k, c := keyOf(ext), cur[ext]
@@ -279,7 +286,7 @@ func (a *Web) PublishDLHealth(ctx context.Context) {
 		if d.Removed || !(d.Protocol == "torrent" || sab && d.Protocol == "usenet") {
 			continue
 		}
-		h := syncHealth(d, a.DLSync.Store.Current(d.ID))
+		h := syncHealth(d, a.DLSync.Store.Meta(d.ID))
 		sig := h.Health + "/" + strconv.FormatBool(h.Stale)
 		if a.dlHealth.last[d.ID] == sig {
 			continue

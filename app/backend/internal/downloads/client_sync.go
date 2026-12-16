@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // ErrSyncParse is returned when a change feed cannot be parsed.
@@ -58,13 +59,51 @@ type HistoryPage struct {
 	Jobs    []Job
 }
 
-// SyncMain fetches changes since rid.
+// noFeedRetry is how long a client without the change feed is read through
+// its list before the feed is asked for again, so a proxy that once answered
+// 404, or a stand-in that gains the feed, gets it back.
+var noFeedRetry = 10 * time.Minute
+
+// SyncMain fetches changes since rid. A stand-in without the change feed has
+// its whole list read instead, every time.
 func (q *Qbittorrent) SyncMain(ctx context.Context, rid int64) (MainData, error) {
+	if at := q.noFeedAt.Load(); at != 0 && time.Since(time.Unix(at, 0)) < noFeedRetry {
+		return q.listMain(ctx)
+	}
 	b, err := q.call(ctx, http.MethodGet, "sync/maindata", url.Values{"rid": {strconv.FormatInt(rid, 10)}})
+	if errors.Is(err, ErrNotFound) {
+		// Only a list that answers proves it: a proxy whose app is down
+		// says 404 to both.
+		if d, lerr := q.listMain(ctx); lerr == nil {
+			q.noFeedAt.Store(time.Now().Unix())
+			return d, nil
+		}
+	}
 	if err != nil {
 		return MainData{}, err
 	}
+	q.noFeedAt.Store(0)
 	return parseMainData(b)
+}
+
+// listMain reads torrents/info as a full change feed reply.
+func (q *Qbittorrent) listMain(ctx context.Context) (MainData, error) {
+	b, err := q.call(ctx, http.MethodGet, "torrents/info", nil)
+	if err != nil {
+		return MainData{}, err
+	}
+	var rows []map[string]json.RawMessage
+	if err := json.Unmarshal(b, &rows); err != nil {
+		return MainData{}, fmt.Errorf("%w: qbittorrent torrents/info: %v", ErrSyncParse, err)
+	}
+	d := MainData{FullUpdate: true, Torrents: make(map[string]map[string]json.RawMessage, len(rows)), Bytes: len(b)}
+	for _, r := range rows {
+		var hash string
+		if json.Unmarshal(r["hash"], &hash) == nil && hash != "" {
+			d.Torrents[hash] = r
+		}
+	}
+	return d, nil
 }
 
 // Apply merges d into the state and returns the changed job ids.

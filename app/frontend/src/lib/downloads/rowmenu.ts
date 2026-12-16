@@ -75,6 +75,12 @@ export function rowItems(r: RowBits): RowItem[] {
 	return out;
 }
 
+/** Row items the pane shows as buttons, so its ⋯ menu leaves them out. */
+export const PANE_BUTTONS = new Set<RowItem>(['pause', 'resume', 'retry', 'byhand', 'library', 'remove']);
+
+/** The pane's ⋯ menu keys. A copy in the Trackers list has no Remove button of its own, so its menu keeps Remove. */
+export const paneKeys = (r: RowBits, copy = false) => rowItems(r).filter((k) => !PANE_BUTTONS.has(k) || (copy && k === 'remove'));
+
 /** Import files by hand, opened on a download's folder (as Review does). */
 export const byHandPath = (folder: string) => `/library/import-files?path=${encodeURIComponent(folder)}`;
 

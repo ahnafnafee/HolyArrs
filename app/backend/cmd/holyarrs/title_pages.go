@@ -53,7 +53,7 @@ func (a *handlers) keptScores(ctx context.Context, kind, tmdbID string) metadata
 // ratings.
 type titleAges struct{ a *handlers }
 
-func (t titleAges) Max(r *http.Request) string { return t.a.kidMax(r) }
+func (t titleAges) Max(r *http.Request) string { return t.a.kidMax(r).Max }
 
 func (t titleAges) Limited(w http.ResponseWriter, r *http.Request) bool {
 	return t.a.disc.KidLimited(w, r)

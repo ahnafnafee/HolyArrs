@@ -30,12 +30,14 @@ var commentSkip = []string{
 // aiNameAllowed are the paths that may name AI apps: the AI feature itself
 // and its user docs.
 var aiNameAllowed = []string{
+	".github/workflows/cla.yml", // lists tool accounts that are never asked to sign
 	"app/frontend/src/lib/ai/**",
 	"docs/reference/ai.md",
 	"app/backend/internal/ai/**",
 	"app/backend/internal/accounts/ai_*.go",
 	"app/frontend/src/routes/settings/ai/**",
 	"app/frontend/src/routes/settings/(home)/settings-search.ts",
+	"app/frontend/src/routes/settings/(home)/GroupArt.svelte",
 }
 
 var (

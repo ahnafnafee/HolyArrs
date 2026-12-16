@@ -26,7 +26,7 @@ func (h *Handlers) exploreNewMusic(w http.ResponseWriter, r *http.Request) {
 	}
 	empty := map[string]any{"kid": false, "building": false, "hero": []MusicCard{}, "rows": []MusicRow{}, "genres": []string{}}
 	// Music has no ratings, so a Kid limit shows none of it (as on Explore → Music).
-	if h.KidMax(r) != "" {
+	if h.KidMax(r).NoMusic() {
 		empty["kid"] = true
 		webserver.WriteJSON(w, http.StatusOK, empty)
 		return
@@ -185,7 +185,7 @@ func (h *Handlers) putAlbumFollow(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if h.KidMax(r) != "" {
+	if h.KidMax(r).NoMusic() {
 		webserver.Fail(w, http.StatusForbidden, "music is not shown on this account")
 		return
 	}

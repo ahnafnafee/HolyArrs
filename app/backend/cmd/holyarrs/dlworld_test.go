@@ -48,6 +48,10 @@ func seed41(t *testing.T, slotState mediafiles.SlotState, dlState string) *dl41 
 			x.deleted = append(x.deleted, r.PostForm.Get("hashes")+"|"+r.PostForm.Get("deleteFiles"))
 			x.mu.Unlock()
 		}
+		// A real client lists its torrents; the delete guard keeps files when it cannot read the list.
+		if r.URL.Path == "/api/v2/torrents/info" {
+			_, _ = w.Write([]byte("[]"))
+		}
 	}))
 	t.Cleanup(qb.Close)
 	err = s.Write(context.Background(), func(tx *sql.Tx) error {

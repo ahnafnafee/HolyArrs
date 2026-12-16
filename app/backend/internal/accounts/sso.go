@@ -4,7 +4,9 @@ import (
 	"errors"
 	"io"
 	"log"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 
@@ -22,6 +24,10 @@ type SSOOptions struct {
 	// SavedLimits are the address rules for single sign-on set up in
 	// Settings. They come only from the environment, never from a browser.
 	SavedLimits OIDCLimits
+	// SavedRedirect is HOLYARRS_OIDC_REDIRECT_URL for single sign-on set up
+	// in Settings: when set it is the callback in use, so a domain change
+	// behind a proxy needs only the variable and a restart (#1784).
+	SavedRedirect string
 }
 
 // OIDCLimits say which provider addresses single sign-on may reach.
@@ -33,6 +39,30 @@ type OIDCLimits struct {
 type ssoState struct {
 	oidc    *oidcRuntime
 	forward *forwardRuntime
+}
+
+// savedRedirectFromEnv keeps a callback that fits this HolyArrs. A wrong one
+// only logs: before #1784 the variable was ignored here, so a stale value
+// must not stop an upgraded HolyArrs from starting.
+func savedRedirectFromEnv(v, urlBase string, loopbackHTTP bool) string {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return ""
+	}
+	u, err := url.Parse(v)
+	if err != nil || (u.Scheme != "https" && !(u.Scheme == "http" && loopbackHTTP && isLoopbackHost(u.Hostname()))) || u.Host == "" || u.Path != urlBase+"/api/v1/auth/oidc/callback" || u.RawQuery != "" || u.Fragment != "" {
+		log.Print("auth: HOLYARRS_OIDC_REDIRECT_URL must be your address, URL base if any, then /api/v1/auth/oidc/callback; it is not used")
+		return ""
+	}
+	return v
+}
+
+func isLoopbackHost(h string) bool {
+	if h == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(h)
+	return ip != nil && ip.IsLoopback()
 }
 
 // SSOFromEnv validates enabled provider configuration without contacting it.
@@ -58,6 +88,7 @@ func SSOFromEnv(urlBase string) (SSOOptions, error) {
 	if out.SavedLimits.AllowLoopbackHTTP, err = flag(prefix + "OIDC_ALLOW_LOOPBACK_HTTP"); err != nil {
 		return out, err
 	}
+	out.SavedRedirect = savedRedirectFromEnv(os.Getenv(prefix+"OIDC_REDIRECT_URL"), urlBase, out.SavedLimits.AllowLoopbackHTTP)
 	on, err := flag(prefix + "OIDC_ENABLED")
 	if err != nil {
 		return out, err

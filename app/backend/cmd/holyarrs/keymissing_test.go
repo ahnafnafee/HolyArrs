@@ -137,15 +137,15 @@ func TestMissingKeyLineOnlyForConfig(t *testing.T) {
 			t.Fatalf("%s: page names /config: %q", dir, b)
 		}
 	}
-	if len(keyNotInConfig) != 44 {
-		t.Fatalf("the /config line is in %d languages, want 44", len(keyNotInConfig))
+	if len(keyNotInConfig) != 75 {
+		t.Fatalf("the /config line is in %d languages, want 75", len(keyNotInConfig))
 	}
 }
 
 // The page is plain text, so a right-to-left line is wrapped in a
 // right-to-left isolate to keep its pieces in order; others are left as is.
 func TestMissingKeyLineRightToLeft(t *testing.T) {
-	rtl := map[string]bool{"ar": true, "fa": true, "he": true}
+	rtl := map[string]bool{"ar": true, "fa": true, "he": true, "ur": true, "ps": true}
 	for lang, line := range keyNotInConfig {
 		got := keyLine(lang)
 		wrapped := "\u2067" + strings.ReplaceAll(line, "/config", "\u2066/config\u2069") + "\u2069"

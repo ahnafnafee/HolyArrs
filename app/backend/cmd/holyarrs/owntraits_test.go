@@ -18,6 +18,7 @@ import (
 // route: GET /api/v1/own-traits
 // route: POST /api/v1/own-traits
 // route: PUT /api/v1/own-traits/{id}
+// route: PUT /api/v1/own-traits/{id}/name
 // route: DELETE /api/v1/own-traits/{id}
 func TestOwnTraitsMadeJudgedAndRemoved(t *testing.T) {
 	srv, _, _ := lbLibSetup(t)
@@ -47,6 +48,12 @@ func TestOwnTraitsMadeJudgedAndRemoved(t *testing.T) {
 	if got := mediafiles.CurrentOf(name, 0, time.Time{}, p.Body).Points; got >= 300 {
 		t.Fatalf("points after the change = %d, want under 300", got)
 	}
+
+	_ = json.Unmarshal(lbDo(t, "PUT", path+"/name", `{"name":"Lantern"}`, 200), &tr)
+	if tr.Name != "Lantern" || !slices.Equal(tr.Terms, []string{"LANTERN"}) {
+		t.Fatalf("rename %+v", tr)
+	}
+	lbDo(t, "PUT", path+"/name", `{"name":" "}`, 400)
 
 	var list struct {
 		OwnTraits []downloads.OwnTraitView `json:"own_traits"`

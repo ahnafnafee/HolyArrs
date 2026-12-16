@@ -33,7 +33,7 @@ func (h *Handlers) exploreGenreRow(w http.ResponseWriter, r *http.Request) {
 		webserver.Internal(w, "api", err)
 		return
 	}
-	cards := engine.BrowseGenres(pg, sw, pg.Taste, pg.Kid || h.KidMax(r) != "")
+	cards := engine.BrowseGenres(pg, sw, pg.Taste, pg.Kid || h.KidMax(r).Max != "")
 	h.Caching(w, r, "private, no-cache")
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"type": sw, "genres": cards})
 }

@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/subtitles/subtext"
@@ -26,6 +27,57 @@ import (
 // Windows-1250; Download hands back UTF-8, as SRT whenever the timing allows.
 type napiprojekt struct {
 	c *client
+
+	// Search already gets the whole subtitle back. It is kept here by hash so
+	// Download does not ask again: the site refuses a second call for the same
+	// hash soon after the first (#1861).
+	mu   sync.Mutex
+	kept map[string]napiKept
+}
+
+type napiKept struct {
+	body []byte
+	at   time.Time
+}
+
+const (
+	napiKeepMax = 32
+	napiKeepFor = time.Hour
+)
+
+func (n *napiprojekt) keep(hash string, body []byte) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	if n.kept == nil {
+		n.kept = map[string]napiKept{}
+	}
+	now := time.Now()
+	for h, k := range n.kept {
+		if now.Sub(k.at) > napiKeepFor {
+			delete(n.kept, h)
+		}
+	}
+	if len(n.kept) >= napiKeepMax {
+		var oldest string
+		for h, k := range n.kept {
+			if oldest == "" || k.at.Before(n.kept[oldest].at) {
+				oldest = h
+			}
+		}
+		delete(n.kept, oldest)
+	}
+	n.kept[hash] = napiKept{body: body, at: now}
+}
+
+func (n *napiprojekt) take(hash string) []byte {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	// Kept after use too, so a retry after a failed save does not ask again.
+	k, ok := n.kept[hash]
+	if !ok || time.Since(k.at) > napiKeepFor {
+		return nil
+	}
+	return k.body
 }
 
 const (
@@ -120,7 +172,8 @@ func (n *napiprojekt) Search(ctx context.Context, q Query) ([]Candidate, error) 
 	if !ok {
 		return nil, nil
 	}
-	cand := Candidate{Site: n.c.cfg.Name, Key: hash, Language: "pl", Title: q.Title, Year: q.Year, MatchedByID: true, Format: format}
+	n.keep(hash, body)
+	cand := Candidate{Site: n.c.cfg.Name, Key: hash, Language: "pl", Title: q.Title, Year: q.Year, MatchedByID: true, HashMatch: true, Format: format}
 	if q.Kind == "episode" {
 		cand.Season, cand.Episode = q.Season, q.Episode
 	}
@@ -136,9 +189,12 @@ func (n *napiprojekt) Download(ctx context.Context, c Candidate) ([]byte, error)
 	if !hex32.MatchString(hash) {
 		return nil, &Error{Kind: KindUnreadable, Msg: "the subtitle has no file hash"}
 	}
-	body, err := n.fetch(ctx, hash)
-	if err != nil {
-		return nil, err
+	body := n.take(hash)
+	if body == nil {
+		var err error
+		if body, err = n.fetch(ctx, hash); err != nil {
+			return nil, err
+		}
 	}
 	if body == nil {
 		return nil, &Error{Kind: KindUnreadable, Msg: "the site no longer has this subtitle"}

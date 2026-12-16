@@ -1,11 +1,13 @@
 package requests
 
 import (
+	"cmp"
 	"errors"
 	"net/http"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
 // FollowHandlers are the follow routes: titles in the Library, and shows
@@ -17,6 +19,8 @@ type FollowHandlers struct {
 	Title func(w http.ResponseWriter, r *http.Request) (mediafiles.Title, bool)
 	// Changed runs after a person's Library follows change.
 	Changed func(userID int64)
+	// Metadata, when set, gives followed Library titles' names in the page's language.
+	Metadata metadata.Provider
 }
 
 // Routes registers the follow routes.
@@ -139,6 +143,16 @@ func (h *FollowHandlers) myFollows(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		webserver.Internal(w, "requests", err)
 		return
+	}
+	var ids []int64
+	for _, f := range fs {
+		if f.TitleID > 0 {
+			ids = append(ids, f.TitleID)
+		}
+	}
+	names := mediafiles.LocalNames(r, h.Metadata, h.Svc.Store.Read(), ids)
+	for i := range fs {
+		fs[i].Name = cmp.Or(names[fs[i].TitleID], fs[i].Name)
 	}
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"follows": fs})
 }

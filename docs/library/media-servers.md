@@ -28,6 +28,14 @@ HolyArrs tells the server to look at a folder again after it imports, renames or
 If the server sees your files under another path, for example in another container, scans find nothing new. Set the path pair under [Paths](#paths).
 :::
 
+## Kodi
+
+HolyArrs asks Kodi to scan each new folder and to clean out removed ones. The connection uses the user name and password of Kodi's web server (Kodi's **Settings > Services > Control**).
+
+- **Watched**: with **Read watch history** on, HolyArrs reads what Kodi has played every 30 minutes. Kodi keeps one play count for the profile in use, not one per person, so it shows as one account. It counts in your Watched marks (the owner's), in **Watched by anyone** and in watched clean-up.
+- **Marking watched (API)**: the owner can mark a movie or an episode with `PUT /api/v1/titles/{id}/watched`, for example `{"watched": true, "season": 1, "episode": 2}` (leave out `season` and `episode` for a movie, add `last_played` for an earlier time). HolyArrs writes it to Kodi within 30 minutes, and keeps trying while Kodi is off. A play Kodi saw after that time wins.
+- Kodi stores times without a time zone, so run HolyArrs with the same time zone as the Kodi box (`TZ`).
+
 ## Silo (preview)
 
 Silo is still before its first stable release, so its API may change. HolyArrs marks it as a preview: a Silo update can stop updates from working until HolyArrs catches up.
@@ -41,6 +49,22 @@ Silo is still before its first stable release, so its API may change. HolyArrs m
 People can [sign in with Silo](../users/sign-in.md#sign-in-with-silo-preview), and be linked to their Silo account. Silo also gets the [Open in Silo](#address-for-browsers) button and can [count libraries as owned](#count-libraries-as-owned).
 
 - **Watched**: Silo's API has no list of what each account marked as watched, so HolyArrs counts the plays Silo recorded as finished. A title marked as watched by hand in Silo, without playing it to the end, does not count.
+
+## Media servers from plugins
+
+A plugin can connect HolyArrs to a media server it knows how to talk to. The plugin needs the **Act as a media server** access, which you allow on the **Plugins** page.
+
+1. Install the plugin and allow its access on the **Plugins** page.
+2. In **Settings > Media servers**, select **Add a media server** and pick **From a plugin** as the **Kind**.
+3. Pick the **Plugin**. There is no address or key to type: the plugin talks to its server itself.
+4. Select **Save**, then **Test**. You should see the server's name and version as the plugin gives them.
+
+If no plugin is listed, none of your installed plugins can act as a media server yet; **Go to Add-ons** opens the Add-ons page.
+
+- **Choices**: [Update it after](#update-it-after), [Paths](#paths) and [Send updates](#send-updates) work as for the other kinds. There is no address for browsers: the plugin gives the **Open in** link for each title itself, named after the server.
+- **People**: the owner links people to their account on the server in **Settings > Users**. There is no sign-in with a plugin's server.
+- **Watched**: with **Read watch history** on, HolyArrs reads it from the plugin. If a read comes back empty, or with under half the rows the last read kept, HolyArrs keeps the old rows and the card says why, so a plugin that broke never wipes what you watched.
+- **Plugin stopped**: while the plugin isn't running, the card shows **plugin not running**, updates wait, and nothing read before is lost. Start the plugin again on the **Plugins** page.
 
 ## Choices
 
@@ -66,6 +90,22 @@ Plex only. Turn on **Label requested titles** and HolyArrs adds a label to every
 
 Labels already on a title in Plex stay.
 
+### Plex posters and artwork
+
+Plex only. Keeps the posters and backgrounds of movies and shows the same in Plex and HolyArrs. Pick which side wins under **Keep pictures the same**:
+
+- **Show Plex's pictures in HolyArrs** uses the pictures you have in Plex, including your own or ones from a tool like Kometa. A metadata refresh leaves them alone.
+- **Send HolyArrs' pictures to Plex** replaces the pictures in Plex, including ones you picked there.
+- **Off** copies nothing. After turning it off, HolyArrs gets its own pictures back at the next refresh. Pictures already sent to Plex stay there.
+
+HolyArrs checks every 30 minutes and copies only what changed. With more than one Plex server, pictures shown in HolyArrs come from the first one that has the title.
+
+### Libraries HolyArrs reads
+
+Plex only. On the server's card, select **Libraries HolyArrs reads**, switch off the libraries you want left alone, and select **Save**. Watch history, default tracks and Plex labels then skip them. With none switched off, every movie and TV library is read, new ones too.
+
+HolyArrs keeps the load on Plex low: background jobs send a few requests at a time and slow down when Plex answers slowly. They read only what changed since last time, with a full read once a day. A play you delete in Plex can take up to a day to go here too.
+
 ### Count libraries as owned
 
 Plex, Jellyfin, Emby and Silo, all the same way. On the server's card, select **Count libraries as owned**, switch on the movie and TV libraries to count, and select **Save**. Use it for libraries HolyArrs cannot manage: a debrid mount (zurg, Decypharr, rclone), `.strm` files, or a server on another machine.
@@ -78,7 +118,23 @@ HolyArrs reads every movie and show in those libraries, by the TMDB, TVDB and IM
 
 A show counts as owned as a whole for now. Asking for the whole show is turned down, but picked seasons and future seasons can still be asked for, since the server may lack them. A 4K request still goes through. People who manage the Library can still add their own copy.
 
+#### Better copies of owned titles
+
+For Plex, Jellyfin and Emby, HolyArrs also reads the quality the server reports, every 6 hours: resolution, HDR, video codec and audio codec. Plex names HDR only per item, so HolyArrs asks it for 4K copies only. The page of an owned title that is not in your Library shows it. When it is below good enough in your [pick rules](pick-rules.md), people who manage the Library see **Better copy**. It adds the title, and only a release better than the copy on the server is downloaded. A show keeps just the episodes on the server that are below good enough, in aired order; missing episodes, ones still to air and new seasons are not downloaded unless you switch them on.
+
 A title the server no longer has stops counting at the next read. Switching a library off, switching the server off or removing it stops counting its titles. The card shows how many movies and shows the last read found, and when.
+
+### Playback
+
+To see activity on a Plex, Jellyfin or Emby server, sign in as the HolyArrs owner. In **Settings > Media servers**, find **Monitor playback** and switch on each server that you want to track. Open **Playback** in the side menu or select **Playback** on the server card. If you monitor more than one server, the page opens on **All servers**; use the picker to see one. Together, the same name on two servers counts as one person.
+
+**Now playing** shows the last streams that the server reported. **Playback history** lists recorded movie and episode plays. Pick 7, 30 or 90 days or all time, or filter by title, person, library, or UTC start date. The **Libraries** list shows plays and watch time per library, as the server names it; select one to see only its plays. The chart shows plays per day, week or month, depending on the range. The totals and playback method breakdown follow those filters. The watch time comes from the intervals that HolyArrs observed while the server reported the stream as playing. A short stream can start and end between checks. Stopping a movie or episode and picking it up again within 30 minutes, from about where it stopped, stays one play. Missing intervals appear as gaps in history.
+
+Monitoring starts off for each connection. Turning it off stops collection and keeps the saved history. Use **Clear playback history** to erase that server's recorded plays. A stream that is still active can appear again when monitoring is on. Jellyfin and Emby do not report buffering, so only Plex shows it. For those two, **LAN** means the viewer has a private network address; a reverse proxy that the server does not know about also shows as LAN.
+
+Open **Details** on a live card or a recorded play to see video, audio, and subtitle decisions and connection details when the server reports them. The bandwidth is the server's estimate. For Plex, HolyArrs counts observed transitions into buffering and estimates the duration between consecutive buffering samples. Brief interruptions can happen between checks.
+
+When the selected Plex file matches a present Library file, HolyArrs shows its version. Use the connection's path map if Plex and HolyArrs see the same files under different paths. A title match still links to the Library when a file match is unavailable.
 
 ### Reach the local network
 

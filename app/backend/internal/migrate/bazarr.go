@@ -189,7 +189,8 @@ func subtitleProfile(m map[string]any) SubtitleProfile {
 	cutoff := num(m["cutoff"])
 	for _, it := range list(m["items"]) {
 		im := lower(obj(it))
-		l := SubtitleLanguage{Language: str(im["language"]), Forced: boolean(im["forced"]), HI: boolean(im["hi"])}
+		l := SubtitleLanguage{Language: str(im["language"]), Forced: boolean(im["forced"]), HI: boolean(im["hi"]),
+				AudioExclude: boolean(im["audio_exclude"]), AudioOnly: boolean(im["audio_only_include"])}
 		p.Languages = append(p.Languages, l)
 		if cutoff != 0 && num(im["id"]) == cutoff {
 			p.Cutoff = l.Language
@@ -215,7 +216,7 @@ func (bazarrReader) sites(cfg map[string]any, out *SubtitleSetup) {
 		out.Providers = append(out.Providers, p)
 	}
 	d := map[string]any{}
-	for _, k := range []string{"serie_default_profile", "movie_default_profile", "serie_default_enabled", "movie_default_enabled", "use_embedded_subs", "adaptive_searching"} {
+	for _, k := range []string{"serie_default_profile", "movie_default_profile", "serie_default_enabled", "movie_default_enabled", "use_embedded_subs", "adaptive_searching", "use_sonarr", "use_radarr"} {
 		if v, ok := cfg["general."+k]; ok {
 			d[k] = v
 		}

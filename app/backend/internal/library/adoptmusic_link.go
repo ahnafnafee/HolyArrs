@@ -154,6 +154,16 @@ func (s *Service) linkAlbumFolder(ctx context.Context, partID int64, folder stri
 		}
 		return out, nil
 	}
+	empty, err := mediafiles.EmptySlotIDs(ctx, s.Store.Read(), v.ID)
+	if err != nil {
+		return out, err
+	}
+	formats := make(map[string]string, len(mapped))
+	for _, f := range mapped {
+		if f.slot != 0 && empty[f.slot] {
+			formats[f.Path] = adoptedFormat(filepath.Join(lf.Path, filepath.FromSlash(f.Path)), strings.ToLower(path.Ext(f.Path)))
+		}
+	}
 	err = s.Store.Write(ctx, func(tx *sql.Tx) error {
 		for _, f := range mapped {
 			if f.slot == 0 {
@@ -172,7 +182,11 @@ func (s *Service) linkAlbumFolder(ctx context.Context, partID int64, folder stri
 			if err != nil {
 				return err
 			}
-			release := path.Base(path.Dir(f.Path)) + " [" + adoptedFormat(filepath.Join(lf.Path, filepath.FromSlash(f.Path)), strings.ToLower(path.Ext(f.Path))) + "]"
+			format := formats[f.Path]
+			if format == "" {
+				format = adoptedFormat(filepath.Join(lf.Path, filepath.FromSlash(f.Path)), strings.ToLower(path.Ext(f.Path)))
+			}
+			release := path.Base(path.Dir(f.Path)) + " [" + format + "]"
 			if err := mediafiles.SetReleaseNameTx(ctx, tx, id, release); err != nil {
 				return err
 			}

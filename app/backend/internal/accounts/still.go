@@ -57,7 +57,8 @@ func (a *Auth) Still(r *http.Request) (webserver.Caller, bool) {
 		fresh.Via = "session"
 		return fresh, true
 	case "api_key":
-		return a.checkKey(r.Context(), r.Header.Get(APIKeyHeader))
+		who, ok := a.checkKey(r.Context(), requestKey(r))
+		return who, ok && (!bearerOffAI(r) || isApp(who))
 	case "local_network":
 		if !a.strictLocal(r) {
 			return webserver.Caller{}, false

@@ -9,8 +9,13 @@ const oidcKey = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const oidcCodes = new Map();
 const esc = (/** @type {string} */ s) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
+// A one-pixel picture for the poster of what is playing.
+const picture = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+
 /** Starts the fake Jellyfin (with the fake Emby and the single sign-on provider). */
 export function startJellyfinFake() {
+	/** @type {unknown[]} */
+	let sessions = [];
 	/** @type {unknown[]} */
 	const updates = [];
 	const jelly = createServer(async (req, res) => {
@@ -90,12 +95,31 @@ export function startJellyfinFake() {
 			return send(res, 401, 'Error processing request.', 'text/plain');
 		}
 		if (req.method === 'POST' && req.url === '/Sessions/Logout') return send(res, 204, '');
+		// The playback spec says what is streaming: PUT /lab/sessions, read back as /Sessions.
+		if (req.method === 'PUT' && req.url === '/lab/sessions') {
+			sessions = JSON.parse((await body(req)) || '[]');
+			return send(res, 204, '');
+		}
+		if (req.method === 'GET' && req.url === '/Sessions') return send(res, 200, sessions);
+		// The library a playing item is in, as its ancestors say it.
+		if (req.method === 'GET' && req.url === '/Items/f00d/Ancestors') return send(res, 200, [{ Name: 'Films', Type: 'CollectionFolder' }, { Name: 'root', Type: 'AggregateFolder' }]);
+		if (req.method === 'GET' && req.url?.startsWith('/Items/f00d/Images/Primary')) {
+			res.writeHead(200, { 'Content-Type': 'image/png' });
+			return res.end(picture);
+		}
 		// The address test in Settings asks the open server info, as a real Jellyfin answers it.
 		if (req.method === 'GET' && req.url === '/System/Info/Public') return send(res, 200, { ServerName: 'Fake Jellyfin', Version: '10.9.0', ProductName: 'Jellyfin Server', Id: 'fake-jellyfin' });
 		// Current Jellyfin uses the MediaBrowser Authorization token for server calls.
-		const serverCall = ['/System/Info', '/Library/Media/Updated', '/Library/Refresh'].includes(req.url ?? '') || (req.url ?? '').startsWith('/Items?');
+		const serverCall = ['/System/Info', '/Library/Media/Updated', '/Library/Refresh', '/Library/VirtualFolders'].includes(req.url ?? '') || (req.url ?? '').startsWith('/Items?');
 		if (serverCall && (!req.headers.authorization?.startsWith('MediaBrowser ') || !req.headers.authorization.includes(`Token="${jellyKey}"`))) return send(res, 401, '');
 		if (req.method === 'GET' && req.url === '/System/Info') return send(res, 200, { ServerName: 'Fake Jellyfin', Version: '10.9.0', Id: 'fake-jellyfin' });
+		// One owned movie library (server-quality.spec.ts): Cobalt Belvedere as a 720p HDTV copy.
+		if (req.method === 'GET' && req.url === '/Library/VirtualFolders') return send(res, 200, [{ Name: 'Debrid films', CollectionType: 'movies', ItemId: 'jf-owned' }]);
+		if (req.method === 'GET' && req.url?.startsWith('/Items?') && new URL(req.url, 'http://x').searchParams.get('ParentId') === 'jf-owned') {
+			const movies = new URL(req.url, 'http://x').searchParams.get('IncludeItemTypes') === 'Movie';
+			const cobalt = { Id: 'jf-cobalt', ProviderIds: { Tmdb: '900416' }, MediaSources: [{ Path: '/debrid/Cobalt.Belvedere.2015.720p.HDTV.x264.mkv', MediaStreams: [{ Type: 'Video', Codec: 'h264', Width: 1280, Height: 720 }, { Type: 'Audio', Codec: 'aac' }] }] };
+			return send(res, 200, { Items: movies ? [cobalt] : [] });
+		}
 		// Its movies and series, for the Open in Jellyfin button: only Saffron Lighthouse.
 		if (req.method === 'GET' && req.url?.startsWith('/Items?')) {
 			const movies = new URL(req.url, 'http://x').searchParams.get('IncludeItemTypes') === 'Movie';

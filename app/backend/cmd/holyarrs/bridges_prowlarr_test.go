@@ -229,7 +229,7 @@ func TestBridgeProwlarrConnectUsesTheOldAppSync(t *testing.T) {
 	}
 	var v sources.BridgeView
 	_ = json.Unmarshal([]byte(out), &v)
-	if v.Kind != "prowlarr" || v.Sources != 3 || v.CallbackURL != f.srv.URL || v.LastError != "" {
+	if v.Kind != "prowlarr" || v.Sources != 1 || v.CallbackURL != f.srv.URL || v.LastError != "" {
 		t.Fatalf("view %+v", v)
 	}
 	if st, body := f.session("GET", "/api/v1/settings/old-app-api", ""); st != 200 || !strings.Contains(body, `"enabled":true`) {
@@ -262,7 +262,7 @@ func TestBridgeProwlarrConnectUsesTheOldAppSync(t *testing.T) {
 	p.mu.Unlock()
 	// Disconnect: HolyArrs leaves Prowlarr's apps, and the Sources Prowlarr
 	// wrote go here (Prowlarr does not remove them when an app goes).
-	if st, out := f.session("DELETE", fmt.Sprintf("/api/v1/bridges/%d", v.ID), ""); st != 200 || !strings.Contains(out, `"sources":3`) {
+	if st, out := f.session("DELETE", fmt.Sprintf("/api/v1/bridges/%d", v.ID), ""); st != 200 || !strings.Contains(out, `"sources":1`) {
 		t.Fatalf("delete %d %s", st, out)
 	}
 	p.mu.Lock()

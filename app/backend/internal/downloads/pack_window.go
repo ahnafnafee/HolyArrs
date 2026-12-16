@@ -95,7 +95,9 @@ func (m *Manager) packPending(ctx context.Context, dr domain.Downloader, d domai
 	if err == nil {
 		return
 	}
-	_ = m.ControlEngine(ctx, dr, func(e Engine) error { return e.Remove(ctx, d.ExternalID, true) })
+	_ = m.ControlEngine(ctx, dr, func(e Engine) error {
+		return e.Remove(ctx, d.ExternalID, m.sharedKeep(ctx, e, dr, []string{d.ExternalID})[d.ExternalID] == "")
+	})
 	next := d
 	next.State = "failed"
 	reason := "the season pack's files could not be chosen: " + err.Error()

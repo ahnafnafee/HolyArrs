@@ -325,7 +325,7 @@
 	}
 	/* Same look as the Source filter in Choose a release. */
 	.rel-source { display: block; margin-block: var(--s-2); }
-	.rel-source select { max-width: 260px; height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); }
+	.rel-source select { max-width: 260px; height: 34px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); }
 	@media (pointer: coarse) { .rel-source select { height: 44px; } }
 	.rels {
 		margin-top: var(--s-3);
@@ -333,7 +333,7 @@
 	.rel {
 		padding: var(--s-3);
 		border: 1px solid var(--line);
-		border-radius: 6px;
+		border-radius: var(--r-sm);
 		background: var(--surface-1);
 	}
 	.rel + .rel {

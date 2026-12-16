@@ -4,12 +4,15 @@ import (
 	"context"
 	"database/sql"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediaservers"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/music"
 )
@@ -53,20 +56,56 @@ func (h *Handlers) calendar(w http.ResponseWriter, r *http.Request) {
 		webserver.Fail(w, http.StatusBadRequest, "titles must be all, movies, shows or music")
 		return
 	}
-	es, err := library.Calendar(r.Context(), h.Store.Read(), from, to, titles)
+	out, mine, people, err := h.calendarDates(r, from, to, titles)
 	if err != nil {
 		webserver.Internal(w, "api", err)
 		return
 	}
-	if max := h.KidMax(r); max != "" {
+	h.calendarArt(r, out)
+	personal, _, err := h.personalView(r)
+	if err != nil {
+		webserver.Internal(w, "api", err)
+		return
+	}
+	answer := map[string]any{"from": from.Format("2006-01-02"), "to": to.Format("2006-01-02"), "titles": titles, "dates": out,
+		"my_follows": mine, "people": people}
+	if personal {
+		answer["personal"] = true
+	}
+	webserver.WriteJSON(w, http.StatusOK, answer)
+}
+
+// personalView reports whether the signed-in person sees only their own
+// titles: what they follow, and the shows (by id) they watched in the past
+// year, so someone who only watches still has dates and a dropped show goes.
+func (h *Handlers) personalView(r *http.Request) (bool, []int64, error) {
+	who, ok := webserver.From(r.Context())
+	if !ok {
+		return false, nil, nil
+	}
+	on, err := accounts.PersonalView(r.Context(), h.Store.Read(), who.UserID)
+	if err != nil || !on {
+		return false, nil, err
+	}
+	watching, err := mediaservers.RecentShows(r.Context(), h.Store.Read(), who.UserID, time.Now().AddDate(-1, 0, 0))
+	return true, watching, err
+}
+
+// calendarDates is what the signed-in person may see in [from, to): the
+// Calendar page and the calendar feed both read it.
+func (h *Handlers) calendarDates(r *http.Request, from, to time.Time, titles string) ([]calendarRow, int, int, error) {
+	es, err := library.Calendar(r.Context(), h.Store.Read(), from, to, titles)
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	if max := h.KidMax(r); max.Limited() {
 		ids := make([]int64, len(es))
 		for i, e := range es {
 			ids[i] = e.TitleID
 		}
 		ok, err := h.AllowedTitleIDs(r.Context(), max, ids)
 		if err != nil {
-			webserver.Internal(w, "api", err)
-			return
+			return nil, 0, 0, err
 		}
 		kept := []library.CalendarEntry{}
 		for _, e := range es {
@@ -88,15 +127,92 @@ func (h *Handlers) calendar(w http.ResponseWriter, r *http.Request) {
 	}
 	out, mine, people, err := h.calendarFollows(r.Context(), es)
 	if err != nil {
-		webserver.Internal(w, "api", err)
-		return
+		return nil, 0, 0, err
 	}
 	if titles == library.CalendarAll || titles == library.CalendarShows {
 		out = append(out, h.waitingEpisodes(r.Context(), from, to, h.KidMax(r))...)
 	}
-	h.calendarArt(r, out)
-	webserver.WriteJSON(w, http.StatusOK, map[string]any{"from": from.Format("2006-01-02"), "to": to.Format("2006-01-02"), "titles": titles, "dates": out,
-		"my_follows": mine, "people": people})
+	personal, watching, err := h.personalView(r)
+	if err != nil {
+		return nil, 0, 0, err
+	}
+	if personal {
+		out = slices.DeleteFunc(out, func(e calendarRow) bool { return !e.Following && !slices.Contains(watching, e.TitleID) })
+	}
+	ids := make([]int64, 0, len(out))
+	for _, e := range out {
+		if e.Kind != "album" {
+			ids = append(ids, e.TitleID)
+		}
+	}
+	if names := h.localNames(r, ids); len(names) > 0 {
+		for i := range out {
+			if n, ok := names[out[i].TitleID]; ok && out[i].Kind != "album" {
+				out[i].Name = n
+			}
+		}
+	}
+	h.localEpisodeNames(r, out)
+	return out, mine, people, nil
+}
+
+// episodeNamesWait is how long the calendar waits for season texts not yet
+// cached; a late answer is cached for the next read.
+const episodeNamesWait = 2 * time.Second
+
+// localEpisodeNames puts episode names in the asking page's language, from
+// the season texts the show page reads; without one the English name stays.
+func (h *Handlers) localEpisodeNames(r *http.Request, rows []calendarRow) {
+	lang := metadata.TextLanguage(r)
+	if lang == "en" || h.Metadata == nil {
+		return
+	}
+	st, ok := metadata.SeasonTexterFor(r.Context(), h.Metadata)
+	if !ok {
+		return
+	}
+	type season struct {
+		tmdb string
+		n    int
+	}
+	wanted := map[season][]int{}
+	for i, e := range rows {
+		if e.TMDB != "" && e.Season != nil && e.Episode != nil && e.EpisodeName != "" {
+			k := season{e.TMDB, *e.Season}
+			wanted[k] = append(wanted[k], i)
+		}
+	}
+	type answer struct {
+		k     season
+		texts map[int]metadata.TitleText
+	}
+	got := make(chan answer, len(wanted))
+	ask := context.WithoutCancel(r.Context())
+	gate := make(chan struct{}, 8)
+	for k := range wanted {
+		go func() {
+			gate <- struct{}{}
+			defer func() { <-gate }()
+			texts, _ := st.SeasonText(ask, k.tmdb, k.n, lang)
+			got <- answer{k, texts}
+		}()
+	}
+	timer := time.NewTimer(episodeNamesWait)
+	defer timer.Stop()
+	for range wanted {
+		select {
+		case a := <-got:
+			for _, i := range wanted[a.k] {
+				if n := a.texts[*rows[i].Episode].Name; n != "" {
+					rows[i].EpisodeName = n
+				}
+			}
+		case <-timer.C:
+			return
+		case <-r.Context().Done():
+			return
+		}
+	}
 }
 
 // calendarRow is a calendar date with who follows its title: following

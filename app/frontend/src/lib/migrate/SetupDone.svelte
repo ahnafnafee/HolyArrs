@@ -34,7 +34,7 @@
 <style>
 	.sd:focus { outline: none; }
 	.sd { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-	.sd-list { list-style: none; margin: 0; padding: 0 16px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); }
+	.sd-list { list-style: none; margin: 0; padding: 0 16px; border-radius: var(--r-panel); background: var(--surface-2); border: 1px solid var(--line); }
 	.sd-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; min-height: 40px; padding: 8px 0; border-top: 1px solid var(--line); font: var(--t-callout); color: var(--text); min-width: 0; }
 	.sd-list li:first-child { border-top: 0; }
 	.sd-list b { font-weight: 600; flex: none; }
@@ -42,6 +42,6 @@
 	.sd-fail { margin: 0; font: var(--t-footnote); color: var(--fail-text); }
 	.sd-toggle { align-self: center; border: 0; padding: 0 18px; min-height: 44px; border-radius: var(--r-sm); background: none; color: var(--text-muted); font: 500 15px/1.2 var(--font-ui); cursor: pointer; }
 	.sd-toggle:hover { color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); }
-	.sd-toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 6px; }
+	.sd-toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-sm); }
 	.sd-more { max-height: 240px; overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; }
 </style>

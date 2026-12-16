@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
-	// The Status page body: four tabs of plates (Status, Jobs, Updates, About).
+	// The Status page body: tabs of plates (Status, Jobs, Logs, Updates, Support, About).
 	import '#lib/ui/plate.css';
 	import AdminLinkButton from '#lib/ui/AdminLinkButton.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -9,19 +9,20 @@
 	import PartsRail from './PartsRail.svelte';
 	import RunsTimeline from './RunsTimeline.svelte';
 	import WhyNote from './WhyNote.svelte';
+	import LogsView from './LogsView.svelte';
 	import { supportLinks } from './support-links.ts';
 	import { nextRun, until } from './schedules.ts';
 	import type { Health } from './types.ts';
 	import { atVerb, everyKind, needsAttention, nothingLinked, stopped, type StatusGroup, type StatusRow } from './rows.ts';
 	import { api } from '../core/api.ts';
-	import { ago, bytes, dateTime } from '../core/format.ts';
+	import { ago, bytes, date, dateTime } from '../core/format.ts';
 	import { to } from '../core/paths.ts';
 	import { session } from '../core/session.svelte.ts';
 	import type { HealthCheck, UpdateInfo } from '../core/types.ts';
 	import { onMount, untrack } from 'svelte';
 	import type { Snippet } from 'svelte';
 
-	type Disk = { path: string; kind: string; label: string; free_bytes: number; total_bytes: number };
+	type Disk = { path: string; kind: string; label: string; free_bytes: number; total_bytes: number; full_on?: string };
 	type Update = UpdateInfo & { notes?: string };
 	type About = { version: string; go: string; os: string; docker: boolean; sqlite: string; migration: number; config_dir: string; start_dir: string; uptime_s: number; started_at: string };
 
@@ -30,6 +31,7 @@
 	const tabs = $derived([
 		{ id: 'parts', label: t('health.sections.tabStatus') },
 		{ id: 'jobs', label: t('health.sections.tabJobs') },
+		...(session.can('users') ? [{ id: 'logs', label: t('health.sections.tabLogs') }] : []),
 		{ id: 'updates', label: t('health.sections.tabUpdates') },
 		{ id: 'support', label: t('health.sections.tabSupport') },
 		{ id: 'about', label: t('health.sections.tabAbout') }
@@ -249,6 +251,7 @@
 								<i style:width="{p ?? 0}%"></i>
 							</div>
 							<div class="dfoot"><span class="mono" title={d.path}>{d.path}</span>{#if p !== null}<span>{t('health.sections.pctUsed', { pct: p })}</span>{/if}</div>
+							{#if d.full_on}<p class="dfull" data-testid="disk-full-on">{t('health.sections.fullOn', { date: date(d.full_on) })}</p>{/if}
 							{#if w?.reason}<p class="dwhy">{serverWords(w.reason)} <span class="dacts">{#if canAct && w.fix}<Button variant="secondary" href={to(w.fix)}>{t('health.rows.fix')}</Button>{/if}{#if canAct && w.copies} <Button variant="secondary" disabled={busy(w.key)} onclick={() => oncopies(w)}>{t('settings.libraryFolders.copiesExpected')}</Button>{/if}</span></p>{/if}
 						</li>
 					{/each}
@@ -282,6 +285,8 @@
 			</table>
 			{/if}
 		</section>
+	{:else if tab === 'logs'}
+		<LogsView />
 	{:else if tab === 'updates'}
 		{#if updFailed && !upd}
 			<section class="st-plate" aria-labelledby="s-upd">
@@ -371,9 +376,11 @@
 	/* Same pill track as the Downloads page. */
 	.seg { display: inline-flex; align-self: flex-start; max-width: 100%; overflow-x: auto; scrollbar-width: none; gap: 2px; padding: 2px; border-radius: var(--r-pill); background: var(--surface-2); }
 	.seg:focus { outline: none; }
+	/* Phone: the tabs wrap onto a second row, so About and Support are never past the screen edge. */
+	@media (max-width: 560px) { .seg { flex-wrap: wrap; overflow-x: visible; border-radius: 14px; } }
 	.seg button { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: none; color: color-mix(in srgb, var(--text) 76%, var(--bg)); font: var(--t-subhead); white-space: nowrap; cursor: pointer; }
 	.seg button:hover { color: var(--text); }
-	.seg button[aria-selected='true'] { background: var(--seg-thumb); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgb(0 0 0 / 0.12); }
+	.seg button[aria-selected='true'] { background: var(--seg-thumb); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px color-mix(in srgb, var(--shade, #000) 12%, transparent); }
 	.seg button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	@media (pointer: coarse) { .seg button { height: 40px; } }
 	/* Grows the tap area to 44px without changing the look. */
@@ -384,11 +391,13 @@
 	.fail-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
 	.chip { vertical-align: middle; }
 
-	.health { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--fail) 4%, var(--surface-1)); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.06); }
+	.health { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--fail) 4%, var(--surface-1)); box-shadow: inset 0 1px 2px color-mix(in srgb, var(--shade, #000) 6%, transparent); }
 	.hrow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; min-height: 48px; padding: 6px 14px; border-top: 1px solid var(--line); }
 	.hrow:first-child { border-top: 0; }
 	.hico { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--fail); color: #fff; font: 700 12px/1 var(--font-ui); }
 	.hico.wait { background: var(--wait); }
+	/* The dark-mode status colours are bright, so the mark on them is dark. */
+	:global([data-theme='dark']) .hico { color: #000; }
 	.hmsg { min-width: 0; font-size: 14px; color: var(--text); }
 	.hk { color: var(--text-muted); }
 	.hr { display: block; font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
@@ -408,11 +417,12 @@
 	.disks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; }
 	.dnum { font-size: 13px; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.dnum b { color: var(--text); font-weight: 600; }
-	.dbar { height: 8px; margin-top: 8px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--text) 10%, transparent); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.15); }
+	.dbar { height: 8px; margin-top: 8px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--text) 10%, transparent); box-shadow: inset 0 1px 2px color-mix(in srgb, var(--shade, #000) 15%, transparent); }
 	.dbar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--text) 40%, transparent), color-mix(in srgb, var(--text) 62%, transparent)); }
 	.dbar.warn i { background: var(--wait); }
 	.dbar.full i { background: var(--fail); }
 	.dfoot { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 12px; color: var(--text-muted); }
+	.dfull { margin: 4px 0 0; font-size: 12px; color: var(--text-muted); }
 	.dfoot span:last-child { flex: none; }
 	.dfoot .mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

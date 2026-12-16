@@ -30,9 +30,18 @@ const items = new Set([
 // The row titles and card badges the server puts together (suggest rows, Explore, card strips): their gaps must hold what
 // the slot name says (a known genre, a number, a "Jan 2" date), so a plain English title such as "Popular now" is never half-matched.
 const shaped = new Set([
-	'server.suggest.because-you-asked-for', 'server.suggest.more-from', 'server.suggest.picks-for-you', 'server.suggest.popular', 'server.suggest.popular-s',
+	'server.suggest.because-you-asked-for', 'server.suggest.because-you-have', 'server.suggest.more-from', 'server.suggest.picks-for-you', 'server.suggest.popular', 'server.suggest.popular-s',
 	'server.suggest.s', 'server.suggest.this-week-mostly', 'server.discover.trending', 'server.discover.best-new', 'server.discover.top-rated-classics',
 	'server.discover.out', 'server.discover.added-d-ago', 'server.discover.season-2', 'server.discover.s-e', 'server.discover.season',
+	// Card strips and a download's episode or track line: days, dates and counts only.
+	'server.suggest.coming', 'server.suggest.premieres', 'server.suggest.season-coming',
+	'server.downloads.e-episodes', 'server.downloads.episodes', 'server.downloads.tracks', 'server.downloads.discs-tracks',
+	// A Release's audio language reasons: their gap must be a language's English name.
+	'server.mediafiles.is-the-original-language', 'server.mediafiles.is-wanted', 'server.mediafiles.language-not-wanted',
+	'server.mediafiles.multi-or-dual-may-hold-audio', 'server.mediafiles.no-language-in-the-name-assumed-2',
+	'server.mediafiles.release-names-do-not-show-audio', 'server.mediafiles.the-name-has-no-audio-which',
+	// A show's season count ("S01 (8 episodes)"): numbers only, so a download's "S01E01, S01E03 (2 episodes)" is not read as it.
+	'server.shows.s-episodes',
 	// A Release's points lines: their gaps are numbers, so no other line ending in "points" is half-matched.
 	'server.mediafiles.points-2', 'server.mediafiles.points-needs-at-least', 'server.mediafiles.points-needs-at-least-2',
 	'server.mediafiles.below-good-enough-which-needs-points',
@@ -44,7 +53,7 @@ const steps = new Map(Object.entries(enDownloads as Record<string, string>).filt
 // The rotating row titles (suggest/titles, music/rowtpl) are shaped lines too.
 const rotating = /^server\.(titles|musictitles)\./;
 // What a name gap holds: a seed title, a person, a service, an artist, typed as the server wrote it.
-const names = new Set(['name', 'name_of_seed', 'person', 'title', 'service', 'artist', 'artist2', 'artists']);
+const names = new Set(['name', 'name_of_seed', 'person', 'title', 'service', 'artist', 'artist2', 'artists', 'names']);
 const inCountry = Object.entries(en as Record<string, string>).find(([k, v]) => v === 'in {country}' && rotating.test(k))?.[0];
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -80,10 +89,44 @@ for (const [key, line] of Object.entries(en as Record<string, string>)) {
 const fixed = (r: RegExp) => r.source.replace(/\(\.\+\?\)/g, '').length;
 for (const list of [templates, listLines, itemLines]) list.sort((a, b) => fixed(b.re) - fixed(a.re));
 
+// Two checks cover all Indexers, not one site, so they are shown by their check key in the app's language, with the setting that fixes them.
+// `said` holds every English line the server sent for them: older History rows and Settings status keep the old wording.
+const indexerChecks: Record<string, { key: string; setting: string; said: string[] }> = {
+	'sources:feed': {
+		key: 'health.check.feed',
+		setting: 'settings.sources.newest',
+		said: ['No turned-on Source watches its newest list, so new releases are found only by searches', 'No enabled Indexer checks for new Releases, so only searches find them. Turn on RSS monitoring for at least one enabled Indexer.']
+	},
+	'sources:auto': {
+		key: 'health.check.auto',
+		setting: 'settings.sources.auto',
+		said: ['No turned-on Source is used for automatic search, so missing items are never searched for on their own', 'No enabled Indexer is used for automatic searches, so missing titles are never searched for on their own. Turn on Automatic searches for at least one enabled Indexer.']
+	}
+};
+const indexerSubject = /^(?:Sources|Indexers): /;
+
+/** The heading and message of an all-Indexers check by its key, or null for any other check. */
+export function indexerCheck(check: unknown): { label: string; message: string } | null {
+	const c = typeof check === 'string' ? indexerChecks[check] : undefined;
+	return c ? { label: t('health.groups.sources'), message: t(c.key, { setting: t(c.setting) }) } : null;
+}
+
+/** The key of the all-Indexers check a stored line is from (with or without its subject), or null. */
+export function indexerCheckOf(text: string): string | null {
+	const bare = text.trim().replace(indexerSubject, '');
+	for (const [key, c] of Object.entries(indexerChecks)) if (c.said.includes(bare)) return key;
+	return null;
+}
+
 /** A server line in the app's language; unknown text (and null or undefined) comes back unchanged. */
 export function serverWords<T extends string | null | undefined>(text: T): T;
 export function serverWords(text: string | null | undefined): string | null | undefined {
 	if (!text) return text;
+	const check = indexerCheckOf(text);
+	if (check) {
+		const { label, message } = indexerCheck(check)!;
+		return indexerSubject.test(text.trim()) ? `${label}: ${message}` : message;
+	}
 	if (lang.value === 'en') return text;
 	if (cache.lang !== lang.words) cache.lang = lang.words, cache.lines.clear();
 	let line = cache.lines.get(text);
@@ -93,11 +136,26 @@ export function serverWords(text: string | null | undefined): string | null | un
 
 const cache = { lang: null as Record<string, string> | null, lines: new Map<string, string>() };
 
+// Some pages get a stored line with a full stop put after it; an unknown line ending in one is read without it.
+function dotted(text: string, depth: number): string {
+	const line = look(text, depth);
+	if (line !== text || !/[^.]\.$/.test(text)) return line;
+	const bare = text.slice(0, -1);
+	const said = look(bare, depth);
+	return said === bare ? text : said + '.';
+}
+
 // A History row starts its sentence with a capital letter; the stored line starts in lower case.
 function lookCapped(text: string): string {
-	const line = look(text, 0);
+	// "The file for S02E15 could not be placed: ...; ..." is one line with its reasons after it: read it whole before the split at "; ".
+	if (/^The file\b/.test(text) && text.includes('; ')) {
+		const low = 't' + text.slice(1);
+		const said = dotted(low, 0);
+		if (said !== low) return said[0].toUpperCase() + said.slice(1);
+	}
+	const line = dotted(text, 0);
 	if (line !== text || !/^\p{Lu}/u.test(text)) return line;
-	const low = look(text[0].toLowerCase() + text.slice(1), 0);
+	const low = dotted(text[0].toLowerCase() + text.slice(1), 0);
 	return low === text[0].toLowerCase() + text.slice(1) ? text : low[0].toUpperCase() + low.slice(1);
 }
 
@@ -146,20 +204,29 @@ function look(text: string, depth: number): string {
 			const v = m[i + 1];
 			const step = /^step\d?$/.test(s) ? steps.get(v) : undefined;
 			// A {d} gap is a whole earlier line ("{d}; ..." notes added to it), so it is read like a line of its own: it is always shorter, so this ends. A {names} gap holds names (albums), shown as written.
-			vars[s] = step ? t(step) : s === 'names' ? v : isPath(v) ? ltr(v) : look(v, s === 'd' ? depth : depth + 1);
+			vars[s] = step ? t(step) : s === 'names' ? v : s === 'time' && utcTime.test(v) ? utcWords(v) : isPath(v) ? ltr(v) : dotted(v, s === 'd' ? depth : depth + 1);
 		});
 		return t(tp.key, vars);
+	}
+	// An import's reasons sent as one line ("... by clean name and year; holds S02E15"): each in turn, only when all are known.
+	if (depth === 0 && text.includes('; ')) {
+		const parts = text.split('; ');
+		const said = parts.map((p) => look(p, 1));
+		if (said.every((s, i) => s !== parts[i])) return said.join('; ');
 	}
 	return text;
 }
 
 // One gap of a shaped line in the app's language, or undefined when it does not hold what its name says.
 function shapedSlot(slot: string, v: string): string | undefined {
+	// A list of episode labels may end "and 3 more".
+	if (slot === 'names') return v.replace(/\band (\d+) more$/, (_, count: string) => t('ui.wikiFacts.andMore', { count }));
 	if (names.has(slot)) return v;
-	if (slot === 'n' || slot === 'min' || slot === 'season' || slot === 'episode' || slot === 'decade' || slot === 'count' || slot === 'year') return number.test(v) ? v : undefined;
+	if (slot === 'n' || slot === 'min' || slot === 'season' || slot === 'episode' || slot === 'decade' || slot === 'count' || slot === 'year' || slot === 'k' || slot === 'k2') return number.test(v) ? v : undefined;
 	if (slot === 'day' && WEEKDAYS.includes(v)) return weekday(v);
 	if (slot === 'date' || slot === 'day') return shortDate.test(v) ? dayMonth(v) : slot === 'day' ? look(v, 2) : undefined;
 	if (slot === 'country') return country(v);
+	if (slot === 'language') return language(v);
 	// A music style ("Dance", "K-pop") reads as written unless it is a known genre: one to three words, no sentence marks.
 	if (/^style\d?$/.test(slot)) {
 		if (exact.has(v) || lower.has(v.toLowerCase())) return shapedSlot('genre', v);
@@ -184,6 +251,14 @@ function shapedSlot(slot: string, v: string): string | undefined {
 	return line !== v || exact.has(v) ? line : undefined;
 }
 
+// "14 Dec 21:49 UTC", as health writes a time, in the app's language.
+const utcTime = /^(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d\d):(\d\d) UTC$/;
+function utcWords(v: string): string {
+	const [, day, mon, h, m] = utcTime.exec(v)!;
+	const at = new Date(Date.UTC(new Date().getFullYear(), MONTHS.indexOf(mon), Number(day), Number(h), Number(m)));
+	return new Intl.DateTimeFormat(appLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC', timeZoneName: 'short' }).format(at);
+}
+
 // "Friday" as the app's language writes a weekday (1 January 2023 was a Sunday).
 function weekday(v: string): string {
 	return new Intl.DateTimeFormat(appLocale(), { weekday: 'long' }).format(new Date(2023, 0, 1 + WEEKDAYS.indexOf(v)));
@@ -205,6 +280,27 @@ function country(v: string): string | undefined {
 	// The server writes a few names its own way ("the US", "the Netherlands", "Turkey").
 	const code = countries.get(v) ?? countries.get(v.replace(/^the /, '')) ?? { US: 'US', UK: 'GB', Turkey: 'TR' }[v.replace(/^the /, '')];
 	return code ? new Intl.DisplayNames(appLocale() ?? 'en', { type: 'region' }).of(code) : undefined;
+}
+
+// A language's English name ("Spanish", as a Release's reasons write it) in the app's language, or undefined when it is not one.
+let languages: Map<string, string> | undefined;
+function language(v: string): string | undefined {
+	if (!languages) {
+		languages = new Map();
+		const en = new Intl.DisplayNames('en', { type: 'language' });
+		const codes = ['fil'];
+		for (let a = 97; a <= 122; a++) for (let b = 97; b <= 122; b++) codes.push(String.fromCharCode(a, b));
+		for (const code of codes) {
+			try {
+				const name = en.of(code);
+				if (name && name !== code && !languages.has(name)) languages.set(name, code);
+			} catch {
+				// Not a language code.
+			}
+		}
+	}
+	const code = languages.get(v);
+	return code ? new Intl.DisplayNames(appLocale() ?? 'en', { type: 'language' }).of(code) : undefined;
 }
 
 // "Nov 11" as the app's language writes a day and month. The year is the one that puts the day nearest today.

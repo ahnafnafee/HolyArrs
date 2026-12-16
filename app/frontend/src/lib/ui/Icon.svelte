@@ -1,17 +1,24 @@
 <script lang="ts" module>
 	// Icon set: each name maps to one stroke path on a 24 by 24 grid.
 	const paths = {
+		book: 'M6 4h12v16H6a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 6 4zM4.5 17.5A1.5 1.5 0 0 1 6 16h12',
+		gamepad: 'M7.5 7h9a4.5 4.5 0 0 1 4.5 4.5v1a4 4 0 0 1-7 2.6h-4A4 4 0 0 1 3 12.5v-1A4.5 4.5 0 0 1 7.5 7zM7.5 10v3M6 11.500h3M15.500 11h.01M17.500 12.500h.01',
 		menu: 'M4 6h16M4 12h16M4 18h16',
+		equal: 'M6 9.5h12M6 14.5h12',
 		cloudOff: 'M8.2 8.3A4.5 4.5 0 0 0 7 17.5h9.5M12.3 6.6a5 5 0 0 1 4.9 4.1A3.5 3.5 0 0 1 19.6 16M3.5 3.5l17 17',
 		home: 'M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z',
 		library: 'M5 4h3v16H5zM10.5 4h3v16h-3zM16 5.2l2.9-.8 3 15.4-2.9.8z',
 		search: 'M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.3 15.3 20 20',
 		download: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14',
 		calendar: 'M4.5 6.5h15v13h-15zM4.5 10.5h15M8.5 4v4M15.5 4v4',
+		calendarPlus: 'M4.5 6.5h15v13h-15zM4.5 10.5h15M8.5 4v4M15.5 4v4M12 12.75v4.5M9.75 15h4.5',
+		calendarCheck: 'M4.5 6.5h15v13h-15zM4.5 10.5h15M8.5 4v4M15.5 4v4M9.4 15.1l1.75 1.75 3.45-3.55',
 		settings:
 			'M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4z',
 		sun: 'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4',
 		moon: 'M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z',
+		// "auto" / follow the system: a circle, its left half filled (the fill is drawn below).
+		contrast: 'M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zM12 3.5v17',
 		globe: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9M12 3C9.5 5.5 8.2 8.5 8.2 12s1.3 6.5 3.8 9',
 		translate: 'M2.5 19l4-11 4 11M4 15h5M13.5 6.5h8M17.5 4v2.5M14.5 9.5c1.5 4 4 6.8 7 8.5M20.5 9.5c-1.5 4-4 6.8-7 8.5',
 		signout: 'M14 4.5H6a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h8M16 8l4 4-4 4M20 12H10',
@@ -112,6 +119,7 @@
 	aria-hidden={label ? undefined : 'true'}
 >
 	<path d={paths[name]} />
+	{#if name === 'contrast'}<path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor" stroke="none" />{/if}
 </svg>
 
 <style>

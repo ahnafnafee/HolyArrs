@@ -20,6 +20,7 @@ ProgressAt *time.Time db="progress_at" json=""
 CleanedAt *time.Time db="cleaned_at" json=""
 ConfirmedEdition string db="confirmed_edition" json=""
 PackFiles []model.PackFile db="pack_files,json" json=""
+Category string db="category" json=""
 --
 embed Meta
 Name string db="name" json=""
@@ -54,6 +55,7 @@ CategoryAfterImportMusic string db="category_after_import_music" json=""
 CategoryAfterReplace string db="category_after_replace" json=""
 OwnOnly bool db="own_only" json=""
 CategoriesImported []string db="categories_imported,json" json=""
+VersionCategories []string db="version_categories,json" json=""
 --
 Name string db="" json="name"
 Size int64 db="" json="size"

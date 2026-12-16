@@ -13,6 +13,7 @@ const item = (over: Partial<DownloadRow>): DownloadRow => ({
 describe('client items', () => {
 	it('are addressed by Downloader and hash, HolyArrs rows by id', () => {
 		expect(rowPath(item({}))).toBe('/downloaders/1/items/1111111111111111111111111111111111111111');
+		expect(rowPath(item({ hash: 'a/b?c#d' }))).toBe('/downloaders/1/items/a%2Fb%3Fc%23d');
 		expect(rowPath({ id: 7 })).toBe('/downloads/7');
 	});
 	it('have no library type unless HolyArrs knows the hash', () => {

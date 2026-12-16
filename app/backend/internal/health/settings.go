@@ -24,6 +24,10 @@ type Settings struct {
 	FlapGuard int `json:"flap_guard"`
 	// LowSpaceMB warns when a Library folder's disk has less free (default 1024).
 	LowSpaceMB int `json:"low_space_mb"`
+	// FullWarnDays warns when a Library folder's disk fills within this many
+	// days at its pace (0 to 365, default 14, 0 off). Nil in a change keeps
+	// the current value.
+	FullWarnDays *int `json:"full_warn_days,omitempty"`
 	// UpdateCheckURL is the release feed asked once a day (GitHub's
 	// releases answer, JSON with tag_name or version, or plain text);
 	// empty uses UpdateCheckDefault.
@@ -62,6 +66,8 @@ func ReadSettings(ctx context.Context, s *database.Store, defaultFeed string) (S
 	e := &Engine{Store: s}
 	out := Settings{FlapGuard: e.intSetting(ctx, settingGuard, 2, 1, 20), LowSpaceMB: e.intSetting(ctx, settingLowMB, 1024, 0, 1<<24),
 		UpdateCheckURL: e.setting(ctx, settingUpdateURL), EveryMinutes: 5, UpdateCheckDefault: defaultFeed}
+	full := e.intSetting(ctx, settingFull, 14, 0, fullFarthest)
+	out.FullWarnDays = &full
 	local := e.setting(ctx, settingUpdateLocal) == "true"
 	pre := e.setting(ctx, settingUpdatePre) == "true"
 	days := e.intSetting(ctx, settingUpdateDays, 1, 1, 30)
@@ -88,6 +94,9 @@ func SaveSettings(ctx context.Context, s *database.Store, in Settings, by domain
 	if in.UpdateCheckEveryDays != nil && !slices.Contains(updateDays, *in.UpdateCheckEveryDays) {
 		return ErrSettings
 	}
+	if in.FullWarnDays != nil && (*in.FullWarnDays < 0 || *in.FullWarnDays > fullFarthest) {
+		return ErrSettings
+	}
 	if in.UpdateCheckURL != "" {
 		u, err := url.Parse(in.UpdateCheckURL)
 		if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil || u.RawQuery != "" || u.Fragment != "" || strings.Contains(in.UpdateCheckURL, "#") {
@@ -98,6 +107,9 @@ func SaveSettings(ctx context.Context, s *database.Store, in Settings, by domain
 	byText, _ := json.Marshal(by)
 	return s.Write(ctx, func(tx *sql.Tx) error {
 		vals := map[string]string{settingGuard: strconv.Itoa(in.FlapGuard), settingLowMB: strconv.Itoa(in.LowSpaceMB), settingUpdateURL: in.UpdateCheckURL}
+		if in.FullWarnDays != nil {
+			vals[settingFull] = strconv.Itoa(*in.FullWarnDays)
+		}
 		if in.UpdatePrerelease != nil {
 			vals[settingUpdatePre] = strconv.FormatBool(*in.UpdatePrerelease)
 		}

@@ -174,7 +174,7 @@
 		display: flex;
 		flex-direction: column;
 		padding: 8px;
-		border-radius: 18px;
+		border-radius: calc(18px * var(--radius-scale, 1));
 		color: var(--text);
 		background: color-mix(in srgb, var(--surface-1) 88%, transparent);
 		-webkit-backdrop-filter: blur(40px) saturate(180%);
@@ -185,12 +185,12 @@
 	@keyframes rise { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
 	@media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
 	.head { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 10px; font: var(--t-callout); font-weight: 600; }
-	.clear { font: var(--t-footnote); font-weight: 600; color: var(--text-muted); padding: 4px 8px; border-radius: 999px; }
+	.clear { font: var(--t-footnote); font-weight: 600; color: var(--text-muted); padding: 4px 8px; border-radius: var(--r-pill); }
 	.clear:hover { color: var(--text); background: var(--surface-2); }
 	.rows { display: flex; flex-direction: column; gap: 6px; padding: 2px; }
 	.scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 	/* flex: none: in a long, scrolling list a row keeps its full height (with its Open or Undo button) instead of being squeezed. */
-	.row { flex: none; display: flex; align-items: flex-start; gap: 10px; padding: 10px 10px 10px 12px; border-radius: 16px; background: var(--surface-2); box-shadow: inset 0 0 0 0.5px var(--line); transition: background var(--dur-fast, 0.15s) var(--ease-out, ease); }
+	.row { flex: none; display: flex; align-items: flex-start; gap: 10px; padding: 10px 10px 10px 12px; border-radius: var(--r-panel); background: var(--surface-2); box-shadow: inset 0 0 0 0.5px var(--line); transition: background var(--dur-fast, 0.15s) var(--ease-out, ease); }
 	.row:hover { background: color-mix(in srgb, var(--surface-2) 85%, var(--text) 6%); }
 	.row.fresh { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--info, #0071e3) 35%, transparent); }
 	.tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
@@ -204,7 +204,7 @@
 	.row :global(.ui-alert-sym.warn) { --sym: var(--wait); }
 	.side { flex: none; width: 34px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 	time { flex: none; line-height: 20px; font: var(--t-footnote); color: var(--text-muted); font-variant-numeric: tabular-nums; }
-	.act { align-self: flex-start; margin-top: 8px; min-height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; font: var(--t-footnote); font-weight: 600; color: var(--text); background: var(--surface-3, var(--surface-1)); box-shadow: inset 0 0 0 0.5px var(--line); }
+	.act { align-self: flex-start; margin-top: 8px; min-height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: var(--r-pill); font: var(--t-footnote); font-weight: 600; color: var(--text); background: var(--surface-3, var(--surface-1)); box-shadow: inset 0 0 0 0.5px var(--line); }
 	.acts { display: flex; flex-wrap: wrap; column-gap: 8px; }
 	.act:hover { background: var(--surface-1); }
 	.act:disabled { opacity: 0.6; cursor: default; }
@@ -214,13 +214,13 @@
 	.sub { margin: 4px 8px 6px; font: var(--t-footnote); font-weight: 600; color: var(--text-muted); }
 	.pins { flex: none; margin-bottom: 8px; }
 	a.act { text-decoration: none; }
-	.empty { margin: 2px; padding: 14px 12px; border-radius: 16px; background: var(--surface-2); box-shadow: inset 0 0 0 0.5px var(--line); text-align: center; color: var(--text-muted); font: var(--t-subhead); }
+	.empty { margin: 2px; padding: 14px 12px; border-radius: var(--r-panel); background: var(--surface-2); box-shadow: inset 0 0 0 0.5px var(--line); text-align: center; color: var(--text-muted); font: var(--t-subhead); }
 	.sheet-body { display: flex; flex-direction: column; gap: 4px; }
 	.sheet-body .tools { display: flex; justify-content: flex-end; }
 	.sheet-body .sub, .sheet-body .clear, .sheet-body .b, .sheet-body time, .sheet-body .x, .sheet-body .empty { color: var(--text-muted); }
 	.sheet-body .act { color: var(--text); background: var(--surface-2); }
-	.sheet-body .row, .sheet-body .row:hover { background: var(--surface-1); box-shadow: inset 0 0 0 0.5px var(--line), 0 2px 8px rgb(0 0 0 / 8%); }
-	.sheet-body .row.fresh { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--info, #0071e3) 35%, transparent), 0 2px 8px rgb(0 0 0 / 8%); }
+	.sheet-body .row, .sheet-body .row:hover { background: var(--surface-1); box-shadow: inset 0 0 0 0.5px var(--line), 0 2px 8px color-mix(in srgb, var(--shade, #000) 8%, transparent); }
+	.sheet-body .row.fresh { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--info, #0071e3) 35%, transparent), 0 2px 8px color-mix(in srgb, var(--shade, #000) 8%, transparent); }
 	.x { position: relative; }
 	@media (pointer: coarse) { .x::after { content: ''; position: absolute; inset: -10px; } }
 </style>

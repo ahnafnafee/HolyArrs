@@ -305,7 +305,7 @@
 	.nm.hinted :global(.trigger) { flex: none; margin-block: -8px; }
 	@media (pointer: coarse) { .nm.hinted :global(.trigger) { margin-block: -12px; } }
 	.hint { margin: 0; padding: 4px 2px; font: var(--t-callout); }
-	.bar { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text) 8%, transparent); overflow: hidden; }
+	.bar { height: 6px; border-radius: calc(3px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--text) 8%, transparent); overflow: hidden; }
 	.bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform var(--dur-slow) var(--ease-out); }
 	:global([dir='rtl']) .bar i { transform-origin: right; }
 	.num { justify-self: end; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }

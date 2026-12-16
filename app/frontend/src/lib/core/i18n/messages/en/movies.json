@@ -44,5 +44,8 @@
 	"movies.versions.editionChars": "Not allowed:",
 	"movies.versions.editionInvalid": "That edition can't be used. Keep it short (accented and non-Latin letters take more room), leave out the characters listed above, and don't end it with a dot.",
 	"movies.versions.editionDevice": "{name} is a name Windows keeps for devices, so it can't be used. Type a different one.",
-	"movies.versions.becomesMain": "{next} becomes the main Version."
+	"movies.versions.becomesMain": "{next} becomes the main Version.",
+	"movies.versions.downloads": "Download settings",
+	"movies.versions.downloadsFor": "Download settings for {label}",
+	"movies.versions.routingSaved": "Download settings saved."
 }

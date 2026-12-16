@@ -7,13 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
-
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
@@ -63,6 +63,10 @@ type ClientStatus struct {
 	SlowMode   *bool  `json:"slow_mode,omitempty"`
 	// TimeLeft is a Usenet queue's own estimate in seconds (0 for none).
 	TimeLeft int64 `json:"time_left,omitempty"`
+	// ExternalIPs is the public address the torrent client says it has
+	// (qBittorrent 5.1 and later). Only the IP check shows it, to people who
+	// may change settings.
+	ExternalIPs [2]string `json:"-"` // IPv4 then IPv6, "" for none
 }
 
 // Tracker is one tracker of a torrent.
@@ -234,20 +238,9 @@ func (m *Manager) ControlItem(ctx context.Context, downloaderID int64, hash stri
 	if err := database.Get(ctx, m.Store.Read(), "downloaders", downloaderID, &dr); err != nil || dr.Removed {
 		return ErrNoDownloader
 	}
-	var h string
-	var err error
-	switch dr.Protocol {
-	case "torrent":
-		if h, err = qbitHash(hash); err != nil {
-			return ErrNotFound
-		}
-	case "usenet":
-		// A Usenet job id goes out exactly as the client wrote it.
-		if h, err = UsenetID(hash); err != nil {
-			return ErrNotFound
-		}
-	default:
-		return ErrNotSupported
+	h, err := clientItemKey(dr, hash)
+	if err != nil {
+		return err
 	}
 	err = m.ControlEngine(ctx, dr, func(e Engine) error { return call(e, h) })
 	if err == nil && write {
@@ -360,6 +353,17 @@ func (q *Qbittorrent) SetSpeedLimit(ctx context.Context, down, up int64) error {
 // space and all-time totals appear.
 func (q *Qbittorrent) Status(ctx context.Context) (ClientStatus, error) {
 	b, err := q.call(ctx, http.MethodGet, "sync/maindata", url.Values{"rid": {"0"}})
+	if errors.Is(err, ErrNotFound) {
+		d, err := q.SyncMain(ctx, 0)
+		if err != nil {
+			return ClientStatus{}, err
+		}
+		var s MainState
+		if _, err := s.Apply(d); err != nil {
+			return ClientStatus{}, err
+		}
+		return StatusFromMain(&s), nil
+	}
 	if err != nil {
 		return ClientStatus{}, err
 	}
@@ -621,8 +625,7 @@ func (s *Sabnzbd) MoveTop(ctx context.Context, id string) error {
 	return nil
 }
 
-// SetSpeedLimit caps the download speed. The value carries a K so SABnzbd reads
-// it as a rate and not a percent. Usenet has no upload.
+// SetSpeedLimit caps the download speed; the K makes SABnzbd read a rate, not a percent.
 func (s *Sabnzbd) SetSpeedLimit(ctx context.Context, down, _ int64) error {
 	v := "0"
 	if down > 0 {
@@ -657,7 +660,7 @@ func (s *Sabnzbd) Status(ctx context.Context) (ClientStatus, error) {
 		free = f2
 	}
 	st := ClientStatus{Paused: qu.Queue.Paused, Speed: int64(num(qu.Queue.KBPerSec) * 1024), SpeedLimit: int64(num(qu.Queue.Limit)), FreeSpace: free, TimeLeft: clock(qu.Queue.TimeLeft)}
-	b, err = s.call(ctx, "server_stats", nil, true)
+	b, err = s.serverStats(ctx)
 	if err != nil {
 		return st, nil // The counters are extra; the header is enough.
 	}
@@ -689,10 +692,6 @@ func (s *Sabnzbd) Retry(ctx context.Context, id string) (string, error) {
 	}
 	return id, nil
 }
-
-// RedactURLs swaps every address in free text for its scheme and host, so a
-// passkey never leaves the client's answer.
-func RedactURLs(msg string) string { return redactURLs(msg) }
 
 // qbitStartStop sends the 5.x action and falls back to the 4.x name.
 func (q *Qbittorrent) qbitStartStop(ctx context.Context, hashes string, start bool) error {
@@ -737,6 +736,8 @@ func qbitStatus(server []byte, states []string) ClientStatus {
 		Free      int64  `json:"free_space_on_disk"`
 		Conn      string `json:"connection_status"`
 		Alt       *bool  `json:"use_alt_speed_limits"`
+		ExtV4     string `json:"last_external_address_v4"`
+		ExtV6     string `json:"last_external_address_v6"`
 	}
 	_ = json.Unmarshal(server, &s)
 	st := ClientStatus{Speed: s.DLSpeed, UpSpeed: s.ULSpeed, SpeedLimit: max(s.DLLimit, 0), UpLimit: max(s.ULLimit, 0),
@@ -744,6 +745,11 @@ func qbitStatus(server []byte, states []string) ClientStatus {
 	switch s.Conn {
 	case "connected", "firewalled", "disconnected":
 		st.Connection = s.Conn
+	}
+	for i, a := range [2]string{s.ExtV4, s.ExtV6} {
+		if ip, err := netip.ParseAddr(a); err == nil {
+			st.ExternalIPs[i] = ip.Unmap().String()
+		}
 	}
 	// Paused as a whole when there are torrents and none of them is running.
 	st.Paused = len(states) > 0

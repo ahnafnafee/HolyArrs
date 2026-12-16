@@ -54,7 +54,7 @@
 		background: color-mix(in srgb, var(--surface-2, #1c1c1e) 72%, transparent);
 		-webkit-backdrop-filter: saturate(160%) blur(24px);
 		backdrop-filter: saturate(160%) blur(24px);
-		box-shadow: 0 0 0 0.5px var(--rail-line), 0 18px 40px rgb(0 0 0 / 0.18);
+		box-shadow: 0 0 0 0.5px var(--rail-line), 0 18px 40px color-mix(in srgb, var(--shade, #000) 18%, transparent);
 		padding: 16px 0 14px;
 	}
 	.rail-title { margin: 0 0 10px; padding: 0 20px; font: var(--weight-semibold, 600) 13px/1 var(--font-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--text-muted); }
@@ -65,7 +65,7 @@
 	/* Sized to the day word, so a long one (TOMORROW, other languages) never runs under the card. */
 	.when { flex: none; min-width: 74px; width: max-content; display: flex; flex-direction: column; gap: 6px; padding-top: 2px; }
 	.big { white-space: nowrap; font: 400 30px/.92 Anton, var(--font-display, var(--font-ui)), sans-serif; letter-spacing: .01em; color: var(--text, #fff); text-transform: uppercase; }
-	.now .big { color: #ff4a52; }
+	.now .big { color: var(--accent-text); }
 	.past .big { color: color-mix(in srgb, var(--text, #fff) 62%, transparent); }
 	.small { font: 600 11px/1.2 var(--font-ui); color: var(--text-muted); letter-spacing: .02em; }
 	.titles { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--shelf-gap, 12px); }

@@ -18,7 +18,7 @@ func TestTitlesLookingReadsSlotsOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { s.Close() })
-	rows, err := s.Read().QueryContext(context.Background(), "EXPLAIN QUERY PLAN SELECT * FROM titles WHERE "+titlesLookingWhere, "wanted", "better_wanted", "held")
+	rows, err := s.Read().QueryContext(context.Background(), "EXPLAIN QUERY PLAN SELECT * FROM titles WHERE "+titlesLookingWhere, "wanted", "better_wanted", "held", "")
 	if err != nil {
 		t.Fatal(err)
 	}

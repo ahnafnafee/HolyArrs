@@ -31,9 +31,15 @@ func MetadataDown(err error) bool {
 // adoptWhy says in plain words why a folder was not brought in.
 func adoptWhy(ctx context.Context, db Reader, err error) string {
 	var dup interface{ InLibrary() int64 }
+	var extra *ExtraCopiesError
 	switch {
 	case MetadataDown(err):
 		return MetadataNotAnswering
+	case errors.As(err, &extra):
+		var t mediafiles.Title
+		if database.Get(ctx, db, "titles", extra.TitleID, &t) == nil && t.Name != "" {
+			return fmt.Sprintf("%s is already in the Library from another folder here; this folder's videos were recorded as extra copies of it", t.Name)
+		}
 	case errors.As(err, &dup):
 		var t mediafiles.Title
 		if database.Get(ctx, db, "titles", dup.InLibrary(), &t) == nil && t.Name != "" {
@@ -59,5 +65,7 @@ func (s *Service) adoptFailed(ctx context.Context, lf mediafiles.LibraryFolder, 
 			return
 		}
 	}
+	var extra *ExtraCopiesError
+	r.ExtraCopies = errors.As(err, &extra)
 	r.Error = adoptWhy(ctx, s.Store.Read(), err)
 }

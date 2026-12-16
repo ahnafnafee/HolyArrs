@@ -2,7 +2,7 @@
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import StatusPill from '#lib/ui/StatusPill.svelte';
-	import { endedWords, order, others, type SessionRow } from './session-list.ts';
+	import { deviceWords, endedWords, order, others, type SessionRow } from './session-list.ts';
 	import { onMount } from 'svelte';
 	import { api } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
@@ -33,7 +33,7 @@
 		busy = true;
 		try {
 			await api.del(`${path}/${encodeURIComponent(s.id)}`);
-			toasts.push(t('accounts.sessions.deviceOut', { device: s.device }), 'ok');
+			toasts.push(t('accounts.sessions.deviceOut', { device: deviceWords(s.device) }), 'ok');
 			await load();
 		} catch (e) {
 			toasts.push(t('accounts.sessions.signOutFailed'), 'fail', { body: message(e) });
@@ -73,14 +73,14 @@
 			{#each shown as s (s.id)}
 				<li data-testid="session" data-current={s.current}>
 					<span class="grow small">
-						<b>{s.device}</b>
+						<b>{deviceWords(s.device)}</b>
 						{#if s.current}<StatusPill kind="in_library" label={t('accounts.sessions.thisDevice')} />{/if}
 						<br /><span class="xs muted"
 							>{t('accounts.sessions.signedIn', { when: dateTime(s.created_at) })} · {t('accounts.sessions.lastUsed')} <time datetime={s.last_used_at}>{ago(s.last_used_at)}</time></span
 						>
 					</span>
 					{#if !s.current}
-						<Button variant="secondary" type="button" disabled={busy} onclick={() => endOne(s)} aria-label={t('accounts.sessions.signOutLabel', { device: s.device, ago: ago(s.last_used_at) })}
+						<Button variant="secondary" type="button" disabled={busy} onclick={() => endOne(s)} aria-label={t('accounts.sessions.signOutLabel', { device: deviceWords(s.device), ago: ago(s.last_used_at) })}
 							>{t('accounts.sessions.signOut')}</Button>
 					{/if}
 				</li>

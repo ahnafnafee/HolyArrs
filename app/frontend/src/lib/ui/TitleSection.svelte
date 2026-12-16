@@ -55,7 +55,7 @@
 
 <style>
 	.ui-fold { border-block: 1px solid var(--line); }
-	summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; cursor: pointer; list-style: none; border-radius: 8px; }
+	summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; cursor: pointer; list-style: none; border-radius: calc(8px * var(--radius-scale, 1)); }
 	summary::-webkit-details-marker { display: none; }
 	summary:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	summary :global(.tp-h2) { margin: 0; font-size: 19px; }

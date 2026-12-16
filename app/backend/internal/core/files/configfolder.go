@@ -27,6 +27,8 @@ func ShareFix(kind string) string {
 		return `This folder is shared from the host (Docker Desktop on Windows shares C:\ folders this way, and so do VM folder shares). The database is not safe there. Put /config on a named volume (holyarrs-config:/config), or on the VM's own disk. Media folders can stay where they are.`
 	case "fakeowner":
 		return "This folder is shared from the Mac by Docker Desktop, where file locks do not work, so the database is not safe there. Put /config on a named volume (holyarrs-config:/config). Media folders can stay where they are. If you have checked that file locks work in this folder, set " + EnvAllowDesktopFolder + "=1 to start HolyArrs on it anyway; HolyArrs then warns on every start."
+	case "cifs", "smb", "smb2", "smb3":
+		return "This is an SMB share, where the database is not safe by default. Put /config on a local disk of the machine that runs HolyArrs; media folders can stay on the share. To keep it on this share anyway, set " + EnvAllowCIFSFolder + "=1; HolyArrs then uses a slower, safer database mode and warns on every start. " + CIFSOneCopy
 	case "fuse":
 		return "This is a FUSE filesystem (for example mergerfs, rclone or sshfs), where the database is not safe. For mergerfs, put /config on one member disk of the pool. On Unraid, a user share under /mnt/user normally starts in a safer database mode; if it was refused, use /mnt/<pool>/appdata/holyarrs, or /mnt/disk1/appdata/holyarrs with no pool. On a Mac, use a named volume (holyarrs-config:/config). Otherwise put /config on a local disk. To keep it on this folder anyway, set " + EnvAllowFuseFolder + "=1; HolyArrs then warns on every start."
 	}
@@ -48,6 +50,22 @@ func DesktopFolderAllowed() bool { return on(EnvAllowDesktopFolder) }
 
 // FuseFolderAllowed reports the FUSE folder override.
 func FuseFolderAllowed() bool { return on(EnvAllowFuseFolder) }
+
+// EnvAllowCIFSFolder lifts the SMB (CIFS) refusal: the database then runs
+// in the same slower, safer mode as on an Unraid user share. NFS stays refused.
+const EnvAllowCIFSFolder = "HOLYARRS_ALLOW_CIFS_FOLDER"
+
+// CIFSOneCopy is the rule that keeps a database on SMB whole.
+const CIFSOneCopy = "Only one copy of HolyArrs may use this folder at a time (Docker Swarm: replicas 1 and update order stop-first), and do not mount the share with nobrl."
+
+// CIFSFolderAllowed reports an SMB share kind with the override set.
+func CIFSFolderAllowed(kind string) bool {
+	switch kind {
+	case "cifs", "smb", "smb2", "smb3":
+		return on(EnvAllowCIFSFolder)
+	}
+	return false
+}
 
 // ConfigInMemoryAllowed reports the in-memory override.
 func ConfigInMemoryAllowed() bool { return on(EnvConfigInMemory) }

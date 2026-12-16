@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -267,33 +268,6 @@ func parsePlexParts(langs TrackLanguages, b []byte) ([]plexPart, error) {
 	return out, nil
 }
 
-// plexLeaves is the episode keys of one Plex show.
-func (l *Linker) plexLeaves(ctx context.Context, m domain.MediaServer, showKey string) ([]string, error) {
-	var keys []string
-	for start := 0; ; start += watchPage {
-		b, err := l.do(ctx, m, http.MethodGet, "/library/metadata/"+url.PathEscape(showKey)+"/allLeaves?"+strings.TrimPrefix(plexRange(start), "&"), nil)
-		if err != nil {
-			return nil, err
-		}
-		var mc struct {
-			Videos []struct {
-				RatingKey string `xml:"ratingKey,attr"`
-			} `xml:"Video"`
-		}
-		if err := outbound.UnmarshalXML(b, &mc); err != nil {
-			return nil, errors.New("the server's answer was not a Plex episode list")
-		}
-		for _, v := range mc.Videos {
-			if v.RatingKey != "" {
-				keys = append(keys, v.RatingKey)
-			}
-		}
-		if len(mc.Videos) < watchPage {
-			return keys, nil
-		}
-	}
-}
-
 // setPlexPart picks a file's tracks; empty ids are left as they are.
 func (l *Linker) setPlexPart(ctx context.Context, m domain.MediaServer, partID, audio, subs string) error {
 	q := url.Values{}
@@ -310,8 +284,17 @@ func (l *Linker) setPlexPart(ctx context.Context, m domain.MediaServer, partID, 
 
 // tracksPlex sets the tracks of every Library file on one Plex server that
 // was not set for these lists yet. It answers how many files changed.
+//
+// An item the server says has not changed since the last pass is left alone,
+// so a large library costs one list per library per pass instead of one
+// request per file. Episodes come from one list per TV library and are each
+// judged by their own stamp, so a replaced episode file is looked at again.
 func (l *Linker) tracksPlex(ctx context.Context, m domain.MediaServer, set TrackSettings) (int, error) {
 	done, err := tracksDone(ctx, l.Store.Read(), m.ID)
+	if err != nil {
+		return 0, err
+	}
+	looked, err := trackItemsDone(ctx, l.Store.Read(), m.ID)
 	if err != nil {
 		return 0, err
 	}
@@ -324,9 +307,29 @@ func (l *Linker) tracksPlex(ctx context.Context, m domain.MediaServer, set Track
 		return 0, err
 	}
 	choice := set.choice()
+	// seen: this item was looked at for these lists and its stamp has not
+	// moved since. A stamp the server did not give is never a match, so an
+	// item it says nothing about is looked at every pass.
+	seen := func(key, stamp string) bool {
+		if stamp == "" {
+			return false
+		}
+		mark, ok := looked[key]
+		return ok && mark.stamp == stamp && mark.choice == choice
+	}
+	mark := func(key, stamp string) error {
+		if stamp == "" {
+			return nil
+		}
+		return markTrackItem(ctx, l.Store, m.ID, key, stamp, choice)
+	}
 	n := 0
-	doItem := func(key string) error {
+	doItem := func(key, stamp string) error {
 		parts, err := l.plexParts(ctx, m, key)
+		if gone(err) {
+			l.forgetIndex(m)
+			return nil
+		}
 		if err != nil {
 			return err
 		}
@@ -351,24 +354,43 @@ func (l *Linker) tracksPlex(ctx context.Context, m domain.MediaServer, set Track
 				return err
 			}
 		}
-		return nil
+		// Last, so an item a pass was cut off inside is looked at again rather
+		// than remembered as finished.
+		return mark(key, stamp)
 	}
+	shows := map[string]map[string]bool{} // TV library -> matched show keys
+	var order []string
 	for _, it := range items {
 		if ctx.Err() != nil {
 			return n, ctx.Err()
 		}
-		if it.typ != "2" {
-			if err := doItem(it.ratingKey); err != nil {
-				return n, err
+		if it.typ == "2" {
+			if shows[it.section] == nil {
+				shows[it.section] = map[string]bool{}
+				order = append(order, it.section)
 			}
+			shows[it.section][it.ratingKey] = true
 			continue
 		}
-		eps, err := l.plexLeaves(ctx, m, it.ratingKey)
+		if !seen(it.ratingKey, it.updatedAt) {
+			if err := doItem(it.ratingKey, it.updatedAt); err != nil {
+				return n, err
+			}
+		}
+	}
+	for _, sec := range order {
+		eps, err := l.plexLibrary(ctx, m, sec, plexEpisodeType)
 		if err != nil {
 			return n, err
 		}
-		for _, k := range eps {
-			if err := doItem(k); err != nil {
+		for _, e := range eps {
+			if ctx.Err() != nil {
+				return n, ctx.Err()
+			}
+			if !shows[sec][e.show] || seen(e.key, e.updatedAt) {
+				continue
+			}
+			if err := doItem(e.key, e.updatedAt); err != nil {
 				return n, err
 			}
 		}
@@ -431,6 +453,12 @@ func firstLang(langs TrackLanguages, list []string) string {
 	return langs.three(list[0])
 }
 
+// jellyCheck is one person's last default tracks check.
+type jellyCheck struct {
+	choice string
+	at     time.Time
+}
+
 // tracksJelly gives the first language of each list to the people on one
 // Jellyfin or Emby server who did not pick their own.
 func (l *Linker) tracksJelly(ctx context.Context, m domain.MediaServer, set TrackSettings, prev string) (int, error) {
@@ -441,7 +469,15 @@ func (l *Linker) tracksJelly(ctx context.Context, m domain.MediaServer, set Trac
 		return 0, err
 	}
 	n := 0
+	// A person checked for this choice is not asked about again for a day.
+	choice := audio + "|" + subs
 	for id := range ids {
+		who := strconv.FormatInt(m.ID, 10) + "|" + id
+		if v, ok := l.jellyTracked.Load(who); ok {
+			if was := v.(jellyCheck); was.choice == choice && time.Since(was.at) < indexWhole {
+				continue
+			}
+		}
 		b, err := l.do(ctx, m, http.MethodGet, "/Users/"+url.PathEscape(id), nil)
 		if err != nil {
 			return n, err
@@ -453,6 +489,7 @@ func (l *Linker) tracksJelly(ctx context.Context, m domain.MediaServer, set Trac
 			return n, errors.New("the server's answer was not a person's settings")
 		}
 		if !jellyGive(u.Configuration, audio, subs, pa, ps) {
+			l.jellyTracked.Store(who, jellyCheck{choice, time.Now()})
 			continue
 		}
 		body, err := json.Marshal(u.Configuration)
@@ -462,6 +499,7 @@ func (l *Linker) tracksJelly(ctx context.Context, m domain.MediaServer, set Trac
 		if _, err := l.do(ctx, m, http.MethodPost, "/Users/"+url.PathEscape(id)+"/Configuration", body); err != nil {
 			return n, err
 		}
+		l.jellyTracked.Store(who, jellyCheck{choice, time.Now()})
 		n++
 	}
 	return n, nil
@@ -470,6 +508,7 @@ func (l *Linker) tracksJelly(ctx context.Context, m domain.MediaServer, set Trac
 // SetDefaultTracks sets the default tracks on every switched-on Plex,
 // Jellyfin and Emby server. It answers how many files and people changed.
 func (l *Linker) SetDefaultTracks(ctx context.Context) (int, error) {
+	ctx = background(ctx)
 	l.tracking.Lock()
 	defer l.tracking.Unlock()
 	set := ReadTrackSettings(ctx, l.Store.Read())
@@ -527,6 +566,10 @@ func (l *Linker) SetDefaultTracksSoon() {
 		return
 	}
 	l.mu.Lock()
+	if l.stopped { // shutting down: Wait would wait for it
+		l.mu.Unlock()
+		return
+	}
 	if l.stopTracks != nil {
 		l.stopTracks()
 	}

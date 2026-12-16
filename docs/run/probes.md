@@ -187,6 +187,45 @@ holyarrs.example.com {
 
 Drop `(holyarrs/)?` from the patterns when you use no URL base, or change it to your own base.
 
+## Prometheus
+
+`/metrics` gives counts in the Prometheus text format. It is off until you switch it on.
+
+1. Set `HOLYARRS_METRICS=1` and restart.
+2. Make a key with only the `metrics_read` scope. The key screen makes full-access keys, so make one there (**Settings > API > API keys**), use it for this one call, then revoke it:
+
+   ```
+   curl -X POST http://holyarrs:6262/api/v1/auth/keys -H "X-Api-Key: <full key>" -H "Content-Type: application/json" -d '{"label": "prometheus", "scopes": ["metrics_read"]}'
+   ```
+3. Point Prometheus at it:
+
+```yaml
+scrape_configs:
+  - job_name: holyarrs
+    scrape_interval: 60s # the counts change slowly; each scrape counts the whole Library
+    authorization:
+      credentials_file: /etc/prometheus/holyarrs.key
+    static_configs:
+      - targets: ['holyarrs:6262']
+```
+
+| Metric | Label | Counts |
+|---|---|---|
+| `holyarrs_health_problems` | `level`: `warning`, `error` | open health problems |
+| `holyarrs_downloads` | `state` | downloads on the list |
+| `holyarrs_library_titles` | `kind`: `movie`, `show`, `artist` | titles in the Library |
+| `holyarrs_missing` | `kind`: `movie`, `episode`, `track` | missing, as on Home |
+| `holyarrs_below_good_enough` | `kind`: `movie`, `episode`, `track` | under Good enough |
+
+The two alerts people usually have with exportarr: something is unhealthy, and the download list has items that have not moved for 6 hours:
+
+```
+sum(holyarrs_health_problems) > 0
+sum(holyarrs_downloads{state=~"sent|queued|downloading|stalled|paused"}) > 0 and changes(sum(holyarrs_downloads{state=~"sent|queued|downloading|stalled|paused"})[6h:]) == 0
+```
+
+The answer holds numbers and fixed labels only, no titles, names or paths. A browser sign-in does not open it, and it does not answer through Tailscale Funnel. If your reverse proxy is public and Prometheus is at home, block `/metrics` at the proxy.
+
 ## Coming from another app
 
 | You probed | In HolyArrs |

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BrandMark from '#lib/ui/BrandMark.svelte';
 	import Words from '#lib/ui/Words.svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -14,13 +15,15 @@
 
 	const MIN_LENGTH = $derived(session.s.minPassword);
 	const linkPart = $derived(page.params.token ?? '');
-	// The outside ways the owner turned on, as tiles above the name and password form.
-	const tiles = $derived(inviteTiles(session.s.ways as Way[]));
 	const wayWord = { jellyfin: 'Jellyfin', emby: 'Emby' } as const;
 
 	// media: the Jellyfin or Emby account a name-and-password join also makes; the home page offers to open it.
 	type InviteInfo = { role: string; max_rating?: string; media?: { kind: string; name: string; web_url: string } };
 	let invite = $state<InviteInfo | null>(null);
+	// A Plex server's libraries are shared with a Plex account, so such a link is joined with Plex alone.
+	const plexOnly = $derived(invite?.media?.kind === 'plex');
+	// The outside ways the owner turned on, as tiles above the name and password form.
+	const tiles = $derived(inviteTiles(session.s.ways as Way[]).filter((tl) => !plexOnly || tl.way === 'plex'));
 	let gone = $state('');
 	let name = $state('');
 	let pw = $state('');
@@ -186,9 +189,7 @@
 	{#if !discreet}<SigninBackdrop />{/if}
 	<div class="panel" class:light={theme.value === 'light'} data-theme={theme.value} data-signin-panel>
 		{#if !discreet}<div class="brand">
-			<!-- Both marks load up front, so switching the appearance never shows a blank logo. -->
-			<img class="mark-dark" src={to('/brand/mark-color-on-dark.svg')} alt="" width="36" height="36" />
-			<img class="mark-light" src={to('/brand/mark-color.svg')} alt="" width="36" height="36" />
+			<BrandMark size={36} />
 			<span>HolyArrs</span>
 		</div>{/if}
 		{#if plexWaiting}
@@ -248,8 +249,12 @@
 							</button>
 						{/each}
 					</div>
-					<div class="or">{t('accounts.login.or')}</div>
+					{#if !plexOnly}<div class="or">{t('accounts.login.or')}</div>{/if}
 				{/if}
+				{#if plexOnly}
+					<p class="lead" data-testid="invite-plex-note">{t('accounts.invite.plexNote', { server: invite.media?.name ?? '' })}</p>
+					{@render problem()}
+				{:else}
 				<form onsubmit={submit} novalidate>
 					<div class="field">
 						<label for="name">{t('accounts.signin.name')}</label>
@@ -271,6 +276,7 @@
 					{@render problem()}
 					<div class="submit"><Button variant="primary" size="lg" full type="submit" {busy}>{t('accounts.invite.joinSignIn')}</Button></div>
 				</form>
+				{/if}
 			{/if}
 		{/if}
 	</div>
@@ -299,7 +305,7 @@
 		zoom: var(--z);
 		width: min(calc(clamp(360px, 24vw, 440px) / var(--z)), calc(100% / var(--z)));
 		padding: 34px 34px 32px;
-		border-radius: 28px;
+		border-radius: calc(28px * var(--radius-scale, 1));
 		background: rgb(14 14 18 / 0.46);
 		-webkit-backdrop-filter: blur(40px) saturate(1.7) brightness(0.72);
 		backdrop-filter: blur(40px) saturate(1.7) brightness(0.72);
@@ -318,8 +324,6 @@
 		.panel { background: rgb(18 18 22 / 0.92); }
 		.panel.light { background: rgb(248 246 242 / 0.94); }
 	}
-	.mark-light, .light .mark-dark { display: none; }
-	.light .mark-light { display: block; }
 	.brand { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 28px; font: 650 24px/1 var(--font-ui); letter-spacing: -0.015em; color: #fff; }
 	.title { font: var(--t-title1); letter-spacing: var(--t-title1-track); text-align: center; color: #fff; text-wrap: balance; }
 	.lead { margin: 8px 0 20px; color: rgb(255 255 255 / 0.68); font: var(--t-callout); text-align: center; text-wrap: pretty; }
@@ -339,7 +343,7 @@
 	.submit :global(.ui-btn[aria-busy='true']:disabled) { opacity: 1; }
 	.sk { height: 300px; margin-top: 20px; border-radius: var(--r-card); background: rgb(255 255 255 / 0.06); }
 	.light .sk { background: rgb(0 0 0 / 0.05); }
-	.form-error { margin-top: 14px; padding: 10px 14px; border-radius: 12px; background: rgb(255 69 58 / 0.12); border: 1px solid rgb(255 69 58 / 0.26); color: #ffb3ad; font: 500 13px/1.45 var(--font-ui); text-align: center; }
+	.form-error { margin-top: 14px; padding: 10px 14px; border-radius: var(--r-card); background: rgb(255 69 58 / 0.12); border: 1px solid rgb(255 69 58 / 0.26); color: #ffb3ad; font: 500 13px/1.45 var(--font-ui); text-align: center; }
 	.light .form-error { background: rgb(255 241 240 / 0.88); border-color: rgb(215 0 21 / 0.35); color: #9b0010; }
 	.form-error :global(a) { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 	.back { margin: 16px 0 0; text-align: center; font: var(--t-subhead); }
@@ -356,7 +360,7 @@
 		padding: 15px 6px 10px;
 		text-align: center;
 		border: 1px solid rgb(255 255 255 / 0.08);
-		border-radius: 16px;
+		border-radius: var(--r-panel);
 		background: rgb(118 118 128 / 0.22);
 		color: rgb(255 255 255 / 0.78);
 		font: 500 12px/1.2 var(--font-ui);
@@ -406,9 +410,9 @@
 	/* Phones: a floating card at the bottom, as on the sign-in page. */
 	@media (max-width: 600px) {
 		.wrap { --fr: 0px; place-items: end center; padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, calc(env(safe-area-inset-bottom) + 12px)) max(24px, env(safe-area-inset-left)); }
-		.panel { width: 100%; max-width: 440px; padding: 14px 16px 16px; border-radius: 24px; }
+		.panel { width: 100%; max-width: 440px; padding: 14px 16px 16px; border-radius: calc(24px * var(--radius-scale, 1)); }
 		.brand { gap: 12px; margin-bottom: 16px; font-size: 18px; }
-		.brand img { width: 26px; height: 26px; }
+		.brand :global(.brand-mark) { width: 26px; height: 26px; }
 		.title { font-size: 20px; line-height: 1.15; }
 		.lead { margin: 4px 0 10px; }
 		.panel :global(.field) { gap: 2px; }

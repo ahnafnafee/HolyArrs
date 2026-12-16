@@ -69,15 +69,21 @@ const (
 // staff; an Alert carries it only when the owner ticks it.
 const MomentPlugin = "plugin_message"
 
+// MomentSummary is one message a day of what came in and what failed, to
+// the staff; an Alert carries it only when the owner ticks it.
+const MomentSummary = "daily_summary"
+
 // Moments lists the moments in the order screens show them.
 var Moments = []string{MomentWaiting, MomentApproved, MomentTurnedDown, MomentReady, MomentNewEpisodes, MomentNewAlbums,
-	MomentReported, MomentFixed, MomentGrab, MomentDownloaded, MomentDownloadFailed, MomentImport, MomentRename, MomentAdd, MomentDelete, MomentArtwork, MomentHealth, MomentDecision, MomentSubtitle, MomentPlugin}
+	MomentReported, MomentFixed, MomentGrab, MomentDownloaded, MomentDownloadFailed, MomentImport, MomentRename, MomentAdd, MomentDelete, MomentArtwork, MomentHealth, MomentDecision, MomentSubtitle, MomentPlugin, MomentSummary}
 
 // Person is someone a message is about, with where Alerts reach them.
 type Person struct {
 	Name      string `json:"name"`
 	Email     string `json:"email,omitempty"`
 	DiscordID string `json:"discord_id,omitempty"`
+	// PushoverKey never leaves HolyArrs in a webhook or plugin message.
+	PushoverKey string `json:"-"`
 }
 
 // Message is one moment to tell.
@@ -103,7 +109,7 @@ type Message struct {
 	// Report is the problem report it is about, when there is one.
 	Report *Report
 	// Poster is the public https address of the title's picture (a movie
-	// or show poster, an album cover), shown by Discord and Telegram; ""
+	// or show poster, an album cover), shown by Discord, Telegram and ntfy; ""
 	// has none.
 	Poster string
 	// TitleID is the Library title a message without a Library Event is
@@ -113,7 +119,7 @@ type Message struct {
 	// picture.
 	ArtistMBID, AlbumMBID string
 	// About is the title's description and AskedBy who asked for it; both
-	// are added to Telegram messages.
+	// are added to Telegram and ntfy messages.
 	About   string
 	AskedBy []string
 	// titleKind, titleTMDB and titleIMDb are read from TitleID for link
@@ -122,6 +128,9 @@ type Message struct {
 	// head is the word a Library moment's subject starts with ("" is the
 	// moment's own word; an import that replaced a file says Upgraded).
 	head string
+	// pushed holds the personal Pushover keys already settled, so a new try
+	// never sends someone the same message twice.
+	pushed map[string]error
 }
 
 // Report names the problem report a message is about.
@@ -290,6 +299,7 @@ func (s *Sender) SendOne(ctx context.Context, a domain.Alert, m Message) error {
 	if waits == nil {
 		waits = DefaultBackoff
 	}
+	m.pushed = map[string]error{}
 	err = s.attempt(ctx, op, a, m)
 	for i := 0; err != nil && retryable(err) && i < len(waits); i++ {
 		t := time.NewTimer(max(waits[i], askedWait(err)))
@@ -644,6 +654,18 @@ func cutRunes(s string, n int) string {
 	}
 	r := []rune(s)
 	return strings.TrimRight(string(r[:n-1]), " \n") + "…"
+}
+
+// cutBytes is cutRunes for a limit in bytes; it never splits a letter.
+func cutBytes(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	n -= len("…")
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return strings.TrimRight(s[:n], " \n") + "…"
 }
 
 // subjectHeader writes a Subject value: no line breaks, at most subjectMax

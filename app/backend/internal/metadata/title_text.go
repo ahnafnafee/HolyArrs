@@ -41,9 +41,9 @@ func (x TitleText) Apply(it *DiscoverItem) {
 }
 
 // textLanguages are the languages the app is shown in.
-var textLanguages = []string{"ar", "bg", "bn", "ca", "cs", "da", "de", "el", "en", "es", "et", "fa", "fi", "fil", "fr", "he", "hi", "hr", "hu",
-	"id", "is", "it", "ja", "ko", "lt", "lv", "ms", "nb", "nl", "pl", "pt-br", "pt-pt", "ro", "ru", "sk", "sr", "sv", "ta", "th", "tr", "uk", "vi",
-	"zh-cn", "zh-tw"}
+var textLanguages = []string{"ar", "bg", "bn", "bs", "ca", "cs", "da", "de", "el", "en", "es", "es-419", "et", "eu", "fa", "fi", "fil", "fr", "he", "hi", "hr", "hu",
+	"id", "is", "it", "ja", "ko", "lt", "lv", "ml", "ms", "nb", "nl", "pl", "pt-br", "pt-pt", "ro", "ru", "sk", "sl", "sr", "sv", "ta", "te", "th", "tr", "uk", "vi",
+	"zh-cn", "zh-tw", "ur", "ps", "mr", "gu", "kn", "pa", "ne", "si", "my", "km", "am", "sw", "zu", "af", "uz", "kk", "az", "ka", "hy", "mn", "sq", "mk", "gl", "cy", "fr-ca"}
 
 // IsTextLanguage says whether lang is one of the app languages titles have
 // texts in (de, pt-br, zh-tw).
@@ -51,9 +51,10 @@ func IsTextLanguage(lang string) bool { return slices.Contains(textLanguages, la
 
 // tmdbRegion is the country whose TMDB text a language reads first, where
 // it is not the language code itself (de-DE, fr-FR).
-var tmdbRegion = map[string]string{"en": "US", "es": "ES", "pt-br": "BR", "pt-pt": "PT", "zh-cn": "CN", "zh-tw": "TW", "nb": "NO",
+var tmdbRegion = map[string]string{"en": "US", "es": "ES", "es-419": "MX", "eu": "ES", "pt-br": "BR", "pt-pt": "PT", "zh-cn": "CN", "zh-tw": "TW", "nb": "NO",
 	"ar": "SA", "ja": "JP", "uk": "UA", "he": "IL", "el": "GR", "cs": "CZ", "da": "DK", "sv": "SE", "vi": "VN", "hi": "IN", "ko": "KR",
-	"fil": "PH", "ca": "ES", "fa": "IR", "bn": "BD", "ta": "IN", "ms": "MY", "sr": "RS", "et": "EE"}
+	"fil": "PH", "ca": "ES", "fa": "IR", "bn": "BD", "ta": "IN", "te": "IN", "ml": "IN", "ms": "MY", "sr": "RS", "et": "EE",
+	"bs": "BA", "sl": "SI", "ur": "PK", "ps": "AF", "mr": "IN", "gu": "IN", "kn": "IN", "pa": "IN", "ne": "NP", "si": "LK", "my": "MM", "km": "KH", "am": "ET", "sw": "KE", "zu": "ZA", "af": "ZA", "uz": "UZ", "kk": "KZ", "az": "AZ", "ka": "GE", "hy": "AM", "mn": "MN", "sq": "AL", "mk": "MK", "gl": "ES", "cy": "GB", "fr-ca": "CA"}
 
 // tmdbNext is the country read second, before the language's others.
 var tmdbNext = map[string]string{"zh-cn": "SG", "zh-tw": "HK"}
@@ -63,6 +64,17 @@ var tmdbNext = map[string]string{"zh-cn": "SG", "zh-tw": "HK"}
 func appLanguage(tag string) string {
 	parts := strings.Split(strings.ToLower(strings.ReplaceAll(strings.TrimSpace(tag), "_", "-")), "-")
 	switch parts[0] {
+	case "es":
+		// Spain keeps es; every other region's Spanish reads Latin American.
+		if len(parts) == 1 || slices.Contains([]string{"es", "ea", "ic", "gq"}, parts[len(parts)-1]) {
+			return "es"
+		}
+		return "es-419"
+	case "fr":
+		if slices.Contains(parts[1:], "ca") {
+			return "fr-ca"
+		}
+		return "fr"
 	case "pt":
 		if slices.Contains(parts[1:], "pt") {
 			return "pt-pt"
@@ -235,6 +247,15 @@ func (t *TMDB) rememberTexts(kind, tmdbID string, texts map[string]TitleText) {
 	t.texts[kind+"|"+tmdbID] = texts
 }
 
+// textIn is a title's kept text in lang. Texts kept before es-419 existed
+// have only es, which still beats English.
+func textIn(texts map[string]TitleText, lang string) TitleText {
+	if x, ok := texts[lang]; ok || lang != "es-419" {
+		return x
+	}
+	return texts["es"]
+}
+
 // KeptText is a title's text in an app language, from what its details
 // left (memory, then Disk); it never asks outside. ok is false when no
 // details were read for the title yet; an empty text means English.
@@ -249,7 +270,7 @@ func (t *TMDB) KeptText(ctx context.Context, kind, tmdbID, lang string) (TitleTe
 			t.rememberTexts(kind, tmdbID, texts)
 		}
 	}
-	return texts[lang], ok
+	return textIn(texts, lang), ok
 }
 
 // batchCache reads many cache keys in one query (LookupCache implements it).
@@ -277,7 +298,7 @@ func (t *TMDB) KeptTexts(ctx context.Context, refs [][2]string, lang string) map
 		}
 		seen[ref] = struct{}{}
 		if texts, ok := t.texts[ref[0]+"|"+ref[1]]; ok {
-			if x := texts[lang]; x != (TitleText{}) {
+			if x := textIn(texts, lang); x != (TitleText{}) {
 				out[ref] = x
 			}
 			continue
@@ -306,7 +327,7 @@ func (t *TMDB) KeptTexts(ctx context.Context, refs [][2]string, lang string) map
 				}
 				ref := byKey[k]
 				loaded[ref[0]+"|"+ref[1]] = texts
-				if x := texts[lang]; x != (TitleText{}) {
+				if x := textIn(texts, lang); x != (TitleText{}) {
 					out[ref] = x
 				}
 			}
@@ -317,7 +338,7 @@ func (t *TMDB) KeptTexts(ctx context.Context, refs [][2]string, lang string) map
 			var texts map[string]TitleText
 			if err == nil && found && json.Unmarshal(b, &texts) == nil {
 				loaded[ref[0]+"|"+ref[1]] = texts
-				if x := texts[lang]; x != (TitleText{}) {
+				if x := textIn(texts, lang); x != (TitleText{}) {
 					out[ref] = x
 				}
 			}
@@ -395,6 +416,30 @@ func TexterFor(ctx context.Context, provider Provider) (Texter, bool) {
 	}
 	x, ok := provider.(Texter)
 	return x, ok
+}
+
+// KeptNames gives the names kept in lang for refs (kind, TMDB id); a title
+// without a kept name is left out.
+func KeptNames(ctx context.Context, p Provider, refs [][2]string, lang string) map[[2]string]string {
+	texter, ok := TexterFor(ctx, p)
+	if !ok || len(refs) == 0 {
+		return nil
+	}
+	out := map[[2]string]string{}
+	if bt, ok := texter.(BatchTexter); ok {
+		for ref, x := range bt.KeptTexts(ctx, refs, lang) {
+			if x.Name != "" {
+				out[ref] = x.Name
+			}
+		}
+		return out
+	}
+	for _, ref := range refs {
+		if x, ok := texter.KeptText(ctx, ref[0], ref[1], lang); ok && x.Name != "" {
+			out[ref] = x.Name
+		}
+	}
+	return out
 }
 
 // SeasonTexter reads a season's episode texts in an app language.

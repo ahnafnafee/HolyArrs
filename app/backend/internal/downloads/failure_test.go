@@ -59,15 +59,16 @@ func TestDangerousFilesFailTheDownload(t *testing.T) {
 	}
 }
 
-func TestDangerousFilesAllowedWhenSettingOff(t *testing.T) {
+// Programs and fake files always fail a download; the old switch no longer turns that off.
+func TestDangerousFilesFailEvenWithOldSettingOff(t *testing.T) {
 	w, m := setup(t)
 	w.setting(t, SettingFailDangerous, "false")
 	id := grabbed(t, w, m)
 	w.fake.set(hash, map[string]any{"progress": 1.0, "state": "stalledUP"})
 	w.fake.files[hash] = []map[string]any{{"name": "setup.exe", "size": 100}}
 	_, _ = m.SyncOnce(context.Background())
-	if d := w.download(t, id); d.State != "finished" {
-		t.Fatalf("want finished with the setting off, got %s", d.State)
+	if d := w.download(t, id); d.State != "failed" {
+		t.Fatalf("want failed with the old setting off, got %s", d.State)
 	}
 }
 

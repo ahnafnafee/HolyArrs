@@ -52,7 +52,7 @@
 	.eps { min-width: 0; }
 	.eps summary { display: flex; align-items: center; min-height: 32px; color: var(--text-muted); cursor: pointer; }
 	.eps summary:hover { color: var(--text); }
-	.eps summary:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 6px; }
+	.eps summary:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-sm); }
 	.files { list-style: none; padding: 0; margin: 0; }
 	.files li { display: flex; flex-wrap: wrap; gap: 2px var(--s-2); padding: 2px 0; }
 	.files li.left .path { color: var(--text-muted); }

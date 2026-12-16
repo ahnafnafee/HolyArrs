@@ -2,17 +2,13 @@ package sources
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
-	"path"
-	"path/filepath"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
@@ -46,8 +42,9 @@ type epSlot struct {
 	ref mediafiles.EpisodeRef
 	it  mediafiles.Item
 	// sl is nil when the episode has no Slot in this Version.
-	sl  *mediafiles.Slot
-	cur *mediafiles.Current
+	sl      *mediafiles.Slot
+	cur     *mediafiles.Current
+	hasFile bool
 	// kept means the show is kept up to date and the Slot is wanted (mediafiles.SlotKept).
 	kept            bool
 	otherFolderCopy bool
@@ -122,64 +119,6 @@ func episodeReleaseStart(it mediafiles.Item) *time.Time {
 	return it.AirDate
 }
 
-// currentOf describes the file a Slot of Title ti holds for the
-// better-than-what-we-have step, or nil when it holds none.
-func currentOf(ctx context.Context, db *sql.DB, ti mediafiles.Title, sl mediafiles.Slot, pr mediafiles.PickRules) *mediafiles.Current {
-	if sl.FileID == nil {
-		return nil
-	}
-	var f mediafiles.File
-	if err := mediafiles.LoadFile(ctx, db, *sl.FileID, &f); err != nil || f.State != "present" {
-		return nil
-	}
-	name := strings.TrimSuffix(path.Base(f.RelativePath), path.Ext(f.RelativePath))
-	if f.ReleaseName != nil && *f.ReleaseName != "" {
-		name = *f.ReleaseName
-	}
-	var ver mediafiles.Version
-	_ = database.Get(ctx, db, "versions", sl.VersionID, &ver)
-	audio := mediafiles.FileLanguages(f.MediaInfo, ver.AudioLanguages)
-	if cur := mediafiles.CurrentOfOwnedFile(f, name, audio, ti, pr.Body); cur.Step != "" {
-		return &cur
-	}
-	if mediafiles.IsMusicRules(pr.Body) {
-		if word := trackFormat(ctx, db, f); word != "" {
-			if cur := mediafiles.CurrentOf(name+" ["+word+"]", f.Size, f.AddedAt, pr.Body); cur.Step != "" {
-				cur.Protocol, _ = f.MediaInfo["protocol"].(string)
-				return &cur
-			}
-		}
-	}
-	return nil
-}
-
-// trackFormat is the format word of a track file: its extension, or for a file
-// that may hold either kind the codec read from its library folder. A lossless
-// copy must stay protected however it was named.
-func trackFormat(ctx context.Context, db *sql.DB, f mediafiles.File) string {
-	ext := strings.ToLower(path.Ext(f.RelativePath))
-	switch ext {
-	case "":
-		return ""
-	case ".m4a", ".mka", ".mp4":
-		lib, err := mediafiles.LibraryPathOfVersion(ctx, db, f.VersionID)
-		if err != nil {
-			return ""
-		}
-		info, err := mediafiles.Inspect(filepath.Join(lib, filepath.FromSlash(f.RelativePath)))
-		if err != nil {
-			return ""
-		}
-		if l, known := info.Lossless(); known && l {
-			return "LOSSLESS"
-		}
-		return info.AudioWord()
-	case ".tak":
-		return "LOSSLESS"
-	}
-	return strings.ToUpper(strings.TrimPrefix(ext, "."))
-}
-
 // loadShow reads a show's episodes with their Slots in one Version.
 func (s *Searcher) loadShow(ctx context.Context, ti mediafiles.Title, ver mediafiles.Version) (showSet, error) {
 	db := s.Store.Read()
@@ -216,6 +155,7 @@ func (s *Searcher) loadShow(ctx context.Context, ti mediafiles.Title, ver mediaf
 			return set, err
 		}
 	}
+	curBatch := newSlotCurrentBatch(ctx, db, ti, ver, slots, set.pr)
 	soon := time.Now().Add(24 * time.Hour)
 	for _, it := range its {
 		e := epSlot{it: it, sl: byItem[it.ID]}
@@ -232,7 +172,7 @@ func (s *Searcher) loadShow(ctx context.Context, ti mediafiles.Title, ver mediaf
 		if e.sl != nil {
 			e.otherFolderCopy = covered[e.sl.ID]
 			e.kept = e.kept && !e.otherFolderCopy
-			e.cur = currentOf(ctx, db, ti, *e.sl, set.pr)
+			e.cur, e.hasFile = curBatch.of(ctx, db, it, *e.sl)
 		}
 		set.eps = append(set.eps, e)
 	}
@@ -276,7 +216,7 @@ func (s *Searcher) loadShow(ctx context.Context, ti mediafiles.Title, ver mediaf
 }
 
 func (set showSet) ref() mediafiles.TitleRef {
-	r := mediafiles.TitleRef{ID: set.ti.ID, Name: set.ti.Name, Aliases: set.ti.Aliases, Kind: "show", SeasonNames: set.seasonNames}
+	r := mediafiles.TitleRef{ID: set.ti.ID, Name: set.ti.SearchName(), Aliases: set.ti.SearchAliases(), Kind: "show", SeasonNames: set.seasonNames}
 	if set.ti.Year != nil {
 		r.Year = *set.ti.Year
 	}
@@ -379,7 +319,7 @@ func (s *Searcher) judgeShow(ctx context.Context, set showSet, all []found, hand
 	for i, f := range all {
 		p := parseItem(f.item, releasename.Hints{Size: f.item.Size, Show: true, MultiLanguages: f.src.MultiLanguages, NoLanguage: f.src.NoLanguageLanguages}, tref)
 		rels[i] = mediafiles.ReleaseFacts{Name: f.item.Title, Parse: p, Size: f.item.Size, Protocol: f.item.Protocol, Seeders: f.item.Seeders, ClaimedSeeders: f.item.ClaimedSeeders,
-			PublishedAt: f.item.Published, InfoHash: f.item.InfoHash, SourcePriority: f.src.Priority, Dangerous: bad.has(listingHash(f.item.InfoHash, f.item.Link), f.item.Title)}
+			PublishedAt: f.item.Published, InfoHash: f.item.InfoHash, SourcePriority: f.src.Priority, Freeleech: f.item.Freeleech, Dangerous: bad.has(listingHash(f.item.InfoHash, f.item.Link), f.item.Title)}
 		m := mediafiles.MatchRelease(p, []mediafiles.TitleRef{tref})
 		byID := m.Title == nil && (f.byID || set.sameID(f.item))
 		if byID {
@@ -411,7 +351,7 @@ func (s *Searcher) judgeShow(ctx context.Context, set showSet, all []found, hand
 		m, byID := ms[i], byIDs[i]
 		pv.prepare(i, &rels[i])
 		set.upgrades = pv.upgradesOf(i)
-		ss := mediafiles.SlotSet{Match: m, MinSeeders: f.src.MinSeeders, HandSearch: hand, Listing: set.listing, SkipGate: skipGate, Out: true,
+		ss := mediafiles.SlotSet{Match: m, MinSeeders: f.src.MinSeeders, FreeleechOnly: f.src.Limits.FreeleechOnly, HandSearch: hand, Listing: set.listing, SkipGate: skipGate, Out: true,
 			Checks: checks}
 		if byID {
 			// Kept with the Release, so it stays matched when it is judged again while it waits.
@@ -424,6 +364,8 @@ func (s *Searcher) judgeShow(ctx context.Context, set showSet, all []found, hand
 			// Judge compares one Slot's copy: the advice for that Slot.
 			rels[i].PolicyUpgrade = set.upgrades[ss.SlotIDs[0]]
 		}
+		rels[i].WholeMinutes = ss.WholeMinutes
+		rels[i].Parse.Languages = mediafiles.AudioNamed(rels[i], ss)
 		vs[i] = copyChoiceVerdict(set.ti, set.ver, rels[i], mediafiles.Judge(rels[i], ss, body))
 	}
 	if set.window > 0 {
@@ -443,6 +385,7 @@ func (s *Searcher) judgeShow(ctx context.Context, set showSet, all []found, hand
 			}
 		}
 	}
+	s.refuseOverLimits(ctx, rels, vs, time.Now())
 	s.holdStalled(ctx, rels, vs, hand, time.Now())
 	for i := range vs {
 		pv.finish(i, &vs[i])
@@ -518,11 +461,15 @@ func (set showSet) lines(ss *mediafiles.SlotSet, rel mediafiles.ReleaseFacts, re
 		ss.MatchReasons = append(ss.MatchReasons, matchFail("not_asked", "holds "+coverLabel(covered)+", not what was searched for"))
 		return
 	}
-	runtime := 0
+	runtime, whole := 0, past == ""
 	for _, e := range covered {
 		runtime += e.runtime
+		whole = whole && e.runtime > 0
 	}
 	ss.RuntimeMinutes = runtime
+	if whole {
+		ss.WholeMinutes = runtime
+	}
 	// No length known: count the episodes instead.
 	if runtime == 0 {
 		ss.FloorEpisodes = len(covered)
@@ -681,7 +628,15 @@ func (s *Searcher) pickShow(ctx context.Context, all []found, vs []mediafiles.Ve
 			order = append(order, i)
 		}
 	}
-	sort.SliceStable(order, func(a, b int) bool { return vs[order[a]].Rank < vs[order[b]].Rank })
+	// A Release held for stalling (its own or its route's) goes after every other one while its hold
+	// lasts, as in pickWinner: the next best one takes its episodes meanwhile.
+	sort.SliceStable(order, func(a, b int) bool {
+		x, y := vs[order[a]], vs[order[b]]
+		if hx, hy := givesWay(x, now), givesWay(y, now); hx != hy {
+			return hy
+		}
+		return x.Rank < y.Rank
+	})
 	taken := map[int64]bool{}
 	var out []showPick
 	for _, i := range order {

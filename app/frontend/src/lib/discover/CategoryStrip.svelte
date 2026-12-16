@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
-	import './anton.css';
+	import '#lib/ui/anton.css';
 	import Shelf from '#lib/ui/Shelf.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { browseHref, type BrowseTile } from './search-browse.ts';
@@ -60,17 +60,17 @@
 	.cat-strip { margin-top: -12px; --ease-tile: var(--ease-out); }
 	.cat-strip :global(.ui-shelf .row) { padding-block: 4px 8px; }
 	.cat-strip :global(.ui-shelf .arrow) { top: calc(50% - 26px); }
-	/* Tiles stay dark in both themes. */
+	/* Tiles stay dark in both themes, tinted with the theme's accent. */
 	.cat {
 		position: relative; isolation: isolate; container-type: inline-size; display: block; height: 84px; overflow: hidden;
-		border-radius: 14px; color: #fff; background: #120a0b; border: 1px solid rgba(255, 255, 255, .07);
+		border-radius: calc(14px * var(--radius-scale, 1)); color: #fff; background: color-mix(in srgb, var(--accent) 6%, #0b0b0b); border: 1px solid rgba(255, 255, 255, .07);
 		transition: transform var(--dur-slow) var(--ease-tile), box-shadow var(--dur-slow) var(--ease-tile), border-color var(--dur-slow) var(--ease-tile);
 	}
 	.art { position: absolute; inset: 0; z-index: -3; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.2); opacity: .3; transition: opacity var(--dur-slow) var(--ease-tile), filter var(--dur-slow) var(--ease-tile), transform var(--dur-slow) var(--ease-tile); }
 	/* Dark glass from the left keeps the wordmark legible. */
-	.cat::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #0b0708 22%, rgba(11, 7, 8, .35) 70%, transparent); transition: opacity var(--dur-slow) var(--ease-tile); }
+	.cat::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 3%, #090909) 22%, color-mix(in srgb, var(--accent) 3%, rgb(9 9 9 / 35%)) 70%, transparent); transition: opacity var(--dur-slow) var(--ease-tile); }
 	.txt { position: absolute; left: 14px; right: 12px; bottom: 10px; display: flex; flex-direction: column; gap: 4px; }
-	small { font: 600 10px/1 var(--font-ui); letter-spacing: .14em; text-transform: uppercase; color: #ff4a52; }
+	small { font: 600 10px/1 var(--font-ui); letter-spacing: .14em; text-transform: uppercase; color: color-mix(in srgb, var(--accent) 82%, #fff); }
 	/* One line always: the size shrinks to the tile width by name length (Anton caps run about .5em). */
 	strong {
 		display: flex; align-items: center; gap: 2px; white-space: nowrap; text-transform: uppercase;
@@ -81,14 +81,14 @@
 	.cat:is(:hover, :focus-visible) strong { transform: scale(1.02); }
 	.cat:hover { transform: translateY(-2px); }
 	.cat:active { transform: scale(.98); }
-	.cat:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg, #0b0708), 0 0 0 4px #d0202a; }
+	.cat:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg, #0b0708), 0 0 0 4px var(--accent); }
 	.cat:focus:not(:focus-visible) { outline: none; }
 	.mosaic { display: flex; gap: 2px; }
 	.mosaic img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; }
-	.cat.all { background: linear-gradient(120deg, #3a0609, #120a0b 70%); }
-	.cat.all small { color: #ffc9cb; }
+	.cat.all { background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 24%, #0b0b0b), color-mix(in srgb, var(--accent) 6%, #0b0b0b) 70%); }
+	.cat.all small { color: color-mix(in srgb, var(--accent) 25%, #fff); }
 	/* A music genre with no picture shows its hue as a gradient, never a broken image. */
-	.cat.tinted { background: linear-gradient(120deg, color-mix(in srgb, var(--tint) 70%, #120a0b), #120a0b 75%); }
+	.cat.tinted { background: linear-gradient(120deg, color-mix(in srgb, var(--tint) 70%, #120a0b), color-mix(in srgb, var(--accent) 6%, #0b0b0b) 75%); }
 	:global(:root[data-theme='light']) .cat { box-shadow: 0 6px 18px -10px rgba(20, 8, 9, .45); border-color: rgba(0, 0, 0, .12); }
 	@media (prefers-color-scheme: light) { :global(:root:not([data-theme='dark'])) .cat { box-shadow: 0 6px 18px -10px rgba(20, 8, 9, .45); border-color: rgba(0, 0, 0, .12); } }
 	/* Minimal: no lift or zoom on hover. */

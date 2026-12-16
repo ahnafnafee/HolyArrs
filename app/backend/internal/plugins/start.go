@@ -67,6 +67,7 @@ type StartAccess struct {
 	Proxy    *ProxyHandle
 	SelfAddr string
 	Folders  []GrantedFolder
+	GPU      bool
 	Env      []string
 	Limits   Limits
 	// Events are the events this start is told (asked for and approved);
@@ -111,6 +112,7 @@ func (s *Store) Start(ctx context.Context, r Runner, id string, in StartInput, a
 		AllowNoFileLock: allow, AllowNoNetLock: allowNet}
 	for _, a := range acc {
 		spec.Proxy, spec.SelfAddr, spec.Folders, spec.Limits, spec.Events = a.Proxy, a.SelfAddr, a.Folders, a.Limits, a.Stdin
+		spec.GPU = a.GPU
 		spec.Env = append(spec.Env, a.Env...)
 	}
 	proc, err := r.Start(ctx, spec)

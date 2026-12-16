@@ -111,7 +111,7 @@ func plexLinkName(ctx context.Context, q conn, userID int64) (name string, ref s
 // single sign-on links.
 func otherWaysIn(ctx context.Context, q conn, userID int64) (int, error) {
 	var others int
-	err := q.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM user_links WHERE user_id = ? AND provider <> 'plex') +
+	err := q.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM user_links WHERE user_id = ? AND provider <> 'plex' AND `+notPluginSQL+`) +
 			(SELECT count(*) FROM sso_links WHERE user_id = ?)`, userID, userID).Scan(&others)
 	return others, err
 }
@@ -302,7 +302,7 @@ func ssoLinksOfUser(ctx context.Context, q conn, userID int64) ([]SSOLinkView, e
 // sign-on links other than one.
 func waysInBesidesSSO(ctx context.Context, q conn, userID int64, kind, issuer string) (int, error) {
 	var others int
-	err := q.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM user_links WHERE user_id = ?) +
+	err := q.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM user_links WHERE user_id = ? AND `+notPluginSQL+`) +
 			(SELECT count(*) FROM sso_links WHERE user_id = ? AND NOT (kind = ? AND issuer = ?))`, userID, userID, kind, issuer).Scan(&others)
 	return others, err
 }
@@ -367,7 +367,7 @@ func LinkImported(ctx context.Context, tx *sql.Tx, userID int64, provider, extID
 func waitsForSignIn(ctx context.Context, q conn, userID int64) (bool, error) {
 	var n int
 	err := q.QueryRowContext(ctx, `SELECT count(*) FROM users u WHERE u.id = ? AND u.state = 'disabled' AND u.password_hash = ''
-		AND u.role != 'owner' AND u.removed_at = '' AND u.updated_at = u.created_at AND EXISTS (SELECT 1 FROM user_links WHERE user_id = u.id)`, userID).Scan(&n)
+		AND u.role != 'owner' AND u.removed_at = '' AND u.updated_at = u.created_at AND EXISTS (SELECT 1 FROM user_links WHERE user_id = u.id AND `+notPluginSQL+`)`, userID).Scan(&n)
 	return n > 0, err
 }
 

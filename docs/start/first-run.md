@@ -76,7 +76,7 @@ A tool such as NixOS, Ansible or Kubernetes can make the owner and an API key at
 
    Coming from Sonarr or Radarr? The names in their shape work too: `HOLYARRS__AUTH__INITIALUSERNAME`, `HOLYARRS__AUTH__INITIALPASSWORD` and `HOLYARRS__AUTH__APIKEY`. See [Environment variables](../reference/env-vars.md).
 
-3. Sign in as the owner to answer the setup steps, or leave them for later.
+3. Sign in as the owner to answer the setup steps, or leave them for later. To set up folders, download apps, Sources and settings without the browser too, use [a config file](../run/config-file.md).
 
 How each start treats them:
 

@@ -36,7 +36,7 @@
 <style>
 	.block { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 	.songs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto); grid-auto-flow: column; gap: 0 24px; margin: 0; padding: 0; list-style: none; }
-	.song { display: grid; grid-template-columns: 32px 48px minmax(0, 1fr) auto 36px; align-items: center; gap: 12px; height: 64px; padding: 0 8px; border-radius: 10px; transition: background var(--dur-fast) var(--ease-out), translate var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out); }
+	.song { display: grid; grid-template-columns: 32px 48px minmax(0, 1fr) auto 36px; align-items: center; gap: 12px; height: 64px; padding: 0 8px; border-radius: var(--r-btn); transition: background var(--dur-fast) var(--ease-out), translate var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out); }
 	.song:hover, .song:focus-within { background: var(--surface-2); translate: 0 -1px; box-shadow: var(--shadow-card); }
 	.num { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--text-muted); font: 600 15px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
 	.num .go { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; color: var(--text); transition: opacity var(--dur-fast) var(--ease-out); }
@@ -46,7 +46,7 @@
 	a.num:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	/* Touch phones: a centred 44px hit area on the song-number link. */
 	@media (max-width: 767px) and (pointer: coarse) { a.num::after { content: ''; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; translate: -50% -50%; } }
-	.cov { position: relative; display: block; flex: none; width: 48px; height: 48px; overflow: hidden; border-radius: 6px; background: var(--surface-2); }
+	.cov { position: relative; display: block; flex: none; width: 48px; height: 48px; overflow: hidden; border-radius: var(--r-sm); background: var(--surface-2); }
 	.cov img { width: 100%; height: 100%; object-fit: cover; }
 	.s-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 	.s-name { font: var(--t-callout); font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -55,7 +55,7 @@
 	.s-more { display: grid; place-items: center; opacity: .6; transition: opacity var(--dur-fast) var(--ease-out); }
 	.song:hover .s-more, .song:focus-within .s-more { opacity: 1; }
 	@media (hover: none) { .s-more { opacity: 1; } }
-	.e { display: inline-grid; place-items: center; width: 15px; height: 15px; margin-right: 6px; border-radius: 3px; background: var(--text-muted); color: var(--bg); font: 700 10px/1 var(--font-ui); vertical-align: 1px; }
+	.e { display: inline-grid; place-items: center; width: 15px; height: 15px; margin-right: 6px; border-radius: calc(3px * var(--radius-scale, 1)); background: var(--text-muted); color: var(--bg); font: 700 10px/1 var(--font-ui); vertical-align: 1px; }
 	@media (prefers-reduced-motion: reduce) { .song:hover { translate: none; } }
 	@media (max-width: 1000px) {
 		.songs { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }

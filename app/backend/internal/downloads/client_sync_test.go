@@ -48,13 +48,13 @@ var writeMethods = map[string]bool{
 	"Add": true, "Remove": true, "PauseItem": true, "ResumeItem": true, "PauseAll": true, "ResumeAll": true, "MoveTop": true, "MoveItem": true, "SetPriority": true,
 	"SetSpeedLimit": true, "Recheck": true, "Reannounce": true, "SetFilePriority": true, "Retry": true, "AddTorrents": true,
 	"Bulk": true, "RemoveMany": true, "SetShareLimits": true, "SetSlowMode": true, "AddTrackers": true, "EditTracker": true,
-	"RemoveTrackers": true, "SetLocation": true, "SetTorrentLimits": true, "SetCategory": true,
+	"RemoveTrackers": true, "SetLocation": true, "SetTorrentLimits": true, "SetCategory": true, "SetPieceOrder": true,
 }
 
 var readMethods = map[string]bool{
 	"Health": true, "List": true, "Get": true, "Status": true, "Trackers": true, "Peers": true, "Properties": true,
 	"TorrentFiles": true, "ListAll": true, "ListActive": true, "SaveBase": true, "SyncMain": true, "History": true,
-	"Queue": true, "JobStages": true, "ServerStats": true, "Session": true,
+	"Queue": true, "JobStages": true, "ServerStats": true, "Session": true, "PieceOrder": true,
 }
 
 var syncerIfaces = map[reflect.Type]bool{

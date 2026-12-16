@@ -56,3 +56,12 @@ describe('owned on a media server', () => {
 		expect(cardAction(c, { manage: false, ask: true })).toBe('ask');
 	});
 });
+
+describe('wide cover', () => {
+	// Genre, mood and title-page rows draw wide cards straight from discoverCard (#1174).
+	it('carries the wide picture beside the poster', () => {
+		const c = discoverCard({ tmdb_id: '74', kind: 'movie', name: 'War of the Worlds', in_library: false, poster: 'p.jpg', backdrop: 'b.jpg' }, 'search-category');
+		expect(c.wide).toBe('b.jpg');
+		expect(c.image).toBe('p.jpg');
+	});
+});

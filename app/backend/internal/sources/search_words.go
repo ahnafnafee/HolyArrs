@@ -3,7 +3,6 @@ package sources
 import (
 	"slices"
 	"strings"
-	"unicode"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
@@ -13,24 +12,10 @@ import (
 // hand search.
 const wordsParam = "words"
 
-// CleanSearchWords trims typed search words and says whether they can be
-// sent: at least minNameLetters letters or digits and at most maxNameLen
-// characters, the same limits the title's other names have.
-func CleanSearchWords(s string) (string, bool) {
-	s = strings.Join(strings.Fields(s), " ")
-	n := 0
-	for _, r := range s {
-		if unicode.IsLetter(r) || unicode.IsDigit(r) {
-			n++
-		}
-	}
-	return s, n >= minNameLetters && len([]rune(s)) <= maxNameLen
-}
-
 // searchWords is the words a person typed for this search ("" for none).
 func searchWords(r *jobs.Run) string {
 	w, _ := r.Job.Params[wordsParam].(string)
-	w, ok := CleanSearchWords(w)
+	w, ok := mediafiles.CleanSearchWords(w)
 	if !ok {
 		return ""
 	}
@@ -55,4 +40,24 @@ func pinWords(q *Query, words string) {
 	}
 	q.Title, q.Aliases, q.other, q.Year = words, nil, nameAsk{}, 0
 	q.IMDb, q.TMDb, q.TVDB, q.TVMaze = "", 0, 0, 0
+}
+
+// askSaved runs one extra search for each of the words saved on the title,
+// sending them instead of the title as a hand search for them does. A hand
+// search with typed words sends only those.
+func askSaved(ti mediafiles.Title, q Query, typed string, ask func(Query) error) error {
+	if typed != "" {
+		return nil
+	}
+	for _, w := range ti.SearchWords {
+		if strings.EqualFold(w, q.Title) {
+			continue
+		}
+		x := q
+		pinWords(&x, w)
+		if err := ask(x); err != nil {
+			return err
+		}
+	}
+	return nil
 }

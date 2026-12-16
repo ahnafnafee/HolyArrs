@@ -47,32 +47,8 @@ func (s *Service) SetPluginArtwork(ctx context.Context, titleID int64, kind stri
 	if len(pic) == 0 || len(pic) > pluginArtMax {
 		return ErrBadArtwork
 	}
-	// Only the header is read: a full decode of a huge picture could run the
-	// server out of memory. The pixel cap bounds what any later resize reads.
-	cfg, format, err := image.DecodeConfig(bytes.NewReader(pic))
-	if err != nil || (format != "jpeg" && format != "png") || cfg.Width < 100 || cfg.Height < 100 || cfg.Width > 4000 || cfg.Height > 4000 ||
-		cfg.Width*cfg.Height > pluginArtPixels {
-		return ErrBadArtwork
-	}
-	ext := ".jpg"
-	if format == "png" {
-		ext = ".png"
-	}
-	sum := sha256.Sum256(pic)
-	name := hex.EncodeToString(sum[:16]) + ext
-	dir := s.Artwork.Dir
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
-	tmp := filepath.Join(dir, ".tmp-"+name)
-	if err := os.WriteFile(tmp, pic, 0o600); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp, filepath.Join(dir, name)); err != nil {
-		os.Remove(tmp)
-		return err
-	}
-	if err := os.WriteFile(filepath.Join(dir, keepName(name)), nil, 0o600); err != nil {
+	name, err := s.keepPicture(pic)
+	if err != nil {
 		return err
 	}
 	old, err := mediafiles.TitleArtwork(ctx, s.Store.Read(), titleID)
@@ -98,4 +74,41 @@ func (s *Service) SetPluginArtwork(ctx context.Context, titleID int64, kind stri
 	}
 	s.Emit(ctx, &domain.Event{Actor: by, Kind: "title_artwork_set", TitleID: &tid, Summary: summary})
 	return nil
+}
+
+// keepPicture checks a picture's bytes (a real JPEG or PNG of sane size)
+// and stores it in the artwork cache, out of the cache trim.
+func (s *Service) keepPicture(pic []byte) (string, error) {
+	if s.Artwork == nil || s.Artwork.Dir == "" {
+		return "", errors.New("pictures are not set up")
+	}
+	if len(pic) == 0 || len(pic) > pluginArtMax {
+		return "", ErrBadArtwork
+	}
+	// Only the header is read: a full decode of a huge picture could run the
+	// server out of memory. The pixel cap bounds what any later resize reads.
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(pic))
+	if err != nil || (format != "jpeg" && format != "png") || cfg.Width < 100 || cfg.Height < 100 || cfg.Width > 4000 || cfg.Height > 4000 ||
+		cfg.Width*cfg.Height > pluginArtPixels {
+		return "", ErrBadArtwork
+	}
+	ext := ".jpg"
+	if format == "png" {
+		ext = ".png"
+	}
+	sum := sha256.Sum256(pic)
+	name := hex.EncodeToString(sum[:16]) + ext
+	dir := s.Artwork.Dir
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+	tmp := filepath.Join(dir, ".tmp-"+name)
+	if err := os.WriteFile(tmp, pic, 0o600); err != nil {
+		return "", err
+	}
+	if err := os.Rename(tmp, filepath.Join(dir, name)); err != nil {
+		os.Remove(tmp)
+		return "", err
+	}
+	return name, os.WriteFile(filepath.Join(dir, keepName(name)), nil, 0o600)
 }

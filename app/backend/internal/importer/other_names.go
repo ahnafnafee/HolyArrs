@@ -9,9 +9,13 @@ import (
 )
 
 // OtherNames are the names a Title's files may carry besides its own: its
-// alternative titles and its original title.
+// alternative titles, its original title and, under the user's own title,
+// the metadata source's name.
 func OtherNames(ti mediafiles.Title) []string {
 	out := append([]string{}, ti.Aliases...)
+	if n := ti.SearchName(); n != ti.Name {
+		out = append(out, n)
+	}
 	if ti.OriginalName != nil && *ti.OriginalName != "" && *ti.OriginalName != ti.Name {
 		out = append(out, *ti.OriginalName)
 	}

@@ -4,7 +4,7 @@
 	"settings.health.title": "Health checks",
 	"settings.health.checkAgain": "Check again",
 	"settings.health.results": "Results",
-	"settings.health.resultsSub": "Health Alerts send each break and fix",
+	"settings.health.resultsSub": "Alerts when a check fails and is fixed",
 	"settings.health.tracking": "Download tracking",
 	"settings.health.readerDown": "Background reader is down. Reading this Downloader directly for now.",
 	"settings.health.readStale": "The last read is too old; a new one is on its way.",
@@ -18,13 +18,15 @@
 	"settings.health.every": "Check for updates every",
 	"settings.health.day": "day",
 	"settings.health.days": "{n} days",
-	"settings.health.lowSpace": "Warn when free space is under (MB)",
-	"settings.health.lowSpaceHint": "Per Library folder disk",
-	"settings.health.minutes": "Check every (minutes)",
+	"settings.health.lowSpace": "Warn when free space is under",
+	"settings.health.lowSpaceHint": "Checked on each folder's disk",
+	"settings.health.minutes": "Check every",
 	"settings.health.guard": "Alert after this many runs in a row",
 	"settings.health.guardHint": "Stops one-off blips from alerting",
 	"settings.health.feed": "Release feed",
 	"settings.health.feedHint": "Empty uses HolyArrs releases",
 	"settings.health.feedLocal": "Feed may be on the local network",
-	"settings.health.prerelease": "Include test versions (like 1.2.0-rc1)"
+	"settings.health.prerelease": "Include test versions (like 1.2.0-rc1)",
+	"settings.health.fullDays": "Warn when a disk will be full within (days)",
+	"settings.health.fullDaysHint": "At the pace of the last 30 days. 0 turns it off"
 }

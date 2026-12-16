@@ -1,6 +1,7 @@
 package plugins
 
 import (
+	"context"
 	"crypto/ed25519"
 	"encoding/hex"
 	"encoding/json"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
 
 // ErrPublisherChanged refuses an update signed by another key than the
@@ -201,6 +203,10 @@ func (e *Engine) promotePending(id string) error {
 		return err
 	}
 	e.saveManifest(id, raw)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	base := FileBase(id, m.Version, e.platform())
+	e.saveThemes(ctx, id, m, func(rel string) ([]byte, error) { return e.fetch(ctx, base+rel) })
 	if err := e.store.SetPending(id, nil); err != nil {
 		return err
 	}

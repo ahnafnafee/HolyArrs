@@ -49,7 +49,7 @@
 {/if}
 
 <style>
-	.held { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 12px 0 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; color: var(--text-muted); font: var(--t-footnote); }
+	.held { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 12px 0 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r-card); color: var(--text-muted); font: var(--t-footnote); }
 	.what { flex: 1; min-width: 0; }
 	.left { font-variant-numeric: tabular-nums; }
 	.go { color: var(--accent-text); font-weight: 600; text-decoration: none; min-height: 24px; display: inline-flex; align-items: center; }

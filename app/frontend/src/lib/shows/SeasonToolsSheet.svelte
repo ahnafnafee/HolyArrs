@@ -130,30 +130,30 @@
 
 <style>
 	.st { display: grid; gap: 14px; }
-	.st-seg { display: inline-flex; justify-self: start; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); }
-	.st-seg button { height: 30px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; }
+	.st-seg { display: inline-flex; justify-self: start; padding: 3px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 7%, transparent); }
+	.st-seg button { height: 30px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: none; color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; }
 	.st-seg button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	/* Bigger touch target on touch screens. */
 	@media (pointer: coarse) { .st-seg button { height: 40px; } }
-	.st-seg button.on { background: var(--surface-1, var(--bg)); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 18%); }
-	.st-del { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--surface-2); color: var(--fail-text); font: 600 14px/1 var(--font-ui); cursor: pointer; }
+	.st-seg button.on { background: var(--surface-1, var(--bg)); color: var(--text); box-shadow: 0 1px 3px color-mix(in srgb, var(--shade, #000) 18%, transparent); }
+	.st-del { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--r-card); background: var(--surface-2); color: var(--fail-text); font: 600 14px/1 var(--font-ui); cursor: pointer; }
 	.st-del:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.st-pack { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); font: 500 13.5px/1.35 var(--font-ui); }
+	.st-pack { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 12px 14px; border-radius: var(--r-card); background: var(--surface-2); font: 500 13.5px/1.35 var(--font-ui); }
 	.st-pack span { min-width: 0; color: var(--text); }
-	.st-next { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--accent-fill); color: var(--text-on-red); font: 600 13.5px/1 var(--font-ui); cursor: pointer; }
+	.st-next { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--r-btn); background: var(--accent-fill); color: var(--text-on-red); font: 600 13.5px/1 var(--font-ui); cursor: pointer; }
 	.st-next:hover { background: var(--accent-fill-hover); }
 	.st-next:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	@media (pointer: coarse) { .st-next { min-height: 44px; } }
 	.st-sum { margin: 0; color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); }
 	.st-files, .st-tl { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-	.st-files li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+	.st-files li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-card); background: var(--surface-2); }
 	/* The empty note spans the row instead of the 28px number column. */
 	.st-files li.st-empty { display: block; }
-	.st-n { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: color-mix(in srgb, var(--text) 8%, transparent); font: 700 12px/1 var(--font-ui); }
+	.st-n { display: grid; place-items: center; width: 26px; height: 26px; border-radius: calc(7px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--text) 8%, transparent); font: 700 12px/1 var(--font-ui); }
 	.st-main { display: grid; gap: 3px; min-width: 0; }
 	.st-main b { font: 600 13px/1.3 var(--font-mono, ui-monospace, monospace); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.st-main small { color: var(--text-muted); font: 500 12.5px/1.2 var(--font-ui); }
 	.st-langs { display: flex; gap: 4px; }
-	.st-langs span { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--text) 28%, transparent); color: var(--text-muted); font: 700 10.5px/1 var(--font-ui); }
+	.st-langs span { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: calc(99px * var(--radius-scale, 1)); border: 1px solid color-mix(in srgb, var(--text) 28%, transparent); color: var(--text-muted); font: 700 10.5px/1 var(--font-ui); }
 	.st-tl li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font: 500 14px/1.35 var(--font-ui); }
 </style>

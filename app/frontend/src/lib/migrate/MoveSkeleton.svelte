@@ -8,7 +8,7 @@
 
 <style>
 	.sk-rail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-	.sk-rail .sk { display: block; height: 40px; border-radius: 12px; }
+	.sk-rail .sk { display: block; height: 40px; border-radius: var(--r-card); }
 	@media (pointer: coarse) {
 		.sk-rail .sk { height: 44px; }
 	}

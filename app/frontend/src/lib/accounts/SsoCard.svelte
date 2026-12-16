@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Single sign-on (OpenID Connect) set up from Settings, for the owner. The server keeps the rules: the password goes with every save, a saved secret never follows a new issuer or client id, and moving to another provider removes the old links.
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { copyText } from '#lib/ui/clipboard.ts';
 	import SettingsCard from '#lib/ui/SettingsCard.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -22,6 +23,7 @@
 		client_id: string;
 		secret_set: boolean;
 		redirect_url: string;
+		redirect_from_env?: boolean;
 		suggested_redirect_url: string;
 		allow_join: boolean;
 		groups_claim: string;
@@ -138,7 +140,7 @@
 
 	async function copyCallback() {
 		try {
-			await navigator.clipboard.writeText(callback);
+			if (!(await copyText(callback))) throw new Error('copy');
 			toasts.push(t('accounts.sso.copied'), 'ok');
 		} catch {
 			toasts.push(t('accounts.sso.copyFailed'), 'fail', { body: t('accounts.sso.selectInstead') });
@@ -198,7 +200,7 @@
 						<span class="sw" aria-hidden="true"></span>
 						<span>{t('accounts.sso.publicClient')}</span>
 					</label>
-					<Field id="sso-callback" label={t('accounts.sso.callbackAddress')} hint={t('accounts.sso.callbackHint')} style="display: flex !important; flex-direction: column; align-items: stretch !important; gap: 6px">
+					<Field id="sso-callback" label={t('accounts.sso.callbackAddress')} hint={t(view.redirect_from_env ? 'accounts.sso.callbackFromEnv' : 'accounts.sso.callbackHint')} style="display: flex !important; flex-direction: column; align-items: stretch !important; gap: 6px">
 						<div class="row callback-row">
 							<input id="sso-callback" class="input mono grow" value={callback} readonly />
 							<Button icon="copy" type="button" onclick={copyCallback}>{t('accounts.sso.copy')}</Button>

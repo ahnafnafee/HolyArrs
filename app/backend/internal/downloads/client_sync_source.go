@@ -8,7 +8,8 @@ import (
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
 
-// SyncView is a read of one Downloader for the sync loop.
+// SyncView is a read of one Downloader for the sync loop. Items is read-only:
+// it can be the map the reader itself holds.
 type SyncView struct {
 	Items    map[string]Job
 	Scope    string

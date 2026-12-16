@@ -260,3 +260,93 @@ func publicFileServer(t *testing.T, body []byte) {
 	t.Cleanup(srv.Close)
 	fakeDNS(t, map[string]string{"public.example": hostPort(t, srv)}, true)
 }
+
+// uploadOnlySab answers as RundfunkArr does (#2164): its SABnzbd side takes uploads only, has no
+// category list, and says "Invalid mode" with a 400 to any call it lacks. It is also the indexer.
+func uploadOnlySab(t *testing.T, nzb string) (srv *httptest.Server, uploads *[]string, reads *int) {
+	uploads, reads = &[]string{}, new(int)
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/nzb" {
+			*reads++
+			_, _ = w.Write([]byte(nzb))
+			return
+		}
+		switch mode := r.URL.Query().Get("mode"); {
+		case mode == "queue", mode == "history":
+			_, _ = w.Write([]byte(`{"queue":{"slots":[],"paused":false},"history":{"slots":[]}}`))
+		case mode == "addfile" && r.Method == http.MethodPost:
+			f, _, err := r.FormFile("name")
+			if err != nil {
+				_, _ = w.Write([]byte(`{"status":false,"error":"Missing NZB file"}`))
+				return
+			}
+			b, _ := io.ReadAll(f)
+			*uploads = append(*uploads, string(b))
+			_, _ = w.Write([]byte(`{"status":true,"nzo_ids":["dl-1"]}`))
+		default:
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"error":"Invalid mode"}`))
+		}
+	}))
+	t.Cleanup(srv.Close)
+	return srv, uploads, reads
+}
+
+func TestGrabUploadsToASabThatTakesNoAddress(t *testing.T) {
+	for _, c := range []struct {
+		name, nzb string
+		uploads   int
+	}{
+		{"an NZB is uploaded", `<?xml version="1.0"?><!-- dA== --><nzb><file post_id="1"/></nzb>`, 1},
+		{"a page is not", `<html>limit reached</html>`, 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			srv, uploads, reads := uploadOnlySab(t, c.nzb)
+			w, m := setup(t)
+			err := w.s.Write(context.Background(), func(tx *sql.Tx) error {
+				for _, q := range []string{
+					"UPDATE downloaders SET adapter = 'sabnzbd', protocol = 'usenet', url = '" + srv.URL + "'",
+					"UPDATE sources SET protocol = 'usenet', url = '" + srv.URL + "/api'",
+					"UPDATE releases SET protocol = 'usenet', info_hash = NULL, link_ref = '" + srv.URL + "/nzb'",
+				} {
+					if _, err := tx.Exec(q); err != nil {
+						return err
+					}
+				}
+				return nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			id, err := m.Grab(context.Background(), w.slotID, w.relID, domain.System)
+			if len(*uploads) != c.uploads || *reads != 1 || (err == nil) != (c.uploads == 1) {
+				t.Fatalf("uploads %q, reads %d, err %v", *uploads, *reads, err)
+			}
+			if err == nil && ((*uploads)[0] != c.nzb || w.download(t, id).ExternalID != "dl-1") {
+				t.Fatalf("uploaded %q, download %+v", (*uploads)[0], w.download(t, id))
+			}
+		})
+	}
+}
+
+// A followed group's Release goes out as an outside download, with no Slot; it is uploaded too.
+func TestSendOutsideUploadsToASabThatTakesNoAddress(t *testing.T) {
+	srv, uploads, _ := uploadOnlySab(t, `<nzb><file/></nzb>`)
+	w, m := setup(t)
+	err := w.s.Write(context.Background(), func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE downloaders SET adapter = 'sabnzbd', protocol = 'usenet', writable = 1, url = ?", srv.URL)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := domain.Source{URL: srv.URL + "/api", AllowLocal: true}
+	if _, err := m.SendOutside(context.Background(), 0, "usenet", "Lab.Show", srv.URL+"/nzb", "", src); err != nil || len(*uploads) != 1 {
+		t.Fatalf("uploads %q, err %v", *uploads, err)
+	}
+	// Another home address than the Source's own is still refused.
+	src.URL = "http://127.0.0.1:9/api"
+	if _, err := m.SendOutside(context.Background(), 0, "usenet", "Lab.Show", srv.URL+"/nzb", "", src); err == nil || len(*uploads) != 1 {
+		t.Fatalf("uploads %q, err %v: want a refusal", *uploads, err)
+	}
+}

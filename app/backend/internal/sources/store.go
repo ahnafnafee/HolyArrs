@@ -126,6 +126,7 @@ type missingFilter struct {
 	States    []string
 	Only      string // movie, show or artist; empty for every kind
 	TitleID   int64  // 0 for every Title
+	Folder    int64  // Library folder of the Version, 0 for every folder
 	EarlyShow bool   // include episodes whose schedule gate has not opened
 }
 
@@ -138,7 +139,7 @@ func (f missingFilter) from() string {
 	}
 	return ` FROM slots s JOIN items i ON i.id = s.item_id JOIN versions v ON v.id = s.version_id
 		JOIN titles t ON t.id = i.title_id
-		WHERE s.state IN (` + ph + `) AND (? = '' OR t.kind = ?) AND (? = 0 OR t.id = ?) AND ` + mediafiles.SlotKeptSQL("i.keep_up_to_date = 1") + ` AND t.state = 'active' AND s.active_download_id IS NULL
+		WHERE s.state IN (` + ph + `) AND (? = '' OR t.kind = ?) AND (? = 0 OR t.id = ?) AND (? = 0 OR v.library_folder_id = ?) AND ` + mediafiles.SlotKeptSQL("i.keep_up_to_date = 1") + ` AND t.state = 'active' AND s.active_download_id IS NULL
 		AND NOT ` + mediafiles.LookOnlySQL + `
 		AND (t.kind = 'movie' OR (? AND t.kind = 'show' AND t.keep_up_to_date = 1` + showGate + ` AND i.dropped_at IS NULL
 			AND (s.file_id IS NOT NULL OR ` + mediafiles.ShowOtherFolderFileSQL + ` IS NULL)
@@ -152,7 +153,7 @@ func (f missingFilter) args(shows, music bool) []any {
 	for _, st := range f.States {
 		a = append(a, st)
 	}
-	return append(a, f.Only, f.Only, f.TitleID, f.TitleID, shows, music)
+	return append(a, f.Only, f.Only, f.TitleID, f.TitleID, f.Folder, f.Folder, shows, music)
 }
 
 // askedTitle is a Title with an approved ask and how many Slots a search of it can queue.

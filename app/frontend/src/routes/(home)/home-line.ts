@@ -20,22 +20,15 @@ export function timeBucket(hour: number): TimeBucket {
 
 // ---- Name ----
 
-/** capitalise makes a login name read like a name: "agent-check" becomes "Agent Check". A name typed with capitals stays as typed. */
+/** capitalise trims a login name for the greeting and drops an email's domain. The name stays as typed: "luis.h" and "deWitt" keep their own spelling. */
 export function capitalise(name: string): string {
-	let n = name.trim();
-	if (n.includes('@')) n = n.slice(0, n.indexOf('@'));
-	if (/\p{Lu}/u.test(n)) return n;
-	return n
-		.split(/[._\s-]+/)
-		.filter(Boolean)
-		.map((w) => w.charAt(0).toLocaleUpperCase() + w.slice(1))
-		.join(' ');
+	const n = name.trim();
+	return n.includes('@') ? n.slice(0, n.indexOf('@')) : n;
 }
 
 /**
  * greetingName is the name to greet someone by: the display name when the
- * account has one (its first word), else the account name made to read like
- * a name. It is '' when what is left looks like an id and not a person.
+ * account has one (its first word), else the account name as typed. It is '' when what is left looks like an id and not a person.
  */
 export function greetingName(displayName: string | null | undefined, accountName: string | null | undefined): string {
 	const display = (displayName ?? '').trim();

@@ -124,8 +124,8 @@ describe('move helpers', () => {
 	});
 
 	it('groups keys to type again by what comes before the first quote or colon', () => {
-		const g = needsGroups(['radarr: indexer "Old": api key', 'Sources "Old": your key', 'radarr: notification "Disc": url', 'just words']);
-		expect(g.map((x) => x.label)).toEqual(['Radarr', 'Sources', 'Other']);
+		const g = needsGroups(['radarr: indexer "Old": api key', 'Indexers "Old": your key', 'radarr: notification "Disc": url', 'just words']);
+		expect(g.map((x) => x.label)).toEqual(['Radarr', 'Indexers', 'Other']);
 		expect(g[0].items).toEqual(['indexer "Old": api key', 'notification "Disc": url']);
 		expect(g[1].items).toEqual(['"Old": your key']);
 		expect(g[2].items).toEqual(['just words']);
@@ -133,13 +133,13 @@ describe('move helpers', () => {
 
 	it('says read counts in our words: no raw keys, no zeros, right plurals', () => {
 		expect(countWord('download_clients', 1)).toBe('1 Downloader');
-		expect(countWord('indexers', 4)).toBe('4 Sources');
+		expect(countWord('indexers', 4)).toBe('4 Indexers');
 		expect(countWord('quality_profiles', 2)).toBe('2 sets of Pick rules');
 		expect(countWord('needs_reentry', 3)).toBe('3 keys to type again');
 		expect(countWord('tags', 0)).toBe('');
 		expect(countWord('mystery_thing', 5)).toBe('');
 		const w = countWords('radarr', { titles: 812, indexers: 4, download_clients: 1, tags: 0, custom_formats: 0, mystery: 9 });
-		expect(w).toBe('812 titles, 4 Sources, 1 Downloader');
+		expect(w).toBe('812 titles, 4 Indexers, 1 Downloader');
 		expect(w).not.toMatch(/_|0 |mystery/);
 		expect(countWords('seerr', { users: 2, requests: 40, tags: 3, notifications: 1, app_links: 2 })).toBe('2 people, 40 requests, 3 tags and 3 more');
 		expect(countWords('radarr', {})).toBe('');

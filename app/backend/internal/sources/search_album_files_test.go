@@ -107,3 +107,51 @@ func TestChooseAlbum_MixNeedsConfirm(t *testing.T) {
 		t.Fatalf("confirmed: %+v %v", ch, err)
 	}
 }
+
+// TestOneFileHoldsAlbum checks that one audio file for an album of several tracks counts as a single image, whatever the name says (issue 2043), and that ordinary albums and one-track releases do not.
+func TestOneFileHoldsAlbum(t *testing.T) {
+	set := albumSet{}
+	for range 12 {
+		set.tracks = append(set.tracks, trackSlot{disc: 1})
+	}
+	for _, c := range []struct {
+		name     string
+		protocol string
+		list     []string
+		count    int
+		want     bool
+	}{
+		{"file list, one flac and a cue", "usenet", []string{"Toxicity.flac", "Toxicity.cue", "cover.jpg"}, 0, true},
+		{"file list, twelve flacs", "usenet", []string{"01.flac", "02.flac", "03.flac", "04.flac"}, 0, false},
+		{"usenet count of one", "usenet", nil, 1, true},
+		{"usenet count of five (not trusted)", "usenet", nil, 5, false},
+		{"torrent count of one", "torrent", nil, 1, true},
+		{"nothing known", "usenet", nil, 0, false},
+	} {
+		rel := mediafiles.ReleaseFacts{Protocol: c.protocol, Files: c.list,
+			Parse: releasename.Parse("System.Of.A.Down-Toxicity-LP-US-24BIT-FLAC-2001-REETKEVER", releasename.Hints{Music: true})}
+		if got := set.oneFileHoldsAlbum(rel, c.count, musicRules{}); got != c.want {
+			t.Errorf("%s: %v, want %v", c.name, got, c.want)
+		}
+	}
+	short := albumSet{tracks: []trackSlot{{disc: 1}}}
+	if short.oneFileHoldsAlbum(mediafiles.ReleaseFacts{Protocol: "torrent", Files: []string{"a.flac"}}, 0, musicRules{}) {
+		t.Error("a one-track release is not an image")
+	}
+}
+
+// TestAlbumSearch_OneFileTurnedDown checks the whole path of issue 2043: a release listed with one file for a five-track album is marked a single image and the default never rule turns it down, while the same name with a file per track is taken.
+func TestAlbumSearch_OneFileTurnedDown(t *testing.T) {
+	name := "Velvet Cartography - Low Tide Atlas (2019) [FLAC] [Vinyl] [24bit]"
+	for _, c := range []struct {
+		files string
+		never bool
+	}{{"#1", true}, {"#5", false}} {
+		ms := &musicServer{answer: func(url.Values) []string { return []string{name + c.files} }}
+		f := seedArtist(t, ms.start(t))
+		_ = f.albumJob(t, &Searcher{Store: f.s}, lta, nil)
+		if r := relByName(t, f.fixture, name); hasCode(r, "hard.never:single_image") != c.never {
+			t.Errorf("%s files: never rule %v, want %v: %v", c.files, !c.never, c.never, reasonCodes(r))
+		}
+	}
+}

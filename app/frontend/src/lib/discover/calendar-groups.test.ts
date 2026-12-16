@@ -21,6 +21,13 @@ describe('card words', () => {
 		expect(entryTag(ep())).toBe('New episode');
 		expect(entryTag(ep({ episode: 1 }))).toBe('Season premiere');
 		expect(entryTag(ep({ season: 1, episode: 1 }))).toBe('Show premiere');
+		expect(entryTag(ep({ season: 2, episode: 10, season_total: 10, season_last: 10 }))).toBe('Finale');
+		expect(entryTag(ep({ season: 2, episode: 9, season_total: 10, season_last: 10 }))).toBe('New episode');
+		// Episode 5 dropped: 9 listed, the finale is still episode 10.
+		expect(entryTag(ep({ season: 2, episode: 9, season_total: 9, season_last: 10 }))).toBe('New episode');
+		expect(entryTag(ep({ season: 2, episode: 10, season_total: 9, season_last: 10 }))).toBe('Finale');
+		expect(entryTag(ep({ season: 0, episode: 3, season_total: 3, season_last: 3 }))).toBe('New episode');
+		expect(entryTag(ep({ season: 4, episode: 1, season_total: 1, season_last: 1 }))).toBe('Season premiere');
 		expect(entryTag(movie('cinema', '2026-12-18'))).toBe('In cinemas');
 		expect(entryTag(movie('physical', '2026-12-18'))).toBe('New movie');
 		expect(entryTag(album('2026-10-09', { album_type: 'EP' }))).toBe('New EP');

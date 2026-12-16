@@ -208,6 +208,12 @@ func TestStreamLinkTable(t *testing.T) {
 	if rec.Code != http.StatusPartialContent || rec.Body.String() != "234" {
 		t.Fatalf("range: %d %q", rec.Code, rec.Body)
 	}
+	if corp := rec.Header().Get("Cross-Origin-Resource-Policy"); corp != "same-origin" {
+		t.Errorf("a stream left same-origin: %q", corp)
+	}
+	if aco := rec.Header().Get("Access-Control-Allow-Origin"); aco != "" {
+		t.Errorf("a stream is open to other origins: %q", aco)
+	}
 	g.h.Reg.Drop("player")
 	rec = httptest.NewRecorder()
 	g.mux.ServeHTTP(rec, asViewer(httptest.NewRequest("GET", out.URL, nil)))
@@ -237,6 +243,9 @@ func TestPluginPageSandboxedAndBridged(t *testing.T) {
 	if ct := rec.Header().Get("Content-Type"); ct != "text/html; charset=utf-8" {
 		t.Errorf("type %q", ct)
 	}
+	if corp := rec.Header().Get("Cross-Origin-Resource-Policy"); corp != "cross-origin" {
+		t.Errorf("page CORP %q", corp)
+	}
 	for _, bad := range []string{"/api/v1/plugin-page-files/nope/index.html", strings.Replace(out.URL, "index.html", "../x.html", 1)} {
 		rec = httptest.NewRecorder()
 		g.mux.ServeHTTP(rec, httptest.NewRequest("GET", bad, nil))
@@ -251,6 +260,7 @@ func TestPluginPageSandboxedAndBridged(t *testing.T) {
 		}
 		return nil
 	}
+	g.h.Access = func(string, string) (string, bool) { return "everyone", false }
 	var ran []string
 	g.h.AsPlugin = func(pl string, r *http.Request) (*http.Response, error) {
 		ran = append(ran, pl+" "+r.Method+" "+r.URL.Path)

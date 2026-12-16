@@ -9,8 +9,9 @@ Plugins add extra features to HolyArrs, such as [remote access with Tailscale](r
 
 ## Before you start
 
-- Only the owner sees and manages **Plugins**.
+- Plugins are on the **Add-ons** page, **Plugins** tab (`/add-ons`; old `/plugins` links still work). Only the owner sees and manages them.
 - Plugins run only when HolyArrs runs on Linux. The Docker image counts.
+- Languages are on the **Languages** tab next to it. English is built in. **Download** fetches another language as a signed text pack and **Use** switches to it; the **x** removes a pack. The **+** button links the translation guide, an AI prompt and **Request a language or a fix** on GitHub.
 - HolyArrs installs only plugins signed by HolyArrs. You can't add a plugin from anywhere else.
 - Each plugin runs locked into its own data folder and can reach only the websites it lists. Each card shows the websites, folders and HolyArrs actions the plugin lists.
 
@@ -40,7 +41,7 @@ The memory, processor and process caps need cgroups v2 on the host; without them
 
 To install Tailscale, follow these steps and pick **Tailscale**, then finish its sign-in in [Remote access](remote-access.md).
 
-1. Open **Plugins** under **System** in the menu.
+1. Open **Add-ons** under **System** in the menu.
 2. Select **Install** next to the plugin.
 3. Read what it lists: **Websites**, **Folders** and **HolyArrs actions**.
 4. Confirm. You should see **Running** next to it.
@@ -51,6 +52,8 @@ To install Tailscale, follow these steps and pick **Tailscale**, then finish its
 - System folders and HolyArrs's own config folder can't be chosen.
 - An update that asks for more (a new website or folder, or writing where it could only read) is installed but stays stopped. Open the plugin, check the list, and select **Approve new access**.
 - If a chosen folder is removed or replaced, the plugin stops with "a folder this plugin uses moved or changed". Choose the folder again.
+- On Unraid user shares and mergerfs, the mover or a server restart can make the same folder look like a new one. To keep it chosen, mount that folder itself in your container settings (for example `/mnt/user/downloads/complete` to `/downloads`) and choose that path. It must be a folder inside the pool, not the whole pool. HolyArrs then goes by the mount, so whatever sits at that host path is what the plugin gets.
+- That does not work for a folder further down inside a mount, or while any plugin may write to another folder. If the plugin stops, check the folder is still the right one, open the plugin and select **Save**.
 
 ### Your own server (Tailscale with Headscale, FlareSolverr, subtitle sites)
 
@@ -68,10 +71,9 @@ Developer mode is for people building their own plugin. It runs unsigned plugins
 
 - **Stop** shuts the plugin down. It stays installed and shows **Stopped**.
 - **Start** runs it again.
-- **Open** shows on a running plugin that adds its own page. It opens that page; the sidebar never lists plugin pages.
-- **Remove** asks what to do with its settings:
-  - **Keep for later** deletes the plugin but saves its settings, so a new install picks them up.
-  - **Sign out and delete** signs the plugin out of any account it uses and deletes everything it saved.
+- **Open** shows on a running plugin that adds its own page. It opens that page; the sidebar lists only the pages you put there. HolyArrs tells the page which theme you picked, so a plugin page with light and dark colours follows your HolyArrs theme, not your device's.
+- **In the sidebar** is a switch beside each page in the plugin's details (**Its pages**). Everyone who may open the page gets the link. It hides while the plugin is stopped and comes back when it runs again. It doesn't change who can open the page. While it is on, the list beside it sets where the link goes: the plugin's choice, or after any row you pick.
+- **Remove** asks you to confirm, then deletes the plugin, its settings and everything it saved. A new install starts with fresh settings.
 
 ## Notices on the page
 
@@ -99,7 +101,7 @@ UDP is blocked for every plugin, so Tailscale always connects through Tailscale'
 
 | Problem | Fix |
 |---|---|
-| No **Plugins** in the menu | Sign in as the owner. |
+| No **Add-ons** in the menu | Sign in as the owner. |
 | "Plugins aren't available on this server." | Plugins are off on this server. Run HolyArrs on Linux or in Docker. |
 | "Couldn't install ..." or "Couldn't start ..." | Try again. If it keeps failing, check the [log](logs.md) for the plugin's name. |
 | A plugin stopped by itself | It hit one of its **Limits**, or it was blocked. Select **Start**, then check the log. |

@@ -338,8 +338,21 @@ func TestM1MigrationsAreAddOnly(t *testing.T) {
 		// TestMediaServersKeptBySiloMigration proves no row or id is lost.
 		// 0184 rebuilds user_links to add the silo provider;
 		// TestUserLinksKeptBySiloMigration proves no link is lost.
+		// 0187 rebuilds sources so a deleted Source's id is never handed out
+		// again; TestSourceIDsMigrationKeepsRows proves no row is lost.
+		// 0189 folds each Prowlarr site's per-app Sources into one, deleting
+		// only the folded copies; TestOneSourcePerSiteMigration proves it.
+		// 0195 rebuilds outside_lists to add the simkl_list kind, copying
+		// every row and column.
+		// 0198 rebuilds rename_steps to add the folder step, copying every
+		// row and column.
+		// 0205 rebuilds media_servers to add the plugin kind;
+		// TestMediaServersKeptByPluginMigration proves no row or id is lost.
+		// 0207 rebuilds subtitle_sites to add the refused reason and pause_said;
+		// TestSubtitleSiteRefusedMigration proves no site, id or subtitle link is lost.
 		if m.Version < 7 || m.Version == 8 || m.Version == 19 || m.Version == 21 || m.Version == 23 || m.Version == 25 || m.Version == 42 || m.Version == 82 ||
-			m.Version == 84 || m.Version == 95 || m.Version == 102 || m.Version == 103 || m.Version == 106 || m.Version == 109 || m.Version == 121 || m.Version == 123 || m.Version == 138 || m.Version == 156 || m.Version == 158 || m.Version == 160 || m.Version == 162 || m.Version == 163 || m.Version == 179 || m.Version == 183 || m.Version == 184 {
+			m.Version == 84 || m.Version == 95 || m.Version == 102 || m.Version == 103 || m.Version == 106 || m.Version == 109 || m.Version == 121 || m.Version == 123 || m.Version == 138 || m.Version == 156 || m.Version == 158 || m.Version == 160 || m.Version == 162 || m.Version == 163 || m.Version == 179 || m.Version == 183 || m.Version == 184 ||
+			m.Version == 187 || m.Version == 189 || m.Version == 195 || m.Version == 198 || m.Version == 205 || m.Version == 207 {
 			continue
 		}
 		up := strings.ToUpper(m.SQL)

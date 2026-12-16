@@ -526,3 +526,49 @@ func TestUnmatchedNamesOtherPressing(t *testing.T) {
 		t.Fatalf("got %v", got)
 	}
 }
+
+// Files tagged as a Pressing of their album that is not read yet (big albums
+// keep only some) get the card that offers it, and each file names the song
+// it came closest to (#2266).
+func TestUnmatchedOffersTaggedPressingNotRead(t *testing.T) {
+	w := newUWorld(t)
+	ctx := context.Background()
+	root := func(p ...string) string { return filepath.Join(append([]string{w.lf.Path}, p...)...) }
+	rel := "c3000000-0000-4000-8000-000000000009"
+	// Grown's two tracks already have files; the copies tagged as another
+	// Pressing then fit only tracks that are filled.
+	flacFile(t, root("Main Band", "Grown", "01 - First.flac"), 150000, 100)
+	flacFile(t, root("Main Band", "Grown", "02 - Second.flac"), 160000, 100)
+	if _, err := w.svc.Rescan(ctx, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	flacFile(t, root("Main Band", "Grown Holiday", "01 - First.flac"), 150000, 100, "ALBUM=Grown", "TRACKNUMBER=1", "TITLE=First",
+		"MUSICBRAINZ_ALBUMID="+rel)
+	flacFile(t, root("Main Band", "Grown Holiday", "02 - Second.flac"), 160000, 100, "ALBUM=Grown", "TRACKNUMBER=2", "TITLE=Second",
+		"MUSICBRAINZ_ALBUMID="+rel)
+	if _, err := w.svc.Rescan(ctx, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	ls, hints, err := w.svc.LeftoverList(ctx, w.ids["Main Band"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	songs := map[string]string{}
+	for _, l := range ls {
+		if l.Music != nil {
+			songs[l.RelativePath] = l.Reason + " " + l.Music.TrackName + " " + l.Music.AlbumName
+		}
+	}
+	if songs["Main Band/Grown Holiday/01 - First.flac"] != importer.FoundHasFile+" First Grown" || songs["Main Band/Grown Holiday/02 - Second.flac"] != importer.FoundHasFile+" Second Grown" {
+		t.Fatalf("closest %v %+v %v", songs, ls, reasons(t, w.s))
+	}
+	var h *PressingHint
+	for i := range hints {
+		if hints[i].AlbumID == w.parts["Grown"] {
+			h = &hints[i]
+		}
+	}
+	if h == nil || h.Release != rel || h.PressingID != 0 || h.Fits != 2 || h.PressingName != "Grown" {
+		t.Fatalf("hints %+v", hints)
+	}
+}

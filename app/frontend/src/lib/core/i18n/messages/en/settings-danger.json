@@ -1,7 +1,7 @@
 {
 	"settings.danger.stopping": "HolyArrs is stopping.",
 	"settings.danger.couldnt": "Couldn't {action}",
-	"settings.danger.title": "Danger zone",
+	"settings.danger.title": "Restart & Shut Down",
 	"settings.danger.ownerOnly": "Owner and admins only",
 	"settings.danger.ask": "{label}?",
 	"settings.danger.yes": "Yes, {action}",
@@ -12,5 +12,5 @@
 	"settings.danger.restart": "Restart HolyArrs",
 	"settings.danger.safe": "Restart in safe mode",
 	"settings.danger.shutdown": "Shut down",
-	"settings.danger.safeNote": "Starts once with only sign-in, Settings and Library. Use it when a Part blocks startup."
+	"settings.danger.safeNote": "Starts once with only sign-in, Settings and Library. Use it when a feature stops HolyArrs from starting."
 }

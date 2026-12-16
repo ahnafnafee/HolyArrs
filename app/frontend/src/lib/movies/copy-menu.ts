@@ -2,13 +2,14 @@
 
 export type CopyAction = 'edition' | 'protect' | 'unprotect' | 'keepAdd' | 'deleteFile' | 'relink' | 'remove';
 
-export function copyActions(version: { main: boolean; look_only?: boolean }, file?: { Protected?: boolean; Origin?: string; State?: string } | null, others = false): CopyAction[] {
+export function copyActions(version: { main: boolean; look_only?: boolean }, file?: { Protected?: boolean; Origin?: string; State?: string } | null, others = false, filledElsewhere = false): CopyAction[] {
 	const out: CopyAction[] = file ? ['edition', file.Protected ? 'unprotect' : 'protect', 'keepAdd'] : [];
 	if (file && canDeleteFile(version, file)) out.push('deleteFile');
 	// A copy whose file is gone, or that has none, may have a folder that was renamed on disk.
 	if (!file || file.State === 'missing') out.push('relink');
-	// Main can go only when its file is gone and another Version can take its place.
-	if (!version.main || (others && file?.State === 'missing')) out.push('remove');
+	// Main can go when its file is gone and another Version can take its place,
+	// or when it has no file and another Version holds one.
+	if (!version.main || (others && file?.State === 'missing') || (!file && filledElsewhere)) out.push('remove');
 	return out;
 }
 

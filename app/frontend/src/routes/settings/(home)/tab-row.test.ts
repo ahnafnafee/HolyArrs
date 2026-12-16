@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-// The Settings page tabs (Library folders ... Import from other apps) must never sit past the screen edge, on a phone or on a wide screen with long words (de, hu, fi, ar): the row wraps onto more lines.
+// The Settings page tabs: on phones one sideways-scrolling row; from 768px hidden, since the sidebar lists the same pages.
 const src = readFileSync(new URL('../+layout.svelte', import.meta.url), 'utf8');
 const style = src.slice(src.indexOf('<style>') + 7, src.indexOf('</style>'));
 
@@ -60,10 +60,17 @@ describe('Settings tab row', () => {
 	it('finds the tab row rules', () => {
 		expect(rules.length).toBeGreaterThan(0);
 	});
-	for (const width of [360, 390, 1024, 1440]) {
-		it(`wraps at ${width}px instead of hiding tabs past the edge`, () => {
-			expect(finalValue(rules, 'flex-wrap', width)).toBe('wrap');
-			expect(finalValue(rules, 'overflow-x', width) ?? 'visible').toBe('visible');
+	// Phones: one row that scrolls sideways (never a second row, never cut off unreachably).
+	for (const width of [360, 390]) {
+		it(`scrolls on one row at ${width}px`, () => {
+			expect(finalValue(rules, 'flex-wrap', width)).toBe('nowrap');
+			expect(finalValue(rules, 'overflow-x', width)).toBe('auto');
+		});
+	}
+	// From 768px the sidebar lists the same pages, so the tab row is hidden.
+	for (const width of [768, 1024, 1440]) {
+		it(`is hidden at ${width}px, where the sidebar shows the pages`, () => {
+			expect(finalValue(rules, 'display', width)).toBe('none');
 		});
 	}
 });

@@ -21,7 +21,7 @@
 	/* fixed sizes keep the layout from jumping when real content lands */
 	.stack { display: flex; flex-direction: column; gap: 8px; }
 	.ui-sk { display: block; }
-	.line { height: 12px; width: 100%; border-radius: 6px; }
+	.line { height: 12px; width: 100%; border-radius: var(--r-sm); }
 	.block { height: 80px; width: 100%; border-radius: var(--r-card); }
 	.poster { aspect-ratio: var(--poster-ratio); width: 100%; border-radius: var(--r-card); }
 	.wide { aspect-ratio: var(--wide-ratio); width: 100%; border-radius: var(--r-card); }

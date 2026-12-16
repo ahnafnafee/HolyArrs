@@ -37,9 +37,9 @@ Seerr, Overseerr, Bazarr, Unpackerr, Prowlarr, Helmarr and the Homepage Sonarr w
 | Settings calls | Pick rules, naming, notifications and backups are not answered. Indexers are answered only the way Prowlarr writes them, one at a time. |
 | Unanswered calls | Return an error. HolyArrs never pretends a call worked. |
 | Episode and movie files | Deleting one file sends it to the holding folder and the title stays. Another Version's copy is never touched. Keep up to date goes off only when **Stop looking for deleted episodes** (or **movies**) is on, as in Sonarr and Radarr. Hooks get `EpisodeFileDelete` and `MovieFileDelete`. Bulk deletes are not answered. |
-| Tags | Not attached to titles, so lists filtered by tag are not narrowed. |
+| Tags | Attached to titles on add, import and edit, returned on title responses, and used to filter old-app webhooks. They do not route Downloaders or Sources in HolyArrs, and list calls do not filter by tag query parameters. |
 | Languages | Carry only their name. No known original language reads "Unknown". |
-| Dashboard lists | `/wanted/missing`, `/calendar`, `/health`, `/queue/details` and `/queue/status` answer on both sides. `/wanted/cutoff` is not answered. |
+| Dashboard lists | `/wanted/missing`, `/wanted/cutoff`, `/calendar`, `/health`, `/queue/details` and `/queue/status` answer on both sides. |
 | Version number | Status reports `4.0.99.0` on the Sonarr side and `5.0.99.0` on the Radarr side, because clients choose their calls from it. |
 
 </details>

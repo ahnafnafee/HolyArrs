@@ -3,7 +3,7 @@ package requests
 import (
 	"context"
 	"database/sql"
-	"strconv"
+	"slices"
 	"strings"
 	"time"
 
@@ -28,18 +28,25 @@ type Step struct {
 	// NextSearch is when the search for missing looks next, for an ask not
 	// looked for yet (waiting only; empty when that search is off).
 	NextSearch *time.Time `json:"next_search,omitempty"`
+	// Failed says every missing part was downloaded and failed (waiting only):
+	// it is looked for again, but nothing has come yet.
+	Failed bool `json:"failed,omitempty"`
+	// OutAt is the first date something not out yet comes out (not_out only,
+	// when it is known).
+	OutAt *time.Time `json:"out_at,omitempty"`
 }
 
 // AddSteps fills Step on approved asks that are not in the Library yet.
 // staff keeps the search's own words for why an ask waits.
 func (s *Service) AddSteps(ctx context.Context, vs []View, staff bool) {
-	db := s.Store.Read()
+	r := &stepReader{db: s.Store.Read(), stmts: map[string]*sql.Stmt{}}
+	defer r.close()
 	for i := range vs {
 		v := &vs[i]
 		if v.State != domain.AskApproved || v.TitleID == nil {
 			continue
 		}
-		if st, ok := stepOf(ctx, db, *v); ok {
+		if st, ok := r.step(ctx, *v); ok {
 			if !staff {
 				st.Text = ""
 			}
@@ -48,31 +55,77 @@ func (s *Service) AddSteps(ctx context.Context, vs []View, staff bool) {
 	}
 }
 
-// stepOf reads where the ask's own part of the title is (its seasons or
+// stepReader reads the steps of one list of asks. What the asks share is
+// read once: the searches waiting or running, the next search for missing,
+// and each statement, prepared the first time an ask needs it.
+type stepReader struct {
+	db       *sql.DB
+	stmts    map[string]*sql.Stmt
+	searches *liveSearches
+	next     *time.Time
+	nextRead bool
+}
+
+func (r *stepReader) close() {
+	for _, st := range r.stmts {
+		_ = st.Close()
+	}
+}
+
+func (r *stepReader) stmt(ctx context.Context, q string) (*sql.Stmt, error) {
+	if st, ok := r.stmts[q]; ok {
+		return st, nil
+	}
+	st, err := r.db.PrepareContext(ctx, q)
+	if err == nil {
+		r.stmts[q] = st
+	}
+	return st, err
+}
+
+// nextSearch is when the search for missing looks next; nil when it is off.
+func (r *stepReader) nextSearch(ctx context.Context) *time.Time {
+	if !r.nextRead {
+		r.nextRead = true
+		var next sql.NullString
+		var on bool
+		if r.db.QueryRowContext(ctx, stepOfSQL3).Scan(&next, &on) == nil && on {
+			if t, ok := parseAt(next); ok {
+				r.next = &t
+			}
+		}
+	}
+	return r.next
+}
+
+// step reads where the ask's own part of the title is (its seasons or
 // episodes, its albums, its 4K or plain copy), over the items the searcher
 // would look for: a decision waiting on a person first, then an import, a
 // download, a search (or a found release waiting out its delay), and else
 // why nothing is coming yet; else that what is missing is not kept up to
 // date. Nothing left to get (or a failed read): no step.
-func stepOf(ctx context.Context, db *sql.DB, v View) (Step, bool) {
+func (r *stepReader) step(ctx context.Context, v View) (Step, bool) {
 	titleID := *v.TitleID
 	part, partArgs := askPart(v)
-	q := stepOfSQL + part
 	args := append([]any{titleID}, partArgs...)
-	rows, err := db.QueryContext(ctx, q, args...)
+	read, err := r.stmt(ctx, stepOfSQL+part)
+	if err != nil {
+		return Step{}, false
+	}
+	rows, err := read.QueryContext(ctx, args...)
 	if err != nil {
 		return Step{}, false
 	}
 	defer rows.Close()
 	seen := map[mediafiles.SlotState]bool{}
-	var slotIDs, partIDs []any
-	reason, missing := "", 0
-	var searched *time.Time
+	var slotIDs, partIDs []int64
+	reason, missing, failed := "", 0, 0
+	var searched, outAt *time.Time
 	for rows.Next() {
 		var id, part int64
 		var state, why string
-		var at sql.NullString
-		if rows.Scan(&id, &state, &why, &part, &at) != nil {
+		var at, air sql.NullString
+		if rows.Scan(&id, &state, &why, &part, &at, &air) != nil {
 			continue
 		}
 		st := mediafiles.SlotState(state)
@@ -82,8 +135,15 @@ func stepOf(ctx context.Context, db *sql.DB, v View) (Step, bool) {
 			partIDs = append(partIDs, part)
 		}
 		switch st {
+		case mediafiles.SlotNotOutYet:
+			if t, ok := parseAt(air); ok && (outAt == nil || t.Before(*outAt)) {
+				outAt = &t
+			}
 		case mediafiles.SlotWanted, mediafiles.SlotBetterWanted, mediafiles.SlotFailed, mediafiles.SlotRejected:
 			missing++
+			if st == mediafiles.SlotFailed {
+				failed++
+			}
 			// Only a search's own words say why nothing came: a slot never
 			// looked for still has the reason it is wanted ("aired …").
 			if t, ok := parseAt(at); ok {
@@ -108,22 +168,16 @@ func stepOf(ctx context.Context, db *sql.DB, v View) (Step, bool) {
 		return Step{Kind: "downloading"}, true
 	// Held: a release was found and waits out the Pick rules' delay; it is
 	// grabbed by itself, nobody has to act.
-	case seen[mediafiles.SlotSearching] || seen[mediafiles.SlotHeld] || searchQueued(ctx, db, titleID, slotIDs, partIDs):
+	case seen[mediafiles.SlotSearching] || seen[mediafiles.SlotHeld] || r.searchQueued(ctx, titleID, slotIDs, partIDs):
 		return Step{Kind: "searching"}, true
 	case missing > 0:
-		st := Step{Kind: "waiting", Text: reason, SearchedAt: searched}
+		st := Step{Kind: "waiting", Text: reason, SearchedAt: searched, Failed: failed == missing}
 		if searched == nil {
-			var next sql.NullString
-			var on bool
-			if db.QueryRowContext(ctx, stepOfSQL3).Scan(&next, &on) == nil && on {
-				if t, ok := parseAt(next); ok {
-					st.NextSearch = &t
-				}
-			}
+			st.NextSearch = r.nextSearch(ctx)
 		}
 		return st, true
 	case seen[mediafiles.SlotNotOutYet]:
-		return Step{Kind: "not_out"}, true
+		return Step{Kind: "not_out", OutAt: outAt}, true
 	// Future seasons only, and no next episode listed yet: it waits for one,
 	// it is not being got.
 	case v.Kind == "show" && v.FutureOnly:
@@ -131,7 +185,7 @@ func stepOf(ctx context.Context, db *sql.DB, v View) (Step, bool) {
 	}
 	// Nothing kept is left to get, but some of what was asked is missing
 	// and switched off: nobody looks for it, so it would never come.
-	if partNotKept(ctx, db, v, part, args) {
+	if r.partNotKept(ctx, v, part, args) {
 		return Step{Kind: "not_kept"}, true
 	}
 	return Step{}, false
@@ -139,7 +193,7 @@ func stepOf(ctx context.Context, db *sql.DB, v View) (Step, bool) {
 
 // partNotKept says some of the ask's own part is missing and not kept up to
 // date. A whole-show ask covers the regular seasons, not the specials.
-func partNotKept(ctx context.Context, db *sql.DB, v View, part string, args []any) bool {
+func (r *stepReader) partNotKept(ctx context.Context, v View, part string, args []any) bool {
 	q := stepNotKeptSQL + part
 	if v.Kind == "show" && len(v.Seasons) == 0 && len(v.Episodes) == 0 {
 		q += " AND p.number > 0"
@@ -149,8 +203,12 @@ func partNotKept(ctx context.Context, db *sql.DB, v View, part string, args []an
 	if v.Kind == "artist" && !strings.Contains(part, "musicbrainz") {
 		q += " AND p.included = 1"
 	}
+	read, err := r.stmt(ctx, q)
+	if err != nil {
+		return false
+	}
 	var n int
-	if err := db.QueryRowContext(ctx, q, args...).Scan(&n); err != nil {
+	if err := read.QueryRowContext(ctx, args...).Scan(&n); err != nil {
 		return false
 	}
 	return n > 0
@@ -209,24 +267,14 @@ func askPart(v View) (string, []any) {
 // searchQueued says a search for the title is waiting or running: the
 // one an approval starts (its scan or refresh first), or one for a slot,
 // season or album of it.
-func searchQueued(ctx context.Context, db *sql.DB, titleID int64, slotIDs, partIDs []any) bool {
-	key := func(p string) string { return p + ":" + strconv.FormatInt(titleID, 10) }
-	q := searchQueuedSQL
-	args := []any{key("scan_then_search"), key("search_wanted"), titleID}
-	if len(slotIDs) > 0 {
-		q += ` OR (kind = 'search_slot' AND json_extract(subject, '$.id') IN (` + marks(len(slotIDs)) + `))`
-		args = append(args, slotIDs...)
+func (r *stepReader) searchQueued(ctx context.Context, titleID int64, slotIDs, partIDs []int64) bool {
+	if r.searches == nil {
+		r.searches = readLiveSearches(ctx, r.db)
 	}
-	if len(partIDs) > 0 {
-		q += ` OR (kind IN ('search_season', 'search_album') AND json_extract(subject, '$.id') IN (` + marks(len(partIDs)) + `))`
-		args = append(args, partIDs...)
-	}
-	q += `)`
-	var n int
-	if err := db.QueryRowContext(ctx, q, args...).Scan(&n); err != nil {
-		return false
-	}
-	return n > 0
+	l := r.searches
+	return l.titles[titleID] ||
+		slices.ContainsFunc(slotIDs, func(id int64) bool { return l.slots[id] }) ||
+		slices.ContainsFunc(partIDs, func(id int64) bool { return l.parts[id] })
 }
 
 // parseAt reads a stored time (the store's layout, or any RFC 3339 one).

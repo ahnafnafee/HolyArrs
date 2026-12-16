@@ -1,6 +1,7 @@
 package sites
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -8,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -110,12 +112,82 @@ func (a *assrt) call(ctx context.Context, p string, v url.Values, out any) (bool
 	return false, nil
 }
 
+// assrtList reads a list the site sends either as a JSON array or as an
+// object keyed by position, such as {"0":{...},"2":{...}} once some entries
+// were left out, or {} when there are none. Entries keep the order of their
+// keys, numbers first.
+type assrtList[T any] []T
+
+func (l *assrtList[T]) UnmarshalJSON(b []byte) error {
+	b = bytes.TrimSpace(b)
+	switch {
+	case bytes.Equal(b, []byte("null")):
+		*l = nil
+		return nil
+	case len(b) > 0 && b[0] == '[':
+		var items []T
+		if err := json.Unmarshal(b, &items); err != nil {
+			return err
+		}
+		*l = items
+		return nil
+	}
+	var byKey map[string]T
+	if err := json.Unmarshal(b, &byKey); err != nil {
+		return err
+	}
+	keys := make([]string, 0, len(byKey))
+	for k := range byKey {
+		keys = append(keys, k)
+	}
+	slices.SortFunc(keys, func(a, b string) int {
+		na, errA := strconv.Atoi(a)
+		nb, errB := strconv.Atoi(b)
+		switch {
+		case errA == nil && errB == nil:
+			return na - nb
+		case errA == nil:
+			return -1
+		case errB == nil:
+			return 1
+		}
+		return strings.Compare(a, b)
+	})
+	items := make([]T, 0, len(keys))
+	for _, k := range keys {
+		items = append(items, byKey[k])
+	}
+	*l = items
+	return nil
+}
+
 type assrtSub struct {
-	ID        int64  `json:"id"`
-	VideoName string `json:"videoname"`
-	Lang      struct {
-		List map[string]any `json:"langlist"`
-	} `json:"lang"`
+	ID        int64     `json:"id"`
+	VideoName string    `json:"videoname"`
+	Lang      assrtLang `json:"lang"`
+}
+
+// assrtLang is a set's languages. The site's server sends an empty list as []
+// rather than {}, for the language list and for the lang field itself, so any
+// array reads as no languages instead of failing the whole search.
+type assrtLang struct {
+	List map[string]any `json:"langlist"`
+}
+
+func (l *assrtLang) UnmarshalJSON(b []byte) error {
+	var v struct {
+		List json.RawMessage `json:"langlist"`
+	}
+	if b = bytes.TrimSpace(b); len(b) > 0 && b[0] == '[' {
+		return nil
+	}
+	if err := json.Unmarshal(b, &v); err != nil {
+		return err
+	}
+	if v.List = bytes.TrimSpace(v.List); len(v.List) == 0 || v.List[0] == '[' {
+		return nil
+	}
+	return json.Unmarshal(v.List, &l.List)
 }
 
 // assrtCJK strips the Chinese title the site often puts before the release
@@ -171,7 +243,7 @@ func (a *assrt) Search(ctx context.Context, q Query) ([]Candidate, error) {
 	v.Set("is_file", "1")
 	var res struct {
 		Sub struct {
-			Subs []assrtSub `json:"subs"`
+			Subs assrtList[assrtSub] `json:"subs"`
 		} `json:"sub"`
 	}
 	if empty, err := a.call(ctx, "/sub/search", v, &res); empty || err != nil {
@@ -206,6 +278,13 @@ func (a *assrt) Search(ctx context.Context, q Query) ([]Candidate, error) {
 type assrtFile struct {
 	URL  string `json:"url"`
 	Name string `json:"f"`
+}
+
+// assrtDetail is one subtitle set as the detail call describes it.
+type assrtDetail struct {
+	URL      string               `json:"url"`
+	Filename string               `json:"filename"`
+	Files    assrtList[assrtFile] `json:"filelist"`
 }
 
 // assrtPick chooses the file in a set: the asked episode first, then the
@@ -252,11 +331,7 @@ func (a *assrt) Download(ctx context.Context, c Candidate) ([]byte, error) {
 	}
 	var res struct {
 		Sub struct {
-			Subs []struct {
-				URL      string      `json:"url"`
-				Filename string      `json:"filename"`
-				Files    []assrtFile `json:"filelist"`
-			} `json:"subs"`
+			Subs assrtList[assrtDetail] `json:"subs"`
 		} `json:"sub"`
 	}
 	if empty, err := a.call(ctx, "/sub/detail", url.Values{"id": {c.Key}}, &res); err != nil || empty {

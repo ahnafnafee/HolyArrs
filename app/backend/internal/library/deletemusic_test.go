@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
@@ -129,7 +130,7 @@ func TestRemoveAlbum(t *testing.T) {
 		t.Fatalf("no track label: %+v", dry.Held[0])
 	}
 	done, err := svc.RemoveEpisodes(ctx, id, RemoveScope{AlbumID: &album}, c, true, domain.System)
-	if err != nil || !done.Applied || fmt.Sprint(done.Held) != fmt.Sprint(dry.Held) {
+	if err != nil || !done.Applied || heldPaths(done.Held) != heldPaths(dry.Held) {
 		t.Fatalf("apply differs from the plan:\n%+v\n%+v", done.Held, dry.Held)
 	}
 	for _, h := range done.Held {
@@ -241,7 +242,7 @@ func TestRemoveArtistNeverAdd(t *testing.T) {
 		t.Fatal(err)
 	}
 	done, err := svc.Remove(ctx, id, c, true, domain.System)
-	if err != nil || fmt.Sprint(done.Held) != fmt.Sprint(dry.Held) || len(done.Held) != 6 {
+	if err != nil || heldPaths(done.Held) != heldPaths(dry.Held) || len(done.Held) != 6 {
 		t.Fatalf("held %d %v", len(done.Held), err)
 	}
 	for _, k := range done.Kept {
@@ -274,4 +275,17 @@ func TestRemoveAlbumWithDiscFoldersRemovesAlbumFolder(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(lf.Path, "Lab Band", "intro.mp3")); err != nil {
 		t.Fatal("the artist folder was touched")
 	}
+}
+
+// heldPaths is where each held file and the files beside it go: a delete
+// marks them held, which its dry run does not.
+func heldPaths(hs []RemoveFile) string {
+	var b strings.Builder
+	for _, h := range hs {
+		fmt.Fprintf(&b, "%s>%s;", h.Path, h.To)
+		for _, m := range h.Subtitles {
+			fmt.Fprintf(&b, "%s>%s;", m.From, m.To)
+		}
+	}
+	return b.String()
 }

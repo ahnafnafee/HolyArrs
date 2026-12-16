@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -88,12 +89,45 @@ func (c LookupCache) Put(ctx context.Context, key string, body []byte, now, expi
 	})
 }
 
-// TrimPrefix keeps the newest keep rows whose key starts with prefix and
-// drops the older ones.
-func (c LookupCache) TrimPrefix(ctx context.Context, prefix string, keep int) error {
-	return c.Store.Write(ctx, func(tx *sql.Tx) error {
-		_, err := tx.Exec(`DELETE FROM lookup_cache WHERE key IN (SELECT key FROM lookup_cache WHERE key LIKE ?
-			ORDER BY fetched_at DESC LIMIT -1 OFFSET ?)`, prefix+"%", keep)
+// trimBatch is how many rows one write of TrimKind removes.
+const trimBatch = 50
+
+const pastKeepSQL = "SELECT key, fetched_at FROM lookup_cache WHERE key >= ? AND key < ? ORDER BY fetched_at DESC LIMIT -1 OFFSET ?"
+
+// TrimKind keeps the newest keep answers of one kind (the key up to its
+// first "|") and drops the older ones. They are found on a read connection
+// and go a few at a time, so saves and sign-ins never wait on it for long.
+func (c LookupCache) TrimKind(ctx context.Context, kind string, keep int) error {
+	// "}" is the character after "|", so the range is exactly this kind and
+	// is read from the key's index.
+	rows, err := c.Store.Read().QueryContext(ctx, pastKeepSQL, kind+"|", kind+"}", keep)
+	if err != nil {
 		return err
-	})
+	}
+	defer rows.Close()
+	var old [][2]string
+	for rows.Next() {
+		var r [2]string
+		if err := rows.Scan(&r[0], &r[1]); err != nil {
+			return err
+		}
+		old = append(old, r)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for part := range slices.Chunk(old, trimBatch) {
+		if err := c.Store.Write(ctx, func(tx *sql.Tx) error {
+			for _, r := range part {
+				// An answer saved again since it was listed stays.
+				if _, err := tx.Exec("DELETE FROM lookup_cache WHERE key = ? AND fetched_at = ?", r[0], r[1]); err != nil {
+					return err
+				}
+			}
+			return nil
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }

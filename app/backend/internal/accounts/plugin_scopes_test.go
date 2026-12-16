@@ -49,14 +49,14 @@ func TestClosedAreasNeverMapped(t *testing.T) {
 	}
 }
 
-// TestPluginScopeCatalog: about 90 names, each in one of the 11 groups.
+// TestPluginScopeCatalog: about 90 names, each in one of the 12 groups.
 func TestPluginScopeCatalog(t *testing.T) {
 	list := PluginScopeList()
 	if len(list) < 80 {
 		t.Fatalf("only %d plugin scopes", len(list))
 	}
-	if len(PluginGroups()) != 11 {
-		t.Fatalf("%d groups, want 11", len(PluginGroups()))
+	if len(PluginGroups()) != 12 {
+		t.Fatalf("%d groups, want 12", len(PluginGroups()))
 	}
 	for _, s := range list {
 		if PluginScopeGroup(s) == "" {
@@ -275,5 +275,14 @@ func TestPluginTokenOnlyFromLoopback(t *testing.T) {
 	a.skipLocal.Store(true)
 	if a.strictLocal(r) {
 		t.Error("loopback got the local-network skip while a plugin runs")
+	}
+}
+
+func TestGraphicsCardHasItsOwnGroup(t *testing.T) {
+	if got := PluginScopeGroup("system.gpu"); got != "gpu" {
+		t.Errorf("system.gpu is in %q", got)
+	}
+	if got := PluginScopeGroup("system.languages.read"); got != "system" {
+		t.Errorf("system.languages.read is in %q", got)
 	}
 }

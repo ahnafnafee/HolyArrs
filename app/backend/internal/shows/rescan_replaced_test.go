@@ -226,3 +226,25 @@ func TestRescanHealsFileStuckAtOldQuality(t *testing.T) {
 		}
 	}
 }
+
+// TestRejudgeInspectedCodec (#1814): a file whose name says H264 while the
+// inspection read HEVC (transcoded after download) gets HEVC in its stored
+// quality from the one-off pass; the source stays from the name.
+func TestRejudgeInspectedCodec(t *testing.T) {
+	svc, s, _, fid, _ := replacedEpisode(t)
+	ctx := context.Background()
+	// As stored before the fix: the codec taken from the name.
+	if err := s.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.Exec(`UPDATE files SET media_info = json_set(media_info, '$.video_codec', 'hevc'),
+			quality = json_set(quality, '$.codec', 'h264') WHERE id = ?`, fid)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.RejudgeInspectedCodec(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if q := fileRow(t, s, fid).Quality; q.Codec != "h265" || q.Source != "web_dl" || q.Resolution != 1080 {
+		t.Fatalf("after: quality %+v", q)
+	}
+}

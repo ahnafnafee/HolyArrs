@@ -1,4 +1,5 @@
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
+import type { IconName } from '#lib/ui/Icon.svelte';
 export type SearchScope = 'all' | 'show' | 'movie' | 'music' | 'people';
 
 /** The slice of a Library title the "In your Library" row reads. */
@@ -108,3 +109,18 @@ export function libraryNote(hit: LibraryHit, fallback = ''): string {
 	}
 	return fallback;
 }
+
+/** The Search tabs with their words and icons; the page leaves out the parts that are off. */
+export function scopeTabs(): { value: SearchScope; label: string; icon: IconName }[] {
+	return [
+		{ value: 'all', label: t('discover.search.all'), icon: 'grid' },
+		{ value: 'people', label: t('discover.search.people'), icon: 'people' },
+		{ value: 'movie', label: t('discover.search.movies'), icon: 'film' },
+		{ value: 'show', label: t('discover.search.tvShows'), icon: 'tv' },
+		{ value: 'music', label: t('discover.search.music'), icon: 'music' }
+	];
+}
+
+// The Browse sections' headings come from the server in English; known ones show in the app's language.
+const sectionKeys: Record<string, string> = { genres: 'discover.searchSections.genres', moods: 'discover.searchSections.moods', stories: 'discover.searchSections.stories', worlds: 'discover.searchSections.worlds', eras: 'discover.searchSections.eras', world: 'discover.searchSections.world', collections: 'discover.searchSections.collections' };
+export const searchSectionTitle = (s: { id: string; title: string }) => (sectionKeys[s.id] ? t(sectionKeys[s.id]) : s.title);

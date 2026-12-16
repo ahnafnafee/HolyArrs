@@ -210,3 +210,12 @@ describe('a season pack taken a few episodes at a time', () => {
 		expect(statusWord({ phase: 'done', state: 'seeding', progress: 1, pack: { from: 1, to: 9, taken: 9, total: 9 } })).toBe('Seeding');
 	});
 });
+
+describe('a plugin working on a download', () => {
+	it('says Processing under the importing tab until the import starts', () => {
+		const held = { ...r(20, 'waiting_to_import', 'finished', 1), processing: true };
+		expect(statusWord(held)).toBe('Processing');
+		expect(stageOf(held)).toBe('importing');
+		expect(statusWord(r(21, 'waiting_to_import', 'finished', 1))).toBe('Importing');
+	});
+});

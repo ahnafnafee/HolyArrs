@@ -10,7 +10,7 @@ import (
 // permissions; sql.ErrNoRows when there is no such person or they are turned off.
 func activeCaller(ctx context.Context, q conn, id int64, who *webserver.Caller) (perms string, err error) {
 	err = q.QueryRowContext(ctx, "SELECT "+userCols+" FROM users u WHERE u.id = ? AND u.state = 'active'", id).
-		Scan(&who.UserID, &who.Name, &who.Role, &perms, &who.TwoFactor, &who.MaxRating, &who.RatingCountry)
+		Scan(&who.UserID, &who.Name, &who.Role, &perms, &who.TwoFactor, &who.MaxRating, &who.RatingCountry, hiddenParts{&who.HiddenParts})
 	return perms, err
 }
 

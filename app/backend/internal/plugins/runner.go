@@ -53,6 +53,9 @@ type Spec struct {
 	AllowNoNetLock bool
 	// Folders are the folders the owner approved, already open.
 	Folders []GrantedFolder
+	// GPU opens the graphics devices and the system libraries their drivers
+	// load; the owner approved it for this plugin.
+	GPU bool
 	// Events is the program's stdin: one JSON line per approved event. Nil
 	// leaves stdin empty, as for every plugin that asks for no events. An
 	// *os.File here is the runner's to close once the program has it.

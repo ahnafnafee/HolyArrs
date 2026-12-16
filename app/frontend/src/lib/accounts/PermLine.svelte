@@ -10,7 +10,16 @@
 	const uid = $props.id();
 	const on = $derived(perms.includes(p));
 	const needs = $derived(on ? [] : permNeeds(perms, p));
-	const why = $derived(needs.length ? t('settings.users.needs', { what: new Intl.ListFormat(appLocale(), { type: 'conjunction' }).format(needs.map((x) => permWord[x])) }) : '');
+	const why = $derived(needs.length ? t('settings.users.needs', { what: listed(needs) }) : '');
+
+	// The two kind switches are either/or; everything else is needed as well.
+	function listed(list: readonly Perm[]): string {
+		const words = (l: readonly Perm[], type: 'conjunction' | 'disjunction') => new Intl.ListFormat(appLocale(), { type }).format(l.map((x) => permWord[x]));
+		const kinds: readonly Perm[] = list.filter((x) => x === 'auto_approve' || x === 'auto_approve_shows');
+		if (kinds.length < 2) return words(list, 'conjunction');
+		const rest = list.filter((x) => !kinds.includes(x)).map((x) => permWord[x]);
+		return new Intl.ListFormat(appLocale(), { type: 'conjunction' }).format([...rest, words(kinds, 'disjunction')]);
+	}
 </script>
 
 <label class="checkline" class:off={!!why}

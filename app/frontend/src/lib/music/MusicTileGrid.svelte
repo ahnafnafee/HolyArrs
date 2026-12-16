@@ -64,9 +64,9 @@
 	@media (max-width: 559px) { .mtg { grid-template-columns: repeat(2, minmax(0, 1fr)); --mtg-gap: 12px; } }
 	li { min-width: 0; container-type: inline-size; }
 	li[hidden] { display: none; }
-	.ghost { aspect-ratio: 16 / 9; border-radius: 10px; }
+	.ghost { aspect-ratio: 16 / 9; border-radius: var(--r-btn); }
 	.tile {
-		position: relative; display: block; aspect-ratio: 16 / 9; overflow: clip; border-radius: 10px; color: #fff; text-decoration: none;
+		position: relative; display: block; aspect-ratio: 16 / 9; overflow: clip; border-radius: var(--r-btn); color: #fff; text-decoration: none;
 		background: var(--tile); isolation: isolate;
 		transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
 	}
@@ -76,11 +76,11 @@
 		font: 700 clamp(14px, 8.2cqi, 21px) / 1.15 var(--font-ui); letter-spacing: -.01em; overflow-wrap: break-word; hyphens: auto;
 	}
 	.cover {
-		position: absolute; right: -7%; bottom: -9%; width: 50%; aspect-ratio: 1; object-fit: cover; border-radius: 4px;
-		background: rgb(0 0 0 / .25); transform: rotate(25deg); transform-origin: center; box-shadow: 0 6px 16px rgb(0 0 0 / .4);
+		position: absolute; right: -7%; bottom: -9%; width: 50%; aspect-ratio: 1; object-fit: cover; border-radius: calc(4px * var(--radius-scale, 1));
+		background: rgb(0 0 0 / .25); transform: rotate(25deg); transform-origin: center; box-shadow: 0 6px 16px color-mix(in srgb, var(--shade, #000) 40%, transparent);
 		transition: transform var(--dur) var(--ease-out);
 	}
-	.tile:is(:hover, :focus-visible) { transform: translateY(-2px); box-shadow: 0 10px 22px -12px rgb(0 0 0 / .6); }
+	.tile:is(:hover, :focus-visible) { transform: translateY(-2px); box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--shade, #000) 60%, transparent); }
 	.tile:is(:hover, :focus-visible) .cover { transform: rotate(22deg) scale(1.04); }
 	.tile:active { transform: scale(.98); }
 	.tile:focus-visible { outline: none; box-shadow: var(--focus-ring); }

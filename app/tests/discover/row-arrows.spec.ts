@@ -56,7 +56,7 @@ test('row arrows are the large size, and Off in Hover previews keeps posters sti
 
 	// Off, then back on: twice, so the choice really toggles.
 	for (let round = 0; round < 2; round++) {
-		await page.goto('/account');
+		await page.goto('/settings/home-explore');
 		const row = page.locator('#previews-me');
 		await expect(row).toContainText('Hover previews');
 		await row.getByRole('radio', { name: 'Off' }).click();
@@ -65,14 +65,14 @@ test('row arrows are the large size, and Off in Hover previews keeps posters sti
 		await page.waitForTimeout(1200);
 		await expect(page.locator('.ui-grow')).toHaveCount(0);
 
-		await page.goto('/account');
+		await page.goto('/settings/home-explore');
 		await page.locator('#previews-me').getByRole('radio', { name: 'On' }).click();
 		expect(await page.evaluate(() => localStorage.getItem('holyarrs.preview.hover'))).toBeNull();
 	}
 });
 
 async function setPref(page: Page, name: 'On' | 'Slower' | 'Off') {
-	await page.goto('/account');
+	await page.goto('/settings/home-explore');
 	await page.locator('#previews-me').getByRole('radio', { name }).click();
 }
 
@@ -133,11 +133,11 @@ test('Slower waits about a second; the arrows mirror and still page in right-to-
 
 test.describe('phone 390', () => {
 	test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-	test('no row arrows on touch, and My account fits with the new row', async ({ page }) => {
+	test('no row arrows on touch, and Home & Explore fits with the new row', async ({ page }) => {
 		await signIn(page, owner());
 		await explore(page);
 		await expect(page.locator('.ui-shelf .arrow .ui-ibtn').first()).toBeHidden();
-		await page.goto('/account');
+		await page.goto('/settings/home-explore');
 		const row = page.locator('#previews-me');
 		await row.scrollIntoViewIfNeeded();
 		await expect(row).toBeVisible();

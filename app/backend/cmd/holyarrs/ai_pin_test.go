@@ -92,6 +92,14 @@ func TestRDPAIToolAnswerShapes(t *testing.T) {
 		}
 		shapes[name] = rdpShape(m)
 	}
+	for name, call := range map[string][2]string{"health_detail": {"health", `{"detail":true}`}, "list_sources": {"list_sources", `{}`}, "download_detail": {"download_detail", `{"id":1}`}} {
+		m, msg := f.tool(f.ownKey, call[0], call[1])
+		if msg != "" {
+			shapes[name] = "error: " + msg
+			continue
+		}
+		shapes[name] = rdpShape(m)
+	}
 	rdpGoldenJSON(t, "rdp_ai_tool_answers", shapes)
 }
 

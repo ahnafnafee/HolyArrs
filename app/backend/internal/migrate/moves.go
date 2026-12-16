@@ -13,35 +13,16 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/parts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/subtitles"
 )
 
-// Move is one move's row.
-type Move struct {
-	ID         int64      `json:"id"`
-	CreatedAt  time.Time  `json:"created_at"`
-	OwnerID    int64      `json:"owner_id"`
-	Snapshots  []int64    `json:"snapshots"`
-	Choices    Choices    `json:"choices"`
-	State      string     `json:"state"`
-	JobID      int64      `json:"job_id,omitempty"`
-	Report     *Report    `json:"report,omitempty"`
-	FinishedAt *time.Time `json:"finished_at,omitempty"`
-	UndoneAt   *time.Time `json:"undone_at,omitempty"`
-	// UndoState follows an undo Job: queued, running or failed ("" when
-	// there is none or it finished, which makes the move undone).
-	UndoState string `json:"undo_state,omitempty"`
-	UndoJobID int64  `json:"undo_job_id,omitempty"`
-}
-
 // busySQL counts moves and undos still running. A move or undo whose Job is
 // gone (a crash) does not count, so it never blocks forever; Recover fails
 // it at start.
-const busySQL = `SELECT count(*) FROM moves m LEFT JOIN jobs a ON a.id = m.job_id LEFT JOIN jobs u ON u.id = m.undo_job_id
-	WHERE (m.state IN ('queued', 'running') AND (m.job_id IS NULL OR a.state IN ('queued', 'running')))
-	OR (m.undo_state IN ('queued', 'running') AND (m.undo_job_id IS NULL OR u.state IN ('queued', 'running')))`
+const busySQL = parts.ImportBusySQL
 
 func busy(tx *sql.Tx) error {
 	var n int
@@ -561,7 +542,7 @@ func (m *Mover) undoOne(ctx context.Context, x madeRow, by domain.Actor) (string
 			return del(" AND state = 'turned_down' AND NOT EXISTS (SELECT 1 FROM downloads WHERE release_id = releases.id)",
 				"it was downloaded or taken off the list since, so it stays")
 		case "outside_list":
-			return del(" AND enabled = 0", "you turned it on since, so it stays; remove it under Settings > Outside lists")
+			return del(" AND enabled = 0", "you turned it on since, so it stays; remove it under Settings › Lists & Tracking")
 		case "title":
 			if _, e := m.Library.Remove(ctx, x.row, library.RemoveChoice{}, true, by); e != nil && !errors.Is(e, database.ErrNotFound) && !errors.Is(e, library.ErrAlreadyRemoved) {
 				return ResFailed, e.Error()
@@ -694,6 +675,20 @@ func (m *Mover) undoOne(ctx context.Context, x madeRow, by domain.Actor) (string
 		return undoNaming(ctx, m.Store, x.before, x.after, by)
 	case "file_rules":
 		return undoFileRules(ctx, m.Store, x.before, x.after, by)
+	case "subtitle_search":
+		var old []bool
+		if x.after == "" || json.Unmarshal([]byte(x.before), &old) != nil || len(old) != 2 {
+			return ResKept, keptUnknown
+		}
+		cur := subtitles.ReadSettings(ctx, m.Store.Read())
+		if now, _ := json.Marshal([]bool{cur.SearchMovies, cur.SearchShows}); string(now) != x.after {
+			return ResKept, keptChanged
+		}
+		cur.SearchMovies, cur.SearchShows = old[0], old[1]
+		if err := subtitles.SaveSettings(ctx, m.Store, cur, by); err != nil {
+			return ResFailed, err.Error()
+		}
+		return ResRemoved, "subtitle search is back as it was"
 	case "subtitle_languages":
 		var old []subtitles.Want
 		if x.after == "" || json.Unmarshal([]byte(x.before), &old) != nil {
@@ -709,6 +704,21 @@ func (m *Mover) undoOne(ctx context.Context, x madeRow, by domain.Actor) (string
 			return ResFailed, err.Error()
 		}
 		return ResRemoved, "the default languages are back as they were"
+	case "subtitle_show_languages":
+		var old []subtitles.Want // null: shows followed the default languages
+		if x.after == "" || json.Unmarshal([]byte(x.before), &old) != nil {
+			return ResKept, keptUnknown
+		}
+		cur := subtitles.ReadSettings(ctx, m.Store.Read())
+		now, _ := json.Marshal(cur.ShowLanguages)
+		if string(now) != x.after {
+			return ResKept, keptChanged
+		}
+		cur.ShowLanguages = old
+		if err := subtitles.SaveSettings(ctx, m.Store, cur, by); err != nil {
+			return ResFailed, err.Error()
+		}
+		return ResRemoved, "the default languages for shows are back as they were"
 	case "pick_rules_protocol":
 		var old, moved mediafiles.ProtocolRule
 		if x.after == "" || json.Unmarshal([]byte(x.before), &old) != nil || json.Unmarshal([]byte(x.after), &moved) != nil {

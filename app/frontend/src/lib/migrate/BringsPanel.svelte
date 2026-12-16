@@ -24,14 +24,14 @@
 
 <style>
 	.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; text-align: start; font: 400 14px/1.35 var(--font-ui); }
-	.tile { display: flex; flex-direction: column; gap: 2px; padding: 7px 10px; min-height: 48px; box-sizing: border-box; border: 1px solid var(--g-line, rgb(255 255 255 / 0.12)); border-radius: 10px; background: var(--g-bg, rgb(255 255 255 / 0.05)); min-width: 0; }
+	.tile { display: flex; flex-direction: column; gap: 2px; padding: 7px 10px; min-height: 48px; box-sizing: border-box; border: 1px solid var(--g-line, rgb(255 255 255 / 0.12)); border-radius: var(--r-btn); background: var(--g-bg, rgb(255 255 255 / 0.05)); min-width: 0; }
 	.name { font-size: 12px; opacity: 0.7; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 	.val { min-height: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 	.val :global(svg) { color: var(--ok-text); flex: none; }
 	b { font-weight: 700; font-variant-numeric: tabular-nums; }
 	.zero { opacity: 0.45; }
 	.dot { opacity: 0.4; }
-	.chip { display: inline-flex; align-items: center; max-width: 100%; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; color: var(--ok-text); background: color-mix(in srgb, var(--ok-text) 16%, transparent); }
+	.chip { display: inline-flex; align-items: center; max-width: 100%; padding: 1px 8px; border-radius: var(--r-pill); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; color: var(--ok-text); background: color-mix(in srgb, var(--ok-text) 16%, transparent); }
 	.chip.warn { color: var(--warn-text, #f5a524); background: color-mix(in srgb, var(--warn-text, #f5a524) 16%, transparent); }
 	.spin { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgb(var(--ink-rgb, 255 255 255) / 0.2); border-top-color: var(--ok-text); animation: bp-spin 0.8s linear infinite; }
 	@keyframes bp-spin { to { transform: rotate(360deg); } }

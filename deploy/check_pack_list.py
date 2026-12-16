@@ -1,6 +1,6 @@
 """Fails when the signed language list has no pack for a version.
 
-    python3 deploy/check_pack_list.py VERSION [--list URL_OR_FILE] [--langs app/frontend/src/lib/core/i18n/messages]
+    python3 deploy/check_pack_list.py VERSION [--list URL_OR_FILE] [--langs app/backend/internal/plugins/languages.go]
 
 The apps take the language packs for their own version from plugins.holyarrs.com/languages.json. A version with no
 packs there leaves every user with a pack on English until they are published (issue 1125). The release workflow runs
@@ -10,6 +10,7 @@ this before it builds anything, so a tag without packs stops at once.
 import base64
 import json
 import pathlib
+import re
 import sys
 import urllib.request
 
@@ -26,6 +27,15 @@ def listed(raw: bytes) -> dict[str, set[str]]:
     return out
 
 
+def app_languages(source: pathlib.Path) -> list[str]:
+    """The pack languages the app offers: LanguageCodes in the server's source."""
+    found = re.search(r"var LanguageCodes = \[\]string\{(.*?)\}", source.read_text(encoding="utf-8"), re.S)
+    codes = re.findall(r'"([a-z0-9-]+)"', found.group(1)) if found else []
+    if not codes:
+        raise SystemExit(f"no LanguageCodes in {source}")
+    return codes
+
+
 def missing(raw: bytes, version: str, langs: list[str]) -> list[str]:
     have = listed(raw)
     return [c for c in langs if version not in have.get(c, set())]
@@ -38,13 +48,12 @@ def main(argv: list[str]) -> int:
         print(__doc__)
         return 2
     version = args[0]
-    root = pathlib.Path(opt("--langs", "app/frontend/src/lib/core/i18n/messages"))
-    langs = sorted(p.name for p in root.iterdir() if p.is_dir() and p.name != "en")
+    langs = app_languages(pathlib.Path(opt("--langs", "app/backend/internal/plugins/languages.go")))
     src = opt("--list", LIVE)
     raw = urllib.request.urlopen(urllib.request.Request(src, headers={"User-Agent": "holyarrs-release-check"}), timeout=30).read() if src.startswith("http") else pathlib.Path(src).read_bytes()
     gone = missing(raw, version, langs)
     if gone:
-        print(f"::error::No language packs for {version} in the signed list ({len(gone)} of {len(langs)} missing: {', '.join(gone[:8])}...). Publish them first (deploy/pack_languages.py), or every pack user sees English.")
+        print(f"::error::No language packs for {version} in the signed list ({len(gone)} of {len(langs)} missing: {', '.join(gone[:8])}...). Publish them first (HolyArrs-Languages, the Publish workflow), or every pack user sees English.")
         return 1
     print(f"language packs: all {len(langs)} languages listed for {version}")
     return 0

@@ -25,6 +25,7 @@ type Tags struct {
 	// MusicBrainz ids, when a tagger wrote them; only well-formed ids are kept.
 	// ArtistID holds every artist id of the track, space-separated.
 	ArtistID       string `json:"artist_id,omitempty"`
+	AlbumArtistID  string `json:"album_artist_id,omitempty"` // the same, for the album's artists
 	ReleaseGroupID string `json:"release_group_id,omitempty"`
 	ReleaseID      string `json:"release_id,omitempty"`
 	RecordingID    string `json:"recording_id,omitempty"`
@@ -167,19 +168,26 @@ func (t *Tags) set(key, v string) {
 			t.AlbumArtist = clean(v)
 		}
 	case "MUSICBRAINZ_ARTISTID", "MUSICBRAINZ ARTIST ID":
-		// A track with a featured artist lists several ids; keep each, space-separated.
-		for _, part := range strings.FieldsFunc(v, func(r rune) bool { return r == ';' || r == '/' || r == ',' || r == 0 }) {
-			var id string
-			if setID(&id, part); id != "" && !strings.Contains(t.ArtistID, id) && len(t.ArtistID) < 200 {
-				t.ArtistID = strings.TrimSpace(t.ArtistID + " " + id)
-			}
-		}
+		addIDs(&t.ArtistID, v)
+	case "MUSICBRAINZ_ALBUMARTISTID", "MUSICBRAINZ ALBUM ARTIST ID":
+		addIDs(&t.AlbumArtistID, v)
 	case "MUSICBRAINZ_RELEASEGROUPID", "MUSICBRAINZ RELEASE GROUP ID":
 		setID(&t.ReleaseGroupID, v)
 	case "MUSICBRAINZ_ALBUMID", "MUSICBRAINZ ALBUM ID":
 		setID(&t.ReleaseID, v)
-	case "MUSICBRAINZ_TRACKID":
+	case "MUSICBRAINZ_TRACKID", "MUSICBRAINZ TRACK ID":
 		setID(&t.RecordingID, v)
+	}
+}
+
+// addIDs keeps every id of a value, space-separated: a track with a featured
+// artist lists several.
+func addIDs(dst *string, v string) {
+	for _, part := range strings.FieldsFunc(v, func(r rune) bool { return r == ';' || r == '/' || r == ',' || r == 0 }) {
+		var id string
+		if setID(&id, part); id != "" && !strings.Contains(*dst, id) && len(*dst) < 200 {
+			*dst = strings.TrimSpace(*dst + " " + id)
+		}
 	}
 }
 
@@ -289,6 +297,12 @@ func readID3(r io.Reader, ver byte) (Tags, error) {
 			// A user text frame: a description, a NUL, then the value.
 			if desc, val, ok := userText(body); ok {
 				t.set(desc, val)
+			}
+		case id == "UFID" || id == "UFI":
+			// Picard, beets and Mp3tag keep the MusicBrainz recording id here:
+			// an owner, a NUL, then the id, with no encoding byte (#1076).
+			if owner, val, ok := bytes.Cut(body, []byte{0}); ok && string(owner) == "http://musicbrainz.org" {
+				setID(&t.RecordingID, string(val))
 			}
 		case len(id) > 0 && id[0] == 'T' && len(body) > 0:
 			t.set(id, id3Text(body))

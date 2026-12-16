@@ -44,17 +44,31 @@ func ExistingFolder(root, want, name string, year int, taken func(string) bool) 
 // then one year off. Names compare ignoring case, accents and punctuation
 // on every system. A folder tagged with another title's id never matches.
 func FindFolder(root, want string, f FolderFacts, taken func(string) bool) string {
+	return findFolder(root, want, f, taken, os.ReadDir, nil)
+}
+
+// findFolder is FindFolder reading folders through readDir, so a caller
+// checking many titles lists each folder once; folds, when given, keeps
+// what FoldsCase said per folder.
+func findFolder(root, want string, f FolderFacts, taken func(string) bool, readDir func(string) ([]os.DirEntry, error), folds map[string]bool) string {
 	parent, base := path.Split(want)
 	parent = existingParent(root, parent)
 	under := taken
 	if parent != "" && taken != nil {
 		under = func(d string) bool { return taken(parent + d) }
 	}
-	ents, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(parent)))
+	dir := filepath.Join(root, filepath.FromSlash(parent))
+	ents, err := readDir(dir)
 	if err != nil {
 		return parent + base
 	}
-	fold := FoldsCase(filepath.Join(root, filepath.FromSlash(parent)))
+	fold, ok := folds[dir]
+	if !ok {
+		fold = FoldsCase(dir)
+		if folds != nil {
+			folds[dir] = fold
+		}
+	}
 	var dirs []string
 	for _, e := range ents {
 		if !e.IsDir() {
@@ -226,5 +240,9 @@ func TitleFacts(t *mediafiles.Title, year int) FolderFacts {
 		f.Other = append(f.Other, *t.OriginalName)
 	}
 	f.Other = append(f.Other, t.Aliases...)
+	if n := t.SearchName(); n != t.Name {
+		// A folder may still carry the source's name, not the user's own.
+		f.Other = append(f.Other, n)
+	}
 	return f
 }
