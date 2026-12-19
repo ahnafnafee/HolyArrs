@@ -28,7 +28,7 @@ func TestAddressesFromReadsCloudflaresTrace(t *testing.T) {
 
 func TestAddressesFromAsksWithoutACredential(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/ip" || r.Header.Get("Authorization") != "" {
+		if r.URL.Path != "/metadata/v1/ip" || r.Header.Get("Authorization") != "" {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}

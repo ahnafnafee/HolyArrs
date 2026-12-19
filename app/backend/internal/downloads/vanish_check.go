@@ -168,6 +168,8 @@ func (m *Manager) finishedGone(ctx context.Context, dr domain.Downloader, d doma
 		return
 	}
 	m.seen(d.ID)
+	off := false
+	m.fromDisk(d.ID, &off)
 	m.publish("download", next)
 	m.eventWith(ctx, &next, "download_removed", upperFirst(reason), map[string]any{"outside": true})
 }
@@ -188,6 +190,15 @@ func (m *Manager) checkFinished(ctx context.Context, e Engine, dr domain.Downloa
 	for _, d := range rows {
 		if _, ok := have[d.ExternalID]; ok {
 			m.seen(d.ID)
+			off := false
+			m.fromDisk(d.ID, &off)
+			continue
+		}
+		if m.fromDisk(d.ID, nil) {
+			// Already known gone: end it once the import is done.
+			if ok, err := mediafiles.ImportSettled(ctx, m.Store.Read(), d.ID, d.SlotIDs); err == nil && ok {
+				m.finishedGone(ctx, dr, d)
+			}
 			continue
 		}
 		if fromStore && !readAt.After(d.UpdatedAt) {

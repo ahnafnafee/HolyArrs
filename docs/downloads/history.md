@@ -18,8 +18,8 @@ History lists adding a title, searches, the chosen Release, the send to a Downlo
 
 ## Find a step
 
-1. Type a title, a person or a Source in **Search**.
-2. Narrow the list with the filters: **Type**, **Step**, **Who**, **Source** and **When**. For **When**, pick **Custom** to set **From** and **To**.
+1. Type a title, a person or an Indexer in **Search**.
+2. Narrow the list with the filters: **Type**, **Step**, **Who**, **Indexer** and **When**. For **When**, pick **Custom** to set **From** and **To**.
 3. Press **Clear filters** to see everything again.
 
 Search and filters live in the page address. Back works, and you can bookmark a filtered view.
@@ -32,7 +32,7 @@ Example: to see why a movie was grabbed last night, open the movie, press **All 
 
 ## How long rows are kept
 
-Open **Settings > This app** and find the **History** card.
+Open **Settings > General** and find the **History** card.
 
 | Setting | Covers | Default |
 |---|---|---|
@@ -70,5 +70,5 @@ Rows past their keep time are gone for good. Keep **Keep other Events** on Forev
 ## Related
 
 - [Downloaders](../downloaders/)
-- [Sources](../sources/)
+- [Indexers](../sources/)
 - [Troubleshooting](../../help/troubleshooting/)

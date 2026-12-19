@@ -11,7 +11,7 @@
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import { audienceOf } from '#lib/ui/title-status.ts';
 	import { densityLabels, loadDensity, loadPosterSize, posterLabels, saveDensity, savePosterSize, type Density, type PosterSize } from '#lib/ui/library-art.ts';
-	import { gridWho, keptGrid, libraryGrid, libraryGridPath, createReloader, filters, matchesTitleQuery, ofKind, titleQuery, type Kind, readFilter, activeCount, filterCounts, loadColumns, loadSaved, saveSort, passes, saveColumns, saveSaved, sortTitles, sortsFor, startDir, chosenColumns, columnsFor, defaultSort, type Column, type FilterContext, type FilterState, type LibKind, type SavedFilter, type SortDir, type SortKey, detailLabels, loadPosterDetail, savePosterDetail, loadPosterDates, savePosterDates, type PosterDetail, rememberLibraryKind, partsNow, codecLabel, resolutionLabel, type CopySearchPreview, type CopySearchResult, statusCount, bulkSearchBody, folderFor, type BulkRemove, type RelinkResult, collectionTmdb, loadMissing, type MissingParts, forLater } from '#lib/mediafiles/index.ts';
+	import { MoviePages, movieGridQuery, LibrarySelection, libraryIndexedSearch, gridWho, keptGrid, libraryGrid, libraryGridPath, createReloader, filters, matchesTitleQuery, ofKind, titleQuery, type Kind, readFilter, activeCount, filterCounts, loadColumns, loadSaved, saveSort, passes, saveColumns, saveSaved, sortTitles, sortsFor, startDir, chosenColumns, columnsFor, defaultSort, type Column, type FilterContext, type FilterState, type LibKind, type SavedFilter, type SortDir, type SortKey, detailLabels, loadPosterDetail, savePosterDetail, loadPosterDates, savePosterDates, type PosterDetail, rememberLibraryKind, partsNow, codecLabel, resolutionLabel, type CopySearchPreview, type CopySearchResult, statusCount, bulkSearchBody, folderFor, type BulkRemove, type RelinkResult, collectionTmdb, loadMissing, type MissingParts } from '#lib/mediafiles/index.ts';
 	import { episodeLabel, showProgress } from '#lib/shows/index.ts';
 	import { artistProgress, artistHref, UnmatchedMusicNote } from '#lib/music/index.ts';
 	import { DlFind, searchShortcut, dlTop } from '#lib/downloads/index.ts';
@@ -32,15 +32,12 @@
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { appLocale, t as tr } from '#lib/core/i18n/i18n.svelte.ts';
 	import { shelfEntries, readKind, readLibrarySort, readLibraryView, readMissing, libraryAddress, glidePosters, readCollections, missingToAdd, eachTitle, bulkReport as report, refreshTitle, relinkReport } from '#lib/mediafiles/index.ts';
-	let titles = $state.raw<TitleView[]>([]);
+	const movies = new MoviePages(id => list?.topOf(id));
+	let otherTitles = $state.raw<TitleView[]>([]);
 	let loaded = $state(false);
 	let error = $state('');
-	let searchError = $state('');
-	let indexedIds = $state<Set<number>>(new Set());
 	let mounted = $state(false);
 	let loadRevision = $state(0);
-	let searchRun = 0;
-	let searchPending = $state(false);
 	let restoreScroll = $state.raw<ReturnType<typeof placeGate<{ x: number; y: number; w?: number; a?: Anchor }>> | null>(null);
 	let stopRestore = () => {};
 	let lastOpenedId = $state<number | null>(null);
@@ -51,6 +48,7 @@
 	}
 	const readSort = (p: Pick<URLSearchParams, 'get'>, k: Kind) => readLibrarySort(p, k, session.s?.id);
 	let kind = $state<Kind>(readKind(page.url.searchParams.get('kind')));
+	const titles = $derived(kind === 'movie' ? movies.titles : otherTitles);
 	let filter = $state<FilterState>(readFilter(page.url.searchParams));
 	let sort = $state(readSort(page.url.searchParams, readKind(page.url.searchParams.get('kind'))));
 	let q = $state(page.url.searchParams.get('q')?.slice(0, 256) ?? '');
@@ -70,6 +68,7 @@
 	}
 	const libKind = $derived<LibKind>(kind === 'all' ? 'movie' : (kind as LibKind));
 	const query = $derived(titleQuery(q));
+	const movieScope = $derived(gridWho() + '|' + ['movies', 'shows', 'music', 'subtitles'].map(id => { const part = partsNow.answer?.parts.find(p => p.part === id); return part?.on !== false && !part?.hidden_for_you; }).join(','));
 	const who = $derived(audienceOf((p) => session.can(p)));
 	const canManage = $derived(session.can('manage_library') && !session.kid);
 	const moviesOn = $derived(partsNow.answer?.parts.find((part) => part.part === 'movies')?.on !== false);
@@ -181,6 +180,14 @@
 		const c = series.find((s) => s.id === id);
 		return c ? missingByTmdb.get(collectionTmdb(c)) : undefined;
 	};
+	const movieQuery = $derived.by(() => {
+		const grouped = groupSets && view !== 'posters';
+		const complete = grouped && missingMode === 'only' ? series.filter(c => {
+			const info = missingOfSet(c.id);
+			return info && !info.unread && info.parts.length === 0;
+		}).map(c => c.id) : [];
+		return movieGridQuery({ kind: 'movie', filter, q: query, sort, groupSets: grouped, missingMode }, complete);
+	});
 	const keepOf = (id: number) => series.find((s) => s.id === id)?.keep_complete ?? false;
 	async function setKeepSet(id: number, on: boolean) {
 		try {
@@ -199,16 +206,19 @@
 	const seesAnyone = $derived(session.can('users') && !session.kid);
 	const marks = createLibraryMarks(() => seesAnyone);
 	const ctx = $derived<FilterContext>({ askers: (t) => linkedPeople(t).map((p) => p.id), me: myId, seriesOf: (t) => seriesOfTitle.get(t.id), subsMissing: (t) => !!subsTitles?.has(t.id), mine: marks.mine, watchedAnyone: marks.anyone ? (t) => marks.anyone!.has(t.id) : undefined });
-	const ofThisKind = $derived(titles.filter((t) => ofKind(t, kind) && matchesTitleQuery(t, query, indexedIds)));
-	const counts = $derived(filterCounts(ofThisKind, filter, ctx));
-	const shown = $derived(sortTitles(ofThisKind.filter((t) => passes(t, filter, ctx)), sort.key, sort.dir));
-	const askers = $derived([...new Map(ofThisKind.flatMap((t) => linkedPeople(t)).map((p) => [p.id, p])).values()].sort((a, b) => bareNames(a.name).localeCompare(bareNames(b.name))));
+	const indexed = libraryIndexedSearch(() => ({ query, kind, mounted, revision: loadRevision }));
+	const searchError = $derived(kind === 'movie' ? movies.facetError : indexed.error);
+	const ofThisKind = $derived(kind === 'movie' ? [] : titles.filter((t) => ofKind(t, kind) && matchesTitleQuery(t, query, indexed.ids)));
+	const counts = $derived(kind === 'movie' && movies.facets ? movies.facets.counts : filterCounts(ofThisKind, filter, ctx));
+	const shown = $derived(kind === 'movie' ? movies.titles : sortTitles(ofThisKind.filter((t) => passes(t, filter, ctx)), sort.key, sort.dir));
+	const matched = $derived(kind === 'movie' ? movies.page?.matched_titles ?? 0 : shown.length);
+	const askers = $derived(kind === 'movie' ? movies.facets?.askers ?? [] : [...new Map(ofThisKind.flatMap((t) => linkedPeople(t)).map((p) => [p.id, p])).values()].sort((a, b) => bareNames(a.name).localeCompare(bareNames(b.name))));
 	const filtersOn = $derived(activeCount(filter));
-	const kindTotal = $derived(titles.filter((t) => ofKind(t, kind)).length);
+	const kindTotal = $derived(kind === 'movie' ? movies.page?.kind_total ?? 0 : titles.filter((t) => ofKind(t, kind)).length);
 	const countText = $derived.by(() => {
 		const k = ['movie', 'show', 'artist'].includes(kind) ? kind : 'all';
-		if (filtersOn || q) return tr(`library.count.${k}.${kindTotal === 1 ? 'ofOne' : 'ofOther'}`, { n: shown.length.toLocaleString(appLocale()), total: kindTotal.toLocaleString(appLocale()) });
-		return tr(`library.count.${k}.${shown.length === 1 ? 'one' : 'other'}`, { n: shown.length.toLocaleString(appLocale()) });
+		if (filtersOn || q) return tr(`library.count.${k}.${kindTotal === 1 ? 'ofOne' : 'ofOther'}`, { n: matched.toLocaleString(appLocale()), total: kindTotal.toLocaleString(appLocale()) });
+		return tr(`library.count.${k}.${matched === 1 ? 'one' : 'other'}`, { n: matched.toLocaleString(appLocale()) });
 	});
 	// The Library has no top bar: its own row carries the search (as on Downloads). Ctrl K and "/" focus it.
 	const findWords = $derived(kind === 'movie' ? tr('library.page.findMovies') : kind === 'show' ? tr('library.page.findShows') : kind === 'artist' ? tr('library.page.findMusic') : tr('library.page.findLibrary'));
@@ -318,8 +328,8 @@
 		void api.get<{ titles: unknown[] }>('/library/leaving-soon').then((r) => (leavingCount = r.titles?.length ?? 0), () => {});
 	});
 	const grouped = $derived(groupSets && kind === 'movie');
-	let selecting = $state(false);
-	let picked = $state<Set<number>>(new Set());
+	const selection = new LibrarySelection();
+	const selecting = $derived(selection.active), picked = $derived(selection.ids);
 	let busy = $state(false);
 	let deleteIds = $state<number[]>([]);
 	let removeDialog = $state<{ open: (ids: number[]) => void; isOpen: () => boolean } | null>(null);
@@ -327,27 +337,22 @@
 	let rules = $state<{ id: number; name: string; kinds: string[] }[]>([]);
 	let folders = $state<{ id: number; path: string; kind: string; label: string }[]>([]);
 	function loadFolders() { return api.get<{ library_folders: typeof folders }>('/library-folders').then((r) => (folders = r.library_folders)).catch(() => {}); }
-	const pickedShown = $derived(shown.filter((t) => picked.has(t.id)));
-	const allPicked = $derived(shown.length > 0 && pickedShown.length === shown.length);
+	const pickedShown = $derived(selection.rows(shown, kind === 'movie'));
+	const allPicked = $derived(matched > 0 && pickedShown.length === matched);
 	const deleteWord = $derived(deleteIds.length === 1 ? (titles.find((t) => t.id === deleteIds[0])?.name ?? tr('library.page.oneTitle')) : tr('library.page.nTitles', { n: deleteIds.length.toLocaleString(appLocale()) }));
-	function togglePick(id: number) {
-		const next = new Set(picked);
-		if (next.has(id)) next.delete(id);
-		else next.add(id);
-		picked = next;
-	}
+	function togglePick(id: number) { selection.toggle(id, movies.titles); }
 	function startSelecting(id?: number) {
-		selecting = true;
-		picked = new Set(id === undefined ? [] : [id]);
+		selection.clear(true);
+		if (id !== undefined) togglePick(id);
 		if (!folders.length) void loadFolders();
 		if (!rules.length) void api.get<{ pick_rules: { id: number; name: string; kinds: string[] }[] }>('/pick-rules').then((r) => (rules = r.pick_rules)).catch(() => {});
 	}
-	function stopSelecting() {
-		selecting = false;
-		picked = new Set();
-	}
-	function pickAll() {
-		picked = allPicked ? new Set() : new Set(shown.map((t) => t.id));
+	function stopSelecting() { selection.clear(); }
+	async function pickAll() {
+		if (allPicked) { selection.clear(true); return; }
+		busy = true;
+		try { await selection.all(shown, kind === 'movie' ? movies : undefined); }
+		catch (e) { toasts.push(message(e), 'fail'); } finally { busy = false; }
 	}
 	async function setKeep(ids: number[], keep: boolean) {
 		busy = true;
@@ -367,7 +372,7 @@
 		report('searching', failed, ids.length);
 		await load();
 	}
-	const laterIds = $derived(pickedShown.filter(forLater).map((t) => t.id));
+	const laterIds = $derived(pickedShown.filter(t => t.later).map((t) => t.id));
 	async function setRules(ids: number[], rule: { id: number; name: string }) {
 		busy = true;
 		const failed = await eachTitle(ids, (id) => api.put(`/titles/${id}`, { pick_rules_id: rule.id }));
@@ -409,7 +414,7 @@
 		else report('searching', failed, ids.length - none.length);
 	}
 	// Find another copy (movies): the selected movies' main files, searched again at their Quality after a review. Protected files are left out.
-	const copyPicks = $derived(pickedShown.flatMap((t) => (t.copy && !t.copy.protected ? [{ file_id: t.copy.file_id, version_id: t.copy.version_id }] : [])));
+	const copyPicks = $derived(pickedShown.flatMap((t) => (t.copy ? [{ file_id: t.copy.file_id, version_id: t.copy.version_id }] : [])));
 	let copyDialog = $state<HTMLDialogElement | null>(null);
 	let copyPreview = $state<CopySearchPreview | null>(null);
 	async function reviewCopies() {
@@ -440,7 +445,7 @@
 	let subsAt = 0;
 	let subsSearching = $state(false);
 	$effect(() => {
-		if (!canManage || !(kind === 'movie' || kind === 'show') || !!partOff('subtitles')) return;
+		if (!canManage || kind !== 'show' || !!partOff('subtitles')) return;
 		if (Date.now() - subsAt < 60_000) return;
 		subsAt = Date.now();
 		void reading(waiting, 'subs', api.get<{ titles: { id: number }[] }>('/subtitles/missing?limit=1')).then((r) => (subsTitles = new Set((r.titles ?? []).map((x) => x.id))), () => {});
@@ -459,10 +464,10 @@
 	// Missing list: one search for every missing title of this kind, after a confirm.
 	let missingDialog = $state<HTMLDialogElement | null>(null);
 	let searchingAll = $state(false);
-	const missingCount = $derived(statusCount(titles, kind, 'missing', ctx, filter.folder));
+	const missingCount = $derived(kind === 'movie' ? movies.facets?.missing_count ?? 0 : statusCount(titles, kind, 'missing', ctx, filter.folder));
 	const missingWhat = $derived(tr(`library.page.searchAllMissing.${kind}`));
 	// Better copy list: one search for every title of this kind below Good enough.
-	const betterCount = $derived(statusCount(titles, kind, 'better', ctx, filter.folder));
+	const betterCount = $derived(kind === 'movie' ? movies.facets?.better_count ?? 0 : statusCount(titles, kind, 'better', ctx, filter.folder));
 	// One search for the Missing or Better copy list, whichever is shown.
 	async function searchAll() {
 		const better = filter.status === 'better', n = better ? betterCount : missingCount;
@@ -581,7 +586,7 @@
 	);
 	// Phones get the bar's actions as one menu (Downloads does the same).
 	const phoneActs = $derived<MenuItem[]>([
-		{ label: allPicked ? tr('mediafiles.select.none') : tr('mediafiles.select.all', { n: shown.length.toLocaleString(appLocale()) }), icon: 'check', onselect: pickAll },
+		{ label: allPicked ? tr('mediafiles.select.none') : tr('mediafiles.select.all', { n: matched.toLocaleString(appLocale()) }), icon: 'check', onselect: pickAll },
 		{ kind: 'separator' },
 		...(laterIds.length ? ([{ label: tr('mediafiles.select.downloadNow', { n: laterIds.length }), icon: 'download', disabled: busy, onselect: () => downloadNow(laterIds) }] as MenuItem[]) : []),
 		{ label: tr('mediafiles.select.keep'), icon: 'bellOn', disabled: busy || !pickedShown.length, onselect: () => setKeep(pickedShown.map((t) => t.id), true) },
@@ -605,30 +610,6 @@
 		if (t.kind === 'artist') return artistProgress(t.artist);
 		return '';
 	}
-	$effect(() => {
-		loadRevision;
-		if (!mounted) return;
-		const run = ++searchRun;
-		indexedIds = new Set();
-		searchError = '';
-		searchPending = !!query;
-		if (!query) return;
-		const controller = new AbortController();
-		const timer = setTimeout(async () => {
-			try {
-				const found = await api.get<{ titles: { id: number }[] }>(`/titles?brief=1&q=${encodeURIComponent(query)}${kind !== 'all' ? '&kind=' + kind : ''}`, controller.signal);
-				if (run === searchRun) indexedIds = new Set(found.titles.map((t) => t.id));
-			} catch (e) {
-				if (!controller.signal.aborted && run === searchRun) searchError = message(e);
-			} finally {
-				if (run === searchRun) searchPending = false;
-			}
-		}, 200);
-		return () => {
-			clearTimeout(timer);
-			controller.abort();
-		};
-	});
 	function scrollKey() {
 		const url = page.shallow?.url ?? page.url;
 		return `${url.pathname}${url.search}|${view}`;
@@ -640,6 +621,7 @@
 			const opened = target.url.pathname.startsWith(`${page.url.pathname}/`) && /^\d+$/.test(suffix) ? Number(suffix) : null;
 			// Kept with the place: the list's width (it sets the columns) and a title on screen, to come back by at another width.
 			const here = { x: window.scrollX, y: window.scrollY, w: listWidth, a: anchorOf([...document.querySelectorAll('.library [data-title-id]')], window.innerHeight, opened) ?? undefined };
+			if (kind === 'movie' && here.a) here.a.offset = movies.offsetOf(here.a.id);
 			// A place still waiting for the list is the place: leaving again before it is put back keeps it, not the top.
 			const saved = { key: scrollKey(), ...(restoreScroll?.peek() ?? here), titleId: opened ?? lastOpenedId };
 			sessionStorage.setItem('holyarrs.preview.library-scroll', JSON.stringify(saved));
@@ -650,12 +632,13 @@
 		} catch { /* Scroll memory is optional when storage is unavailable. */ }
 	});
 	$effect(() => {
-		const position = restoreScroll?.take(scrollKey(), !loaded || searchPending || listWaits(filter, grouped, view, waiting), loaded);
+		const position = restoreScroll?.take(scrollKey(), !loaded || indexed.pending || listWaits(filter, grouped, view, waiting), loaded);
 		if (!position) return;
 		// The list may need a frame or two to reach its full length: keep the place until it lands (at most 4 s), and let go at the first scroll, tap or key.
 		const at = lander(position.y);
 		const step = () => {
-			const y = placeTop(position, listWidth, (id) => list?.topOf(id), window.innerHeight);
+			const fallback = position.a?.offset !== undefined && kind === 'movie' ? movies.titleAt(position.a.offset) : undefined;
+			const y = placeTop(position, listWidth, (id) => list?.topOf(id) ?? (fallback && list?.topOf(fallback)), window.innerHeight, kind === 'movie');
 			window.scrollTo({ left: position.x, top: y, behavior: 'instant' });
 			return at(window.scrollY, document.documentElement.scrollHeight - window.innerHeight, y);
 		};
@@ -666,9 +649,10 @@
 	let loadedKind: Kind | '' = '', loadSeq = 0;
 	// Puts the kept list for a kind on screen; true when it needs no new read.
 	function showKept(k: Kind, onlyFresh = false): boolean {
+		if (k === 'movie') return false;
 		const kept = keptGrid(api, k, gridWho());
 		if (!kept || (onlyFresh && !kept.fresh)) return false;
-		titles = kept.titles; myId = session.s.id; error = ''; loaded = true; loadRevision++;
+		otherTitles = kept.titles; myId = session.s.id; error = ''; loaded = true; loadRevision++;
 		if (kept.fresh) loadedKind = k, loadSeq++;
 		return kept.fresh;
 	}
@@ -676,9 +660,17 @@
 		loadedKind = forKind;
 		const seq = ++loadSeq;
 		try {
+			if (forKind === 'movie') {
+				const changed = !movies.matches(movieQuery, movieScope);
+				if (changed) { movies.reset(movieQuery, movieScope); stopSelecting(); loaded = false; }
+				const anchor = restoreScroll?.peek()?.a?.id ?? (changed ? undefined : anchorOf([...document.querySelectorAll('.library [data-title-id]')], window.innerHeight, null)?.id);
+				const ok = await movies.read(restoreScroll?.peek()?.a?.offset ?? (changed ? 0 : movies.start), anchor, true);
+				if (seq === loadSeq && mounted && ok) { myId = session.s.id; error = ''; loadRevision++; }
+				return ok;
+			}
 			const next = await libraryGrid(api, forKind, gridWho());
 			if (seq !== loadSeq || !mounted) return true;
-			titles = next; myId = session.s.id; error = ''; loadRevision++;
+			otherTitles = next; myId = session.s.id; error = ''; loadRevision++;
 			return true;
 		} catch (e) {
 			if (seq !== loadSeq || !mounted) return false;
@@ -691,11 +683,20 @@
 	async function retryLoad() { reloader.reset(); loaded = false; await load(kind); }
 	$effect(() => {
 		const k = kind;
-		if (!mounted || k === loadedKind) return;
+		const query = k === 'movie' ? movieQuery : '', scope = k === 'movie' ? movieScope : '';
+		if (!mounted || (k === loadedKind && (k !== 'movie' || movies.matches(query, scope)))) return;
 		reloader.reset();
-		if (!keptGrid(api, k, gridWho()) && !api.has(libraryGridPath(k))) loaded = false;
+		if (k === 'movie' || (!keptGrid(api, k, gridWho()) && !api.has(libraryGridPath(k)))) loaded = false;
 		untrack(() => showKept(k) || void load(k));
 	});
+	$effect(() => {
+		if (kind !== 'movie' || !movies.view || !(sortOpen || folderChoicesFor(folders, 'movie').length > 1 || filter.status === 'missing' || filter.status === 'better')) return;
+		const revision = movies.revision;
+		untrack(() => void movies.loadFacets(revision));
+	});
+	async function loadMovieOffset(offset: number, locate?: number) {
+		try { await movies.read(offset, locate); } catch (e) { error = message(e); }
+	}
 	onMount(() => {
 		mounted = true;
 		if (canManage) void loadFolders();
@@ -704,7 +705,7 @@
 			const saved = views[kind] ?? JSON.parse(sessionStorage.getItem('holyarrs.preview.library-scroll') ?? 'null');
 			if (saved?.key === scrollKey() && Number.isFinite(saved.x) && Number.isFinite(saved.y) && saved.x >= 0 && saved.y >= 0) {
 				// Until it is put back, the first scroll, tap or key drops it, as does another list (filter, kind or view).
-				const a = Number.isSafeInteger(saved.a?.id) && Number.isFinite(saved.a?.top) ? { id: saved.a.id, top: saved.a.top } : undefined;
+				const a = Number.isSafeInteger(saved.a?.id) && Number.isFinite(saved.a?.top) ? { id: saved.a.id, top: saved.a.top, offset: Number.isSafeInteger(saved.a.offset) ? saved.a.offset : undefined } : undefined;
 				restoreScroll = placeGate({ x: saved.x, y: saved.y, w: Number.isFinite(saved.w) ? saved.w : undefined, a }, saved.key);
 				lastOpenedId = Number.isSafeInteger(saved.titleId) && saved.titleId > 0 ? saved.titleId : null;
 			}
@@ -714,7 +715,7 @@
 		return () => {
 			offs.forEach((off) => off());
 			reloader.stop(); restoreScroll?.stop(); stopRestore();
-			mounted = false;
+			mounted = false; movies.reset();
 		};
 	});
 </script>
@@ -724,9 +725,9 @@
 
 <div class="library" class:selecting>
 	<h1 class="sr-only">{kindTitle}</h1>
-	<LibraryToolbar {phone} {kind} {kindTitle} {loaded} {error} {countText} {shelfItems} sidebarCollapsed={dlTop.collapsed} {sortFilter} {view} {setView} {sizeItems} {posterSize} {density} {listWidth} {filtersOn} bind:sortOpen bind:findOpen {findWords} bind:q {syncUrl} {columns} {cutIds} {libKind} {setColumns} {canManage} shownCount={shown.length} {selecting} {startSelecting} {stopSelecting} {addItems} {leavingCount} deletedCount={!partOff('movies') || !partOff('shows') || !partOff('music') ? deletedCount : null}>
+	<LibraryToolbar {phone} {kind} {kindTitle} {loaded} {error} {countText} {shelfItems} sidebarCollapsed={dlTop.collapsed} {sortFilter} {view} {setView} {sizeItems} {posterSize} {density} {listWidth} {filtersOn} bind:sortOpen bind:findOpen {findWords} bind:q {syncUrl} {columns} {cutIds} {libKind} {setColumns} {canManage} shownCount={matched} {selecting} {startSelecting} {stopSelecting} {addItems} {musicFix} {leavingCount} deletedCount={!partOff('movies') || !partOff('shows') || !partOff('music') ? deletedCount : null}>
 		{#snippet sidebarButton()}<IconButton icon="sidebar" label={tr('library.page.showSidebar')} onclick={() => dlTop.toggle()} data-testid="library-side-btn" />{/snippet}
-		{#snippet find()}<DlFind bind:term={() => q, setQ} shown={shown.length} total={kindTotal} searchKey={dlTop.searchKey} placeholder={findWords} note={loaded && !error ? countText : ''} testid="library-find" />{/snippet}
+		{#snippet find()}<DlFind bind:term={() => q, setQ} shown={matched} total={kindTotal} searchKey={dlTop.searchKey} placeholder={findWords} note={loaded && !error ? countText : ''} testid="library-find" />{/snippet}
 	</LibraryToolbar>
 	{#if phone}
 		<Sheet bind:open={sortOpen} title={tr('library.page.sortAndFilter')} placement="bottom">{@render sortFilter()}{#snippet footer()}{@render savedFilters(true)}{/snippet}</Sheet>
@@ -751,15 +752,14 @@
 			{#if grouped && missingMode !== 'off'}<Chip label={tr(missingMode === 'only' ? 'mediafiles.sortFilter.onlyMissing' : 'mediafiles.sortFilter.showMissing')} selected onclick={() => { missingMode = 'off'; syncUrl(); }} onremove={() => { missingMode = 'off'; syncUrl(); }} />{/if}
 			{#if allMissing.length >= 2}<Button size="sm" icon="plus" onclick={() => flow?.askAll(tr('mediafiles.missing.allCollections'), allMissing)} data-testid="add-all-missing">{tr(allMissing.some((c) => flow?.action(c) === 'add') ? 'mediafiles.missing.addAll' : 'mediafiles.missing.askAll', { n: allMissing.length })}</Button>{/if}
 			<Button variant="plain" size="md" onclick={clearFilters}>{tr('library.page.clear')}</Button>
-			{#if canManage && filter.subs && shown.length}<span class="t-miss"><Button size="md" icon="search" busy={subsSearching} onclick={searchMissingSubs} data-testid="search-missing-subtitles">{tr('library.page.searchSubs')}</Button></span>{/if}
+			{#if canManage && filter.subs && matched}<span class="t-miss"><Button size="md" icon="search" busy={subsSearching} onclick={searchMissingSubs} data-testid="search-missing-subtitles">{tr('library.page.searchSubs')}</Button></span>{/if}
 			{#if canManage && filter.status === 'missing' && missingCount}<span class="t-miss"><Button size="md" icon="search" disabled={searchingAll} onclick={() => missingDialog?.showModal()} data-testid="search-all-missing">{missingWhat}</Button></span>{/if}
 			{#if canManage && filter.status === 'better' && betterCount}<span class="t-miss"><Button size="md" icon="search" disabled={searchingAll} onclick={() => missingDialog?.showModal()} data-testid="search-all-better">{tr(`library.page.searchAllBetter.${kind}`)}</Button></span>{/if}
 		</div>
 	{/if}
-	{#if canManage && kind === 'artist' && betterCount && !partOff('music') && !(filtersOn || q || grouped)}<div class="chips"><span class="t-miss"><Button size="md" icon="search" disabled={searchingAll} onclick={() => (setFilter({ status: 'better' }), missingDialog?.showModal())} data-testid="search-all-better">{tr(`library.page.searchAllBetter.${kind}`)}</Button></span></div>{/if}{#if canManage && (kind === 'artist' || kind === 'all') && !partOff('music')}<UnmatchedMusicNote />{/if}
-	{#if canManage}<LibraryFolderRow {kind} {folders} chosen={filter.folder} count={(id) => (loaded ? (counts.folders.get(id) ?? 0) : undefined)} choose={(id) => setFilter({ folder: id })} />{/if}{#if searchError && !error}<p class="search-error" role="alert"><Icon name="alert" size={16} />{plainReason(searchError).text}</p>{/if}
-	<LibraryList bind:this={list} {titles} {shown} {loaded} {error} {view} {kind} {libKind} {filter} {sort} {grouped} missing={grouped ? missingMode : 'off'} {missingOfSet} {keepOf} setKeepSet={canManage ? setKeepSet : undefined} {flow} {kindTitle} {q} {filtersOn} {who} {canManage} {selecting} {picked} {lastOpenedId} {chosenCols} {density} {posterSize} {posterDetail} {posterDates} {seriesOfTitle} {seriesName} {phone} bind:listWidth bind:cutIds bind:gridEl bind:listEl {progressText} {artistHref} {episodeLabel} {retryLoad} {clearFilters} {togglePick} {startSelecting} {setSort} {searchTitles} {setKeep} {refreshTitle} />
-	<LibrarySelectBar {selecting} {phone} {kind} {busy} pickedCount={pickedShown.length} pickedIds={pickedShown.map((t) => t.id)} shownCount={shown.length} {allPicked} copyPicksCount={copyPicks.length} {phoneActs} {moveItems} {musicItems} {folderItems} {tagsItems} rulesItems={qualityItems} {pickAll} {setKeep} {searchTitles} {laterIds} {downloadNow} {reviewCopies} {renameTitles} {relinkTitles} relinkOn={!session.s.handsOff} {askDelete} {stopSelecting} />
+	{#if canManage}<LibraryFolderRow {kind} {folders} chosen={filter.folder} count={(id) => (loaded && (kind!=='movie' || movies.facets) ? (counts.folders.get(id) ?? 0) : undefined)} choose={(id) => setFilter({ folder: id })} />{/if}{#if searchError && !error}<p class="search-error" role="alert"><Icon name="alert" size={16} />{plainReason(searchError).text}</p>{/if}
+	<LibraryList pages={kind==='movie'?movies:undefined} {loadMovieOffset} bind:this={list} {titles} {shown} {loaded} {error} {view} {kind} {libKind} {filter} {sort} {grouped} missing={grouped ? missingMode : 'off'} {missingOfSet} {keepOf} setKeepSet={canManage ? setKeepSet : undefined} {flow} {kindTitle} {q} {filtersOn} {who} {canManage} {selecting} {picked} {lastOpenedId} {chosenCols} {density} {posterSize} {posterDetail} {posterDates} {seriesOfTitle} {seriesName} {phone} bind:listWidth bind:cutIds bind:gridEl bind:listEl {progressText} {artistHref} {episodeLabel} {retryLoad} {clearFilters} {togglePick} {startSelecting} {setSort} {searchTitles} {setKeep} {refreshTitle} />
+	<LibrarySelectBar {selecting} {phone} {kind} {busy} pickedCount={pickedShown.length} pickedIds={pickedShown.map((t) => t.id)} shownCount={matched} {allPicked} copyPicksCount={copyPicks.length} {phoneActs} {moveItems} {musicItems} {folderItems} {tagsItems} rulesItems={qualityItems} {pickAll} {setKeep} {searchTitles} {laterIds} {downloadNow} {reviewCopies} {renameTitles} {relinkTitles} relinkOn={!session.s.handsOff} {askDelete} {stopSelecting} />
 </div>
 
 {#if grouped && missingMode !== 'off'}<QuickAsk bind:this={flow} onadded={() => void load()} />{/if}
@@ -768,8 +768,10 @@
 <LibraryRelinkDialog bind:this={relinkDialog} bind:busy ondone={relinked} />
 <LibraryDialogs bind:copyDialog bind:missingDialog bind:saveDialog bind:copyPreview bind:saveName {busy} better={filter.status === 'better'} missingCount={filter.status === 'better' ? betterCount : missingCount} {searchingAll} {findCopies} searchAllMissing={searchAll} {saveCurrent} bind:renameDialog bind:renameIds {renamed} bind:audioDialog bind:audioCodes audioCount={audioIds.length} {setAudio} />
 
+{#snippet musicFix()}{#if canManage && (kind === 'artist' || kind === 'all') && !partOff('music')}<UnmatchedMusicNote unmatched betterCount={kind === 'artist' ? betterCount : 0} searching={searchingAll} onfind={() => (setFilter({ status: 'better' }), missingDialog?.showModal())} />{/if}{/snippet}
+
 {#snippet sortFilter()}
-	<LibrarySortFilter {kind} {sort} {filter} {counts} {askers} {series} {folders} {subsTitles} anyoneWatched={marks.anyone} {loaded} {myId} {canManage} anyPart={!partOff('movies') || !partOff('shows') || !partOff('music')} {deletedCount} bind:groupSets bind:missingMode {phone} {view} {sizeItems} foot={panelFoot} {setSort} {setFilter} {syncUrl} onclose={() => (sortOpen = false)} />
+	<LibrarySortFilter {kind} {sort} {filter} {counts} {askers} {series} {folders} subsTitles={kind==='movie'?canManage && !partOff('subtitles'):!!subsTitles} anyoneWatched={!!marks.anyone} loaded={loaded && (kind!=='movie' || !!movies.facets)} {myId} {canManage} anyPart={!partOff('movies') || !partOff('shows') || !partOff('music')} {deletedCount} bind:groupSets bind:missingMode {phone} {view} {sizeItems} foot={panelFoot} {setSort} {setFilter} {syncUrl} onclose={() => (sortOpen = false)} />
 {/snippet}
 
 {#snippet panelFoot()}{@render savedFilters(false)}{/snippet}

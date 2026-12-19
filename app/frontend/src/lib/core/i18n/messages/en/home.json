@@ -213,7 +213,6 @@
 	"home.calendar": "Calendar",
 	"home.welcomeToHolyarrs": "Welcome to HolyArrs",
 	"home.onDisk2": "On disk",
-	"home.yourLibraryTakesFree": "Your Library takes {size}; {free} free",
 	"home.couldNotRead": "Could not read",
 	"home.homeCouldNotRead": "Home could not read this right now.",
 	"home.noneAdded": "None added",

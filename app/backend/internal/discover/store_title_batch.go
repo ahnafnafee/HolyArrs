@@ -45,7 +45,7 @@ func (h *ViewHandlers) WithTitleBatchGrid(ctx context.Context, selection mediafi
 }
 
 func (h *ViewHandlers) withTitleBatch(ctx context.Context, selection mediafiles.TitleSelection, grid bool) (context.Context, error) {
-	db := h.Store.Read()
+	db := h.Store.Reader(ctx)
 	b := &titleBatch{slots: map[int64][]mediafiles.Slot{}, downloads: map[int64]domain.Download{}, files: map[int64]mediafiles.File{},
 		labels: map[int64]mediafiles.Version{}, asks: map[int64][]requests.View{}}
 	movieItems := " FROM items i JOIN titles t ON t.id = i.title_id WHERE t.kind = 'movie'" + selection.And("t.id")

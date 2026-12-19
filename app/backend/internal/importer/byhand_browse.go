@@ -86,7 +86,7 @@ func browsePlaces(ctx context.Context, places ByHandPlaces, p string) (BrowseRes
 				out.Folders = append(out.Folders, BrowseFolder{Name: e.Name(), Path: child})
 			}
 		case e.Type().IsRegular():
-			ext := strings.ToLower(filepath.Ext(e.Name()))
+			ext := candidateExt(child)
 			if videoExt[ext] || audioExt[ext] {
 				out.Files++
 			}

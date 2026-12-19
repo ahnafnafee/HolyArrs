@@ -75,7 +75,7 @@ func TestServicePressingsBigAlbumsInARow(t *testing.T) {
 func TestServicePressingsPageKeepsShortLimit(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		s := gatedMusic(t, func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path == "/v1/music/album/"+serviceAlbumID {
+			if r.URL.Path == "/metadata/v1/music/album/"+serviceAlbumID {
 				w.WriteHeader(http.StatusNotFound)
 				return
 			}

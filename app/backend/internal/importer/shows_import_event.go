@@ -3,6 +3,7 @@ package importer
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -19,7 +20,7 @@ func (im *Importer) noteCleanupWait(ctx context.Context, d domain.Download, slot
 		return
 	}
 	wait, err := mediafiles.CleanupWaiting(ctx, im.Store.Read(), map[int64][]int64{d.ID: d.SlotIDs})
-	if err != nil || len(wait[d.ID]) == 0 {
+	if err != nil {
 		return
 	}
 	labels := []string{}
@@ -27,6 +28,13 @@ func (im *Importer) noteCleanupWait(ctx context.Context, d domain.Download, slot
 		if ss, ok := slots[id]; ok {
 			labels = append(labels, refLabel(ss.it))
 		}
+	}
+	// A video no episode fits holds the torrent too (#2571).
+	if left, err := mediafiles.UnmatchedWaiting(ctx, im.Store.Read(), []int64{d.ID}); err == nil {
+		labels = append(labels, left[d.ID]...)
+	}
+	if len(labels) == 0 {
+		return
 	}
 	e.Data["cleanup_wait"] = labels
 }
@@ -89,4 +97,15 @@ func anyMissing(ids []int64, slots map[int64]*showSlot) bool {
 		}
 	}
 	return false
+}
+
+// unmatchedFiles names the videos of a plan no episode fits.
+func unmatchedFiles(plan []mediafiles.PlanStep) []string {
+	var out []string
+	for _, st := range plan {
+		if st.Unmatched {
+			out = append(out, filepath.Base(st.SourceFile))
+		}
+	}
+	return out
 }

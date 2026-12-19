@@ -13,7 +13,7 @@ Every app uses the Sonarr-side key on `/sonarr` and the Radarr-side key on `/rad
 
 1. In Seerr, open **Settings > Services**.
 2. Click **Add Sonarr Server** and fill in the fields below.
-3. Click **Test**. Seerr lists your pick rules as its quality profiles and your show Library folders as its root folders. Pick the ones new requests use.
+3. Click **Test**. Seerr lists your Quality Rules as its quality profiles and your show Library folders as its root folders. Pick the ones new requests use.
 4. Save.
 5. Click **Add Radarr Server** and repeat with the Radarr-side key and `/radarr`.
 
@@ -47,7 +47,7 @@ If it does not work:
 | Progress bars | Read HolyArrs downloads, one line per episode. |
 | Available | A movie with a file. A season once every episode has a file; a season still airing stays partly available. |
 | Remove | Takes the title out of the Library. Files follow **Let these apps delete files**. An exclusion puts it on the Never-add list. |
-| Per-user tags | Attached to titles on add, import and edit, and returned on title responses; not used for Downloader or Source routing. |
+| Per-user tags | Attached to titles on add, import and edit, and returned on title responses; not used for Downloader or Indexer routing. |
 | Open in Sonarr/Radarr | Opens the title in HolyArrs. |
 
 </details>
@@ -100,15 +100,15 @@ HolyArrs includes built-in subtitle search (see [Subtitles](../library/subtitles
 
 ## Prowlarr
 
-Prowlarr fills your HolyArrs Sources from its indexers. Each indexer becomes one Newznab or Torznab Source pointing at Prowlarr.
+Prowlarr fills your HolyArrs Indexers from its indexers. Each indexer becomes one Newznab or Torznab Indexer pointing at Prowlarr.
 
-The easiest way is **Link** on the **Prowlarr or Jackett** card in **Settings > Sources**. It adds the apps in Prowlarr for you: a Sonarr app for shows, a Radarr app for movies and a Lidarr app for music, one for each part you have on. Prowlarr then sends each app only the indexers that have its categories, so your music indexers become music Sources. The steps below add the Sonarr and Radarr apps by hand.
+The easiest way is **Link** on the **Prowlarr or Jackett** card in **Settings > Indexers**. It adds the apps in Prowlarr for you: a Sonarr app for shows, a Radarr app for movies and a Lidarr app for music, one for each part you have on. Prowlarr then sends each app only the indexers that have its categories, so your music indexers become music Indexers. The steps below add the Sonarr and Radarr apps by hand.
 
 1. In Prowlarr, open **Settings > Apps**.
 2. Add a **Sonarr** app for shows, a **Radarr** app for movies, or one of them.
 3. Fill in the fields below.
 4. Click **Test**, then **Save**. Prowlarr writes its indexers into HolyArrs.
-5. Open **Sources** in HolyArrs. You should see the new Sources, paused. Resume the ones you want.
+5. Open **Indexers** in HolyArrs. You should see the new Indexers, paused. Resume the ones you want.
 
 | Field | Sonarr app | Radarr app |
 |---|---|---|
@@ -118,18 +118,18 @@ The easiest way is **Link** on the **Prowlarr or Jackett** card in **Settings > 
 
 The key's maker must be allowed to change settings and manage the Library, or Prowlarr gets 403.
 
-<details class="ha-more"><summary>How synced Sources behave</summary>
+<details class="ha-more"><summary>How synced Indexers behave</summary>
 
 | Topic | Behaviour |
 |---|---|
-| Paused again | When Prowlarr moves a Source to another address, or turns local network access back on after you turned it off. |
-| Local network | Prowlarr Sources may reach the local network. Other Sources need their own **May reach the local network** tick. |
-| Used | Address and feed path, key (stored encrypted, shown masked), categories, least seeders, priority, the feed, automatic search and hand search switches, and the seed ratio, seed time and season pack or discography seed time, which become the Source's seeding goal. |
+| Paused again | When Prowlarr moves an Indexer to another address, or turns local network access back on after you turned it off. |
+| Local network | Prowlarr Indexers may reach the local network. Other Indexers need their own **May reach the local network** tick. |
+| Used | Address and feed path, key (stored encrypted, shown masked), categories, least seeders, priority, the feed, automatic search and hand search switches, and the seed ratio, seed time and season pack or discography seed time, which become the Indexer's seeding goal. |
 | Stored only | Tags and other values, kept so the next sync sees no change. |
 | Your edits | Prowlarr puts its own name, address, categories and priority back at its next full sync. |
-| Removing | Removing an indexer in Prowlarr removes its Source. Prowlarr never touches Sources you added by hand. |
-| Both sides | One indexer sent to both makes 2 Sources. A taken name gets "(shows)" or "(movies)" added. |
-| Testing | Each Test and save asks Prowlarr's feed for its capabilities. If that fails, Prowlarr's force save still makes the Source, paused. |
+| Removing | Removing an indexer in Prowlarr removes its Indexer. Prowlarr never touches Indexers you added by hand. |
+| Both sides | One indexer sent to both makes 2 Indexers. A taken name gets "(shows)" or "(movies)" added. |
+| Testing | Each Test and save asks Prowlarr's feed for its capabilities. If that fails, Prowlarr's force save still makes the Indexer, paused. |
 
 </details>
 

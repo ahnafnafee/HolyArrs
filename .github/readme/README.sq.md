@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsorët"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.32: një meny Etiketash në desktop, 6 rregullime dhe 3 rregullime sigurie.** 1.3.31 shtoi Nyaa si sajt të integruar, foto posterash në Telegram, fshirje menjëherë dhe 7 ndryshime të tjera. [Shih çfarë ka të re](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: më pak shkarkime të ngecura.** Janë rregulluar torrentët e vdekur dhe të ndalur, importet nga Usenet dhe banera e meta të dhënave. [Shih çfarë ka të re](https://holyarrs.com/whats-new/)
 
 > Çdo poster, trailer dhe vlerësim në HolyArrs-in tënd vjen nga një server që e mbaj dhe e paguaj vetë, ndaj mbetet falas për të gjithë. Nëse HolyArrs ta bëri pak më të mirë mbrëmjen e filmit, një sponsor i mban dritat ndezur për të gjithë ne 💛
 >
@@ -83,7 +83,7 @@ services:
 docker compose up -d
 ```
 
-Hap `http://your-server:6262` dhe krijo llogarinë e pronarit. Një konfigurim i shkurtër të udhëheq nëpër dosjet, një shkarkues dhe një burim.
+Hap `http://your-server:6262` dhe krijo llogarinë e pronarit. Një konfigurim i shkurtër të udhëheq nëpër dosjet, një shkarkues dhe një indeksues.
 
 Pa çelësa API për të gjurmuar. Pa kontejner të dytë. Çdo cilësim shpjegohet më poshtë në [manual](#manual).
 
@@ -110,15 +110,15 @@ Ndaj e ndërtova.
 
 ## 🎬 Kërko një titull dhe ai shfaqet në bibliotekën tënde
 
-Dikush kërkon një titull. HolyArrs kërkon në burimet e tua, zgjedh publikimin më të mirë sipas rregullave të tua të zgjedhjes, ia dërgon shkarkuesit dhe e vendos në bibliotekë. Serveri yt i mediave njoftohet kur ai mbërrin.
+Dikush kërkon një titull. HolyArrs kërkon në indeksuesit e tu, zgjedh publikimin më të mirë sipas rregullave të tua të cilësisë, ia dërgon shkarkuesit dhe e vendos në bibliotekë. Serveri yt i mediave njoftohet kur ai mbërrin.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Shfleto si në një aplikacion streaming. Kërko çfarëdo. E gjen. Drejt e te shkarkuesi yt. Titrat ruhen. Në bibliotekën tënde." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Eksploro** | Shfleto si në një aplikacion streaming. Kalo mbi një titull dhe trailer-i fillon. |
-| 🙋 **Kërkesat** | Një serial të tërë ose vetëm një sezon. Ti miraton, ose u lejon njerëzve të besuar ta kapërcejnë radhën. Listat e shikimit në Plex dhe Pulsarr mund të bëhen kërkesa. |
-| 🎯 **Rregullat e zgjedhjes** | Ti vendos cili publikim fiton: madhësia, cilësia, gjuha. |
+| 🙋 **Kërkesat** | Një film, një serial të tërë ose vetëm një sezon. Ti miraton, ose u lejon njerëzve të besuar ta kapërcejnë radhën. Listat e shikimit në Plex dhe Pulsarr mund të bëhen kërkesa. |
+| 🎯 **Rregullat e cilësisë** | Ti vendos cili publikim fiton: madhësia, cilësia, gjuha. |
 | 💬 **Titrat** | Në gjuhët që zgjedh, të gjetura në sajte titrash dhe të ruajtura bashkë me skedarin. |
 | 📅 **Kalendari** | Çfarë del në vazhdim për gjithçka që ndjek. |
 | 🔔 **Njoftimet** | Discord, email, Telegram, ntfy, Gotify, Pushover ose një webhook. |
@@ -149,27 +149,26 @@ Dikush kërkon një titull. HolyArrs kërkon në burimet e tua, zgjedh publikimi
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Shkarkuesit: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Serverat e mediave: Plex, Jellyfin, Emby." /></picture>
 
 - **Shkarkuesit:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Serverat e mediave:** Plex, Jellyfin, Emby
-- **Burimet:** çdo indeksues Torznab ose Newznab, ose Prowlarr ose Jackett
-- **Importon konfigurimin tënd nga:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Serverat e mediave:** Plex, Jellyfin, Emby, Silo (parapamje), Kodi, Navidrome/Subsonic
+- **Indeksuesit:** sajte torrent të integruara, çdo indeksues Torznab ose Newznab, ose Prowlarr ose Jackett yt
 
 <a id="moving"></a>
 
 ## 🚚 Merr me vete konfigurimin e vjetër
 
-Hap **Settings > Import from other apps**, shto adresën dhe çelësin API të çdo aplikacioni të vjetër (ose një zip rezervë), zgjidh çfarë vjen, pastaj zgjidh **Import**. Një import mund ta zhbësh më vonë.
+Hap **Settings > Import from Old Apps**, shto adresën dhe çelësin API të çdo aplikacioni të vjetër (qBittorrent: ose emrin e përdoruesit dhe fjalëkalimin) (ose një zip rezervë), zgjidh çfarë vjen, pastaj zgjidh **Import**. Një import mund ta zhbësh më vonë.
 
 | Nga | Çfarë vjen |
 |---|---|
-| Sonarr, Radarr, Lidarr | Dosjet e bibliotekës, titujt, profilet e cilësisë si rregulla zgjedhjeje, përjashtimet, emërtimi, indeksuesit dhe klientët e shkarkimit |
-| Prowlarr | Indeksuesit si burime |
-| Bazarr | Gjuhët e paracaktuara të titrave |
+| Sonarr, Radarr, Lidarr | Dosjet e bibliotekës, titujt, profilet e cilësisë si rregulla cilësie, përjashtimet, emërtimi, indeksuesit dhe klientët e shkarkimit |
+| Prowlarr | Indeksuesit |
+| Bazarr | Gjuhët e paracaktuara të titrave dhe sajtet e titrave që nuk kërkojnë llogari |
 | Seerr, Overseerr | Njerëzit dhe kërkesat e tyre në pritje ose të miratuara |
 | qBittorrent, SABnzbd | Shkarkuesit |
 
 HolyArrs vetëm i lexon aplikacionet e tua të vjetra dhe nuk ndryshon asgjë në to, ndaj mund t'i mbash të dyja krah për krah derisa t'i besosh.
 
-Çelësat dhe fjalëkalimet nuk vijnë; i shkruan sërish ose i importon nga një skedar. Formatet e personalizuara vijnë si tipare të rregullave të zgjedhjes që i vlerësojnë; etiketat dhe historiku jo. Skedarët e mediave nuk lëvizin kurrë. Hap pas hapi: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Çelësat dhe fjalëkalimet nuk vijnë; i shkruan sërish ose i importon nga një skedar. Formatet e personalizuara vijnë si tipare të rregullave të cilësisë që i vlerësojnë; etiketat jo. Sonarr dhe Radarr sjellin historikun e fundit të shkarkimeve. Skedarët e mediave nuk lëvizin kurrë. Hap pas hapi: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Çfarë nuk bën ende
 
@@ -282,7 +281,7 @@ Secili shkruhet `<outside>:<inside>`. Ndrysho vetëm anën e majtë.
 | `-v /tv` | Opsional. Një dosje biblioteke për seriale. |
 | `-v /music` | Opsional. Një dosje biblioteke për muzikë. |
 | `-v /downloads` | Opsional. Dosja e shkarkimeve e shkarkuesit tënd. |
-| `--read-only=true` | Opsional. Vetëm `/config` dhe `/tmp` duhet të jenë të shkrueshme. |
+| `--read-only=true` | Opsional. Shto `--tmpfs /tmp`; vetëm `/config` dhe `/tmp` duhet të jenë të shkrueshme. |
 | `--user=1000:1000` | Opsional. Nis si një përdorues i caktuar. `PUID` dhe `PGID` atëherë shpërfillen. |
 
 Më shumë variabla (reverse proxy, URL base, shtegu i ruajtjes): [Variablat e mjedisit](https://docs.HolyArrs.com/reference/env-vars/).
@@ -313,7 +312,7 @@ HolyArrs nuk e ndryshon kurrë pronarin e dosjeve të mediave ose të shkarkimev
 
 Hap `http://your-server:6262` dhe krijo menjëherë llogarinë e pronarit. Nuk ka fjalëkalim të paracaktuar. Derisa ta krijosh, kushdo që hap i pari HolyArrs bëhet pronar.
 
-Konfigurimi që hapet më pas pyet për dosjet, një shkarkues dhe një burim. Udhëzuesi: [First run](https://docs.HolyArrs.com/start/first-run/).
+Konfigurimi që hapet më pas pyet për dosjet, një shkarkues dhe një indeksues. Udhëzuesi: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -338,7 +337,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Nëse versioni i ri ndryshon mënyrën si ruhen të dhënat, HolyArrs bën fillimisht një kopje rezervë. Për t'u kthyer tek ajo: `docker exec holyarrs /holyarrs restore --pre-update`, pastaj `docker restart holyarrs`. Mos e hiq kurrë `/config` gjatë një përditësimi. Shih [Updates](https://docs.HolyArrs.com/run/updates/).
+Nëse versioni i ri ndryshon mënyrën si ruhen të dhënat, HolyArrs bën fillimisht një kopje rezervë. Për t'u kthyer, ndiq [Kthimi te versioni i vjetër](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). Mos e hiq kurrë `/config` gjatë një përditësimi.
 
 ## Siguria
 
@@ -396,7 +395,7 @@ Më shumë: [Zgjidhja e problemeve](https://docs.HolyArrs.com/help/troubleshooti
 | --- | --- |
 | Një pyetje | [HolyArrs Community](https://community.holyarrs.com), ose [Discord](https://discord.com/invite/mthsvesKpC) |
 | Një ide ose një votë | [HolyArrs Community](https://community.holyarrs.com), [r/HolyArrs](https://reddit.com/r/HolyArrs), [udhërrëfyesi](https://holyarrs.com/roadmap/) |
-| Një defekt | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (vetëm defekte dhe udhërrëfyesi) |
+| Një defekt | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (defekte, udhërrëfyesi dhe pull request të planifikuara) |
 | Një problem sigurie | [SECURITY](../SECURITY.md) |
 | Çdo gjë tjetër | support@HolyArrs.com |
 
@@ -404,7 +403,7 @@ Më shumë: [Zgjidhja e problemeve](https://docs.HolyArrs.com/help/troubleshooti
 
 Lexo [CONTRIBUTING](../CONTRIBUTING.md), pastaj [Architecture](../../docs/dev/architecture.md) dhe [Setup](../../docs/dev/setup.md). Hap një issue para një ndryshimi të madh.
 
-Në pull request-in tënd të parë, një bot të kërkon të pranosh një marrëveshje të shkurtër licence ([CLA.md](../CLA.md)). Një klikim, vetëm një herë.
+Në pull request-in tënd të parë, një bot të kërkon të pranosh një marrëveshje të shkurtër licence ([CLA.md](../CLA.md)). Përgjigjesh me një fjali, vetëm një herë.
 
 ## Licenca
 

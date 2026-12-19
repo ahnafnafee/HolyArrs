@@ -256,7 +256,7 @@
 	.cc-row :global(svg) { flex: none; color: var(--text-muted); }
 	.cc-check { display: inline-flex; align-items: center; gap: 7px; color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); cursor: pointer; }
 	.cc-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--text); }
-	.cc-btn { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; }
+	.cc-btn { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: var(--r-btn); background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; }
 	.cc-btn:disabled { opacity: var(--disabled-opacity); cursor: default; }
 	/* Larger hit areas on touch screens. */
 	@media (pointer: coarse) { .cc-btn { height: 44px; } .cc-check input { width: 20px; height: 20px; } }

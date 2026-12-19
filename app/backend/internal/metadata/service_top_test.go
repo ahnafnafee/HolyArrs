@@ -9,7 +9,7 @@ import (
 
 func TestServiceTopReadsAllServices(t *testing.T) {
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/lists/service-top" || r.Header.Get("Authorization") == "" {
+		if r.URL.Path != "/metadata/v1/lists/service-top" || r.Header.Get("Authorization") == "" {
 			t.Error("bad request " + r.URL.String())
 		}
 		if r.URL.RawQuery != "region=US" {

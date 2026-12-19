@@ -9,17 +9,17 @@ import (
 func TestMusicArtistBatchCalls(t *testing.T) {
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/v1/music/listeners":
+		case "/metadata/v1/music/listeners":
 			if r.URL.Query().Get("artists") != "A,B" {
 				t.Errorf("artists param %q", r.URL.Query().Get("artists"))
 			}
 			_, _ = w.Write([]byte(`{"items":[{"mbid":"ABC","listeners":5}]}`))
-		case "/v1/music/similar-set":
+		case "/metadata/v1/music/similar-set":
 			if r.URL.Query().Get("seeds") != "S1,S2" {
 				t.Errorf("seeds param %q", r.URL.Query().Get("seeds"))
 			}
 			_, _ = w.Write([]byte(`{"seeds":[{"mbid":"SEED","artists":[{"mbid":"x","name":"X","s":1,"source":"lb"}]}]}`))
-		case "/v1/music/artist-data":
+		case "/metadata/v1/music/artist-data":
 			if r.URL.Query().Get("artists") != "A" {
 				t.Errorf("artists param %q", r.URL.Query().Get("artists"))
 			}

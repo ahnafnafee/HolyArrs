@@ -42,7 +42,8 @@ func serverArtURL(base, kind, id, file, v string) (string, bool) {
 // ServerArtLink turns a server picture address (under imageBase) into the
 // artwork cache's link ("" when it is not one).
 func ServerArtLink(imageBase, u string) string {
-	rest, ok := strings.CutPrefix(u, strings.TrimRight(imageBase, "/")+"/")
+	base := strings.TrimRight(imageBase, "/")
+	rest, ok := strings.CutPrefix(u, base+"/")
 	if !ok || imageBase == "" {
 		return ""
 	}

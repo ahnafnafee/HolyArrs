@@ -4,6 +4,7 @@
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import SettingRow from '#lib/ui/SettingRow.svelte';
 	import type { TitleView } from '#lib/core/types.ts';
 
 	let { title, busy = false, onsave }: { title: TitleView; busy?: boolean; onsave: (words: string[]) => Promise<void> | void } = $props();
@@ -24,10 +25,9 @@
 	}
 </script>
 
-<div class="lib-row static" data-testid="search-words-row">
-	<span><b>{t('mediafiles.searchWords.label')}</b>{#if saved.length}<small class="wrap" dir="auto">{saved.join(' · ')}</small>{/if}</span>
+<SettingRow label={t('mediafiles.searchWords.label')} tip={saved.length ? saved.join(' · ') : undefined} tipWrap dir="auto" testid="search-words-row">
 	<Button size="sm" disabled={busy} {busy} onclick={start}>{t('mediafiles.ownTitle.change')}</Button>
-</div>
+</SettingRow>
 <Sheet bind:open title={t('mediafiles.searchWords.label')} description={title.name} size="sm">
 	<form onsubmit={save}>
 		<div class="field search-words">

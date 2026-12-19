@@ -28,7 +28,7 @@ func TestServiceRegisterSendsNoCredential(t *testing.T) {
 	var status atomic.Int32
 	status.Store(201)
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || r.URL.Path != "/v1/installations" || r.Header.Get("Authorization") != "" || r.ContentLength > 0 {
+		if r.Method != http.MethodPost || r.URL.Path != "/metadata/v1/installations" || r.Header.Get("Authorization") != "" || r.ContentLength > 0 {
 			t.Error("bad registration request")
 		}
 		w.WriteHeader(int(status.Load()))
@@ -171,7 +171,7 @@ func TestHealthCachedForTTL(t *testing.T) {
 	var calls, status atomic.Int32
 	status.Store(200)
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/readyz" {
+		if r.URL.Path != "/metadata/v1/readyz" {
 			t.Error(r.URL.Path)
 		}
 		calls.Add(1)

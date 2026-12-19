@@ -56,8 +56,8 @@ type SiteStatus struct {
 	At   string `json:"at"`
 }
 
-// statusURL is the indexers website's public check results, the host the card list comes from.
-var statusURL = "https://indexers.holyarrs.com/status.json"
+// statusURL is the public site check results, next to the card list.
+var statusURL = "https://api.holyarrs.com/addons/indexers/status.json"
 
 var siteStatusCache struct {
 	sync.Mutex

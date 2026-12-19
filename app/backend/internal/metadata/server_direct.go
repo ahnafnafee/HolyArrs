@@ -17,7 +17,7 @@ import (
 
 // MusicDeezerArtist reads the server's Deezer match for an artist: its
 // albums with explicit marks, fans and top songs (GET
-// /v1/music/deezer/artist/{mbid}). A zero ID means no match.
+// /metadata/v1/music/deezer/artist/{mbid}). A zero ID means no match.
 func (s *Service) MusicDeezerArtist(ctx context.Context, mbid string) (DeezerProfile, error) {
 	if !ValidMBID(mbid) {
 		return DeezerProfile{}, ErrServiceInvalid
@@ -31,7 +31,7 @@ func (s *Service) MusicDeezerArtist(ctx context.Context, mbid string) (DeezerPro
 			Albums  []DeezerAlbum `json:"albums"`
 		} `json:"artist"`
 	}
-	err := s.musicGet(ctx, "/v1/music/deezer/artist/"+strings.ToLower(mbid), url.Values{}, &out)
+	err := s.musicGet(ctx, "/metadata/v1/music/deezer/artist/"+strings.ToLower(mbid), url.Values{}, &out)
 	if errors.Is(err, ErrNotFound) {
 		return DeezerProfile{}, nil
 	}
@@ -43,7 +43,7 @@ func (s *Service) MusicDeezerArtist(ctx context.Context, mbid string) (DeezerPro
 }
 
 // MusicDeezerAlbum reads one Deezer album's label and per-track explicit
-// marks from the server (GET /v1/music/deezer/album/{id}).
+// marks from the server (GET /metadata/v1/music/deezer/album/{id}).
 func (s *Service) MusicDeezerAlbum(ctx context.Context, id int64) (DeezerAlbumInfo, error) {
 	info := DeezerAlbumInfo{Tracks: map[string]bool{}}
 	if id <= 0 {
@@ -59,7 +59,7 @@ func (s *Service) MusicDeezerAlbum(ctx context.Context, id int64) (DeezerAlbumIn
 			} `json:"tracks"`
 		} `json:"album"`
 	}
-	err := s.musicGet(ctx, "/v1/music/deezer/album/"+strconv.FormatInt(id, 10), url.Values{}, &out)
+	err := s.musicGet(ctx, "/metadata/v1/music/deezer/album/"+strconv.FormatInt(id, 10), url.Values{}, &out)
 	if errors.Is(err, ErrNotFound) {
 		return info, nil
 	}
@@ -74,13 +74,13 @@ func (s *Service) MusicDeezerAlbum(ctx context.Context, id int64) (DeezerAlbumIn
 }
 
 // MusicArtistBio reads an artist's Wikipedia summary from the server
-// (GET /v1/wikidata/artist/{mbid}: the article its Wikidata item links);
+// (GET /metadata/v1/wikidata/artist/{mbid}: the article its Wikidata item links);
 // nil when there is none.
 func (s *Service) MusicArtistBio(ctx context.Context, mbid string) (*WikiSummary, error) {
 	if !ValidMBID(mbid) {
 		return nil, ErrServiceInvalid
 	}
-	e, err := s.wikiEntity(ctx, "/v1/wikidata/artist/"+strings.ToLower(mbid))
+	e, err := s.wikiEntity(ctx, "/metadata/v1/wikidata/artist/"+strings.ToLower(mbid))
 	if errors.Is(err, ErrNotFound) {
 		return nil, nil
 	}
@@ -93,7 +93,7 @@ func (s *Service) MusicArtistBio(ctx context.Context, mbid string) (*WikiSummary
 // MusicReleases reads the release groups first out from..to (YYYY-MM-DD)
 // by the given artists (at most 90), of the given primary types, from the
 // server's new-music calendar and stored discographies (GET
-// /v1/music/releases). No search is made anywhere.
+// /metadata/v1/music/releases). No search is made anywhere.
 func (s *Service) MusicReleases(ctx context.Context, from, to string, types, artists []string) ([]NewRelease, error) {
 	q := url.Values{"from": {from}, "to": {to}}
 	var ids []string
@@ -120,7 +120,7 @@ func (s *Service) MusicReleases(ctx context.Context, from, to string, types, art
 			Tags           []string `json:"tags"`
 		} `json:"items"`
 	}
-	if err := s.musicGet(ctx, "/v1/music/releases", q, &out); err != nil {
+	if err := s.musicGet(ctx, "/metadata/v1/music/releases", q, &out); err != nil {
 		return nil, err
 	}
 	list := []NewRelease{}

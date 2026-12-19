@@ -10,7 +10,11 @@ import type { View } from './library-view.ts';
 import type { PosterDetail } from './poster.ts';
 import type { Column, FilterState, LibKind, SortDir, SortKey } from './table.ts';
 
+import type { MoviePages } from './movie-pages.svelte.ts';
+
 export type LibraryListProps = {
+	pages?: MoviePages;
+	loadMovieOffset?: (offset:number, locate?:number)=>Promise<void>;
 	titles: TitleView[];
 	shown: TitleView[];
 	loaded: boolean;

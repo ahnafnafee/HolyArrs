@@ -30,7 +30,7 @@ func TestMusicPackagesSendsNoCredential(t *testing.T) {
 		if r.Header.Get("Authorization") != "" {
 			t.Error("the package list must not carry the install's credential")
 		}
-		if r.URL.Path != "/v1/music/packages" || r.URL.Query().Get("since") != "5" || r.URL.Query().Get("limit") != "200" {
+		if r.URL.Path != "/metadata/v1/music/packages" || r.URL.Query().Get("since") != "5" || r.URL.Query().Get("limit") != "200" {
 			t.Errorf("asked %s", r.URL)
 		}
 		_, _ = w.Write([]byte(`{"schema_version":1,"since":5,"next":6,"more":false,"latest":6,"packages":[` + testPackage(6) + `]}`))
@@ -65,7 +65,7 @@ func TestMusicPackagesRefusesBadPage(t *testing.T) {
 func TestWantMusicPackage(t *testing.T) {
 	code := http.StatusAccepted
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") != "Bearer fixture-installation" || !strings.HasSuffix(r.URL.Path, "/v1/music/package-want/"+pkgArtist) {
+		if r.Header.Get("Authorization") != "Bearer fixture-installation" || !strings.HasSuffix(r.URL.Path, "/metadata/v1/music/package-want/"+pkgArtist) {
 			t.Errorf("asked %s", r.URL)
 		}
 		w.WriteHeader(code)
@@ -166,7 +166,7 @@ func TestTracklistOnlyNeverFansOut(t *testing.T) {
 	m := s.Artists(nil)
 	_, _ = m.Pressings(TracklistOnly(MemberLookup(context.Background())), pkgAlbum)
 	for _, p := range paths {
-		if !strings.HasPrefix(p, "/v1/music/album/") && !strings.Contains(p, "token") && !strings.Contains(p, "access") {
+		if !strings.HasPrefix(p, "/metadata/v1/music/album/") && !strings.Contains(p, "token") && !strings.Contains(p, "access") {
 			t.Fatalf("a warm-up ask went past the album answer: %v", paths)
 		}
 	}
@@ -174,7 +174,7 @@ func TestTracklistOnlyNeverFansOut(t *testing.T) {
 	_, _ = m.Pressings(MemberLookup(context.Background()), pkgAlbum)
 	fanned := false
 	for _, p := range paths {
-		if !strings.HasPrefix(p, "/v1/music/album/") {
+		if !strings.HasPrefix(p, "/metadata/v1/music/album/") {
 			fanned = true
 		}
 	}

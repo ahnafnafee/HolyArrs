@@ -6,6 +6,7 @@
 	import { bannerWords, candidateLine, type Match, type Matches } from './matches.ts';
 	import { api, message } from '../core/api.ts';
 	import { toasts } from '../core/toasts.svelte.ts';
+	import { matchBar } from './match-bar.svelte.ts';
 
 	let { refresh = 0, onchange }: { refresh?: number; onchange?: () => void } = $props();
 
@@ -20,6 +21,18 @@
 	});
 	const list = $derived(data?.matches ?? []);
 	const words = $derived(bannerWords(list.length));
+
+	// The banner row is gone: the toolbar's match button opens this same sheet.
+	$effect(() => {
+		matchBar.count = list.length;
+		matchBar.words = words;
+		matchBar.open = () => (open = true);
+		return () => {
+			matchBar.count = 0;
+			matchBar.words = '';
+			matchBar.open = null;
+		};
+	});
 
 	async function read() {
 		try {
@@ -61,13 +74,6 @@
 	}
 </script>
 
-{#if words}
-	<div class="mb" data-testid="dl-match-banner">
-		<span class="mt">{words}</span>
-		<button type="button" class="mo" onclick={() => (open = true)} data-testid="dl-match-open">{t('downloads.cm.match')}</button>
-	</div>
-{/if}
-
 <Sheet bind:open title={t('downloads.cm.title')} description={t('downloads.cm.desc')} size="md">
 	<ul class="ml" data-testid="dl-match-list">
 		{#each list as m (m.id)}
@@ -102,10 +108,7 @@
 </Sheet>
 
 <style>
-	.mb { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-2); }
-	.mt { min-width: 0; color: var(--text); font: var(--t-subhead, var(--t-callout)); font-weight: 600; }
-	.mo { flex: none; min-height: 32px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: var(--accent); color: var(--surface-1); font: var(--t-subhead, var(--t-callout)); font-weight: 600; cursor: pointer; }
-	.mo:focus-visible, .cand:focus-visible, .lk:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	.cand:focus-visible, .lk:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 2px; }
 	.ml { display: flex; flex-direction: column; gap: 18px; margin: 0; padding: 0; list-style: none; }
 	.mi { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 	.mn { margin: 0; color: var(--text); font: var(--t-footnote); font-family: var(--font-mono); overflow-wrap: anywhere; }

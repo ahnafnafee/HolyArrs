@@ -65,12 +65,12 @@ var systemActor = func() string { b, _ := json.Marshal(domain.System); return st
 
 // EnvSetup is the owner and the API key the environment asks for.
 type EnvSetup struct {
-	ownerName    string
-	passwordPath string // read only when an owner has to be made
-	password     string // from HOLYARRS__AUTH__INITIALPASSWORD instead of a file
-	passwordVar  string // that variable as written, for errors
-	key          string
-	scopes       []string
+	ownerName      string
+	ownerPwFile    string // read only when an owner has to be made
+	password       string // from HOLYARRS__AUTH__INITIALPASSWORD instead of a file
+	ownerPwVarName string // that variable as written, for errors
+	key            string
+	scopes         []string
 }
 
 // EnvSetupError is a start refused over the owner or API key variables, for
@@ -123,14 +123,14 @@ func readEnvSetup() (EnvSetup, error) {
 		if e.ownerName == "" {
 			e.ownerName = "admin"
 		}
-		e.password, e.passwordVar = startup.FileValue([]byte(pw)), pwVar
+		e.password, e.ownerPwVarName = startup.FileValue([]byte(pw)), pwVar
 	}
 	if (e.ownerName == "") != (pwPath == "" && pw == "") {
 		return EnvSetup{}, fmt.Errorf("set both %s and %s, or neither", EnvOwnerName, EnvOwnerPassword)
 	}
 	// The password file is read only when there is no owner yet, so it may
 	// be removed once the first start made the owner.
-	e.passwordPath = pwPath
+	e.ownerPwFile = pwPath
 	keyPath, scopes := os.Getenv(EnvAPIKey), os.Getenv(EnvAPIKeyScopes)
 	keyVar, keyVal, _ := startup.ArrValue(env, startup.ArrAPIKey)
 	keyVal = strings.TrimSpace(keyVal)
@@ -319,11 +319,11 @@ func (a *Auth) ApplyEnvSetup(ctx context.Context, e EnvSetup) error {
 		if msg := nameProblem(e.ownerName); msg != "" {
 			return refused(fmt.Errorf("%s: %s", EnvOwnerName, msg))
 		}
-		pw, pwName := e.password, e.passwordVar
+		pw, pwName := e.password, e.ownerPwVarName
 		if pw == "" {
 			pwName = EnvOwnerPassword
-			if pw, err = readValueFile(EnvOwnerPassword, e.passwordPath); err != nil {
-				return refused(err, e.passwordPath)
+			if pw, err = readValueFile(EnvOwnerPassword, e.ownerPwFile); err != nil {
+				return refused(err, e.ownerPwFile)
 			}
 		}
 		// A byte order mark some Windows editors add, as reset-owner drops it.

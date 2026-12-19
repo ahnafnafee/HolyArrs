@@ -57,6 +57,7 @@ func (a *handlers) byHandRoutes(m *http.ServeMux) {
 // register themselves from cmd/holyarrs/wiring.go instead.
 func (a *handlers) Routes(rt *webserver.Router) {
 	m := rt.Mux()
+	m.HandleFunc("GET /api/v1/library/grid", a.cachedMovieGrid)
 	m.HandleFunc("GET /api/v1/titles", a.listTitles)
 	if a.s.Store != nil { // some tests build the API without a store
 		(&downloads.TagHandlers{DB: a.s.Store.Read()}).Routes(m)
@@ -77,7 +78,7 @@ func (a *handlers) Routes(rt *webserver.Router) {
 	(&requests.TitleDefaultsHandlers{Store: a.s.Store, Actor: actor}).Routes(m)
 	a.dlh.Routes(m)
 	(&library.FolderHandlers{Store: a.s.Store, DownloadPaths: a.downloadPaths, Actor: actor, Fail: library.WriteError}).Routes(m)
-	lists := &requests.OutsideListHandlers{Store: a.s.Store, Queue: a.s.Queue, Secrets: a.s.Secrets, TraktAuth: a.s.Lists.TraktAuth, SimklAuth: a.s.Lists.SimklAuth, Actor: actor, LibraryError: library.WriteError}
+	lists := &requests.OutsideListHandlers{Store: a.s.Store, Queue: a.s.Queue, Secrets: a.s.Secrets, TraktAuth: a.s.Lists.TraktAuth, SimklAuth: a.s.Lists.SimklAuth, Actor: actor, LibraryError: library.WriteError, Plugins: a.s.Lists.Plugins}
 	if a.s.Media != nil {
 		lists.TraktChanged = a.s.Media.ReadWatchHistorySoon
 	}

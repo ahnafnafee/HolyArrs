@@ -71,8 +71,8 @@ test('a finished episode is imported into its episode and the row says so', asyn
 async function seasonTwo(p: Page, show: string) {
 	await p.goto(show);
 	await p.getByRole('tab', { name: 'Library' }).click();
-	await p.locator('.lib-sr-main', { hasText: 'Season 2' }).click();
-	return p.locator('.lib-ep').filter({ hasText: 'Return of the Fog' });
+	await p.locator('.main', { hasText: 'Season 2' }).click();
+	return p.locator('.epr').filter({ hasText: 'Return of the Fog' });
 }
 test('the episode list shows points and filters to below good enough', async ({ browser }) => {
 	await page.setViewportSize({ width: 1280, height: 900 });
@@ -95,7 +95,7 @@ test('the episode list shows points and filters to below good enough', async ({ 
 	const phone = await ctx.newPage();
 	await signIn(phone, owner());
 	const pep = await seasonTwo(phone, show);
-	await expect(pep.locator('.lib-ep-ptm')).toBeVisible({ timeout: 30_000 });
+	await expect(pep.locator('[data-testid="episode-points"]')).toBeVisible({ timeout: 30_000 });
 	await expect(pep.getByTestId('episode-points')).toBeHidden();
 	await noSidewaysScroll(phone);
 	await phone.screenshot({ path: 'test-results/points-390.png' });

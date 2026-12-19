@@ -12,7 +12,7 @@ import (
 
 func TestControlReadsSwitchAndOldServer(t *testing.T) {
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/control" {
+		if r.URL.Path != "/metadata/v1/control" {
 			http.NotFound(w, r)
 			return
 		}

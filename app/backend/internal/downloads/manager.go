@@ -15,11 +15,12 @@ import (
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
 // KindGrab is the Job kind that sends a chosen Release to a Downloader.
-const KindGrab = "grab"
+const KindGrab = jobs.KindGrab
 
 // vanishAfterMisses is how many syncs in a row a download must be missing from
 // its Downloader before it counts as vanished. An empty list while a share
@@ -120,6 +121,7 @@ type Manager struct {
 	missed           map[int64]missCount     // downloads missing from their Downloader, by id
 	moveTo           map[int64]string        // where a download's client moves its files once done (Job.MoveTo), by download id
 	emptySince       map[int64]time.Time     // Downloaders that answer with none of the followed jobs, since when
+	takenFromDisk    map[int64]bool          // finished downloads imported from disk after the Downloader dropped them
 	polls            map[int64]pollMark      // the last good read of a Downloader and whether one failed since, by Downloader id
 	sessions         map[int64]string        // a Downloader's client run id, by Downloader id
 	restarts         map[int64]time.Time     // when that client last started again, by Downloader id
@@ -140,9 +142,10 @@ type Manager struct {
 // time of the last one counted (a reused snapshot counts once), and when the
 // first was counted.
 type missCount struct {
-	n     int
-	at    time.Time
-	first time.Time
+	n      int
+	at     time.Time
+	first  time.Time
+	absent time.Time // first not listed, held or not
 }
 
 // speedCap is what a person capped a Downloader's speeds to, in bytes per second.
@@ -361,6 +364,9 @@ func (m *Manager) missedLongEnough(id int64, readAt time.Time) bool {
 		m.missed = map[int64]missCount{}
 	}
 	c := m.missed[id]
+	if c.absent.IsZero() {
+		c.absent = now
+	}
 	if readAt.IsZero() || !readAt.Equal(c.at) {
 		c.n++
 		c.at = readAt
@@ -372,12 +378,28 @@ func (m *Manager) missedLongEnough(id int64, readAt time.Time) bool {
 	return c.n >= vanishAfterMisses && now.Sub(c.first) >= vanishMissingFor
 }
 
-// missedSince is when a download was first missed from its Downloader's list
-// in the current run of misses, zero if it is not missing.
+// noteAbsent keeps when a download was first not listed, also while its
+// Downloader's empty list is held and no miss counts yet.
+func (m *Manager) noteAbsent(id int64) {
+	now := m.now()
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.missed == nil {
+		m.missed = map[int64]missCount{}
+	}
+	c := m.missed[id]
+	if c.absent.IsZero() {
+		c.absent = now
+		m.missed[id] = c
+	}
+}
+
+// missedSince is when a download was first not on its Downloader's list in the
+// current absence, zero if it is listed.
 func (m *Manager) missedSince(id int64) time.Time {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return m.missed[id].first
+	return m.missed[id].absent
 }
 
 // noteMoveTo keeps where a listed download's files will be moved once done,
@@ -399,6 +421,37 @@ func (m *Manager) moveTarget(id int64) string {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.moveTo[id]
+}
+
+// fromDisk marks or reads a download imported from disk after its Downloader
+// dropped it: the job is known gone, so the row ends once the import settles,
+// with no second wait. Kept in memory; after a restart the usual checks apply.
+func (m *Manager) fromDisk(id int64, set *bool) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if set != nil {
+		if !*set {
+			delete(m.takenFromDisk, id)
+			return false
+		}
+		if m.takenFromDisk == nil {
+			m.takenFromDisk = map[int64]bool{}
+		}
+		m.takenFromDisk[id] = true
+	}
+	return m.takenFromDisk[id]
+}
+
+// goneRows keeps the rows imported from disk: the only finished rows checked
+// while a Downloader's list is empty.
+func (m *Manager) goneRows(rows []domain.Download) []domain.Download {
+	var out []domain.Download
+	for _, d := range rows {
+		if m.fromDisk(d.ID, nil) {
+			out = append(out, d)
+		}
+	}
+	return out
 }
 
 func (m *Manager) seen(id int64) {

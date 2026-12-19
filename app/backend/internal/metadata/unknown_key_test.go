@@ -26,7 +26,7 @@ func TestUnknownKeyRegistersAgain(t *testing.T) {
 		return []string{"first-credential-000000", "second-credential-00000", "third-credential-000000"}[n-1], nil
 	})
 	call := func(status int, tok string) {
-		req, _ := http.NewRequest(http.MethodGet, "https://example.org/v1/x", nil)
+		req, _ := http.NewRequest(http.MethodGet, "https://example.org/metadata/v1/x", nil)
 		req.Header.Set("Authorization", "Bearer "+tok)
 		if _, err := (keyCheck{next: statusAnswer(status), refused: refused}).RoundTrip(req); err != nil {
 			t.Fatal(err)

@@ -587,7 +587,7 @@
 			<span><b>{t('settings.downloaders.packEpisodes')}</b><br /><span class="hint">{t('settings.downloaders.packEpisodesHint')}</span></span>
 		</label>
 	</SettingsCard>
-	<SettingsCard id="wrong-card" title={t('settings.downloaders.wrong')}>
+	<SettingsCard id="wrong-card" title={t('settings.downloaders.wrong')} advancedName={t('settings.downloaders.wrongAdvanced')}>
 		<label class="checkline">
 			<input id="remove-failed" type="checkbox" bind:checked={settings.remove_failed} />
 			<span><b>{t('settings.downloaders.removeFailedDl')}</b><br /><span class="hint">{t('settings.downloaders.removeFailedHint')}</span></span>

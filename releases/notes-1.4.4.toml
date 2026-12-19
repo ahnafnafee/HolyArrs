@@ -1,0 +1,40 @@
+version = "1.4.4"
+theme = "Security fixes and faster big Libraries."
+images = [
+  {registry = "Docker Hub", name = "holyarrs/holyarrs"},
+]
+docs_url = ""
+credits = [
+  {github = "antoinegaubil", link = "https://github.com/antoinegaubil", issues = [2389, 2390]},
+  {github = "PipeSick", link = "https://github.com/PipeSick", issues = [2391, 2393]},
+]
+security = [
+  "One member's lookups and searches no longer hold up everyone else's. (#2390)",
+]
+
+[groups]
+Downloads = [
+  "Fixed: A title's search list opens fast with a long job history. (#2424)",
+  "Fixed: Live Downloads updates do less work. (#2416)",
+]
+Library = [
+  "Fixed: Previewing a big rename no longer freezes the browser. (#2425)",
+  "Fixed: Apps using the arr API get History pages much faster. (#2415)",
+  "Fixed: Calendar opens faster on big libraries. (#2417)",
+  "Fixed: Import check plugins can read files unpacked from zip and 7z. (#2410)",
+]
+
+[[highlights]]
+line = "A Kid account's series search follows its age limit."
+issues = [2389]
+shot = "Kid account series search"
+
+[[highlights]]
+line = "An import check only lets in the files it looked at."
+issues = [2391]
+shot = "Downloads, import check"
+
+[[highlights]]
+line = "A required import check holds downloads while its plugin is off."
+issues = [2393]
+shot = "Downloads held for a check"

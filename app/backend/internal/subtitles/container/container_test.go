@@ -160,7 +160,7 @@ func TestHostileMatroska(t *testing.T) {
 	}
 	// A flood of tiny Void elements stops at the element limit.
 	seg := []byte{}
-	for range 20000 { // more than the element budget allows
+	for range 40000 { // more than the element budget allows
 		seg = append(seg, 0xEC, 0x80) // empty Void element
 	}
 	many := append(header(), ebml(idSegment, seg)...)

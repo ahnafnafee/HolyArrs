@@ -2,7 +2,7 @@
 	import Words from '#lib/ui/Words.svelte';
 	import { copyText } from '#lib/ui/clipboard.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
-	import Button from '#lib/ui/Button.svelte';
+	import '#lib/ui/sections.css';
 	import { IMAGE, goBackBackup, imageTag, type BackupRow } from './update-notice.ts';
 	import { api } from '../core/api.ts';
 	import { dateTime } from '../core/format.ts';
@@ -31,26 +31,27 @@
 
 {#if goBack?.from_version}
 	{@const tag = imageTag(goBack.from_version)}
-	<section class="st-plate go-back" aria-labelledby="s-goback" data-testid="go-back">
-		<h2 id="s-goback">{t('updates.goBack.title', { version: goBack.from_version })}</h2>
-		<p>{t('updates.goBack.intro', { version: goBack.to_version ?? '', when: dateTime(goBack.created_at) })}</p>
-		<ol>
-			<li>
-				{t('updates.goBack.step1a')}
-				<span class="cmd"><code data-testid="go-back-image">{IMAGE}:{tag}</code><Button variant="plain" size="sm" type="button" onclick={() => copy(`${IMAGE}:${tag}`)} aria-label={t('updates.goBack.copyImage')}>{t('updates.goBack.copy')}</Button></span>
-				<Words key="updates.goBack.step1b" vars={{ tag }} />
-			</li>
-			<li><Words key="updates.goBack.step2" /></li>
-			<li><Words key="updates.goBack.step3" vars={{ version: goBack.from_version }} /></li>
-		</ol>
-		<p class="fine"><Words key="updates.goBack.fine" /></p>
+	<section class="sx-sec go-back" aria-labelledby="s-goback" data-testid="go-back">
+		<div class="sx-h"><h2 id="s-goback">{t('updates.goBack.title', { version: goBack.from_version })}</h2></div>
+		<div class="sx-card pad">
+			<p>{t('updates.goBack.intro', { version: goBack.to_version ?? '', when: dateTime(goBack.created_at) })}</p>
+			<ol>
+				<li>
+					{t('updates.goBack.step1a')}
+					<span class="sx-code"><code data-testid="go-back-image">{IMAGE}:{tag}</code><button type="button" class="sx-b q" onclick={() => copy(`${IMAGE}:${tag}`)} aria-label={t('updates.goBack.copyImage')}>{t('updates.goBack.copy')}</button></span>
+					<Words key="updates.goBack.step1b" vars={{ tag }} />
+				</li>
+				<li><Words key="updates.goBack.step2" /></li>
+				<li><Words key="updates.goBack.step3" vars={{ version: goBack.from_version }} /></li>
+			</ol>
+			<p class="fine"><Words key="updates.goBack.fine" /></p>
+		</div>
 	</section>
 {/if}
 
 <style>
-	.go-back p { margin: 0 0 10px; font-size: 14.5px; line-height: 1.5; color: var(--text); }
-	.go-back ol { margin: 0 0 12px; padding-left: 1.4em; display: grid; gap: 8px; font-size: 14.5px; line-height: 1.5; }
-	.go-back .fine { margin: 0; font-size: 12.5px; color: var(--text-muted); }
-	.cmd { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; max-width: 100%; }
-	code { color: var(--text); overflow-wrap: anywhere; }
+	.pad { padding: 16px 20px; display: grid; gap: 12px; }
+	.go-back p { margin: 0; font: 500 14px/1.55 var(--font-ui); color: var(--text); }
+	.go-back ol { margin: 0; padding-left: 1.4em; display: grid; gap: 10px; font: 500 14px/1.55 var(--font-ui); }
+	.go-back .fine { font-size: 13px; color: var(--text-muted); }
 </style>

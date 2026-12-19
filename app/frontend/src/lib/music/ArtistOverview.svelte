@@ -11,6 +11,12 @@
 		nextRelease?: string;
 		/** Changes when the page hears the artist changed; the Library tab reads again. */
 		stamp?: number;
+		/** Tracks still missing, and albums whose last try failed: the hero's main button follows them. */
+		missing?: number;
+		failed?: number;
+		/** One search for every missing track, and a refresh of the artist's details (the hero and the ⋯ menu). */
+		onSearch?: () => void;
+		onRefresh?: () => void;
 		onAsk?: () => void;
 	};
 </script>
@@ -25,6 +31,8 @@
 	import PersonCircle from '#lib/ui/PersonCircle.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import ActionButton from '#lib/ui/ActionButton.svelte';
+	import FollowButton from '#lib/ui/FollowButton.svelte';
+	import { DeleteSheet } from '#lib/mediafiles/index.ts';
 	import ArtPlaceholder from '#lib/ui/ArtPlaceholder.svelte';
 	import type { MenuItem } from '#lib/ui/Menu.svelte';
 	import { SkRail, SkRowTitle, SkTrackRow } from '#lib/ui/sk/index.ts';
@@ -42,6 +50,9 @@
 	import ArtistHeroBanner from './ArtistHeroBanner.svelte';
 	import ArtistVideos from './ArtistVideos.svelte';
 	import ArtistLibraryTab from './ArtistLibrary.svelte';
+	import TitleTabs from '#lib/ui/TitleTabs.svelte';
+	import TitleInfoMenu from '#lib/ui/TitleInfoMenu.svelte';
+	import { pickTab, readTab, visibleTabs, type TitleTab, type TitleTabItem } from '#lib/ui/title-tabs.ts';
 	import { onMount, tick } from 'svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -77,7 +88,6 @@
 	let lookup = $state<LookupArtist | null>(null);
 	let lookupBusy = $state(false);
 	let art = $state<{ logo?: string; backgrounds?: string[]; thumb?: string }>({});
-	let following = $state<boolean | null>(null);
 	// Covers that failed to load show the shared placeholder.
 	let badArt = $state(new Set<string>());
 	let folders = $state<LibraryFolder[]>([]);
@@ -92,8 +102,11 @@
 	const mayAsk = $derived(session.can('ask'));
 	const hero = $derived<ArtistCoreData | null>(data ?? core);
 	const titleId = $derived(lib?.titleId || hero?.title_id || lookup?.title_id || 0);
-	// Overview or Library, for an artist in the Library (?tab=library opens it there).
-	let artistTab = $state<'overview' | 'library'>(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tab') === 'library' ? 'library' : 'overview');
+	// The same four tabs as a movie or a show, for an artist in the Library (?tab= opens one; History and Settings are for people who manage the library).
+	let artistTab = $state<TitleTab>(typeof location !== 'undefined' ? (readTab(location.search) ?? 'overview') : 'overview');
+	const allowedTabs = $derived(visibleTabs(!!titleId, manage));
+	const tabNow = $derived(pickTab(artistTab, allowedTabs, 'overview'));
+	const artistTabs = $derived<TitleTabItem[]>(allowedTabs.map((v) => ({ v, label: { overview: t('music.overview'), library: t('music.library'), history: t('music.history'), settings: t('music.settings') }[v] })));
 	/** The hero's In Library button: the Library tab, scrolled to. */
 	async function toLibraryTab() {
 		artistTab = 'library';
@@ -123,19 +136,12 @@
 		const stop = (leave = new AbortController());
 		const full = `/music/artists/${want}?similar=0`;
 		fromCache = api.has(`/music/artists/${want}?part=core`) || api.has(full);
-		let followAsked = false;
-		const askFollow = (id?: number) => {
-			if (!id || followAsked) return;
-			followAsked = true;
-			void api.get<{ following: boolean }>(`/titles/${id}/follow`).then((r) => want === mbid && (following = r.following)).catch(() => {});
-		};
 		// All at once: the hero, the shelves, the similar artists, the artwork and the ask state.
 		const fullRead = askAgainOnce(() => api.get<ArtistPageData>(full));
 		// The full answer holds the core, so the quick core part is asked only when the full one is slow.
 		const coreAsk = coreIfSlow(fullRead, () => api.get<ArtistCoreData>(`/music/artists/${want}?part=core`)).then((c) => {
 			if (!c || want !== mbid) return;
 			if (!data) core = c;
-			askFollow(c.title_id);
 		});
 		const fullAsk = fullRead.then((d) => {
 			if (want !== mbid) return;
@@ -144,7 +150,6 @@
 				if (want !== mbid || stop.signal.aborted) return;
 				data = keepShown(data, v, ['albums', 'top', 'related']);
 				follows = new Map(data.albums.filter((a) => a.upcoming).map((a) => [a.mbid, !!a.following]));
-				askFollow(data.title_id);
 			}, stop.signal, gapWaits(d));
 		});
 		// The server may still be getting the similar artists: the row keeps its placeholder and is asked again, then hides if none came.
@@ -190,7 +195,6 @@
 		aboutOpen = false;
 		lookup = null;
 		art = {};
-		following = null;
 		void load();
 		return () => leave?.abort();
 	});
@@ -334,8 +338,6 @@
 	const listenWords = $derived(listen ? `${shortCount(listen.n)} ${listen.unit}` : '');
 	const genres = $derived((data?.genres ?? []).slice(0, 4).join(', '));
 	// "0 of 113 tracks · 48 missing" said once, even when progress and status repeat a part.
-	const libLine = $derived(lib?.staff ? [...new Set([lib.progress, lib.status].filter(Boolean).flatMap((x) => String(x).split(' · ')))].join(' · ') : '');
-	const haveShare = $derived(data?.total ? Math.round((100 * (data.have ?? 0)) / data.total) : 0);
 	// The discography: one row per kind of release.
 	const rowWords = (): Record<ShelfKind, string> => ({ albums: t('music.albums'), singles: t('music.singlesEps'), compilations: t('music.compilations'), live: t('music.live'), other: t('music.soundtracksRemixesAndMore') });
 	const rows = $derived(shelvesOf(released).map((s) => ({ ...s, title: rowWords()[s.shelf] ?? s.title })));
@@ -385,18 +387,6 @@
 		}
 	}
 
-	async function toggleFollow() {
-		if (!titleId) return;
-		const on = !following;
-		following = on;
-		try {
-			await (on ? api.put(`/titles/${titleId}/follow`, {}) : api.del(`/titles/${titleId}/follow`));
-		} catch (e) {
-			following = !on;
-			toasts.push(t('music.couldnTUpdateFollow'), 'fail', { body: message(e) });
-		}
-	}
-
 	async function followAlbum(a: PageAlbum) {
 		const on = !follows.get(a.mbid);
 		follows = new Map([...follows, [a.mbid, on]]);
@@ -412,6 +402,16 @@
 	}
 
 	const albumAsked = (a: PageAlbum) => asked.has(a.mbid) || (!!lookup?.ask && !lookup.ask.albums?.length);
+	let deleteOpen = $state(false);
+	const artistMenu = $derived<MenuItem[]>([
+		{ label: t('discover.titleOwned.searchNow'), icon: 'search', onselect: () => lib?.onSearch?.() },
+		{ kind: 'separator' },
+		{ label: t('music.settings'), icon: 'tools', onselect: () => (artistTab = 'settings') },
+		{ kind: 'separator' },
+		{ label: t('discover.titleOwned.refreshDetails'), icon: 'refresh', onselect: () => lib?.onRefresh?.() },
+		{ label: t('discover.titleOwned.allHistory'), icon: 'clock', href: to(`/downloads/history?title=${titleId}`) },
+		{ label: t('music.deleteArtist'), icon: 'trash', destructive: true, onselect: () => (deleteOpen = true) }
+	]);
 	const cta = $derived(titleId ? t('music.openInLibrary') : lookup?.ask ? t('music.asked') : manage ? t('music.addArtist') : t('music.askForDiscography'));
 
 	async function copyLink(href: string) {
@@ -464,7 +464,14 @@
 {#snippet mainAct()}
 	<!-- The main button sits where a player puts play: In Library, Ask or Add. -->
 	{#if lib?.staff}
-		<ActionButton icon="library" label={t('music.inLibraryOpenThe')} caption={t('music.inLibrary2')} primary onclick={toLibraryTab} data-testid="hero-library" />
+		<!-- Like a movie or a show: Get missing while tracks are missing, Retry after a failed try, and a quiet In Library when there is nothing to do. -->
+		{#if (lib.missing ?? 0) > 0}
+			<ActionButton icon="search" label={lib.status} caption={t('discover.titlePage.getMissing')} primary onclick={lib.onSearch} data-testid="hero-library" />
+		{:else if (lib.failed ?? 0) > 0}
+			<ActionButton icon="refresh" label={lib.status} caption={t('discover.titlePage.retry')} primary onclick={lib.onSearch} data-testid="hero-library" />
+		{:else}
+			<ActionButton icon="check" label={t('music.inLibraryOpenThe')} caption={t('music.inLibrary2')} onclick={toLibraryTab} data-testid="hero-library" />
+		{/if}
 	{:else if lib?.onAsk}
 		<ActionButton icon="plus" label={t('music.askForAlbums')} primary onclick={lib.onAsk} data-testid="ask-albums" />
 	{:else if lib}
@@ -488,16 +495,15 @@
 	<ActionButton icon="info" label={hero?.name ? t('music.about2', { name: hero.name }) : t('music.aboutThisArtist')} caption={t('music.about')} aria-haspopup="dialog" onclick={() => (aboutOpen = true)} data-testid="artist-about-open" />
 {/snippet}
 
-{#snippet followAct()}
-	{#if titleId && following !== null}
-		<ActionButton icon={following ? 'bellOn' : 'bell'} label={following ? t('music.following2') : t('music.follow')} pressed={!!following} onclick={toggleFollow} />
-	{/if}
-{/snippet}
-
 {#snippet acts()}
 	<div class="acts">
-		{@render mainAct()}{@render aboutAct()}
-		{@render followAct()}
+		{@render mainAct()}
+		<!-- The same ⋯ menu as a movie or show, in the same groups, then Follow, then the About button where a title has its trailer. -->
+		{#if titleId && manage}
+			<TitleInfoMenu titleId={titleId} askers={[]} items={artistMenu} search={(lib?.missing ?? 0) > 0} label={t('discover.titlePage.moreActions')} caption={t('discover.titlePage.more')} />
+		{/if}
+		{#if titleId}<FollowButton {titleId} kind="artist" />{/if}
+		{@render aboutAct()}
 	</div>
 {/snippet}
 
@@ -527,16 +533,9 @@
 {/snippet}
 
 {#snippet libBits()}
-	{#if lib?.note || libLine || lib?.nextRelease}
+	{#if lib?.note || lib?.nextRelease}
 		<div class="libbits">
 			{#if lib?.note}<p class="quiet">{lib.note}</p>{/if}
-			{#if libLine}
-				<div class="libline" data-testid="artist-progress">
-					<span class="libword">{t('music.yourLibrary')}</span>
-					<span class="bar" aria-hidden="true"><i style="width: {haveShare}%"></i></span>
-					<span>{libLine}</span>
-				</div>
-			{/if}
 			{#if lib?.nextRelease}<p class="quiet" data-testid="artist-next">{t('music.nextAlbum', { date: lib.nextRelease })}</p>{/if}
 		</div>
 	{/if}
@@ -671,22 +670,20 @@
 			{@render compactLine()}
 			{@render libBits()}
 
-			{#if titleId && manage}
-				<div class="ar-tabs" role="tablist" data-testid="artist-tabs">
-					<button type="button" role="tab" class:on={artistTab === 'overview'} aria-selected={artistTab === 'overview'} onclick={() => (artistTab = 'overview')}>{t('music.overview')}</button>
-					<button type="button" role="tab" class:on={artistTab === 'library'} aria-selected={artistTab === 'library'} onclick={() => (artistTab = 'library')}>{t('music.library')}</button>
-				</div>
-			{/if}
-			{#if titleId && manage && artistTab === 'library'}
-				<ArtistLibraryTab {titleId} {manage} stamp={lib?.stamp} ondeleted={() => (lib ? void goto(to('/library?kind=artist')) : location.reload())} />
+			{#if titleId}<TitleTabs tabs={artistTabs} value={tabNow} onchange={(v) => (artistTab = v)} testid="artist-tabs" />{/if}
+			{#if titleId && tabNow !== 'overview'}
+				<ArtistLibraryTab {titleId} {manage} stamp={lib?.stamp} tab={tabNow} ondeleted={() => (lib ? void goto(to('/library?kind=artist')) : location.reload())} />
 			{:else}
 				{@render sections()}
 			{/if}
 
-			{#if below}{@render below()}{/if}
+			<!-- Requests and load errors sit under the Library tab (read-only for requesters), or under the page of an artist not in the Library. -->
+			{#if below && (!titleId || tabNow === 'library')}{@render below()}{/if}
 		{/if}
 	</PageLoader>
 </div>
+
+{#if manage && titleId && hero}<DeleteSheet bind:open={deleteOpen} {titleId} name={hero.name} kind="artist" ondone={() => (lib ? void goto(to('/library?kind=artist')) : location.reload())} />{/if}
 
 {#if manage}
 	<sheets.add bind:this={addDialog} {folders} {rules} {defaults} onadded={(_a, added) => { toasts.push(t('music.added', { what: added.name }), 'ok', { body: t('music.fillingInAlbumsAnd') }); void load(); }} />
@@ -736,10 +733,6 @@
 	@media (prefers-reduced-motion: reduce) { .slim, .slimwrap { transition: none; translate: none; } }
 
 	.libbits { display: flex; flex-direction: column; gap: 8px; margin-top: calc(var(--gap) * -1 + 16px); }
-	.libline { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--text-muted); font: var(--t-footnote); }
-	.libword { color: var(--text); font-weight: 600; }
-	.bar { width: 120px; height: 4px; border-radius: calc(99px * var(--radius-scale, 1)); background: var(--line); overflow: hidden; }
-	.bar i { display: block; height: 100%; background: var(--text); border-radius: inherit; }
 
 	.block { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 	.cov { position: relative; display: block; flex: none; width: 48px; height: 48px; overflow: hidden; border-radius: var(--r-sm); background: var(--surface-2); }
@@ -756,10 +749,6 @@
 	.sk-songs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
 	.sq-rail { --poster-ratio: 1; }
 
-	.ar-tabs { display: flex; gap: 6px; margin-top: calc(var(--gap) * -1 + 16px); border-bottom: 1px solid var(--line); scroll-margin-top: calc(var(--topbar, 56px) + 16px); }
-	.ar-tabs button { height: 40px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-muted); font: 600 14px/1 var(--font-ui); cursor: pointer; }
-	@media (max-width: 767px) and (pointer: coarse) { .ar-tabs button { height: 44px; } }
-	.ar-tabs button.on { color: var(--text); border-bottom-color: var(--text); }
 
 	@media (max-width: 767px) {
 		.artist { --music-item: calc((100cqi - var(--shelf-gap, 12px)) / 2.3); --gap: 32px; }

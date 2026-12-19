@@ -110,7 +110,7 @@ func (p *MusicPackage) Pressings(rg string) ([]Pressing, bool, error) {
 	return ps, true, nil
 }
 
-// PackagePage is one page of GET /v1/music/packages.
+// PackagePage is one page of GET /metadata/v1/music/packages.
 type PackagePage struct {
 	SchemaVersion int               `json:"schema_version"`
 	Since         int64             `json:"since"`
@@ -131,7 +131,7 @@ func (s *Service) MusicPackages(ctx context.Context, since int64, limit int) (Pa
 	q := url.Values{"since": {strconv.FormatInt(since, 10)}, "limit": {strconv.Itoa(min(max(limit, 1), 200))}}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/v1/music/packages?"+q.Encode(), nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/metadata/v1/music/packages?"+q.Encode(), nil)
 	req.Header.Set("Accept", "application/json")
 	resp, err := s.http.Do(req)
 	if err != nil {
@@ -180,7 +180,7 @@ func (s *Service) WantMusicPackage(ctx context.Context, mbid string) error {
 	if err != nil || tok == "" || strings.ContainsAny(tok, "\r\n") {
 		return accessErr(err)
 	}
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/v1/music/package-want/"+strings.ToLower(mbid), nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/metadata/v1/music/package-want/"+strings.ToLower(mbid), nil)
 	req.Header.Set("Authorization", "Bearer "+tok)
 	req.Header.Set("Accept", "application/json")
 	resp, err := s.http.Do(req)

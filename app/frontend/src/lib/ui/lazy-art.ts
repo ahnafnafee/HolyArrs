@@ -32,6 +32,27 @@ export function whenIdle(fn: () => void, ms = FALLBACK_MS): () => void {
 	};
 }
 
+// Runs the queued jobs one per animation frame, so a page full of rows never builds them all inside one long task.
+const paced: Array<() => void> = [];
+let pacedFrame = 0;
+function pacedRun() {
+	pacedFrame = 0;
+	paced.shift()?.();
+	if (paced.length) pacedFrame = requestAnimationFrame(pacedRun);
+}
+export function onePerFrame(fn: () => void): () => void {
+	if (typeof requestAnimationFrame !== 'function') {
+		fn();
+		return () => {};
+	}
+	paced.push(fn);
+	if (!pacedFrame) pacedFrame = requestAnimationFrame(pacedRun);
+	return () => {
+		const i = paced.indexOf(fn);
+		if (i >= 0) paced.splice(i, 1);
+	};
+}
+
 // Runs near once, on first sight or after the fallback.
 export function nearView(node: Element, near: () => void) {
 	if (typeof IntersectionObserver === 'undefined') {

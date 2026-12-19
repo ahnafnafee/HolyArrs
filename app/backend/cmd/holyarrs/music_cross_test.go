@@ -51,7 +51,7 @@ func TestMusicTrendingKidLimited(t *testing.T) {
 	}))
 	defer cover.Close()
 	k.api.s.Library.Artwork = &library.ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{cover.URL + "/"}, HTTP: cover.Client()}
-	k.api.s.ImageBase = cover.URL + "/v1/img"
+	k.api.s.ImageBase = cover.URL + "/metadata/v1/img"
 	items := func(b []byte) int {
 		var out struct {
 			Items []any `json:"items"`

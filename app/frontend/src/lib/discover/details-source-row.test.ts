@@ -9,7 +9,7 @@ describe('#1617 Details from', () => {
 		const { body } = render(DetailsSourceRow, { props: { value: 'tvmaze', onpick: () => {} } });
 		expect(body).toContain('Details from');
 		expect(body).toContain('TVMaze');
-		expect(body).toContain('Episodes and files stay.');
+		expect(body).toContain('Your files stay.');
 	});
 
 	it('sits in the Library tab settings and saves details_source', () => {

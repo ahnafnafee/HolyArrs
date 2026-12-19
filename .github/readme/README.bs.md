@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponzori"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.29: grupe za pohranu preko više diskova, stranica Storage, diskretna prijava i 26 popravki.** 1.3.28 je dodao Silo kao medijski server (preview) i izbor koje uvezene sezone ostaju ažurne. [Pogledaj šta je novo](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: manje zaglavljenih preuzimanja.** Mrtvi i zaustavljeni torenti, Usenet uvozi i baner za metapodatke su popravljeni. [Pogledaj šta je novo](https://holyarrs.com/whats-new/)
 
 > Svaki poster, trailer i ocjena u tvom HolyArrsu dolazi sa servera koji sam vodim i plaćam, da ostane besplatan za sve. Ako ti je HolyArrs malo uljepšao filmsko veče, sponzorstvo drži svjetla upaljena za sve nas 💛
 >
@@ -83,7 +83,7 @@ services:
 docker compose up -d
 ```
 
-Otvori `http://your-server:6262` i napravi račun vlasnika. Kratko podešavanje vodi te kroz foldere, program za preuzimanje i izvor.
+Otvori `http://your-server:6262` i napravi račun vlasnika. Kratko podešavanje vodi te kroz foldere, program za preuzimanje i indekser.
 
 Nema API ključeva koje moraš tražiti. Nema drugog containera. Svaka postavka je objašnjena niže u [priručniku](#manual).
 
@@ -110,15 +110,15 @@ Pa sam je napravio.
 
 ## 🎬 Zatraži naslov i pojavit će se u tvojoj biblioteci
 
-Neko zatraži naslov. HolyArrs pretraži tvoje izvore, pomoću tvojih pravila odabira izabere najbolji release, pošalje ga tvom programu za preuzimanje i složi ga u tvoju biblioteku. Tvoj medijski server sazna za to čim stigne.
+Neko zatraži naslov. HolyArrs pretraži tvoje indeksere, pomoću tvojih pravila kvaliteta izabere najbolji release, pošalje ga tvom programu za preuzimanje i složi ga u tvoju biblioteku. Tvoj medijski server sazna za to čim stigne.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Pregledaj kao u streaming aplikaciji. Zatraži bilo šta. Ona to pronađe. Pravo u tvoj program za preuzimanje. Titlovi ostaju. U tvoju biblioteku." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | Pregledaj kao u streaming aplikaciji. Zadrži miš iznad naslova i trailer se pokreće. |
-| 🙋 **Requests** | Cijela serija ili samo jedna sezona. Ti odobravaš, ili ljudima kojima vjeruješ dopuštaš da preskoče red. Liste za gledanje iz Plexa i Pulsarra mogu postati zahtjevi. |
-| 🎯 **Pick rules** | Ti odlučuješ koji release pobjeđuje: veličina, kvalitet, jezik. |
+| 🙋 **Requests** | Film, cijela serija ili samo jedna sezona. Ti odobravaš, ili ljudima kojima vjeruješ dopuštaš da preskoče red. Liste za gledanje iz Plexa i Pulsarra mogu postati zahtjevi. |
+| 🎯 **Quality Rules** | Ti odlučuješ koji release pobjeđuje: veličina, kvalitet, jezik. |
 | 💬 **Titlovi** | Na jezicima koje odabereš, pronađeni na stranicama s titlovima i sačuvani uz datoteku. |
 | 📅 **Calendar** | Šta sljedeće izlazi za sve što pratiš. |
 | 🔔 **Alerts** | Discord, e-mail, Telegram, ntfy, Gotify, Pushover ili webhook. |
@@ -149,27 +149,26 @@ Neko zatraži naslov. HolyArrs pretraži tvoje izvore, pomoću tvojih pravila od
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Programi za preuzimanje: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Medijski serveri: Plex, Jellyfin, Emby." /></picture>
 
 - **Programi za preuzimanje:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Medijski serveri:** Plex, Jellyfin, Emby
-- **Izvori:** bilo koji Torznab ili Newznab indekser, ili Prowlarr ili Jackett
-- **Uvozi tvoje postavke iz:** Sonarra, Radarra, Lidarra, Prowlarra, Bazarra, Seerra, Overseerra, qBittorrenta, SABnzbd-a
+- **Medijski serveri:** Plex, Jellyfin, Emby, Silo (preview), Kodi, Navidrome/Subsonic
+- **Indekseri:** ugrađene torrent stranice, bilo koji Torznab ili Newznab indekser, ili tvoj Prowlarr ili Jackett
 
 <a id="moving"></a>
 
 ## 🚚 Ponesi svoj stari setup sa sobom
 
-Otvori **Settings > Import from other apps**, dodaj adresu i API ključ svake stare aplikacije (ili zip backupa), odaberi šta se prenosi, zatim odaberi **Import**. Uvoz možeš kasnije poništiti.
+Otvori **Settings > Import from Old Apps**, dodaj adresu i API ključ svake stare aplikacije (qBittorrent: ili korisničko ime i lozinku), ili zip backupa, odaberi šta se prenosi, zatim odaberi **Import**. Uvoz možeš kasnije poništiti.
 
 | Iz | Šta se prenosi |
 |---|---|
-| Sonarr, Radarr, Lidarr | Folderi biblioteke, naslovi, profili kvaliteta kao pravila odabira, isključenja, imenovanje, indekseri i klijenti za preuzimanje |
-| Prowlarr | Indekseri kao izvori |
-| Bazarr | Zadani jezici titlova |
+| Sonarr, Radarr, Lidarr | Folderi biblioteke, naslovi, profili kvaliteta kao pravila kvaliteta, isključenja, imenovanje, indekseri i klijenti za preuzimanje |
+| Prowlarr | Indekseri |
+| Bazarr | Zadani jezici titlova i stranice s titlovima koje ne traže račun |
 | Seerr, Overseerr | Ljudi i njihovi zahtjevi koji čekaju ili su odobreni |
 | qBittorrent, SABnzbd | Programi za preuzimanje |
 
 HolyArrs samo čita tvoje stare aplikacije i ništa u njima ne mijenja, pa možeš pokretati obje jednu uz drugu dok mu ne počneš vjerovati.
 
-Ključevi i lozinke ostaju iza; ponovo ih ukucaš ili ih uvezeš iz datoteke. Prilagođeni formati prelaze kao osobine pravila odabira koja ih boduju; tagovi i historija ne prelaze. Medijske datoteke se nikad ne premještaju. Korak po korak: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Ključevi i lozinke ostaju iza; ponovo ih ukucaš ili ih uvezeš iz datoteke. Prilagođeni formati prelaze kao osobine pravila kvaliteta koja ih boduju; tagovi ne prelaze. Sonarr i Radarr donose nedavnu historiju preuzimanja. Medijske datoteke se nikad ne premještaju. Korak po korak: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Šta još ne radi
 
@@ -282,7 +281,7 @@ Svaki se piše kao `<outside>:<inside>`. Mijenjaj samo lijevu stranu.
 | `-v /tv` | Neobavezno. Folder biblioteke za serije. |
 | `-v /music` | Neobavezno. Folder biblioteke za muziku. |
 | `-v /downloads` | Neobavezno. Folder za preuzimanja tvog programa za preuzimanje. |
-| `--read-only=true` | Neobavezno. Samo `/config` i `/tmp` moraju imati dozvolu za upis. |
+| `--read-only=true` | Neobavezno. Dodaj `--tmpfs /tmp`; samo `/config` i `/tmp` moraju imati dozvolu za upis. |
 | `--user=1000:1000` | Neobavezno. Pokreni kao fiksni korisnik. `PUID` i `PGID` se tada ignorišu. |
 
 Više varijabli (reverse proxy, URL base, putanja za čuvanje): [Varijable okruženja](https://docs.HolyArrs.com/reference/env-vars/).
@@ -313,7 +312,7 @@ HolyArrs nikad ne mijenja vlasnika tvojih medijskih foldera ni foldera za preuzi
 
 Otvori `http://your-server:6262` i odmah napravi račun vlasnika. Nema zadane lozinke. Dok ga ne napraviš, vlasnik postaje ko god prvi otvori HolyArrs.
 
-Podešavanje koje se zatim otvori traži tvoje foldere, program za preuzimanje i izvor. Uputstvo: [First run](https://docs.HolyArrs.com/start/first-run/).
+Podešavanje koje se zatim otvori traži tvoje foldere, program za preuzimanje i indekser. Uputstvo: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -338,7 +337,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Ako nova verzija mijenja način čuvanja podataka, HolyArrs prvo napravi backup. Za povratak na njega: `docker exec holyarrs /holyarrs restore --pre-update`, zatim `docker restart holyarrs`. Nikad ne uklanjaj `/config` tokom ažuriranja. Pogledaj [Updates](https://docs.HolyArrs.com/run/updates/).
+Ako nova verzija mijenja način čuvanja podataka, HolyArrs prvo napravi backup. Za povratak, prati [Povratak na stariju verziju](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). Nikad ne uklanjaj `/config` tokom ažuriranja.
 
 ## Sigurnost
 
@@ -396,7 +395,7 @@ Više: [Rješavanje problema](https://docs.HolyArrs.com/help/troubleshooting/).
 | --- | --- |
 | Pitanje | [HolyArrs Community](https://community.holyarrs.com) ili [Discord](https://discord.com/invite/mthsvesKpC) |
 | Ideju ili glas | [HolyArrs Community](https://community.holyarrs.com), [r/HolyArrs](https://reddit.com/r/HolyArrs) i [plan razvoja](https://holyarrs.com/roadmap/) |
-| Bug | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (samo bugovi i plan razvoja) |
+| Bug | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (bugovi, plan razvoja i planirani pull requestovi) |
 | Sigurnosni problem | [SECURITY](../SECURITY.md) |
 | Bilo šta drugo | support@HolyArrs.com |
 
@@ -404,7 +403,7 @@ Više: [Rješavanje problema](https://docs.HolyArrs.com/help/troubleshooting/).
 
 Pročitaj [CONTRIBUTING](../CONTRIBUTING.md), zatim [Architecture](../../docs/dev/architecture.md) i [Setup](../../docs/dev/setup.md). Otvori issue prije veće promjene.
 
-Uz tvoj prvi pull request bot će te zamoliti da prihvatiš kratki licencni ugovor ([CLA.md](../CLA.md)). Jedan klik, jednom.
+Uz tvoj prvi pull request bot će te zamoliti da prihvatiš kratki licencni ugovor ([CLA.md](../CLA.md)). Odgovoriš jednom rečenicom, jednom.
 
 ## Licenca
 

@@ -32,7 +32,15 @@ Albums already in the Library cannot be ticked. For an artist already in the Lib
 
 ## From an outside list
 
-An outside list can make requests instead of adding titles to the Library: open **Settings > Outside lists**, change the list and turn on **Make Requests instead**. They are made in the name of the person who last saved the list and follow that person's approval rules. A title the list has already requested, or that someone else asked for, is not requested again, so a declined or removed request stays that way.
+An outside list can make requests instead of adding titles to the Library: open **Settings > Lists & Tracking**, change the list and turn on **Make Requests instead**. They are made in the name of the person who last saved the list and follow that person's approval rules. A title the list has already requested, or that someone else asked for, is not requested again, so a declined or removed request stays that way.
+
+## Your own accounts
+
+Under **Settings > Account** you can link your own accounts. Each shows once the owner has set it up:
+
+- Trakt or Simkl, to bring in what you watch there.
+- WeTrakr, to keep your requests and watchlist in step.
+- Your media server, to mark what you request as a favourite once it arrives.
 
 ## Take it back
 

@@ -15,7 +15,7 @@ import (
 // BatchTMDBPath is the metadata server's route for many TMDB reads in one
 // request. Servers before it answer the route with an error; the reads then
 // go one by one as before.
-const BatchTMDBPath = "/v1/batch/tmdb"
+const BatchTMDBPath = "/metadata/v1/batch/tmdb"
 
 // Batch limits: the server takes at most 40 reads a request, and a request
 // line of at most 4096 bytes.

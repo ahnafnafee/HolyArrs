@@ -28,7 +28,7 @@ func TestPictureRouteNeverWaitsOnFetch(t *testing.T) {
 	}))
 	defer srv.Close()
 	art := &library.ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{srv.URL + "/"}, HTTP: srv.Client()}
-	a := New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), Library: &library.Service{Store: s, Artwork: art}, ImageBase: srv.URL + "/v1/img", Version: "test"})
+	a := New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), Library: &library.Service{Store: s, Artwork: art}, ImageBase: srv.URL + "/metadata/v1/img", Version: "test"})
 	b, _ := rowtpl.ParseBundle([]byte(`{"version":"t","items":[{"id":"` + id + `","k":"a","t":"Slow","ar":"S"}],"keys":{},"names":{}}`))
 	a.musicPre.catalog.Store(b)
 	ask := func() *httptest.ResponseRecorder {

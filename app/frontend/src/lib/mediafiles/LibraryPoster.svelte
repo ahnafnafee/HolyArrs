@@ -185,7 +185,7 @@
 	</div>
 	<p class="cap">{#if ls}<i class="cap-dot {bar.tone}" class:half={ls.half} aria-hidden="true"></i>{/if}<span class="t" title={title}>{title}</span>{#if year}<span class="y">{year}</span>{/if}</p>
 	{#if note}<p class="sub" data-testid="poster-note">{note}</p>{/if}
-	{#if detail !== 'title' && attention && ls}<p class="sub {bar.tone}">{ls.label}</p>{/if}
+	{#if detail !== 'title' && attention && ls}<p class="sub {bar.tone}" title={ls.label}>{ls.label}</p>{/if}
 	{#if detail === 'full' && extra}<p class="sub">{extra}</p>{/if}
 </div>
 

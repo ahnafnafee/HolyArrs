@@ -1,0 +1,39 @@
+version = "1.4.5"
+theme = "A big look-and-feel pass: every page is cleaner, calmer and finally consistent."
+images = [
+  {registry = "Docker Hub", name = "holyarrs/holyarrs"},
+]
+docs_url = ""
+
+[groups]
+Downloads = [
+  "Changed: History details open right inside the row. (#2482)",
+  "Changed: Sign-ins fold by the hour and open in place. (#2482)",
+  "Changed: Failed History rows say what went wrong in plain words. (#2482)",
+  "Changed: Downloads has a taller header, even spacing and counts inline. (#2482)",
+]
+Library = [
+  "Changed: Movies, TV shows and Music share one toolbar look. (#2482)",
+  "Changed: Calendar cards are all the same width. (#2482)",
+  "Changed: Status and Requests tabs use the same shapes. (#2482)",
+  "Fixed: Versions stays hidden on a movie with no file yet. (#2482)",
+]
+Explore = [
+  "Fixed: Explore and Popular type bars no longer jump on load. (#2482)",
+  "Changed: Plugin pages scroll like the rest of the app. (#2482)",
+]
+
+[[highlights]]
+line = "One calm top bar on every page, blended into the sidebar."
+issues = [2464]
+shot = "App frame, top bar"
+
+[[highlights]]
+line = "Boxes, buttons and corners match, so the app feels like one piece."
+issues = [2464]
+shot = "Library toolbar"
+
+[[highlights]]
+line = "History reads cleaner, with details right where you click."
+issues = [2464]
+shot = "History, row opened"

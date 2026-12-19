@@ -15,7 +15,6 @@
 	import { cardAction, followsByTmdb, cardTmdb, discoverCard, matchOwned, ownedIndex, ownedMark, ownedTitle, cardIdentity, type ExploreCard, type ExploreRow } from '#lib/ui/title-cards.ts';
 	import { contextLine } from '#lib/ui/grow-lines.ts';
 	import { audienceOf } from '#lib/ui/title-status.ts';
-	import Popover from '#lib/ui/Popover.svelte';
 	import Shelf from '#lib/ui/Shelf.svelte';
 	import PosterCard from '#lib/ui/PosterCard.svelte';
 	import WideCard from '#lib/ui/WideCard.svelte';
@@ -29,11 +28,11 @@
 	import { EAGER_ROWS, stableRows } from '#lib/ui/row-window.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { artistSheets } from '#lib/requests/index.ts';
-	import { libraryTitles, ownedLibrary, partOff, partOn } from '#lib/mediafiles/index.ts';
+	import { libraryTitles, ownedLibrary, partOff, partOn, partsNow } from '#lib/mediafiles/index.ts';
 	import { anchorDelta, canReturn, putOffsets, readAnchor, readOffsets, type ExploreReturn, headPath, serverRow, tailPath, type HeadAnswer, type TailAnswer, markTransitions, dedupeTop, filterRows, parseType, searchAddress, typeHref, enoughCards, genreRowPath, genreCardHref, genreRowAfter, GENRE_ROW_MAX, ROW_MIN, type GenreRowCard, type ExploreType, TopServicesRow, ExploreHero, heroFallback, CategoryStrip, GenreBanner, leaveOut, newHref, newServicesPath, type NewServicesAnswer, whyShown } from '#lib/discover/index.ts';
 	import { detailPath, remember, MetadataNotice } from '#lib/metadata/index.ts';
 	import { QuickAsk } from '#lib/requests/index.ts';
-	import { MusicTrendingRows, musicCardHref, MusicGenreTiles } from '#lib/music/index.ts';
+	import { MusicTrendingRows, musicCardHref } from '#lib/music/index.ts';
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { goto, snapshot } from '$app/navigation';
@@ -218,28 +217,6 @@
 		here,
 		changed: () => { settleCancel?.(); back = null; scrollTo({ top: 0, behavior: 'instant' }); }
 	});
-	// The picker spans from the left edge of the type pills to the Genres button's right edge.
-	let typesBox = $state<HTMLElement>();
-	let pickW = $state(340);
-	function measurePick() {
-		// The left edge of the first pill (All), the right edge of the Genres button.
-		const first = typesBox?.querySelector('.ui-seg button');
-		const pick = typesBox?.querySelector('.genre-pick .trigger');
-		if (!first || !pick) return;
-		// The pill row shrinks (scale .9) once it floats; the panel sits inside that scale, so undo it.
-		const box = typesBox!.querySelector<HTMLElement>('.genre-pick')!;
-		const k = box.getBoundingClientRect().width / (box.offsetWidth || 1) || 1;
-		pickW = Math.round((pick.getBoundingClientRect().right - first.getBoundingClientRect().left) / k);
-	}
-	$effect(() => {
-		if (!typesBox) return;
-		measurePick();
-		const ro = new ResizeObserver(measurePick);
-		ro.observe(typesBox);
-		addEventListener('resize', measurePick);
-		return () => { ro.disconnect(); removeEventListener('resize', measurePick); };
-	});
-
 	// The category strip under the hero: the household's top Browse categories, from the Browse answers the server keeps warm. Hidden until they are ready (no ghosts).
 	const stripViewCtx = {
 		get head() {
@@ -554,31 +531,11 @@
 	<!-- The sidebar and the pills say where you are; the page opens straight on its pills and hero. -->
 	<h1 class="sr-only">{t('discover.explore.explore')}</h1>
 	<div class="types-mark" bind:this={typesMark} aria-hidden="true"></div>
-	<div class="types" class:stuck={typesStuck} data-pin-pills bind:this={typesBox} onpointerdowncapture={measurePick} onkeydowncapture={measurePick}>
-		<SegmentedControl options={typeOptions} value={type} label={t('discover.explore.show')} testid="explore-type" announce={(l) => t('discover.explore.showing', { label: l })} onchange={setType} />
-		{#if type === 'music' && genreView.musicGenres.length}
-			<!-- Music: the same Genres button; a genre opens its page. -->
-			<div class="genre-pick" data-testid="genre-picker">
-				<Popover label={t('discover.explore.genres')} text={t('discover.explore.genres')} variant="button" align="end" width={pickW}>
-					{#snippet children(close)}
-						<div class="genre-tiles" role="group" aria-label={t('discover.explore.genres')}>
-							<MusicGenreTiles genres={genreView.musicGenres} allHref={to('/search?kind=music')} compact all={false} onopen={close} />
-						</div>
-					{/snippet}
-				</Popover>
-			</div>
-		{:else if genreView.genres.length}
-			<div class="genre-pick" data-testid="genre-picker">
-				<Popover label={t('discover.explore.genres')} text={genreView.genre ? genreView.genre.name : t('discover.explore.genresWord')} variant="button" align="end" width={pickW} onopen={() => void genreView.loadBrowseArt(type)}>
-					{#snippet children(close)}
-						<div class="genre-tiles" role="group" aria-label={t('discover.explore.genres')}>
-							<MusicGenreTiles genres={genreView.genreTiles} allHref="" compact all={false} selected={genreView.genre ? String(genreView.genre.id) : ''} onpick={(k) => genreView.pickGenre(k === null ? null : Number(k), close)} />
-						</div>
-					{/snippet}
-				</Popover>
-			</div>
-		{/if}
-		{#if type !== 'music'}<div class="genre-pick"><CatalogButton {catalog} /></div>{/if}
+	<div class="types" class:stuck={typesStuck} class:wait={!partsNow.answer && !partsNow.failed} data-pin-pills>
+		<div class="pillbox">
+			<SegmentedControl options={typeOptions} value={type} label={t('discover.explore.show')} testid="explore-type" announce={(l) => t('discover.explore.showing', { label: l })} onchange={setType} />
+			<div class="filter-seg"><CatalogButton {catalog} musicGenres={genreView.musicGenres} /></div>
+		</div>
 	</div>
 	<MetadataNotice />
 	{#if bannerView.musicBannerHold}
@@ -743,7 +700,10 @@
 	/* The held banner keeps the real one's words for its height, unseen until the real one comes. */
 	.music-banner.hold :global(.name) { visibility: hidden; }
 	/* The type switch sits in the page under the title; once scrolled past it floats as a glass pill under the top bar. */
-	.types-mark { height: 0; margin-top: -32px; }
+	/* The mark sits on the pills' own spot (65px bar, 77px pills): at the top of the page they are never counted as floating. */
+	.types-mark { height: 0; margin-top: -12px; }
+	/* The tab set is not final until the parts answer is in: the pills wait, hidden, so they never change size on load. */
+	.types.wait { visibility: hidden; }
 	.types { position: sticky; top: calc(var(--topbar) + 10px); z-index: 20; display: flex; justify-content: center; margin-top: -12px; pointer-events: none; }
 	.types :global(.ui-seg) { pointer-events: auto; transition: transform var(--bar-glide), box-shadow var(--bar-glide), background-color var(--bar-glide); transform-origin: top center; }
 	.types.stuck :global(.ui-seg) { transform: scale(0.9); background: color-mix(in srgb, var(--surface-2) 70%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 10px 30px color-mix(in srgb, var(--shade, #000) 28%, transparent), 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); }
@@ -797,4 +757,13 @@
 	.loading { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
 	@media (min-width: 768px) { .loading { --shelf-gap: 5px; } }
 	@media (max-width: 767px) { .explore { --explore-item: 54vw; --title-item: calc((100cqi - var(--shelf-gap)) / 1.6 / .78); gap: 26px; } }
+	/* J1: Filters is the last segment of the same pill, after a thin divider. */
+	.pillbox { pointer-events: auto; display: flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: 100%; background: var(--surface-2); border-radius: var(--r-btn); transition: transform var(--bar-glide), box-shadow var(--bar-glide), background-color var(--bar-glide); transform-origin: top center; }
+	.pillbox :global(.ui-seg) { flex: 1 1 auto; min-width: 0; background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; transform: none !important; }
+	.types.stuck .pillbox { transform: scale(0.9); background: color-mix(in srgb, var(--surface-2) 70%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 10px 30px color-mix(in srgb, var(--shade, #000) 28%, transparent), 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); }
+	:global(html[data-look='minimal']) .types.stuck .pillbox { background: var(--surface-2); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); }
+	@media (max-width: 767px) { .pillbox { flex: 1 1 auto; } .types.stuck .pillbox { transform: none; } }
+	@media (prefers-reduced-motion: reduce) { .pillbox { transition: none; } }
+	.filter-seg { position: relative; display: flex; align-items: center; flex: none; padding: 2px 2px 2px 0; margin-inline-start: 4px; }
+	.filter-seg::before { content: ''; position: absolute; inset-inline-start: -3px; top: 50%; width: 1px; height: 18px; transform: translateY(-50%); background: color-mix(in srgb, var(--text) 18%, transparent); }
 </style>

@@ -83,6 +83,7 @@ type ServerStat struct {
 type sabQueueFull struct {
 	Queue struct {
 		Paused     bool   `json:"paused"`
+		Status     string `json:"status"`
 		KBPerSec   string `json:"kbpersec"`
 		TimeLeft   string `json:"timeleft"`
 		DiskSpace1 string `json:"diskspace1"`
@@ -97,6 +98,7 @@ type sabQueueFull struct {
 			MBLeft     string `json:"mbleft"`
 			Percentage string `json:"percentage"`
 			Status     string `json:"status"`
+			Priority   string `json:"priority"`
 			TimeLeft   string `json:"timeleft"`
 			TimeAdded  int64  `json:"time_added"`
 			AvgAge     string `json:"avg_age"`
@@ -109,6 +111,7 @@ func (s *Sabnzbd) Queue(ctx context.Context) (QueuePage, error) {
 	var p QueuePage
 	var raw []Job
 	speed := int64(0)
+	paused := false
 	for start := 0; start < sabMaxRows; start += sabPage {
 		b, err := s.call(ctx, "queue", url.Values{"start": {strconv.Itoa(start)}, "limit": {strconv.Itoa(sabPage)}}, true)
 		if err != nil {
@@ -120,7 +123,8 @@ func (s *Sabnzbd) Queue(ctx context.Context) (QueuePage, error) {
 		}
 		if start == 0 {
 			speed = int64(num(qu.Queue.KBPerSec) * 1024)
-			p.Head = QueueHead{Paused: qu.Queue.Paused, Speed: speed, TimeLeft: clock(qu.Queue.TimeLeft), FreeSpace: freeOf(qu.Queue.DiskSpace1, qu.Queue.DiskSpace2)}
+			paused = sabQueuePaused(qu.Queue.Paused, qu.Queue.Status)
+			p.Head = QueueHead{Paused: paused, Speed: speed, TimeLeft: clock(qu.Queue.TimeLeft), FreeSpace: freeOf(qu.Queue.DiskSpace1, qu.Queue.DiskSpace2)}
 		}
 		for i, x := range qu.Queue.Slots {
 			mb, left := num(x.MB), num(x.MBLeft)
@@ -133,13 +137,13 @@ func (s *Sabnzbd) Queue(ctx context.Context) (QueuePage, error) {
 				pos = start + i + 1
 			}
 			raw = append(raw, Job{ID: x.ID, Name: x.Filename, Category: x.Cat, Size: int64(mb * 1024 * 1024), Progress: min(max(pr, 0), 1),
-				ETA: clock(x.TimeLeft), State: sabQueueState(x.Status), Detail: x.Status, AddedAt: x.TimeAdded, QueuePos: pos, PostedAt: sabPostedAt(x.AvgAge, time.Now())})
+				ETA: clock(x.TimeLeft), State: sabSlotState(x.Status, x.Priority, paused), Detail: x.Status, AddedAt: x.TimeAdded, QueuePos: pos, PostedAt: sabPostedAt(x.AvgAge, time.Now())})
 		}
 		if len(qu.Queue.Slots) < sabPage || start+len(qu.Queue.Slots) >= qu.Queue.Total {
 			break
 		}
 	}
-	sabShare(raw, s.meter.rates(raw, s.clock()), speed, true)
+	sabFinalizeQueue(raw, &s.meter, s.clock(), speed)
 	p.Jobs = raw
 	return p, nil
 }

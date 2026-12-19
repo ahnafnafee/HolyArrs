@@ -119,6 +119,11 @@ func (f *fakeNZBGet) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				params = append(params, nzbParam{Name: pName, Value: pValue})
 			}
 		}
+		// Older NZBGet has no auto category argument: a true or false before
+		// the parameters makes it keep none of them (seen on 21.1).
+		if _, extra := args[len(args)-2].(bool); extra {
+			params = nil
+		}
 		if !ok {
 			_ = json.NewEncoder(w).Encode(map[string]any{"version": "1.1", "id": in.ID,
 				"error": map[string]any{"name": "JSONRPCError", "code": 2, "message": "Invalid parameter (PPParameters)"}})
@@ -176,12 +181,12 @@ func TestNZBGetAddUploadsBytesAndKeepsStableIdentity(t *testing.T) {
 	f.mu.Lock()
 	args := append([]any(nil), f.appends[0]...)
 	f.mu.Unlock()
-	if len(args) != 11 || args[2] != "movies" || args[3] != float64(0) || args[4] != false || args[5] != false || args[8] != "SCORE" || args[9] != false {
+	if len(args) != 10 || args[2] != "movies" || args[3] != float64(0) || args[4] != false || args[5] != false || args[8] != "SCORE" {
 		t.Fatalf("append positions: %#v", args)
 	}
-	pairs, ok := args[10].([]any)
+	pairs, ok := args[9].([]any)
 	if !ok || len(pairs) != 1 || pairs[0].(map[string]any)["Name"] != nzbgetMarker || pairs[0].(map[string]any)["Value"] != id {
-		t.Fatalf("append marker: %#v", args[10])
+		t.Fatalf("append marker: %#v", args[9])
 	}
 	b, err := base64.StdEncoding.DecodeString(args[1].(string))
 	if err != nil || !strings.Contains(string(b), "<nzb>") {
@@ -266,7 +271,7 @@ func TestNZBGetUncertainAppendOnlyReconcilesItsDurableMarker(t *testing.T) {
 	if id, err := n.Add(context.Background(), r); err != nil || id != r.AttemptMarker || f.adds != 1 {
 		t.Fatalf("late positive reconciliation: %v adds=%d", err, f.adds)
 	}
-	if f.appends[0][10].([]any)[0].(map[string]any)["Value"] != r.AttemptMarker {
+	if f.appends[0][9].([]any)[0].(map[string]any)["Value"] != r.AttemptMarker {
 		t.Fatal("durable marker was not sent unchanged")
 	}
 }

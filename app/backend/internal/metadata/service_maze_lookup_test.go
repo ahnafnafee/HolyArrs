@@ -18,11 +18,11 @@ func TestServiceTVMazeLookupByOutsideID(t *testing.T) {
 		status   int
 		wantErr  error
 	}{
-		{"tvdb:121361", "/v1/shows/tvmaze/by-tvdb/121361", 200, nil},
-		{"imdb:tt0944947", "/v1/shows/tvmaze/by-imdb/tt0944947", 200, nil},
-		{"tvdb:121361", "/v1/shows/tvmaze/by-tvdb/121361", 400, ErrShowNotFound},
-		{"tvdb:121361", "/v1/shows/tvmaze/by-tvdb/121361", 404, ErrShowNotFound},
-		{"tvdb:121361", "/v1/shows/tvmaze/by-tvdb/121361", 503, ErrServiceUnavailable},
+		{"tvdb:121361", "/metadata/v1/shows/tvmaze/by-tvdb/121361", 200, nil},
+		{"imdb:tt0944947", "/metadata/v1/shows/tvmaze/by-imdb/tt0944947", 200, nil},
+		{"tvdb:121361", "/metadata/v1/shows/tvmaze/by-tvdb/121361", 400, ErrShowNotFound},
+		{"tvdb:121361", "/metadata/v1/shows/tvmaze/by-tvdb/121361", 404, ErrShowNotFound},
+		{"tvdb:121361", "/metadata/v1/shows/tvmaze/by-tvdb/121361", 503, ErrServiceUnavailable},
 		{"tvdb:abc", "", 0, ErrShowNotFound},
 		{"imdb:0944947", "", 0, ErrShowNotFound},
 	}
@@ -38,7 +38,7 @@ func TestServiceTVMazeLookupByOutsideID(t *testing.T) {
 						return
 					}
 					serviceReply(w, "tvmaze", c.id, map[string]any{"source": "tvmaze", "source_id": "82", "kind": "show"})
-				case "/v1/shows/tvmaze/82":
+				case "/metadata/v1/shows/tvmaze/82":
 					serviceReply(w, "tvmaze", "82", normalizedItem("tvmaze", "82", "show", map[string]any{
 						"id": 82, "name": "Game of Thrones", "externals": map[string]any{"thetvdb": 121361, "imdb": "tt0944947"},
 						"_embedded": map[string]any{"episodes": []any{}}}))

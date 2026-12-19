@@ -381,7 +381,8 @@ func TestThemePackDownloadChecks(t *testing.T) {
 		ts.srv.Close()
 		p2 := &plugins.ThemePacks{Dir: p.Dir, ListURL: p.ListURL, Keys: p.Keys, Engine: p.Engine}
 		l := p2.List(ctx)
-		if l.Error == "" || len(l.Packs) != 1 || l.Packs[0].State != "installed" {
+		// The last list was kept on disk, so the row still has its listed version.
+		if len(l.Packs) != 1 || l.Packs[0].State != "installed" || l.Packs[0].Version != "1.0.0" {
 			t.Fatalf("offline list %+v", l)
 		}
 	})

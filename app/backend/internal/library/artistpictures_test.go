@@ -50,7 +50,7 @@ func newPictureWorld(t *testing.T) *pictureWorld {
 			kind, file string
 			on         bool
 		}{{"artist", "500.webp", w.photo}, {"wide", "1920.webp", w.wide}, {"logo", "1200.png", w.logo}} {
-			if p == "/v1/img/"+k.kind+"/"+labArtist+"/"+k.file {
+			if p == "/metadata/v1/img/"+k.kind+"/"+labArtist+"/"+k.file {
 				w.log(k.kind)
 				if !k.on {
 					http.NotFound(rw, r)
@@ -69,7 +69,7 @@ func newPictureWorld(t *testing.T) *pictureWorld {
 }
 
 func withPictureWorld(t *testing.T, svc *Service, w *pictureWorld) {
-	svc.ImageServer = w.srv.URL + "/v1/img"
+	svc.ImageServer = w.srv.URL + "/metadata/v1/img"
 	svc.ArtistImages = &metadata.ArtistImages{BaseURL: w.srv.URL, Gap: time.Millisecond, Timeout: time.Second}
 	svc.Artwork = &ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{w.srv.URL + "/"}, HTTP: &http.Client{}}
 }

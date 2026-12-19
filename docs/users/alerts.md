@@ -9,10 +9,10 @@ An Alert sends a message when something happens: a request waits, a download fin
 
 ## Add an Alert
 
-1. Open **Settings > Alerts** and select **Add an Alert**.
+1. Open **Settings > Where to Send** and select **Add an Alert**.
 2. Give it a **Name** and pick a **Kind**: Discord, email, Telegram, ntfy, Gotify, Pushover or **Webhook (JSON)**.
 3. Fill in the kind's fields (see [Kinds](#kinds)).
-4. Under **When to send**, untick the moments you do not want. All start ticked; **All of these** and **None of these** work on a whole group.
+4. Under **When to send**, untick the moments you do not want. All start ticked except **Daily summary** and **Cover art changed**; **All of these** and **None of these** work on a whole group.
 5. Leave **Send messages** on and select **Save**.
 6. Select **Send a test** on the card. You should see the message arrive and the card show **Last sent**.
 
@@ -29,7 +29,7 @@ In Discord, open the channel settings, then **Integrations > Webhooks**, and cop
 | **Mail server**, **Port** | Your mail server |
 | **Security** | STARTTLS (port 587), TLS (port 465) or None. None only for a mail server on your own network |
 | **From address** | The sender address |
-| **Mail username**, **Mail password** | The mail account |
+| **Mail user name**, **Mail password** | The mail account |
 | **Staff addresses** | One or more, split by commas |
 
 Messages about a request go to the people who asked, at their account address. Everything else goes to the staff addresses.
@@ -76,6 +76,9 @@ Paste your receiver's address into **Webhook link**. Each message is one JSON `P
 | **Deleted** | Staff | A movie, show, season or episodes left the Library |
 | **Health** | Staff | A [health check](../run/health.md) broke or is fixed |
 | **Needs a decision** | Staff | A download or import needs you |
+| **Daily summary** | Staff | Each morning, what came in and what failed |
+| **Cover art changed** | Staff | A title got new cover art |
+| **Plugin messages** | Staff | A plugin sends a message |
 
 ### Season packs
 

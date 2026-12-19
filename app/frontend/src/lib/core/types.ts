@@ -784,6 +784,6 @@ export interface LookupShow extends ServerOwned {
 }
 
 // API keys, update check, hides and health checks live in types-system.ts; re-exported here so imports stay the same.
-export type { ApiKey, UpdateInfo, Hide, HealthCheck } from './types-system.ts';
+export type { ApiKey, UpdateInfo, OutsideState, Hide, HealthCheck } from './types-system.ts';
 // Calendar answers live in types-system.ts too.
 export type { CalendarEntry, CalendarFollower } from './types-system.ts';

@@ -157,6 +157,7 @@ type DecisionView struct {
 	// The card offers Keep the one there (a rescan links it) and Replace it
 	// (it goes to Recently deleted, and comes back if the import fails).
 	InTheWay bool `json:"in_the_way,omitempty"`
+	decision decisionKey
 }
 
 // DecisionCopy summarizes an existing library file or incoming release for side-by-side comparison.
@@ -195,13 +196,45 @@ func downloaded(d DecisionView) bool {
 	return d.DownloadID != nil && (d.Why == "conflict" || d.Why == "not_replaced" || d.Why == "taken")
 }
 
-func (a *Web) decisions(ctx context.Context, slotID int64) ([]DecisionView, error) {
-	q := `SELECT s.id, t.id, t.name, t.year, v.label, (SELECT count(*) FROM versions v2 WHERE v2.title_id = t.id),
-		COALESCE(s.last_reason, ''), s.file_id, s.updated_at,
+// Keep the raw decision before formatting its reason. Even a Slot that
+// still needs a decision may now be waiting on a different Release.
+type decisionKey struct {
+	reason, since, kind       string
+	chosen, release, download sql.NullInt64
+	pausedRetry               bool
+}
+
+const decisionFields = `COALESCE(s.last_reason, ''), s.updated_at, t.kind, s.chosen_release_id,
 		(SELECT d.release_id FROM downloads d WHERE EXISTS (SELECT 1 FROM json_each(d.slot_ids) WHERE value = s.id) ORDER BY d.id DESC LIMIT 1),
-		t.kind, (SELECT d.id FROM downloads d WHERE EXISTS (SELECT 1 FROM json_each(d.slot_ids) WHERE value = s.id) ORDER BY d.id DESC LIMIT 1)
+		(SELECT d.id FROM downloads d WHERE EXISTS (SELECT 1 FROM json_each(d.slot_ids) WHERE value = s.id) ORDER BY d.id DESC LIMIT 1)
 		FROM slots s JOIN items i ON i.id = s.item_id JOIN titles t ON t.id = i.title_id JOIN versions v ON v.id = s.version_id
 		WHERE s.state = 'needs_a_decision' AND t.state != 'removed'`
+
+// The card and the write must select the same target. An unsent retry has
+// no new Download, so the latest historical row can be another Release.
+func (d *decisionKey) scan(row interface{ Scan(...any) error }, prefix ...any) error {
+	if err := row.Scan(append(prefix, &d.reason, &d.since, &d.kind, &d.chosen, &d.release, &d.download)...); err != nil {
+		return err
+	}
+	d.pausedRetry = strings.TrimPrefix(d.reason, "not sent: ") == errPausedRetry.Error()
+	if d.pausedRetry {
+		d.release, d.download = d.chosen, sql.NullInt64{}
+	}
+	return nil
+}
+
+func (dv DecisionView) checkTurnDown(tx *sql.Tx) error {
+	var now decisionKey
+	err := now.scan(tx.QueryRow("SELECT "+decisionFields+" AND s.id = ?", dv.SlotID))
+	if errors.Is(err, sql.ErrNoRows) || err == nil && now != dv.decision {
+		return errMovedOn
+	}
+	return err
+}
+
+func (a *Web) decisions(ctx context.Context, slotID int64) ([]DecisionView, error) {
+	q := `SELECT s.id, t.id, t.name, t.year, v.label, (SELECT count(*) FROM versions v2 WHERE v2.title_id = t.id),
+		s.file_id, ` + decisionFields
 	args := []any{}
 	if slotID > 0 {
 		q += " AND s.id = ?"
@@ -216,24 +249,28 @@ func (a *Web) decisions(ctx context.Context, slotID int64) ([]DecisionView, erro
 	fileIDs := []sql.NullInt64{}
 	for rows.Next() {
 		var dv DecisionView
-		var year, rel, dl, fid sql.NullInt64
-		var since string
-		if err := rows.Scan(&dv.SlotID, &dv.TitleID, &dv.Title, &year, &dv.Version, &dv.Versions, &dv.Reason, &fid, &since, &rel, &dv.Kind, &dl); err != nil {
+		var year, fid sql.NullInt64
+		var d decisionKey
+		if err := d.scan(rows, &dv.SlotID, &dv.TitleID, &dv.Title, &year, &dv.Version, &dv.Versions, &fid); err != nil {
 			return nil, err
 		}
+		dv.decision, dv.Reason, dv.Kind = d, d.reason, d.kind
 		fileIDs = append(fileIDs, fid)
-		if dl.Valid {
-			dv.DownloadID = &dl.Int64
+		if d.download.Valid {
+			dv.DownloadID = &d.download.Int64
 		}
 		if year.Valid {
 			y := int(year.Int64)
 			dv.Year = &y
 		}
-		if rel.Valid {
-			dv.ReleaseID = &rel.Int64
+		if d.release.Valid {
+			dv.ReleaseID = &d.release.Int64
 		}
-		dv.Since, _ = time.Parse(database.TimeLayout, since)
+		dv.Since, _ = time.Parse(database.TimeLayout, d.since)
 		dv.Why = why(dv.Reason)
+		if d.pausedRetry {
+			dv.Why, dv.Reason = "not_sent", errPausedRetry.Error()
+		}
 		out = append(out, dv)
 	}
 	if err := rows.Err(); err != nil {
@@ -476,10 +513,14 @@ func (a *Web) decide(w http.ResponseWriter, r *http.Request) {
 		reason := "turned down by " + who + " on Needs a decision"
 		// An episode turns the Release down for that episode only; a pack
 		// (or a movie) for everything it holds.
+		var only int64
 		if many && !in.Pack {
-			err = a.searcher().TurnDownFor(r.Context(), *dv.ReleaseID, dv.SlotID, reason, by)
-		} else {
-			err = a.searcher().TurnDown(r.Context(), *dv.ReleaseID, reason, by)
+			only = dv.SlotID
+		}
+		err = a.searcher().TurnDownIf(r.Context(), *dv.ReleaseID, only, reason, by, dv.checkTurnDown)
+		if errors.Is(err, errMovedOn) {
+			webserver.Fail(w, http.StatusConflict, "the decision for this "+noun+" has changed")
+			return
 		}
 		if err != nil {
 			sources.SearchError(w, err)

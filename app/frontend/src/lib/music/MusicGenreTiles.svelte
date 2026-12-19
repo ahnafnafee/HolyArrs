@@ -15,6 +15,8 @@
 		onopen,
 		onpick,
 		selected,
+		marks,
+		fit = false,
 		title,
 		all: withAll = true
 	}: {
@@ -26,6 +28,10 @@
 		onpick?: (key: string | null) => void;
 		/** The active genre's key ('' for All genres); undefined marks none. */
 		selected?: string;
+		/** Tiles that are shown or left out (the Filters window): by key. */
+		marks?: Record<string, 'show' | 'hide'>;
+		/** Columns follow the width of the box the tiles sit in, not the window. */
+		fit?: boolean;
 		/** The row's title (Explore more: Decades, Moods, Charts). */
 		title?: string;
 		/** Whether the All genres tile shows. */
@@ -112,7 +118,8 @@
 	{#if compact && withAll}{@render all()}{/if}
 	{#each genres as g (g.key)}
 		{@const srcs = photos(g)}
-		<a class="tile" class:bare={!srcs.length} class:on={selected === g.key} aria-current={selected === g.key ? 'page' : undefined} href={g.href} style:--g={tint(g)} onclick={(e) => chosen(e, g.key)}>
+		{@const mark = marks?.[g.key]}
+		<a class="tile" class:bare={!srcs.length} class:on={selected === g.key} class:shown={mark === 'show'} class:hidden={mark === 'hide'} aria-current={selected === g.key ? 'page' : undefined} aria-pressed={marks ? mark === 'show' : undefined} role={marks ? 'button' : undefined} href={g.href} style:--g={tint(g)} onclick={(e) => chosen(e, g.key)}>
 			<span class="show" use:show={srcs}>
 				{#each srcs as s, i (s)}
 					<!-- Only the first photo is requested now; the others load just before their fade. -->
@@ -120,6 +127,7 @@
 				{/each}
 			</span>
 			<strong>{g.name}</strong>
+			{#if mark}<i class="mark" aria-hidden="true"><Icon name={mark === 'show' ? 'check' : 'x'} size={12} /></i><span class="sr-only">, {mark === 'show' ? 'shown' : 'hidden'}</span>{/if}
 		</a>
 	{/each}
 	{#if !compact && withAll}{@render all()}{/if}
@@ -138,7 +146,7 @@
 
 {#if compact}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="mgt compact" data-testid="music-genre-tiles" onkeydown={gridKeys}>{@render tiles()}</div>
+	<div class="mgt compact" class:fit data-testid="music-genre-tiles" onkeydown={gridKeys}>{@render tiles()}</div>
 {:else}
 	<div data-testid="music-genre-tiles"><Shelf title={title ?? t('music.genres')} item="250px">{@render tiles()}</Shelf></div>
 {/if}
@@ -163,6 +171,12 @@
 	.mgt { display: grid; gap: 10px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 	@media (max-width: 1023px) { .mgt { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 	@media (max-width: 559px) { .mgt { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
+	/* In a box of its own (the Filters window) the columns come from the box: 3 to 5 tiles across. */
+	.mgt.fit { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+	.tile.shown { box-shadow: 0 0 0 2px var(--bg, #0b0708), 0 0 0 4px #d0202a; }
+	.tile.hidden { opacity: .5; filter: grayscale(1); }
+	.mark { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; background: #d0202a; color: #fff; }
+	.hidden .mark { background: rgba(0, 0, 0, .72); box-shadow: 0 0 0 1px rgba(255, 255, 255, .5); }
 	.tile.on { box-shadow: 0 0 0 2px var(--bg, #0b0708), 0 0 0 4px #d0202a; }
 	.tile {
 		position: relative; isolation: isolate; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-card); color: #fff;

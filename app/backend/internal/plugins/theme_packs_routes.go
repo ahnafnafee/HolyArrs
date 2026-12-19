@@ -162,6 +162,8 @@ func assetType(rel string) string {
 
 func failThemePack(w http.ResponseWriter, err error) {
 	switch {
+	case offlineFetch(err):
+		webserver.Fail(w, http.StatusConflict, offlineMessage)
 	case errors.Is(err, ErrNotListed):
 		webserver.Fail(w, http.StatusNotFound, "this theme is not on the theme list")
 	case errors.Is(err, ErrNotInstalled):

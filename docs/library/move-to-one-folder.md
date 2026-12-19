@@ -70,7 +70,7 @@ This guide uses `/srv/movies`, `/srv/tv`, `/srv/music` and `/srv/downloads` as t
    | `/tv` | `/data/media/tv` |
    | `/music` | `/data/media/music` |
 
-   HolyArrs checks that every file it knows is at the new path, with the same size, then saves. You should see the folder as **Healthy**, without **Works, but files are copied (no hardlinks)**.
+   HolyArrs checks that every file it knows is at the new path, with the same size, then saves. You should see the folder as **Instant, no extra space**.
 3. Change the other places that name the old download folder:
    - **Extra import folders** on the same page: change `/downloads` to `/data/downloads`.
    - **Settings > Downloaders**: remove a path pair once both apps see the same path.
@@ -94,7 +94,7 @@ In History, the next import says `by hardlink` or `by move`.
 | A file has another size at the new path | The move is still running, or another file sits there. Let the move finish, then try again. |
 | The path is refused as already used | It sits inside or around another Library folder. Give each folder its own path, such as `/data/media/movies`, not `/data/media`. |
 | The folder does not exist | Type the path inside the container, such as `/data/media/movies`, not the host path. Check the mount and recreate the container. |
-| Still **Works, but files are copied (no hardlinks)** | Downloads and media are on two filesystems, such as two NAS shares or datasets under `/srv/data`. Use folders inside one. |
+| Still **Each import makes a full copy (uses extra space)** | Downloads and media are on two filesystems, such as two NAS shares or datasets under `/srv/data`. Use folders inside one. |
 | The `mv` takes hours | The old and new folders are on different disks, so `mv` copies. Let it finish before you select **Change path**. |
 
 ## For experts

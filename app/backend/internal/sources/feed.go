@@ -478,7 +478,7 @@ func (s *Searcher) HandleSearchMissing(ctx context.Context, r *jobs.Run) error {
 	// The shows and music switches apply to nightly and bulk searches. A search kept to one Title always covers its shows and music.
 	// A bulk search may also be kept to one Library folder, as the Library's folder filter shows it.
 	folder, _ := r.Job.Params["library_folder_id"].(float64)
-	filter := missingFilter{States: states, Only: only, TitleID: int64(titleID), Folder: int64(folder)}
+	filter := missingFilter{States: states, Only: only, TitleID: int64(titleID), Folder: int64(folder), NotWaited: s.NoDownloadWaited}
 	shows := titleID > 0 || Setting(ctx, db, SettingMissingShows) != "false"
 	music := titleID > 0 || Setting(ctx, db, SettingMissingMusic) != "false"
 	if s.OnSubtitleSearch != nil && limit > 0 && only != "artist" {

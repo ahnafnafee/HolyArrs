@@ -155,11 +155,11 @@ export function lander(want: number, calm = 500, now = () => performance.now()):
 	};
 }
 
-export type Anchor = { id: number; top: number };
+export type Anchor = { id: number; top: number; offset?: number };
 
 /** Where a saved place goes back to: the same spot at the list width it was saved at. At another width (a turned phone, a resized window, the sidebar shown or hidden) rows hold other numbers of titles, so the row of the title kept with it (`a`), as high on screen as that title was (no lower than the middle of a screen `viewH` tall, which may be shorter now), once the list knows where that row is. */
-export function placeTop(p: { y: number; w?: number; a?: Anchor }, width: number, rowTop: (id: number) => number | null | undefined, viewH = Infinity): number {
-	const top = p.w !== undefined && p.a && p.w !== width ? rowTop(p.a.id) : null;
+export function placeTop(p: { y: number; w?: number; a?: Anchor }, width: number, rowTop: (id: number) => number | null | undefined, viewH = Infinity, preferAnchor = false): number {
+	const top = p.a && (preferAnchor || (p.w !== undefined && p.w !== width)) ? rowTop(p.a.id) : null;
 	return top == null || !p.a ? p.y : Math.max(0, top - Math.min(p.a.top, viewH / 2));
 }
 

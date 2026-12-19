@@ -18,7 +18,7 @@ import (
 func TestSmallerMakesASmallCopy(t *testing.T) {
 	dir := t.TempDir()
 	c := &ArtworkCache{Dir: dir}
-	big := ArtworkName("https://api.example.test/v1/img/album/x/500.webp?v=1")
+	big := ArtworkName("https://api.example.test/metadata/v1/img/album/x/500.webp?v=1")
 	if err := os.WriteFile(filepath.Join(dir, big), jpegBytes(t, 500, 400), 0o640); err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestSmallerMakesASmallCopy(t *testing.T) {
 	// A small PNG stays as it is.
 	var b bytes.Buffer
 	_ = png.Encode(&b, image.NewRGBA(image.Rect(0, 0, 200, 200)))
-	tiny := ArtworkName("https://api.example.test/v1/img/album/y/500.webp")
+	tiny := ArtworkName("https://api.example.test/metadata/v1/img/album/y/500.webp")
 	_ = os.WriteFile(filepath.Join(dir, tiny), b.Bytes(), 0o640)
 	if n, _, err := c.Smaller(tiny, 250); err != nil || n != tiny {
 		t.Fatalf("small picture copied: %q %v", n, err)

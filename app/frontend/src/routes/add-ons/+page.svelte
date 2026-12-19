@@ -140,10 +140,13 @@
 		if (!ov) return;
 		if (ov.list_bad) tellOnce('list', t('plugins.listBadTitle'), 'fail', t('plugins.listBad'));
 		for (const n of notices(ov)) if (n !== t('plugins.listBad')) tellOnce(n, t('plugins.tabPlugins'), 'info', n);
+		if (ov.offline) tellOnce('offline', t('plugins.tabPlugins'), 'info', t('plugins.offline'));
 		if (ov.dev_mode) tellOnce('dev', t('plugins.devTitle'), 'info', t('plugins.devBanner', { dir: ov.dev_dir ?? '' }));
 	});
 	$effect(() => { if (ov && error) tellOnce('err', t('plugins.loadFailed'), 'fail', error); });
-	const canInstall = $derived(!!ov && ov.key_set && ov.can_run);
+	const canInstall = $derived(!!ov && ov.key_set && ov.can_run && !ov.offline);
+	// Offline mode: installs and updates are off; the buttons say why.
+	const offTip = $derived(ov?.offline ? t('plugins.offline') : undefined);
 	const sel = $derived(all.find((p) => p.id === openId) ?? null);
 	// List look V7 groups the rows under their category.
 	const groups = $derived(view === 'list' && lvv === 7 ? cats.map((c) => ({ c, list: shown.filter((p) => categoryOf(p) === c) })).filter((g) => g.list.length) : []);
@@ -386,9 +389,9 @@
 	<span class="abox" class:split={!!pg}>
 	{#if step}<span class="get step" role="status" data-testid="plugin-step">{#if p.install_step || installing === p.id}<span class="spin" aria-hidden="true"></span>{:else}<Icon name="owned" size={14} />{/if}{step}</span>
 	{:else if p.needs_app && !p.installed}<span class="xs muted need nchip" title={t('plugins.needsApp', { version: p.needs_app })} data-testid="plugin-card-needs-app"><span class="sr-only">{t('plugins.needsApp', { version: p.needs_app })}</span><span aria-hidden="true">{t('plugins.needsAppShort', { version: p.needs_app })}</span></span>
-	{:else if p.install_error && !p.installed}<button type="button" class="get" aria-label={t('plugins.retryName', { name })} disabled={!canInstall || !!busy} onclick={() => install(p)} data-testid="plugin-card-retry"><Icon name="refresh" size={14} />{t('plugins.retry')}</button>
-	{:else if !p.installed}<button type="button" class="get" aria-label={t('plugins.installName', { name })} disabled={!canInstall || !!busy || (!!p.dev && (!ov?.dev_mode || !!p.dev_error))} onclick={() => show(p)} data-testid="plugin-card-install"><Icon name="plus" size={14} />{t('plugins.install')}</button>
-	{:else if hasUpdate(p) && !p.needs_app}<button type="button" class="get" aria-label={t('plugins.updateName', { name })} disabled={!canInstall || !!busy} onclick={() => install(p)} data-testid="plugin-card-update"><Icon name="download" size={14} />{t('plugins.update')}</button>
+	{:else if p.install_error && !p.installed}<button type="button" class="get" aria-label={t('plugins.retryName', { name })} disabled={!canInstall || !!busy} onclick={() => install(p)} title={offTip} data-testid="plugin-card-retry"><Icon name="refresh" size={14} />{t('plugins.retry')}</button>
+	{:else if !p.installed}<button type="button" class="get" aria-label={t('plugins.installName', { name })} disabled={!canInstall || !!busy || (!!p.dev && (!ov?.dev_mode || !!p.dev_error))} onclick={() => show(p)} title={offTip} data-testid="plugin-card-install"><Icon name="plus" size={14} />{t('plugins.install')}</button>
+	{:else if hasUpdate(p) && !p.needs_app}<button type="button" class="get" aria-label={t('plugins.updateName', { name })} disabled={!canInstall || !!busy} onclick={() => install(p)} title={offTip} data-testid="plugin-card-update"><Icon name="download" size={14} />{t('plugins.update')}</button>
 	{:else if s === 'running'}{#if pg}<a class="get open-pg" href={pageHref(pg)} aria-label={t('plugins.openDetails', { name: `${name} · ${pg.title}` })} data-testid="plugin-card-open"><Icon name="arrowUpRight" size={14} />{t('plugins.openPage')}</a>{/if}<button type="button" class="get" class:x={!!pg} aria-label={t('plugins.stopName', { name })} title={pg ? t('plugins.stopName', { name }) : undefined} disabled={!!busy} onclick={() => act(p, () => api.post(`${path(p)}/stop`), 'plugins.stopped', 'plugins.stopFailed')} data-testid="plugin-card-stop">{#if busy === p.id}<span class="spin" aria-hidden="true"></span>{:else}<Icon name="pause" size={14} />{/if}{#if !pg}{t('plugins.stop')}{/if}</button>
 	{:else}<button type="button" class="get" aria-label={t('plugins.startName', { name })} title={foldersMissing(p) ? t('plugins.chooseFolders') : s === 'off' && !startable(p) ? stateLabel(p) : undefined} disabled={!ov?.can_run || !!busy || foldersMissing(p) || (s === 'off' && !startable(p))} onclick={() => act(p, () => api.post(`${path(p)}/start`), 'plugins.started', 'plugins.startFailed')} data-testid="plugin-card-start">{#if busy === p.id}<span class="spin" aria-hidden="true"></span>{:else}<Icon name="play" size={14} />{/if}{t('plugins.start')}</button>{/if}
 	</span>
@@ -432,10 +435,10 @@
 		<DevActions {sel} {ov} {busy} {removing} {act} {askRemove} part="dev">{#snippet settings()}{#if sel.installed}{@render settingsBtn(sel)}{/if}{/snippet}</DevActions>
 	{:else if s === 'not_installed'}
 		{#if sel.needs_app}<span class="xs muted need" data-testid="plugin-needs-app">{t('plugins.needsApp', { version: sel.needs_app })}</span>
-		{:else}<Button variant="primary" aria-label={t('plugins.installName', { name })} disabled={!canInstall || !!busy || !!sel.install_step} busy={busy === sel.id || !!sel.install_step} onclick={() => install(sel)} data-testid="plugin-main-install">{stepLabel(sel) || (sel.install_error ? t('plugins.retry') : t('plugins.install'))}</Button>{/if}
+		{:else}<Button variant="primary" aria-label={t('plugins.installName', { name })} disabled={!canInstall || !!busy || !!sel.install_step} busy={busy === sel.id || !!sel.install_step} onclick={() => install(sel)} title={offTip} data-testid="plugin-main-install">{stepLabel(sel) || (sel.install_error ? t('plugins.retry') : t('plugins.install'))}</Button>{/if}
 	{:else}
 		{#if hasUpdate(sel) && !sel.needs_app}
-			<Button variant="primary" aria-label={t('plugins.updateName', { name })} disabled={!canInstall || !!busy || !!sel.install_step} busy={(busy === sel.id && !removing) || !!sel.install_step} onclick={() => install(sel)} data-testid="plugin-main-update">{stepLabel(sel) || t('plugins.update')}</Button>
+			<Button variant="primary" aria-label={t('plugins.updateName', { name })} disabled={!canInstall || !!busy || !!sel.install_step} busy={(busy === sel.id && !removing) || !!sel.install_step} onclick={() => install(sel)} title={offTip} data-testid="plugin-main-update">{stepLabel(sel) || t('plugins.update')}</Button>
 		{:else if s === 'running'}
 			<Button variant="primary" aria-label={t('plugins.stopName', { name })} disabled={!!busy} busy={busy === sel.id && !removing} onclick={() => act(sel, () => api.post(`${path(sel)}/stop`), 'plugins.stopped', 'plugins.stopFailed')} data-testid="plugin-main-stop">{t('plugins.stop')}</Button>
 		{:else}
@@ -538,7 +541,7 @@
 {/snippet}
 
 {#snippet pageTools()}
-	<span class="cap" data-testid="plugins-refresh"><RefreshButton onlist={(x) => (ov = x)} /></span>
+	<span class="cap" data-testid="plugins-refresh"><RefreshButton offline={!!ov?.offline} onlist={(x) => (ov = x)} /></span>
 	<span class="cap" data-testid="plugins-filter"><Menu label={t('plugins.filter')} variant="icon" icon="sliders" items={filterItems} width={220} align="end" /></span>
 	<span class="cap" data-testid="plugins-mode"><IconButton icon={modeNow.icon} label={t(modeNow.label)} onclick={nextMode} /></span>
 	{#if updates.length}<span class="cap bextra" data-testid="plugins-update-all">{#if phone}<IconButton icon="download" label={t('plugins.updateN', { n: updates.length })} disabled={!canInstall || !!busy} onclick={updateAll} />{:else}<Button icon="download" disabled={!canInstall || !!busy} onclick={updateAll}>{t('plugins.updateN', { n: updates.length })}</Button>{/if}</span>{/if}

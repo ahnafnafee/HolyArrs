@@ -60,7 +60,7 @@ type Service struct {
 	ArtistImages *metadata.ArtistImages
 	// OwnArt reads linked artist photos and release-group covers in own keys mode.
 	OwnArt OwnMusicArt
-	// ImageServer is the metadata server's picture store (<base>/v1/img).
+	// ImageServer is the metadata server's picture store (<base>/metadata/v1/img).
 	ImageServer string
 	// SavePath is the Downloader save folder named at start, for health checks.
 	SavePath string

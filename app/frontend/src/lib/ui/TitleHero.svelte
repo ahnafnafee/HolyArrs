@@ -1,6 +1,6 @@
 <script lang="ts" module>
 	// Title page hero: shared metadata helpers and the banner with art, badges and trailer button.
-	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { appLanguage, t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import type { Video } from '../core/trailer/trailer.ts';
 	import { shownScore } from '../core/rating.ts';
@@ -31,13 +31,16 @@
 	// Failed lookups are dropped from the cache so a later call can retry.
 	export function richMetadata(get: <T>(path: string) => Promise<T>, kind: 'movie' | 'show', tmdb: string | undefined | null): Promise<RichMeta | null> {
 		if (!tmdb) return Promise.resolve(null);
-		const key = `${kind}:${tmdb}`;
+		const lang = appLanguage();
+		const key = `${kind}:${tmdb}:${lang}`;
 		let p = metaCache.get(key);
 		if (!p) {
 			p = get<Raw>(`/metadata/${kind}/${encodeURIComponent(tmdb)}`)
 				.then((raw) => {
 					const genres = Array.isArray(raw.genres) ? raw.genres.map((g) => (typeof g === 'string' ? g : s((g as Raw)?.name))).filter((g): g is string => !!g) : [];
-					const rating = s(raw.certification) ?? s(raw.content_rating) ?? (s(raw.rating)?.includes('/') ? undefined : s(raw.rating));
+					// The reader's own country's age rating first (Spain's "18", not "R"), then the US one.
+					const local = raw.ratings && typeof raw.ratings === 'object' ? s((raw.ratings as Raw)[lang]) : undefined;
+					const rating = local ?? s(raw.certification) ?? s(raw.content_rating) ?? (s(raw.rating)?.includes('/') ? undefined : s(raw.rating));
 					const backdrops = Array.isArray(raw.backdrops) ? raw.backdrops.filter((b): b is string => typeof b === 'string') : [];
 					const moods = Array.isArray(raw.moods) ? raw.moods.filter((m): m is string => typeof m === 'string' && !!m.trim()) : [];
 					const videos = Array.isArray(raw.videos) ? (raw.videos as Video[]).filter((v) => v && typeof v.key === 'string') : [];

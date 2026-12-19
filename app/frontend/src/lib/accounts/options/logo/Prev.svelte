@@ -9,5 +9,5 @@
 <style>
 	.pv { display: grid; padding: 0; border: 0; place-items: center; flex: none; border-radius: var(--r-card); background: var(--bg); box-shadow: 0 0 0 1px var(--line); }
 	.pv.drag { cursor: grab; touch-action: none; }
-	.pv:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	.pv:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 2px; }
 </style>

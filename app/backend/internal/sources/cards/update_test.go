@@ -54,7 +54,7 @@ func TestUpdaterSwapsSavesAndRefuses(t *testing.T) {
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(body) }))
 	defer srv.Close()
 	dir := t.TempDir()
-	u := &Updater{URL: srv.URL + "/cards.signed.json", Dir: dir, HTTP: srv.Client(), Keys: []ed25519.PublicKey{pub}}
+	u := &Updater{URL: srv.URL + "/indexers.json", Dir: dir, HTTP: srv.Client(), Keys: []ed25519.PublicKey{pub}}
 	id := firstID(t)
 	ctx := context.Background()
 	base := inUse()
@@ -148,7 +148,7 @@ func TestUpdaterRefusesRedirectAndHTTP(t *testing.T) {
 	if err := u.Check(context.Background()); err == nil {
 		t.Fatal("redirect to another host followed")
 	}
-	u.URL = "http://example.org/cards.signed.json"
+	u.URL = "http://example.org/indexers.json"
 	if err := u.Check(context.Background()); err == nil {
 		t.Fatal("plain http accepted")
 	}

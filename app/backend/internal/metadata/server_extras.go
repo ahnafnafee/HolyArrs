@@ -12,7 +12,7 @@ import (
 
 // ServerArt is the artwork the metadata server stores for a movie or
 // show (title logo, banner, wide backgrounds). Every address is on the
-// server's own picture store ({server}/v1/img/...); anything else is
+// server's own picture store ({server}/metadata/v1/img/...); anything else is
 // dropped.
 type ServerArt struct {
 	Logo        string   `json:"logo"`
@@ -42,8 +42,10 @@ var storedPicture = regexp.MustCompile(`^[a-z-]{2,20}/[A-Za-z0-9-]{1,40}/\d{2,4}
 
 // ownPicture keeps u when it is a picture on the server's own store.
 func (s *Service) ownPicture(u string) string {
-	if rest, ok := strings.CutPrefix(u, s.base+"/v1/img/"); ok && storedPicture.MatchString(rest) {
-		return u
+	if path, ok := strings.CutPrefix(u, s.base); ok {
+		if rest, ok := CutPictureRoot(path); ok && storedPicture.MatchString(rest) {
+			return u
+		}
 	}
 	return ""
 }
@@ -58,7 +60,7 @@ func (s *Service) Art(ctx context.Context, kind, id string) (ServerArt, error) {
 	if (kind != "movie" && kind != "tv") || !serviceID("tmdb", id) {
 		return out, ErrServiceInvalid
 	}
-	if err := s.extra(ctx, "/v1/art/"+kind+"/"+id, &out); err != nil {
+	if err := s.extra(ctx, "/metadata/v1/art/"+kind+"/"+id, &out); err != nil {
 		return ServerArt{}, err
 	}
 	out.Logo, out.Banner, out.Thumb = s.ownPicture(out.Logo), s.ownPicture(out.Banner), s.ownPicture(out.Thumb)
@@ -82,7 +84,7 @@ func (s *Service) Ratings(ctx context.Context, kind, id string) (ServerRatings, 
 	if (kind != "movie" && kind != "tv") || !serviceID("tmdb", id) {
 		return out, ErrServiceInvalid
 	}
-	if err := s.extra(ctx, "/v1/ratings/"+kind+"/"+id, &out); err != nil {
+	if err := s.extra(ctx, "/metadata/v1/ratings/"+kind+"/"+id, &out); err != nil {
 		return ServerRatings{}, err
 	}
 	return out, nil

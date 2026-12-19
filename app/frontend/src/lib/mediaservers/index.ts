@@ -4,5 +4,6 @@ export { default as PlexServerPick } from './PlexServerPick.svelte';
 export { default as OwnedLibraries } from './OwnedLibraries.svelte';
 export { default as ReadLibraries } from './ReadLibraries.svelte';
 export { ownsKind } from './owned-libraries.ts';
+export { default as TautulliImport } from './TautulliImport.svelte';
 export { default as PlexPlayback } from './PlexPlayback.svelte';
 export { monitorsPlayback, playbackSources, setPlaybackSources, forgetPlaybackSources, refreshPlaybackSources } from './playback-sources.svelte.ts';

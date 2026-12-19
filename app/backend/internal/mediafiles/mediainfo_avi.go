@@ -90,6 +90,7 @@ func readAVIHeader(b []byte, h *headers) {
 			})
 		case "LIST:strl":
 			if len(h.tracks) >= maxTracks {
+				h.skipped = true
 				return
 			}
 			t, rate, scale, length := readAVIStream(body)

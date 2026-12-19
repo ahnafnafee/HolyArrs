@@ -371,6 +371,10 @@ func goodEnoughTx(ctx context.Context, tx *sql.Tx, v mediafiles.Version, keep bo
 	if err := database.Get(ctx, tx, "titles", v.TitleID, &t); err != nil {
 		return nil, err
 	}
+	return goodEnoughSlotsTx(ctx, tx, v, t, pr, slots, keep, by)
+}
+
+func goodEnoughSlotsTx(ctx context.Context, tx *sql.Tx, v mediafiles.Version, t mediafiles.Title, pr mediafiles.PickRules, slots []mediafiles.Slot, keep bool, by domain.Actor) ([]SlotChange, error) {
 	var out []SlotChange
 	for _, sl := range slots {
 		var f mediafiles.File

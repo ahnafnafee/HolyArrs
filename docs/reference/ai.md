@@ -15,7 +15,7 @@ AI apps are held back in this release. You see them only when the `ai_apps` feat
 
 HolyArrs has no per-app guides. The MCP plugin is the whole feature: turn it on, copy the address and give it to your AI app.
 
-1. Open **Settings > AI apps** (`/settings/ai`). This is where the MCP plugin is turned on and AI keys are made.
+1. Open **Settings > AI Apps** (`/settings/ai`). This is where the MCP plugin is turned on and AI keys are made.
 2. Switch on **Let AI apps connect**. Only the owner can.
 3. Copy the **AI address** and add it in your AI app as a remote MCP server (Streamable HTTP).
 4. The app signs in through your browser and you click **Allow**, or you make an AI key under **Linked AI apps > Make a key by hand** and the app sends it as a header.
@@ -86,7 +86,7 @@ It acts as the person who connected it, with their permissions, request limit an
 | `needs_decision` | Movies, episodes and tracks waiting for a person to decide, and why | The person may manage the Library |
 | `my_asks` | Your requests and how many more you may make | Requests is on |
 | `health` | Whether HolyArrs and its apps work, and whether the metadata server answers (`metadata_server`). With `detail`, also each check with its message, each Downloader (reachable, speed, free space) and Library disk space | The person may manage the Library |
-| `list_sources` | Each Source's health, its calls in the last day and its recent failures | The person may manage the Library |
+| `list_sources` | Each Indexer's health, its calls in the last day and its recent failures | The person may manage the Library |
 | `library_folders` | Lists the Library folders titles can be added to, with their ids, for `ask_for_title` | Requests is on and the person may manage the Library |
 | `ask_for_title` | Requests a movie or show, after you agree. For a show it can name seasons and episodes, like season 1 or S01E01; the approve page lists them. Someone who manages the Library can also choose the Library folder it lands in, like Anime instead of TV Shows; the approve page shows it, and an approver can still pick another | Requests is on and the person may request |
 | `decide` | For a slot from `needs_decision`: search again, turn the release down and search again, import the finished file, or stop looking. Stopping, and an import that replaces the file a title has, wait for your OK, the same way as `ask_for_title` | The person may manage the Library |
@@ -99,17 +99,18 @@ Release names, site and Downloader errors and log lines are written by others, s
 
 ### What each AI key may do
 
-Each AI key also has seven tick boxes, a second limit on top of the tools above. They're set when the key is made; the owner or an admin can change them later with **Change** next to the key, and the change counts from the key's next call. The key still can't do more than the person who made it.
+Each AI key also has eight tick boxes, a second limit on top of the tools above. They're set when the key is made; the owner or an admin can change them later with **Change** next to the key, and the change counts from the key's next call. The key still can't do more than the person who made it.
 
 | Tick box | Lets the app | On for new keys |
 |---|---|---|
 | See library and activity | Look at your library, calendar, downloads and history | Yes |
 | Add and request | Add titles, ask for titles, follow and report | Yes |
 | Control downloads | Start searches, pause or move downloads, rename and import files | Yes |
-| Change settings | Change downloaders, sources, folders, alerts and other settings | Yes |
+| Change settings | Change downloaders, indexers, folders, alerts and other settings | Yes |
 | Delete | Remove or delete anything | No |
 | Admin | Users, sign-in, keys, backups, updates, restarts and logs | No |
 | Approve requests | Approve or decline pending requests, without full Admin (Admin can do this too) | No |
+| Plugin tools | Use tools that plugins add | No |
 
 When an app tries something its key doesn't allow, it gets a message naming the tick box, such as "This key can't Delete."
 
@@ -137,7 +138,7 @@ When an app tries something its key doesn't allow, it gets a message naming the 
 
 - The card lists each AI key: name, last 4 characters, made and last used.
 - **Revoke** stops an app at once. **Make a key by hand** names a new key.
-- What an AI key may do: in **Settings > AI apps** (`/settings/ai`), card **Linked AI apps**, open **Make a key by hand**. Seven tick boxes: **See library and activity**, **Add and request**, **Control downloads**, **Change settings**, **Delete**, **Admin (users, keys, backups, updates)** and **Approve requests**. The first four start ticked. The list shows each key's boxes in short form, such as *Can: See · Add · Downloads · Settings · Approve*. The owner and admins can change a key's boxes with **Change** next to it (`PUT /api/v1/auth/keys/{id}` with `mcp_groups`, signed in, not with a key); its scopes stay fixed.
+- What an AI key may do: in **Settings > AI Apps** (`/settings/ai`), card **Linked AI apps**, open **Make a key by hand**. Eight tick boxes: **See library and activity**, **Add and request**, **Control downloads**, **Change settings**, **Delete**, **Admin (users, keys, backups, updates)**, **Approve requests** and **Plugin tools**. The first four start ticked. The list shows each key's boxes in short form, such as *Can: See · Add · Downloads · Settings · Approve*. The owner and admins can change a key's boxes with **Change** next to it (`PUT /api/v1/auth/keys/{id}` with `mcp_groups`, signed in, not with a key); its scopes stay fixed.
 - The owner sees every AI key; others who may change settings see their own. Managing keys needs that permission and a recent password sign-in.
 - A key stops working when its account is turned off.
 - While **Let AI apps connect** is off, a keyed app gets not found; an app without a key is still sent to sign in. The owner clicking **Allow** turns it on.

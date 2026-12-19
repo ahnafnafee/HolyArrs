@@ -121,7 +121,7 @@ func NewService(o ServiceOptions) (*Service, error) {
 	cl.Jar = nil
 	cl.Timeout = 18 * time.Second
 	if u.String() == DefaultServiceURL {
-		cl.Transport = pictureHost{next: cl.Transport, own: DefaultServiceURL + "/v1/img/"}
+		cl.Transport = pictureHost{next: cl.Transport, own: DefaultServiceURL + "/metadata/v1/img/"}
 	}
 	cl.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	u.Path = ""
@@ -212,7 +212,7 @@ func (s *Service) search(ctx context.Context, provider, kind, query string, page
 		return serviceSearch{}, ErrServiceInvalid
 	}
 	q := url.Values{"provider": {provider}, "kind": {kind}, "q": {query}, "page": {strconv.Itoa(page)}, "limit": {strconv.Itoa(limit)}}
-	e, err := s.get(ctx, "/v1/search", provider, "", q)
+	e, err := s.get(ctx, "/metadata/v1/search", provider, "", q)
 	if err != nil {
 		return serviceSearch{}, err
 	}
@@ -259,11 +259,11 @@ func (s *Service) detail(ctx context.Context, provider, kind, id string) (servic
 	if !serviceKind(provider, kind) || !serviceID(provider, id) {
 		return serviceItem{}, ErrServiceInvalid
 	}
-	base := "/v1/movies/"
+	base := "/metadata/v1/movies/"
 	if kind == "show" {
-		base = "/v1/shows/"
+		base = "/metadata/v1/shows/"
 	} else if provider == "musicbrainz" {
-		base = "/v1/music/" + provider + "/" + kind + "/"
+		base = "/metadata/v1/music/" + provider + "/" + kind + "/"
 		provider = "musicbrainz"
 	}
 	path := base + provider + "/" + strings.ToLower(id)
@@ -296,7 +296,7 @@ func (s *Service) season(ctx context.Context, id string, number int) (serviceIte
 	if !serviceID("tmdb", id) || number < 0 || number > 1000 {
 		return serviceItem{}, ErrServiceInvalid
 	}
-	e, err := s.get(ctx, "/v1/shows/tmdb/"+id+"/seasons/"+strconv.Itoa(number), "tmdb", id, nil)
+	e, err := s.get(ctx, "/metadata/v1/shows/tmdb/"+id+"/seasons/"+strconv.Itoa(number), "tmdb", id, nil)
 	if err != nil {
 		return serviceItem{}, err
 	}
@@ -406,7 +406,7 @@ func (s *Service) get(ctx context.Context, path, provider, id string, q url.Valu
 				return out, ErrServiceInvalid
 			}
 			now := time.Now()
-			if out.SchemaVersion != 1 || out.Source != provider || out.SourceID != id || out.Completeness != "complete" || out.Stale == nil || out.FetchedAt == nil || out.FetchedAt.IsZero() || out.ExpiresAt == nil || out.FetchedAt.After(now.Add(time.Minute)) || !out.FetchedAt.Before(*out.ExpiresAt) || len(out.Data) == 0 || out.Data[0] != '{' || path != "/v1/search" && out.NextCursor != "" {
+			if out.SchemaVersion != 1 || out.Source != provider || out.SourceID != id || out.Completeness != "complete" || out.Stale == nil || out.FetchedAt == nil || out.FetchedAt.IsZero() || out.ExpiresAt == nil || out.FetchedAt.After(now.Add(time.Minute)) || !out.FetchedAt.Before(*out.ExpiresAt) || len(out.Data) == 0 || out.Data[0] != '{' || path != "/metadata/v1/search" && out.NextCursor != "" {
 				return out, ErrServiceInvalid
 			}
 			// A stale or expired copy is still a whole answer: the server serves

@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Homiylar"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.32: kompyuter uchun Teglar menyusi, 6 ta tuzatish va 3 ta xavfsizlik tuzatishi.** 1.3.31 versiyasida Nyaa o‘rnatilgan sayt sifatida qo‘shildi, Telegram uchun poster rasmlari, birdaniga o‘chirish va yana 7 ta o‘zgarish keldi. [Yangiliklarni ko‘ring](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: kamroq qotib qolgan yuklab olish.** O'lik va to'xtab qolgan torrentlar, Usenet importlari va metama'lumot banneri tuzatildi. [Yangiliklarni ko‘ring](https://holyarrs.com/whats-new/)
 
 > HolyArrs’dagi har bir poster, treyler va reyting men o‘zim yuritadigan va o‘zim pul to‘laydigan serverdan keladi, shuning uchun u hamma uchun bepul qoladi. Agar HolyArrs kino kechangizni biroz yaxshiroq qilgan bo‘lsa, homiylik hammamiz uchun chiroqni yoqib turadi 💛
 >
@@ -83,7 +83,7 @@ services:
 docker compose up -d
 ```
 
-`http://your-server:6262` manzilini oching va egasi hisobini yarating. Qisqa sozlash sizni papkalar, yuklab oluvchi va manba orqali olib o‘tadi.
+`http://your-server:6262` manzilini oching va egasi hisobini yarating. Qisqa sozlash sizni papkalar, yuklab oluvchi va indekser orqali olib o‘tadi.
 
 Qidirib topish kerak bo‘lgan API kalitlari yo‘q. Ikkinchi konteyner yo‘q. Har bir sozlama pastdagi [qo‘llanmada](#manual) tushuntirilgan.
 
@@ -110,15 +110,15 @@ Shuning uchun uni yaratdim.
 
 ## 🎬 Sarlavhani so‘rang, u kutubxonangizda paydo bo‘ladi
 
-Kimdir sarlavha so‘raydi. HolyArrs manbalaringizda qidiradi, tanlash qoidalaringiz asosida eng yaxshi relizni tanlaydi, uni yuklab oluvchingizga yuboradi va kutubxonangizga joylaydi. U yetib kelganda media serveringiz bundan xabar topadi.
+Kimdir sarlavha so‘raydi. HolyArrs indekserlaringizda qidiradi, sifat qoidalaringiz asosida eng yaxshi relizni tanlaydi, uni yuklab oluvchingizga yuboradi va kutubxonangizga joylaydi. U yetib kelganda media serveringiz bundan xabar topadi.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Striming ilovasidagidek ko‘zdan kechiring. Istalgan narsani so‘rang. U topadi. To‘g‘ri yuklab oluvchingizga. Subtitrlar saqlanadi. Kutubxonangizga." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | Striming ilovasidagidek ko‘zdan kechiring. Sarlavha ustiga kursorni olib boring va treyler ijro etiladi. |
-| 🙋 **So‘rovlar** | Butun serial yoki bitta mavsum. Siz tasdiqlaysiz yoki ishonchli odamlarga navbatni chetlab o‘tishga ruxsat berasiz. Plex va Pulsarr kuzatuv ro‘yxatlari so‘rovga aylanishi mumkin. |
-| 🎯 **Tanlash qoidalari** | Qaysi reliz g‘olib bo‘lishini siz hal qilasiz: hajm, sifat, til. |
+| 🙋 **So‘rovlar** | Film, butun serial yoki bitta mavsum. Siz tasdiqlaysiz yoki ishonchli odamlarga navbatni chetlab o‘tishga ruxsat berasiz. Plex va Pulsarr kuzatuv ro‘yxatlari so‘rovga aylanishi mumkin. |
+| 🎯 **Sifat qoidalari** | Qaysi reliz g‘olib bo‘lishini siz hal qilasiz: hajm, sifat, til. |
 | 💬 **Subtitrlar** | Siz tanlagan tillarda, subtitr saytlaridan topiladi va fayl yonida saqlanadi. |
 | 📅 **Kalendar** | Siz kuzatayotgan hamma narsada keyingi efirga chiqadiganlar. |
 | 🔔 **Ogohlantirishlar** | Discord, email, Telegram, ntfy, Gotify, Pushover yoki webhook. |
@@ -149,27 +149,26 @@ Kimdir sarlavha so‘raydi. HolyArrs manbalaringizda qidiradi, tanlash qoidalari
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Yuklab oluvchilar: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Media serverlar: Plex, Jellyfin, Emby." /></picture>
 
 - **Yuklab oluvchilar:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Media serverlar:** Plex, Jellyfin, Emby
-- **Manbalar:** istalgan Torznab yoki Newznab indekseri, yoki Prowlarr yoki Jackett
-- **Sozlamalaringizni import qiladi:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Media serverlar:** Plex, Jellyfin, Emby, Silo (sinov versiyasi), Kodi, Navidrome/Subsonic
+- **Indekserlar:** o‘rnatilgan torrent saytlar, istalgan Torznab yoki Newznab indekseri, yoki o‘z Prowlarr yoki Jackett’ingiz
 
 <a id="moving"></a>
 
 ## 🚚 Eski sozlamalaringizni o‘zingiz bilan olib keling
 
-**Settings > Import from other apps** ni oching, har bir eski ilovaning manzili va API kalitini (yoki zaxira zip faylini) qo‘shing, nima ko‘chishini tanlang, so‘ng **Import** ni tanlang. Importni keyinroq bekor qilishingiz mumkin.
+**Settings > Import from Old Apps** ni oching, har bir eski ilovaning manzili va API kalitini (qBittorrent uchun: yoki foydalanuvchi nomi va parolini) (yoki zaxira zip faylini) qo‘shing, nima ko‘chishini tanlang, so‘ng **Import** ni tanlang. Importni keyinroq bekor qilishingiz mumkin.
 
 | Qayerdan | Nima ko‘chadi |
 |---|---|
-| Sonarr, Radarr, Lidarr | Kutubxona papkalari, sarlavhalar, tanlash qoidalari sifatida sifat profillari, istisnolar, nomlash, indekserlar va yuklab olish klientlari |
-| Prowlarr | Manbalar sifatida indekserlar |
-| Bazarr | Standart subtitr tillari |
+| Sonarr, Radarr, Lidarr | Kutubxona papkalari, sarlavhalar, sifat qoidalari sifatida sifat profillari, istisnolar, nomlash, indekserlar va yuklab olish klientlari |
+| Prowlarr | Indekserlar |
+| Bazarr | Standart subtitr tillari va hisob talab qilmaydigan subtitr saytlari |
 | Seerr, Overseerr | Odamlar va ularning kutilayotgan yoki tasdiqlangan so‘rovlari |
 | qBittorrent, SABnzbd | Yuklab oluvchilar |
 
 HolyArrs eski ilovalaringizni faqat o‘qiydi va ularda hech narsani o‘zgartirmaydi, shuning uchun unga ishonmaguningizcha ikkalasini yonma-yon ishlatishingiz mumkin.
 
-Kalitlar va parollar ko‘chmaydi; ularni qayta kiritasiz yoki fayldan import qilasiz. Custom formatlar ularni baholaydigan tanlash qoidalarining xususiyatlari sifatida ko‘chadi; teglar va tarix ko‘chmaydi. Media fayllar hech qachon joyidan siljimaydi. Bosqichma-bosqich: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Kalitlar va parollar ko‘chmaydi; ularni qayta kiritasiz yoki fayldan import qilasiz. Custom formatlar ularni baholaydigan sifat qoidalarining xususiyatlari sifatida ko‘chadi; teglar ko‘chmaydi. Sonarr va Radarr yaqindagi yuklab olish tarixini olib keladi. Media fayllar hech qachon joyidan siljimaydi. Bosqichma-bosqich: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 U hali nima qilmaydi
 
@@ -282,7 +281,7 @@ Har biri `<outside>:<inside>` ko‘rinishida yoziladi. Faqat chap tomonini o‘z
 | `-v /tv` | Ixtiyoriy. Seriallar kutubxonasi papkasi. |
 | `-v /music` | Ixtiyoriy. Musiqa kutubxonasi papkasi. |
 | `-v /downloads` | Ixtiyoriy. Yuklab oluvchingizning yuklab olish papkasi. |
-| `--read-only=true` | Ixtiyoriy. Faqat `/config` va `/tmp` yoziladigan bo‘lishi kerak. |
+| `--read-only=true` | Ixtiyoriy. `--tmpfs /tmp` qo‘shing; faqat `/config` va `/tmp` yoziladigan bo‘lishi kerak. |
 | `--user=1000:1000` | Ixtiyoriy. Belgilangan foydalanuvchi sifatida ishga tushadi. Shunda `PUID` va `PGID` e’tiborga olinmaydi. |
 
 Boshqa o‘zgaruvchilar (reverse proxy, URL base, saqlash yo‘li): [Muhit o‘zgaruvchilari](https://docs.HolyArrs.com/reference/env-vars/).
@@ -313,7 +312,7 @@ HolyArrs media yoki yuklab olish papkalaringiz egasini hech qachon o‘zgartirma
 
 `http://your-server:6262` ni oching va darhol egasi hisobini yarating. Standart parol yo‘q. Siz uni yaratmaguningizcha, HolyArrs’ni birinchi ochgan kishi egasi bo‘ladi.
 
-Keyin ochiladigan sozlash papkalaringiz, yuklab oluvchi va manbani so‘raydi. Qo‘llanma: [First run](https://docs.HolyArrs.com/start/first-run/).
+Keyin ochiladigan sozlash papkalaringiz, yuklab oluvchi va indekserni so‘raydi. Qo‘llanma: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -338,7 +337,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Agar yangi versiya ma’lumotlarni saqlash usulini o‘zgartirsa, HolyArrs avval zaxira nusxa oladi. Unga qaytish uchun: `docker exec holyarrs /holyarrs restore --pre-update`, so‘ng `docker restart holyarrs`. Yangilash paytida `/config` ni hech qachon o‘chirmang. [Updates](https://docs.HolyArrs.com/run/updates/) ga qarang.
+Agar yangi versiya ma’lumotlarni saqlash usulini o‘zgartirsa, HolyArrs avval zaxira nusxa oladi. Qaytish uchun [Eski versiyaga qaytish](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version) ko‘rsatmalariga amal qiling. Yangilash paytida `/config` ni hech qachon o‘chirmang.
 
 ## Xavfsizlik
 
@@ -396,7 +395,7 @@ Batafsil: [Muammolarni hal qilish](https://docs.HolyArrs.com/help/troubleshootin
 | --- | --- |
 | Savol | [HolyArrs Community](https://community.holyarrs.com) yoki [Discord](https://discord.com/invite/mthsvesKpC) |
 | G‘oya yoki ovoz | [HolyArrs Community](https://community.holyarrs.com), [r/HolyArrs](https://reddit.com/r/HolyArrs) va [yo‘l xaritasi](https://holyarrs.com/roadmap/) |
-| Xato (bug) | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (faqat xatolar va yo‘l xaritasi) |
+| Xato (bug) | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (xatolar, yo‘l xaritasi va rejalashtirilgan pull request’lar) |
 | Xavfsizlik muammosi | [SECURITY](../SECURITY.md) |
 | Boshqa har qanday narsa | support@HolyArrs.com |
 
@@ -404,7 +403,7 @@ Batafsil: [Muammolarni hal qilish](https://docs.HolyArrs.com/help/troubleshootin
 
 [CONTRIBUTING](../CONTRIBUTING.md) ni o‘qing, so‘ng [Architecture](../../docs/dev/architecture.md) va [Setup](../../docs/dev/setup.md). Katta o‘zgarishdan oldin issue oching.
 
-Birinchi pull request’ingizda bot sizdan qisqa litsenziya kelishuvini ([CLA.md](../CLA.md)) qabul qilishni so‘raydi. Bir marta bosish, faqat bir marta.
+Birinchi pull request’ingizda bot sizdan qisqa litsenziya kelishuvini ([CLA.md](../CLA.md)) qabul qilishni so‘raydi. Bitta gap bilan javob berasiz, faqat bir marta.
 
 ## Litsenziya
 

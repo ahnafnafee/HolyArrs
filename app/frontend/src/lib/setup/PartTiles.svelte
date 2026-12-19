@@ -48,7 +48,7 @@
 	.tile-desc { font: 400 12px/1.35 var(--font-ui); color: var(--text-muted); text-align: center; text-wrap: pretty; }
 	@media (hover: hover) { .tile:hover { border-color: var(--line-strong); } }
 	.tile:active { transform: scale(0.98); }
-	.tile.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--surface-1)); color: var(--accent-text); }
+	.tile.on { border-color: color-mix(in srgb, var(--text) 35%, transparent); background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
 	.tile:has(input:focus-visible) { box-shadow: var(--focus-ring); }
 	.tick {
 		position: absolute;

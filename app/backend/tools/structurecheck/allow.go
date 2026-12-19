@@ -163,16 +163,17 @@ var tableOwner = map[string]string{
 	"subtitle_wishes":      "subtitles",
 
 	// mediaservers
-	"media_servers":      "mediaservers",
-	"watch_state":        "mediaservers",
-	"media_labels":       "mediaservers",
-	"media_tracks":       "mediaservers",
-	"media_track_items":  "mediaservers",
-	"trakt_watch_state":  "mediaservers",
-	"simkl_watch_state":  "mediaservers",
-	"media_server_owned": "mediaservers",
-	"cleanup_rules":      "mediaservers",
-	"cleanup_marks":      "mediaservers",
+	"media_servers":         "mediaservers",
+	"watch_state":           "mediaservers",
+	"media_labels":          "mediaservers",
+	"media_tracks":          "mediaservers",
+	"media_track_items":     "mediaservers",
+	"trakt_watch_state":     "mediaservers",
+	"simkl_watch_state":     "mediaservers",
+	"media_server_owned":    "mediaservers",
+	"cleanup_rules":         "mediaservers",
+	"cleanup_marks":         "mediaservers",
+	"cleanup_episode_marks": "mediaservers",
 
 	// alerts
 	"alerts": "alerts",

@@ -1,6 +1,7 @@
 // Outside list helpers, kept apart from the page so they can be tested.
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 import { seasonChoices } from '../shows/index.ts';
+import type { PluginList } from './types.ts';
 
 /** A tuple whose words are looked up each time they are read, so they follow the language picked. */
 function words<T extends string[]>(...parts: (string | (() => string))[]): T {
@@ -29,8 +30,23 @@ export const listKinds: [string, string, string][] = [
 	words<[string, string, string]>('simkl_list', () => t('requests.lists.simkl'), () => t('requests.lists.simklHint'))
 ];
 
+/** A list a plugin reads: offered only while lists from plugins are turned on. */
+export const pluginListKind = words<[string, string, string]>('plugin_list', () => t('requests.lists.plugin'), () => t('requests.lists.pluginHint'));
+
+/** The kinds the form offers: plugin lists while turned on, or when the list being changed already is one. */
+export function listKindsWith(pluginLists: boolean, current = ''): [string, string, string][] {
+	return pluginLists || current === 'plugin_list' ? [...listKinds, pluginListKind] : listKinds;
+}
+
+/** A saved plugin list in words: the plugin's name and the list's, or the ref when no running plugin offers it now. */
+export function pluginListLabel(ref: string, offered: PluginList[]): string {
+	const l = offered.find((p) => p.ref === ref);
+	return l ? `${l.plugin_name}: ${l.name}` : ref;
+}
+
 /** Where a list can be seen on its own site. */
 export function listLink(kind: string, ref: string, titleKind = 'movie'): string {
+	if (kind === 'plugin_list') return '';
 	if (kind === 'trakt_list' && ref.startsWith('chart:')) {
 		const name = ref.slice(6).replace('-', '/');
 		return `https://trakt.tv/${titleKind === 'show' ? 'shows' : 'movies'}/${encodeURIComponent(name).replace('%2F', '/')}`;

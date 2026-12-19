@@ -53,7 +53,7 @@ func TestHostRoute(t *testing.T) {
 	var via, rest int
 	h := HostRoute{Host: "api.example", Via: rtFunc(func(*http.Request) (*http.Response, error) { via++; return nil, io.EOF }),
 		Rest: rtFunc(func(*http.Request) (*http.Response, error) { rest++; return nil, io.EOF })}
-	for _, u := range []string{"https://api.example/v1/img/x", "https://image.tmdb.org/t/p/w500/a.jpg", "https://api.example.evil/x"} {
+	for _, u := range []string{"https://api.example/metadata/v1/img/x", "https://image.tmdb.org/t/p/w500/a.jpg", "https://api.example.evil/x"} {
 		req, _ := http.NewRequest(http.MethodGet, u, nil)
 		_, _ = h.RoundTrip(req)
 	}

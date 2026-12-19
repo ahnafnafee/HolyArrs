@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { movieGridFixture } from '../helpers/movie-grid.ts';
 import { owner, signIn } from '../helpers/helpers.ts';
 
 const movie = {
@@ -21,6 +22,7 @@ test('account preference opens Library titles at management and keeps the filter
 		const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
 		if (path === '/my/views' && route.request().method() === 'PUT') Object.assign(saved, route.request().postDataJSON());
 		const answers: Record<string, unknown> = {
+			'/library/grid': movieGridFixture(new URL(route.request().url()), titles),
 			'/auth/me': { id: 1, name: 'Library tester', role: 'owner', csrf: 'test', views: saved },
 			'/my/profile': { display_name: 'Library tester', language: 'en' },
 			'/my/views': saved,

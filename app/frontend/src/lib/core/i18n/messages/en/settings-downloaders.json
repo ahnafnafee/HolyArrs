@@ -97,6 +97,7 @@
 	"settings.downloaders.wontRetry": "HolyArrs won't send this release again. The download in {app} stays.",
 	"settings.downloaders.couldNotCheck": "Could not check uncertain sends: {error}",
 	"settings.downloaders.wrong": "When downloads go wrong",
+	"settings.downloaders.wrongAdvanced": "stalled, dead and removed downloads",
 	"settings.downloaders.removeFailedDl": "Remove failed downloads from the downloader",
 	"settings.downloaders.removeFailedHint": "Deletes their files too",
 	"settings.downloaders.removeStalled": "Remove stalled and dead torrents too",

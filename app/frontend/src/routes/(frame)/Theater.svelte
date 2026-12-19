@@ -388,7 +388,7 @@
 	iframe { pointer-events: none; }
 	.gone { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; background: #0b0b0c; color: var(--on-art); text-align: center; }
 	.gone p { max-width: 32ch; margin: 0; font: var(--t-title3); text-wrap: balance; }
-	.gone-close { min-height: 44px; padding: 0 22px; border: 0; border-radius: var(--r-pill); background: #fff; color: #000; font: var(--t-headline); cursor: pointer; }
+	.gone-close { min-height: 44px; padding: 0 22px; border: 0; border-radius: var(--r-btn); background: #fff; color: #000; font: var(--t-headline); cursor: pointer; }
 	/* A click on the picture only brings the controls back (pause is the button or Space); focus rings show for the keyboard only. */
 	dialog:focus, dialog :focus:not(:focus-visible) { outline: none; }
 	.catch { position: absolute; inset: 0; border: 0; background: transparent; padding: 0; }

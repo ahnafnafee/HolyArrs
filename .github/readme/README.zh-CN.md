@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.2：从媒体库手动导入文件。**电影文件在导入前会检查时长、视频和音频，另有大量修复。 [查看新功能](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: 卡住的下载更少了。** 已修复失效和停滞的种子、Usenet 导入以及元数据横幅。 [查看新功能](https://holyarrs.com/whats-new/)
 
 > 你的 HolyArrs 里每一张海报、每一段预告片和每一个评分，都来自我自己运营、自己付费的服务器，所以它对所有人都免费。如果 HolyArrs 让你的电影之夜更好了一点，赞助一下，就能为我们所有人留着这盏灯 💛
 >
@@ -82,7 +82,7 @@ services:
 docker compose up -d
 ```
 
-打开 `http://your-server:6262`，创建所有者账号。一个简短的设置向导会带你设置文件夹、下载器和一个 Source。
+打开 `http://your-server:6262`，创建所有者账号。一个简短的设置向导会带你设置文件夹、下载器和一个 Indexer。
 
 不用到处找 API 密钥，也不需要第二个容器。每项设置都在下面的[手册](#manual)里有说明。
 
@@ -109,15 +109,15 @@ docker compose up -d
 
 ## 🎬 请求一个标题，它就出现在你的媒体库里
 
-有人请求一个标题。HolyArrs 在你的 Sources 里搜索，按你的 Pick rules 选出最合适的版本，发给你的下载器，再归档到你的媒体库。文件到位后，你的媒体服务器会收到通知。
+有人请求一个标题。HolyArrs 在你的 Indexers 里搜索，按你的 Quality Rules 选出最合适的版本，发给你的下载器，再归档到你的媒体库。文件到位后，你的媒体服务器会收到通知。
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="像用流媒体应用一样浏览。想看什么都能请求。它会去找。直接交给你的下载器。字幕会保留。最后进入你的媒体库。" /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | 像用流媒体应用一样浏览。鼠标悬停在标题上，预告片就会播放。 |
-| 🙋 **Requests** | 请求整部剧，或只请求一季。由你批准，也可以让信任的人跳过审批。Plex 和 Pulsarr 的观看列表可以变成请求。 |
-| 🎯 **Pick rules** | 由你决定哪个版本胜出：大小、画质、语言。 |
+| 🙋 **Requests** | 请求一部电影、整部剧，或只请求一季。由你批准，也可以让信任的人跳过审批。Plex 和 Pulsarr 的观看列表可以变成请求。 |
+| 🎯 **Quality Rules** | 由你决定哪个版本胜出：大小、画质、语言。 |
 | 💬 **字幕** | 使用你选的语言，从字幕网站查找，并与文件保存在一起。 |
 | 📅 **Calendar** | 你关注的所有内容接下来会播出什么。 |
 | 🔔 **Alerts** | Discord、邮件、Telegram、ntfy、Gotify、Pushover 或 webhook。 |
@@ -148,27 +148,26 @@ docker compose up -d
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="下载器：qBittorrent、Transmission、Deluge、rTorrent、aria2、SABnzbd、NZBGet。媒体服务器：Plex、Jellyfin、Emby。" /></picture>
 
 - **下载器：** qBittorrent、Transmission、Deluge、rTorrent、aria2、SABnzbd、NZBGet
-- **媒体服务器：** Plex、Jellyfin、Emby
-- **Sources：** 任何 Torznab 或 Newznab 索引器，或者 Prowlarr、Jackett
-- **可从这些应用导入设置：** Sonarr、Radarr、Lidarr、Prowlarr、Bazarr、Seerr、Overseerr、qBittorrent、SABnzbd
+- **媒体服务器：** Plex、Jellyfin、Emby、Silo（预览版）、Kodi、Navidrome/Subsonic
+- **Indexers：** 内置的 torrent 站点、任何 Torznab 或 Newznab 索引器，或者你的 Prowlarr、Jackett
 
 <a id="moving"></a>
 
 ## 🚚 把旧的设置带过来
 
-打开 **Settings > Import from other apps**，添加每个旧应用的地址和 API 密钥（或备份 zip），选择要带过来的内容，再选 **Import**。之后你还可以撤销导入。
+打开 **Settings > Import from Old Apps**，添加每个旧应用的地址和 API 密钥（qBittorrent 也可用用户名和密码）（或备份 zip），选择要带过来的内容，再选 **Import**。之后你还可以撤销导入。
 
 | 来源 | 会带过来什么 |
 |---|---|
-| Sonarr、Radarr、Lidarr | Library folders、标题、作为 Pick rules 的质量配置、排除项、命名规则、索引器和下载客户端 |
-| Prowlarr | 作为 Sources 的索引器 |
-| Bazarr | 默认字幕语言 |
+| Sonarr、Radarr、Lidarr | Library folders、标题、作为 Quality Rules 的质量配置、排除项、命名规则、索引器和下载客户端 |
+| Prowlarr | 索引器 |
+| Bazarr | 默认字幕语言，以及无需账号的字幕站点 |
 | Seerr、Overseerr | 用户，以及他们等待中或已批准的请求 |
 | qBittorrent、SABnzbd | 下载器 |
 
 HolyArrs 只读取你的旧应用，不会改动它们里面的任何东西，所以在你信任它之前，可以让两边同时运行。
 
-密钥和密码不会带过来，你需要重新输入，或者从文件导入。自定义格式、标签和历史记录也不会带过来。媒体文件不会被移动。分步说明：[从其他应用导入](https://docs.HolyArrs.com/migrate/)。
+密钥和密码不会带过来，你需要重新输入，或者从文件导入。自定义格式会作为给它们打分的 Quality Rules 的特征带过来；标签不会。Sonarr 和 Radarr 会带来最近的下载历史。媒体文件不会被移动。分步说明：[从其他应用导入](https://docs.HolyArrs.com/migrate/)。
 
 ## 🧭 它现在还做不到什么
 
@@ -281,7 +280,7 @@ docker run -d \
 | `-v /tv` | 可选。剧集的 Library folder。 |
 | `-v /music` | 可选。音乐的 Library folder。 |
 | `-v /downloads` | 可选。你的下载器的下载文件夹。 |
-| `--read-only=true` | 可选。只有 `/config` 和 `/tmp` 需要可写。 |
+| `--read-only=true` | 可选。加上 `--tmpfs /tmp`；只有 `/config` 和 `/tmp` 需要可写。 |
 | `--user=1000:1000` | 可选。以固定用户启动。此时 `PUID` 和 `PGID` 会被忽略。 |
 
 更多变量（反向代理、URL 基础路径、保存路径）：[环境变量](https://docs.HolyArrs.com/reference/env-vars/)。
@@ -312,7 +311,7 @@ HolyArrs 从不更改你的媒体文件夹或下载文件夹的所有者。请�
 
 打开 `http://your-server:6262`，马上创建所有者账号。没有默认密码。在你创建之前，第一个打开 HolyArrs 的人就会成为所有者。
 
-接下来的设置向导会询问你的文件夹、一个下载器和一个 Source。指南：[首次运行](https://docs.HolyArrs.com/start/first-run/)。
+接下来的设置向导会询问你的文件夹、一个下载器和一个 Indexer。指南：[首次运行](https://docs.HolyArrs.com/start/first-run/)。
 
 <a id="media-folders"></a>
 
@@ -337,7 +336,7 @@ docker compose pull
 docker compose up -d
 ```
 
-如果新版本改变了数据的存储方式，HolyArrs 会先做一次备份。要回到那个备份：`docker exec holyarrs /holyarrs restore --pre-update`，然后 `docker restart holyarrs`。更新时千万不要删除 `/config`。见[更新](https://docs.HolyArrs.com/run/updates/)。
+如果新版本改变了数据的存储方式，HolyArrs 会先做一次备份。要回退，请按照[回到旧版本](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version)操作。更新时千万不要删除 `/config`。
 
 ## 安全
 
@@ -395,7 +394,7 @@ docker compose up -d
 | --- | --- |
 | 有问题 | [Discord](https://discord.com/invite/mthsvesKpC) |
 | 有想法或要投票 | [r/HolyArrs](https://reddit.com/r/HolyArrs) 和[路线图](https://holyarrs.com/roadmap/) |
-| 发现 bug | [Issues](https://github.com/HolyArrs/HolyArrs/issues)（只用于 bug 和路线图） |
+| 发现 bug | [Issues](https://github.com/HolyArrs/HolyArrs/issues)（只用于 bug、路线图和计划中的 pull request） |
 | 安全问题 | [SECURITY](../SECURITY.md) |
 | 其他事情 | support@HolyArrs.com |
 
@@ -403,7 +402,7 @@ docker compose up -d
 
 先读 [CONTRIBUTING](../CONTRIBUTING.md)，再读[架构](../../docs/dev/architecture.md)和[环境搭建](../../docs/dev/setup.md)。大的改动请先开一个 issue。
 
-你提交第一个 pull request 时，机器人会请你接受一份简短的许可协议（[CLA.md](../CLA.md)）。点一下就行，只需一次。
+你提交第一个 pull request 时，机器人会请你接受一份简短的许可协议（[CLA.md](../CLA.md)）。你回复一句话就行，只需一次。
 
 ## 许可证
 

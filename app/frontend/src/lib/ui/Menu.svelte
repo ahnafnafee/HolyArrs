@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import type { IconName } from './Icon.svelte';
 	export type MenuItem =
-		| { kind?: 'item'; label: string; icon?: IconName; href?: string; onselect?: () => void; destructive?: boolean; disabled?: boolean; checked?: boolean; hint?: string; sub?: string }
+		| { kind?: 'item'; label: string; icon?: IconName; href?: string; onselect?: () => void; destructive?: boolean; disabled?: boolean; checked?: boolean; hint?: string; sub?: string; /** A switch at the row's end that flips on select; the menu stays open so the move shows. */ switch?: boolean; testid?: string }
 		| { kind: 'separator' }
 		| { kind: 'heading'; label: string };
 </script>
@@ -25,7 +25,8 @@
 		open = $bindable(false),
 		tabindex,
 		portal = true,
-		panelClass = ''
+		panelClass = '',
+		head
 	}: {
 		label: string;
 		items: MenuItem[];
@@ -42,6 +43,8 @@
 		portal?: boolean;
 		/** Extra class on the panel, for a surface that needs a denser menu. */
 		panelClass?: string;
+		/** Facts shown above the entries, such as who asked and how the last search went. */
+		head?: Snippet;
 	} = $props();
 
 	// Set when the menu opens with ArrowUp so focus lands on the last entry.
@@ -86,7 +89,7 @@
 	}
 	function pick(item: Extract<MenuItem, { label: string; kind?: 'item' }>, close: () => void) {
 		if (item.disabled) return;
-		close();
+		if (item.switch === undefined) close();
 		item.onselect?.();
 	}
 
@@ -98,6 +101,7 @@
 
 <Popover bind:this={pop} {label} icon={icon ?? (variant === 'icon' ? 'more' : undefined)} {text} {trigger} {variant} {align} {placement} {width} {tabindex} {portal} {panelClass} bind:open haspopup="menu" panelRole="none" onopen={focusFirst} ontriggerkey={triggerKey}>
 	{#snippet children(close)}
+		{#if head}<div class="head">{@render head()}</div>{/if}
 		<div class="ui-menu" role="menu" aria-label={label} tabindex="-1" onkeydown={nav}>
 			{#each items as item, i (i)}
 				{#if item.kind === 'separator'}
@@ -113,13 +117,14 @@
 						class="item"
 						class:danger={item.destructive}
 						type="button"
-						role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
-						aria-checked={item.checked === undefined ? undefined : item.checked}
+						role={item.switch !== undefined ? 'menuitemcheckbox' : item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+						aria-checked={item.switch !== undefined ? item.switch : item.checked === undefined ? undefined : item.checked}
+						data-testid={item.testid}
 						aria-disabled={item.disabled || undefined}
 						tabindex="-1"
 						onclick={() => pick(item, close)}
 					>
-						<span class="ic">{#if item.checked}<Icon name="check" size={17} />{:else if item.icon}<Icon name={item.icon} size={17} />{/if}</span><span class="grow">{item.label}{#if item.sub}<small class="sub">{item.sub}</small>{/if}</span>{#if item.hint}<kbd>{item.hint}</kbd>{/if}
+						<span class="ic">{#if item.checked}<Icon name="check" size={17} />{:else if item.icon}<Icon name={item.icon} size={17} />{/if}</span><span class="grow">{item.label}{#if item.sub}<small class="sub">{item.sub}</small>{/if}</span>{#if item.hint}<kbd>{item.hint}</kbd>{/if}{#if item.switch !== undefined}<span class="sw" class:on={item.switch} aria-hidden="true"><i></i></span>{/if}
 					</button>
 				{/if}
 			{/each}
@@ -128,11 +133,19 @@
 </Popover>
 
 <style>
+	/* A menu with a facts block: icons, the person's picture and text all sit on one 20px column and one left edge. */
+	:global(.panel.meta) .ic { width: 20px; }
+	:global(.panel.meta) .ic :global(svg) { width: 20px; height: 20px; }
+	:global(.panel.meta) .item { gap: 12px; min-height: 40px; }
+	.sw { flex: none; position: relative; width: 40px; height: 24px; margin-inline-start: 4px; border-radius: var(--r-pill); background: var(--surface-3); transition: background var(--dur-fast) var(--ease-out); }
+	.sw i { position: absolute; inset-block-start: 3px; inset-inline-start: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: inset-inline-start var(--dur-fast) var(--ease-out); box-shadow: 0 1px 2px rgb(0 0 0 / .3); }
+	.sw.on { background: var(--ok, #3ccf7a); }
+	.sw.on i { inset-inline-start: 19px; }
 	.ui-menu { display: flex; flex-direction: column; outline: none; }
 	/* One inset (the panel's 4px padding) for rows, headings and dividers, so text, highlight and lines share one edge. */
 	.item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding-inline: 8px; border-radius: calc(var(--menu-r) - 4px); color: var(--text); font: 400 13.5px/1.25 var(--font-ui); text-align: start; }
 	.item:hover, .item:focus-visible { background: var(--surface-2); outline: none; box-shadow: none; }
-	.item:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+	.item:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text, #fff) 35%, transparent); }
 	.item[aria-disabled='true'] { opacity: var(--disabled-opacity); cursor: not-allowed; }
 	.danger { color: var(--fail-text); }
 	.ic { width: 16px; display: grid; place-items: center; color: var(--text-muted); flex: none; }

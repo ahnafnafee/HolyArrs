@@ -10,7 +10,7 @@
 		size = 'md',
 		tone = 'accent',
 		on = 'surface'
-	}: { value: number; label: string; showValue?: boolean; size?: 'sm' | 'md'; tone?: 'accent' | 'info' | 'ok'; on?: 'surface' | 'art' } = $props();
+	}: { value: number; label: string; showValue?: boolean; size?: 'sm' | 'md'; tone?: 'accent' | 'info' | 'ok' | 'neutral'; on?: 'surface' | 'art' } = $props();
 	// Bad input counts as 0 so the bar never breaks.
 	const pct = $derived(Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0)));
 	const done = $derived(pct >= 100);
@@ -38,6 +38,8 @@
 	i { position: absolute; inset: 0; border-radius: inherit; background: var(--accent); transition: transform var(--dur-slow) var(--ease-out), background var(--dur) var(--ease-out); }
 	i.info { background: var(--info); }
 	i.ok { background: var(--ok); }
+	/* Library bars: grey while it fills, green (the done look above) only when complete. */
+	i.neutral { background: color-mix(in srgb, var(--text) 42%, transparent); }
 	.tick { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--ok); color: var(--on-art); animation: pulse var(--dur-slow) var(--ease-out) 1; }
 	.sm .tick { width: 15px; height: 15px; }
 	.val { min-width: 3.2ch; text-align: end; color: var(--text-muted); font: var(--t-footnote); font-variant-numeric: tabular-nums; }

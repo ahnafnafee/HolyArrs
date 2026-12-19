@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
-	import Button from '#lib/ui/Button.svelte';
+	import '#lib/ui/sections.css';
 	import Releases from './Releases.svelte';
 	import GoBack from './GoBack.svelte';
 	import InApp from './InApp.svelte';
@@ -39,6 +39,7 @@
 			: real
 	);
 	let busy = $state(false);
+	let ready = $state<{ busy: boolean; install: () => void } | null>(null);
 	async function check() {
 		busy = true;
 		try {
@@ -63,8 +64,10 @@
 		current: t('updates.said.current'),
 		unchecked: t('updates.said.unchecked')
 	});
-	const notes = $derived((upd?.newer && upd.notes ? upd.notes : '').split('\n').filter(Boolean));
 	const link = $derived(releaseLink(upd?.link));
+	// Read-only lines: what calls HolyArrs's own servers now.
+	const outside = $derived(real?.outside);
+	const outsideSays = (s: string) => t(s === 'on' ? 'updates.outside.on' : s === 'offline' ? 'updates.outside.offline' : 'updates.outside.off');
 
 	// The subject starts with "Trailer reader"; keep only what follows it.
 	const readerSays = $derived.by(() => {
@@ -74,74 +77,46 @@
 	const readerTone = $derived(!reader ? 'none' : reader.state === 'ok' ? (reader.message ? 'wait' : 'ok') : reader.state === 'warning' ? 'wait' : 'fail');
 </script>
 
-<section class="st-plate band" data-standing={standing} aria-label={t('updates.band.label')} data-testid="status-updates">
-	<div class="vers">
-		<span class="v"><small>{t('updates.band.this')}</small><b>{upd?.version ? plainVersion(upd.version) : '…'}</b></span>
-		{#if standing === 'behind' && upd?.latest}
-			<span class="arrow" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 10h12m-5-5 5 5-5 5" /></svg></span>
-			<span class="v new"><small>{t('updates.releases.newest')}</small><b>{plainVersion(upd.latest)}</b></span>
-		{:else if standing === 'current'}
-			<span class="chip ok">{t('updates.band.upToDate')}</span>
-		{/if}
-	</div>
-	<p class="say">{said[standing]}{#if standing === 'problem' && upd?.problem} <span class="why">{upd.problem}</span>{/if}</p>
-	<div class="acts">
-		{#if upd?.checked_at}<span class="when">{t('updates.band.checked')} <time datetime={upd.checked_at} title={dateTime(upd.checked_at)}>{ago(upd.checked_at)}</time></span>{/if}
-		{#if link}<a class="xbtn" href={link} target="_blank" rel="noopener noreferrer">{t('updates.band.whatChanged')}</a>{/if}
-		{#if canAct && upd?.on}<Button {busy} onclick={check}>{upd.checked_at ? t('updates.band.checkAgain') : t('updates.band.checkNow')}</Button>{/if}
+<section class="sx-sec" aria-labelledby="s-upd" data-testid="status-updates">
+	<div class="sx-h"><h2 id="s-upd">{t('health.sx.update')}</h2>{#if upd?.checked_at}<span class="sx-nt" title={dateTime(upd.checked_at)}>{t('health.sx.lastChecked', { when: ago(upd.checked_at) })}</span>{/if}</div>
+	<div class="sx-card" data-standing={standing}>
+		<div class="sx-row wrap">
+			{#if standing === 'behind'}<i class="sx-wi" aria-hidden="true">!</i>{:else if standing === 'current'}<i class="sx-wi ok" aria-hidden="true">{'\u2713'}</i>{/if}
+			<div class="sx-tx">
+				{#if standing === 'behind' && upd?.latest}
+					<b>{t('health.sx.versionTo', { from: upd.version ? plainVersion(upd.version) : '\u2026', to: plainVersion(upd.latest) })}</b>
+					<small class="am">{ready ? t('health.sx.updateReady') : t('health.sx.updateSeen')}</small>
+				{:else if standing === 'current'}
+					<b>{t('health.sx.upToDate')}</b>
+					<small>{t('health.sx.youHave', { version: upd?.version ? plainVersion(upd.version) : '\u2026' })}</small>
+				{:else}
+					<b>{upd?.version ? plainVersion(upd.version) : '\u2026'}</b>
+					<small class:am={standing === 'problem'}>{upd?.offline ? t('updates.offline') : said[standing]}{#if standing === 'problem' && upd?.problem} {upd.problem}{/if}</small>
+				{/if}
+			</div>
+			<div class="sx-ac">
+				{#if link}<a class="sx-b q" href={link} target="_blank" rel="noopener noreferrer">{standing === 'behind' ? "What's new" : t('updates.band.whatChanged')}</a>{/if}
+				{#if canAct && upd?.offline}<button type="button" class="sx-b q" disabled title={t('updates.offline')} data-testid="update-check-offline">{t('updates.band.checkNow')}</button>{/if}
+				{#if canAct && upd?.on}<button type="button" class="sx-b q" aria-busy={busy} disabled={busy} onclick={check}>{upd.checked_at ? t('updates.band.checkAgain') : t('updates.band.checkNow')}</button>{/if}
+				{#if canAct && standing === 'behind' && ready}<button type="button" class="sx-b p" aria-busy={ready.busy} disabled={ready.busy} onclick={ready.install} data-testid="in-app-update-now">{t('health.sx.update')}</button>{/if}
+			</div>
+		</div>
 	</div>
 </section>
 
-{#if notes.length}
-	<section class="st-plate" aria-labelledby="s-new">
-		<h2 id="s-new">{t('updates.newSince')}</h2>
-		<ul class="notes">{#each notes as line (line)}<li>{line}</li>{/each}</ul>
+{#if outside}
+	<section class="sx-sec" aria-labelledby="s-outside" data-testid="status-outside">
+		<div class="sx-h"><h2 id="s-outside">{t('updates.outside.title')}</h2></div>
+		<div class="sx-card">
+			{#each [['metadata', t('updates.outside.metadata'), outside.metadata], ['addons', t('updates.outside.addons'), outside.addon_updates], ['app', t('updates.outside.app'), outside.update_check]] as [id, name, state] (id)}
+				<div class="sx-row" data-testid="outside-{id}" data-state={state}><span class="sx-tx"><b>{name}</b></span><span class="sx-nt">{outsideSays(state)}</span></div>
+			{/each}
+		</div>
 	</section>
 {/if}
 
-<InApp {canAct} onchecked={async () => { try { onupd(await api.get<Update>('/app/update')); } catch { /* the band keeps its last state */ } }} />
-
-{#if !session.held('go_back')}<GoBack version={real?.version} {canAct} />{/if}
-
 <Releases {upd} />
 
-<style>
-	ul { margin: 0; padding: 0; list-style: none; }
+<InApp {canAct} onready={(r) => (ready = r)} onchecked={async () => { try { onupd(await api.get<Update>('/app/update')); } catch { /* the row keeps its last state */ } }} />
 
-	.band { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'vers acts' 'say say'; align-items: center; gap: 12px 28px; padding: 20px 24px; }
-	.vers { grid-area: vers; min-width: 0; flex-wrap: wrap; }
-	.say { grid-area: say; }
-	.acts { grid-area: acts; }
-	.band[data-standing='behind'] { border-color: color-mix(in srgb, var(--wait) 45%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--wait) 10%, color-mix(in srgb, var(--surface-1) 55%, transparent)), color-mix(in srgb, var(--surface-1) 55%, transparent) 55%); }
-	.vers { display: flex; align-items: center; gap: 16px; }
-	.v { display: flex; flex-direction: column; gap: 2px; }
-	.v small { font-size: 12px; color: var(--text-muted); }
-	.v b { font: 600 28px/1.1 var(--font-ui); letter-spacing: -0.01em; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-	.v.new b { color: var(--wait-text, var(--text)); }
-	.arrow { display: grid; place-items: center; width: 28px; height: 28px; margin-top: 14px; color: var(--text-muted); }
-	.arrow svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-	.say { margin: 0; max-width: 60ch; font-size: 14.5px; line-height: 1.5; color: var(--text); }
-	.why { color: var(--text-muted); }
-	.acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-	.when { margin-right: 8px; font-size: 12.5px; color: var(--text-muted); white-space: nowrap; }
-	/* Looks like the primary Button, which cannot open a new tab. */
-	.xbtn { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 16px; border-radius: var(--r-btn); background: var(--accent-fill); color: var(--text-on-red); font: var(--t-headline); font-size: 15px; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
-	.xbtn:hover { background: var(--accent-fill-hover); }
-	.xbtn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	@media (pointer: coarse) { .xbtn { min-height: 44px; } }
-	.vers .chip { margin-top: 14px; }
-
-	.notes { display: flex; flex-direction: column; gap: 8px; }
-	.notes li { position: relative; padding-left: 18px; font-size: 14.5px; line-height: 1.5; color: var(--text); }
-	.notes li::before { content: ''; position: absolute; left: 2px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent, var(--text)); }
-
-	@media (max-width: 900px) {
-		.band { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'vers' 'say' 'acts'; gap: 10px; padding: 18px 20px; }
-		.acts { justify-content: flex-start; }
-		.when { flex-basis: 100%; margin: 0; }
-	}
-	@media (max-width: 767px) {
-		.band { padding: 16px 14px; }
-		.v b { font-size: 24px; }
-	}
-</style>
+{#if !session.held('go_back')}<GoBack version={real?.version} {canAct} />{/if}

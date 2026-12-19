@@ -48,6 +48,7 @@ const sabStatsRetry = 10 * time.Minute
 
 type sabQueue struct {
 	Queue struct {
+		Paused   bool   `json:"paused"`
 		Status   string `json:"status"`
 		KBPerSec string `json:"kbpersec"`
 		Slots    []struct {
@@ -58,6 +59,7 @@ type sabQueue struct {
 			MBLeft     string `json:"mbleft"`
 			Percentage string `json:"percentage"`
 			Status     string `json:"status"`
+			Priority   string `json:"priority"`
 			TimeLeft   string `json:"timeleft"`
 			AvgAge     string `json:"avg_age"`
 		} `json:"slots"`
@@ -290,7 +292,7 @@ func readNZBFor(ctx context.Context, r AddRequest) ([]byte, error) {
 		b, _ = repairNZB(b)
 	}
 	if len(b) == 0 {
-		return nil, errors.New("the Source gave no NZB")
+		return nil, notAnNZB{msg: "the Source gave no NZB"}
 	}
 	return b, nil
 }
@@ -562,7 +564,16 @@ func parentDir(p string) string {
 }
 
 func (s *Sabnzbd) jobs(ctx context.Context, q url.Values) ([]Job, error) {
-	b, err := s.call(ctx, "queue", q, true)
+	// The queue is always read whole: which job is at the head, and so which
+	// one is really downloading, is only known from the whole queue. The
+	// category and id filters are applied here afterwards.
+	wq := url.Values{}
+	for k, v := range q {
+		if k != "category" && k != "nzo_ids" {
+			wq[k] = v
+		}
+	}
+	b, err := s.call(ctx, "queue", wq, true)
 	if err != nil {
 		return nil, err
 	}
@@ -571,6 +582,7 @@ func (s *Sabnzbd) jobs(ctx context.Context, q url.Values) ([]Job, error) {
 		return nil, fmt.Errorf("sabnzbd queue: %w", err)
 	}
 	var out []Job
+	paused := sabQueuePaused(qu.Queue.Paused, qu.Queue.Status)
 	for _, x := range qu.Queue.Slots {
 		mb, left := num(x.MB), num(x.MBLeft)
 		p := num(x.Percentage) / 100
@@ -578,11 +590,11 @@ func (s *Sabnzbd) jobs(ctx context.Context, q url.Values) ([]Job, error) {
 			p = (mb - left) / mb
 		}
 		j := Job{ID: x.ID, Name: x.Filename, Category: x.Cat, Size: int64(mb * 1024 * 1024), Progress: min(max(p, 0), 1),
-			ETA: clock(x.TimeLeft), State: sabQueueState(x.Status), Detail: x.Status, PostedAt: sabPostedAt(x.AvgAge, time.Now())}
+			ETA: clock(x.TimeLeft), State: sabSlotState(x.Status, x.Priority, paused), Detail: x.Status, PostedAt: sabPostedAt(x.AvgAge, time.Now())}
 		out = append(out, j)
 	}
-	whole := q.Get("category") == "" && q.Get("nzo_ids") == ""
-	sabShare(out, s.meter.rates(out, s.clock()), int64(num(qu.Queue.KBPerSec)*1024), whole)
+	sabFinalizeQueue(out, &s.meter, s.clock(), int64(num(qu.Queue.KBPerSec)*1024))
+	out = sabKeep(out, q.Get("category"), q.Get("nzo_ids"))
 	hq := url.Values{"start": {"0"}, "limit": {"200"}}
 	for _, k := range []string{"category", "nzo_ids"} {
 		if v := q.Get(k); v != "" {

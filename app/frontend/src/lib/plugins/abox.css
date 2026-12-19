@@ -9,7 +9,7 @@
 .abox > .x .ui-pop > .trigger { justify-content: center; padding: 0; border: 0; border-radius: inherit; background: none; box-shadow: none; color: inherit; cursor: pointer; }
 .abox > .x .ui-pop { border-radius: inherit; }
 .abox > .x svg { width: 14px; height: 14px; }
-.abox > .x .ui-pop > .trigger:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: -2px; }
+.abox > .x .ui-pop > .trigger:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: -2px; }
 /* A long translated label takes a second line instead of being cut at both ends. */
 .abox > .get.get.get:not(.x) { white-space: normal; overflow-wrap: anywhere; line-height: 14px; text-align: center; }
 .abox > .get > :is(svg, .spin) { flex: none; }

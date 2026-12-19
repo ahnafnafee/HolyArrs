@@ -64,5 +64,13 @@
 	"updates.inApp.goBack": "Go back to {version}",
 	"updates.inApp.goBackFailed": "Couldn't go back",
 	"updates.inApp.saved": "Saved",
-	"updates.inApp.saveFailed": "Couldn't save"
+	"updates.inApp.saveFailed": "Couldn't save",
+	"updates.offline": "Offline mode is on",
+	"updates.outside.title": "Calls to HolyArrs",
+	"updates.outside.metadata": "Metadata",
+	"updates.outside.addons": "Add-on updates",
+	"updates.outside.app": "App update checks",
+	"updates.outside.on": "On",
+	"updates.outside.off": "Off",
+	"updates.outside.offline": "Off: offline mode"
 }

@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Abaxhasi"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.32: imenyu ye-Tags kukhompyutha, ukulungiswa oku-6 nokulungiswa kokuphepha oku-3.** I-1.3.31 yengeze i-Nyaa njengesayithi elakhelwe ngaphakathi, izithombe zama-poster ku-Telegram, ukususa konke ngesikhathi esisodwa, nezinye izinguquko ezi-7. [Bona okusha](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: ukudawunilodwa okumbalwa okumiswe.** Ama-torrent afile nawomile, ukungenisa kwe-Usenet kanye nebhanela lemethadatha kulungisiwe. [Bona okusha](https://holyarrs.com/whats-new/)
 
 > Wonke ama-poster, ama-trailer nezikolo ku-HolyArrs yakho kuvela kuseva engiyiqhuba futhi ngiyikhokhele ngokwami, ngakho ihlala imahhala kuwo wonke umuntu. Uma i-HolyArrs yenze ubusuku bakho be-movie baba ngcono kancane, umxhasi ugcina izibani zikhanya kithi sonke 💛
 >
@@ -83,7 +83,7 @@ services:
 docker compose up -d
 ```
 
-Vula i-`http://your-server:6262` bese wenza i-akhawunti yomnikazi. Ukusetha okufushane kukuhambisa kumafolda, isilandi nomthombo.
+Vula i-`http://your-server:6262` bese wenza i-akhawunti yomnikazi. Ukusetha okufushane kukuhambisa kumafolda, isilandi ne-indexer.
 
 Awekho okhiye be-API okufanele ubafune. Ayikho isiqukathi sesibili. Zonke izilungiselelo zichazwe [encwadini yemiyalelo](#manual) ngezansi.
 
@@ -110,15 +110,15 @@ Ngakho ngaluakha.
 
 ## 🎬 Cela isihloko, bese sivela emtatsheni wakho
 
-Umuntu othile ucela isihloko. I-HolyArrs isesha emithonjeni yakho, ikhethe ukukhishwa okuhle kakhulu ngemithetho yakho yokukhetha, ikuthumele kusilandi sakho bese ikufaka emtatsheni wakho. Iseva yakho yemidiya iyazi uma sesifikile.
+Umuntu othile ucela isihloko. I-HolyArrs isesha kuma-indexer akho, ikhethe ukukhishwa okuhle kakhulu ngemithetho yakho yekhwalithi, ikuthumele kusilandi sakho bese ikufaka emtatsheni wakho. Iseva yakho yemidiya iyazi uma sesifikile.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Phequlula njengasohlelweni lokusakaza. Cela noma yini. Iyakuthola. Kuqonde kusilandi sakho. Imibhalo engezansi iyagcinwa. Emtatsheni wakho." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | Phequlula njengasohlelweni lokusakaza. Beka isikhombi phezu kwesihloko bese i-trailer iyadlala. |
-| 🙋 **Izicelo** | Umbukiso wonke noma isizini eyodwa. Uyavuma, noma uvumele abantu obathembayo beqe ulayini. Izinhlu zokubuka ze-Plex ne-Pulsarr zingaba yizicelo. |
-| 🎯 **Imithetho yokukhetha** | Wena unquma ukuthi yikuphi ukukhishwa okuwinayo: usayizi, ikhwalithi, ulimi. |
+| 🙋 **Izicelo** | Ifilimu, umbukiso wonke noma isizini eyodwa. Uyavuma, noma uvumele abantu obathembayo beqe ulayini. Izinhlu zokubuka ze-Plex ne-Pulsarr zingaba yizicelo. |
+| 🎯 **Imithetho yekhwalithi** | Wena unquma ukuthi yikuphi ukukhishwa okuwinayo: usayizi, ikhwalithi, ulimi. |
 | 💬 **Imibhalo engezansi** | Ngezilimi ozikhethayo, itholakala kumasayithi emibhalo engezansi futhi igcinwe nefayela. |
 | 📅 **Ikhalenda** | Okuzosakazwa ngokulandelayo kukho konke okulandelayo. |
 | 🔔 **Izaziso** | Discord, i-imeyili, Telegram, ntfy, Gotify, Pushover noma i-webhook. |
@@ -149,27 +149,26 @@ Umuntu othile ucela isihloko. I-HolyArrs isesha emithonjeni yakho, ikhethe ukukh
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Izilandi: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Amaseva emidiya: Plex, Jellyfin, Emby." /></picture>
 
 - **Izilandi:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Amaseva emidiya:** Plex, Jellyfin, Emby
-- **Imithombo:** noma iyiphi i-indexer ye-Torznab noma ye-Newznab, noma i-Prowlarr noma i-Jackett
-- **Ingenisa ukusetha kwakho kusuka ku:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Amaseva emidiya:** Plex, Jellyfin, Emby, Silo (ukubuka kuqala), Kodi, Navidrome/Subsonic
+- **Ama-indexer:** amasayithi e-torrent akhelwe ngaphakathi, noma iyiphi i-indexer ye-Torznab noma ye-Newznab, noma i-Prowlarr noma i-Jackett yakho
 
 <a id="moving"></a>
 
 ## 🚚 Letha ukusetha kwakho okudala
 
-Vula i-**Settings > Import from other apps**, engeza ikheli lohlelo ngalunye oludala nokhiye walo we-API (noma i-zip yesipele), khetha okuzodluliselwa, bese ukhetha u-**Import**. Ungakuhlehlisa ukungenisa kamuva.
+Vula i-**Settings > Import from Old Apps**, engeza ikheli lohlelo ngalunye oludala nokhiye walo we-API (ku-qBittorrent: noma igama lomsebenzisi nephasiwedi) (noma i-zip yesipele), khetha okuzodluliselwa, bese ukhetha u-**Import**. Ungakuhlehlisa ukungenisa kamuva.
 
 | Kusuka ku | Okudluliselwayo |
 |---|---|
-| Sonarr, Radarr, Lidarr | Amafolda omtapo, izihloko, amaphrofayela ekhwalithi njengemithetho yokukhetha, okukhishiwe, ukuqamba amagama, ama-indexer namakhasimende okulanda |
-| Prowlarr | Ama-indexer njengemithombo |
-| Bazarr | Izilimi zemibhalo engezansi ezizenzakalelayo |
+| Sonarr, Radarr, Lidarr | Amafolda omtapo, izihloko, amaphrofayela ekhwalithi njengemithetho yekhwalithi, okukhishiwe, ukuqamba amagama, ama-indexer namakhasimende okulanda |
+| Prowlarr | Ama-indexer |
+| Bazarr | Izilimi zemibhalo engezansi ezizenzakalelayo namasayithi emibhalo engezansi angadingi akhawunti |
 | Seerr, Overseerr | Abantu nezicelo zabo ezilindile noma ezivunyiwe |
 | qBittorrent, SABnzbd | Izilandi |
 
 I-HolyArrs ifunda kuphela izinhlelo zakho ezindala futhi ayishintshi lutho kuzo, ngakho ungaziqhuba zombili eceleni kwenye kuze kube yilapho uyithemba.
 
-Okhiye namaphasiwedi kusala ngemuva; uyabaphinda ubabhale noma ubangenise kusuka efayeleni. Amafomethi angokwezifiso adluliselwa njengezici zemithetho yokukhetha ezinika amaphuzu; amathegi nomlando akudluliselwa. Amafayela emidiya awalokothi athuthe. Isinyathelo ngesinyathelo: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Okhiye namaphasiwedi kusala ngemuva; uyabaphinda ubabhale noma ubangenise kusuka efayeleni. Amafomethi angokwezifiso adluliselwa njengezici zemithetho yekhwalithi ezinika amaphuzu; amathegi awadluliselwa. I-Sonarr ne-Radarr ziletha umlando wakamuva wokulandwa. Amafayela emidiya awalokothi athuthe. Isinyathelo ngesinyathelo: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Lokho engakakwenzi okwamanje
 
@@ -282,7 +281,7 @@ Ngalinye libhalwa ngokuthi `<outside>:<inside>`. Shintsha uhlangothi lwesobunxel
 | `-v /tv` | Akuphoqelekile. Ifolda yomtapo wemibukiso. |
 | `-v /music` | Akuphoqelekile. Ifolda yomtapo womculo. |
 | `-v /downloads` | Akuphoqelekile. Ifolda yokulanda yesilandi sakho. |
-| `--read-only=true` | Akuphoqelekile. Kuphela i-`/config` ne-`/tmp` okudingeka zibhaleke. |
+| `--read-only=true` | Akuphoqelekile. Engeza i-`--tmpfs /tmp`; kuphela i-`/config` ne-`/tmp` okudingeka zibhaleke. |
 | `--user=1000:1000` | Akuphoqelekile. Qala njengomsebenzisi ongashintshi. I-`PUID` ne-`PGID` zibe sezingazwa. |
 
 Okuguquguqukayo okwengeziwe (reverse proxy, URL base, indlela yokugcina): [Okuguquguqukayo kwemvelo](https://docs.HolyArrs.com/reference/env-vars/).
@@ -313,7 +312,7 @@ I-HolyArrs ayilokothi ishintshe umnikazi wamafolda akho emidiya noma okulanda. N
 
 Vula i-`http://your-server:6262` bese wenza i-akhawunti yomnikazi ngokushesha. Ayikho iphasiwedi ezenzakalelayo. Uze uyenze, noma ngubani ovula i-HolyArrs kuqala uba ngumnikazi.
 
-Ukusetha okuvuleka ngokulandelayo kubuza amafolda akho, isilandi nomthombo. Umhlahlandlela: [First run](https://docs.HolyArrs.com/start/first-run/).
+Ukusetha okuvuleka ngokulandelayo kubuza amafolda akho, isilandi ne-indexer. Umhlahlandlela: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -338,7 +337,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Uma inguqulo entsha ishintsha indlela imininingwane egcinwa ngayo, i-HolyArrs yenza isipele kuqala. Ukubuyela kuso: `docker exec holyarrs /holyarrs restore --pre-update`, bese `docker restart holyarrs`. Ungalokothi ususe i-`/config` ngesikhathi sokubuyekeza. Bona i-[Updates](https://docs.HolyArrs.com/run/updates/).
+Uma inguqulo entsha ishintsha indlela imininingwane egcinwa ngayo, i-HolyArrs yenza isipele kuqala. Ukuze ubuyele emuva, landela [Buyela enguqulweni endala](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). Ungalokothi ususe i-`/config` ngesikhathi sokubuyekeza.
 
 ## Ukuphepha
 
@@ -396,7 +395,7 @@ Okwengeziwe: [Ukuxazulula izinkinga](https://docs.HolyArrs.com/help/troubleshoot
 | --- | --- |
 | Umbuzo | [HolyArrs Community](https://community.holyarrs.com), noma [Discord](https://discord.com/invite/mthsvesKpC) |
 | Umbono noma ivoti | [HolyArrs Community](https://community.holyarrs.com), [r/HolyArrs](https://reddit.com/r/HolyArrs) kanye [nohlelo oluzayo](https://holyarrs.com/roadmap/) |
-| Isiphazamisi | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (iziphazamisi nohlelo oluzayo kuphela) |
+| Isiphazamisi | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (iziphazamisi, uhlelo oluzayo nama-pull request ahleliwe) |
 | Inkinga yokuphepha | [SECURITY](../SECURITY.md) |
 | Okunye | support@HolyArrs.com |
 
@@ -404,7 +403,7 @@ Okwengeziwe: [Ukuxazulula izinkinga](https://docs.HolyArrs.com/help/troubleshoot
 
 Funda i-[CONTRIBUTING](../CONTRIBUTING.md), bese i-[Architecture](../../docs/dev/architecture.md) ne-[Setup](../../docs/dev/setup.md). Vula i-issue ngaphambi koshintsho olukhulu.
 
-Ku-pull request yakho yokuqala i-bot ikucela ukuthi wamukele isivumelwano selayisensi esifushane ([CLA.md](../CLA.md)). Ukuchofoza okukodwa, kanye.
+Ku-pull request yakho yokuqala i-bot ikucela ukuthi wamukele isivumelwano selayisensi esifushane ([CLA.md](../CLA.md)). Uphendula ngomusho owodwa, kanye nje.
 
 ## Ilayisensi
 

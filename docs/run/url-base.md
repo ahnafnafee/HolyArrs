@@ -22,7 +22,7 @@ A **reverse proxy** is the web server in front of your apps that sends each addr
 
 2. Restart the container.
 3. Add a proxy rule from [Proxy examples](#proxy-examples).
-4. Open `https://home.example/holyarrs/`. You should see the sign-in page. **Settings > This app** shows the path in use.
+4. Open `https://home.example/holyarrs/`. You should see the sign-in page. **Settings > General** shows the path in use.
 
 :::caution
 Your proxy must pass the path on unchanged. If it strips `/holyarrs`, every page says not found.
@@ -36,7 +36,7 @@ Your proxy must pass the path on unchanged. If it strips `/holyarrs`, every page
 |---|---|
 | `HOLYARRS_URL_BASE` | On start. Wins over the others. |
 | `-url-base /holyarrs` flag | On start, when the variable is not set. |
-| **Settings > This app** | On the next start, only when the variable and flag are both unset. |
+| **Settings > General** | On the next start, only when the variable and flag are both unset. |
 
 ### Proxy examples
 

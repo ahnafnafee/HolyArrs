@@ -41,7 +41,7 @@ func TestMusicAnswerCarriesPictureRecords(t *testing.T) {
 	var calls atomic.Int32
 	var mu sync.Mutex
 	var asked [][2][]string
-	a := New(Server{Version: "test", ImageBase: "https://api.example.test/v1/img"})
+	a := New(Server{Version: "test", ImageBase: "https://api.example.test/metadata/v1/img"})
 	a.s.MusicPictures = func(_ context.Context, artists, albums []string) (metadata.MusicPictures, error) {
 		calls.Add(1)
 		mu.Lock()
@@ -109,12 +109,12 @@ func TestMusicPictureRouteVersionsSizes(t *testing.T) {
 		mu.Unlock()
 		w.Header().Set("Content-Type", "image/webp")
 		switch r.URL.Path {
-		case "/v1/img/album/" + picAlbum + "/500.webp":
+		case "/metadata/v1/img/album/" + picAlbum + "/500.webp":
 			_, _ = w.Write(pic)
-		case "/v1/img/album/" + picAlbum + "/1200.webp":
+		case "/metadata/v1/img/album/" + picAlbum + "/1200.webp":
 			w.Header().Set("X-Metadata-Partial", "true")
 			_, _ = w.Write(pic)
-		case "/v1/img/artist/" + picArtist + "/500.webp":
+		case "/metadata/v1/img/artist/" + picArtist + "/500.webp":
 			w.Header().Set("X-Metadata-Placeholder", "true")
 			_, _ = w.Write(pic)
 		default:
@@ -122,8 +122,8 @@ func TestMusicPictureRouteVersionsSizes(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	art := &library.ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{srv.URL + "/v1/img/"}, HTTP: srv.Client()}
-	a := New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), Library: &library.Service{Store: s, Artwork: art}, ImageBase: srv.URL + "/v1/img", Version: "test"})
+	art := &library.ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{srv.URL + "/metadata/v1/img/"}, HTTP: srv.Client()}
+	a := New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), Library: &library.Service{Store: s, Artwork: art}, ImageBase: srv.URL + "/metadata/v1/img", Version: "test"})
 	a.rememberNames([]nameKey{{kind: "album", mbid: picAlbum, name: "Arirang"}})
 	h := httptest.NewServer(a.Handler())
 	defer h.Close()
@@ -154,7 +154,7 @@ func TestMusicPictureRouteVersionsSizes(t *testing.T) {
 	if code != 200 || cc != "private, max-age=60" {
 		t.Fatalf("big not made yet: %d %q, want the 500 for a minute", code, cc)
 	}
-	if _, ok := art.Path(library.ArtworkName(srv.URL + "/v1/img/album/" + picAlbum + "/1200.webp?v=c1")); ok {
+	if _, ok := art.Path(library.ArtworkName(srv.URL + "/metadata/v1/img/album/" + picAlbum + "/1200.webp?v=c1")); ok {
 		t.Fatal("a partial answer was kept as the big size")
 	}
 	if code, _, _ := get("artist/" + picArtist); code != 204 {
@@ -166,7 +166,7 @@ func TestMusicPictureRouteVersionsSizes(t *testing.T) {
 	if strings.Contains(joined, "/250") || strings.Contains(joined, ".jpg") {
 		t.Fatalf("asked the server %s", joined)
 	}
-	if !strings.Contains(joined, "/v1/img/album/"+picAlbum+"/500.webp?v=c1") {
+	if !strings.Contains(joined, "/metadata/v1/img/album/"+picAlbum+"/500.webp?v=c1") {
 		t.Fatalf("the version was not passed on: %s", joined)
 	}
 	if n := strings.Count(joined, "/500.webp?v=c1"); n != 1 {
@@ -190,7 +190,7 @@ func TestArtSize(t *testing.T) {
 func TestWarmAsksRecordsOncePerRow(t *testing.T) {
 	t.Parallel()
 	var calls atomic.Int32
-	a := New(Server{Version: "test", ImageBase: "https://api.example.test/v1/img"})
+	a := New(Server{Version: "test", ImageBase: "https://api.example.test/metadata/v1/img"})
 	release := make(chan struct{})
 	a.s.MusicPictures = func(_ context.Context, artists, albums []string) (metadata.MusicPictures, error) {
 		calls.Add(1)

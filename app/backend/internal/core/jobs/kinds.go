@@ -11,4 +11,6 @@ const (
 	KindSearchSeason  = "search_season"
 	// KindReleaseCheck lists the releases for a movie not in the Library yet.
 	KindReleaseCheck = "release_check"
+	// KindGrab sends a chosen Release to a Downloader.
+	KindGrab = "grab"
 )

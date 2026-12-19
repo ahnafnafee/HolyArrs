@@ -7,6 +7,7 @@ func init() {
 		"GET /api/v1/media-servers/{id}/playback/{play}/poster",
 		"PUT /api/v1/media-servers/{id}/playback",
 		"DELETE /api/v1/media-servers/{id}/playback",
+		"POST /api/v1/media-servers/{id}/playback/tautulli",
 	} {
 		routeOwners[r] = Core
 	}

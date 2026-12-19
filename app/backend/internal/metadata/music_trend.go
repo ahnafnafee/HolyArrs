@@ -51,7 +51,7 @@ func (s *Service) MusicTrending(ctx context.Context, kind, region string) (Music
 		return out, accessErr(err)
 	}
 	q := url.Values{"kind": {kind}, "region": {region}}
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/v1/lists/music-trending?"+q.Encode(), nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/metadata/v1/lists/music-trending?"+q.Encode(), nil)
 	req.Header.Set("Authorization", "Bearer "+tok)
 	req.Header.Set("Accept", "application/json")
 	resp, err := s.doPending(ctx, req)

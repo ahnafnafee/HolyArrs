@@ -24,7 +24,8 @@
 	import PageLoader from '#lib/ui/PageLoader.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { artGone, lightOnDark } from './art-check.ts';
-	import { arrivedHead, attention, setupBlocker, tilesSettled, welcomeRows, downloadMoved, downloadingNow, fallbackRows, homeDownloadsURL, homeStrip, n, type HomeAnswer, type HomeCard, type HomeRow } from './home.ts';
+	import { arrivedHead, attention, setupBlocker, tilesSettled, welcomeRows, downloadMoved, downloadingNow, fallbackRows, homeDownloadsURL, homeStrip, n, upCard, type HomeAnswer, type HomeCard, type HomeRow } from './home.ts';
+	import { localDay } from './home-line.ts';
 	import { MetadataNotice, checkMetadata, detailPath, remember } from '#lib/metadata/index.ts';
 	import { headPath, newPath, ymd, type HeadAnswer, type NewAnswer } from '#lib/discover/index.ts';
 	import { cardTmdb, type ExploreCard, type ExploreRow } from '#lib/ui/title-cards.ts';
@@ -61,6 +62,23 @@
 	// Before setup: Explore's first picture rows (from the metadata server, no setup needed), read before Home shows.
 	let picks = $state<(ExploreRow & { wide: boolean; type: string })[]>([]);
 	// Art for the New & Popular and Calendar tiles, from New & Popular's first page (the same Kid-limited answer that page reads): its first new backdrop and the next releases' posters.
+	// The big tile's slider: which arrival shows, and where a swipe began.
+	let slideAt = $state(0);
+	// The slide that is leaving and the way both move: only those two are drawn, so the last one runs on into the first without rewinding.
+	let slideFrom = $state(-1);
+	let slideDir = $state(1);
+	let swipeFrom: number | null = null;
+	function show(to: number, dir: number) {
+		if (to === slideAt) return;
+		slideFrom = slideAt;
+		slideDir = dir;
+		slideAt = to;
+	}
+	const step = (by: number, of: number) => show((slideAt + by + of) % of, by);
+	function swipeEnd(e: PointerEvent, of: number) {
+		if (swipeFrom !== null && Math.abs(e.clientX - swipeFrom) > 40) step(e.clientX < swipeFrom ? 1 : -1, of);
+		swipeFrom = null;
+	}
 	// building: New & Popular's first list is still being fetched (true until the first answer says otherwise).
 	let tileArt = $state<{ pop: string[]; soon: string[]; week: { count: number; posters: string[] }; building: boolean }>({ pop: [], soon: [], week: { count: 0, posters: [] }, building: true });
 	let health = $state<Health | null>(null);
@@ -362,6 +380,7 @@
 	$effect(() => {
 		void homeCards().then((c) => (pluginCards = c));
 	});
+	const kindWord = (kind: HomeCard['kind']) => (kind === 'movie' ? t('accounts.account.kind.movie') : kind === 'show' ? t('accounts.account.kind.show') : t('home.music'));
 </script>
 
 <svelte:head><title>{t('home.home')} · HolyArrs</title></svelte:head>
@@ -376,7 +395,7 @@
 				<SegmentedControl options={[{ value: 'home', label: t('home.home'), icon: 'home' }, { value: 'system', label: t('home.system'), icon: 'gauge' }]} bind:value={overview.board} label={t('home.showOnHome')} testid="home-switch" announce={(l) => t('home.showing', { name: l })} />
 			{/if}
 			<p class="note" class:pending={!settled} class:hold={overview.showSystem && overview.showOverview}>
-				{#if failed && !home}{:else if overview.shown === 'system'}{#if disk.sysNote}<span class="dot {attentionView.worst}" aria-hidden="true"></span>{disk.sysNote}{/if}{:else}{news}{/if}
+				{#if failed && !home}{:else if overview.shown === 'system'}{#if disk.sysNote}<span class="dot {attentionView.worst}" aria-hidden="true"></span>{disk.sysNote}{/if}{/if}
 			</p>
 			<div class="acts">
 				{#if !(welcomeOn && owner)}<FinishSetupCard steps={attentionView.setupParts} />{/if}
@@ -394,8 +413,8 @@
 
 		{#snippet wideRow(cards: HomeCard[], type: string, opts: { title: string; subtitle?: string; href?: string })}
 			{#if cards.length}
-				<div class="wide-row" data-testid={type}>
-					<Shelf title={opts.title} subtitle={opts.subtitle} href={opts.href} item="var(--title-item)">
+				<div class="wide-row" class:boxed={type === 'home_arrived'} style:--cols={overview.comingUp.length >= 4 ? 4 : 3} data-testid={type}>
+					<Shelf title={opts.title} subtitle={opts.subtitle} href={opts.href} item="var(--boxed-item, var(--title-item))">
 						{#each cards as c (c.key)}
 							<!-- Every card is 16:9; an artist shows its wide picture with the new album's cover inset. -->
 							<WideCard cover title={c.name} kind={c.kind} typed row={type} href={to(c.href)} image={c.backdrop} poster={c.poster} logo={c.kind === 'artist' || !(c.backdrop || c.poster) ? null : c.logo} inset={c.kind === 'artist' ? c.albums?.[0]?.cover : undefined} subtitle={serverWords(c.line)} fresh={strip(c, type)} />
@@ -406,7 +425,7 @@
 		{/snippet}
 
 		<!-- One picture tile: the big and wide ones use the wide picture (with the title logo), the tall one the poster. -->
-		{#snippet picTile(p: { c: HomeCard; label: string }, cls: string, tall: boolean)}
+		{#snippet picSlide(p: { c: HomeCard; label: string }, cls: string, tall: boolean)}
 			<a class="tile pic {cls}" href={to(p.c.href)}>
 				<!-- Through HolyArrs' own artwork cache, like every other card: the browser never calls the picture site itself. -->
 				<img src={tall ? sized(p.c.poster || p.c.backdrop, 'poster', 400) : sized(p.c.backdrop || p.c.poster, cls === 'big' ? 'large' : 'backdrop')} alt="" decoding="async" use:artGone={() => overview.badPic.add(p.c.title_id)} />
@@ -418,6 +437,25 @@
 				{/if}
 				{#if p.c.line}<span class="sm">{serverWords(p.c.line)}</span>{/if}
 			</a>
+		{/snippet}
+		<!-- The big tile slides through the newest arrivals, one after another; arrows, the bar and a swipe move it by hand. -->
+		{#snippet picTile(p: { c: HomeCard; label: string }, cls: string, tall: boolean)}
+			{#if cls !== 'big'}
+				{@render picSlide(p, cls, tall)}
+			{:else}
+				{@const cards = [p.c, ...overview.recentArrived.filter((c) => c.title_id !== p.c.title_id && (c.backdrop || c.poster) && !overview.badPic.has(c.title_id))].slice(0, 5)}
+				{@const at = slideAt % cards.length}
+				<div class="slides big" role="group" aria-roledescription="carousel" onpointerdown={(e) => (swipeFrom = e.clientX)} onpointerup={(e) => swipeEnd(e, cards.length)}>
+					<div class="track" style:--dir={slideDir}>
+						{#each cards as c, i (c.title_id)}<div class="slide" class:on={i === at} class:in={i === at && slideFrom >= 0} class:out={i === slideFrom && i !== at} inert={i !== at}>{@render picSlide({ c, label: p.label }, 'big', false)}</div>{/each}
+					</div>
+					{#if cards.length > 1}
+						<button type="button" class="ar pv" aria-label="Previous" onclick={() => step(-1, cards.length)}><Icon name="chevronLeft" size={20} /></button>
+						<button type="button" class="ar nx" aria-label="Next" onclick={() => step(1, cards.length)}><Icon name="chevronRight" size={20} /></button>
+						<div class="bars">{#each cards as c, i (c.title_id)}<button type="button" class:on={i === at} aria-label={c.name} aria-current={i === at || undefined} onclick={() => show(i, i > at ? 1 : -1)}><i onanimationend={() => step(1, cards.length)}></i></button>{/each}</div>
+					{/if}
+				</div>
+			{/if}
 		{/snippet}
 
 		{#snippet welcomeCard()}
@@ -485,26 +523,24 @@
 			{#if row === 'arrived'}
 				{@render wideRow(overview.below(home?.arrived), 'home_arrived', { ...arrivedHead(home?.arrived ?? [], now.getTime()), href: to(overview.kindHref(home?.arrived?.[0])) })}
 			{:else if row === overview.upAt && overview.comingUp.length}
-				<section class="up" aria-labelledby="h-up" data-testid="home_coming_up">
-					<header class="up-head">
-						<h2 id="h-up">{t('home.comingUp')}</h2>
-						{#if owner}<a class="up-more" href={to('/calendar')}>{t('home.calendar')}<Icon name="chevronRight" size={14} /></a>{/if}
-					</header>
-					<ul class="up-list">
+				<div class="boxed" style:--cols={overview.comingUp.length >= 4 ? 4 : 3} data-testid="home_coming_up">
+					<Shelf title={t('home.comingUp')} href={owner ? to('/calendar') : undefined} item="var(--boxed-item, var(--title-item))">
 						{#each overview.comingUp as u (u.key)}
 							{@const art = u.c.backdrop || u.c.poster}
-							<li>
-								<a class="up-line" href={to(u.c.href)}>
-									<span class="up-th" aria-hidden="true">
-										{#if art && !overview.badThumb.has(u.key)}<img src={sized(art, 'backdrop', 130)} alt="" loading="lazy" decoding="async" use:artGone={() => overview.badThumb.add(u.key)} />{:else}<Icon name={overview.kindIcon(u.c.kind)} size={16} />{/if}
-									</span>
-									<span class="up-t"><b dir="auto">{u.c.name}</b><span>{u.sub}</span></span>
-									<span class="up-when" class:now={u.now}>{u.when}</span>
-								</a>
-							</li>
+							{@const up = upCard(u.c.at, u, localDay(now))}
+							<a class="up-card" href={to(u.c.href)} title={u.c.name}>
+								<span class="up-th" aria-hidden="true">
+									{#if art && !overview.badThumb.has(u.key)}<img src={sized(art, 'backdrop', 640)} alt="" loading="lazy" decoding="async" use:artGone={() => overview.badThumb.add(u.key)} />{:else}<Icon name={overview.kindIcon(u.c.kind)} size={24} />{/if}
+								</span>
+								<span class="up-t">
+									<span class="up-in">{up.soon}</span>
+									<span class="up-name"><b dir="auto">{u.c.name}</b>{#if up.tag}<span class="up-tag">{up.tag}</span>{/if}</span>
+									<span class="up-meta"><span>{kindWord(u.c.kind)}{up.more ? ` · ${up.more}` : ''}</span><span>{up.date}</span></span>
+								</span>
+							</a>
 						{/each}
-					</ul>
-				</section>
+					</Shelf>
+				</div>
 			{/if}
 		{/each}
 		</PageLoader>
@@ -555,6 +591,33 @@
 	.sk i + i { width: 60%; }
 
 	/* Picture tiles: the picture fills the tile; a glass pill says what it is and the title sits on a dark fade at the foot (white in both themes). */
+	.slides { position: relative; overflow: hidden; border-radius: var(--r-xl, 18px); touch-action: pan-y; isolation: isolate; }
+	.slides .track { display: grid; height: 100%; }
+	.slides .slide { grid-area: 1 / 1; min-width: 0; min-height: 0; display: grid; visibility: hidden; }
+	.slides .slide.on, .slides .slide.out { visibility: visible; } .slides .slide.on { z-index: 1; }
+	.slides .slide.in { animation: slide-in .8s cubic-bezier(.65, 0, .35, 1) both; }
+	.slides .slide.out { animation: slide-out .8s cubic-bezier(.65, 0, .35, 1) both; }
+	@keyframes slide-in { from { transform: translateX(calc(var(--dir) * 100%)); } to { transform: translateX(0); } }
+	@keyframes slide-out { from { transform: translateX(0); } to { transform: translateX(calc(var(--dir) * -100%)); } }
+	.slides .slide > a { -webkit-user-drag: none; padding-bottom: 30px; border-radius: 0; }
+	.slides button { border: 0; padding: 0; cursor: pointer; color: #fff; background: none; }
+	.slides .ar { position: absolute; z-index: 2; top: 50%; margin-top: -18px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: rgb(0 0 0 / 60%); transition: opacity .2s, background .2s; }
+	.slides .pv { left: 10px; }
+	.slides .nx { right: 10px; }
+	.slides .ar:hover { background: #fff; color: #000; }
+	@media (hover: hover) { .slides .ar { opacity: 0; } .slides:hover .ar, .slides:focus-within .ar { opacity: 1; } }
+	@media (hover: none) { .slides .ar { display: none; } }
+	.slides .bars { position: absolute; z-index: 2; left: 18px; right: 18px; bottom: 6px; display: flex; gap: 5px; }
+	.slides .bars button { flex: 1; height: 18px; display: flex; align-items: center; }
+	.slides .bars i { display: block; width: 100%; height: 3px; border-radius: 2px; background: rgb(255 255 255 / 30%); }
+	.slides .bars .on i { background: #fff; }
+	/* Seven seconds on each. A resting mouse does not stop it; keyboard focus does. */
+	@media (prefers-reduced-motion: no-preference) {
+		.slides .bars .on i { background: linear-gradient(90deg, #fff 50%, rgb(255 255 255 / 30%) 50%) right / 200% 100%; animation: slide-fill 7s linear forwards; }
+		.slides:has(:focus-visible) .bars .on i { animation-play-state: paused; }
+	}
+	@media (prefers-reduced-motion: reduce) { .slides .slide.in, .slides .slide.out { animation: none; } .slides .slide.out { visibility: hidden; } }
+	@keyframes slide-fill { to { background-position: left; } }
 	.pic { justify-content: flex-end; color: #fff; background: #17181d; box-shadow: var(--drop); }
 	.pic > img:first-child { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 28%; transition: transform var(--dur-slow) var(--ease-out); }
 	a.pic:hover > img:first-child { transform: scale(1.03); }
@@ -616,35 +679,21 @@
 		.note:empty:not(.pending) { display: none; }
 }
 
-	.up { display: flex; flex-direction: column; gap: 12px; }
-	.up-head { display: flex; align-items: baseline; gap: 12px; }
-	.up-head h2 { font: var(--t-title2); letter-spacing: var(--t-title2-track); }
-	.up-more { position: relative; margin-inline-start: auto; display: inline-flex; align-items: center; gap: 2px; min-height: 32px; color: var(--accent-text); font: var(--t-subhead); font-weight: 600; border-radius: calc(8px * var(--radius-scale, 1)); }
-	.up-more::after { content: ''; position: absolute; inset: -6px 0; }
-	.up-more:hover { text-decoration: underline; text-underline-offset: 3px; }
-	.up-list { list-style: none; margin: 0; padding: 6px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 6px; border-radius: calc(20px * var(--radius-scale)); background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop); }
-	.up-list li { min-width: 0; }
-	.up-list li:nth-child(n + 3) { box-shadow: inset 0 1px 0 var(--line); }
-	/* An odd last line takes the whole width, so the sheet has no empty half. */
-	.up-list li:last-child:nth-child(odd) { grid-column: 1 / -1; }
-	.up-line { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 10px; border-radius: calc(14px * var(--radius-scale, 1)); color: inherit; transition: background var(--dur-fast) var(--ease-out); }
-	.up-line:hover { background: var(--well); }
-	.up-line:focus-visible, .up-more:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.up-th { flex: none; width: 68px; aspect-ratio: 16 / 9; display: grid; place-items: center; border-radius: calc(8px * var(--radius-scale, 1)); overflow: hidden; background: var(--surface-3); color: var(--text-faint); box-shadow: 0 0 0 1px var(--line); }
+	.up-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; border-radius: calc(12px * var(--radius-scale, 1)); color: inherit; }
+	.up-card:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	.up-th { aspect-ratio: 16 / 9; display: grid; place-items: center; border-radius: calc(12px * var(--radius-scale, 1)); overflow: hidden; background: var(--surface-3); color: var(--text-faint); box-shadow: 0 0 0 1px var(--line); }
 	.up-th img { width: 100%; height: 100%; object-fit: cover; object-position: center 28%; }
-	.up-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-	.up-t b { font: 600 14px / 1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.up-t span { font: var(--t-footnote); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.up-when { flex: none; font: 600 12px / 1.2 var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-	.up-when.now { color: var(--accent-text); }
-	@container home (max-width: 700px) {
-		.up-list { grid-template-columns: minmax(0, 1fr); border-radius: calc(18px * var(--radius-scale)); }
-		.up-list li:nth-child(n + 2) { box-shadow: inset 0 1px 0 var(--line); }
-		.up-list li:nth-child(n + 5) { display: none; }
-		.up-th { width: 60px; }
-}
+	.up-t { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+	.up-in { font: 600 12px / 1.3 var(--font-ui); color: var(--accent-text); font-variant-numeric: tabular-nums; }
+	.up-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+	.up-name b { min-width: 0; font: 600 14px / 1.35 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.up-tag { flex: none; padding: 0 6px; border: 1px solid var(--line-strong); border-radius: calc(6px * var(--radius-scale, 1)); font: 500 12px / 1.45 var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+	.up-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; font: var(--t-footnote); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+	.boxed { display: block; --gutter: 18px; padding: 18px var(--gutter) 4px; border-radius: calc(20px * var(--radius-scale)); background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop); }
+	/* The same card width and gap as Coming up: the row inside the box, less its padding. */
+	@media (min-width: 768px) { .boxed { --shelf-gap: 14px; --boxed-item: calc((100cqi - 2 * var(--gutter) - (var(--cols) - 1) * 14px) / var(--cols)); } }
+	@container home (max-width: 700px) { .boxed { --gutter: 14px; padding-top: 14px; border-radius: calc(18px * var(--radius-scale)); } }
 
-	/* The Welcome card and the first-ask prompt are the same sheet as the tiles. Before setup the card is compact: a head line, the bar and the steps side by side. */
 	.setup { display: flex; flex-direction: column; gap: 12px; padding: clamp(16px, 2.4vw, 22px); border-radius: calc(20px * var(--radius-scale)); background: linear-gradient(180deg, var(--sheet-a), var(--sheet-b)); box-shadow: var(--edge), var(--drop); }
 	.setup-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
 	.setup-title { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -680,7 +729,10 @@
 	/* High Contrast (forced colors) drops shadows and fills: tiles, the steps box and the ticks get a system border, focus gets a system outline, and the small coloured marks (dots, pips, the foot line, the count) keep their colours. */
 	@media (forced-colors: active) {
 		.home :global(:focus-visible) { outline: 2px solid Highlight !important; outline-offset: 2px; }
-		.tile, .setup, .prompt, .up-list { border: 1px solid CanvasText; }
+		.tile, .setup, .prompt, .boxed { border: 1px solid CanvasText; }
 		.note .dot { forced-color-adjust: none; }
 }
+	/* The next page stays out of sight until a swipe or the arrow. */
+	.boxed :global(.row) { margin-inline: 0; padding-inline: 0; scroll-padding-inline: 0; }
+	@media (max-width: 767px) { .boxed :global(.row) { grid-auto-columns: calc((100% - var(--shelf-gap)) / 2); } }
 </style>

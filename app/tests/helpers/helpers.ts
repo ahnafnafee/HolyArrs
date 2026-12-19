@@ -151,7 +151,7 @@ export async function signIn(page: Page, o: Owner) {
 
 /** libraryStatus picks a Library status in the toolbar's Sort and filter panel (all, missing, not_out_yet, better, have). */
 export async function libraryStatus(scope: Page | Locator, value: 'all' | 'missing' | 'gaps' | 'not_out_yet' | 'better' | 'have') {
-	const names = { all: /^All/, missing: /^Missing/, gaps: /^Has missing episodes/, not_out_yet: /^Upcoming/, better: /^Better copy/, have: /^In library/ };
+	const names = { all: /^All/, missing: /^Missing/, gaps: /^Has missing episodes/, not_out_yet: /^Upcoming/, better: /^Below good enough/, have: /^In library/ };
 	await scope.getByRole('button', { name: /^Sort( &|)/ }).first().click();
 	await scope.getByRole('region', { name: 'Filter' }).getByRole('button', { name: names[value] }).first().click();
 	await ('keyboard' in scope ? scope : scope.page()).keyboard.press('Escape');
@@ -186,6 +186,13 @@ export async function openLibraryTab(page: Page): Promise<Locator> {
 	return page.getByTestId('own-pane');
 }
 
+/** openOwnTab opens the History or Settings tab of an owned title (people who manage the library only). */
+export async function openOwnTab(page: Page, name: 'History' | 'Settings'): Promise<void> {
+	const tab = page.getByTestId('own-tabs').getByRole('tab', { name: new RegExp(`^${name}`) });
+	await tab.click();
+	await expect(tab).toHaveAttribute('aria-selected', 'true');
+}
+
 /**
  * libraryTool opens a Library tool. Recently deleted opens from the Library's Sort & filter panel;
  * the others are not on the Library page, so they open by address.
@@ -210,7 +217,7 @@ export async function libraryTool(page: Page, name: string) {
 async function seasonRows(page: Page): Promise<Locator> {
 	const pane = page.getByTestId('lib-pane');
 	if (!(await pane.isVisible())) await openLibraryTab(page);
-	const rows = pane.locator('section.lib-sr');
+	const rows = pane.locator('[data-testid="season"]');
 	await expect(rows.first()).toBeVisible();
 	return rows;
 }
@@ -218,17 +225,17 @@ async function seasonRows(page: Page): Promise<Locator> {
 /** seasonRow returns the row of "Season 1" or "Specials" (not opened). */
 async function seasonRow(page: Page, name: string): Promise<Locator> {
 	const rows = await seasonRows(page);
-	const row = rows.filter({ has: page.locator('.lib-sr-main > b', { hasText: new RegExp(`^${name}$`) }) });
+	const row = rows.filter({ has: page.locator('.main .name > b', { hasText: new RegExp(`^${name}$`) }) });
 	await expect(row).toHaveCount(1);
 	return row;
 }
 
 /** openRow opens a season row so its episodes load, and returns it. */
 async function openRow(row: Locator): Promise<Locator> {
-	const head = row.locator('.lib-sr-main');
+	const head = row.locator('.main');
 	if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
 	await expect(head).toHaveAttribute('aria-expanded', 'true');
-	await expect(row.locator('.lib-ep.skel')).toHaveCount(0);
+	await expect(row.locator('.epr.skel')).toHaveCount(0);
 	return row;
 }
 
@@ -251,13 +258,13 @@ export async function seasonCount(page: Page): Promise<number> {
 
 /** seasonKept says whether a season's keep toggle is on. */
 export async function seasonKept(page: Page, season: string): Promise<boolean> {
-	const keep = (await seasonRow(page, season)).locator('.lib-sr-head').getByRole('button', { name: /^Keep .* up to date$/ });
+	const keep = (await seasonRow(page, season)).locator('.head').getByRole('button', { name: /^Keep .* up to date$/ });
 	return (await keep.getAttribute('aria-pressed')) === 'true';
 }
 
 /** toggleSeasonKept flips a season's keep toggle and waits for the saved state. */
 export async function toggleSeasonKept(page: Page, season: string) {
-	const keep = (await seasonRow(page, season)).locator('.lib-sr-head').getByRole('button', { name: /^Keep .* up to date$/ });
+	const keep = (await seasonRow(page, season)).locator('.head').getByRole('button', { name: /^Keep .* up to date$/ });
 	const was = await keep.getAttribute('aria-pressed');
 	await keep.click();
 	await expect(keep).toHaveAttribute('aria-pressed', was === 'true' ? 'false' : 'true');
@@ -269,7 +276,7 @@ export async function episodeRow(page: Page, code: string): Promise<Locator> {
 	if (!m) throw new Error(`not an episode code: ${code}`);
 	const season = Number(m[1]);
 	const row = await openSeasonNamed(page, season === 0 ? 'Specials' : `Season ${season}`);
-	const ep = row.locator('.lib-ep').filter({ has: page.getByRole('button', { name: new RegExp(`^Episode ${Number(m[2])}:`) }) });
+	const ep = row.locator('.epr').filter({ has: page.getByRole('button', { name: new RegExp(`^Episode ${Number(m[2])}:`) }) });
 	await expect(ep).toHaveCount(1);
 	return ep;
 }
@@ -300,7 +307,7 @@ export async function episodeKept(page: Page, code: string): Promise<boolean> {
 
 /** episodeState reads the state an episode row shows ("Missing", "Not out yet", "1080p WEB", a state label). */
 export async function episodeState(page: Page, code: string): Promise<Locator> {
-	return (await episodeRow(page, code)).locator('.lib-ep-st');
+	return (await episodeRow(page, code)).locator('[data-testid="status-label"]');
 }
 
 /** libraryKind opens one library the way the sidebar does (Movies, Shows, Music; Everything is the plain /library). */
@@ -399,7 +406,7 @@ export async function openInLibrary(page: Page) {
 
 /** openSubtitles opens an owned title's Subtitles window from the Settings on its Library tab. */
 export async function openSubtitles(page: Page): Promise<Locator> {
-	await openLibraryTab(page);
+	await openOwnTab(page, 'Settings');
 	await page.getByTestId('subtitles-row').getByRole('button', { name: 'Subtitle options' }).click();
 	await page.getByRole('menuitem', { name: 'Choose languages…' }).click();
 	const card = page.getByTestId('subtitles');

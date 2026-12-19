@@ -22,14 +22,14 @@ var pinClock = time.Date(2026, 10, 13, 12, 0, 0, 0, time.UTC)
 const pinStamp = "2026-10-13T12:00:00Z"
 
 type pinRig struct {
-	t      *testing.T
+	t      testing.TB
 	st     *database.Store
 	son    http.Handler
 	folder int64
 	rules  int64
 }
 
-func newPinRig(t *testing.T) *pinRig {
+func newPinRig(t testing.TB) *pinRig {
 	t.Helper()
 	st, err := database.Open(t.TempDir(), database.Options{})
 	if err != nil {

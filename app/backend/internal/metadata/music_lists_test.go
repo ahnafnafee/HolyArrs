@@ -8,7 +8,7 @@ import (
 
 func TestMusicShelvesReadsRegion(t *testing.T) {
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/music/lists/shelves" || r.URL.Query().Get("region") != "us" {
+		if r.URL.Path != "/metadata/v1/music/lists/shelves" || r.URL.Query().Get("region") != "us" {
 			t.Errorf("asked %s", r.URL)
 		}
 		_, _ = w.Write([]byte(`{"region":"us","blocks":{"top_now":[{"kind":"album","mbid":"m1","title":"One","rank":1,"streams":9}],"new_friday":[{"kind":"artist","mbid":"m2","title":"Two","rank":2}]}}`))

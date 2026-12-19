@@ -197,7 +197,7 @@
 	.knob::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text); transition: transform 150ms ease-out; }
 	.sw input:checked + .knob { background: var(--accent); }
 	.sw input:checked + .knob::after { transform: translateX(14px); background: #fff; }
-	.sw input:focus-visible + .knob { outline: 2px solid var(--accent); outline-offset: 2px; }
+	.sw input:focus-visible + .knob { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 2px; }
 
 	/* The stage: the picture, the wash, then a sketch of the app on top. */
 	.stage { position: relative; height: 216px; border-radius: 12px; overflow: hidden; background: var(--bg); box-shadow: 0 0 0 1px var(--line-strong); }
@@ -236,7 +236,7 @@
 	.gtabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.gtabs button { display: grid; gap: 4px; padding: 8px 12px; border: 0; border-radius: 12px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--text-muted); font: 600 12px/1.2 var(--font-ui); text-align: start; cursor: pointer; transition: box-shadow 150ms ease-out; }
 	.gtabs small { overflow: hidden; color: var(--text-muted); font: 500 11px/1.2 var(--font-ui); text-overflow: ellipsis; white-space: nowrap; text-transform: capitalize; }
-	.gtabs button[aria-pressed='true'] { color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); }
+	.gtabs button[aria-pressed='true'] { color: var(--text); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 35%, transparent); }
 	.gtabs button:disabled { opacity: 0.45; cursor: not-allowed; }
 	.gbody { min-height: 88px; align-content: start; }
 

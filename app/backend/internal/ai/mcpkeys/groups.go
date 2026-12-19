@@ -100,6 +100,7 @@ var overrides = map[string]Group{
 	"GET /api/v1/media-servers/{id}/playback/{play}/poster": Admin,
 	"PUT /api/v1/media-servers/{id}/playback":               Admin,
 	"DELETE /api/v1/media-servers/{id}/playback":            Admin,
+	"POST /api/v1/media-servers/{id}/playback/tautulli":     Admin,
 }
 
 // wildOverrides are the override patterns with a {wildcard}, sorted so the

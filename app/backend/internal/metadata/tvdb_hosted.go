@@ -34,7 +34,7 @@ func (h HostedTVDB) Show(ctx context.Context, id string) (Show, error) {
 		return Show{}, ErrShowNotFound
 	}
 	var sh hostedTVDBShow
-	if err := h.get(ctx, "/v1/shows/tvdb/"+v, nil, &sh); err != nil {
+	if err := h.get(ctx, "/metadata/v1/shows/tvdb/"+v, nil, &sh); err != nil {
 		return Show{}, err
 	}
 	if strconv.FormatInt(sh.ID, 10) != v {
@@ -50,7 +50,7 @@ func (h HostedTVDB) Show(ctx context.Context, id string) (Show, error) {
 			Name     string `json:"name"`
 		} `json:"episodes"`
 	}
-	if err := h.get(ctx, "/v1/shows/tvdb/"+v+"/episodes", nil, &eps); err != nil {
+	if err := h.get(ctx, "/metadata/v1/shows/tvdb/"+v+"/episodes", nil, &eps); err != nil {
 		return Show{}, err
 	}
 	if len(eps.Episodes) > serviceMaxEpisodes {
@@ -95,7 +95,7 @@ func (h HostedTVDB) SearchShows(ctx context.Context, query string) ([]Show, erro
 	var res struct {
 		Results []hostedTVDBShow `json:"results"`
 	}
-	if err := h.get(ctx, "/v1/shows/tvdb/search", url.Values{"q": {query}}, &res); err != nil {
+	if err := h.get(ctx, "/metadata/v1/shows/tvdb/search", url.Values{"q": {query}}, &res); err != nil {
 		if errors.Is(err, ErrShowNotFound) {
 			return []Show{}, nil
 		}

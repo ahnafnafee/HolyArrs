@@ -36,7 +36,7 @@ func (s *Service) TrailerPick(ctx context.Context, kind, id, lang string) (Serve
 	if err != nil || tok == "" || strings.ContainsAny(tok, "\r\n") {
 		return out, accessErr(err)
 	}
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/v1/trailers/"+kind+"/"+id+"?"+url.Values{"language": {lang}}.Encode(), nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/metadata/v1/trailers/"+kind+"/"+id+"?"+url.Values{"language": {lang}}.Encode(), nil)
 	req.Header.Set("Authorization", "Bearer "+tok)
 	req.Header.Set("Accept", "application/json")
 	resp, err := s.http.Do(req)

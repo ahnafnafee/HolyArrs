@@ -33,6 +33,9 @@ type OutsideListHandlers struct {
 	// TraktChanged runs after a Trakt sign-in or sign-out, so the watch
 	// history shows or drops the Trakt history now. Nil does nothing.
 	TraktChanged func()
+	// Plugins lists what list plugins offer; nil while the plugin lists
+	// switch is off, which also refuses saving a plugin list.
+	Plugins ListSource
 }
 
 // Routes registers the Outside list routes.
@@ -42,6 +45,7 @@ func (h *OutsideListHandlers) Routes(m *http.ServeMux) {
 	m.HandleFunc("PUT /api/v1/outside-lists/{id}", h.editOutsideList)
 	m.HandleFunc("DELETE /api/v1/outside-lists/{id}", h.deleteOutsideList)
 	m.HandleFunc("POST /api/v1/outside-lists/{id}/sync", h.syncOutsideList)
+	m.HandleFunc("GET /api/v1/outside-lists/plugin-lists", h.listPlugins)
 }
 
 // TraktKeyRoutes registers the Trakt app key routes (needs Secrets).
@@ -104,7 +108,7 @@ func (h *OutsideListHandlers) listError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, ErrNameTaken), errors.Is(err, library.ErrNoShowFolder):
 		webserver.Fail(w, http.StatusConflict, err.Error())
-	case errors.Is(err, ErrName), errors.Is(err, ErrKind), errors.Is(err, ErrRef), errors.Is(err, ErrEvery),
+	case errors.Is(err, ErrName), errors.Is(err, ErrKind), errors.Is(err, ErrRef), errors.Is(err, ErrPluginRef), errors.Is(err, ErrEvery),
 		errors.Is(err, ErrTitleKind), errors.Is(err, ErrSeasons), errors.Is(err, ErrRulesKind), errors.Is(err, ErrFourKChoice):
 		webserver.Fail(w, http.StatusBadRequest, err.Error())
 	default:
@@ -131,11 +135,11 @@ func (h *OutsideListHandlers) listOutsideLists(w http.ResponseWriter, r *http.Re
 	webserver.WriteJSON(w, http.StatusOK, map[string]any{"outside_lists": out})
 }
 
-const listHelp = `send {"name": "...", "kind": "tmdb_list", "trakt_list" or "mdblist_list", "ref": "<TMDB list number, Trakt or MDBList user/list, or a link>"} with optional title_kind ("movie" or "show"), library_folder_id, pick_rules_id, keep_up_to_date, search_on_add, make_requests (Requests instead of adding), four_k ("" follows the Movies and TV defaults, on, off) with four_k_library_folder_id and four_k_pick_rules_id, release_gate (movies), seasons and new_seasons (shows), enabled, sync_every_hours`
+const listHelp = `send {"name": "...", "kind": "tmdb_list", "trakt_list", "mdblist_list", "simkl_list" or "plugin_list", "ref": "<TMDB list number, Trakt or MDBList user/list, a Simkl status, plugin://<id>/<list>, or a link>"} with optional title_kind ("movie" or "show"), library_folder_id, pick_rules_id, keep_up_to_date, search_on_add, make_requests (Requests instead of adding), four_k ("" follows the Movies and TV defaults, on, off) with four_k_library_folder_id and four_k_pick_rules_id, release_gate (movies), seasons and new_seasons (shows), enabled, sync_every_hours`
 
 func (h *OutsideListHandlers) addOutsideList(w http.ResponseWriter, r *http.Request) {
 	var in OutsideListInput
-	if !webserver.Decode(w, r, &in, listHelp) {
+	if !webserver.Decode(w, r, &in, listHelp) || h.pluginListsOff(w, in.Kind) {
 		return
 	}
 	l, err := AddOutsideList(r.Context(), h.Store, in, h.Actor(r))
@@ -159,7 +163,7 @@ func (h *OutsideListHandlers) editOutsideList(w http.ResponseWriter, r *http.Req
 		return
 	}
 	var in OutsideListInput
-	if !webserver.Decode(w, r, &in, listHelp) {
+	if !webserver.Decode(w, r, &in, listHelp) || h.pluginListsOff(w, in.Kind) {
 		return
 	}
 	l, err := EditOutsideList(r.Context(), h.Store, id, in, h.Actor(r))

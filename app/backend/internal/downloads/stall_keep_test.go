@@ -66,7 +66,7 @@ func TestKeptTorrentDoesNotHoldTheOthers(t *testing.T) {
 		"a": {State: StateDownloading, Progress: 0.5, Tags: []string{KeepTag}},
 		"b": {State: StateDownloading, Progress: 0.5},
 	}
-	if downloaderStuck(list, have, 6*time.Hour, now) {
+	if downloaderStuck(list, have, 6*time.Hour, time.Time{}, now) {
 		t.Fatal("a kept torrent counted toward a stuck Downloader")
 	}
 }

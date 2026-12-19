@@ -4,6 +4,103 @@ All notable changes to HolyArrs are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [1.4.8] - 2026-12-19
+### Changed
+- The app now calls the metadata server's /metadata/v1/ address directly, with no old addresses left. ([#2582](https://github.com/HolyArrs/HolyArrs/pull/2582))
+### Fixed
+- A dead torrent no longer holds every new download. ([#2473](https://github.com/HolyArrs/HolyArrs/pull/2473))
+- Torrents that died partway no longer hold every stall clock. ([#2492](https://github.com/HolyArrs/HolyArrs/pull/2492))
+- A stalled download that pauses or queues still imports when it finishes. ([#2454](https://github.com/HolyArrs/HolyArrs/pull/2454))
+- Failed attempts replaced by a newer one leave Problems. ([#2457](https://github.com/HolyArrs/HolyArrs/pull/2457))
+- SABnzbd waiting, paused and forced jobs show the right state. ([#2576](https://github.com/HolyArrs/HolyArrs/pull/2576))
+- A stalled qBittorrent job is paused once its replacement shows. ([#2511](https://github.com/HolyArrs/HolyArrs/pull/2511))
+- qBittorrent 5.3 accepts the seed goal again. ([#2521](https://github.com/HolyArrs/HolyArrs/pull/2521))
+- Failed Usenet jobs are removed with their files. ([#2513](https://github.com/HolyArrs/HolyArrs/pull/2513))
+- Single-file torrents from Decypharr import. ([#2577](https://github.com/HolyArrs/HolyArrs/pull/2577))
+- Usenet videos with scrambled names import. ([#2564](https://github.com/HolyArrs/HolyArrs/pull/2564))
+- A season pack with an extra file keeps its download. ([#2580](https://github.com/HolyArrs/HolyArrs/pull/2580))
+- A Remastered or Theatrical copy no longer stops an upgrade. ([#2519](https://github.com/HolyArrs/HolyArrs/pull/2519))
+- Season packs fetch episode 1 before episode 2. ([#2468](https://github.com/HolyArrs/HolyArrs/pull/2468))
+- The false "Metadata server is down" banner and blank music genre tiles are fixed. ([#2582](https://github.com/HolyArrs/HolyArrs/pull/2582))
+
+## [1.4.7] - 2026-12-18
+### Changed
+- HolyArrs now reads metadata from api.holyarrs.com/metadata/v1. Every version before 1.4.7 must update to keep getting names, pictures and charts. ([#2560](https://github.com/HolyArrs/HolyArrs/pull/2560))
+### Fixed
+- Music genre tiles open again with the new metadata address. ([#2562](https://github.com/HolyArrs/HolyArrs/pull/2562))
+- The saved indexer list is now indexers.json, matching the add-on name. ([#2569](https://github.com/HolyArrs/HolyArrs/pull/2569))
+
+## [1.4.6] - 2026-12-18
+### Added
+- `HOLYARRS_OFFLINE=on` stops every call to HolyArrs's own servers: metadata, add-on and app updates, the install count and the public address check. Plugins don't start while it is on. Install, Update and Refresh on Plugins, Themes and Languages are turned off and say why. Your indexers, download clients and media servers keep working. ([#2539](https://github.com/HolyArrs/HolyArrs/pull/2539))
+- `HOLYARRS_ADDON_UPDATES=off` stops the automatic plugin, language and indexer list checks; the blocklist is still checked. **Refresh** on Add-ons still checks. ([#2539](https://github.com/HolyArrs/HolyArrs/pull/2539))
+- **Status** shows whether Metadata, Add-on updates and App update checks are on. ([#2539](https://github.com/HolyArrs/HolyArrs/pull/2539))
+### Changed
+- Add-ons (plugins, themes, languages and indexers) now all download from one address, api.holyarrs.com/addons. ([#2531](https://github.com/HolyArrs/HolyArrs/pull/2531))
+### Fixed
+- Offline mode and the Languages page work as described. ([#2546](https://github.com/HolyArrs/HolyArrs/pull/2546))
+## [1.4.5] - 2026-12-17
+### Changed
+- A big look-and-feel pass: every page is cleaner, calmer and finally consistent. ([#2464](https://github.com/HolyArrs/HolyArrs/issues/2464))
+- One calm top bar on every page, blended into the sidebar. ([#2464](https://github.com/HolyArrs/HolyArrs/issues/2464))
+- Boxes, buttons and corners match, so the app feels like one piece. ([#2464](https://github.com/HolyArrs/HolyArrs/issues/2464))
+- History reads cleaner, with details right where you click. ([#2464](https://github.com/HolyArrs/HolyArrs/issues/2464))
+- History details open right inside the row. ([#2482](https://github.com/HolyArrs/HolyArrs/issues/2482))
+- Sign-ins fold by the hour and open in place. ([#2482](https://github.com/HolyArrs/HolyArrs/issues/2482))
+- Failed History rows say what went wrong in plain words. ([#2482](https://github.com/HolyArrs/HolyArrs/issues/2482))
+- Downloads has a taller header, even spacing and counts inline. ([#2482](https://github.com/HolyArrs/HolyArrs/issues/2482))
+- Movies, TV shows and Music share one toolbar look. ([#2482](https://github.com/HolyArrs/HolyArrs/issues/2482))
+- Calendar cards are all the same width. ([#2482](https://github.com/HolyArrs/HolyArrs/issues/2482))
+- Status and Requests tabs use the same shapes. ([#2482](https://github.com/HolyArrs/HolyArrs/issues/2482))
+- Plugin pages scroll like the rest of the app. ([#2482](https://github.com/HolyArrs/HolyArrs/issues/2482))
+### Fixed
+- Versions stays hidden on a movie with no file yet. ([#2482](https://github.com/HolyArrs/HolyArrs/issues/2482))
+- Explore and Popular type bars no longer jump on load. ([#2482](https://github.com/HolyArrs/HolyArrs/issues/2482))
+## [1.4.4] - 2026-12-16
+### Added
+- A Kid account's series search follows its age limit. ([#2389](https://github.com/HolyArrs/HolyArrs/issues/2389)) [@antoinegaubil]
+- An import check only lets in the files it looked at. ([#2391](https://github.com/HolyArrs/HolyArrs/issues/2391)) [@PipeSick]
+- A required import check holds downloads while its plugin is off. ([#2393](https://github.com/HolyArrs/HolyArrs/issues/2393)) [@PipeSick]
+### Fixed
+- One member's lookups and searches no longer hold up everyone else's. ([#2390](https://github.com/HolyArrs/HolyArrs/issues/2390)) [@antoinegaubil]
+- Previewing a big rename no longer freezes the browser. ([#2425](https://github.com/HolyArrs/HolyArrs/issues/2425))
+- Apps using the arr API get History pages much faster. ([#2415](https://github.com/HolyArrs/HolyArrs/issues/2415))
+- Calendar opens faster on big libraries. ([#2417](https://github.com/HolyArrs/HolyArrs/issues/2417))
+- Import check plugins can read files unpacked from zip and 7z. ([#2410](https://github.com/HolyArrs/HolyArrs/issues/2410))
+- A title's search list opens fast with a long job history. ([#2424](https://github.com/HolyArrs/HolyArrs/issues/2424))
+- Live Downloads updates do less work. ([#2416](https://github.com/HolyArrs/HolyArrs/issues/2416))
+
+## [1.4.3] - 2026-12-16
+### Added
+- Bring your Plex playback history over from Tautulli. ([#1128](https://github.com/HolyArrs/HolyArrs/issues/1128)) [@spupuz]
+- Filter Explore by country of origin. ([#2162](https://github.com/HolyArrs/HolyArrs/issues/2162)) [@w4rc0n]
+- Tick several values in one Downloads filter. ([#2284](https://github.com/HolyArrs/HolyArrs/issues/2284)) [@Harybo]
+- TorrentLeech is built in. ([#2313](https://github.com/HolyArrs/HolyArrs/issues/2313)) [@lightningdocfd]
+### Fixed
+- Movies loads faster on very big Libraries. ([#2227](https://github.com/HolyArrs/HolyArrs/issues/2227)) [@sittingmongoose] [@jcharette]
+- Approved requests and Below good enough read as what they are. ([#2297](https://github.com/HolyArrs/HolyArrs/issues/2297)) [@grtn91]
+- Adopted files are checked against imported Pick rules. Some titles may now look for a better copy. ([#2295](https://github.com/HolyArrs/HolyArrs/issues/2295)) [@grtn91]
+- Renaming uses the audio codec found in the file. ([#2290](https://github.com/HolyArrs/HolyArrs/issues/2290)) [@ahatzz11]
+- Files with more than 128 tracks are read. ([#2286](https://github.com/HolyArrs/HolyArrs/issues/2286)) [@lantura]
+- Import works on NFS shares that refuse the system file copy. ([#2261](https://github.com/HolyArrs/HolyArrs/issues/2261)) [@Rodgorth]
+- A finished torrent imports even when Deluge removes it at its ratio. ([#1751](https://github.com/HolyArrs/HolyArrs/issues/1751))
+- NZBGet 21.1 finds the download HolyArrs just added. ([#2331](https://github.com/HolyArrs/HolyArrs/issues/2331))
+- A file that is not an NZB is read once, and NZBGet takes .nzb.gz. ([#2312](https://github.com/HolyArrs/HolyArrs/issues/2312)) [@almostepic89]
+- Chosen albums are sent before queued searches. ([#2236](https://github.com/HolyArrs/HolyArrs/issues/2236)) [@vapermonkey]
+- A site cookie is never sent over plain http. ([#2346](https://github.com/HolyArrs/HolyArrs/issues/2346)) [@wai-lau]
+- Settings show dangerous downloads are always turned down. ([#2353](https://github.com/HolyArrs/HolyArrs/issues/2353))
+- Packs named S01 & S02 count as both seasons. ([#2326](https://github.com/HolyArrs/HolyArrs/issues/2326)) [@wai-lau]
+- An episode whose download failed is searched again. ([#2329](https://github.com/HolyArrs/HolyArrs/issues/2329)) [@wai-lau]
+- A second season takes the next pack when one is taken. ([#2332](https://github.com/HolyArrs/HolyArrs/issues/2332)) [@wai-lau]
+- Previously chosen releases no longer show as Chosen and Sent. ([#2296](https://github.com/HolyArrs/HolyArrs/issues/2296)) [@grtn91]
+- Each Silo profile is its own watch account. ([#2289](https://github.com/HolyArrs/HolyArrs/issues/2289)) [@sparecycles-dev]
+- History says when Silo rejects a folder scan. ([#2336](https://github.com/HolyArrs/HolyArrs/issues/2336)) [@grtn91]
+- More text is translated, and age ratings follow your country. ([#2220](https://github.com/HolyArrs/HolyArrs/issues/2220)) [@nisodex]
+- A removed theme no longer overrides other themes. ([#2301](https://github.com/HolyArrs/HolyArrs/issues/2301)) [@ArChAnG3LsFuRy]
+- A plugin's version link opens its real release page. ([#2293](https://github.com/HolyArrs/HolyArrs/issues/2293))
+### Changed
+- Advanced sections say what is inside. ([#2305](https://github.com/HolyArrs/HolyArrs/issues/2305)) [@sparecycles-dev]
+
 ## [1.4.2] - 2026-12-15
 ### Added
 - TorrentDay is built in, and signs in with your browser cookie. ([#2245](https://github.com/HolyArrs/HolyArrs/issues/2245)) [@lightningdocfd]

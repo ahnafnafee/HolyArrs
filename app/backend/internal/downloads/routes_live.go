@@ -89,6 +89,18 @@ func changed(prev, cur map[string]any) map[string]any {
 	return out
 }
 
+// outsideChanged lists the fields of an outside row that differ between two
+// reads of its job. Most changed jobs differ only in values no row shows
+// (seeding time), so the rows are compared before they are turned into fields.
+func outsideChanged(d domain.Downloader, prev, cur Job) map[string]any {
+	a, b := clientRow(d, prev), clientRow(d, cur)
+	b.UpdatedAt = a.UpdatedAt
+	if reflect.DeepEqual(a, b) {
+		return nil
+	}
+	return changed(rowFields(a), rowFields(b))
+}
+
 // dlOwn is what the page's own rows are, for one patch.
 type dlOwn struct {
 	keys  map[string]bool           // keys of the newest own rows (the page's list)
@@ -217,7 +229,7 @@ func (a *Web) PublishDL(ctx context.Context, id int64, fromRev, toRev uint64, pr
 		case own.keys[k]:
 			upsertOwn(k, p, c, false)
 		case outsideShown:
-			f := changed(rowFields(clientRow(d, p)), rowFields(clientRow(d, c)))
+			f := outsideChanged(d, p, c)
 			if len(f) > 0 {
 				f["key"] = k
 				mgr.Upsert = append(mgr.Upsert, f)

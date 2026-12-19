@@ -323,7 +323,7 @@
 	.ppl .grp { position: absolute; inset: 0; transform-origin: 50% var(--cy); animation: u-breathe 7s var(--ease-in-out) infinite; }
 	.ppl .pa { position: absolute; box-sizing: border-box; width: calc(var(--s) * var(--u)); height: calc(var(--s) * var(--u)); left: calc(50% + (var(--x) - var(--s) / 2) * var(--u)); top: calc(var(--cy) + (var(--y) - var(--s) / 2) * var(--u)); border-radius: 50%; border: 2.5px solid var(--surface-1); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 10px 22px -12px rgb(0 0 0 / 0.5); }
 	.ppl .ri { animation: u-upright 7s var(--ease-in-out) infinite; }
-	.ppl .me { z-index: 3; box-shadow: 0 0 0 2px var(--accent), 0 14px 30px -14px rgb(0 0 0 / 0.55); }
+	.ppl .me { z-index: 3; box-shadow: 0 0 0 2px color-mix(in srgb, var(--text) 35%, transparent), 0 14px 30px -14px rgb(0 0 0 / 0.55); }
 	.ppl .sil { position: absolute; inset: 0; border-radius: 50%; fill: rgb(255 255 255 / 0.5); }
 	.ppl .dim { position: absolute; inset: -1px; border-radius: 50%; background: color-mix(in srgb, var(--surface-1) 55%, transparent); animation: 24s linear infinite; }
 	.ppl .sd { position: absolute; right: 0; bottom: 0; width: 26%; height: 26%; min-width: max(6px, calc(9 * var(--u))); min-height: max(6px, calc(9 * var(--u))); border-radius: 50%; border: max(1.5px, calc(2 * var(--u))) solid var(--surface-1); box-sizing: content-box; animation: 24s linear infinite; }
@@ -351,9 +351,9 @@
 	.qual .tx { display: grid; place-items: center; height: 100%; color: var(--text); font: 700 calc(var(--h) * 0.36) / 1 var(--font-display, var(--font-ui)); letter-spacing: 0; white-space: nowrap; -webkit-font-smoothing: antialiased; }
 	/* The labels are drawn, not text: the card is a picture, so checkers and readers skip them. */
 	.qual .tx::before { content: attr(data-t); }
-	.qual .on { position: absolute; inset: -1px; display: flex; align-items: center; justify-content: center; gap: calc(var(--h) * 0.14); padding-left: calc(var(--h) * 0.1); border-radius: inherit; border: 1.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface-1)); opacity: 0; animation: q-on 30s linear calc(var(--n) * 1s - 30s) infinite; }
+	.qual .on { position: absolute; inset: -1px; display: flex; align-items: center; justify-content: center; gap: calc(var(--h) * 0.14); padding-left: calc(var(--h) * 0.1); border-radius: inherit; border: 1.5px solid color-mix(in srgb, var(--text) 35%, transparent); background: color-mix(in srgb, var(--text) 10%, transparent); opacity: 0; animation: q-on 30s linear calc(var(--n) * 1s - 30s) infinite; }
 	.qual .on .tx { color: var(--text); height: auto; }
-	.qual .on svg { flex: none; width: calc(var(--h) * 0.38); height: calc(var(--h) * 0.38); fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+	.qual .on svg { flex: none; width: calc(var(--h) * 0.38); height: calc(var(--h) * 0.38); fill: none; stroke: var(--text); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 	@keyframes q-glide { from { transform: translateX(0); } to { transform: translateX(calc(-50% - 3.5px)); } }
 	@keyframes q-on { 0% { opacity: 0; } 1%, 3.3% { opacity: 1; } 4.7%, 100% { opacity: 0; } }
 

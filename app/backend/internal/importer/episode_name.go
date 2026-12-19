@@ -105,7 +105,7 @@ func withInspectedResolution(p releasename.Result, facts map[string]any) release
 func videoFiles(cands []Candidate) int {
 	n := 0
 	for _, c := range cands {
-		if videoExt[strings.ToLower(filepath.Ext(c.Path))] && !isSample(c.Path, releasename.Parse(filepath.Base(c.Path), releasename.Hints{Size: c.Size, Show: true})) {
+		if videoExt[candidateExt(c.Path)] && !isSample(c.Path, releasename.Parse(filepath.Base(c.Path), releasename.Hints{Size: c.Size, Show: true})) {
 			n++
 		}
 	}

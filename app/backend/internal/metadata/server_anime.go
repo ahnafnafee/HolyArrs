@@ -90,7 +90,7 @@ func (s *Service) AnimeMap(ctx context.Context, by, id string) (AnimeMap, error)
 	if err != nil || tok == "" || strings.ContainsAny(tok, "\r\n") {
 		return out, accessErr(err)
 	}
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/v1/anime/map?"+q.Encode(), nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/metadata/v1/anime/map?"+q.Encode(), nil)
 	req.Header.Set("Authorization", "Bearer "+tok)
 	req.Header.Set("Accept", "application/json")
 	resp, err := s.http.Do(req)

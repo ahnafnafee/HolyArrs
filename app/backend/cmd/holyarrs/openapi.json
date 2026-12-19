@@ -2228,6 +2228,7 @@
           },
           "fail_dangerous": {
             "default": true,
+            "description": "always true: a download that holds programs or fakes always fails; kept for older clients, a saved value is ignored",
             "type": "boolean"
           },
           "failed_nothing_passes": {
@@ -18289,7 +18290,7 @@
     },
     "/api/v1/explore/catalog": {
       "get": {
-        "description": "Movies and shows matching the filters: type (all, movies, shows), sort (popular, score, newest), with and without (genre ids), from and to (dates), min and max (score), lang and nolang (language codes), services and region (watch provider ids joined by | and a country code) and page. next is the page to ask for after this one, 0 at the end.",
+        "description": "Movies and shows matching the filters: type (all, movies, shows), sort (popular, score, newest), with and without (genre ids), from and to (dates), min and max (score), lang and nolang (language codes), origin (the country code a title comes from), services and region (watch provider ids joined by | and a country code) and page. next is the page to ask for after this one, 0 at the end.",
         "responses": {
           "200": {
             "description": "One page of titles."
@@ -21191,6 +21192,334 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/library/grid": {
+      "get": {
+        "description": "Search and filter visible movies before paging. Pages use private ETags. Use the view token to detect a changed result when reading another page, requesting filter counts or selecting the matching movies.",
+        "operationId": "listMovieGridPage",
+        "parameters": [
+          {
+            "description": "Library shelf.",
+            "in": "query",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "movie"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Zero-based entry position.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Maximum number of display entries to return.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 96,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Opaque token from a previous response for this query.",
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Match the displayed name or year, or search indexed names and aliases.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 256,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Sort across all matching movies.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "added",
+              "enum": [
+                "status",
+                "name",
+                "year",
+                "score",
+                "release",
+                "cinema",
+                "digital",
+                "physical",
+                "added",
+                "size",
+                "runtime",
+                "rules"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Order of the primary sort.",
+            "in": "query",
+            "name": "dir",
+            "required": false,
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Library status.",
+            "in": "query",
+            "name": "show",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "missing",
+                "gaps",
+                "file_missing",
+                "not_out_yet",
+                "better",
+                "have"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Keep up to date.",
+            "in": "query",
+            "name": "kept",
+            "required": false,
+            "schema": {
+              "enum": [
+                "on",
+                "off",
+                "later",
+                "any"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Movies missing wanted subtitles.",
+            "in": "query",
+            "name": "subs",
+            "required": false,
+            "schema": {
+              "enum": [
+                "missing"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Movies watched by anyone visible to the caller.",
+            "in": "query",
+            "name": "watched",
+            "required": false,
+            "schema": {
+              "enum": [
+                "anyone"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "My Stuff.",
+            "in": "query",
+            "name": "mine",
+            "required": false,
+            "schema": {
+              "enum": [
+                "1"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Movies with more than one copy.",
+            "in": "query",
+            "name": "copies",
+            "required": false,
+            "schema": {
+              "enum": [
+                "1"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Movies with a file marked for a runtime mismatch.",
+            "in": "query",
+            "name": "length",
+            "required": false,
+            "schema": {
+              "enum": [
+                "off"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Group movie entries by collection.",
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "schema": {
+              "enum": [
+                "series"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Show missing collection members or only the headings for incomplete collections.",
+            "in": "query",
+            "name": "missing",
+            "required": false,
+            "schema": {
+              "enum": [
+                "off",
+                "on",
+                "only"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Return global option counts or the selections available to a Library manager. Omit to read entries.",
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "enum": [
+                "facets",
+                "ids"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Collection ID.",
+            "in": "query",
+            "name": "series",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Library folder ID.",
+            "in": "query",
+            "name": "folder",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Vertical resolution in pixels.",
+            "in": "query",
+            "name": "resolution",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Find the page containing a visible title ID.",
+            "in": "query",
+            "name": "locate",
+            "required": false,
+            "schema": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Jump to the initial in an ungrouped name sort (A through Z or #).",
+            "in": "query",
+            "name": "letter",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Requester ID, me or anyone.",
+            "in": "query",
+            "name": "requester",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Video codec.",
+            "in": "query",
+            "name": "codec",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Comma-separated collection IDs whose missing-movie lookup has completed with no missing members. Applies to missing=only.",
+            "in": "query",
+            "name": "complete",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every mode includes entry_total, matched_titles, kind_total and view. A page includes offset, limit and entries (movie rows or collection headings). A name sort can include letters, and a jump includes position. Facets include counts, askers, missing_count and better_count. Selection includes matching ids and the title and copy details needed for bulk actions."
+          },
+          "304": {
+            "description": "Page contents match If-None-Match."
+          },
+          "400": {
+            "description": "Invalid paging or sorting parameters."
+          },
+          "403": {
+            "description": "Reading bulk selections requires Library management permission."
+          },
+          "409": {
+            "description": "The view changed. Read a fresh page."
+          }
+        },
+        "summary": "Read the Movies grid",
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "signed_in",
+        "x-holyarrs-scope": "read"
+      }
+    },
     "/api/v1/library/leaving-soon": {
       "get": {
         "description": "Titles clean-up rules picked, soonest first, with the day each leaves. A Kid sees only titles within their age rating.",
@@ -22602,6 +22931,68 @@
           }
         },
         "summary": "Set playback monitoring",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/media-servers/{id}/playback/tautulli": {
+      "post": {
+        "description": "Owner browser session only, Plex servers only. Reads one page of up to 100 plays from a Tautulli history, oldest first, and adds the finished movie and episode plays not already recorded. Send start from the last answer's next until done is true. The API key is not saved.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "api_key": {
+                    "type": "string"
+                  },
+                  "start": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url",
+                  "api_key"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Where the next page starts, the total, how many plays were added, and whether it is done."
+          },
+          "400": {
+            "description": "Missing field, or not a Plex server."
+          },
+          "403": {
+            "description": "Owner browser session required."
+          },
+          "404": {
+            "description": "No such media server."
+          },
+          "502": {
+            "description": "Tautulli or Plex did not answer."
+          }
+        },
+        "summary": "Import Tautulli history",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "owner",
         "x-holyarrs-scope": "admin"
@@ -27863,6 +28254,63 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/outside-lists/plugin-lists": {
+      "get": {
+        "description": "The lists running plugins offer, each with the ref to save on an Outside list of kind plugin_list. 404 while lists from plugins are not turned on.",
+        "operationId": "listPluginLists",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "lists": {
+                      "items": {
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "plugin": {
+                            "type": "string"
+                          },
+                          "plugin_name": {
+                            "type": "string"
+                          },
+                          "ref": {
+                            "type": "string"
+                          },
+                          "title_kind": {
+                            "enum": [
+                              "movie",
+                              "show"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Lists."
+          },
+          "404": {
+            "description": "Lists from plugins are not turned on."
+          }
+        },
+        "summary": "Lists plugins offer",
+        "tags": [
+          "Outside lists"
+        ],
+        "x-holyarrs-part": "media",
+        "x-holyarrs-permission": "settings",
+        "x-holyarrs-scope": "read"
+      }
+    },
     "/api/v1/outside-lists/{id}": {
       "delete": {
         "description": "Movies it added stay.",
@@ -29292,6 +29740,30 @@
           }
         },
         "summary": "Remove a plugin's link to a person",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      }
+    },
+    "/api/v1/plugin-hooks/lists": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "A job, or 204 when none came"
+          }
+        },
+        "summary": "Next Outside list job for a plugin",
+        "x-holyarrs-part": "core",
+        "x-holyarrs-permission": "owner",
+        "x-holyarrs-scope": "admin"
+      },
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Answer taken"
+          }
+        },
+        "summary": "Answer an Outside list job",
         "x-holyarrs-part": "core",
         "x-holyarrs-permission": "owner",
         "x-holyarrs-scope": "admin"

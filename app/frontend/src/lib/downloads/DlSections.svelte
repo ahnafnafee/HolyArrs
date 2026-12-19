@@ -16,6 +16,7 @@
 	import DlColumnPicker from './DlColumnPicker.svelte';
 	import DlSelBars from './DlSelBars.svelte';
 	import DlRow from './DlRow.svelte';
+	import DlHead from './DlHead.svelte';
 	import DlPane from './DlPane.svelte';
 	import { Downloaders } from './clients.svelte.ts';
 	import { PaneDetail } from './pane-detail.svelte.ts';
@@ -31,7 +32,7 @@
 	import { ALL, counts, emptyOf, moreOf, pick, showOf, stageCounts, subCounts, tabsFor, withRest, type Rest } from './status-tabs.ts';
 	import { controllable, pausable } from './usenet.ts';
 	import { poster, who } from './row-art.ts';
-	import { NO_LABELS, byClient, byLabels, byTracker, countLabel, labelOptions, labelsFrom, labelsInto, pickRange, problemWords, toolbarTargets, trackerOptions, type BulkAction, type LabelKind, type LabelPick, type SteerMode } from './manage.ts';
+	import { NO_LABELS, byClient, byLabels, byTracker, countLabel, flipLabel, labelOptions, liveKeys, labelsFrom, labelsInto, pickRange, toolbarTargets, trackerOptions, type BulkAction, type LabelKind, type LabelPick, type SteerMode } from './manage.ts';
 	import { problem } from './problem.ts';
 	import { historyTotals, inHistory, matches, moving, totals } from './sections.ts';
 	import { tick, untrack } from 'svelte';
@@ -120,22 +121,34 @@
 	const trackOpts = $derived(trackerOptions(bySource));
 	const trackHosts = $derived(trackOpts.filter((o) => o.key.startsWith('host:')));
 	const trackProblems = $derived(bySource.filter((r) => r.tracker_problem).length);
+	const trackBad = $derived.by(() => {
+		const m = new Map<string, { host: string; reason: string; count: number }>();
+		for (const r of bySource) {
+			if (!r.tracker_problem) continue;
+			const host = r.tracker || '';
+			const k = `${host}|${r.tracker_problem}`;
+			const e = m.get(k) ?? { host, reason: t(`downloads.tracker.${r.tracker_problem}`), count: 0 };
+			e.count++;
+			m.set(k, e);
+		}
+		return [...m.values()];
+	});
 	const trackKey = $derived(trackOn === 'p:any' ? (trackProblems ? trackOn : '') : trackOpts.some((o) => o.key === trackOn) ? trackOn : '');
 	const byTrack = $derived(trackKey ? bySource.filter((r) => byTracker(r, trackKey)) : bySource);
 	let labelOn = $state<LabelPick>(labelsFrom(page.url.searchParams));
 	const labelOpts = $derived({ who: labelOptions(bySource, 'who'), category: labelOptions(bySource, 'category'), tag: labelOptions(bySource, 'tag') });
 	// A pick whose rows have all gone stops narrowing the list.
 	const labelKey = $derived.by(() => {
-		const live = (k: LabelKind) => (labelOpts[k].some((o) => o.key === labelOn[k]) ? labelOn[k] : '');
+		const live = (k: LabelKind) => liveKeys(labelOn[k], labelOpts[k]);
 		return { who: live('who'), category: live('category'), tag: live('tag') };
 	});
-	const labelled = $derived(!!(labelKey.who || labelKey.category || labelKey.tag));
+	const labelled = $derived(!!(labelKey.who.length || labelKey.category.length || labelKey.tag.length));
 	// What each pick is called, for its chip above the list.
-	const labelChips = $derived((['who', 'category', 'tag'] as LabelKind[]).flatMap((k) => {
-		const o = labelOpts[k].find((x) => x.key === labelKey[k]);
-		return o ? [{ k, label: o.label }] : [];
-	}));
-	const dropLabel = (k: LabelKind) => (labelOn = { ...labelOn, [k]: '' });
+	const labelChips = $derived((['who', 'category', 'tag'] as LabelKind[]).flatMap((k) =>
+		labelOpts[k].filter((o) => labelKey[k].includes(o.key)).map((o) => ({ k, key: o.key, label: o.label }))
+	));
+	// Changing a filter drops its hidden picks, so what the sheet shows is all that applies.
+	const dropLabel = (k: LabelKind, key: string) => (labelOn = flipLabel({ ...labelOn, [k]: labelKey[k] }, k, key));
 	// The picks live in the address next to the tab, like the Library's filters.
 	$effect(() => {
 		const pick = labelOn;
@@ -182,6 +195,7 @@
 	const subOn = $derived(subs.some((x) => x.key === sub) ? sub : '');
 	const shown = $derived(pick(rows, tabs, on, subOn));
 	// Near the end of the list (or a list too short to scroll), the next torrents load by themselves.
+	let scrolled = $state(false);
 	const nearEnd = () => { const b = cols.listEl; if (mo.more && b && b.scrollTop + b.clientHeight > b.scrollHeight - 800) outside.onmore?.(!list.length && restHere > 0); };
 	$effect(() => { void list.length; void mo.more; nearEnd(); });
 	const restHere = $derived((onTab?.subs.find((x) => x.key === subOn)?.stages ?? onTab?.stages ?? []).reduce((a, s) => a + (mo.extra[s] ?? 0), 0)); // not loaded yet, on this tab
@@ -349,6 +363,17 @@
 	let colEl = $state<HTMLElement>();
 	const maxPane = () => Math.max(160, (colEl?.clientHeight ?? 600) - 140);
 	let psOpen = $state(false);
+	// From 768px the status tabs and the speed sit in the bar row; DlBar sends them back below it only when the row cannot hold them.
+	let deskBar = $state(false);
+	let tabsDown = $state(false);
+	$effect(() => {
+		const mq = matchMedia('(min-width: 768px)');
+		const set = () => (deskBar = mq.matches);
+		set();
+		mq.addEventListener('change', set);
+		return () => mq.removeEventListener('change', set);
+	});
+	const tabsInBar = $derived(deskBar && !tabsDown);
 	let psEl = $state<HTMLInputElement>();
 	// Several qBittorrent torrents use one bulk call; a single one and every other row (which the bulk call cannot address) use their own call, so none is dropped.
 	const runOn = (t: { rows: DownloadRow[] }, one: 'resume' | 'pause', many: BulkAction) => {
@@ -525,29 +550,14 @@
 		tick().then(() => document.querySelector<HTMLElement>('.dpane [role="tab"][aria-selected="true"]')?.focus());
 	}
 </script>
-{#snippet header()}
-	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div class="dline chead" data-testid="dl-colhead" oncontextmenu={cols.headMenu}>
-		<span class="hk">{#if !watch}<input type="checkbox" class="hpk" checked={list.length > 0 && picked.size === list.length} indeterminate={picked.size > 0 && picked.size < list.length} aria-label={t('downloads.list.selectAll')} title={t('downloads.list.selectAllTitle')} onchange={() => (picked.size === list.length ? clearPicked() : (picked = new Set(list.map((r) => r.id))))} data-testid="dl-head-pick" />{/if}</span>
-		{#each cols.vis as id (id)}
-			{@const c = COL[id]}
-			<!-- svelte-ignore a11y_no_static_element_interactions -->
-			{@const so = cols.layout.sort?.id === id ? cols.layout.sort : undefined}
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<span class="ch" class:fixed={!!c.fixed} class:moving={cols.ghost?.id === id} class:sorted={!!so} data-col={id} data-testid="dl-head" role={id === 'swarm' ? 'group' : 'button'} aria-label={cols.headName(id, so)} tabindex={id === cols.vis[0] ? 0 : -1} onpointerdown={(e) => cols.headDown(e, id)} onclick={(e) => { if (e.detail === 0) cols.sortBy(id); }} onkeydown={(e) => cols.headKey(e, id)} title={t('downloads.list.headTitle')}>{#if id === 'proto' && !cols.srcName}<span class="lbl"><span class="sr">{t('downloads.col.proto')}</span><Icon name="plug" size={15} /></span>{:else if id === 'poster'}<span class="lbl"><span class="sr">{t('downloads.col.poster')}</span><Icon name="image" size={15} /></span>{:else if id === 'kind' && !cols.kindWide}<span class="lbl"><span class="sr">{t('downloads.col.kind')}</span><Icon name="grid" size={15} /></span>{:else if id !== 'swarm'}<span class="lbl">{c.label}</span>{/if}{#if id === 'swarm'}<span class="facets" role="group" aria-label={t('downloads.list.swarmSort')}>{#each cols.FACETS as f (f.id)}<button type="button" class="fc" class:on={so?.facet === f.id} aria-pressed={so?.facet === f.id} tabindex="-1" onpointerdown={(e) => e.stopPropagation()} onclick={(e) => { e.stopPropagation(); cols.sortBy('swarm', f.id); }} data-testid="dl-facet-{f.id}">{f.label}{#if so?.facet === f.id}<span class="sbar" class:desc={so.desc} aria-hidden="true" data-testid="dl-sort"></span>{/if}</button>{/each}</span>{:else if so}<span class="sbar" class:desc={so.desc} aria-hidden="true" data-testid="dl-sort"></span>{/if}{#if !c.fixed}<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions --><span class="grip" role="separator" aria-orientation="vertical" aria-label={t('downloads.list.resize', { label: c.label })} aria-valuenow={cols.wOf(id)} aria-valuemin={cols.heads[id] ?? MIN_W} aria-valuemax={MAX_W} tabindex="0" title={t('downloads.list.gripTitle')} data-testid="dl-grip" data-grip={id} onpointerdown={(e) => cols.grab(e, id)} ondblclick={() => cols.fitOne(id)} onkeydown={(e) => cols.nudge(e, id)}></span>{/if}</span>
-		{/each}
-		<span></span>
-		<span class="cm"><Menu label={t('downloads.col.columns')} icon="more" width={180} items={[{ label: t('downloads.list.columnsMenu'), icon: 'more', onselect: cols.fromMenu }, { label: t('downloads.list.resetColumns'), icon: 'refresh', onselect: cols.resetAll }]} /></span>
-		{#if cols.lineX !== null}<span class="ins" style="left: {cols.lineX}px" data-testid="dl-insert" aria-hidden="true"></span>{/if}
-	</div>
-{/snippet}
+{#snippet header()}<DlHead {cols} {watch} {list} {picked} onall={() => (picked = new Set(list.map((r) => r.id)))} onclear={clearPicked} />{/snippet}
 {#snippet pills()}
 	{#each tally as c (c.key)}
 		{@const t = tabs.find((x) => x.key === c.key)}
 		{@const so = t ? withRest(subCounts(rows, t, byStage), t.subs, mo.extra) : []}
 		{@const open = on === c.key && so.length > 0}
 		<div class="pw" class:on={on === c.key} class:open class:leaf={on === c.key && !subOn} data-key={c.key}>
-			<button type="button" role="tab" class="tab" class:zero={c.count === 0} aria-selected={on === c.key} tabindex={on === c.key ? 0 : -1} data-nav data-testid="rail-item" data-key={c.key} data-count={c.count} onclick={() => choose(c.key)}><span class="lb">{c.label}</span>{#if !loading}<b class="n">{c.count}</b>{/if}</button>
+			<button type="button" role="tab" class="tab" class:zero={c.count === 0} aria-selected={on === c.key} tabindex={on === c.key ? 0 : -1} data-nav data-testid="rail-item" data-key={c.key} data-count={c.count} onclick={() => choose(c.key)}><span class="lb">{c.label}</span>{#if !loading && c.count > 0}<b class="n">{c.count}</b>{/if}</button>
 			{#if so.length}
 				<div class="subwrap" inert={!open}>
 					<div class="subin" data-testid={open ? 'dl-subseg' : undefined}>
@@ -562,8 +572,8 @@
 {/snippet}
 <svelte:window onpointerdown={cols.outside} onkeydown={listKey} />
 <div class="dlgrid" bind:this={cols.grid} style="--tpl: {cols.tpl}; --c-in: {cols.inner}px; --pi: {cols.posterW - 6}px; --lg: {cols.srcBig ? 24 : 18}px">
-<div class="app" data-testid="dl-app" bind:this={cols.appEl} style="--app-h: {cols.appH}px">
-<div class="strip hdr" data-testid="dl-strip">
+<div class="app" class:scrolled data-testid="dl-app" bind:this={cols.appEl} style="--app-h: {cols.appH}px">
+<div class="strip hdr topbar" data-testid="dl-strip">
 	<div class="psearch" class:open={psOpen || !!dlScope.term} data-testid="dl-psearch">
 		<button type="button" class="psb" aria-label={t('downloads.list.search')} aria-expanded={psOpen || !!dlScope.term} onclick={() => { psOpen = true; tick().then(() => psEl?.focus()); }} data-testid="dl-psearch-btn"><Icon name="search" size={16} /></button>
 		{#if psOpen || dlScope.term}
@@ -571,16 +581,16 @@
 			{#if dlScope.term}<button type="button" class="psx" aria-label={t('downloads.list.clearSearch')} onclick={() => { dlScope.term = ''; psEl?.focus(); }}><Icon name="x" size={14} /></button>{/if}
 		{/if}
 	</div>
-	<DlBar bind:kindOn bind:srcOn bind:trackOn bind:labelOn {labelOpts} filteredCount={rows.length} trackAll={bySource.length} trackHosts={trackHosts} {trackProblems} {kindCount} {srcCount} actions={barActs} {watch} bind:term={dlScope.term} shown={searched.length} total={typed.length} side={dlTop.collapsed} onside={() => dlTop.toggle()} searchKey={dlTop.searchKey} {allItems} />
+	<DlBar bind:kindOn bind:srcOn bind:trackOn bind:labelOn {labelOpts} filteredCount={rows.length} trackAll={bySource.length} trackHosts={trackHosts} {trackProblems} {trackBad} {kindCount} {srcCount} actions={barActs} {watch} bind:term={dlScope.term} shown={searched.length} total={typed.length} side={dlTop.collapsed} onside={() => dlTop.toggle()} searchKey={dlTop.searchKey} {allItems} tabsOn={deskBar} bind:tabsDown tabsSig="{on}|{subOn}|{tally.map((c) => c.count).join(',')}" {tabsSnip} {statusSnip} />
 </div>
 <div class="body">
 <div class="col" bind:this={colEl}>
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="tabrow" data-testid="dl-tabrow" onkeydown={navKey}><div class="tabs" role="tablist" aria-label={t('downloads.list.status')}>{@render pills()}</div>{#if problemWords(trackProblems)}<button type="button" class="trchip" class:on={trackKey === 'p:any'} aria-pressed={trackKey === 'p:any'} onclick={() => (trackOn = trackKey === 'p:any' ? '' : 'p:any')} data-testid="dl-tracker-issues">{problemWords(trackProblems)}</button>{/if}<DlStatus down="{bytes(sum.speed)}/s" up={noUp ? '' : `${bytes(upSum)}/s`} eta={etaWords} free={dls.freeAll.length ? freeSize(Math.min(...dls.freeAll)) : ''} today={dls.sumOf('day_down') ? bytes(dls.sumOf('day_down')) : ''} session={dls.sumOf('session_down') ? bytes(dls.sumOf('session_down')) : ''} review={reviewShown(watch, toReview)} onreview={openReview} more={morePop} limit={Number.isFinite(capNow) ? `${bytes(capNow)}/s` : ''} onlimit={watch ? undefined : onlimit} held={watch ? '' : to('/library/held')} /></div>
-{#if labelChips.length}<div class="lchips" role="group" aria-label={t('downloads.bar.filters')} data-testid="dl-label-chips">{#each labelChips as c (c.k)}<Chip label={c.label} selected onclick={() => dropLabel(c.k)} onremove={() => dropLabel(c.k)} />{/each}</div>{/if}
+{#if !tabsInBar}<div class="tabrow" data-testid="dl-tabrow" onkeydown={navKey}><div class="tabs" role="tablist" aria-label={t('downloads.list.status')}>{@render pills()}</div>{#if !deskBar}{@render statusEl(false, false)}{/if}</div>{/if}
+{#if labelChips.length}<div class="lchips" role="group" aria-label={t('downloads.bar.filters')} data-testid="dl-label-chips">{#each labelChips as c (c.k + c.key)}<Chip label={c.label} selected onclick={() => dropLabel(c.k, c.key)} onremove={() => dropLabel(c.k, c.key)} />{/each}</div>{/if}
 <p class="qline" data-testid="dl-qline">{#if onlimit && !watch}<button type="button" class="qd qbtn" onclick={() => onlimit?.()} title={Number.isFinite(capNow) ? t('downloads.list.limitChange', { speed: `${bytes(capNow)}/s` }) : t('downloads.list.setLimit')} data-testid="dl-q-down"><span class="sr">{t('downloads.list.speedSr')} </span>↓ {bytes(sum.speed)}/s{#if Number.isFinite(capNow)}<span class="qcap"><Icon name="gauge" size={12} /><span class="sr">{t('downloads.list.limitSr')} </span>{bytes(capNow)}/s</span>{:else}<span class="sr">. {t('downloads.list.setLimit')}</span>{/if}</button>{:else}<span class="qd" data-testid="dl-q-down">↓ {bytes(sum.speed)}/s</span>{/if}{#if dls.freeAll.length}<span class="qs" aria-hidden="true">·</span><span class="qt" data-testid="dl-q-free">{t('downloads.list.free', { size: freeSize(Math.min(...dls.freeAll)) })}</span>{/if}{#if etaWords}<span class="qs" aria-hidden="true">·</span><span class="qt">{t('downloads.list.left', { time: etaWords })}</span>{/if}{#if reviewShown(watch, toReview)}<button type="button" class="qrv" onclick={openReview} data-testid="dl-q-review">{reviewWord(toReview)}</button>{/if}</p>
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<div class="listbox" bind:this={cols.listEl} onscroll={nearEnd} data-testid="dl-listbox" use:overlayScroll={{ header: ".chead" }}>
+<div class="listbox" bind:this={cols.listEl} onscroll={() => { nearEnd(); scrolled = (cols.listEl?.scrollTop ?? 0) > 0; }} data-testid="dl-listbox" use:overlayScroll={{ header: ".chead" }}>
 {#if (pickedRows.length || selecting) && !watch}
 	<DlSelBars {pickedRows} {bulkRows} steer={STEER} {startT} {pauseT} {batchBusy} {steerable} {mayEdit} {runOn} {onbulk} {onsteer} {onretry} {onremovemany} {onclearproblems} onall={() => (picked = new Set(list.map((r) => r.id)))} onclear={clearPicked} />
 {/if}
@@ -600,19 +610,15 @@
 	<DlPane r={openRow} bind:paneOpen bind:openId tab={tabNow(openRow)} ontab={(id, t) => (xtabOn[id] = t)} {pane} {importOf} {titles} {titlesReady} {watch} {busy} {decisionsOf} {ondone} {onsearch} {onact} {onretry} {onremove} {mayEdit} {paneMenu} {maxPane} settings={changeOutside} />
 {/if}
 </div></div>
-{#snippet morePop()}<DlMorePop {notes} {dls} {watch} />{/snippet}
+{#snippet morePop()}<DlMorePop {notes} {dls} {watch} held={deskBar && !watch ? to('/library/held') : ''} onlimit={deskBar && !watch ? onlimit : undefined} free={deskBar && dls.freeAll.length ? freeSize(Math.min(...dls.freeAll)) : ''} eta={deskBar ? etaWords : ''} />{/snippet}
+{#snippet statusEl(bar: boolean, hs: boolean)}<DlStatus {bar} {hs} idle={sum.speed === 0 && upSum === 0} down="{bytes(sum.speed)}/s" up={noUp ? '' : `${bytes(upSum)}/s`} eta={etaWords} free={dls.freeAll.length ? freeSize(Math.min(...dls.freeAll)) : ''} today={dls.sumOf('day_down') ? bytes(dls.sumOf('day_down')) : ''} session={dls.sumOf('session_down') ? bytes(dls.sumOf('session_down')) : ''} review={reviewShown(watch, toReview)} onreview={openReview} more={morePop} limit={Number.isFinite(capNow) ? `${bytes(capNow)}/s` : ''} onlimit={watch ? undefined : onlimit} held={watch || bar ? '' : to('/library/held')} />{/snippet}
+{#snippet tabsSnip()}<!-- svelte-ignore a11y_no_static_element_interactions --><div class="capt" data-testid="dl-tabrow" onkeydown={navKey}><div class="tabs" role="tablist" aria-label={t('downloads.list.status')}>{@render pills()}</div></div>{/snippet}
+{#snippet statusSnip(hs: boolean)}{@render statusEl(true, hs)}{/snippet}
 <div class="vh"><span data-testid="sb-health">{dls.health}</span></div>
 </div>
 <DlColumnPicker {cols} />
 </div>
 <style>
-	.ch[data-col='proto']:has(:global(svg)), .ch[data-col='kind']:has(:global(svg)) { justify-content: center; }
-	.ch[data-col='proto'] .lbl, .ch[data-col='kind'] .lbl { display: flex; }
-	.ch[data-col='poster'] { justify-content: center; } .ch[data-col='poster'] .lbl { display: flex; }
-	@media (min-width: 641px) {
-		.ch[data-col='proto']:has(:global(svg)) .lbl, .ch[data-col='poster'] .lbl, .ch[data-col='kind']:has(:global(svg)) .lbl { transform: translateX(calc(var(--gap) / 2 - 4px)); }
-	}
-	.ch[data-col='proto'] .lbl { overflow: visible; text-overflow: clip; }
 	.strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; padding: 8px 0; margin-bottom: 10px; border-bottom: 1px solid var(--line); font: var(--t-callout); font-variant-numeric: tabular-nums; }
 	.strip b { font-weight: 600; }
 	.dlgrid { --gap: 6px; min-width: 0; }
@@ -620,64 +626,35 @@
 	/* Muted text is mixed from the text colour to stay readable (4.5:1) on tinted rows. */
 	.tin { min-width: var(--c-in); --text-muted: color-mix(in srgb, var(--text) 66%, var(--surface-2)); }
 	.dlrows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-	.hk { position: relative; align-self: stretch; display: flex; align-items: center; }
-	.hk::after { content: ''; position: absolute; top: 0; bottom: 0; right: calc(3px - var(--gap)); width: 1px; background: var(--line-strong); pointer-events: none; }
-	.hpk { width: 16px; height: 16px; margin: 0 0 0 4px; accent-color: var(--accent); cursor: pointer; }
-	.hpk:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.qline { display: none; }
-	.dline { display: grid; grid-template-columns: var(--tpl); align-items: center; column-gap: var(--gap); height: max(44px, calc(var(--pi, 26px) * 1.5 + 6px)); }
-	@media (min-width: 641px) {
-		.dline:not(.chead) > [data-col] { min-width: 0; overflow: hidden; }
-	}
-	:global(html.col-resizing), :global(html.col-resizing *) { cursor: col-resize !important; user-select: none !important; }
-	/* The header row is exactly 28px so every divider stays inside it. */
-	.chead { grid-template-rows: minmax(0, 1fr); position: relative; height: 28px; border-bottom: 1px solid var(--line); color: color-mix(in srgb, var(--text) 78%, transparent); font: var(--t-caption); font-weight: 600; }
-	.chead + .dlrows { border-top: 0; }
-	.chead:hover { background: none; }
-	.ch { position: relative; align-self: stretch; display: flex; align-items: center; min-width: 0; }
-	.ch { cursor: grab; user-select: none; touch-action: none; }
-	.ch.moving { opacity: 0.4; }
-	.ins { position: absolute; top: 2px; bottom: 2px; width: 2px; margin-left: -1px; border-radius: calc(1px * var(--radius-scale, 1)); background: var(--accent); pointer-events: none; z-index: 4; }
-	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-	.sbar { position: absolute; left: 0; right: calc(4px - var(--gap)); bottom: 0; height: 2px; border-radius: calc(1px * var(--radius-scale, 1)); background: var(--info); }
-	.sbar.desc { background: var(--fail); }
-	.ch.sorted .lbl { color: var(--text); }
-	.lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.grip { position: absolute; top: 0; bottom: 0; right: calc(-1 * var(--gap) - 3px); width: 12px; cursor: col-resize; touch-action: none; border-radius: calc(3px * var(--radius-scale, 1)); z-index: 3; }
-	.grip::after { content: ''; position: absolute; left: 5px; top: 0; bottom: 0; width: 1px; background: var(--line-strong); transition: background var(--dur-fast) var(--ease-out); }
-	.grip:hover::after, .grip:focus-visible::after, .grip:global(.drag)::after { background: var(--accent); width: 2px; }
-	.ch.fixed::after { content: ''; position: absolute; top: 0; bottom: 0; right: calc(3px - var(--gap)); width: 1px; background: var(--line-strong); pointer-events: none; }
-	.grip:focus-visible { outline: none; }
-	.cm { display: flex; justify-content: flex-end; }
+	:global(.chead) + .dlrows { border-top: 0; }
 	.app { display: flex; flex-direction: column; height: var(--app-h, auto); min-height: 420px; min-width: 0; overflow: clip; }
-	.body { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); flex: 1 1 auto; min-height: 0; }
+	.body { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); flex: 1 1 auto; min-height: 0; padding-top: 14px; }
 	.listbox { min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 	.listbox .tw { overflow: visible; }
-	.listbox :global(.chead) { position: sticky; top: 0; z-index: 4; background: var(--bg); }
-	.hdr { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; padding: 3px var(--dl-gutter); border-bottom: 1px solid var(--line); background: none; }
+	.listbox :global(.chead) { position: sticky; top: 0; z-index: 4; background: color-mix(in srgb, var(--text) 3%, var(--surface-2)); }
+	.hdr { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; padding: 3px var(--dl-gutter); border-bottom: 1px solid transparent; background: var(--sidebar-bg); }
 	.col { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 	.col > .listbox { flex: 1 1 auto; }
 	.lchips { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px var(--dl-gutter, 0) 6px; }
-	.trchip { flex: none; align-self: center; min-height: 24px; padding: 0 10px; border: 1px solid color-mix(in srgb, var(--fail) 45%, transparent); border-radius: var(--r-pill); background: color-mix(in srgb, var(--fail) 12%, transparent); color: var(--fail-text); font: var(--t-caption); font-weight: 600; cursor: pointer; white-space: nowrap; }
-	.trchip.on, .trchip:hover { background: color-mix(in srgb, var(--fail) 22%, transparent); }
-	.trchip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.dline :global(.num) { text-align: start; font-variant-numeric: tabular-nums; }
 	.app { --dl-gutter: 10px; --dl-icon: 16px; --dl-icon-sm: 14px; }
 	.app :global(svg.icon), .app :global(.ui-ibtn svg) { width: var(--dl-icon); height: var(--dl-icon); }
 	.psearch { display: none; }
-	.grip:active::after { background: var(--accent); width: 2px; }
 	.psb, .psx { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: calc(8px * var(--radius-scale, 1)); background: none; color: var(--text); cursor: pointer; }
 	.psb:hover, .psx:hover { background: var(--surface-3); }
 	.psb:focus-visible, .psx:focus-visible, .psearch input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.psearch input { width: 150px; height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: calc(8px * var(--radius-scale, 1)); background: var(--surface-2); color: var(--text); font: var(--t-footnote); }
-	.tabrow { display: flex; flex: none; align-items: center; height: 44px; min-width: 0; padding: 0 var(--dl-gutter); border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+	.tabrow { position: relative; z-index: 6; display: flex; flex: none; align-items: center; height: 44px; min-width: 0; padding: 0 var(--dl-gutter); border-bottom: 1px solid var(--line); background: var(--sidebar-bg); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
 	.tabrow::-webkit-scrollbar { display: none; }
 	.tabrow { container: tr / inline-size; }
 	.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-	.tabs { display: flex; flex: none; align-items: center; gap: 2px; width: max-content; padding: 2px; border-radius: var(--r-pill); background: var(--surface-2); }
-	.pw { display: flex; align-items: center; flex: none; border-radius: var(--r-pill); background: transparent; transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
+	.capt .tabs { height: 44px; padding: 0; border-radius: 0; background: none; box-shadow: none; }
+	.capt .tab { height: 40px; }
+	.capt .pw, .capt .tab, .capt .stab { border-radius: var(--r-btn); }
+	.tabs { display: flex; flex: none; align-items: center; gap: 2px; width: max-content; height: 36px; box-sizing: border-box; padding: 2px; border-radius: var(--r-btn); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
+	.pw { display: flex; align-items: center; flex: none; border-radius: calc(var(--r-btn) - 2px); background: transparent; transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
 	.pw.on { background: var(--hl-bg); box-shadow: var(--hl-shadow, none); }
-	.tab { display: inline-flex; align-items: center; flex: none; gap: 6px; height: 28px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: none; color: color-mix(in srgb, var(--text) 76%, var(--bg)); font: var(--t-footnote); white-space: nowrap; cursor: pointer; transition: color 200ms var(--ease-out); }
+	.tab { display: inline-flex; align-items: center; flex: none; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: calc(var(--r-btn) - 2px); background: none; color: color-mix(in srgb, var(--text) 76%, var(--bg)); font: var(--t-footnote); white-space: nowrap; cursor: pointer; transition: color 200ms var(--ease-out); }
 	.tab .n { color: inherit; font-weight: 600; font-variant-numeric: tabular-nums; }
 	.tab:hover { color: var(--text); }
 	.pw.on .tab { color: var(--hl-fg); }
@@ -686,12 +663,12 @@
 	.pw.open .subwrap { grid-template-columns: 1fr; opacity: 1; }
 	.subin { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; white-space: nowrap; }
 	.pw.open .subin { padding: 0 2px 0 6px; margin-right: 2px; border-left: 1px solid var(--hl-line); }
-	.stab { display: inline-flex; align-items: center; flex: none; gap: 6px; height: 24px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: none; color: var(--hl-sub); font: var(--t-footnote); white-space: nowrap; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+	.stab { display: inline-flex; align-items: center; flex: none; gap: 6px; height: 26px; padding: 0 10px; border: 0; border-radius: calc(var(--r-btn) - 4px); background: none; color: var(--hl-sub); font: var(--t-footnote); white-space: nowrap; cursor: pointer; transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
 	.stab b { color: inherit; font-weight: 600; font-variant-numeric: tabular-nums; }
 	.stab:hover { color: var(--hl-fg); }
-	.stab.on { background: var(--hl-sub-on-bg); color: var(--hl-sub-on-fg); }
-	.pw.leaf .tab { background: var(--hl-sub-on-bg); color: var(--hl-sub-on-fg); box-shadow: inset 0 0 0 2px var(--hl-bg); }
-	.tabs { --hl-bg: var(--seg-thumb); --hl-fg: var(--text); --hl-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgb(0 0 0 / 0.12), 0 2px 8px rgb(0 0 0 / 0.08); --hl-line: var(--line-strong); --hl-sub: color-mix(in srgb, var(--text) 86%, var(--hl-bg)); --hl-sub-on-bg: var(--accent-soft); --hl-sub-on-fg: color-mix(in srgb, var(--accent-text) 85%, var(--text)); }
+	.stab.on { background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--text); }
+	.pw.leaf .tab { background: none; color: var(--hl-fg); }
+	.tabs { --hl-bg: var(--surface-3, var(--surface-2)); --hl-fg: var(--text); --hl-shadow: none; --hl-line: var(--line-strong); --hl-sub: color-mix(in srgb, var(--text) 86%, var(--hl-bg)); --hl-sub-on-bg: var(--accent-soft); --hl-sub-on-fg: color-mix(in srgb, var(--accent-text) 85%, var(--text)); }
 	/* Dark theme lightens the red words so they read on the grey pill. */
 	:global(:root[data-theme='dark']) .tabs { --hl-sub-on-fg: color-mix(in srgb, var(--accent-text) 15%, var(--text)); }
 	@media (prefers-color-scheme: dark) {
@@ -706,22 +683,7 @@
 	@keyframes fadein { from { opacity: 0; } }
 	@media (max-width: 640px) {
 		.dlgrid { --gap: 8px; --pi: 26px !important; }
-		.chead { display: none; }
 		.tin { min-width: 0; }
-	.dline { grid-template-columns: 8px 36px minmax(0, 1fr) 40px auto 44px; grid-template-areas: 'tg post nm nm nm mn' 'tg post st bar time mn'; grid-template-rows: auto 18px; column-gap: 10px; row-gap: 2px; height: auto; min-height: 64px; padding: 4px 12px 4px 0; box-sizing: border-box; align-items: center; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; transition: background-color 160ms var(--ease-out), transform 160ms var(--ease-out); }
-		.dline:global([data-pressing]) { transform: scale(0.985); background: color-mix(in srgb, var(--text) 7%, transparent); transition-duration: 450ms; }
-		.dline > [data-col] { display: none; }
-		.dline > [data-col='poster'] { display: block; grid-area: post; align-self: start; }
-		.dline > [data-col='title'] { display: flex; grid-area: nm; }
-		.dline > [data-col='progress'] { display: flex; grid-area: bar; }
-		.dline > [data-col='status'] { display: flex; grid-area: st; }
-		.dline > [data-col='time'] { display: block; grid-area: time; }
-		.dline > [data-col='title'] { flex-direction: column; justify-content: center; gap: 1px; min-width: 0; }
-		.dline > [data-col='time'] { justify-self: end; color: var(--text-muted); font: var(--t-footnote); }
-	.dline > [data-col='bin'] { display: flex; grid-area: mn; align-self: center; justify-content: center; }
-		.dline > [data-col='poster'] { width: 36px; height: 54px; }
-		.dline > [data-col='status'] { font: 400 12px/16px var(--font-ui); }
-		.dline > [data-col='time'] { font-variant-numeric: tabular-nums; white-space: nowrap; }
 	/* Phone: the status pills stay on one line and the row scrolls sideways; tighter pills fit all five at 390 px, and no label is faded or cut. */
 	.tabrow { scroll-padding-inline: var(--dl-gutter); }
 	.tabrow .tab { padding: 0 8px; gap: 4px; }
@@ -735,9 +697,8 @@
 		.qbtn:focus-visible { outline: none; border-radius: var(--r-sm); box-shadow: var(--focus-ring); }
 		.qcap { display: inline-flex; align-items: center; gap: 3px; color: var(--text-muted); font-weight: 400; }
 		.qline .qt { min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* Free space and time left give way before the review pill. */
-		.qrv { flex: none; margin-inline-start: auto; min-height: 24px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--fail) 14%, transparent); color: var(--fail-text); font: 600 12px/1 var(--font-ui); } .qrv:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+		.qrv { flex: none; margin-inline-start: auto; min-height: 24px; padding: 0 10px; border: 0; border-radius: var(--r-btn); background: color-mix(in srgb, var(--fail) 14%, transparent); color: var(--fail-text); font: 600 12px/1 var(--font-ui); } .qrv:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 		.listbox:has(:global(.psel)) .dlrows { padding-bottom: 140px; }
-		.dline > [data-col='progress'] { height: 4px; align-self: center; }
 	.strip { gap: 4px 14px; }
 	}
 	@media (max-width: 640px) {
@@ -746,14 +707,8 @@
 	}
 	@media (min-width: 641px) {
 		.tin { border: 1px solid var(--line-strong); border-radius: var(--r-card); background: var(--surface-2); box-shadow: var(--shadow-card); overflow: clip; }
-		.tin .chead { background: color-mix(in srgb, var(--surface-3) 70%, var(--surface-2)); border-bottom-color: var(--line-strong); }
 		.listbox :global(.tin .chead) { background: color-mix(in srgb, var(--surface-3) 70%, var(--surface-2)); }
 	}
-	.facets { display: grid; grid-template-columns: 42px 42px auto; column-gap: 4px; align-items: center; justify-content: start; }
-	.fc { position: relative; justify-self: start; padding: 0; border: 0; background: none; color: var(--text-muted); font: var(--t-caption); cursor: pointer; }
-	.fc.on { color: var(--text); font-weight: 600; }
-	.fc:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: calc(3px * var(--radius-scale, 1)); }
-	.fc .sbar { right: 0; bottom: -7px; }
 	/* Chrome drops its ::-webkit scrollbar rules once scrollbar-width or scrollbar-color is set, so those two are Firefox only. */
 	@supports not selector(::-webkit-scrollbar) {
 		.tw { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 24%, transparent) transparent; }
@@ -765,24 +720,24 @@
 	.tw::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 	.tw::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: var(--r-card); background: color-mix(in srgb, var(--text) 26%, transparent) padding-box; }
 	@media (min-width: 641px) {
-		.body { padding: 0 12px 0 14px; }
-	.hdr, .tabrow { border-bottom: 0; }
+		.app { --dl-gutter: 40px; }
+		.hdr { padding-left: 36px; }
+		.body { padding: 14px 40px 0; }
+	.hdr { position: relative; z-index: 6; min-height: var(--topbar); box-sizing: border-box; padding-block: 0; border-bottom: 1px solid var(--line); }
+	.hdr::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
 	.col { overflow: clip; border-radius: var(--r-card); }
 		.col > .listbox { background: var(--surface-2); border-radius: var(--r-card) var(--r-card) 0 0; }
 	.col .tin { border-color: transparent; box-shadow: none; }
-	.hk { display: flex !important; align-items: center; justify-content: center; min-width: 28px; padding: 0 !important; }
-		.hk .hpk { margin: 0; translate: none; transform: none; }
-	.ch[data-col='poster'] .lbl { transform: translateX(calc(var(--gap) / 2 + 0.5px)); }
 	}
 	.tw::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--text) 40%, transparent) padding-box; }
 	@media (max-width: 640px) {
 		.tab, .stab { height: 32px; }
-		.trchip, .qrv { min-height: 32px; }
+		.qrv { min-height: 32px; }
 	}
 	/* Touch phones get 44px targets; the hit area grows with an invisible ::after so nothing moves. */
 	@media (max-width: 767px) and (pointer: coarse) {
-		.tab, .stab, .trchip { position: relative; }
-		.tab::after, .stab::after, .trchip::after { content: ''; position: absolute; inset: -10px 0; }
+		.tab, .stab { position: relative; }
+		.tab::after, .stab::after { content: ''; position: absolute; inset: -10px 0; }
 		.subin { overflow: clip visible; }
 	}
 	@media (max-width: 640px) and (pointer: coarse) {

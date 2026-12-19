@@ -11,8 +11,8 @@
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Popover from '#lib/ui/Popover.svelte';
 	import { setFollow } from '#lib/ui/follow.ts';
-	import { rebaseBar, ComingSoon, MiniMonth, FollowWho, CalBanner, CalListRows, rowWords, DEFAULT_LOOK, type CaptionLook, byDay, entryKey, readMonthHidden, saveMonthHidden, shows, entryHref, weekStart, addDays, entryDay, weekRange, rangeChunks, titlesFromAddress, itemDot, missingToSearch, searchBody, oneMovieDate, movieFacts, followsOk, withFollow, readFollows, saveFollows, startFollows, type Follows, type MovieFacts, ymd, readView, saveView, startView, type CalendarView, type TitlesShown, MovieDatePick, nameMovieDate, startMovieDate, type MovieDate } from '#lib/discover/index.ts';
-	import { libraryBrief, partOff, partOn } from '#lib/mediafiles/index.ts';
+	import { rebaseBar, ComingSoon, MiniMonth, CalListRows, DEFAULT_LOOK, type CaptionLook, byDay, entryKey, readMonthHidden, saveMonthHidden, shows, weekStart, addDays, entryDay, weekRange, rangeChunks, titlesFromAddress, missingToSearch, searchBody, oneMovieDate, movieFacts, followsOk, withFollow, readFollows, saveFollows, startFollows, type Follows, type MovieFacts, ymd, readView, saveView, startView, type CalendarView, type TitlesShown, MovieDatePick, nameMovieDate, startMovieDate, type MovieDate, keptRead } from '#lib/discover/index.ts';
+	import { libraryBrief, LIBRARY_KEEP, partOff, partOn } from '#lib/mediafiles/index.ts';
 	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
@@ -201,7 +201,9 @@
 	let away = $state(false);
 
 	let asks = 0;
-	async function load() {
+	// More dates reuse the titles already read; news about a title reads them again.
+	const titles = keptRead(libraryBrief, api.changes, LIBRARY_KEEP);
+	async function load(news = false) {
 		const n = ++asks;
 		fetching = true;
 		try {
@@ -209,7 +211,7 @@
 			// The server takes up to a year per query; a longer stretch is asked in pieces.
 			const [parts, t] = await Promise.all([
 				Promise.all(rangeChunks(r.from, r.to).map((c) => api.get<CalendarAnswer>(`/calendar?from=${c.from}&to=${c.to}`))),
-				libraryBrief()
+				titles(news)
 			]);
 			if (n !== asks) return;
 			movies = new Map(t.filter((x) => x.kind === 'movie').map((x) => [x.id, movieFacts(x)]));
@@ -336,7 +338,6 @@
 		}
 	}
 
-	const dotWord = $derived({ have: t('discover.calendar.inTheLibrary'), missing: t('discover.calendar.missing'), getting: t('discover.calendar.downloading'), problem: t('discover.calendar.needsAttention'), upcoming: t('discover.calendar.comingUp'), notkept: t('discover.titleLibrary.notKeptUpToDate') });
 
 	onMount(() => {
 		const mq = matchMedia('(max-width: 1023px)');
@@ -354,7 +355,7 @@
 			u.searchParams.delete('span');
 			replaceState(u, page.state);
 		}
-		const again = () => (scroller.notePlace(), void load());
+		const again = () => (scroller.notePlace(), void load(true));
 		const offs = [live.on('title', again), live.on('resync', again)];
 		return () => {
 			offs.forEach((off) => off());
@@ -370,34 +371,6 @@
 </script>
 
 <svelte:window onscroll={scroller.onScroll} />
-
-{#snippet item(e: CalendarEntry, prevWhen = '')}
-	{@const dot = itemDot(e, todayKey)}
-	{@const w = rowWords({ key: entryKey(e), day: entryDay(e), lead: e, entries: [e] }, look, todayKey)}
-	{@const lines = w.lines.length ? w.lines : ['']}
-	<li class="item k-{e.kind}" data-testid="cal-item">
-		<!-- The time column: the air time, or Cinema, At home, Out now; a quiet All day without a time. -->
-		<!-- A time repeated from the row above is left blank, so the eye sees when it changes. -->
-		<span class="tcol" class:quiet={w.quiet} class:same={w.when === prevWhen} data-testid="cal-when">{w.when}</span>
-		<div class="it">
-			<span class="when-phone" class:quiet={w.quiet} aria-hidden="true">{w.when}</span>
-			<a href={to(entryHref(e))}>{w.title}</a>
-			<!-- Each line only when it has real data; the status dot starts the first. -->
-			{#each lines as l, i (i)}
-				<span class="sub" class:first={i === 0} data-testid="cal-cap"
-					>{#if i === 0}<span class="sdot {dot}" title={dotWord[dot]} aria-hidden="true"></span><span class="sr-only">{dotWord[dot]}. </span>{/if}{l}</span
-				>
-			{/each}
-			{#if follows === 'everyone'}<span class="who"><FollowWho {e} /></span>{/if}
-		</div>
-		<!-- The bell follows or stops following the title; lit when you follow it. -->
-		<span class="row-bell" class:on={e.following}>
-			<IconButton icon={e.following ? 'bellOn' : 'bell'} size="sm" tipSide="below-end" label={e.following ? t('discover.calendar.unfollow', { name: e.name }) : t('discover.calendar.follow', { name: e.name })} aria-pressed={!!e.following} disabled={flipping === e.title_id} onclick={() => flipFollow(e, !e.following)} data-testid="cal-follow" />
-		</span>
-		<!-- The wide banner (title art with its logo) fills the row's right side, edge to edge. -->
-		<span class="bwrap"><CalBanner {e} /></span>
-	</li>
-{/snippet}
 
 {#snippet monthBtn(primary: boolean)}
 	<!-- Hides or shows the small month; the days then take the full width. -->
@@ -567,11 +540,11 @@
 					{:else if agenda.length === 0}
 						<EmptyState compact icon="calendar" title={t('discover.calendar.noDatesFrom', { rangeName })} />
 					{:else}
-						<CalListRows days={agenda} layout={1} today={todayKey} {look} {follows} {flipping} onfollow={flipFollow} />
+						<CalListRows days={agenda} layout={1} today={todayKey} {look} {follows} {flipping} ahead={nothingAhead ? t('discover.calendarScroll.nothingFromToday') : ''} onfollow={flipFollow} />
 					{/if}
 				</div>
 			{/key}
-			{#if nothingAhead}<p class="more-note ahead" data-testid="cal-nothing-ahead">{t('discover.calendarScroll.nothingFromToday')}</p>{/if}
+			{#if nothingAhead && (view === 'cards' || filteredOut || agenda.length === 0)}<p class="more-note ahead" data-testid="cal-nothing-ahead">{t('discover.calendarScroll.nothingFromToday')}</p>{/if}
 			<!-- Reaching the end loads the next weeks, up to a year. -->
 			<div class="endless" use:scroller.endless={fetching} aria-hidden="true"></div>
 			{#if fetching}<p class="more-note" role="status">{t('discover.calendar.loadingTheNextWeeks')}</p>{/if}
@@ -610,19 +583,16 @@
 		.today-btn :global(.ui-btn > span) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 	}
 	.segs { display: flex; flex-wrap: wrap; gap: 10px; max-width: 100%; }
-	.kinds { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; flex-basis: 100%; }
-	.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block; }
-	.k-cinema .dot, .k-digital .dot { background: var(--info); }
-	.k-physical .dot { background: var(--wait); }
-	.k-episode .dot { background: var(--ok); }
-	.k-album .dot { background: var(--text-muted); }
 
 	.cal-body { overflow-x: clip; overflow-clip-margin: 24px; display: grid; grid-template-columns: minmax(0, 1fr) 260px; column-gap: 28px; align-items: start; transition: grid-template-columns var(--dur) var(--ease-out), column-gap var(--dur) var(--ease-out); }
 	/* Month hidden: it slides off to the right and the days take its room. */
 	@media (min-width: 1024px) { .cal-body.month-off { grid-template-columns: minmax(0, 1fr) 0px; column-gap: 0px; } }
 	.cal-body .side { transition: top var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out); }
 	.cal-body.month-off .side { opacity: 0; transform: translateX(24px); pointer-events: none; overflow: hidden; visibility: hidden; width: 0; padding: 0; outline: 0; box-shadow: none; }
-	.month-btn { display: inline-flex; align-items: center; gap: 2px; height: 36px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text); cursor: pointer; transition: background var(--dur-fast) var(--ease-out); }
+	.month-btn { display: inline-flex; align-items: center; gap: 2px; height: 36px; padding: 0 10px; border: 0; border-radius: calc(14px * var(--radius-scale, 1)); background: var(--surface-2); color: var(--text); cursor: pointer; transition: background var(--dur-fast) var(--ease-out); }
+	/* Control row matches the search field: 14px outer, 10px inner. */
+	.tools :global(.ui-seg), .slim :global(.ui-seg), .tools :global(.trigger.button), .slim :global(.trigger.button) { border-radius: calc(14px * var(--radius-scale, 1)); }
+	.tools :global(.ui-seg .thumb), .slim :global(.ui-seg .thumb), .tools :global(.ui-seg button), .slim :global(.ui-seg button) { border-radius: calc(10px * var(--radius-scale, 1)); }
 	.month-btn.sm { height: 32px; padding: 0 8px; }
 	.month-btn:hover { background: var(--surface-3); }
 	.month-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
@@ -631,6 +601,7 @@
 	.cal-main { min-width: 0; }
 	.side { position: sticky; top: calc(var(--topbar) + 16px); padding: 14px; border-radius: var(--r-panel); background: var(--surface-1); outline: 1px solid var(--line); box-shadow: var(--shadow-card); }
 	.phone-only { display: none; }
+	.phone-only :global(.ui-ibtn) { border-radius: var(--r-btn); }
 	.wide-only:empty { display: none; }
 	.sheet-mini, .sheet-filters { display: flex; flex-direction: column; gap: 16px; padding: 4px 0 12px; }
 	.sheet-mini .range-nav { justify-content: space-between; }
@@ -678,9 +649,8 @@
 	.showing .sw span { color: var(--text-muted); font: var(--t-footnote); }
 	.showing .n { flex: none; min-width: 24px; padding: 1px 7px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text-muted); font: var(--t-caption); font-variant-numeric: tabular-nums; text-align: center; }
 	.showing button.on .n { background: var(--surface-3); color: var(--text); }
-	.follow-note { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; color: var(--text-muted); font: var(--t-callout); animation: view-in var(--dur) var(--ease-out) both; }
 	/* Today, once it shows: a soft ring pulses twice so the eye finds it. */
-	.today-btn { display: inline-flex; border-radius: var(--r-pill); animation: today-ping 1.2s var(--ease-out) 2; }
+	.today-btn { display: inline-flex; border-radius: var(--r-btn); animation: today-ping 1.2s var(--ease-out) 2; }
 	@keyframes today-ping { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-fill) 55%, transparent); } to { box-shadow: 0 0 0 10px transparent; } }
 	/* While the bar shows, the small month and picked days sit below it. */
 	.cal-body.barred .side { top: calc(var(--topbar) + 76px); }
@@ -693,74 +663,6 @@
 	.ahead { text-align: center; }
 	.more-note { margin-top: 18px; color: var(--text-muted); font: var(--t-callout); }
 
-	.days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-	.day { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px; padding: 12px; border-radius: var(--r-panel); background: var(--surface-1); outline: 1px solid var(--line); box-shadow: var(--shadow-card); scroll-margin-top: 8px; }
-	/* Today is told by a small tag under the date, not by colour. */
-	.today-tag { margin-top: 6px; display: inline-flex; }
-	.when { display: flex; flex-direction: column; align-items: center; padding-top: 2px; }
-	.dow { color: var(--accent-text); font: var(--t-caption); text-transform: none; }
-	.when b { font: var(--t-title2); font-variant-numeric: tabular-nums; }
-	.item { display: flex; align-items: center; gap: 10px; padding: 8px 0; min-width: 0; }
-	.item + .item { border-top: 1px solid var(--line); }
-	/* List rows: the banner fills the row's right side, out to the card's edge (the card's corners round it). */
-	.day { overflow: hidden; }
-	/* The picture fills the whole row (time, words and all); a dark wash from the left keeps the words readable. Each row has the picture's own wide shape, so every row is the same size; it grows a little on hover. */
-	.item { position: relative; min-height: 84px; padding-right: 12px; transition: min-height var(--dur) var(--ease-out); }
-	@media (hover: hover) { .item:hover { min-height: 96px; } }
-	.bwrap { position: absolute; top: 0; bottom: 0; left: -12px; right: -12px; }
-	/* Each row is its own soft card: rounded picture, a small gap between rows (no fades into the page, which turned white in light mode). */
-	@media (min-width: 641px) { .bwrap { border-radius: var(--r-card); overflow: hidden; } .item + .item { border-top: 0; margin-top: 6px; } } 
-	.bwrap :global(.cal-banner) { -webkit-mask-image: none; mask-image: none; }
-	/* Behind the words: a frosted, darkened patch (blur, dim and a little grain of colour) that feathers softly into the picture, plus a faint wash over the rest so the right side keeps its colour. */
-	.bwrap::before { content: ''; position: absolute; z-index: 1; top: 0; bottom: 0; left: 0; width: min(520px, 62%); pointer-events: none;
-		background: linear-gradient(90deg, rgb(10 10 12 / .72), rgb(10 10 12 / .55) 60%, rgb(10 10 12 / .35));
-		-webkit-backdrop-filter: blur(16px) saturate(1.25) brightness(.8); backdrop-filter: blur(16px) saturate(1.25) brightness(.8);
-		-webkit-mask-image: linear-gradient(90deg, #000 0%, #000 68%, rgb(0 0 0 / .6) 84%, transparent 100%); mask-image: linear-gradient(90deg, #000 0%, #000 68%, rgb(0 0 0 / .6) 84%, transparent 100%); }
-	.bwrap::after { content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none;
-		background: linear-gradient(90deg, rgb(8 8 10 / .25) 0%, rgb(8 8 10 / 0) 70%), linear-gradient(0deg, rgb(8 8 10 / .25), rgb(8 8 10 / 0) 45%); }
-	/* Over the picture the words are always light, in both themes. */
-	@media (min-width: 641px) { .item .it a, .item .tcol { color: #fff; } .item .sub, .item .sub.first, .item .tcol.quiet { color: rgb(255 255 255 / .82); } .item .sub.first { color: #fff; } } 
-	.it, .tcol, .row-bell { position: relative; z-index: 2; }
-	/* The words have one fixed width, so the bell sits at the same spot on every row. */
-	.it { display: flex; flex-direction: column; min-width: 0; flex: 0 1 260px; }
-	.who { display: flex; min-width: 0; margin-top: 3px; }
-	.row-bell { flex: none; align-self: center; margin-left: 4px; }
-	/* A round glass behind the bell keeps it visible over any picture. */
-	.row-bell :global(.ui-ibtn) { background: rgb(0 0 0 / .45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-radius: 50%; }
-	:global(html:not([data-theme='dark'])) .row-bell :global(.ui-ibtn) { background: rgb(255 255 255 / .7); }
-	.row-bell :global(.ui-ibtn) { color: var(--text-faint); transition: color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out); }
-	.item:hover .row-bell :global(.ui-ibtn), .row-bell :global(.ui-ibtn:focus-visible) { color: var(--text-muted); }
-	.row-bell.on :global(.ui-ibtn) { color: var(--accent-text); }
-	.it a { color: var(--text); font: var(--t-headline); font-size: 15px; overflow-wrap: anywhere; }
-	.it a:hover { text-decoration: underline; text-underline-offset: 3px; }
-	.sub { color: var(--text-muted); font: var(--t-subhead); font-weight: 400; min-height: 1lh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	/* Phones: the episode range wraps instead of losing its end to "…". */
-	@media (max-width: 767px) { .sub { white-space: normal; overflow: visible; text-overflow: clip; } }
-	.sub.first { color: var(--text); }
-	/* One size for times and words (8 PM, In theaters, Streaming, Album), wide enough for the longest. */
-	/* Set like the row's title (same face, weight and size) so it reads as part of the row. */
-	.tcol { flex: none; width: 92px; font: var(--t-headline); font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text); align-self: center; text-align: center; }
-	.tcol.quiet { color: var(--text-muted); }
-	.tcol.same { visibility: hidden; }
-	.when-phone { display: none; }
-	/* Phones: the time sits above the title as a small bold line instead of a column. */
-	@media (max-width: 640px) {
-		.tcol { display: none; }
-		/* Phones: the banner becomes a slim strip across the top of the row, the words below it; a smaller picture leaves the words room on narrow phones. */
-		.item { flex-wrap: wrap; padding-right: 0; min-height: 0; }
-		.bwrap, .item:first-child .bwrap, .item:last-child .bwrap { position: relative; inset: auto; order: -1; flex: 0 0 100%; width: 100%; height: 56px; border-radius: var(--r-sm); overflow: hidden; }
-		.bwrap :global(.cal-banner) { -webkit-mask-image: none; mask-image: none; }
-		.bwrap::before, .bwrap::after { display: none; }
-		.item { gap: 8px; }
-		.when-phone { display: block; font: var(--t-footnote); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
-		.when-phone.quiet { color: var(--text-muted); font-weight: 500; }
-	}
-	.sdot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; background: var(--text-faint); }
-	.sdot.have { background: var(--ok); }
-	.sdot.missing { background: var(--fail); }
-	.sdot.getting { background: var(--wait); }
-	.sdot.problem { background: transparent; box-shadow: inset 0 0 0 1.5px var(--fail); }
-	.sdot.upcoming { background: var(--info); }
 	.days-sk { display: flex; flex-direction: column; gap: 22px; max-width: 1120px; }
 	.day-sk { display: flex; gap: 20px; align-items: flex-start; }
 
@@ -777,22 +679,13 @@
 		.slim .range { flex: 1; text-align: center; }
 	}
 
-	.muted { color: var(--text-muted); }
-	.field { display: flex; flex-direction: column; gap: 6px; }
-	.hint { color: var(--text-muted); font: var(--t-footnote); }
-	.acts { display: flex; flex-wrap: wrap; gap: 8px; }
 	@media (max-width: 640px) {
 		.month-nav { width: 100%; margin-right: 0; }
 		.month-nav .range-nav { justify-content: space-between; }
 		.slim-wrap { top: calc(44px + env(safe-area-inset-top)); }
 		:global(html.bar-hidden) .slim-wrap { transform: none; }
 		.segs, .segs > :global(.ui-seg) { width: 100%; }
-		.acts > :global(*) { flex: 1 1 100%; }
-		/* The filter chips are one sideways row on phones. */
-		.tools .kinds { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 2px var(--gutter); }
-		.tools .kinds::-webkit-scrollbar { display: none; }
-		.tools .kinds > :global(*) { flex: none; }
 	}
-	@media (prefers-reduced-motion: reduce) { .view-in, .today-btn, .follow-note { animation: none; } .cal-body, .cal-body .side, .month-btn .chev { transition: none; } .row-bell :global(.ui-ibtn) { transition: none; } .showing button { transition: none; } .slim, .slim-wrap.on .slim, .slim-wrap { transition: none; } } 
+	@media (prefers-reduced-motion: reduce) { .view-in, .today-btn { animation: none; } .cal-body, .cal-body .side, .month-btn .chev { transition: none; } .showing button { transition: none; } .slim, .slim-wrap.on .slim, .slim-wrap { transition: none; } } 
 	@media (min-width: 768px) and (max-width: 1200px) { .tools .view-seg { display: none; } .tools .view-ico { display: inline-flex; } }
 </style>

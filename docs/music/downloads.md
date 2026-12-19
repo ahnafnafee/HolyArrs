@@ -47,7 +47,7 @@ If the download fails or stalls too long, HolyArrs:
 
 1. turns the Release down for every track of the album,
 2. removes the download from your Downloader, if that setting is on,
-3. searches once more and grabs the next Release that passes your Pick rules.
+3. searches once more and grabs the next Release that passes your Quality Rules.
 
 The stall limits are the same settings movies and shows use.
 

@@ -334,7 +334,7 @@
 	.panel :global(.field .input) { text-align: left; }
 	.light :global(.input) { background: rgb(255 255 255 / 0.6); border-color: rgb(255 255 255 / 0.75); color: #111; }
 	.light :global(.input:hover) { border-color: rgb(0 0 0 / 0.16); }
-	.light :global(.input:focus-visible) { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(229 53 43 / 0.22); }
+	.light :global(.input:focus-visible) { border-color: color-mix(in srgb, var(--text, #fff) 35%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--text, #fff) 14%, transparent); }
 	.pw { position: relative; display: flex; align-items: center; }
 	.pw .input { padding-right: 52px; }
 	.pw .input::-ms-reveal { display: none; }

@@ -35,13 +35,10 @@ func (m *Manager) HandleGrab(ctx context.Context, r *jobs.Run) error {
 	}
 	id, err := m.Grab(ctx, r.Job.Subject.ID, int64(relID), by)
 	var te *TagsError
-	if errors.As(err, &te) || errors.Is(err, ErrOutsideTorrent) {
-		// No Downloader takes the title's tags, or the torrent sits in the Downloader
-		// outside HolyArrs's category where HolyArrs may not take it. Trying again
-		// changes nothing until a person acts, so the Slot waits on a decision. A Slot
-		// that moved on meanwhile refuses the change; nothing is left to do then.
-		if mediafiles.MoveSlot(ctx, m.Store, r.Job.Subject.ID, mediafiles.SlotNeedsADecision, err.Error(), domain.Actor{Kind: "job", ID: r.Job.ID}) == nil {
-			m.publish("slot", map[string]any{"id": r.Job.Subject.ID, "state": mediafiles.SlotNeedsADecision, "reason": err.Error(), "not_sent": true})
+	if errors.As(err, &te) || errors.Is(err, ErrOutsideTorrent) || errors.Is(err, errPausedRetry) {
+		// Retry cannot fix a tag mismatch, an outside torrent or a paused retry.
+		if saveErr := m.grabDecision(ctx, r.Job.Subject.ID, int64(relID), err, domain.Actor{Kind: "job", ID: r.Job.ID}); saveErr != nil {
+			return saveErr
 		}
 		r.SetResult(map[string]any{"not_sent": err.Error()})
 		return nil
@@ -80,6 +77,9 @@ func (m *Manager) HandleGrab(ctx context.Context, r *jobs.Run) error {
 			m.notSentEvent(ctx, r.Job.Subject.ID, int64(relID), rr.msg, domain.Actor{Kind: "job", ID: r.Job.ID})
 		}
 		r.SetResult(map[string]any{"not_sent": rr.msg})
+		return nil
+	}
+	if m.endNotNZB(ctx, r, int64(relID), err) {
 		return nil
 	}
 	var fe interface{ Final() bool }
@@ -255,7 +255,7 @@ func (m *Manager) Grab(ctx context.Context, slotID, releaseID int64, by domain.A
 			cands = fit
 			dls, skipped = m.order(fit, now)
 			// A Downloader whose Download just stalled (a dead VPN) is tried last.
-			if stalled, _, err := m.stalledDownloaders(ctx, now); err == nil {
+			if stalled, _, err := m.StalledDownloaders(ctx, now); err == nil {
 				dls = stalledLast(dls, stalled)
 			}
 			// Each Downloader sends with its category for the title's kind, unless
@@ -292,12 +292,14 @@ func (m *Manager) Grab(ctx context.Context, slotID, releaseID int64, by domain.A
 			m.sabVersionCategory(ctx, d)
 			ext, own, err := m.send(ctx, d, rel, slotID, hash, window > 0)
 			if err != nil {
-				if errors.Is(err, ErrUncertain) || errors.Is(err, ErrAttemptStopped) || errors.Is(err, ErrOutsideTorrent) {
+				if errors.Is(err, ErrUncertain) || errors.Is(err, ErrAttemptStopped) || errors.Is(err, ErrOutsideTorrent) || errors.Is(err, errPausedRetry) {
 					return 0, err
 				}
 				fails = append(fails, err)
 				if unreachable(err) {
 					failed = append(failed, d.ID)
+				} else if errors.As(err, new(notAnNZB)) {
+					break // the next Downloader would read the same link and get the same answer
 				}
 				continue
 			}
@@ -317,10 +319,10 @@ func (m *Manager) Grab(ctx context.Context, slotID, releaseID int64, by domain.A
 			return 0, grabFailed(fails)
 		}
 	}
-	// The Download row and the Slot move are one write, so a kill cannot leave a
-	// Download with the Slot still chosen.
+	// Commit the Download and the Slot move together so a crash cannot leave the Slot chosen.
 	moved := []int64{slotID}
 	adopted := false
+	var current mediafiles.Slot
 	// The send's Log line is stamped before the row is written, so a state line the poller
 	// writes in between still falls inside this life (the Log starts at the latest send).
 	sentAt := time.Now().UTC()
@@ -373,7 +375,6 @@ func (m *Manager) Grab(ctx context.Context, slotID, releaseID int64, by domain.A
 				}
 			}
 		}
-		var current mediafiles.Slot
 		if err := database.Get(ctx, tx, "slots", slotID, &current); err != nil {
 			return err
 		}
@@ -452,6 +453,7 @@ func (m *Manager) Grab(ctx context.Context, slotID, releaseID int64, by domain.A
 	}
 	m.eventAt(ctx, dl, "download_sent", fmt.Sprintf("Sent %s to %s", rel.Name, d.Name), sentAt)
 	m.pushSeedGoal(ctx, d, *dl)
+	m.pauseSupersededTorrent(ctx, d, current.ActiveDownloadID, *dl)
 	for _, id := range moved {
 		m.publish("slot", map[string]any{"id": id, "state": mediafiles.SlotDownloading})
 	}
@@ -470,8 +472,8 @@ func (m *Manager) Grab(ctx context.Context, slotID, releaseID int64, by domain.A
 // meanwhile is left as it is. Without turnDown the Release is passed over once
 // no Slot is chosen for it and no Download came of it, so it no longer reads as
 // sent and a search can pick it again.
-func (m *Manager) giveUp(ctx context.Context, slotID, releaseID int64, reason string, turnDown bool, by domain.Actor) {
-	m.giveUpOne(ctx, slotID, releaseID, reason, turnDown, by)
+func (m *Manager) giveUp(ctx context.Context, slotID, releaseID int64, reason string, turnDown bool, by domain.Actor, extra ...map[string]any) {
+	m.giveUpOne(ctx, slotID, releaseID, reason, turnDown, by, extra...)
 	// A season pack is one grab for many Slots: the others chosen for the same
 	// Release would wait forever for a send that will not come.
 	rows, err := m.Store.Read().QueryContext(ctx, `SELECT id FROM slots WHERE state = 'chosen' AND chosen_release_id = ? AND id <> ?
@@ -495,7 +497,7 @@ func (m *Manager) giveUp(ctx context.Context, slotID, releaseID int64, reason st
 	}
 }
 
-func (m *Manager) giveUpOne(ctx context.Context, slotID, releaseID int64, reason string, turnDown bool, by domain.Actor) {
+func (m *Manager) giveUpOne(ctx context.Context, slotID, releaseID int64, reason string, turnDown bool, by domain.Actor, extra ...map[string]any) {
 	freed := false
 	err := m.Store.Write(ctx, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, "UPDATE slots SET chosen_release_id = NULL WHERE id = ? AND state = 'chosen' AND chosen_release_id = ?", slotID, releaseID)
@@ -530,7 +532,7 @@ func (m *Manager) giveUpOne(ctx context.Context, slotID, releaseID int64, reason
 		return
 	}
 	m.publish("slot", map[string]any{"id": slotID, "state": mediafiles.SlotWanted, "reason": reason, "not_sent": true})
-	m.notSentEvent(ctx, slotID, releaseID, reason, by)
+	m.notSentEvent(ctx, slotID, releaseID, reason, by, extra...)
 	if turnDown && m.OnFailed != nil {
 		m.OnFailed(ctx, slotID)
 	}

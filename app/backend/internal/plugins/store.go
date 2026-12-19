@@ -396,6 +396,10 @@ func writeReaderSynced(path string, r io.Reader) error {
 }
 
 func writeFileSynced(path string, data []byte) error {
+	// A fresh data folder may not have the plugins folder yet.
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o700)
 	if err != nil {
 		return err

@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="စပွန်ဆာများ"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.32: desktop Tags မီနူး၊ ပြင်ဆင်မှု ၆ ခုနှင့် လုံခြုံရေး ပြင်ဆင်မှု ၃ ခု။** 1.3.31 တွင် Nyaa ကို built-in site အဖြစ်၊ Telegram poster ပုံများ၊ တစ်ပြိုင်နက် ဖျက်ခြင်းနှင့် အခြား ပြောင်းလဲမှု ၇ ခု ထည့်ခဲ့သည်။ [အသစ်များကို ကြည့်ရန်](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: ပိတ်မိနေသော ဒေါင်းလုဒ်များ လျော့နည်းလာသည်။** သေနေသော၊ ရပ်နေသော တောရန့်များ၊ Usenet ထည့်သွင်းမှုများနှင့် မက်တာဒေတာ ဘန်နာကို ပြင်ဆင်ပြီးပါပြီ။ [အသစ်များကို ကြည့်ရန်](https://holyarrs.com/whats-new/)
 
 > သင့် HolyArrs ထဲရှိ poster၊ trailer နှင့် ရမှတ်တိုင်းသည် ကျွန်တော်ကိုယ်တိုင် run ပြီး ကိုယ်တိုင်ငွေပေးထားသော server မှ လာခြင်းဖြစ်၍ လူတိုင်းအတွက် အခမဲ့ ဆက်ရှိနေသည်။ HolyArrs က သင့်ရုပ်ရှင်ညကို နည်းနည်းပိုကောင်းစေခဲ့ရင်၊ စပွန်ဆာတစ်ယောက်က ကျွန်တော်တို့ အားလုံးအတွက် မီးဆက်လင်းနေအောင် ကူညီပေးပါသည် 💛
 >
@@ -83,7 +83,7 @@ services:
 docker compose up -d
 ```
 
-`http://your-server:6262` ကိုဖွင့်ပြီး ပိုင်ရှင်အကောင့်ကို ဖန်တီးပါ။ setup အတိုလေးက folder များ၊ downloader တစ်ခုနှင့် source တစ်ခုကို အဆင့်ဆင့် ပြပေးပါမည်။
+`http://your-server:6262` ကိုဖွင့်ပြီး ပိုင်ရှင်အကောင့်ကို ဖန်တီးပါ။ setup အတိုလေးက folder များ၊ downloader တစ်ခုနှင့် indexer တစ်ခုကို အဆင့်ဆင့် ပြပေးပါမည်။
 
 ရှာဖွေရမည့် API key မရှိပါ။ ဒုတိယ container မလိုပါ။ setting တိုင်းကို အောက်ပါ [လက်စွဲ](#manual) တွင် ရှင်းပြထားသည်။
 
@@ -110,15 +110,15 @@ docker compose up -d
 
 ## 🎬 title တစ်ခု တောင်းဆိုလိုက်ရင် သင့် library ထဲ ရောက်လာမည်
 
-တစ်စုံတစ်ယောက်က title တစ်ခု တောင်းဆိုသည်။ HolyArrs က သင့် source များတွင် ရှာဖွေပြီး သင့်ရွေးချယ်မှုစည်းမျဉ်းများဖြင့် အကောင်းဆုံး release ကို ရွေးကာ သင့် downloader ထံ ပို့ပြီး library ထဲ ထည့်သိမ်းပေးသည်။ ရောက်လာသောအခါ သင့် media server ကို အသိပေးသည်။
+တစ်စုံတစ်ယောက်က title တစ်ခု တောင်းဆိုသည်။ HolyArrs က သင့် indexer များတွင် ရှာဖွေပြီး သင့်အရည်အသွေးစည်းမျဉ်းများဖြင့် အကောင်းဆုံး release ကို ရွေးကာ သင့် downloader ထံ ပို့ပြီး library ထဲ ထည့်သိမ်းပေးသည်။ ရောက်လာသောအခါ သင့် media server ကို အသိပေးသည်။
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="streaming app တစ်ခုလို ရှာဖွေကြည့်ပါ။ ဘာမဆို တောင်းဆိုပါ။ သူရှာတွေ့မည်။ သင့် downloader ထံ တိုက်ရိုက်။ စာတန်းထိုး သိမ်းထားမည်။ သင့် library ထဲသို့။" /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | streaming app တစ်ခုလို ရှာဖွေကြည့်ပါ။ title တစ်ခုပေါ် pointer တင်လိုက်ရင် trailer ပြသည်။ |
-| 🙋 **တောင်းဆိုမှုများ** | ရှိုးတစ်ခုလုံး သို့မဟုတ် ရာသီတစ်ခုတည်း။ သင်ကိုယ်တိုင် အတည်ပြုပါ၊ သို့မဟုတ် ယုံကြည်ရသူများကို တန်းစီမှုကျော်ခွင့်ပေးပါ။ Plex နှင့် Pulsarr watchlist များ တောင်းဆိုမှုများ ဖြစ်လာနိုင်သည်။ |
-| 🎯 **ရွေးချယ်မှုစည်းမျဉ်းများ** | ဘယ် release အနိုင်ရမလဲ သင်ဆုံးဖြတ်ပါ: အရွယ်အစား၊ အရည်အသွေး၊ ဘာသာစကား။ |
+| 🙋 **တောင်းဆိုမှုများ** | ရုပ်ရှင်တစ်ကား၊ ရှိုးတစ်ခုလုံး သို့မဟုတ် ရာသီတစ်ခုတည်း။ သင်ကိုယ်တိုင် အတည်ပြုပါ၊ သို့မဟုတ် ယုံကြည်ရသူများကို တန်းစီမှုကျော်ခွင့်ပေးပါ။ Plex နှင့် Pulsarr watchlist များ တောင်းဆိုမှုများ ဖြစ်လာနိုင်သည်။ |
+| 🎯 **အရည်အသွေးစည်းမျဉ်းများ** | ဘယ် release အနိုင်ရမလဲ သင်ဆုံးဖြတ်ပါ: အရွယ်အစား၊ အရည်အသွေး၊ ဘာသာစကား။ |
 | 💬 **စာတန်းထိုး** | သင်ရွေးသော ဘာသာစကားများဖြင့်၊ စာတန်းထိုး site များတွင် ရှာပြီး ဖိုင်နှင့်အတူ သိမ်းထားသည်။ |
 | 📅 **ပြက္ခဒိန်** | သင် follow လုပ်ထားသမျှ၏ နောက်ထပ်ထုတ်လွှင့်မည့်အရာ။ |
 | 🔔 **သတိပေးချက်များ** | Discord, email, Telegram, ntfy, Gotify, Pushover သို့မဟုတ် webhook။ |
@@ -149,27 +149,26 @@ docker compose up -d
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Downloader များ: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet။ Media server များ: Plex, Jellyfin, Emby။" /></picture>
 
 - **Downloader များ:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Media server များ:** Plex, Jellyfin, Emby
-- **Source များ:** မည်သည့် Torznab သို့မဟုတ် Newznab indexer မဆို၊ သို့မဟုတ် Prowlarr သို့မဟုတ် Jackett
-- **သင့် setup ကို import လုပ်နိုင်သည့်နေရာများ:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Media server များ:** Plex, Jellyfin, Emby, Silo (အစမ်း), Kodi, Navidrome/Subsonic
+- **Indexer များ:** built-in torrent site များ၊ မည်သည့် Torznab သို့မဟုတ် Newznab indexer မဆို၊ သို့မဟုတ် သင့် Prowlarr သို့မဟုတ် Jackett
 
 <a id="moving"></a>
 
 ## 🚚 သင့် setup ဟောင်းကို ယူလာပါ
 
-**Settings > Import from other apps** ကိုဖွင့်ပြီး app ဟောင်းတစ်ခုချင်းစီ၏ လိပ်စာနှင့် API key (သို့မဟုတ် backup zip) ကို ထည့်ပါ၊ ဘာပါလာမလဲ ရွေးပါ၊ ထို့နောက် **Import** ကို ရွေးပါ။ import တစ်ခုကို နောက်မှ ပြန်ဖျက်နိုင်သည်။
+**Settings > Import from Old Apps** ကိုဖွင့်ပြီး app ဟောင်းတစ်ခုချင်းစီ၏ လိပ်စာနှင့် API key (qBittorrent: သို့မဟုတ် user name နှင့် password) (သို့မဟုတ် backup zip) ကို ထည့်ပါ၊ ဘာပါလာမလဲ ရွေးပါ၊ ထို့နောက် **Import** ကို ရွေးပါ။ import တစ်ခုကို နောက်မှ ပြန်ဖျက်နိုင်သည်။
 
 | မည်သည့်နေရာမှ | ဘာပါလာမလဲ |
 |---|---|
-| Sonarr, Radarr, Lidarr | library folder များ၊ title များ၊ ရွေးချယ်မှုစည်းမျဉ်းများအဖြစ် quality profile များ၊ ချန်လှပ်မှုများ၊ အမည်ပေးပုံ၊ indexer များနှင့် download client များ |
-| Prowlarr | source များအဖြစ် indexer များ |
-| Bazarr | မူလ စာတန်းထိုး ဘာသာစကားများ |
+| Sonarr, Radarr, Lidarr | library folder များ၊ title များ၊ အရည်အသွေးစည်းမျဉ်းများအဖြစ် quality profile များ၊ ချန်လှပ်မှုများ၊ အမည်ပေးပုံ၊ indexer များနှင့် download client များ |
+| Prowlarr | indexer များ |
+| Bazarr | မူလ စာတန်းထိုး ဘာသာစကားများနှင့် အကောင့်မလိုသော စာတန်းထိုး site များ |
 | Seerr, Overseerr | လူများနှင့် ၎င်းတို့၏ စောင့်ဆိုင်းနေသော သို့မဟုတ် အတည်ပြုပြီးသော တောင်းဆိုမှုများ |
 | qBittorrent, SABnzbd | Downloader များ |
 
 HolyArrs သည် သင့် app ဟောင်းများကို ဖတ်ရုံသာဖတ်ပြီး ဘာမှမပြောင်းလဲပါ။ ထို့ကြောင့် ယုံကြည်လာသည်အထိ နှစ်ခုလုံးကို ဘေးချင်းယှဉ် run နိုင်သည်။
 
-key နှင့် password များ ပါမလာပါ။ ၎င်းတို့ကို ပြန်ရိုက်ထည့်ပါ သို့မဟုတ် ဖိုင်မှ import လုပ်ပါ။ custom format များသည် ၎င်းတို့ကို အမှတ်ပေးသော ရွေးချယ်မှုစည်းမျဉ်းများ၏ လက္ခဏာများအဖြစ် ပါလာသည်။ tag များနှင့် မှတ်တမ်းများ ပါမလာပါ။ media ဖိုင်များ ဘယ်တော့မှ မရွှေ့ပါ။ အဆင့်ဆင့်: [Import from other apps](https://docs.HolyArrs.com/migrate/)။
+key နှင့် password များ ပါမလာပါ။ ၎င်းတို့ကို ပြန်ရိုက်ထည့်ပါ သို့မဟုတ် ဖိုင်မှ import လုပ်ပါ။ custom format များသည် ၎င်းတို့ကို အမှတ်ပေးသော အရည်အသွေးစည်းမျဉ်းများ၏ လက္ခဏာများအဖြစ် ပါလာသည်။ tag များ ပါမလာပါ။ Sonarr နှင့် Radarr က မကြာသေးမီက download မှတ်တမ်းကို ယူလာသည်။ media ဖိုင်များ ဘယ်တော့မှ မရွှေ့ပါ။ အဆင့်ဆင့်: [Import from other apps](https://docs.HolyArrs.com/migrate/)။
 
 ## 🧭 မလုပ်နိုင်သေးသည်များ
 
@@ -282,7 +281,7 @@ container setting များကို compose ထဲတွင် ထည့်�
 | `-v /tv` | ရွေးချယ်နိုင်သည်။ ရှိုး library folder။ |
 | `-v /music` | ရွေးချယ်နိုင်သည်။ ဂီတ library folder။ |
 | `-v /downloads` | ရွေးချယ်နိုင်သည်။ သင့် downloader ၏ ဒေါင်းလုဒ် folder။ |
-| `--read-only=true` | ရွေးချယ်နိုင်သည်။ `/config` နှင့် `/tmp` သာ ရေးနိုင်ဖို့ လိုသည်။ |
+| `--read-only=true` | ရွေးချယ်နိုင်သည်။ `--tmpfs /tmp` ထည့်ပါ၊ `/config` နှင့် `/tmp` သာ ရေးနိုင်ဖို့ လိုသည်။ |
 | `--user=1000:1000` | ရွေးချယ်နိုင်သည်။ သတ်မှတ်ထားသော user အဖြစ် စတင်သည်။ ထိုအခါ `PUID` နှင့် `PGID` ကို လျစ်လျူရှုသည်။ |
 
 နောက်ထပ် variable များ (reverse proxy, URL base, save path): [Environment variable များ](https://docs.HolyArrs.com/reference/env-vars/)။
@@ -313,7 +312,7 @@ HolyArrs သည် သင့် media သို့မဟုတ် ဒေါင�
 
 `http://your-server:6262` ကိုဖွင့်ပြီး ပိုင်ရှင်အကောင့်ကို ချက်ချင်း ဖန်တီးပါ။ မူလ password မရှိပါ။ သင်ဖန်တီးမပြီးမချင်း HolyArrs ကို ပထမဆုံးဖွင့်သူ ပိုင်ရှင်ဖြစ်လာမည်။
 
-နောက်ဖွင့်လာမည့် setup က သင့် folder များ၊ downloader တစ်ခုနှင့် source တစ်ခုကို မေးမည်။ လမ်းညွှန်: [First run](https://docs.HolyArrs.com/start/first-run/)။
+နောက်ဖွင့်လာမည့် setup က သင့် folder များ၊ downloader တစ်ခုနှင့် indexer တစ်ခုကို မေးမည်။ လမ်းညွှန်: [First run](https://docs.HolyArrs.com/start/first-run/)။
 
 <a id="media-folders"></a>
 
@@ -338,7 +337,7 @@ docker compose pull
 docker compose up -d
 ```
 
-ဗားရှင်းအသစ်က data သိမ်းဆည်းပုံကို ပြောင်းလဲပါက HolyArrs သည် အရင်ဆုံး backup တစ်ခု ယူမည်။ ၎င်းသို့ ပြန်သွားရန်: `docker exec holyarrs /holyarrs restore --pre-update`၊ ထို့နောက် `docker restart holyarrs`။ update လုပ်နေစဉ် `/config` ကို ဘယ်တော့မှ မဖယ်ရှားပါနှင့်။ [Updates](https://docs.HolyArrs.com/run/updates/) ကို ကြည့်ပါ။
+ဗားရှင်းအသစ်က data သိမ်းဆည်းပုံကို ပြောင်းလဲပါက HolyArrs သည် အရင်ဆုံး backup တစ်ခု ယူမည်။ ပြန်သွားရန် [ဗားရှင်းဟောင်းသို့ ပြန်သွားခြင်း](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version) ကို လိုက်နာပါ။ update လုပ်နေစဉ် `/config` ကို ဘယ်တော့မှ မဖယ်ရှားပါနှင့်။
 
 ## လုံခြုံရေး
 
@@ -396,7 +395,7 @@ image တွင် shell မရှိသောကြောင့် `docker exec
 | --- | --- |
 | မေးခွန်းတစ်ခု | [HolyArrs Community](https://community.holyarrs.com) သို့မဟုတ် [Discord](https://discord.com/invite/mthsvesKpC) |
 | အကြံဉာဏ် သို့မဟုတ် မဲ | [HolyArrs Community](https://community.holyarrs.com)၊ [r/HolyArrs](https://reddit.com/r/HolyArrs) နှင့် [လမ်းပြမြေပုံ](https://holyarrs.com/roadmap/) |
-| bug တစ်ခု | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (bug နှင့် လမ်းပြမြေပုံ အတွက်သာ) |
+| bug တစ်ခု | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (bug၊ လမ်းပြမြေပုံနှင့် စီစဉ်ထားသော pull request များ) |
 | လုံခြုံရေးပြဿနာ | [SECURITY](../SECURITY.md) |
 | အခြားအရာ | support@HolyArrs.com |
 
@@ -404,7 +403,7 @@ image တွင် shell မရှိသောကြောင့် `docker exec
 
 [CONTRIBUTING](../CONTRIBUTING.md) ကိုဖတ်ပါ၊ ထို့နောက် [Architecture](../../docs/dev/architecture.md) နှင့် [Setup](../../docs/dev/setup.md)။ ကြီးမားသောပြောင်းလဲမှုမလုပ်မီ issue တစ်ခု ဖွင့်ပါ။
 
-သင့်ပထမဆုံး pull request တွင် bot တစ်ခုက လိုင်စင်သဘောတူညီချက်အတို ([CLA.md](../CLA.md)) ကို လက်ခံရန် မေးပါမည်။ တစ်ချက်နှိပ်ရုံ၊ တစ်ကြိမ်တည်း။
+သင့်ပထမဆုံး pull request တွင် bot တစ်ခုက လိုင်စင်သဘောတူညီချက်အတို ([CLA.md](../CLA.md)) ကို လက်ခံရန် မေးပါမည်။ သင် စာကြောင်းတစ်ကြောင်းဖြင့် တစ်ကြိမ်တည်း ပြန်ဖြေရုံသာ။
 
 ## လိုင်စင်
 

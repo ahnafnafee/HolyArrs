@@ -113,7 +113,9 @@ func checkAll(ctx context.Context, b *hooks.Broker, holders []string, job func(i
 			out = stricter(out, importer.CheckAnswer{Answer: importer.CheckReview, Reason: id + ": could not check it: " + hooks.ErrNoProvider.Error()})
 		}
 	}
+	hold := false
 	waitFor := func(id, reason string) {
+		hold = hold || slices.Contains(holders, id)
 		if !slices.Contains(out.Waiting, id) {
 			out.Waiting = append(out.Waiting, id)
 		}
@@ -170,6 +172,7 @@ func checkAll(ctx context.Context, b *hooks.Broker, holders []string, job func(i
 		}
 		out = stricter(out, importer.CheckAnswer{Answer: a.Answer, Reason: reason, Dir: dir, Waiting: out.Waiting})
 	}
+	out.Hold = hold
 	return out
 }
 

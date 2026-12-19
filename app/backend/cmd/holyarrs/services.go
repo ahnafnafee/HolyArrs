@@ -108,7 +108,7 @@ type services struct {
 	// ExtraArt and ExtraRatings read the server's stored title art and outside ratings
 	// from the metadata server; nil (or a source off there) shows neither.
 	ExtraArt func(ctx context.Context, kind, id string) (metadata.ServerArt, error)
-	// ImageBase is the metadata server's picture origin ("<server>/v1/img");
+	// ImageBase is the metadata server's picture origin ("<server>/metadata/v1/img");
 	// its sharp artist photo is the first choice for every artist picture.
 	// Empty skips it.
 	ImageBase    string
@@ -253,7 +253,7 @@ func (s *services) fill() {
 		if s.Live != nil {
 			pub = s.Live // a nil hub must stay a nil Publisher
 		}
-		s.Search = &sources.Searcher{Store: s.Store, Live: pub, Secrets: s.Secrets, Queue: q,
+		s.Search = &sources.Searcher{Store: s.Store, Live: pub, Secrets: s.Secrets, Queue: q, NoDownloadWaited: downloads.NoDownloadWaitedSQL,
 			OnChosen: func(ctx context.Context, slotID, releaseID int64) {
 				if q == nil {
 					return

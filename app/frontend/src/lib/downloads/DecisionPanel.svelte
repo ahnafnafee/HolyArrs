@@ -2,6 +2,8 @@
 	import { ask as askSure } from '#lib/ui/ask.svelte.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
+	import serverLines from '#lib/core/i18n/messages/en/server-lines.json';
+	import { cap } from './history-lines.ts';
 	// Choices for a download that needs a decision: one reason, one primary fix, the rest under More, and the plan behind Why. A season pack or album gets the same shape for the whole pack.
 	import Button from '#lib/ui/Button.svelte';
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
@@ -129,6 +131,8 @@
 	}
 
 	const primary = (d: Decision): Fix => decisionFix(d);
+	// The decision API capitalizes the stored line and adds a full stop. Only this refusal replaces the tag advice.
+	const pausedRetry = cap(serverLines['server.downloads.this-earlier-torrent-is-still-paused']) + '.';
 	// Set edition only for an edition refusal; a file refused in place of the copy points to another Version.
 	function reasonLine(d: Decision): string {
 		if (d.reading) return t('downloads.dp.readingFolder');
@@ -212,7 +216,7 @@
 {#snippet why(d: Decision, key: string)}
 	{@const r = d.reason ? plainReason(d.reason) : null}
 	<div class="raw" id="why-{key}" hidden={!whyOpen[key]} data-testid="decision-why-box">
-		<p>{whyWords(d)}</p>
+		<p>{d.why === 'not_sent' && d.reason === pausedRetry ? reasonLine(d) : whyWords(d)}</p>
 		{#if r && reasonKind(d) !== 'plain'}<p>{reasonWords(r.text)}</p>{/if}
 		{#if d.has_copy}<p>{t('downloads.dp.hasCopy')}</p>{/if}
 		{#if admin && d.release_name}<p class="mono">{t('downloads.dp.releaseColon', { name: d.release_name })}</p>{/if}

@@ -210,7 +210,7 @@
 	.key-row .input.has-get { padding-inline-end: 110px; }
 	.key-acts { position: absolute; inset-inline-end: 6px; top: 6px; bottom: 6px; display: flex; gap: 6px; }
 	.key-get { display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; border-radius: var(--r-btn); background: var(--accent); color: var(--on-accent, #fff); font: 600 13px/1 var(--font-ui); text-decoration: none; white-space: nowrap; }
-	.key-get:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	.key-get:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 2px; }
 	@media (hover: hover) { .key-get:hover { filter: brightness(1.08); } }
 	.brings h2 { margin: 0 0 10px; font: 600 15px/20px var(--font-ui); text-align: start; }
 	.brings .hint { margin: 10px 0 0; text-align: start; }
@@ -262,7 +262,7 @@
 	.tile-label { font: 600 14px/1.2 var(--font-ui); color: var(--text); text-align: center; }
 	@media (hover: hover) { .tile:hover { border-color: var(--line-strong); } }
 	.tile:active { transform: scale(0.98); }
-	.tile.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--surface-1)); color: var(--accent-text); }
+	.tile.on { border-color: color-mix(in srgb, var(--text) 35%, transparent); background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
 	.tile:has(input:focus-visible) { box-shadow: var(--focus-ring); }
 	/* Family: a two-way switch, the picked side lifted. */
 	.way { margin-top: var(--s-4); }
@@ -298,7 +298,7 @@
 	.row-acts { display: flex; gap: 16px; padding: 6px 4px 0; }
 	.quiet:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-sm); }
 	/* Add another: the same pill as Manage and Add another on every setup step. */
-	.add-row { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; height: 40px; padding: 0 16px; border: 1px solid var(--g-line-hover, var(--line-strong)); border-radius: var(--r-pill); background: none; color: var(--ink, var(--text)); font: 600 14px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
+	.add-row { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; height: 40px; padding: 0 16px; border: 1px solid var(--g-line-hover, var(--line-strong)); border-radius: var(--r-btn); background: none; color: var(--ink, var(--text)); font: 600 14px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
 	.add-row:hover:not(:disabled) { background: rgb(var(--ink-rgb, 255 255 255) / 0.12); }
 	.add-row:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--s-4); margin-top: var(--s-4); align-items: start; }

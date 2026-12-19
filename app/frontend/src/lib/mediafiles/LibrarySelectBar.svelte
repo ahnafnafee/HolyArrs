@@ -133,16 +133,16 @@
 	.acts { display: flex; flex-direction: column; margin-inline: -10px; }
 	.act { display: flex; align-items: center; gap: 14px; min-height: 48px; padding-inline: 10px; border-radius: var(--r-card); color: var(--text); font: var(--t-body); text-align: start; }
 	.act:active:not(:disabled) { background: var(--surface-3); }
-	.act:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+	.act:focus-visible { outline: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text, #fff) 35%, transparent); }
 	.act:disabled { opacity: var(--disabled-opacity); }
 	.act.danger { color: var(--fail-text); }
 	.ic { width: 24px; flex: none; display: grid; place-items: center; color: var(--text-muted); }
 	.lbl { flex: 1; min-width: 0; padding-block: 12px; overflow-wrap: break-word; }
 	.sep { height: 1px; margin: 6px 10px; background: var(--line); }
 	.picks { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 10px 8px 48px; }
-	.pick { max-width: 100%; min-height: 44px; padding: 10px 16px; overflow-wrap: anywhere; text-align: start; border-radius: var(--r-pill); background: var(--surface-3); color: var(--text); font: var(--t-callout); font-weight: 600; }
+	.pick { max-width: 100%; min-height: 44px; padding: 10px 16px; overflow-wrap: anywhere; text-align: start; border-radius: var(--r-btn); background: var(--surface-3); color: var(--text); font: var(--t-callout); font-weight: 600; }
 	.pick:active:not(:disabled) { background: var(--line-strong); }
-	.pick:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--accent); }
+	.pick:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--text, #fff) 35%, transparent); }
 	.pick:disabled { opacity: var(--disabled-opacity); }
 	.heading { padding: 12px 10px 4px 48px; color: var(--text-muted); font: var(--t-footnote); font-weight: 600; }
 </style>

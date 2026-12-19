@@ -181,7 +181,7 @@ for (const width of [1366, 375]) {
 		// "Build with code": two links, the guide and the template.
 		await addSheet.getByTestId('plugins-add-dev').click();
 		await expect(addSheet.getByRole('link')).toHaveCount(2);
-		await expect(addSheet.getByTestId('plugins-add-guide')).toHaveAttribute('href', 'https://github.com/HolyArrs/HolyArrs-Plugins/blob/main/docs/making-a-plugin.md');
+		await expect(addSheet.getByTestId('plugins-add-guide')).toHaveAttribute('href', 'https://github.com/HolyArrs/HolyArrs-Plugins/blob/main/docs/making-plugins.md');
 		await expect(addSheet.getByTestId('plugins-add-template')).toHaveAttribute('href', 'https://github.com/HolyArrs/HolyArrs-Plugins/tree/main/docs/template');
 		await noSidewaysScroll(page);
 		await page.screenshot({ path: test.info().outputPath(`add-sheet-${width}.png`) });

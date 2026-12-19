@@ -62,7 +62,7 @@ func unpackRars(ctx context.Context, downloadID int64, root string, cands []Cand
 	}
 	var firsts, others []string
 	for _, c := range cands {
-		if IsMedia(filepath.Ext(c.Path)) {
+		if IsMedia(candidateExt(c.Path)) {
 			rel, err := filepath.Rel(root, c.Path)
 			if err != nil {
 				rel = filepath.Base(c.Path)
@@ -303,8 +303,18 @@ func unpackOthers(ctx context.Context, downloadID int64, root string, firsts []s
 	}
 	tmp := filepath.Join(parent, fmt.Sprintf(".holyarrs-unpack-%d", downloadID))
 	cleanup := func() { _ = os.RemoveAll(tmp) }
+	if checkPlanFrom(ctx) {
+		// As for RAR: the plugin looks at these files and the import reuses them.
+		cleanup = noop
+	}
+	done := filepath.Join(tmp, unpackDone)
+	if _, err := os.Stat(done); err == nil {
+		if extra, err := scanUnpacked(tmp); err == nil && len(extra) > 0 {
+			return extra, cleanup, ""
+		}
+	}
 	fail := func(why string) ([]Candidate, func(), string) {
-		cleanup()
+		_ = os.RemoveAll(tmp)
 		return nil, noop, why
 	}
 	_ = os.RemoveAll(tmp)
@@ -342,10 +352,11 @@ func unpackOthers(ctx context.Context, downloadID int64, root string, firsts []s
 			return fail(whySafely)
 		}
 	}
-	extra, err := Scan(tmp)
+	extra, err := scanUnpacked(tmp)
 	if err != nil {
 		return fail(whyDamaged)
 	}
+	_ = os.WriteFile(done, nil, 0o666)
 	return extra, cleanup, ""
 }
 

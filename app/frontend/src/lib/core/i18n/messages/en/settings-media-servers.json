@@ -123,5 +123,14 @@
 	"settings.mediaServers.playback.range": "Time range",
 	"settings.mediaServers.playback.plays.day": "Plays per day",
 	"settings.mediaServers.playback.plays.week": "Plays per week",
-	"settings.mediaServers.playback.plays.month": "Plays per month"
+	"settings.mediaServers.playback.plays.month": "Plays per month",
+	"settings.mediaServers.playback.tautulli.title": "Import from Tautulli",
+	"settings.mediaServers.playback.tautulli.url": "Tautulli address",
+	"settings.mediaServers.playback.tautulli.key": "Tautulli API key",
+	"settings.mediaServers.playback.tautulli.hint": "Adds the plays Tautulli kept for this server. The key is not saved. Keep this page open until it finishes.",
+	"settings.mediaServers.playback.tautulli.start": "Import",
+	"settings.mediaServers.playback.tautulli.progress": "{done} of {total} plays read",
+	"settings.mediaServers.playback.tautulli.done": "Import finished. Plays added: {added}",
+	"settings.mediaServers.playback.tautulli.stop": "Stop",
+	"settings.mediaServers.playback.tautulli.stopped": "Import stopped. Plays added: {added}. Run it again to continue."
 }

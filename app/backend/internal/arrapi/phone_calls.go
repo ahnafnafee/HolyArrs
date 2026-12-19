@@ -128,6 +128,7 @@ func (h *handler) titleHistory(w http.ResponseWriter, r *http.Request) {
 		}
 		return false
 	})
+	h.fillHistory(ctx, rows)
 	if err := h.historyInclude(ctx, r, rows); err != nil {
 		internalError(w, err)
 		return

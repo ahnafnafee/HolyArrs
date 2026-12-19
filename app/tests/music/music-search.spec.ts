@@ -62,6 +62,8 @@ test('Choose a release on the album page: verdicts, a Release turned down, the F
 	await expect(ch.getByTestId('choose-warnings')).toContainText('One download fills 4 tracks of Harbour Songs.');
 	await ch.getByRole('button', { name: 'Choose', exact: true }).click();
 	await expect(page.getByRole('status')).toContainText('For 4 tracks');
+	await expect(flac.getByTestId('verdict')).toHaveText('Previously chosen');
+	await expect(flac.getByRole('button', { name: /^Choose/ })).toHaveCount(0);
 	await expect(page.getByTestId('track-state')).toHaveText(Array(4).fill(/Chosen|Downloading/), { timeout: 20_000 });
 });
 

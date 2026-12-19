@@ -33,13 +33,13 @@ A hardlink is a second name for the same file. It takes no extra space and is ma
 1. Make the folders on the host:
 
    ```sh
-   mkdir -p /srv/data/downloads/{torrents,usenet} /srv/data/media/{movies,tv,music}
+   sudo mkdir -p /srv/data/downloads/{torrents,usenet} /srv/data/media/{movies,tv,music}
    ```
 
 2. Give your `PUID` user write access:
 
    ```sh
-   chown -R 1000:1000 /srv/data
+   sudo chown -R 1000:1000 /srv/data
    ```
 
 3. Mount the parent in HolyArrs: `- /srv/data:/data`.

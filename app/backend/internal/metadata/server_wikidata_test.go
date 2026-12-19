@@ -11,17 +11,17 @@ import (
 func TestWikidataReadsServer(t *testing.T) {
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path + "?" + r.URL.RawQuery {
-		case "/v1/wikidata/title/tv/1396?":
+		case "/metadata/v1/wikidata/title/tv/1396?":
 			_, _ = w.Write([]byte(`{"qid":"Q1079","tallies":[{"family":"emmy","wins":15,"nominations":40}],"awards":[{"name":"Primetime Emmy Award for Outstanding Drama Series","family":"emmy","won":true,"year":2013}]}`))
-		case "/v1/wikidata/person/31?":
+		case "/metadata/v1/wikidata/person/31?":
 			_, _ = w.Write([]byte(`{"qid":"Q2263","born":"1956-07-09","summary":{"extract":"An actor.","url":"https://en.wikipedia.org/wiki/Tom_Hanks","license":"CC BY-SA 4.0"}}`))
-		case "/v1/wikidata/person/33?":
+		case "/metadata/v1/wikidata/person/33?":
 			_, _ = w.Write([]byte(`{"qid":"Q3","summary":{"extract":"x","url":"https://en.wikipedia.org/wiki/X","license_url":"javascript:alert(1)"}}`))
-		case "/v1/wikidata/person/34?":
+		case "/metadata/v1/wikidata/person/34?":
 			_, _ = w.Write([]byte(`{"qid":"Q4","summary":{"extract":"x","url":"javascript:alert(1)//en.wikipedia.org/"}}`))
-		case "/v1/wikidata/person/32?":
+		case "/metadata/v1/wikidata/person/32?":
 			_, _ = w.Write([]byte(`{"qid":"Q1","summary":{"extract":"x","url":"https://evil.test/"}}`))
-		case "/v1/wikidata/award-winners?kind=movie":
+		case "/metadata/v1/wikidata/award-winners?kind=movie":
 			_, _ = w.Write([]byte(`{"kind":"movie","results":[{"tmdb":13,"wins":6},{"tmdb":603,"wins":4}]}`))
 		default:
 			w.WriteHeader(404)

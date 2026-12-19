@@ -112,3 +112,23 @@ func TestCompleteOnDiskNeedsTheDownloadItself(t *testing.T) {
 		t.Fatal("a leftover .nfo finished the download")
 	}
 }
+
+// A torrent whose only file has a scrambled name and no extension still
+// counts as finished on disk when the file is a video inside (#2551).
+func TestCompleteOnDiskExtensionlessVideo(t *testing.T) {
+	save := t.TempDir()
+	data, err := os.ReadFile("../mediafiles/testdata/intact.mkv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(save, "fqtpWynRLEXuPhir"), data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if !filesComplete([]domain.SeenFile{{Name: "fqtpWynRLEXuPhir", Size: int64(len(data))}}, save, nil) {
+		t.Fatal("the extensionless video did not count")
+	}
+	writeFile(t, filepath.Join(save, "README"), 4)
+	if filesComplete([]domain.SeenFile{{Name: "README", Size: 4}}, save, nil) {
+		t.Fatal("a text file without an extension finished the download")
+	}
+}

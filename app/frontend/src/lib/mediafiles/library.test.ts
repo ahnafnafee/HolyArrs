@@ -166,7 +166,7 @@ describe('library letters and quiet states', () => {
 		it('never shows Failed to members', () => {
 			expect(posterStatus(title('A', 'failed'), 'staff')).toEqual({ kind: 'failed', label: 'Failed — no reason recorded; open the title for details' });
 			expect(posterStatus(title('A', 'failed'), 'member')).toEqual({ kind: 'requested', label: 'Requested' });
-			expect(posterStatus({ ...title('A', 'failed'), asks: [{ state: 'approved' } as never] }, 'member')).toEqual({ kind: 'approved', label: 'Approved · looking for a copy' });
+			expect(posterStatus({ ...title('A', 'failed'), asks: [{ state: 'approved' } as never] }, 'member')).toEqual({ kind: 'approved', label: 'Requested · looking for a copy' });
 		});
 
 		it('tells members a missing movie is on its way', () => {
@@ -185,6 +185,7 @@ describe('library letters and quiet states', () => {
 		it('counts tracks for an artist and says ready to listen', () => {
 			const artist: TitleView = { ...title('Tin Lanterns'), kind: 'artist', slots: [], artist: { mbid: '', status: '', new_albums: '', album_types: [], secondary_types: [], release_statuses: [], albums: 1, included: 1, tracks: 4, in_library: 4, missing: 0, not_out_yet: 0, better_wanted: 0 } };
 			expect(posterStatus(artist, 'member')).toEqual({ kind: 'in_library', label: 'Ready to listen' });
+			expect(posterStatus({ ...artist, artist: { ...artist.artist!, better_wanted: 1 } }, 'staff')).toEqual({ kind: 'in_library', label: '1 · Below good enough' });
 			expect(posterStatus({ ...artist, artist: { ...artist.artist!, in_library: 2, missing: 2 } }, 'staff')?.label).toBe('Missing · 2');
 		});
 	});

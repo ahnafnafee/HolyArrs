@@ -13,7 +13,7 @@ func TestWantMusicPackageStatuses(t *testing.T) {
 	mbid := "B8A7C51F-362C-4DCB-A259-BC6E0095F0A6"
 	var code int
 	hs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/music/package-want/"+strings.ToLower(mbid) || r.Header.Get("Authorization") != "Bearer tok" {
+		if r.URL.Path != "/metadata/v1/music/package-want/"+strings.ToLower(mbid) || r.Header.Get("Authorization") != "Bearer tok" {
 			t.Errorf("asked %s auth %q", r.URL.Path, r.Header.Get("Authorization"))
 		}
 		w.WriteHeader(code)

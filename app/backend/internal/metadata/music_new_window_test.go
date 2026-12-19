@@ -9,7 +9,7 @@ import (
 
 func TestMusicNewWindowReads(t *testing.T) {
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/music/new" || r.Header.Get("Authorization") == "" {
+		if r.URL.Path != "/metadata/v1/music/new" || r.Header.Get("Authorization") == "" {
 			w.WriteHeader(404)
 			return
 		}

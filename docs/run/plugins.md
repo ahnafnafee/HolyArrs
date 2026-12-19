@@ -5,7 +5,7 @@ level: Setup
 sidebar: { order: 12 }
 ---
 
-Plugins add extra features to HolyArrs, such as [remote access with Tailscale](remote-access.md) or [getting Sources past bot checks with FlareSolverr](../downloads/flaresolverr.md).
+Plugins add extra features to HolyArrs, such as [remote access with Tailscale](remote-access.md) or [getting Indexers past bot checks with FlareSolverr](../downloads/flaresolverr.md).
 
 ## Before you start
 
@@ -35,7 +35,7 @@ The memory, processor and process caps need cgroups v2 on the host; without them
 | Plugin | What it does |
 |---|---|
 | Tailscale | Reach HolyArrs from your own devices anywhere. See [Remote access](remote-access.md). |
-| FlareSolverr | Gets Sources past a site's bot check with the FlareSolverr you run. See [Get past bot checks with FlareSolverr](../downloads/flaresolverr.md). |
+| FlareSolverr | Gets Indexers past a site's bot check with the FlareSolverr you run. See [Get past bot checks with FlareSolverr](../downloads/flaresolverr.md). |
 
 ## Install a plugin
 

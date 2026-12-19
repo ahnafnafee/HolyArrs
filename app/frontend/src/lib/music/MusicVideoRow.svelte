@@ -108,6 +108,6 @@
 	.frame video.in { opacity: 1; }
 	.badge { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: var(--r-pill); font-size: 11px; font-weight: 600; background: rgb(0 0 0 / 0.55); color: #fff; }
 	.name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.vcard:focus-visible .frame { outline: 2px solid var(--accent, #fa2d48); outline-offset: 2px; }
+	.vcard:focus-visible .frame { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 2px; }
 	@media (min-width: 768px) { .row { --video-item: 340px; } }
 </style>

@@ -202,7 +202,7 @@
 				</span>
 			</fieldset>
 		</SettingsCard>
-		<SettingsCard id="approved-asks" title={t('settings.requests.approved')}>
+		<SettingsCard id="approved-asks" title={t('settings.requests.approved')} advancedName={t('settings.requests.approvedAdvanced')}>
 			<Field id="ask-folder" label={t('settings.requests.movieFolder')}>
 				<select id="ask-folder" class="input" bind:value={settings.library_folder_id}>
 					<!-- 0 lets the storage groups pick when they hold a folder of the kind, else it is the first folder. -->

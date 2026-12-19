@@ -45,7 +45,7 @@ func (s *Service) MusicNewWindow(ctx context.Context, window string) (MusicNew, 
 	if err != nil || tok == "" || strings.ContainsAny(tok, "\r\n") {
 		return out, accessErr(err)
 	}
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/v1/music/new?"+url.Values{"window": {window}}.Encode(), nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/metadata/v1/music/new?"+url.Values{"window": {window}}.Encode(), nil)
 	req.Header.Set("Authorization", "Bearer "+tok)
 	req.Header.Set("Accept", "application/json")
 	resp, err := s.http.Do(req)

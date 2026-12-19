@@ -630,7 +630,7 @@
 	.c-words h1 { margin: 0; font-size: clamp(30px, 3vw, 40px); color: var(--text); }
 	.c-line { margin: 0; color: var(--text-muted); font: 500 17px/1.3 var(--font-ui); letter-spacing: -.005em; font-variant-numeric: tabular-nums; }
 	.acts { display: flex; align-items: center; gap: 10px; padding-bottom: 8px; }
-	.go { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: var(--r-pill); background: var(--text); color: var(--bg); font: 600 15px/1 var(--font-ui); text-decoration: none; }
+	.go { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: var(--r-btn); background: var(--text); color: var(--bg); font: 600 15px/1 var(--font-ui); text-decoration: none; }
 	.go:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.slimwrap { position: sticky; top: var(--topbar); z-index: 25; height: 0; margin-bottom: calc(var(--gap) * -1); transition: transform var(--bar-glide); }
 	:global(html.bar-hidden) .slimwrap { transform: translateY(calc(-1 * var(--topbar))); }
@@ -662,7 +662,7 @@
 	.acard::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, color-mix(in srgb, var(--ap-bg, #000) 70%, #000) 0%, color-mix(in srgb, var(--ap-bg, #000) 35%, transparent) 45%, transparent 75%), linear-gradient(to right, rgb(0 0 0 / .35), transparent 60%); }
 	.a-glow { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(60% 50% at var(--mx, 70%) var(--my, 20%), rgb(255 255 255 / .1), transparent 70%); opacity: 0; transition: opacity var(--dur) var(--ease-out); }
 	.acard:hover .a-glow { opacity: 1; }
-	.a-more { align-self: flex-start; margin-top: 6px; padding: 9px 16px; border-radius: var(--r-pill); background: rgb(255 255 255 / 14%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 16%); backdrop-filter: blur(20px) saturate(160%); font: 600 14px/1 var(--font-ui); transition: background var(--dur-fast) var(--ease-out); }
+	.a-more { align-self: flex-start; margin-top: 6px; padding: 9px 16px; border-radius: var(--r-btn); background: rgb(255 255 255 / 14%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 16%); backdrop-filter: blur(20px) saturate(160%); font: 600 14px/1 var(--font-ui); transition: background var(--dur-fast) var(--ease-out); }
 	.acard:hover .a-more { background: rgb(255 255 255 / 24%); }
 	.acard:hover { translate: 0 -2px; }
 	.acard:focus-visible { outline: none; box-shadow: var(--focus-ring); }

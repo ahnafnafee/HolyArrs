@@ -244,3 +244,42 @@ func TestPartialPackReplacementImports(t *testing.T) {
 		t.Fatalf("not the replacement: %+v", placed)
 	}
 }
+
+// When the wait runs out, a download a plugin must check waits in Review;
+// any other is imported.
+func TestWaitRunsOut(t *testing.T) {
+	for name, c := range map[string]struct {
+		hold  bool
+		state string
+	}{"must check": {true, "held"}, "optional": {false, "done"}} {
+		t.Run(name, func(t *testing.T) {
+			w := setup(t)
+			im := &Importer{Store: w.s, Check: func(context.Context, CheckAsk) CheckAnswer {
+				return CheckAnswer{Answer: CheckWait, Waiting: []string{"enc"}, Hold: c.hold}
+			}}
+			ctx := withWaiting(context.Background(), []string{"enc"}, true, nil)
+			imp, err := im.Import(ctx, w.dlID, false, domain.System)
+			if err != nil || imp.State != c.state {
+				t.Fatalf("import %+v err %v", imp, err)
+			}
+		})
+	}
+}
+
+// A check cut short by the app stopping places nothing: the Slot waits for
+// the next start, where it is checked again.
+func TestStoppedCheckPlacesNothing(t *testing.T) {
+	w := setup(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	im := &Importer{Store: w.s, Check: func(context.Context, CheckAsk) CheckAnswer {
+		cancel()
+		return CheckAnswer{Answer: CheckPass}
+	}}
+	if _, err := im.Import(ctx, w.dlID, false, domain.System); err == nil {
+		t.Fatal("imported after the check was cut short")
+	}
+	placed, _ := database.Select[mediafiles.File](context.Background(), w.s.Read(), "files", "")
+	if len(placed) != 0 {
+		t.Fatalf("placed %+v", placed)
+	}
+}

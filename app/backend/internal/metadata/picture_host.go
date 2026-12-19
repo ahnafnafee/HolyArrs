@@ -14,11 +14,11 @@ import (
 // addresses; the rest of the app only takes pictures under its own.
 type pictureHost struct {
 	next http.RoundTripper
-	own  string // the install's picture store, "https://host/v1/img/"
+	own  string // the install's picture store, "https://host/metadata/v1/img/"
 }
 
 // pictureLink is a picture store address on any host.
-var pictureLink = regexp.MustCompile(`https://[A-Za-z0-9.-]+(?::[0-9]+)?/v1/img/`)
+var pictureLink = regexp.MustCompile(`https://[A-Za-z0-9.-]+(?::[0-9]+)?/metadata/v1/img/`)
 
 func (p pictureHost) RoundTrip(req *http.Request) (*http.Response, error) {
 	next := p.next

@@ -21,6 +21,7 @@
 		look,
 		follows,
 		flipping = null,
+		ahead = '',
 		onfollow
 	}: {
 		days: { day: string; items: CalendarEntry[] }[];
@@ -29,11 +30,12 @@
 		look: CaptionLook;
 		follows: Follows;
 		flipping?: number | null;
+		/** A closing line under the list ("Nothing from today on"), kept to the list's width. */ ahead?: string;
 		onfollow: (e: CalendarEntry, on: boolean) => void;
 	} = $props();
 
 	const dotWord = $derived({ have: t('discover.calListRows.inTheLibrary'), missing: t('discover.calListRows.missing'), getting: t('discover.calListRows.downloading'), problem: t('discover.calListRows.needsAttention'), upcoming: t('discover.calListRows.comingUp'), notkept: t('discover.titleLibrary.notKeptUpToDate') });
-	const rows = $derived(days.map((d) => ({ day: d.day, groups: groupDates(d.items) })));
+	const rows = $derived(days.map((d, i) => ({ day: d.day, groups: groupDates(d.items), newMonth: i === 0 || d.day.slice(0, 7) !== days[i - 1].day.slice(0, 7) })));
 	let sel = $state<CalGroup | null>(null);
 	let open = $state(false);
 
@@ -48,7 +50,10 @@
 		const e = g.lead;
 		const ep = e.kind === 'episode';
 		const epw = ep ? episodeWords(g.entries) : '';
-		const parts = ep ? [w.lines.find((l) => l === epw) ?? '', w.lines.find((l) => l !== e.network && l !== epw) ?? ''] : w.lines.slice(0, 2);
+		// A caption never says again what the lead word already says ("New album" then "Album · 12 songs").
+		const lead = w.when.toLowerCase();
+		const clean = (s: string) => s.split(' · ').filter((p) => { const x = p.trim().toLowerCase(); return x !== lead && x !== 'new ' + lead && lead !== 'new ' + x; }).join(' · ');
+		const parts = ep ? [w.lines.find((l) => l === epw) ?? '', w.lines.find((l) => l !== e.network && l !== epw) ?? ''] : w.lines.map(clean).filter(Boolean).slice(0, 2);
 		const [a, b] = parts.filter(Boolean).concat(['', '']);
 		const sub = [a, b].filter(Boolean).join(' · ');
 		const chip = ep ? (channelShown(e.network, look) ? (e.network ?? '') : '') : e.kind === 'album' ? '' : serverWords(e.genres?.[0] ?? '');
@@ -64,6 +69,7 @@
 <div class="lr lay{layout}" data-testid="cal-list" data-layout={layout}>
 	{#each rows as d (d.day)}
 		{@const when = at(d.day)}
+		{#if d.newMonth}<h3 class="mh">{when.toLocaleDateString(appLocale(), { month: 'long', year: 'numeric' })}</h3>{/if}
 		<section class="day" class:today={d.day === today} data-day={d.day}>
 			<header class="dh">
 				<p class="sr-only">{date(d.day + 'T12:00:00')}{d.day === today ? `, ${t('discover.calListRows.today2')}` : ''}</p>
@@ -83,7 +89,7 @@
 						<span class="pic"><CalThumb {e} w={layout === 3 ? 80 : 160} /></span>
 						<span class="main">
 							<span class="ttl">{c.w.title}</span>
-							<span class="sub" data-testid="cal-cap"><span class="s1"><span class="sd {c.dot}" title={dotWord[c.dot]} aria-hidden="true"></span><span class="sr-only">{dotWord[c.dot]}. </span>{#if layout === 2}<span class="tp">{c.w.when}&nbsp;·&nbsp;</span>{/if}{#if c.short}<span class="ep-long">{c.a}</span><span class="ep-short" aria-hidden="true">{c.short}</span>{:else}{c.a}{/if}</span>{#if c.b}<span class="sep">&nbsp;·&nbsp;</span><span class="s2">{c.b}</span>{/if}{#if follows === 'everyone'}<span class="who"><FollowWho {e} size={14} /></span>{/if}</span>
+							<span class="sub" data-testid="cal-cap"><span class="s1"><span class="sd {c.dot}" title={dotWord[c.dot]} aria-hidden="true"></span><span class="sr-only">{dotWord[c.dot]}. </span>{#if layout !== 3}<span class="tp" class:quiet={c.w.quiet}>{c.w.when}{#if c.a}&nbsp;·&nbsp;{/if}</span>{/if}{#if c.short}<span class="ep-long">{c.a}</span><span class="ep-short" aria-hidden="true">{c.short}</span>{:else}{c.a}{/if}</span>{#if c.b}<span class="sep">&nbsp;·&nbsp;</span><span class="s2">{c.b}</span>{/if}{#if follows === 'everyone'}<span class="who"><FollowWho {e} size={14} /></span>{/if}</span>
 							{#if c.season}<span class="season" class:full={c.season.full} data-testid="cal-season">{c.season.words}</span>{/if}
 						</span>
 						<span class="net">{#if c.chip}<span>{c.chip}</span>{/if}</span>
@@ -95,6 +101,7 @@
 			</ul>
 		</section>
 	{/each}
+	{#if ahead}<p class="none" data-testid="cal-nothing-ahead"><i aria-hidden="true"></i>{ahead}</p>{/if}
 </div>
 
 {#if sel}<CalWindow bind:open g={sel} {today} {look} />{/if}
@@ -122,7 +129,7 @@
 	.bell { position: relative; z-index: 2; justify-self: center; }
 	.bell :global(.ui-ibtn) { color: var(--text-faint); transition: color var(--dur-fast) var(--ease-out); }
 	.rw:hover .bell :global(.ui-ibtn), .bell :global(.ui-ibtn:focus-visible) { color: var(--text-muted); }
-	.bell.on :global(.ui-ibtn) { color: var(--accent-text); }
+	.bell.on :global(.ui-ibtn) { color: var(--text); }
 	.time { font: var(--t-subhead); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.time.quiet { color: var(--text-muted); font-weight: 500; }
 	.main { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; }
@@ -139,19 +146,39 @@
 	.season.full { color: var(--ok-text, var(--ok)); }
 	.who { margin-left: 8px; }
 	.tp { display: none; font-weight: 600; color: var(--text); }
+	.tp { white-space: nowrap; }
+	.tp.quiet { color: var(--text-muted); font-weight: 500; }
+	.mh, .none { display: none; }
 	.net { min-width: 0; text-align: right; }
 	.net > span { display: inline-block; max-width: 100%; padding: 2px 9px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text-muted); font: var(--t-caption); line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 	.pic { display: block; overflow: hidden; }
 	.rw:hover .ttl { text-decoration: underline; text-underline-offset: 3px; }
 
-	.lay1 { max-width: 800px; }
-	.lay1 .day { border-radius: var(--r-panel); background: var(--surface-1); outline: 1px solid var(--line); box-shadow: var(--shadow-card); }
-	.lay1 .dh { background: var(--surface-1); border-radius: var(--r-panel) var(--r-panel) 0 0; border-bottom: 1px solid var(--line); }
-	.lay1 .rw { grid-template-columns: 76px 80px minmax(0, 1fr) 128px 40px; gap: 14px; padding: 0 6px 0 14px; }
+	/* Agenda: the date is a small block on the left, the day's rows are one card that is only as wide as its content (never past 720px), and each bell sits in its own column right after the text. */
+	.lr.lay1 { --rh: auto; max-width: 798px; gap: 18px; }
+	.lay1 .mh { display: flex; align-items: center; gap: 14px; margin: 4px 0 -6px; font: var(--t-title2); color: var(--text); }
+	.lay1 .mh::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+	.lay1 .day { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; align-items: start; }
+	.lay1 .dh { position: static; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; height: auto; padding: 10px 0 0 4px; background: none; }
+	.lay1 .dh .dow { min-width: 0; font-size: 11px; line-height: 1; letter-spacing: 0.06em; text-transform: uppercase; }
+	.lay1 .dh b { font: var(--t-title2); line-height: 1.15; }
+	.lay1 .dh .mon, .lay1 .dh .n { display: none; }
+	.lay1 .dh .tag { margin-top: 3px; }
+	.lay1 .rws { grid-column: 2; display: grid; grid-template-columns: 12px 128px 16px minmax(0, 1fr) 16px 36px 8px; width: 100%; max-width: 720px; border-radius: var(--r-panel); background: var(--surface-1); outline: 1px solid var(--line); box-shadow: var(--shadow-card); }
+	.lay1 .rw { grid-column: 1 / -1; grid-template-columns: subgrid; height: auto; min-height: 88px; padding: 8px 0; }
+	.lay1 .pic { grid-column: 2; }
+	.lay1 .main { grid-column: 4; }
+	.lay1 .bell { grid-column: 6; }
 	.lay1 .rw + .rw { border-top: 1px solid var(--line); }
-	.lay1 .pic { width: 80px; height: 45px; border-radius: var(--r-sm); }
+	.lay1 .rw:first-child { border-radius: var(--r-panel) var(--r-panel) 0 0; }
 	.lay1 .rw:last-child { border-radius: 0 0 var(--r-panel) var(--r-panel); }
+	.lay1 .rw:only-child { border-radius: var(--r-panel); }
 	.lay1 .rw:hover { background: var(--surface-2); }
+	.lay1 .pic { width: 128px; height: 72px; border-radius: calc(10px * var(--radius-scale, 1)); }
+	.lay1 .time, .lay1 .net { display: none; }
+	.lay1 .tp { display: inline; }
+	.lay1 .none { display: block; margin: -6px 0 0 78px; color: var(--text-faint); font: var(--t-footnote); }
+	.lay1 .none i { display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--surface-3); vertical-align: 1px; }
 
 	.lr.lay2 { --rh: 64px; gap: 18px; }
 	.lay2 .day { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; align-items: start; }
@@ -190,10 +217,17 @@
 	.lay3 .sep { display: none; }
 
 	@container (max-width: 640px) {
-		.lay1 .rw { grid-template-columns: 56px 64px minmax(0, 1fr) 36px; gap: 10px; padding: 0 2px 0 10px; }
-		.lay1 .net, .lay3 .net { display: none; }
-		.lay1 .pic { width: 64px; height: 36px; }
-		.lay1 .dh, .lay3 .dh { padding: 0 10px; }
+		.lay1 .day { grid-template-columns: minmax(0, 1fr); }
+		.lay1 .dh { flex-direction: row; align-items: baseline; gap: 6px; padding: 0 0 8px 4px; }
+		.lay1 .dh b { font: var(--t-headline); }
+		.lay1 .dh .tag { margin: 0 0 0 2px; }
+		.lay1 .rws { grid-column: 1; grid-template-columns: 10px 96px 12px minmax(0, 1fr) 12px 36px 4px; }
+		.lay1 .rw { min-height: 76px; }
+		.lay1 .pic { width: 96px; height: 54px; border-radius: calc(8px * var(--radius-scale, 1)); }
+		.lay1 .sub { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
+		.lay1 .none { margin-left: 4px; }
+		.lay3 .net { display: none; }
+		.lay3 .dh { padding: 0 10px; }
 		.lay2 .day { grid-template-columns: 44px minmax(0, 1fr); column-gap: 8px; }
 		.lay2 .rw { grid-template-columns: 76px minmax(0, 1fr) 36px; gap: 10px; }
 		.lay2 .pic { width: 76px; }
@@ -215,9 +249,8 @@
 	.ep-short { display: none; }
 	/* Very small phones (320px): no poster, so the show name and episode get the room and rows can be told apart. */
 	@container (max-width: 360px) {
-		.lay1 .rw { grid-template-columns: 52px minmax(0, 1fr) 36px; }
 		.lay2 .rw { grid-template-columns: minmax(0, 1fr) 36px; padding-left: 12px; }
-		.lay1 .pic, .lay2 .pic { display: none; }
+		.lay2 .pic { display: none; }
 		.lay2 .main { grid-column: 1; }
 		.lay2 .bell { grid-column: 2; }
 		.lay1 .ttl, .lay2 .ttl, .lay3 .ttl { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; line-height: 18px; }
@@ -226,6 +259,11 @@
 		.ep-long { display: none; }
 		.ep-short { display: inline; }
 		.bell :global(.ui-ibtn) { min-width: 36px; min-height: 36px; }
+	}
+	/* Smallest phones (320px): no poster in the agenda either. */
+	@container (max-width: 320px) {
+		.lay1 .rws { grid-template-columns: 12px 0 0 minmax(0, 1fr) 8px 36px 4px; }
+		.lay1 .pic { display: none; }
 	}
 	@media (prefers-reduced-motion: reduce) { .bell :global(.ui-ibtn) { transition: none; } }
 </style>

@@ -23,6 +23,7 @@
 	let rows = $state<LanguageRow[]>([]);
 	let loaded = $state(false);
 	let error = $state('');
+	let offline = $state(false);
 	let removing = $state<Locale | null>(null);
 	const owner = $derived(session.s.role === 'owner');
 	type Key = 'name' | 'country' | 'downloads' | 'size';
@@ -118,7 +119,9 @@
 
 	async function load() {
 		try {
-			rows = (await listLanguages()).languages;
+			const l = await listLanguages();
+			rows = l.languages;
+			offline = !!l.offline;
 			error = '';
 		} catch (err) {
 			error = message(err);
@@ -174,7 +177,7 @@
 		{#if r.code === lang.value}<span class="get step main" tabindex="-1"><Icon name="check" size={14} />{t('plugins.languageInUse')}</span>
 		{:else}<button type="button" class="get main" aria-label={t('plugins.languageUseName', { name: i.name })} aria-disabled={using === r.code} onclick={() => use(r.code)} data-testid="language-use">{#if using === r.code}<span class="spin" aria-hidden="true"></span>{/if}{t('plugins.languageUse')}</button>{/if}
 		{#if canRemove}<button type="button" class="get x" aria-label={t('plugins.removeName', { name: i.name })} title={t('plugins.removeName', { name: i.name })} aria-disabled={removing === r.code} onclick={() => drop(r.code)} data-testid="language-remove">{#if removing === r.code}<span class="spin" aria-hidden="true"></span>{:else}<Icon name="x" size={14} />{/if}</button>{/if}
-	{:else if owner}<button type="button" class="get main" aria-label={r.state === 'failed' ? t('accounts.language.retry') : t('plugins.languageDownloadName', { name: i.name })} aria-disabled={wait} onclick={() => add(r.code)} data-testid="language-install">{#if wait}<span class="spin" aria-hidden="true"></span>{:else}<Icon name={r.state === 'failed' ? 'refresh' : 'plus'} size={14} />{/if}{t(r.state === 'failed' ? 'accounts.language.retry' : 'plugins.languageDownload')}</button>{/if}
+	{:else if owner}<button type="button" class="get main" aria-label={r.state === 'failed' ? t('accounts.language.retry') : t('plugins.languageDownloadName', { name: i.name })} aria-disabled={wait || offline} title={offline ? t('plugins.offline') : undefined} onclick={() => !offline && add(r.code)} data-testid="language-install">{#if wait}<span class="spin" aria-hidden="true"></span>{:else}<Icon name={r.state === 'failed' ? 'refresh' : 'plus'} size={14} />{/if}{t(r.state === 'failed' ? 'accounts.language.retry' : 'plugins.languageDownload')}</button>{/if}
 	</span>
 {/snippet}
 
@@ -233,6 +236,7 @@
 		rowid="language-row"
 		testid="languages"
 		onrefresh={refresh}
+		{offline}
 	/>
 {/if}
 
@@ -248,7 +252,7 @@
 	/* The arrow hangs outside the label so a centred heading stays over its values. */
 	.sorter { position: relative; }
 	.arrow { position: absolute; left: 100%; padding-left: 3px; }
-	.sorter:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; border-radius: 4px; }
+	.sorter:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 2px; border-radius: 4px; }
 	/* Every column but Name is centred: heading and values on one axis. */
 	.c, .n { text-align: center; }
 	.head > :last-child, li > .st { justify-self: center; }
@@ -267,7 +271,7 @@
 	.seg { display: inline-flex; align-items: center; height: 36px; padding: 2px; border-radius: var(--r-btn); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 	.seg > button, .seg :global(.trigger) { display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 10px; border: 0; border-radius: calc(var(--r-btn) - 2px); background: none; box-shadow: none; color: var(--text-muted); font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; flex: none; }
 	.seg > button.on { background: var(--surface-3, var(--surface-2)); color: var(--text); }
-	.seg > button:focus-visible, .seg :global(.trigger:focus-visible) { outline: 2px solid var(--focus, var(--accent)); outline-offset: 1px; }
+	.seg > button:focus-visible, .seg :global(.trigger:focus-visible) { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 1px; }
 	.sflag { width: 18px; height: 12px; border-radius: 2px; box-shadow: 0 0 0 1px var(--line-strong); }
 	/* Compact steps, matched to the hub's filter row (fit-row.ts): smaller text, then no names, then one flag picker. */
 	.one { display: none; position: relative; align-items: center; gap: 6px; height: 36px; padding: 0 28px 0 10px; border-radius: var(--r-btn); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }

@@ -41,7 +41,7 @@ func (im *Importer) ReviewFile(ctx context.Context, downloadID int64) string {
 	cands, _ := candidates(root, d.FilesSeen)
 	found := ""
 	for _, c := range cands {
-		ext := strings.ToLower(filepath.Ext(c.Path))
+		ext := candidateExt(c.Path)
 		p := releasename.Parse(filepath.Base(c.Path), releasename.Hints{Size: c.Size})
 		if !videoExt[ext] || programExt[ext] || p.Has("double_extension") || isSample(c.Path, p) {
 			continue

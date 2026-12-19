@@ -330,7 +330,7 @@ func refused(who webserver.Caller, method, path string) string {
 	if !ok {
 		return "This key can't do that."
 	}
-	return "This key can't " + g.Label() + ". The owner can turn it on in Settings → Keys."
+	return "This key can't " + g.Label() + ". The owner can turn it on in Settings → AI Apps."
 }
 
 // call runs one app route as who with only scope, the way the app would,

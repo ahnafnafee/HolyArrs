@@ -37,6 +37,6 @@ The form sends themes with up to 10 files. For a bigger one, use a pull request.
 
 - Previews are made automatically and posted on your pull request: light and dark cards, full pictures and a short loop. They use fixed sample content, so every theme is shown the same way.
 - A person reviews it and may ask for changes.
-- When it is merged, the theme is signed and goes live on `themes.holyarrs.com`. It then shows in the app and on [holyarrs.com/themes](https://holyarrs.com/themes/).
+- When it is merged, the theme is signed and goes live on `api.holyarrs.com/addons/themes/`. It then shows in the app and on [holyarrs.com/themes](https://holyarrs.com/themes/).
 - You keep your name on the theme. To update it, send a new version.
 - Follow your submissions on [My themes](https://holyarrs.com/themes/mine/).

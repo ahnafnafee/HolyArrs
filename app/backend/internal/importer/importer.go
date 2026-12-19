@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"math/rand/v2"
 	"os"
@@ -19,6 +18,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/files"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 )
 
@@ -75,6 +75,60 @@ func (t Target) fileName(p releasename.Result, source string) string {
 	return NameWithEdition(ns, name, t.Edition)
 }
 
+// candidateExt is a file's extension, read from its container when the name
+// says nothing: no extension, or a scrambled one longer than any media
+// extension ("x.adsflkjads", #2551), unless that only marks a part file of a
+// named video ("x.mkv.crdownload"). Only a container with a moving video
+// track counts: audio-only MP4 files and audiobooks with a cover can have
+// the same signature.
+func candidateExt(source string) string {
+	ext := strings.ToLower(filepath.Ext(source))
+	if ext != "" && (len(ext) <= maxExt || IsMedia(filepath.Ext(strings.TrimSuffix(source, filepath.Ext(source))))) {
+		return ext
+	}
+	if !filepath.IsAbs(source) {
+		return ext
+	}
+	fi, err := os.Stat(source)
+	if err != nil || !fi.Mode().IsRegular() {
+		return ext
+	}
+	info, err := mediafiles.Inspect(source)
+	if err != nil {
+		return ext
+	}
+	for _, track := range info.Tracks {
+		if track.Kind == "video" && !track.Picture() {
+			switch info.Container {
+			case "matroska":
+				return ".mkv"
+			case "mp4":
+				return ".mp4"
+			case "webm":
+				return ".webm"
+			}
+		}
+	}
+	return ext
+}
+
+// maxExt is the longest extension, dot included, read as one. A longer dotted
+// tail is part of the name ("x.WEB-DL.H264-GRP") or scrambled.
+const maxExt = 5
+
+// nameStem is a file name without its extension; a tail longer than any
+// extension stays.
+func nameStem(name string) string {
+	if ext := filepath.Ext(name); len(ext) <= maxExt {
+		return strings.TrimSuffix(name, ext)
+	}
+	return name
+}
+
+// IsVideoFile reports whether the file at p is a video, by its extension or,
+// when its name has none, by its container (#2551).
+func IsVideoFile(p string) bool { return videoExt[candidateExt(p)] }
+
 // libraryExt splits a video's file name into its name and the extension it
 // gets in the Library. A ".ts" or ".m2ts" ending on a file that is Matroska
 // or MP4 inside ("x.mkv.ts", #1615) takes the real extension, and an inner
@@ -83,6 +137,10 @@ func libraryExt(source string) (base, ext string) {
 	name := filepath.Base(source)
 	ext = filepath.Ext(name)
 	base = strings.TrimSuffix(name, ext)
+	if real := candidateExt(source); !strings.EqualFold(real, ext) {
+		// The name had no real extension: all of it stays.
+		return name, real
+	}
 	if l := strings.ToLower(ext); l != ".ts" && l != ".m2ts" {
 		return base, ext
 	}
@@ -102,7 +160,7 @@ func libraryExt(source string) (base, ext string) {
 func releaseStem(source string) string {
 	name := filepath.Base(source)
 	ext := strings.ToLower(filepath.Ext(name))
-	name = name[:len(name)-len(ext)]
+	name = nameStem(name)
 	if inner := filepath.Ext(name); (ext == ".ts" || ext == ".m2ts") && videoExt[strings.ToLower(inner)] {
 		name = strings.TrimSuffix(name, inner)
 	}
@@ -220,9 +278,9 @@ func Plan(cands []Candidate, t Target) []mediafiles.PlanStep {
 	var steps []mediafiles.PlanStep
 	var mains []int
 	videos := videoFiles(cands)
-	t.oneVideo = videoFiles(cands) == 1
+	t.oneVideo = videos == 1
 	for _, c := range cands {
-		ext := strings.ToLower(filepath.Ext(c.Path))
+		ext := candidateExt(c.Path)
 		s := mediafiles.PlanStep{SourceFile: c.Path, TargetSlotIDs: []int64{}, Why: []string{}}
 		p := releasename.Parse(filepath.Base(c.Path), releasename.Hints{Size: c.Size})
 		if p.Title.Value == "" {
@@ -304,24 +362,6 @@ type Ops struct {
 
 var activeParts sync.Map
 
-func sweepStaleParts(dir string) {
-	ents, err := os.ReadDir(dir)
-	if err != nil {
-		return
-	}
-	for _, e := range ents {
-		n := e.Name()
-		if !e.Type().IsRegular() || !strings.HasPrefix(n, ".holyarrs-") || !strings.HasSuffix(n, ".part") {
-			continue
-		}
-		p := filepath.Join(dir, n)
-		if _, live := activeParts.Load(p); live {
-			continue
-		}
-		_ = os.Remove(p)
-	}
-}
-
 // MinFreeSpace is the default free space, in bytes, an import needs.
 const MinFreeSpace = 100 << 20
 
@@ -359,7 +399,7 @@ func copyFile(src, dst string) (err error) {
 	activeParts.Store(tmp, true)
 	defer activeParts.Delete(tmp)
 	defer os.Remove(tmp)
-	if _, err = io.Copy(out, in); err != nil {
+	if _, err = files.CopyData(out, in); err != nil {
 		_ = out.Close()
 		return err
 	}
@@ -428,7 +468,7 @@ func copyDirect(src, dst string) (err error) {
 			_ = os.Remove(dst)
 		}
 	}()
-	if _, err = io.Copy(out, in); err != nil {
+	if _, err = files.CopyData(out, in); err != nil {
 		return err
 	}
 	if err = out.Sync(); err != nil {

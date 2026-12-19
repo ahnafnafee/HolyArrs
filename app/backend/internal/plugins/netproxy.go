@@ -19,6 +19,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 )
 
 // Proxy limits, per plugin.
@@ -530,6 +532,9 @@ func (h *ProxyHandle) dial(host string, port int) (net.Conn, string) {
 		}
 	default:
 		return nil, "not on its list"
+	}
+	if outbound.OfflineRefused(net.JoinHostPort(name, strconv.Itoa(port))) != nil {
+		return nil, "offline mode is on"
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), proxyDialTimeout)
 	defer cancel()

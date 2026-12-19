@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { movieGridFixture } from '../helpers/movie-grid.ts';
 import { owner, signIn } from '../helpers/helpers.ts';
 
 const film = (id: number, name: string, resolutions: number[]) => ({
@@ -17,16 +18,19 @@ const tvShow = (id: number, name: string, resolutions: number[]) => ({
 	show: { status: 'continuing', seasons: [{ number: 1, keep_up_to_date: true, aired: 2 }] }
 });
 
+const titles = [film(1, 'Amber Harbour', [720]), film(2, 'Cedar Park', [1080]), film(3, 'Night Market', [2160]), film(4, 'Signal Hill', [1080, 2160]), film(5, 'Missing Hills', []), tvShow(6, 'Harbour Lights', [720, 1080]), tvShow(7, 'Copper Coast', [2160])];
+
 test.beforeEach(async ({ page }) => {
 	// The server sends a signed-out page load to /login, so sign in for real; the API answers below are this test's own.
 	await signIn(page, owner());
 	await page.route('**/api/v1/**', async (route) => {
 		const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
 		const answers: Record<string, unknown> = {
+			'/library/grid': movieGridFixture(new URL(route.request().url()), titles),
 			'/auth/me': { id: 1, name: 'Library tester', role: 'owner', csrf: 'test', views: {} },
 			'/my/profile': { display_name: 'Library tester', language: 'en' },
 			'/parts': { parts: ['movies', 'shows', 'music'].map((part) => ({ part, on: true, state: 'running' })), screens: {}, safe_mode: false },
-			'/titles': { titles: [film(1, 'Amber Harbour', [720]), film(2, 'Cedar Park', [1080]), film(3, 'Night Market', [2160]), film(4, 'Signal Hill', [1080, 2160]), film(5, 'Missing Hills', []), tvShow(6, 'Harbour Lights', [720, 1080]), tvShow(7, 'Copper Coast', [2160])] },
+			'/titles': { titles },
 			'/collections': { collections: [] },
 			'/holding': { count: 0 },
 			'/library/leaving-soon': { titles: [] },

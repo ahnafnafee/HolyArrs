@@ -250,8 +250,8 @@
 	.row.sub.on { background: var(--accent-soft); border-color: var(--line); }
 	p.sub { margin: 0 0 0 var(--s-4); }
 	.row.on {
-		border-color: var(--accent);
-		background: var(--accent-soft);
+		border-color: color-mix(in srgb, var(--text) 35%, transparent);
+		background: color-mix(in srgb, var(--text) 10%, transparent);
 	}
 	.pickrow {
 		flex: 1;

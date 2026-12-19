@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Noddwyr"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.32: dewislen Tagiau ar y bwrdd gwaith, 6 trwsiad a 3 trwsiad diogelwch.** Ychwanegodd 1.3.31 Nyaa fel safle adeiledig, lluniau poster yn Telegram, dileu ar unwaith, a 7 newid arall. [Gweld beth sy'n newydd](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: llai o lawrlwythiadau sownd.** Mae torrents marw a llonydd, mewnforion Usenet a'r faner metadata wedi'u trwsio. [Gweld beth sy'n newydd](https://holyarrs.com/whats-new/)
 
 > Daw pob poster, trelar a sgôr yn eich HolyArrs o weinydd rwy'n ei redeg ac yn talu amdano fy hun, felly mae'n aros yn rhad ac am ddim i bawb. Os gwnaeth HolyArrs noson ffilm ychydig yn well, mae nawdd yn cadw'r goleuadau ymlaen i ni i gyd 💛
 >
@@ -83,7 +83,7 @@ services:
 docker compose up -d
 ```
 
-Agorwch `http://your-server:6262` a chrëwch gyfrif y perchennog. Mae gosodiad byr yn eich tywys trwy ffolderi, lawrlwythwr a Ffynhonnell.
+Agorwch `http://your-server:6262` a chrëwch gyfrif y perchennog. Mae gosodiad byr yn eich tywys trwy ffolderi, lawrlwythwr a Mynegeiwr.
 
 Dim allweddi API i'w hela. Dim ail gynhwysydd. Mae pob gosodiad wedi'i esbonio yn [y llawlyfr](#manual) isod.
 
@@ -110,15 +110,15 @@ Felly fe wnes i ei adeiladu.
 
 ## 🎬 Gofynnwch am deitl, ac mae'n ymddangos yn eich llyfrgell
 
-Mae rhywun yn gofyn am deitl. Mae HolyArrs yn chwilio eich Ffynonellau, yn dewis y rhyddhad gorau gyda'ch Rheolau dewis, yn ei anfon i'ch lawrlwythwr ac yn ei ffeilio yn eich llyfrgell. Mae eich gweinydd cyfryngau'n clywed amdano pan fydd yn cyrraedd.
+Mae rhywun yn gofyn am deitl. Mae HolyArrs yn chwilio eich Mynegeiwyr, yn dewis y rhyddhad gorau gyda'ch Rheolau Ansawdd, yn ei anfon i'ch lawrlwythwr ac yn ei ffeilio yn eich llyfrgell. Mae eich gweinydd cyfryngau'n clywed amdano pan fydd yn cyrraedd.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Porwch fel ap ffrydio. Gofynnwch am unrhyw beth. Mae'n dod o hyd iddo. Yn syth i'ch lawrlwythwr. Isdeitlau wedi'u cadw. I mewn i'ch llyfrgell." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Archwilio** | Porwch fel ap ffrydio. Hofran dros deitl ac mae'r trelar yn chwarae. |
-| 🙋 **Ceisiadau** | Sioe gyfan neu un gyfres. Chi sy'n cymeradwyo, neu gadewch i bobl ddibynadwy osgoi'r ciw. Gall rhestrau gwylio Plex a Pulsarr droi'n geisiadau. |
-| 🎯 **Rheolau dewis** | Chi sy'n penderfynu pa ryddhad sy'n ennill: maint, ansawdd, iaith. |
+| 🙋 **Ceisiadau** | Ffilm, sioe gyfan neu un gyfres. Chi sy'n cymeradwyo, neu gadewch i bobl ddibynadwy osgoi'r ciw. Gall rhestrau gwylio Plex a Pulsarr droi'n geisiadau. |
+| 🎯 **Rheolau Ansawdd** | Chi sy'n penderfynu pa ryddhad sy'n ennill: maint, ansawdd, iaith. |
 | 💬 **Isdeitlau** | Yn yr ieithoedd a ddewiswch, wedi'u canfod ar safleoedd isdeitlau a'u cadw gyda'r ffeil. |
 | 📅 **Calendr** | Beth sy'n darlledu nesaf ar gyfer popeth rydych yn ei ddilyn. |
 | 🔔 **Rhybuddion** | Discord, e-bost, Telegram, ntfy, Gotify, Pushover neu webhook. |
@@ -149,27 +149,26 @@ Mae rhywun yn gofyn am deitl. Mae HolyArrs yn chwilio eich Ffynonellau, yn dewis
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Lawrlwythwyr: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Gweinyddion cyfryngau: Plex, Jellyfin, Emby." /></picture>
 
 - **Lawrlwythwyr:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Gweinyddion cyfryngau:** Plex, Jellyfin, Emby
-- **Ffynonellau:** unrhyw fynegeiwr Torznab neu Newznab, neu Prowlarr neu Jackett
-- **Yn mewnforio eich gosodiad o:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Gweinyddion cyfryngau:** Plex, Jellyfin, Emby, Silo (rhagolwg), Kodi, Navidrome/Subsonic
+- **Mynegeiwyr:** safleoedd torrent adeiledig, unrhyw fynegeiwr Torznab neu Newznab, neu eich Prowlarr neu Jackett
 
 <a id="moving"></a>
 
 ## 🚚 Dewch â'ch hen osodiad gyda chi
 
-Agorwch **Settings > Import from other apps**, ychwanegwch gyfeiriad ac allwedd API pob hen ap (neu zip wrth gefn), dewiswch beth sy'n dod drosodd, yna dewiswch **Import**. Gallwch ddadwneud mewnforio yn nes ymlaen.
+Agorwch **Settings > Import from Old Apps**, ychwanegwch gyfeiriad ac allwedd API pob hen ap (qBittorrent: neu enw defnyddiwr a chyfrinair), neu zip wrth gefn, dewiswch beth sy'n dod drosodd, yna dewiswch **Import**. Gallwch ddadwneud mewnforio yn nes ymlaen.
 
 | O | Beth sy'n dod drosodd |
 |---|---|
-| Sonarr, Radarr, Lidarr | Ffolderi llyfrgell, teitlau, proffiliau ansawdd fel Rheolau dewis, eithriadau, enwi, mynegeiwyr a chleientiaid lawrlwytho |
-| Prowlarr | Mynegeiwyr fel Ffynonellau |
-| Bazarr | Ieithoedd isdeitlau diofyn |
+| Sonarr, Radarr, Lidarr | Ffolderi llyfrgell, teitlau, proffiliau ansawdd fel Rheolau Ansawdd, eithriadau, enwi, mynegeiwyr a chleientiaid lawrlwytho |
+| Prowlarr | Mynegeiwyr |
+| Bazarr | Ieithoedd isdeitlau diofyn a safleoedd isdeitlau nad oes angen cyfrif arnynt |
 | Seerr, Overseerr | Pobl a'u ceisiadau sy'n aros neu wedi'u cymeradwyo |
 | qBittorrent, SABnzbd | Lawrlwythwyr |
 
 Dim ond darllen eich hen apiau y mae HolyArrs, ac nid yw'n newid dim ynddynt, felly gallwch redeg y ddau ochr yn ochr nes i chi ymddiried ynddo.
 
-Mae allweddi a chyfrineiriau'n aros ar ôl; rydych yn eu teipio eto neu'n eu mewnforio o ffeil. Daw fformatau personol drosodd fel nodweddion y Rheolau dewis sy'n eu sgorio; nid yw tagiau a hanes yn dod. Nid yw ffeiliau cyfryngau byth yn symud. Gam wrth gam: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Mae allweddi a chyfrineiriau'n aros ar ôl; rydych yn eu teipio eto neu'n eu mewnforio o ffeil. Daw fformatau personol drosodd fel nodweddion y Rheolau Ansawdd sy'n eu sgorio; nid yw tagiau'n dod. Mae Sonarr a Radarr yn dod â hanes lawrlwytho diweddar. Nid yw ffeiliau cyfryngau byth yn symud. Gam wrth gam: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Beth nad yw'n ei wneud eto
 
@@ -282,7 +281,7 @@ Mae pob un wedi'i ysgrifennu `<outside>:<inside>`. Newidiwch yr ochr chwith yn u
 | `-v /tv` | Dewisol. Ffolder Llyfrgell sioeau. |
 | `-v /music` | Dewisol. Ffolder Llyfrgell cerddoriaeth. |
 | `-v /downloads` | Dewisol. Ffolder lawrlwytho eich lawrlwythwr. |
-| `--read-only=true` | Dewisol. Dim ond `/config` a `/tmp` sydd angen bod yn ysgrifenadwy. |
+| `--read-only=true` | Dewisol. Ychwanegwch `--tmpfs /tmp`; dim ond `/config` a `/tmp` sydd angen bod yn ysgrifenadwy. |
 | `--user=1000:1000` | Dewisol. Cychwyn fel defnyddiwr sefydlog. Mae `PUID` a `PGID` wedyn yn cael eu hanwybyddu. |
 
 Rhagor o newidynnau (reverse proxy, URL base, llwybr cadw): [Newidynnau amgylchedd](https://docs.HolyArrs.com/reference/env-vars/).
@@ -313,7 +312,7 @@ Nid yw HolyArrs byth yn newid perchennog eich ffolderi cyfryngau na lawrlwytho. 
 
 Agorwch `http://your-server:6262` a chrëwch gyfrif y perchennog ar unwaith. Nid oes cyfrinair diofyn. Nes i chi ei greu, pwy bynnag sy'n agor HolyArrs gyntaf sy'n dod yn berchennog.
 
-Mae'r gosodiad sy'n agor nesaf yn gofyn am eich ffolderi, lawrlwythwr a Ffynhonnell. Canllaw: [First run](https://docs.HolyArrs.com/start/first-run/).
+Mae'r gosodiad sy'n agor nesaf yn gofyn am eich ffolderi, lawrlwythwr a Mynegeiwr. Canllaw: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -338,7 +337,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Os yw'r fersiwn newydd yn newid sut mae data'n cael ei storio, mae HolyArrs yn gwneud copi wrth gefn yn gyntaf. I fynd yn ôl ato: `docker exec holyarrs /holyarrs restore --pre-update`, yna `docker restart holyarrs`. Peidiwch byth â thynnu `/config` yn ystod diweddariad. Gweler [Updates](https://docs.HolyArrs.com/run/updates/).
+Os yw'r fersiwn newydd yn newid sut mae data'n cael ei storio, mae HolyArrs yn gwneud copi wrth gefn yn gyntaf. I fynd yn ôl, dilynwch [Mynd yn ôl i'r fersiwn hŷn](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). Peidiwch byth â thynnu `/config` yn ystod diweddariad.
 
 ## Diogelwch
 
@@ -396,7 +395,7 @@ Rhagor: [Troubleshooting](https://docs.HolyArrs.com/help/troubleshooting/).
 | --- | --- |
 | Cwestiwn | Y [HolyArrs Community](https://community.holyarrs.com), neu [Discord](https://discord.com/invite/mthsvesKpC) |
 | Syniad neu bleidlais | Y [HolyArrs Community](https://community.holyarrs.com), [r/HolyArrs](https://reddit.com/r/HolyArrs) a'r [map ffordd](https://holyarrs.com/roadmap/) |
-| Nam | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (namau a'r map ffordd yn unig) |
+| Nam | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (namau, y map ffordd a cheisiadau tynnu sydd wedi'u cynllunio) |
 | Problem diogelwch | [SECURITY](../SECURITY.md) |
 | Unrhyw beth arall | support@HolyArrs.com |
 
@@ -404,7 +403,7 @@ Rhagor: [Troubleshooting](https://docs.HolyArrs.com/help/troubleshooting/).
 
 Darllenwch [CONTRIBUTING](../CONTRIBUTING.md), yna [Architecture](../../docs/dev/architecture.md) a [Setup](../../docs/dev/setup.md). Agorwch issue cyn newid mawr.
 
-Ar eich pull request cyntaf mae bot yn gofyn i chi dderbyn cytundeb trwydded byr ([CLA.md](../CLA.md)). Un clic, unwaith.
+Ar eich pull request cyntaf mae bot yn gofyn i chi dderbyn cytundeb trwydded byr ([CLA.md](../CLA.md)). Rydych yn ateb ag un frawddeg, unwaith.
 
 ## Trwydded
 

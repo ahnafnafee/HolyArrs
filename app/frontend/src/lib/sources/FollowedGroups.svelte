@@ -14,6 +14,8 @@
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import { addPath, type FollowedGroup, type GroupRelease } from './groups.ts';
 
+	// part: the whole page, only the follow form and list (Settings), or only the release feed (History tab).
+	let { part = 'all' }: { part?: 'all' | 'manage' | 'feed' } = $props();
 	let groups = $state<FollowedGroup[]>([]);
 	let releases = $state<GroupRelease[]>([]);
 	let only = $state<number | null>(null);
@@ -83,17 +85,27 @@
 	}
 </script>
 
-<PageHeader title={t('sources.groups.title')} subtitle={t('sources.groups.subtitle')} />
+{#if part === 'all'}<PageHeader title={t('sources.groups.title')} subtitle={t('sources.groups.subtitle')} />{/if}
 
+{#if part !== 'feed'}
 <form class="follow" onsubmit={follow}>
 	<input type="text" class="input" bind:value={name} maxlength="100" placeholder={t('sources.groups.placeholder')} aria-label={t('sources.groups.placeholder')} data-testid="group-name" />
 	<Button variant="primary" type="submit" icon="plus" busy={busy} disabled={!name.trim()}>{t('sources.groups.follow')}</Button>
 </form>
+{/if}
 
 {#if loaded && failed}
 	<LoadError hasData={false} message={failed} onretry={load} />
 {:else if loaded}
-	{#if groups.length === 0}
+	{#if part === 'feed'}
+		{#if groups.length > 1}
+			<ul class="groups">
+				{#each groups as g (g.id)}
+					<li><Chip label={g.name} count={g.releases} selected={only === g.id} onclick={() => (only = only === g.id ? null : g.id)} /></li>
+				{/each}
+			</ul>
+		{/if}
+	{:else if groups.length === 0}
 		<p class="none">{t('sources.groups.none')}</p>
 	{:else}
 		<ul class="groups" data-testid="groups">
@@ -106,7 +118,9 @@
 		</ul>
 	{/if}
 
-	{#if shown.length === 0}
+	{#if part === 'manage'}
+		<!-- the feed lives on History -->
+	{:else if shown.length === 0}
 		<EmptyState icon="download" title={t('sources.groups.emptyTitle')} text={t('sources.groups.emptyText')} />
 	{:else}
 		<ul class="rels" data-testid="group-releases">

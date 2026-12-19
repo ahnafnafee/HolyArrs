@@ -129,7 +129,7 @@ describe('a built-in site that asks for a user id', async () => {
 	});
 	it('signs in to TorrentDay with the browser cookie and its user agent only', async () => {
 		const { builtInSites, cookieSite } = await import('./api.ts');
-		expect(builtInSites.filter((s) => cookieSite(s.id)).map((s) => s.id)).toEqual(['torrentday']);
+		expect(builtInSites.filter((s) => cookieSite(s.id)).map((s) => s.id)).toEqual(['torrentday', 'torrentleech']);
 		expect(cookieSite('nope')).toBe(false);
 		const f = emptyForm();
 		f.format = 'site';

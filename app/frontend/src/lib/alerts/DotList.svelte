@@ -47,7 +47,7 @@
 	.row { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: calc(9px * var(--radius-scale, 1)); color: var(--text); text-align: start; }
 	.row:hover, .lead li:first-child .row { background: var(--surface-3); }
 	.card { padding: 6px; border-radius: var(--r-card); background: var(--surface-2); }
-	.row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+	.row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text, #fff) 35%, transparent); }
 	.row :global(.icon) { flex: none; color: var(--text-muted); }
 	.words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 	.t { font: var(--t-callout); font-weight: 600; overflow-wrap: anywhere; }

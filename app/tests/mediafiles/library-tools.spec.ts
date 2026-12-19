@@ -149,7 +149,7 @@ test('Import files by hand: the scan guesses the movie, Import adds it and its L
 	await expect(page).toHaveURL(new RegExp(`/library/${id}$`));
 	await page.getByRole('tab', { name: 'Library' }).click();
 	const pane = page.getByTestId('lib-pane');
-	await expect(pane).toContainText('In your library');
+	await expect(pane).toContainText('In library');
 	await expect(pane).toContainText(basename(target));
 });
 

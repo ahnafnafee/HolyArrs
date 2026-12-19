@@ -370,7 +370,7 @@
 	textarea:focus-visible, input:focus-visible, select:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.row2 { display: flex; flex-wrap: wrap; gap: 12px; }
 	.drop { border: 1px dashed var(--line-strong); border-radius: var(--r-card); padding: 14px; color: var(--text-muted); font: var(--t-callout); text-align: center; transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out); }
-	.drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+	.drop.over { border-color: color-mix(in srgb, var(--text) 35%, transparent); background: color-mix(in srgb, var(--text) 10%, transparent); }
 	.drop p { margin: 0; }
 	.fs { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; text-align: left; }
 	.fs li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; color: var(--text); }

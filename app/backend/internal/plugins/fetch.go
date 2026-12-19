@@ -11,7 +11,12 @@ import (
 )
 
 func (e *Engine) fetch(ctx context.Context, rel string) ([]byte, error) {
-	body, err := e.fetchBody(ctx, rel, maxListSize)
+	return e.fetchFrom(ctx, e.ListURL, rel)
+}
+
+// fetchFrom is fetch below another https base, such as the language host.
+func (e *Engine) fetchFrom(ctx context.Context, baseURL, rel string) ([]byte, error) {
+	body, err := e.fetchBodyFrom(ctx, baseURL, rel, maxListSize)
 	if err != nil {
 		return nil, err
 	}
@@ -30,9 +35,14 @@ func (e *Engine) fetch(ctx context.Context, rel string) ([]byte, error) {
 // address) over https; certificates are always
 // verified. The caller closes the body.
 func (e *Engine) fetchBody(ctx context.Context, rel string, max int64) (io.ReadCloser, error) {
-	base, err := url.Parse(e.ListURL)
+	return e.fetchBodyFrom(ctx, e.ListURL, rel, max)
+}
+
+// fetchBodyFrom is fetchBody below baseURL instead of ListURL.
+func (e *Engine) fetchBodyFrom(ctx context.Context, baseURL, rel string, max int64) (io.ReadCloser, error) {
+	base, err := url.Parse(baseURL)
 	if err != nil || base.Scheme != "https" || base.Host == "" {
-		return nil, fmt.Errorf("%w: list address %q is not https", ErrFetch, e.ListURL)
+		return nil, fmt.Errorf("%w: list address %q is not https", ErrFetch, baseURL)
 	}
 	if !strings.HasSuffix(base.Path, "/") {
 		base.Path += "/"

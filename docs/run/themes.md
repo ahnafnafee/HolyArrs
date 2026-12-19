@@ -30,18 +30,22 @@ Select **Remove** on the theme. HolyArrs goes back to the look it had before. If
 
 ## One look for everyone, or your own
 
-- **Server default.** The owner or an admin sets **Default theme** under **Settings** > **Appearance**, in the section **For everyone on this server**. HolyArrs confirms with "Default theme saved". The sign-in page uses it too, so people see it before they sign in.
-- **Your own.** Each person can pick their own under **Settings** > **Appearance**. Installed themes are listed under **Installed**. That choice wins over the server default, for that person only.
+- **Server default.** The owner or an admin sets **Default theme** under **Settings** > **Look & Language**, in the section **For everyone on this server**. HolyArrs confirms with "Default theme saved". The sign-in page uses it too, so people see it before they sign in.
+- **Your own.** Each person can pick their own under **Settings** > **Look & Language**. Installed themes are listed under **Installed**. That choice wins over the server default, for that person only.
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| The list is empty or won't load | HolyArrs needs to reach `themes.holyarrs.com`. See [Outside addresses](/run/outside-hosts/). |
-| A theme looks different in dark and light | That's normal. Each theme has a look for both. Check **Settings** > **Appearance** for which one you use. |
+| The list is empty or won't load | HolyArrs needs to reach `api.holyarrs.com/addons/themes/`. See [Outside addresses](/run/outside-hosts/). |
+| A theme looks different in dark and light | That's normal. Each theme has a look for both. Check **Settings** > **Look & Language** for which one you use. |
 | I changed my mind about a theme | Select **Apply** on another one, or **Remove** it. |
 
 ## Next
 
 - [Make a theme](/run/make-a-theme/)
 - [Share a theme with everyone](/dev/share-a-theme/)
+
+## Custom CSS
+
+The owner or an admin can add extra styles in **Settings > Look & Language > Custom CSS**. They apply to every page and person, sign-in included, and are off by default. An update may change pages and break them.

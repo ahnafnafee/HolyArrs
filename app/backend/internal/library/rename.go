@@ -217,8 +217,8 @@ var renameCrash func(stage string) error
 // addMediaLabels fills an audio codec, channel count or HDR kind the release
 // name left out from what the media inspection read: a hash-named file says
 // nothing in its name, and a mono release rarely writes 1.0, while the
-// inspection still knows. A label the release name gave stays, as it is the
-// finer of the two (DTS-HD MA against the inspection's DTS).
+// inspection still knows. The inspected codec wins over a release name that
+// names another one (see NameFacts.AddMedia).
 func addMediaLabels(f mediafiles.File, fa *mediafiles.NameFacts) {
 	fa.AddMedia(f.MediaInfo)
 	if f.Group != nil && strings.TrimSpace(*f.Group) != "" && !releasename.IsRepostMark(*f.Group) {

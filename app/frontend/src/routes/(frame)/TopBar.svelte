@@ -103,7 +103,7 @@
 	}
 	/* The blur sits on a layer behind the bar, not on the bar itself: a backdrop-filter on the bar would make it a backdrop root, so the search dropdown's own glass could not see the page below and the page showed through it. */
 	.ui-topbar::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
-	:global(html.over-hero) .ui-topbar::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
+	/* Kept solid over a page hero too. */
 	/* Glides with the pills (--bar-glide, app.css): transform only, no fade. */
 	.ui-topbar { will-change: transform; }
 	.ui-topbar.away { transform: translateY(-100%); pointer-events: none; }
@@ -111,17 +111,18 @@
 	.ui-topbar { transition: transform var(--bar-glide), background-color var(--dur-slow) var(--ease-out), border-color var(--dur-slow) var(--ease-out); }
 	/* Over the poster wall the bar is lighter glass, so the wall shows through like the page. */
 	:global(html:has([data-poster-wall])) .ui-topbar { background-color: color-mix(in srgb, var(--bg) 62%, transparent); border-bottom-color: color-mix(in srgb, var(--text) 8%, transparent); }
-	:global(html.over-hero) .ui-topbar { background-color: transparent; border-bottom-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+	
 	@media (prefers-reduced-motion: reduce) { .ui-topbar { transition: none; } }
 	.lead, .trail { display: flex; align-items: center; gap: 4px; min-width: 0; }
 	.lead { container: lead / inline-size; }
 	/* Where you are, in quiet text after the arrows; hidden where the bar is narrow. */
 	/* A glass pill, so the trail stays readable over any hero frame, bright or black, in both themes. */
 	/* Same glass as the search field: translucent, blurred, soft shadow. */
-	.glass, .crumbs { border-radius: var(--r-pill); background: color-mix(in srgb, var(--surface-2) 70%, transparent); box-shadow: 0 8px 24px color-mix(in srgb, var(--shade, #000) 18%, transparent), 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
-	.nav { display: flex; align-items: center; height: 44px; padding: 0 2px; transition: opacity var(--dur-fast) var(--ease-out), scale var(--dur) var(--ease-out), visibility 0s linear 0s; }
+	.glass, .crumbs { box-sizing: border-box; border: 1px solid var(--line); border-radius: calc(14px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--surface-1) 72%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 20px -10px color-mix(in srgb, var(--shade, #000) 35%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
+	.nav { display: flex; align-items: center; height: var(--topbar-ctl); padding: 0 3px; transition: opacity var(--dur-fast) var(--ease-out), scale var(--dur) var(--ease-out), visibility 0s linear 0s; }
 	.nav.off { opacity: 0; scale: 0.9; visibility: hidden; transition: opacity var(--dur-fast) var(--ease-out), scale var(--dur) var(--ease-out), visibility 0s linear var(--dur-fast); }
 	/* The toggle's slot opens and closes (0fr to 1fr) with the fold, so the back and forward arrows slide over instead of jumping. */
+	:global(:root:not([data-controls])) .nav :global(.ui-ibtn) { border-radius: var(--r-btn); }
 	.tslot { display: grid; grid-template-columns: 1fr; transition: grid-template-columns var(--dur-fold, var(--dur)) var(--ease-fold, var(--ease-out)), opacity var(--dur-fast) var(--ease-out), visibility 0s linear 0s; }
 	.tslot > :global(*) { min-width: 0; }
 	.tslot:not(.shown) > :global(*) { overflow: hidden; }
@@ -130,7 +131,7 @@
 	.tslot { max-width: 44px; transition-property: grid-template-columns, max-width, opacity, visibility; }
 	.tslot:not(.shown) { max-width: 0; overflow: hidden; }
 	.tslot:not(.shown) { grid-template-columns: 0fr; opacity: 0; visibility: hidden; transition: grid-template-columns var(--dur-fold, var(--dur)) var(--ease-fold, var(--ease-out)), opacity var(--dur-fast) var(--ease-out), visibility 0s linear var(--dur-fold, var(--dur)); }
-	.crumbs { display: flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: 100%; margin-inline-start: 8px; height: 44px; padding: 0 18px; font: 500 13px/1 var(--font-ui); color: var(--text-muted); white-space: nowrap; }
+	.crumbs { display: flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: 100%; margin-inline-start: 8px; height: var(--topbar-ctl); padding: 0 18px; font: 500 13px/1 var(--font-ui); color: var(--text-muted); white-space: nowrap; }
 	/* The place you came from gives way (with an ellipsis) before this page's name collapses. */
 	.crumbs a { display: block; line-height: 24px; min-width: 0; max-width: 16vw; overflow: hidden; text-overflow: ellipsis; color: var(--text-muted); text-decoration: none; transition: color var(--dur-fast) var(--ease-out); }
 	.crumbs a:hover { color: var(--text); }

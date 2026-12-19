@@ -250,6 +250,15 @@ for (const line of ['the server did not answer', 'the server is on the local net
 	"the server's answer was too big to read", 'the server turned down the token', 'the server answered {code}', 'the token could not be read',
 	"paste the server's token (Plex) or API key (Jellyfin, Emby)", 'the address must be an http or https link with a host, like http://192.168.1.10:32400'])
 	handLines[line] = 'mediaservers';
+// History can show these fixed scan errors without repeating a server's response.
+for (const line of [
+	'type the user name and password the music server signs in with',
+	'the password is only sent as it is over https or to a local address; use an https address or turn off Plain password',
+	'the music server does not take the safer salted sign-in (it may check passwords with LDAP); turn on Plain password (for LDAP) for this server to send the password itself',
+	"the music server's user may not start a library scan; give it the admin role",
+	'the music server refused the call',
+	"type the user name and password of Kodi's web server (Settings, Services, Control)"
+]) handLines[line] = 'mediaservers';
 // mediaservers plugin_server.go: a media server served by a plugin that is stopped, and a watch history read that looked broken (markError).
 for (const line of ['plugin not running', 'the plugin gave {n} watch history rows, down from {had}; the old ones are kept']) handLines[line] = 'mediaservers';
 // downloads Covers: the short line naming what a season or album download holds.
@@ -524,7 +533,7 @@ for (const file of walk(root)) {
 	at(/\bWarnings\s*=\s*append\(\s*[\w.]+,\s*/g, (i) => add(file, template(expr(src, i)), true));
 	if (/[\\/]downloads[\\/]/.test(file)) {
 		at(/\breleaseRefused\{\s*/g, (i) => add(file, template(expr(src, i)), true));
-		at(/\bvar\s+ErrOutsideTorrent\s*=\s*errors\.New\(\s*/g, (i) => add(file, template(expr(src, i)), true));
+		at(/\bvar\s+(?:ErrOutsideTorrent|errPausedRetry)\s*=\s*errors\.New\(\s*/g, (i) => add(file, template(expr(src, i)), true));
 	}
 	// The reasons inside a pick's "sent although it failed" warning.
 	if (/[\\/]sources[\\/]choose\.go$/.test(file)) {

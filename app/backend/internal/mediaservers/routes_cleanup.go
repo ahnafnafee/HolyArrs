@@ -4,7 +4,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -25,6 +27,19 @@ type LeavingTitle struct {
 	Bytes    int64    `json:"bytes"`
 	Why      []string `json:"why"`
 	LeavesAt string   `json:"leaves_at"`
+}
+
+// LeavingEpisode is one episode on the Leaving soon list, under its show.
+type LeavingEpisode struct {
+	TitleID   int64    `json:"title_id"`
+	Name      string   `json:"name"`
+	Year      int      `json:"year,omitempty"`
+	EpisodeID int64    `json:"episode_id"`
+	Season    int      `json:"season"`
+	Episode   int      `json:"episode"`
+	Bytes     int64    `json:"bytes"`
+	Why       []string `json:"why"`
+	LeavesAt  string   `json:"leaves_at"`
 }
 
 // cleanupRoutes registers the clean-up rule, Leaving soon and Keep routes.
@@ -104,6 +119,9 @@ func (h *Handlers) editCleanupRule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.Meta, in.PreviewedAt = old.Meta, old.PreviewedAt
+	if in.AppliesTo == "" {
+		in.AppliesTo = old.AppliesTo // a client that does not know episode rules
+	}
 	if !sameScope(old, in) {
 		in.PreviewedAt = nil // what was previewed is not what runs
 	}
@@ -186,10 +204,15 @@ func (h *Handlers) previewCleanupRule(w http.ResponseWriter, r *http.Request) {
 	webserver.WriteJSON(w, http.StatusOK, out)
 }
 
-// leavingSoon lists the titles leaving soon that the person may see,
-// soonest first.
+// leavingSoon lists the titles and the episodes leaving soon that the
+// person may see, soonest first.
 func (h *Handlers) leavingSoon(w http.ResponseWriter, r *http.Request) {
 	marks, err := listCleanupMarks(r.Context(), h.Store.Read())
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	epMarks, err := listEpisodeMarks(r.Context(), h.Store.Read())
 	if err != nil {
 		internalError(w, err)
 		return
@@ -198,7 +221,13 @@ func (h *Handlers) leavingSoon(w http.ResponseWriter, r *http.Request) {
 	for id := range marks {
 		ids = append(ids, id)
 	}
-	briefs, err := mediafiles.TitleBriefs(r.Context(), h.Store.Read(), ids)
+	shows := []int64{}
+	for _, m := range epMarks {
+		if !slices.Contains(shows, m.TitleID) {
+			shows = append(shows, m.TitleID)
+		}
+	}
+	briefs, err := mediafiles.TitleBriefs(r.Context(), h.Store.Read(), append(slices.Clone(ids), shows...))
 	if err != nil {
 		internalError(w, err)
 		return
@@ -223,7 +252,49 @@ func (h *Handlers) leavingSoon(w http.ResponseWriter, r *http.Request) {
 		}
 		return out[i].ID < out[j].ID
 	})
-	webserver.WriteJSON(w, http.StatusOK, map[string]any{"titles": out})
+	eps, err := h.leavingEpisodes(r, epMarks, briefs)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	webserver.WriteJSON(w, http.StatusOK, map[string]any{"titles": out, "episodes": eps})
+}
+
+// leavingEpisodes lists the marked episodes of shows the person may see,
+// soonest first and, within a show, in order.
+func (h *Handlers) leavingEpisodes(r *http.Request, marks map[int64]episodeMark, briefs map[int64]mediafiles.CleanupCandidate) ([]LeavingEpisode, error) {
+	numbers, err := mediafiles.EpisodeNumbers(r.Context(), h.Store.Read(), slices.Collect(maps.Keys(marks)))
+	if err != nil {
+		return nil, err
+	}
+	max := accounts.KidMax(r)
+	out := []LeavingEpisode{}
+	for id, m := range marks {
+		b, ok := briefs[m.TitleID]
+		n, known := numbers[id]
+		if !ok || !known || !max.Allows(b.Kind, b.Rating) {
+			continue
+		}
+		why := m.Why
+		if why == nil {
+			why = []string{}
+		}
+		out = append(out, LeavingEpisode{TitleID: m.TitleID, Name: b.Name, Year: b.Year, EpisodeID: id, Season: n[0], Episode: n[1], Bytes: m.Bytes, Why: why,
+			LeavesAt: m.LeavesAt.UTC().Format(time.RFC3339)})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		switch {
+		case a.LeavesAt != b.LeavesAt:
+			return a.LeavesAt < b.LeavesAt
+		case a.TitleID != b.TitleID:
+			return a.TitleID < b.TitleID
+		case a.Season != b.Season:
+			return a.Season < b.Season
+		}
+		return a.Episode < b.Episode
+	})
+	return out, nil
 }
 
 // getKeep answers a title's Keep mark and when it leaves, if it does.
@@ -278,7 +349,10 @@ func (h *Handlers) putKeep(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		if in.Keep {
-			return dropCleanupMark(tx, id)
+			if err := dropCleanupMark(tx, id); err != nil {
+				return err
+			}
+			return dropShowEpisodeMarks(tx, id)
 		}
 		return nil
 	})
@@ -300,7 +374,7 @@ func sameScope(a, b CleanupRule) bool {
 	if b.LibraryFolderID != nil {
 		fb = *b.LibraryFolderID
 	}
-	return a.Kind == b.Kind && fa == fb && string(ja) == string(jb)
+	return a.Kind == b.Kind && a.AppliesTo == b.AppliesTo && fa == fb && string(ja) == string(jb)
 }
 
 func readRule(w http.ResponseWriter, r *http.Request) (CleanupRule, bool) {

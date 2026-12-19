@@ -23,7 +23,7 @@ func tgSend(t *testing.T, answer func(int) (int, string), m Message) ([]tgCall, 
 	if err != nil {
 		t.Fatal(err)
 	}
-	snd := &Sender{Store: s, Vault: v, Backoff: []time.Duration{}, Pictures: "https://meta.example/v1/img"}
+	snd := &Sender{Store: s, Vault: v, Backoff: []time.Duration{}, Pictures: "https://meta.example/metadata/v1/img"}
 	err = snd.SendOne(context.Background(), a, m)
 	return got(), err
 }
@@ -47,8 +47,8 @@ func TestTelegramSendsPosterAsPhoto(t *testing.T) {
 
 // Telegram takes only JPEG and PNG reliably; the metadata server has both.
 func TestTelegramAsksOwnPicturesAsJPEG(t *testing.T) {
-	calls, err := tgSend(t, tgOK, Message{Moment: MomentImport, Subject: "x", Poster: "https://meta.example/v1/img/album/abc/500.webp"})
-	if err != nil || calls[0].body["photo"] != "https://meta.example/v1/img/album/abc/500.jpg" {
+	calls, err := tgSend(t, tgOK, Message{Moment: MomentImport, Subject: "x", Poster: "https://meta.example/metadata/v1/img/album/abc/500.webp"})
+	if err != nil || calls[0].body["photo"] != "https://meta.example/metadata/v1/img/album/abc/500.jpg" {
 		t.Fatalf("calls %+v %v", calls, err)
 	}
 }
@@ -157,7 +157,7 @@ func TestTelegramLinkButtonsFromTitle(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	snd := &Sender{Store: s, Vault: v, Backoff: []time.Duration{}, Pictures: "https://meta.example/v1/img"}
+	snd := &Sender{Store: s, Vault: v, Backoff: []time.Duration{}, Pictures: "https://meta.example/metadata/v1/img"}
 	if err := snd.Send(ctx, Message{Moment: MomentWaiting, Subject: "Asked", TitleID: id}); err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +181,7 @@ func TestSendFillsPictureFromTitle(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	snd := &Sender{Store: s, Vault: v, Backoff: []time.Duration{}, Pictures: "https://meta.example/v1/img"}
+	snd := &Sender{Store: s, Vault: v, Backoff: []time.Duration{}, Pictures: "https://meta.example/metadata/v1/img"}
 	if err := snd.Send(ctx, Message{Moment: MomentReady, Subject: "Ready", TitleID: id}); err != nil {
 		t.Fatal(err)
 	}
@@ -192,7 +192,7 @@ func TestSendFillsPictureFromTitle(t *testing.T) {
 	if c[0].body["photo"] != tgPoster || c[0].body["caption"] != "Ready\n\nA duke's son." {
 		t.Fatalf("movie %v", c[0].body)
 	}
-	if c[1].body["photo"] != "https://meta.example/v1/img/artist/5b11f4ce-a62d-471e-81fc-a69a8278c7da/500.jpg" {
+	if c[1].body["photo"] != "https://meta.example/metadata/v1/img/artist/5b11f4ce-a62d-471e-81fc-a69a8278c7da/500.jpg" {
 		t.Fatalf("artist %v", c[1].body)
 	}
 }

@@ -7,7 +7,7 @@ sidebar: { order: 10 }
 
 This page lists every outside address HolyArrs contacts on its own. Use it to set up a firewall that blocks outgoing traffic by default.
 
-Your own services are not listed: Sources, Downloaders, media servers, alert apps, subtitle sites, single sign-on providers and old apps you import from. HolyArrs contacts those only at the address you set.
+Your own services are not listed: Indexers, Downloaders, media servers, alert apps, subtitle sites, single sign-on providers and old apps you import from. HolyArrs contacts those only at the address you set.
 
 Every address below uses HTTPS on port 443. HolyArrs also needs DNS.
 
@@ -29,37 +29,52 @@ If your proxy hands out another range, set `HOLYARRS_FAKEIP_RANGES` to it instea
 |---|---|
 | What for | Title, show and music lookups, charts, trailer lists, ratings, Wikipedia details, anime episode maps, extra artwork, the **Public address** check (`/cdn-cgi/trace`, answered by Cloudflare in front of the server with the address your install comes from; no install token, nothing stored; asked while the Status page shows the card, and every few minutes when it is set to warn; a server not behind Cloudflare is asked at `/v1/ip`), and TMDB lookups unless you set your own TMDB key |
 | When | On first start (to get an install token), then whenever a page or job looks something up |
-| Turn off | Pick **Your own keys** or **Off** under **Where details come from** in **Settings > Metadata** (or set `HOLYARRS_METADATA_MODE`). Nothing is sent to it then, unless you tick extras under Your own keys. See [By choice](#by-choice) |
+| Turn off | Pick **Your own keys** or **Off** under **Where details come from** in **Settings > Posters & Info** (or set `HOLYARRS_METADATA_MODE`). Nothing is sent to it then, unless you tick extras under Your own keys. See [By choice](#by-choice) |
 | Point elsewhere | `HOLYARRS_METADATA_URL`. Restart after changing |
 
-`holyarrs-api.coderluii.dev` is the server's old address. HolyArrs still loads pictures saved under it, but only while `HOLYARRS_METADATA_URL` is unset. It answers until version 2.
+What the install sends is listed in [Metadata](../library/metadata.md#for-experts). To leave your install out of the install count, turn off **Count this install** in **Settings > General**.
 
-What the install sends is listed in [Metadata](../library/metadata.md#for-experts). To leave your install out of the install count, turn off **Count this install** in **Settings > This app**.
+## What turns each off
+
+Set `HOLYARRS_OFFLINE=on` for zero calls to HolyArrs. It covers every row below and never touches your own services (indexers, download clients, media servers, Tailscale), even when one of the list addresses below points at your own server. While it is on, installed plugins stay installed but do not start (they show **not started: offline mode is on**) and the blocklist can't refresh; turn it off and restart HolyArrs to start them again. The other switches work on their own too; metadata and add-on updates are separate.
+
+| Address | Feature | What turns it off |
+|---|---|---|
+| `api.holyarrs.com/metadata/v1/` | Title, show and music details, charts, ratings, the install count | **Where details come from** set to **Your own keys** or **Off** in **Settings > Posters & Info**, `HOLYARRS_METADATA_MODE`, or `HOLYARRS_OFFLINE=on` |
+| `api.holyarrs.com/cdn-cgi/trace`, `/v1/ip` | The **Public address** check | The metadata setting above, or `HOLYARRS_OFFLINE=on` |
+| `api.holyarrs.com` pictures | Picture fallback when `image.tmdb.org` fails | The metadata setting above, or `HOLYARRS_OFFLINE=on` |
+| `api.holyarrs.com/addons/...` | Plugin list and blocklist, every 6 hours | Plugin list: `HOLYARRS_ADDON_UPDATES=off` or `HOLYARRS_OFFLINE=on`. Blocklist: only `HOLYARRS_OFFLINE=on` |
+| `languages.json` and language packs | Keeps language packs current once a day | `HOLYARRS_ADDON_UPDATES=off` or `HOLYARRS_OFFLINE=on` |
+| `api.holyarrs.com/addons/indexers/...` | Built-in indexer site list once a day | `HOLYARRS_ADDON_UPDATES=off` or `HOLYARRS_OFFLINE=on` |
+| `api.holyarrs.com/addons/themes/...`, theme files | Only when someone opens **Add-ons > Themes** or installs a theme | Not opening Themes, or `HOLYARRS_OFFLINE=on` |
+| Plugin files, theme files, language packs you pick | Only when you install or update one | Not installing, or `HOLYARRS_OFFLINE=on` |
+| Plugin download numbers and indexer site checks | Only while **Add-ons** is open | Not opening Add-ons, or `HOLYARRS_OFFLINE=on` |
+| `updates.holyarrs.com` | HolyArrs update check | **Tell me about new versions** on **Status**, `HOLYARRS_UPDATE_CHECK=off`, or `HOLYARRS_OFFLINE=on` |
+
+With `HOLYARRS_ADDON_UPDATES=off`, the blocklist is still checked every 6 hours, so a plugin pulled for safety is still stopped. Nothing else is fetched for add-ons until someone presses **Refresh** on **Add-ons** or installs something. A first start of a new version then shows English until the packs are fetched. With `HOLYARRS_OFFLINE=on`, **Refresh**, installs and **Check now** are turned off and say so. **Status** shows each of Metadata, Add-on updates and App update checks as on or off.
 
 ## Other addresses
 
 | Address | What for | When | Turn off or change |
 |---|---|---|---|
-| `plugins.holyarrs.com` | The signed plugin list, blocklist and plugin files, and language packs | At start and every 6 hours, language packs once a day, and when you open Add-ons or install something | `HOLYARRS_PLUGIN_LIST_URL` |
-| `themes.holyarrs.com` | The signed theme list, and theme files for preview and install | Only when an admin opens **Add-ons** > **Themes** or installs a theme | `HOLYARRS_THEME_LIST_URL` |
-| `indexers.holyarrs.com` | The signed list of built-in site cards, and each site's last check shown on **Add-ons** > **Indexers** | The card list about a minute after start, then daily; the check results when the Indexers tab opens, at most once an hour | `HOLYARRS_CARD_LIST_URL` for the card list. The check results have no switch |
+| `api.holyarrs.com/addons/plugins/` | The signed plugin list, blocklist, plugin files, plugin pictures and download numbers | At start and every 6 hours, and when you open Add-ons or install something | `HOLYARRS_PLUGIN_LIST_URL` |
+| `api.holyarrs.com/addons/languages/` | The signed language list and language packs | Once a day, and when you add or change a language | Follows `HOLYARRS_PLUGIN_LIST_URL`: with it set, language files come from that address |
+| `api.holyarrs.com/addons/themes/` | The signed theme list, and theme files for preview and install | Only when an admin opens **Add-ons** > **Themes** or installs a theme | `HOLYARRS_THEME_LIST_URL` |
+| `api.holyarrs.com/addons/indexers/` | The signed list of built-in site cards, and each site's last check shown on **Add-ons** > **Indexers** | The card list about a minute after start, then daily; the check results when the Indexers tab opens, at most once an hour | `HOLYARRS_CARD_LIST_URL` for the card list. The check results have no switch |
 | `image.tmdb.org` | Posters and backdrops | When a picture is first saved, and to keep saved ones fresh | Always on. If it cannot be reached, the picture comes through the metadata server |
-| `api.themoviedb.org` | Movie, show, people and Explore lookups, and TMDB lists | Only with `HOLYARRS_TMDB_KEY` set, or while the metadata server is down if a TMDB key is saved in **Settings > Metadata** | Unset the key to use the metadata server instead |
-| `www.youtube.com` | Reads a trailer's video address. Never signs in | Trailer lookup rounds, every 5 min, and when a trailer file is saved | Turn off **Play trailers by themselves** in **Settings > Appearance** and **Trailer files** in **Settings > Libraries > Folders** |
+| `api.themoviedb.org` | Movie, show, people and Explore lookups, and TMDB lists | Only with `HOLYARRS_TMDB_KEY` set, or while the metadata server is down if a TMDB key is saved in **Settings > Posters & Info** | Unset the key to use the metadata server instead |
+| `www.youtube.com` | Reads a trailer's video address. Never signs in | Trailer lookup rounds, every 5 min, and when a trailer file is saved | Turn off **Play trailers by themselves** in **Settings > Look & Language** and **Trailer files** in **Settings > Libraries > Folders** |
 | `*.googlevideo.com` | Passes a trailer stream through to your browser without storing it, and downloads saved trailer files | When the browser cannot play the stream itself or needs it for sound, and when a trailer file is saved | Same switches as above |
 | `updates.holyarrs.com` (`v1/manifest.json` and `.minisig`), then `api.github.com` and `github.com` | Update check: the signed list of HolyArrs releases. GitHub releases stay the fallback for the update notice and hold the program files | Once a day by default | Turn off **Tell me about new versions** on the **Status** page, or set `HOLYARRS_UPDATE_CHECK=off`. See [Updates](updates.md#turn-the-check-off) |
 | The public trackers named in a torrent (its `udp://` announce addresses) | Seeder check: asks how many seeders a torrent really has. Sends only the torrent's info hash | Each search with torrent Releases, from your own address unless `HOLYARRS_SCRAPE_RELAY` sends it through a relay | Set `HOLYARRS_TRACKER_CHECK=off`. See [env vars](../reference/env-vars.md#tracker-checks) |
-| `indexers.holyarrs.com` (`cards.signed.json`, `status.json`) | The signed list of built-in site cards, and each site's last check shown on **Add-ons** > **Indexers** | The card list about a minute after start, then daily; the checks when the Indexers tab is opened, at most hourly | `HOLYARRS_CARD_LIST_URL` moves the card list; the checks have no switch |
-| `plugins.holyarrs.com` | The signed plugin list, blocklist, plugin files and language packs | At start, then every few hours, and when you refresh Add-ons or download a plugin or language | `HOLYARRS_PLUGIN_LIST_URL` points it elsewhere |
-| `themes.holyarrs.com` | The signed theme list, and theme files for install and preview | Only when someone opens the theme list, previews or installs a theme | `HOLYARRS_THEME_LIST_URL` points it elsewhere |
 | `api.github.com`, `raw.githubusercontent.com` | TRaSH Guides profiles | Only when you pick or sync a TRaSH Guides profile | Do not use [TRaSH Guides scores](../library/trash-guides.md) |
 | `plex.tv`, `app.plex.tv` | Sign in with Plex | Only when someone signs in with Plex | Do not use Plex sign-in |
 | `discover.provider.plex.tv` | Plex watchlists | Only when [Plex watchlists](../requests/settings.md#plex-watchlists) are on | Turn Plex watchlists off |
 | `plex.tv`, `community.plex.tv` | Plex friends' watchlists, read with the owner's Plex link | Only when Plex watchlists and **Include Plex friends** are both on | Turn **Include Plex friends** off |
-| `api.trakt.tv` | Trakt lists, Trakt ratings and Trakt reviews; with Trakt sign-in also your private lists and your Trakt watch history | Only with a Trakt key saved in **Settings > Outside lists**: ratings for up to 50 titles every 30 minutes, each at most once a week; watch history every 30 minutes while **Read watch history** is on | Remove the Trakt key, and sign out of Trakt |
-| `mdblist.com` | MDBList lists, read by their public link | Each time an MDBList list is read, with no MDBList key saved. Never while lookups are off | Remove your MDBList lists in **Settings > Outside lists** |
-| `api.mdblist.com` | MDBList lists, read with your MDBList key | Each time an MDBList list is read, with an MDBList key saved in **Settings > Outside lists**. Never while lookups are off | Remove the key to use the public link instead, or remove your MDBList lists |
-| `www.omdbapi.com` | IMDb, Rotten Tomatoes and Metacritic scores for Library movies and shows | Only with an OMDb key saved in **Settings > Metadata**: up to 20 titles every 30 minutes, each at most once a week. Never while lookups are off | Remove the OMDb key |
+| `api.trakt.tv` | Trakt lists, Trakt ratings and Trakt reviews; with Trakt sign-in also your private lists and your Trakt watch history | Only with a Trakt key saved in **Settings > Lists & Tracking**: ratings for up to 50 titles every 30 minutes, each at most once a week; watch history every 30 minutes while **Read watch history** is on | Remove the Trakt key, and sign out of Trakt |
+| `mdblist.com` | MDBList lists, read by their public link | Each time an MDBList list is read, with no MDBList key saved. Never while lookups are off | Remove your MDBList lists in **Settings > Lists & Tracking** |
+| `api.mdblist.com` | MDBList lists, read with your MDBList key | Each time an MDBList list is read, with an MDBList key saved in **Settings > Lists & Tracking**. Never while lookups are off | Remove the key to use the public link instead, or remove your MDBList lists |
+| `www.omdbapi.com` | IMDb, Rotten Tomatoes and Metacritic scores for Library movies and shows | Only with an OMDb key saved in **Settings > Posters & Info**: up to 20 titles every 30 minutes, each at most once a week. Never while lookups are off | Remove the OMDb key |
 
 With the HolyArrs server, music lookups (MusicBrainz, Deezer, Wikipedia) and TVmaze go through the metadata server; your install does not contact them itself. TheTVDB is contacted only with your own TheTVDB key and PIN; otherwise TVDB ids come from TMDB and TVmaze.
 
@@ -67,7 +82,7 @@ When someone opens a show's season in a language other than English, the season 
 
 ## By choice
 
-**Settings > Metadata** shows the exact list for the choice in force, under **Addresses for your firewall**.
+**Settings > Posters & Info** shows the exact list for the choice in force, under **Addresses for your firewall**.
 
 | Where details come from | Addresses lookups reach |
 |---|---|
@@ -92,7 +107,7 @@ Set `HOLYARRS_TMDB_KEY` to your own TMDB read access token. The log then says `m
 
 So with a TMDB key set, the install still registers with the metadata server and still needs it. With `HOLYARRS_TMDB_KEY` set, TMDB lookups never go to the server.
 
-A TMDB key saved in **Settings > Metadata** works differently while you use the HolyArrs server: TMDB lookups go through the server, and only while it is not answering (an error, a timeout or no connection) do they go straight to TMDB with your key. The log says `metadata: the metadata server is not answering (...); TMDB lookups use your own TMDB key until it is back`, then `metadata: the metadata server answers again; TMDB lookups go through it again`. HolyArrs tries the server again about once a minute. Without a saved key nothing changes: lookups wait for the server.
+A TMDB key saved in **Settings > Posters & Info** works differently while you use the HolyArrs server: TMDB lookups go through the server, and only while it is not answering (an error, a timeout or no connection) do they go straight to TMDB with your key. The log says `metadata: the metadata server is not answering (...); TMDB lookups use your own TMDB key until it is back`, then `metadata: the metadata server answers again; TMDB lookups go through it again`. HolyArrs tries the server again about once a minute. Without a saved key nothing changes: lookups wait for the server.
 
 `HOLYARRS_METADATA_URL` moves everything in the right-hand column to another server. The other server must answer the same way as `api.holyarrs.com`. A server on your local network also needs `HOLYARRS_METADATA_SERVICE_ALLOW_LOCAL=true`.
 

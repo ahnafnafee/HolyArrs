@@ -26,7 +26,7 @@ func TestAlbumCoverServesTheCachedCover(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = s.Close() })
 	pics := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/img/album/"+apiAlbum+"/500.webp" {
+		if r.URL.Path != "/metadata/v1/img/album/"+apiAlbum+"/500.webp" {
 			// Not stored on the server: it redirects to the archive, which
 			// the app never follows.
 			http.Redirect(w, r, "/release-group/x/front-250", http.StatusFound)
@@ -39,7 +39,7 @@ func TestAlbumCoverServesTheCachedCover(t *testing.T) {
 	art := &library.ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{pics.URL + "/"}, HTTP: pics.Client()}
 	q := jobs.New(s, jobs.Options{})
 	lib := &library.Service{Store: s, Queue: q, Artists: apiMusic(), Artwork: art}
-	srv := httptest.NewServer(New(Server{Store: s, Queue: q, Library: lib, Metadata: &metadata.Static{}, ImageBase: pics.URL + "/v1/img"}).Handler())
+	srv := httptest.NewServer(New(Server{Store: s, Queue: q, Library: lib, Metadata: &metadata.Static{}, ImageBase: pics.URL + "/metadata/v1/img"}).Handler())
 	defer srv.Close()
 	u := srv.URL + "/api/v1"
 	do(t, "POST", u+"/library-folders", fmt.Sprintf(`{"path":%q,"kind":"music","label":"Music"}`, t.TempDir()), 201)

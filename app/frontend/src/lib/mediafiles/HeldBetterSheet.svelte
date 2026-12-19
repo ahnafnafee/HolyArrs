@@ -101,7 +101,7 @@
 	.hb-why .hold, .hb-warn { color: var(--wait-text); }
 	.hb-warn { font: 600 12.5px/1.35 var(--font-ui); }
 	.hb-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-	.hb-cancel, .hb-replace { height: 40px; padding: 0 18px; border: 0; border-radius: 999px; font: 600 14px/1 var(--font-ui); cursor: pointer; }
+	.hb-cancel, .hb-replace { height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-btn); font: 600 14px/1 var(--font-ui); cursor: pointer; }
 	.hb-cancel { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
 	.hb-replace { background: var(--text); color: var(--bg); }
 	.hb-replace.warn { background: var(--wait); color: #111; }

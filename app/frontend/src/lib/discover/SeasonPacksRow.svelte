@@ -2,8 +2,9 @@
 	// Season packs row on a show's Library tab: the whole season, or a few
 	// episodes at a time from a pack (qBittorrent only).
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
-	import Icon from '#lib/ui/Icon.svelte';
-	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
+	import { type MenuItem } from '#lib/ui/Menu.svelte';
+	import SettingRow from '#lib/ui/SettingRow.svelte';
+	import SettingPick from '#lib/ui/SettingPick.svelte';
 
 	let { value = 0, busy = false, onpick }: { value?: number; busy?: boolean; onpick: (n: number) => void } = $props();
 
@@ -12,7 +13,6 @@
 	const menu = $derived<MenuItem[]>(choices.map((n) => ({ label: words(n), checked: value === n, onselect: () => onpick(n) })));
 </script>
 
-<div class="lib-row static pack-row" data-testid="season-packs-row">
-	<span><b>{t('discover.titleLibrary.seasonPacks')}</b><small class="wrap">{t('discover.titleLibrary.packHint')}</small></span>
-	<div class="lib-pick"><Menu label={t('discover.titleLibrary.seasonPacks')} variant="button" items={menu} width={220}>{#snippet trigger()}<span>{busy ? t('discover.titleLibrary.saving') : value ? t('discover.titleLibrary.packShort', { n: value }) : t('discover.titleLibrary.packWhole')}</span><Icon name="chevronDown" size={14} />{/snippet}</Menu></div>
-</div>
+<SettingRow label={t('discover.titleLibrary.seasonPacks')} tip={t('discover.titleLibrary.packHint')} tipWrap testid="season-packs-row">
+	<SettingPick label={t('discover.titleLibrary.seasonPacks')} text={busy ? t('discover.titleLibrary.saving') : value ? t('discover.titleLibrary.packShort', { n: value }) : t('discover.titleLibrary.packWhole')} items={menu} width={220} />
+</SettingRow>

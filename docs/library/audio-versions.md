@@ -7,14 +7,14 @@ sidebar: { order: 5 }
 
 Keep an original-language copy and a dubbed copy of the same movie or show, each in its own Version.
 
-A Version is one copy of a title with its own folder, Pick rules and upgrades. HolyArrs checks the real audio tracks in a file before it counts for a Version.
+A Version is one copy of a title with its own folder, Quality Rules and upgrades. HolyArrs checks the real audio tracks in a file before it counts for a Version.
 
 ## Keep an original and a dubbed copy
 
 1. Open the title page.
 2. Add a Version for each copy, such as "Original" and "German".
 3. For each Version, enter the audio languages it needs as 2 or 3 letter codes, such as `en` or `deu`. Separate codes with commas or spaces.
-4. Give each Version its own Library folder and Pick rules.
+4. Give each Version its own Library folder and Quality Rules.
    You should see one group per Version in the **Copies** section.
 
 HolyArrs never copies a file into a second Version on its own.
@@ -31,7 +31,7 @@ To keep only one copy, in your language, set the languages on the main Version i
 
 This is a held-back feature: add `process_files` to `HOLYARRS_FLAGS` to turn it on. See [Held-back features](../run/updates.md#held-back-features). It also needs a plugin that changes files, with write access to the Library folder.
 
-In **Settings > Library folders**, on a movie or show folder:
+In **Settings > Libraries > Folders**, on a movie or show folder:
 
 - **Default audio after import:** a language code, such as `fr`. Each new movie or episode gets a copy with that audio track marked default, so players start with it.
 - **Also drop audio tracks outside "Audio for new titles":** the copy keeps only the tracks in those languages. A track with no language is kept, and so is every track when none would be left.
@@ -61,20 +61,20 @@ This applies to movies and shows. Music is not checked this way.
 
 Searches for a Version also read the language tags in each Release name, such as `FRENCH` or `GERMAN`.
 
-- A name with no language tag counts as the title's original language, unless its Source says otherwise (below).
+- A name with no language tag counts as the title's original language, unless its Indexer says otherwise (below).
 - A name that clearly lacks a language the Version needs is refused.
 - `MULTI`, or `DUAL` with no language named, may hold any language, so these names only get a warning.
-- A language in the name wins over the language tag a Source sends with it. The Source's tag counts when the name shows no language, or is `MULTI` or `DUAL`.
-- UNIT3D Sources read the languages from the file's own media report, so those win over the name.
+- A language in the name wins over the language tag an Indexer sends with it. The Indexer's tag counts when the name shows no language, or is `MULTI` or `DUAL`.
+- UNIT3D Indexers read the languages from the file's own media report, so those win over the name.
 - Subtitle tags such as `VOSTFR` or `SUBFRENCH` never count as audio.
 
 The file's real tracks are still checked on import.
 
-### Sources whose names leave out the language
+### Indexers whose names leave out the language
 
-Some trackers require one audio language on every release but never put it in the name. In **Settings > Sources**, open the Source and fill **When a name shows no language** with that language's code, such as `uk`. A name from that Source with no language tag then counts as having those languages. So does a name with only `DUAL`, or only `MULTI` when **What MULTi means** is empty. A name that does say its languages, such as `Eng`, keeps them.
+Some trackers require one audio language on every release but never put it in the name. In **Settings > Indexers**, open the Indexer and fill **When a name shows no language** with that language's code, such as `uk`. A name from that Indexer with no language tag then counts as having those languages. So does a name with only `DUAL`, or only `MULTI` when **What MULTi means** is empty. A name that does say its languages, such as `Eng`, keeps them.
 
-**What MULTi means** on the same Source does the same for names tagged `MULTI`.
+**What MULTi means** on the same Indexer does the same for names tagged `MULTI`.
 
 ## The Copies section
 

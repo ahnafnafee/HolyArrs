@@ -4,6 +4,8 @@
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { plainMessage } from '#lib/core/settings.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
+	import SettingRow from '#lib/ui/SettingRow.svelte';
+	import PillButton from '#lib/ui/PillButton.svelte';
 
 	let { titleId }: { titleId: number } = $props();
 
@@ -78,12 +80,11 @@
 </script>
 
 {#if trailer?.can}
-	<div class="lib-row static" data-testid="saved-trailer">
-		<span><b>{t('mediafiles.trailer.title')}</b><small class="wrap" role="status">{words}</small></span>
+	<SettingRow label={t('mediafiles.trailer.title')} tip={words} tipWrap testid="saved-trailer">
 		{#if trailer.state !== 'present'}
-			<button type="button" class="lib-btn sm" disabled={asking || trailer.state === 'saving'} onclick={download}>
+			<PillButton small disabled={asking || trailer.state === 'saving'} onclick={download}>
 				{trailer.state === 'saved' ? t('mediafiles.trailer.again') : t('mediafiles.trailer.download')}
-			</button>
+			</PillButton>
 		{/if}
-	</div>
+	</SettingRow>
 {/if}

@@ -14,13 +14,28 @@ import (
 )
 
 // settlePicks settles show picks, choosing or holding each release for all its
-// Slots in one write. It returns how many were chosen and held, and the Slots
-// they took. note is what the search or feed says about the Sources it used.
+// Slots in one write. When another search took some of a pick's Slots first, it
+// picks again for the rest. It returns how many were chosen and held, the Slots
+// they took and the picks that took them. note is what the search or feed says
+// about the Sources it used.
 func (s *Searcher) settlePicks(ctx context.Context, by domain.Actor, jobID *int64, titleID int64, labels map[int64]string, all []found, vs []mediafiles.Verdict, ids []int64,
-	picks []showPick, how, note string) (int, int, map[int64]bool) {
+	picks []showPick, how, note string) (int, int, map[int64]bool, []showPick) {
 	chosen, held := 0, 0
 	took := map[int64]bool{}
-	for _, pk := range picks {
+	var settled []showPick
+	tried, closed := map[int]bool{}, map[int64]bool{}
+	queue, lost := picks, false
+	for {
+		if len(queue) == 0 && lost {
+			// Only Releases not tried yet come back, so this ends.
+			queue, lost = s.pickAgain(ctx, all, vs, tried, closed), false
+		}
+		if len(queue) == 0 {
+			break
+		}
+		pk := queue[0]
+		queue = queue[1:]
+		tried[pk.idx] = true
 		name := all[pk.idx].item.Title
 		var err error
 		if pk.held {
@@ -28,9 +43,17 @@ func (s *Searcher) settlePicks(ctx context.Context, by domain.Actor, jobID *int6
 		} else {
 			err = s.settleChosenMany(guarded(ctx, vs[pk.idx]), pk.slots, ids[pk.idx], name, by)
 		}
-		if errors.Is(err, ErrBusy) || err != nil {
+		if errors.Is(err, ErrBusy) && s.slotTaken(ctx, pk.slots) {
+			lost = true
 			continue
 		}
+		for _, id := range pk.slots {
+			closed[id] = true
+		}
+		if err != nil {
+			continue
+		}
+		settled = append(settled, pk)
 		eps := make([]string, 0, len(pk.slots))
 		for _, id := range pk.slots {
 			took[id] = true
@@ -57,7 +80,34 @@ func (s *Searcher) settlePicks(ctx context.Context, by domain.Actor, jobID *int6
 			s.OnChosen(ctx, pk.slots[0], ids[pk.idx])
 		}
 	}
-	return chosen, held, took
+	return chosen, held, took, settled
+}
+
+// slotTaken reports whether one of the Slots is no longer looking.
+func (s *Searcher) slotTaken(ctx context.Context, slotIDs []int64) bool {
+	return slices.ContainsFunc(slotIDs, func(id int64) bool { return !slices.Contains(pickStates, s.slotState(ctx, id)) })
+}
+
+// pickAgain picks from the passing Releases not tried yet whose Slots are all
+// still looking. Slots in closed are done with, and a held Slot keeps its hold.
+func (s *Searcher) pickAgain(ctx context.Context, all []found, vs []mediafiles.Verdict, tried map[int]bool, closed map[int64]bool) []showPick {
+	open := map[int64]bool{}
+	isOpen := func(id int64) bool {
+		ok, read := open[id]
+		if !read {
+			st := s.slotState(ctx, id)
+			ok = !closed[id] && st != mediafiles.SlotHeld && slices.Contains(pickStates, st)
+			open[id] = ok
+		}
+		return ok
+	}
+	left := slices.Clone(vs)
+	for i := range left {
+		if tried[i] || slices.ContainsFunc(left[i].SlotIDs, func(id int64) bool { return !isOpen(id) }) {
+			left[i].Passed = false
+		}
+	}
+	return s.pickShow(ctx, all, left, time.Now().UTC())
 }
 
 // settleChosenMany makes a release the pick of several Slots in one write, as

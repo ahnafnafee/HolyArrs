@@ -411,7 +411,7 @@
 	.seasons { display: flex; flex-direction: column; gap: var(--s-2); margin: 0 0 var(--s-3); padding: 0; border: 0; max-height: 50vh; overflow-y: auto; }
 	.all { align-self: flex-end; min-height: 32px; padding: 0 var(--s-3); border: 1px solid var(--line-strong); border-radius: var(--r-btn); background: transparent; color: inherit; font: var(--t-callout); cursor: pointer; }
 	.row { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: 0 var(--s-3); border: 1px solid var(--line-strong); border-radius: var(--r-btn); cursor: pointer; }
-	.row.on { border-color: var(--accent); background: var(--accent-soft); }
+	.row.on { border-color: color-mix(in srgb, var(--text) 35%, transparent); background: color-mix(in srgb, var(--text) 10%, transparent); }
 	.row.have { cursor: default; opacity: 0.6; }
 	.row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

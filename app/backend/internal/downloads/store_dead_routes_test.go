@@ -12,8 +12,8 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
-// A protocol is a dead route only while every Downloader of it stalled within
-// a day and none has moved since.
+// A protocol is a dead route only while two Releases stalled on every Downloader
+// of it within a day and none has moved since.
 func TestDeadRoutes(t *testing.T) {
 	ctx := context.Background()
 	s, v := openSettingsWorld(t)
@@ -47,6 +47,10 @@ func TestDeadRoutes(t *testing.T) {
 		t.Fatalf("no stall yet: %v", dead())
 	}
 	stall := mediafiles.StallReasonPrefix + "1 hour"
+	put(a.ID, "s0", "failed", stall, 0, 70*time.Minute)
+	if len(dead()) != 0 {
+		t.Fatalf("one stall is a dead torrent, not a dead route: %v", dead())
+	}
 	put(a.ID, "s1", "failed", stall, 0.0087, time.Hour)
 	d := dead()
 	if until, ok := d[a.Protocol]; !ok || until.Sub(now.Add(23*time.Hour)).Abs() > time.Minute {
@@ -68,7 +72,7 @@ func TestDeadRoutes(t *testing.T) {
 	if len(dead()) != 0 {
 		t.Fatalf("with a working Downloader: %v", dead())
 	}
-	st, _, err := m.stalledDownloaders(ctx, now)
+	st, _, err := m.StalledDownloaders(ctx, now)
 	if err != nil {
 		t.Fatal(err)
 	}

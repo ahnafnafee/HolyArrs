@@ -21,9 +21,9 @@ func TestArtistServerPhotoFirst(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/jpeg")
 		switch r.URL.Path {
-		case "/v1/img/artist/" + sharp + "/500.webp":
+		case "/metadata/v1/img/artist/" + sharp + "/500.webp":
 			_, _ = w.Write([]byte("\xff\xd8\xff sharp"))
-		case "/v1/img/artist/" + cold + "/500.webp":
+		case "/metadata/v1/img/artist/" + cold + "/500.webp":
 			w.Header().Set("X-Metadata-Placeholder", "true")
 			_, _ = w.Write([]byte("\xff\xd8\xff placeholder"))
 		default:
@@ -33,7 +33,7 @@ func TestArtistServerPhotoFirst(t *testing.T) {
 	defer srv.Close()
 	art := &library.ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{srv.URL + "/"}, HTTP: srv.Client()}
 	lib := &library.Service{Store: s, Artwork: art}
-	a := New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), Library: lib, ImageBase: srv.URL + "/v1/img", Version: "test"})
+	a := New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), Library: lib, ImageBase: srv.URL + "/metadata/v1/img", Version: "test"})
 	a.music.mu.Lock()
 	a.music.names = map[string]metadata.MusicTrendItem{
 		"artist|" + sharp: {MBID: sharp, Image: srv.URL + "/chart/blurry.jpg"},
@@ -41,13 +41,13 @@ func TestArtistServerPhotoFirst(t *testing.T) {
 	}
 	a.music.mu.Unlock()
 	ctx := context.Background()
-	if name, _, ok := a.musicTrendArtFile(ctx, "artist", sharp, "500"); !ok || name != library.ArtworkName(srv.URL+"/v1/img/artist/"+sharp+"/500.webp") {
+	if name, _, ok := a.musicTrendArtFile(ctx, "artist", sharp, "500"); !ok || name != library.ArtworkName(srv.URL+"/metadata/v1/img/artist/"+sharp+"/500.webp") {
 		t.Fatalf("sharp artist picture %q %v, want the server photo", name, ok)
 	}
 	if name, _, ok := a.musicTrendArtFile(ctx, "artist", cold, "500"); ok {
 		t.Fatalf("cold artist picture %q, want none: pictures come only from the server", name)
 	}
-	if _, ok := art.Path(library.ArtworkName(srv.URL + "/v1/img/artist/" + cold + "/500.webp")); ok {
+	if _, ok := art.Path(library.ArtworkName(srv.URL + "/metadata/v1/img/artist/" + cold + "/500.webp")); ok {
 		t.Fatal("a placeholder was stored as the artist photo")
 	}
 }

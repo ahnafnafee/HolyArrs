@@ -310,8 +310,8 @@
 	.t2 tbody tr { cursor: default; outline: none; }
 	.t2 tbody tr:hover td { background: var(--surface-2); }
 	.t2 tbody tr.sel td { background: color-mix(in srgb, var(--accent) 7%, var(--surface-1)); }
-	.t2 tbody tr.sel td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
-	.t2 tbody tr:focus-visible td { box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
+	.t2 tbody tr.sel td:first-child { box-shadow: inset 2px 0 0 color-mix(in srgb, var(--text) 35%, transparent); }
+	.t2 tbody tr:focus-visible td { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text, #fff) 35%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--text, #fff) 35%, transparent); }
 	.t2 tbody tr.off td { color: var(--text-muted); }
 	:global(.pb) .tblw { border: 1px solid var(--line-strong); border-radius: var(--r-card); background: var(--surface-2); box-shadow: var(--shadow-card); }
 	:global(.pb) .t2 th { background: color-mix(in srgb, var(--surface-3) 70%, var(--surface-2)); border-bottom-color: var(--line-strong); }

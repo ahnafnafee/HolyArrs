@@ -303,7 +303,7 @@
 	.wx { width: 30px; font-size: 14px; letter-spacing: 0; }
 	.wskip { padding: 0 10px; }
 	.wx:hover, .wskip:hover { background: var(--coal); color: var(--cream); }
-	.wx:focus-visible, .wskip:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+	.wx:focus-visible, .wskip:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 2px; }
 	.wbar :global(.lift) { transform: translateY(-5px) rotate(-14deg); box-shadow: 0 3px 0 var(--coal); }
 	.wbar :global(.bonk) { animation: bonk 260ms ease-out; }
 	@media (pointer: coarse) { .wx { width: 44px; height: 44px; } .wskip { height: 44px; } }

@@ -17,19 +17,19 @@ func TestMusicArtistExtras(t *testing.T) {
 			t.Error("no credential")
 		}
 		switch r.URL.Path {
-		case "/v1/music/top-songs/" + drake:
+		case "/metadata/v1/music/top-songs/" + drake:
 			_, _ = w.Write([]byte(`{"schema_version":1,"mbid":"` + drake + `","source":"deezer","songs":[{"title":"One Dance","length_ms":173000,"explicit":false,"album":"Views","cover":"https://x/c.jpg"}]}`))
-		case "/v1/music/top-songs/" + none, "/v1/music/discography/" + none:
+		case "/metadata/v1/music/top-songs/" + none, "/metadata/v1/music/discography/" + none:
 			w.WriteHeader(404)
 			_, _ = w.Write([]byte(`{"error":"not_found"}`))
-		case "/v1/music/top-songs/" + down:
+		case "/metadata/v1/music/top-songs/" + down:
 			w.WriteHeader(503)
 			_, _ = w.Write([]byte(`{"error":"provider_unavailable"}`))
-		case "/v1/music/charts/rising":
+		case "/metadata/v1/music/charts/rising":
 			_, _ = w.Write([]byte(`{"schema_version":1,"as_of":"2026-10-27","items":[{"mbid":"9FFF2F8A-21E6-47DE-A2B8-7F449929D43F","name":"Drake","listeners":80000000,"gain":120000,"rank":7},{"mbid":"bad","name":"x"}]}`))
-		case "/v1/music/discography/" + drake:
+		case "/metadata/v1/music/discography/" + drake:
 			_, _ = w.Write([]byte(`{"schema_version":1,"mbid":"` + drake + `","source":"applemusic","albums":[{"title":"Views","release_date":"2016-04-29","type":"album","track_count":20,"explicit":true}]}`))
-		case "/v1/music/discography/" + mb:
+		case "/metadata/v1/music/discography/" + mb:
 			_, _ = w.Write([]byte(`{"schema_version":1,"mbid":"` + mb + `","source":"musicbrainz","albums":[]}`))
 		default:
 			w.WriteHeader(404)

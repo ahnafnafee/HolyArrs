@@ -257,7 +257,7 @@
 	.ask-rows { display: grid; border-radius: calc(14px * var(--radius-scale, 1)); background: var(--surface-2); overflow: hidden; }
 	.ask-row { display: grid; gap: 3px; padding: 14px 16px; border: 0; background: none; color: var(--text); text-align: start; cursor: pointer; font: inherit; }
 	.ask-row:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
-	.ask-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+	.ask-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text, #fff) 35%, transparent); }
 	.ask-row + .ask-row { box-shadow: inset 0 .5px 0 color-mix(in srgb, var(--text) 10%, transparent); }
 	.ask-row b { font: 600 15px/1.2 var(--font-ui); }
 	.ask-row small { color: var(--text-muted); font: var(--t-footnote); }

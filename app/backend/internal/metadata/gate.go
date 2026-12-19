@@ -277,11 +277,11 @@ func (g *Gate) RoundTrip(req *http.Request) (*http.Response, error) {
 // goes only while its extra is ticked, and the sign-up ("" below) while any
 // is. Nothing else: pictures, artists and albums stay off.
 var extraPaths = []struct{ path, id string }{
-	{"/v1/installations", ""},
-	{"/v1/lists/service-top", "streaming"},
-	{"/v1/wikidata/title/", "wiki"}, {"/v1/wikidata/person/", "wiki"}, {"/v1/wikidata/award-winners", "wiki"},
-	{"/v1/anime/map", "anime"},
-	{"/v1/music/charts", "charts"}, {"/v1/music/charts/", "charts"}, {"/v1/music/new", "charts"}, {"/v1/lists/music-trending", "charts"}, {"/v1/music/lists/shelves", "charts"},
+	{"/metadata/v1/installations", ""},
+	{"/metadata/v1/lists/service-top", "streaming"},
+	{"/metadata/v1/wikidata/title/", "wiki"}, {"/metadata/v1/wikidata/person/", "wiki"}, {"/metadata/v1/wikidata/award-winners", "wiki"},
+	{"/metadata/v1/anime/map", "anime"},
+	{"/metadata/v1/music/charts", "charts"}, {"/metadata/v1/music/charts/", "charts"}, {"/metadata/v1/music/new", "charts"}, {"/metadata/v1/lists/music-trending", "charts"}, {"/metadata/v1/music/lists/shelves", "charts"},
 }
 
 // allowed says the mode lets this request go to the server.
@@ -294,11 +294,11 @@ func (g *Gate) allowed(req *http.Request) bool {
 	}
 	// The server's address may carry a path of its own.
 	path := req.URL.Path
-	// No climbing out of an allowed path ("/v1/anime/map/../tmdb").
+	// No climbing out of an allowed path ("/metadata/v1/anime/map/../tmdb").
 	if strings.Contains(path, "..") || strings.Contains(req.URL.RawPath, "%") {
 		return false
 	}
-	if i := strings.Index(path, "/v1/"); i >= 0 {
+	if i := strings.Index(path, "/metadata/v1/"); i >= 0 {
 		path = path[i:]
 	}
 	for _, e := range extraPaths {

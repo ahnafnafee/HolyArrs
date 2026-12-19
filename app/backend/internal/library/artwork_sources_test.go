@@ -17,7 +17,8 @@ func TestPictureSourcesTVMaze(t *testing.T) {
 	for _, u := range []string{
 		"https://static.tvmaze.com/uploads/images/original_untouched/1/4600.jpg",
 		"https://image.tmdb.org/t/p/w342/x.jpg",
-		"https://api.example.test/v1/img/tmdb/w342/x.jpg",
+		"https://api.example.test/metadata/v1/img/tmdb/w342/x.jpg",
+		"https://api.example.test/metadata/v1/img/tmdb/w342/x.jpg",
 		"https://artworks.thetvdb.com/banners/posters/76479-3.jpg",
 	} {
 		if !c.allowed(u) {
@@ -41,19 +42,19 @@ func TestPictureSourcesTVMaze(t *testing.T) {
 }
 
 // TestRehomeOldPictureStore: on the official server a picture saved with
-// another host's /v1/img/ store is asked from the official one; a
+// another host's /metadata/v1/img/ store is asked from the official one; a
 // self-hosted server keeps addresses as they are.
 func TestRehomeOldPictureStore(t *testing.T) {
 	own := metadata.DefaultServiceURL
 	c := &ArtworkCache{Allowed: PictureSources(own), Server: own}
-	old := "https://old.example/v1/img/person/287/500.webp?v=2"
-	if got := c.rehome(old); got != own+"/v1/img/person/287/500.webp?v=2" {
+	old := "https://old.example/metadata/v1/img/person/287/500.webp?v=2"
+	if got := c.rehome(old); got != own+"/metadata/v1/img/person/287/500.webp?v=2" {
 		t.Fatalf("rehome = %s", got)
 	}
 	if !c.allowed(old) {
 		t.Fatal("old picture store refused")
 	}
-	for _, u := range []string{"http://old.example/v1/img/a.png", "https://old.example/v1/other/a.png", "https://u@old.example/v1/img/a.png", "https://old.example/v1/img/../a.png"} {
+	for _, u := range []string{"http://old.example/metadata/v1/img/a.png", "https://old.example/metadata/v1/other/a.png", "https://u@old.example/metadata/v1/img/a.png", "https://old.example/metadata/v1/img/../a.png"} {
 		if c.allowed(u) {
 			t.Errorf("allowed %s", u)
 		}
@@ -77,12 +78,12 @@ func TestRehomeFetchesFromOwnServer(t *testing.T) {
 	})
 	own := metadata.DefaultServiceURL
 	c := &ArtworkCache{Dir: t.TempDir(), Allowed: PictureSources(own), Server: own, HTTP: &http.Client{Transport: tr}}
-	old := "https://old.example/v1/img/logo/603/500.png"
+	old := "https://old.example/metadata/v1/img/logo/603/500.png"
 	name, err := c.Fetch(context.Background(), old)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if asked != own+"/v1/img/logo/603/500.png" || name != ArtworkName(old) {
+	if asked != own+"/metadata/v1/img/logo/603/500.png" || name != ArtworkName(old) {
 		t.Fatalf("asked %s, name %s", asked, name)
 	}
 }

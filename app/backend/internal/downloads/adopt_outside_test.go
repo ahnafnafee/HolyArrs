@@ -153,3 +153,23 @@ func TestOutsideEpisodeListedAfterMatch(t *testing.T) {
 		t.Fatalf("took an episode the torrent does not hold: %v", w2.finshed)
 	}
 }
+
+// An outside torrent fills a wanted Slot whose last Download failed, never one
+// whose Download still runs.
+func TestOutsideTorrentFillsSlotAfterFailedDownload(t *testing.T) {
+	for state, want := range map[string]bool{"failed": true, "vanished": true, "downloading": false} {
+		t.Run(state, func(t *testing.T) {
+			w, m, _ := outsideWorld(t, "holyarrs")
+			autoImportOn(t, w)
+			exec41(t, w.s, `INSERT INTO downloads (downloader_id, slot_ids, external_id, state, files_seen, started_by, created_at, created_by, updated_at, updated_by)
+				VALUES (1, '[`+fmt.Sprint(w.slotID)+`]', 'old', '`+state+`', '[]', '{}', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), '{}', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), '{}')`)
+			exec41(t, w.s, `UPDATE slots SET active_download_id = (SELECT max(id) FROM downloads)`)
+			if _, err := m.SyncOnce(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			if got := len(w.finshed) == 1; got != want {
+				t.Fatalf("taken %v, want %v", w.finshed, want)
+			}
+		})
+	}
+}

@@ -31,10 +31,13 @@ func sourcesGone(root string, plan []mediafiles.PlanStep, ownFolder bool) bool {
 	}
 	// Only video or audio files count, refused ones included, unless the plan
 	// has none (archives only): then its archives and side files count.
-	anyMedia := slices.ContainsFunc(plan, func(st mediafiles.PlanStep) bool { return IsMedia(filepath.Ext(st.SourceFile)) })
+	isMediaStep := func(st mediafiles.PlanStep) bool {
+		return st.Method == "hardlink" || IsMedia(filepath.Ext(st.SourceFile))
+	}
+	anyMedia := slices.ContainsFunc(plan, isMediaStep)
 	seen := false
 	for _, st := range plan {
-		if st.Method == "refuse" || !filepath.IsAbs(st.SourceFile) || (anyMedia && !IsMedia(filepath.Ext(st.SourceFile))) {
+		if st.Method == "refuse" || !filepath.IsAbs(st.SourceFile) || (anyMedia && !isMediaStep(st)) {
 			continue
 		}
 		if _, err := os.Lstat(st.SourceFile); !errors.Is(err, fs.ErrNotExist) {

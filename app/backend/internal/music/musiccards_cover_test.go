@@ -20,12 +20,12 @@ func TestMusicCardsPicturesFromServerOnly(t *testing.T) {
 	const fresh, soundtrack = "54be6365-1bc0-4825-b87e-505a2b48fade", "192a95dc-d993-4768-9f77-4496b6460400"
 	var outside atomic.Int32
 	pics := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/v1/img/album/"+fresh+"/") {
+		if strings.HasPrefix(r.URL.Path, "/metadata/v1/img/album/"+fresh+"/") {
 			w.Header().Set("Content-Type", "image/jpeg")
 			_, _ = w.Write([]byte("ÿØÿ stored " + r.URL.Path))
 			return
 		}
-		if strings.HasPrefix(r.URL.Path, "/v1/img/") {
+		if strings.HasPrefix(r.URL.Path, "/metadata/v1/img/") {
 			http.Redirect(w, r, "/release-group/x/front-250", http.StatusFound)
 			return
 		}
@@ -35,7 +35,7 @@ func TestMusicCardsPicturesFromServerOnly(t *testing.T) {
 	}))
 	defer pics.Close()
 	art := &library.ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{pics.URL + "/"}, HTTP: pics.Client()}
-	api := New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), Library: &library.Service{Store: s, Artwork: art}, ImageBase: pics.URL + "/v1/img", Version: "test"})
+	api := New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), Library: &library.Service{Store: s, Artwork: art}, ImageBase: pics.URL + "/metadata/v1/img", Version: "test"})
 	srv := httptest.NewServer(api.Handler())
 	defer srv.Close()
 	code := func(id string) int {
@@ -52,7 +52,7 @@ func TestMusicCardsPicturesFromServerOnly(t *testing.T) {
 	}}}
 	api.rememberMusicCards(rows)
 	api.music.prefetching.Wait()
-	if _, ok := art.Path(library.ArtworkName(pics.URL + "/v1/img/album/" + fresh + "/500.webp")); !ok {
+	if _, ok := art.Path(library.ArtworkName(pics.URL + "/metadata/v1/img/album/" + fresh + "/500.webp")); !ok {
 		t.Fatal("stored album not prefetched from the server")
 	}
 	if c := code(fresh); c != 200 {

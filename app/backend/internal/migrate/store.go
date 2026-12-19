@@ -195,6 +195,27 @@ func SetKeepUpToDateTx(tx *sql.Tx, titleID int64, keep bool) error {
 	return err
 }
 
+// setAdoptedChoicesTx applies the old app's choices after folder adoption.
+func setAdoptedChoicesTx(tx *sql.Tx, id int64, t *TitlePlan, seasonsMatch bool, pr int64) error {
+	if err := SetKeepUpToDateTx(tx, id, t.KeepUpToDate && seasonsMatch); err != nil {
+		return err
+	}
+	if t.Kind == "movie" && !t.KeepUpToDate {
+		if _, err := tx.Exec("UPDATE versions SET keep_up_to_date = 0 WHERE title_id = ? AND is_main = 1", id); err != nil {
+			return err
+		}
+		if _, err := tx.Exec("UPDATE items SET keep_up_to_date = 0 WHERE title_id = ?", id); err != nil {
+			return err
+		}
+	}
+	if pr != 0 {
+		if _, err := tx.Exec("UPDATE versions SET pick_rules_id = ? WHERE title_id = ? AND is_main = 1", pr, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // liveNamed is the id of the person here (not deleted) with this name, any
 // case, or 0.
 func liveNamed(ctx context.Context, db *sql.DB, name string) int64 {

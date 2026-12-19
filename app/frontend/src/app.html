@@ -68,7 +68,7 @@
 						var lk = q.get('kind');
 						if (lk !== 'movie' && lk !== 'show' && lk !== 'artist') lk = saved('holyarrs.library-last-kind');
 						if (lk !== 'movie' && lk !== 'show' && lk !== 'artist') lk = 'movie';
-						asks.push('/titles?grid=1&kind=' + lk);
+						if (lk !== 'movie') asks.push('/titles?grid=1&kind=' + lk);
 						if (lk === 'movie') asks.push('/collections');
 					} else if ((m = /^\/people\/([1-9][0-9]*)$/.exec(path))) {
 						// lib/person-prefetch.ts firstPageURL with peopleSort.

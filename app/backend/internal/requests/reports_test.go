@@ -132,7 +132,9 @@ func TestReportFixAndReopen(t *testing.T) {
 		t.Fatalf("all reports %+v", all)
 	}
 
-	// Fixing with a reply tells only ana: a message and the Alert.
+	// Fixing with a reply tells only ana: a message and the Alert. The
+	// report Alerts above go out first, so they are not counted as the fix's.
+	r.svc.Wait()
 	before := len(r.fake.all())
 	fixed, err := r.svc.FixReport(ctx, r.luis, v.ID, " swapped the file ")
 	if err != nil {

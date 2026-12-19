@@ -99,7 +99,7 @@
 <style>
 	.libs { margin-bottom: 28px; }
 	.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-	.tabs button { min-height: 36px; padding: 0 14px; border-radius: var(--r-pill); color: var(--text-muted); font: var(--t-callout); font-weight: 500; }
+	.tabs button { min-height: 36px; padding: 0 14px; border-radius: calc(10px * var(--radius-scale, 1)); color: var(--text-muted); font: var(--t-callout); font-weight: 500; }
 	.tabs button:hover { color: var(--text); background: color-mix(in srgb, var(--text) 5%, transparent); }
 	.tabs button.on { color: var(--text); background: var(--surface-2); box-shadow: 0 0 0 1px var(--line); }
 	.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }

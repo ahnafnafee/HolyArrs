@@ -6,9 +6,10 @@
 	import Icon from './Icon.svelte';
 	import { dragScroll } from './drag-scroll.ts';
 	import IconButton from './IconButton.svelte';
-	import { nearView, setShelfNear, whenIdle } from './lazy-art.ts';
-	import { mountNow, nextLimit, ROW_FIRST } from './row-window.ts';
+	import { nearView, onePerFrame, setShelfNear, whenIdle } from './lazy-art.ts';
+	import { nextLimit, ROW_FIRST } from './row-window.ts';
 	import { rove } from './rove.ts';
+	import { watchWidth } from './watch-width.ts';
 
 	let {
 		title,
@@ -64,6 +65,7 @@
 	let probe = $state<HTMLElement>();
 	let per = $state(0);
 	let few = $state(false);
+	let measured = false;
 
 	setShelfNear(() => near);
 
@@ -73,13 +75,17 @@
 	$effect(() => {
 		if (!defer) mounted = true;
 	});
+	// One shared observer reports every row once it is laid out, so rows mounting together read their sizes in one pass instead of forcing a layout each.
 	$effect(() => {
-		if (!scroller) return;
+		if (scroller) return watchWidth(scroller, measure);
+	});
+	// More cards in a row that is already measured need a fresh look, taken on the next frame.
+	$effect(() => {
 		void shown.length;
-		measure();
-		const ro = new ResizeObserver(measure);
-		ro.observe(scroller);
-		return () => ro.disconnect();
+		if (!scroller) return;
+		if (!measured) return void (measured = true);
+		const frame = requestAnimationFrame(measure);
+		return () => cancelAnimationFrame(frame);
 	});
 
 	// For whole-page shelves: count how many cards fit so pages align to card edges.
@@ -97,22 +103,23 @@
 		atEnd = !more && Math.abs(scroller.scrollLeft) + scroller.clientWidth >= scroller.scrollWidth - 2;
 		if (items) limit = nextLimit(limit, items.length, scroller);
 	}
-	// Mounts the row when it nears the screen, or when the browser is idle.
+	// Mounts the row after the first paint, once it is within 1.5 screens of the view or the browser is idle, one row per frame.
 	function soon(node: Element) {
 		if (mounted) return {};
-		if (typeof IntersectionObserver === 'undefined' || mountNow(node.getBoundingClientRect().top, innerHeight)) {
+		if (typeof IntersectionObserver === 'undefined') {
 			mounted = true;
 			return {};
 		}
+		let unqueue = () => {};
 		const go = () => {
 			io.disconnect();
 			stop();
-			mounted = true;
+			unqueue = onePerFrame(() => (mounted = true));
 		};
 		const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && go(), { rootMargin: '0px 0px 150% 0px' });
 		io.observe(node);
 		const stop = whenIdle(go);
-		return { destroy: () => { io.disconnect(); stop(); } };
+		return { destroy: () => { io.disconnect(); stop(); unqueue(); } };
 	}
 	// Whole shelves page by exact rows; others scroll a bit less than a screen.
 	function page(dir: 1 | -1) {
@@ -177,7 +184,7 @@
 	.sk.wide { --art: calc(var(--w) * 9 / 16); --text-h: 0px; }
 	@media (max-width: 767px) { .sk { --w: calc(var(--item) * .78); } }
 	.row > :global(*) { scroll-snap-align: start; }
-	.arrow { position: absolute; top: calc(50% - 30px); opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
+	.arrow { position: absolute; z-index: 2; top: calc(50% - 30px); opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
 	.arrow :global(.ui-ibtn) { box-shadow: var(--shadow-lift); background: var(--surface-1); color: var(--text); }
 	.left { inset-inline-start: -12px; }
 	.right { inset-inline-end: -12px; }

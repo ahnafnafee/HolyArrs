@@ -183,7 +183,7 @@ func nonNil(s []string) []string {
 // artists, their summaries. Batches on ctx (WithTitleFacts, WithTitleBatch)
 // answer instead of per-Title reads.
 func (h *ViewHandlers) View(ctx context.Context, t mediafiles.Title) (TitleView, error) {
-	db := h.Store.Read()
+	db := h.Store.Reader(ctx)
 	v := TitleView{ID: t.ID, Kind: t.Kind, Name: t.Name, ProviderName: t.SearchName(), CustomName: t.CustomName != nil, Year: t.Year, Overview: t.Overview, OriginalLanguage: t.OriginalLanguage, IDs: t.SourceIDs, Slots: []SlotView{},
 		KeepUpToDate: t.KeepUpToDate, WhyAdded: t.WhyAdded, ReleaseGate: t.ReleaseGate, GateDelayDays: t.GateDelayDays,
 		GateDriver: t.GateDriver, GateOpensAt: t.GateOpensAt, CinemaDate: t.CinemaDate, DigitalDate: t.DigitalDate,

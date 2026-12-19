@@ -68,14 +68,18 @@ func SearchTitles(ctx context.Context, s *database.Store, query string) ([]Title
 
 // SearchTitlesOfKind is SearchTitles narrowed to one kind (movie, show, artist) when kind is non-empty.
 func SearchTitlesOfKind(ctx context.Context, s *database.Store, query, kind string) ([]Title, error) {
+	return searchTitleRecords[Title](ctx, s, query, kind)
+}
+
+func searchTitleRecords[T any](ctx context.Context, s *database.Store, query, kind string) ([]T, error) {
 	if utf8.RuneCountInString(query) > 256 {
 		return nil, ErrTitleSearchQuery
 	}
 	if strings.TrimSpace(query) == "" {
 		if kind != "" {
-			return database.Select[Title](ctx, s.Read(), "titles", "state != 'removed' AND kind = ? ORDER BY sort_name, id", kind)
+			return database.Select[T](ctx, s.Reader(ctx), "titles", "state != 'removed' AND kind = ? ORDER BY sort_name, id", kind)
 		}
-		return database.Select[Title](ctx, s.Read(), "titles", "state != 'removed' ORDER BY sort_name, id")
+		return database.Select[T](ctx, s.Reader(ctx), "titles", "state != 'removed' ORDER BY sort_name, id")
 	}
 	words := strings.FieldsFunc(norm.NFC.String(query), func(r rune) bool {
 		return !unicode.IsLetter(r) && !unicode.IsNumber(r) && !unicode.IsMark(r)
@@ -92,18 +96,18 @@ func SearchTitlesOfKind(ctx context.Context, s *database.Store, query, kind stri
 		return nil, ErrTitleSearchQuery
 	}
 	if len(words) == 0 {
-		return []Title{}, nil
+		return []T{}, nil
 	}
 	for i, word := range words {
 		// A quoted phrase keeps FTS operators and punctuation out of the query.
 		words[i] = `"` + word + `"*`
 	}
 	if kind != "" {
-		return database.Select[Title](ctx, s.Read(), "titles",
+		return database.Select[T](ctx, s.Reader(ctx), "titles",
 			"state != 'removed' AND kind = ? AND id IN (SELECT rowid FROM title_search WHERE title_search MATCH ?) ORDER BY sort_name, id",
 			kind, strings.Join(words, " AND "))
 	}
-	return database.Select[Title](ctx, s.Read(), "titles",
+	return database.Select[T](ctx, s.Reader(ctx), "titles",
 		"state != 'removed' AND id IN (SELECT rowid FROM title_search WHERE title_search MATCH ?) ORDER BY sort_name, id",
 		strings.Join(words, " AND "))
 }

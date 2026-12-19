@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// Fetch-ahead marks, the server's switch (/v1/control) and the artist's
+// Fetch-ahead marks, the server's switch (/metadata/v1/control) and the artist's
 // music videos. Every part is read by feature: an older metadata server
 // without them answers 404 or leaves the fields out, and the app keeps its
 // old behaviour.
@@ -83,7 +83,7 @@ func aheadRequest(ctx context.Context, req *http.Request) {
 	}
 }
 
-// Control is the server's switch for installs (GET /v1/control).
+// Control is the server's switch for installs (GET /metadata/v1/control).
 type Control struct {
 	// Prefetch is on, slow (double the gaps, half the counts) or off (only
 	// what a person asks for is fetched).
@@ -117,7 +117,7 @@ func (s *Service) Control(ctx context.Context) (Control, error) {
 	var c Control
 	ctx, cancel := context.WithTimeout(ctx, 6*time.Second)
 	defer cancel()
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/v1/control", nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/metadata/v1/control", nil)
 	req.Header.Set("Accept", "application/json")
 	resp, err := s.http.Do(req)
 	if err != nil {
@@ -208,7 +208,7 @@ func (s *Service) ArtistVideos(ctx context.Context, mbid string) ([]ArtistVideo,
 		return nil, ErrServiceInvalid
 	}
 	mbid = strings.ToLower(mbid)
-	e, err := s.get(ctx, "/v1/music/musicbrainz/artist/"+mbid, "musicbrainz", mbid, nil)
+	e, err := s.get(ctx, "/metadata/v1/music/musicbrainz/artist/"+mbid, "musicbrainz", mbid, nil)
 	if err != nil {
 		return nil, err
 	}

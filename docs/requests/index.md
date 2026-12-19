@@ -29,6 +29,4 @@ Open **Requests** in the menu (`http://your-server:6262/requests`).
 - [Weekly limits and Request rules](settings.md)
 - [Report a problem](reports.md)
 
-## Building
-
-Automatic requests from Trakt lists are not in this release. Requests from Plex watchlists are in [Request rules](settings.md#plex-watchlists).
+Outside lists and Plex watchlists can make requests for you. See [Ask for a title](asking.md#from-an-outside-list) and [Request rules](settings.md#plex-watchlists).

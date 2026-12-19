@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 )
 
@@ -20,6 +21,9 @@ type InstallView struct {
 	// CheckOn says HolyArrs asks about new versions at all ("Tell me about
 	// new versions"); off means no update request and no installs.
 	CheckOn bool `json:"check_on"`
+	// Offline is HOLYARRS_OFFLINE=on: no update request, whatever CheckOn
+	// was set to.
+	Offline bool `json:"offline,omitempty"`
 	// Source is "image" or "update": where the running program came from.
 	Source string `json:"source"`
 	// Previous is the version "Go back" returns to ("" when none).
@@ -44,7 +48,7 @@ func (h *Handlers) installRoutes(m *http.ServeMux) {
 func (h *Handlers) View(ctx context.Context) InstallView {
 	c := h.Checker
 	mode, locked := c.Mode(ctx)
-	v := InstallView{Available: c.CanInstall(), Mode: mode, ModeLocked: locked, CheckOn: c.updateOn(ctx), Source: "image", Running: c.Version, Progress: Progress{Phase: PhaseIdle}}
+	v := InstallView{Available: c.CanInstall(), Mode: mode, ModeLocked: locked, CheckOn: c.updateOn(ctx), Offline: outbound.Offline(), Source: "image", Running: c.Version, Progress: Progress{Phase: PhaseIdle}}
 	if in := c.Installer; in != nil {
 		v.Launch = in.Launch()
 		v.Progress = in.Progress()

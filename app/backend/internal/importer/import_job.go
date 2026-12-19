@@ -31,9 +31,9 @@ func (im *Importer) HandleJob(ctx context.Context, r *jobs.Run) error {
 	dry, _ := r.Job.Params["dry_run"].(bool)
 	by := domain.Actor{Kind: "job", ID: r.Job.ID}
 	coming, _ := im.packState(ctx, r.Job.Subject.ID)
-	waiting, since := waitingResult(r.Job.Result)
+	waiting, since, files := waitingResult(r.Job.Result)
 	if len(waiting) > 0 {
-		ctx = withWaiting(ctx, waiting, time.Since(since) > maxProcessing)
+		ctx = withWaiting(ctx, waiting, time.Since(since) > maxProcessing, files)
 	}
 	imp, err := im.Import(ctx, r.Job.Subject.ID, dry, by)
 	if _, done := im.packState(ctx, r.Job.Subject.ID); coming && done && (err == nil || errors.Is(err, ErrPackWaiting)) {
@@ -51,7 +51,7 @@ func (im *Importer) HandleJob(ctx context.Context, r *jobs.Run) error {
 		if since.IsZero() {
 			since = time.Now()
 		}
-		r.SetResult(map[string]any{"waiting_on": busy.Plugins, "waiting_since": since.UTC().Format(time.RFC3339), "waiting_reason": busy.Reason})
+		r.SetResult(map[string]any{"waiting_on": busy.Plugins, "waiting_since": since.UTC().Format(time.RFC3339), "waiting_reason": busy.Reason, "checked_files": busy.Files})
 		if err := r.Progress(ctx, 0, busy.Error()); err != nil {
 			return err
 		}

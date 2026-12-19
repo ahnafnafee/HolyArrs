@@ -116,10 +116,14 @@ func TestDownloaderSettings(t *testing.T) {
 	if st.StalledAfterHours != 6 || st.StalledActHours != 24 || st.GrabSpacingSeconds != 2 || !st.RemoveFailed || !st.FailDangerous || !st.ReplaceVanished || !st.TryNextDownloader {
 		t.Fatalf("defaults %+v", st)
 	}
-	body := `{"stalled_after_hours":3,"stalled_act_hours":12,"remove_failed":false,"fail_dangerous":true,"replace_vanished":false,"grab_spacing_seconds":5,"try_next_downloader":false}`
+	body := `{"stalled_after_hours":3,"stalled_act_hours":12,"remove_failed":false,"fail_dangerous":false,"replace_vanished":false,"grab_spacing_seconds":5,"try_next_downloader":false}`
 	_ = json.Unmarshal(do(t, "PUT", srv.URL+"/api/v1/settings/downloaders", body, 200), &st)
 	if st.StalledAfterHours != 3 || st.StalledActHours != 12 || st.RemoveFailed || st.ReplaceVanished || st.GrabSpacingSeconds != 5 || st.TryNextDownloader {
 		t.Fatalf("saved %+v", st)
+	}
+	// Programs and fakes always fail a download (#2353): a saved off is not shown as off.
+	if !st.FailDangerous {
+		t.Fatal("fail_dangerous reads false, but downloads with programs or fakes still fail")
 	}
 	if st.AutoAdd == nil || *st.AutoAdd {
 		t.Fatalf("downloads_auto_add should start off: %+v", st.AutoAdd)

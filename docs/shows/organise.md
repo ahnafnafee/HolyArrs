@@ -13,7 +13,7 @@ HolyArrs takes over a show folder as it is. The scan only reads. Nothing is move
 1. Open **Library**, then **Import a library**, and pick a Library folder for shows. They are listed as "Shows: ...".
 2. Press **Scan**. HolyArrs reads the show name, and the year if there is one, from each folder name and looks it up at your show details source.
 3. Open each show's summary line, like "8 episodes in 7 files; 1 file with no episode, left alone". Each video is listed with the episodes its name gives.
-4. Check the groups: Matched, Another Version, Unsure, Not matched, Already in the Library, On the Never-add list, No video file. Another Version is a show already in the Library from another Library folder: adopting adds this folder as another Version where it is, called 4K when the folder's Pick rules are 4K, otherwise after the Library folder. Press **Look up** on an unsure or unmatched show to search by name or by an id like `tvdb:81189`.
+4. Check the groups: Matched, Another Version, Unsure, Not matched, Already in the Library, On the Never-add list, No video file. Another Version is a show already in the Library from another Library folder: adopting adds this folder as another Version where it is, called 4K when the folder's Quality Rules are 4K, otherwise after the Library folder. Press **Look up** on an unsure or unmatched show to search by name or by an id like `tvdb:81189`.
 5. Tick the shows you want, or use **Select all** in the count bar, and press **Adopt**.
 
 You should see every episode with a file in the Library, or looking for a better copy when the file is below Good enough. The other episodes follow your show settings.
@@ -28,7 +28,7 @@ An adopted show keeps the layout it has on disk: episodes in season folders keep
 
 ## Season folders for one show
 
-Each show can keep its own choice, the way **A folder for each season** in **Settings > Naming and files** sets it for every show.
+Each show can keep its own choice, the way **A folder for each season** in **Settings > Naming** sets it for every show.
 
 1. Open the show and choose **Edit**.
 2. Under **Season folders**, choose **Follow the naming setting**, **A folder for each season** or **Episodes straight in the show folder**. The small folder tree shows the result.
@@ -44,13 +44,13 @@ Use this when older seasons sit in one Library folder, such as a Look-only one, 
 
 1. Open the show page and go to **Versions**.
 2. Select **Get new seasons into another folder**.
-3. Choose the Library folder and Pick rules, then select **Get missing episodes**.
+3. Choose the Library folder and Quality Rules, then select **Get missing episodes**.
 
 HolyArrs adds a Version in that folder, keeps the show up to date and looks for the missing episodes. Episodes you already have in another Version are left out, so nothing is downloaded twice. Episodes that come out later go to the new folder.
 
 ## Rename episode files
 
-Episode files follow the patterns in **Settings > Naming and files > Show names**, see [Show downloads](downloads.md#for-experts).
+Episode files follow the patterns in **Settings > Naming > Show names**, see [Show downloads](downloads.md#for-experts).
 
 1. For one show, open it and press **Rename files**. For some shows, open **Library**, press **Select**, tick them and press **Rename files** in the bar. For everything, open **Library** and press **Rename files**.
 2. Read the preview: each file's name now, the name it gets, and why any file is skipped.
@@ -65,7 +65,7 @@ Only files HolyArrs imported or adopted are renamed. A file holding two episodes
 :::caution
 **Also delete the files** moves files to the holding folder. They are removed for good after the holding days (7 by default).
 
-With **Settings > Naming and files > Delete files at once** on, deleted and replaced files skip the holding folder and are removed for good, with no way to take them back. It is off by default.
+With **Settings > Naming > Delete files at once** on, deleted and replaced files skip the holding folder and are removed for good, with no way to take them back. It is off by default.
 :::
 
 1. Open the show. Press **Delete show** for the whole show, **Delete Season 1** (or whichever season) on a season, or **Delete episode** on an episode.
@@ -93,11 +93,15 @@ The show page has a **History** card with the latest rows. **All 12 rows** (the 
 
 ### Calendar
 
-**Calendar** shows air dates next to movie dates. An episode with a known air time shows at that time in your time zone, so a late evening episode abroad may land on the next day. Filter with **Everything**, **Movies** or **Shows**. An episode in several Versions is listed once and names the Versions you have. The calendar feed has episodes at their air time, or as all-day events when the time is unknown.
+**Calendar** shows air dates next to movie dates. An episode with a known air time shows at that time in your time zone, so a late evening episode abroad may land on the next day. Filter with **All**, **Movies**, **TV shows** or **Music**. An episode in several Versions is listed once and names the Versions you have. The calendar feed has episodes at their air time, or as all-day events when the time is unknown.
 
 ### Alerts
 
-Show Alerts name the show and episodes, like "In the Library: Copper Valley S01E02". A season pack sends one Alert listing every episode. For one Alert per episode, change **Season packs** on **Settings > Alerts**.
+Show Alerts name the show and episodes, like "In the Library: Copper Valley S01E02". A season pack sends one Alert listing every episode. For one Alert per episode, change **Season packs** on **Settings > Where to Send**.
+
+## Leftover files
+
+**Rescan folder** on a title's **Library** tab looks for new or moved files. Files that fill no episode, or are not the movie's file, show under **Leftover files**. **Match** one by hand, or choose **Leave alone**. Matching keeps the file where it is.
 
 ## If it does not work
 
@@ -106,7 +110,7 @@ Cause: a drive or share is not mounted. HolyArrs says so when it knows files in 
 Fix: mount it and scan again.
 
 **An episode shows as missing.**
-Cause: the daily disk check found its file gone. History names it. If a whole Library folder is gone, HolyArrs warns you and marks nothing missing. By default HolyArrs does not download it again by itself, but can still replace it with a better copy. **Deleted episodes** under **Settings > Naming and files** changes that. With **Stop looking for them**, the episode gets **Keep up to date** turned off, like Sonarr's "Unmonitor deleted episodes"; the import from Sonarr carries your choice over. With **Look for them again**, the episode is wanted again, as in Sonarr with that switch off; the missing file stays listed, so it can come back. A protected copy is never looked for again. Whichever you pick, **Look for it now** on the episode looks for a new copy, unless the copy is protected: remove its protection first.
+Cause: the daily disk check found its file gone. History names it. If a whole Library folder is gone, HolyArrs warns you and marks nothing missing. By default HolyArrs does not download it again by itself, but can still replace it with a better copy. **Deleted episodes** under **Settings > Naming** changes that. With **Stop looking for them**, the episode gets **Keep up to date** turned off, like Sonarr's "Unmonitor deleted episodes"; the import from Sonarr carries your choice over. With **Look for them again**, the episode is wanted again, as in Sonarr with that switch off; the missing file stays listed, so it can come back. A protected copy is never looked for again. Whichever you pick, **Look for it now** on the episode looks for a new copy, unless the copy is protected: remove its protection first.
 Fix: put the file back. It is marked present again.
 
 **A new file in a show folder is not used.**

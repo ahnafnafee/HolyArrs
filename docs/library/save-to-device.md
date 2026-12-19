@@ -28,7 +28,7 @@ You should see your browser start the save, named after the file in the Library.
 
 ### Who may save files
 
-Tick or clear **Save files to their device** for a person in **Settings > Users and roles**. It counts from their next request. An admin can give it only if the admin has it.
+Tick or clear **Save files to their device** for a person in **Settings > People**. It counts from their next request. An admin can give it only if the admin has it.
 
 ### A save that stops
 

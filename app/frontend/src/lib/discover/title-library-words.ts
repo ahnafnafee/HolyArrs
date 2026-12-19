@@ -1,5 +1,4 @@
 import { type SheetEpisode } from '#lib/shows/index.ts';
-import { keepLook, partlyKept, standInFolder } from '#lib/mediafiles/index.ts';
 import { editedName } from '#lib/downloads/index.ts';
 import type { PickRulesView, SeasonSummary, TitleView } from '#lib/core/types.ts';
 import { bytes } from '#lib/core/format.ts';
@@ -101,25 +100,11 @@ export const subsCodes = (ws: { language: string }[]) => [...new Set(ws.map((w) 
 // Get the missing episodes looks for every Version, so it stays on while any of them misses one.
 export const anyMissing = (se: SeasonSummary) => se.missing > 0 || Object.values(se.by_version ?? {}).some((c) => c.missing > 0);
 
-// A Library show's status as HolyArrs keeps it (running, ended, announced); one it does not know as sent.
-function libraryStatus(s: string): string {
-	const k = ({ running: 'returning', ended: 'ended', announced: 'planned' } as Record<string, string>)[s.toLowerCase()];
-	return k ? t(`discover.titlePage.status.${k}`) : s.replace(/^./, (c) => c.toUpperCase());
-}
-
-// Folder (none for the stand-in folder of a hands-off title), size, quality, keep, status, network and language.
+// What the status card says about the files, once: size, quality set, when it was added. Keep lives in Settings; year, runtime, network and language are in the hero.
 export function titleFacts(o: TitleView, set?: PickRulesView) {
-	const folderName = standInFolder(o.folder_path) ? '' : (String(o.folder_path ?? '').split(/[\\/]/).filter(Boolean).pop() ?? '');
-	const lang = o.original_language ? new Intl.DisplayNames(undefined, { type: 'language' }).of(o.original_language) : '';
-	const out: { k: string; icon: 'folder' | 'archive' | 'star' | 'check' | 'x' | 'play' | 'tv' | 'globe'; v: string; title?: string }[] = [];
-	if (folderName) out.push({ k: 'folder', icon: 'folder', v: folderName, title: o.folder_path ?? '' });
-	if (o.size_bytes) out.push({ k: 'size', icon: 'archive', v: bytes(o.size_bytes) });
+	const out: { k: string; icon: 'archive' | 'star' | 'clock'; v: string; title?: string }[] = [];
+	if (o.size_bytes && o.size_bytes >= 10_000_000) out.push({ k: 'size', icon: 'archive', v: bytes(o.size_bytes) });
 	if (o.pick_rules_name) out.push({ k: 'rules', icon: 'star', v: set ? editedName(set) : o.pick_rules_name });
-	const part = partlyKept(o), on = keepLook(o) === 'on';
-	out.push({ k: 'keep', icon: on || part ? 'check' : 'x', v: on ? t('discover.titleLibrary.keptUpToDate') : part ? t('mediafiles.keep.part') : t('discover.titleLibrary.notKeptUpToDate') });
-	if (o.show?.status) out.push({ k: 'status', icon: 'play', v: libraryStatus(o.show.status) });
-	if (o.show?.network) out.push({ k: 'net', icon: 'tv', v: o.show.network });
-	if (lang) out.push({ k: 'lang', icon: 'globe', v: lang, title: `${t('discover.titlePage.originalLanguage')}: ${lang}` });
 	return out;
 }
 

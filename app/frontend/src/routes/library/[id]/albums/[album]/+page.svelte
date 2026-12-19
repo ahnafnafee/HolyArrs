@@ -12,6 +12,15 @@
 	import TitleSection from '#lib/ui/TitleSection.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Menu from '#lib/ui/Menu.svelte';
+	import StatusCard from '#lib/ui/StatusCard.svelte';
+	import StatusLabel from '#lib/ui/StatusLabel.svelte';
+	import PillButton from '#lib/ui/PillButton.svelte';
+	import RowIcon from '#lib/ui/RowIcon.svelte';
+	import TitleTabs from '#lib/ui/TitleTabs.svelte';
+	import { HistoryTimeline } from '#lib/downloads/index.ts';
+	import SettingsGroup from '#lib/ui/SettingsGroup.svelte';
+	import SettingRow from '#lib/ui/SettingRow.svelte';
+	import { pickTab, readTab, type TitleTab, type TitleTabItem } from '#lib/ui/title-tabs.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Shelf from '#lib/ui/Shelf.svelte';
 	import WideCard from '#lib/ui/WideCard.svelte';
@@ -24,6 +33,7 @@
 	import { ReportSheet, hasFile } from '#lib/requests/index.ts';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
+	import { tick } from 'svelte';
 	import { to } from '#lib/core/paths.ts';
 	import { api, message } from '#lib/core/api.ts';
 	import { tone } from '#lib/core/format.ts';
@@ -80,7 +90,7 @@
 	async function loadHistory() {
 		if (!staff) return;
 		try {
-			const h = await api.get<EventPage>(`/events?album=${albumId}&limit=8`);
+			const h = await api.get<EventPage>(`/events?album=${albumId}&limit=30`);
 			history = h.events;
 			historyTotal = h.total;
 		} catch {
@@ -190,22 +200,30 @@
 	});
 	const audience = $derived(audienceStatus(album && album.in_library > 0 && !album.missing ? 'in_library' : 'missing', staff ? 'staff' : 'member', { tracked: true, titleKind: 'artist' }));
 	const heroItems = $derived<MenuItem[]>([
-		{ label: tr('music.refreshDetails'), icon: 'refresh', onselect: refresh, disabled: busy === 'refresh' || !album?.included },
-		{ label: album?.state === 'better_wanted' ? tr('shows.search.better') : tr('mediafiles.select.searchNow'), icon: 'search', onselect: () => search(true), disabled: busy === 'search' },
-		{ label: tr('mediafiles.releaseSheet.choose'), icon: 'grid', onselect: () => search(false), disabled: busy === 'list' },
-		{ label: tr('mediafiles.select.keep'), checked: !!album?.keep_up_to_date, disabled: busy === 'keep' || !album?.included, onselect: () => album && setKeep(!album.keep_up_to_date) },
+		{ label: tr('mediafiles.releaseSheet.choose'), icon: 'list', onselect: () => search(false), disabled: busy === 'list' || !album?.included },
 		{ kind: 'separator' },
 		{ label: tr('shows.page.renameFiles'), icon: 'copy', onselect: openRename },
 		{ kind: 'separator' },
+		{ label: album?.keep_up_to_date ? tr('discover.titleOwned.stopKeeping') : tr('discover.titleOwned.keepUpToDate'), icon: 'check', disabled: busy === 'keep' || !album?.included, onselect: () => album && setKeep(!album.keep_up_to_date) },
+		{ label: tr('music.refreshDetails'), icon: 'refresh', onselect: refresh, disabled: busy === 'refresh' || !album?.included },
+		{ label: tr('discover.titleOwned.allHistory'), icon: 'clock', href: to(`/downloads/history?title=${titleId}`) },
 		{ label: tr('library.album.deleteAlbum'), icon: 'trash', destructive: true, onselect: () => deleter?.open({ albumId, label: album?.name ?? tr('library.album.album') }) }
 	]);
 	// Report a problem: anyone, once a track of the album has a file; members get it as their only More item.
 	let reportOpen = $state(false);
 	const mayReport = $derived(!!artist && (tracks ?? []).some(hasFile));
 	const moreItems = $derived<MenuItem[]>([...(staff ? heroItems : []), ...(mayReport ? [...(staff ? [{ kind: 'separator' as const }] : []), { label: tr('library.title.report'), icon: 'alert' as const, onselect: () => (reportOpen = true) }] : [])]);
+	// The same tabs as the artist, a movie and a show, for people who manage the library: Library (status card and tracks), History and Settings.
+	let albumTab = $state<TitleTab>(typeof location !== 'undefined' ? (readTab(location.search) ?? 'library') : 'library');
+	const tabNow = $derived(pickTab(albumTab, staff ? ['library', 'history', 'settings'] : ['library'], 'library'));
+	const albumTabs = $derived<TitleTabItem[]>([{ v: 'library', label: tr('music.library') }, { v: 'history', label: tr('music.history') }, { v: 'settings', label: tr('music.settings') }]);
 	function toLibrary() {
-		scrollToStart(document.getElementById('album-library'));
+		albumTab = 'library';
+		void tick().then(() => scrollToStart(document.getElementById('album-library')));
 	}
+	// The four states of the status card, as on a movie or an artist.
+	const libKind = $derived<'have' | 'downloading' | 'failed' | 'missing'>(album?.state === 'downloading' ? 'downloading' : album?.state === 'failed' ? 'failed' : album && album.in_library > 0 ? 'have' : 'missing');
+	const labelTone = (s = '') => (['have', 'imported', 'in_library', 'kept'].includes(s) ? 'have' : ['downloading', 'importing', 'searching'].includes(s) ? 'downloading' : s === 'failed' ? 'failed' : 'missing');
 
 	// Search now lets HolyArrs pick; Choose a release lists every Release.
 	let listing = $state(false);
@@ -311,7 +329,14 @@
 			{/snippet}
 			{#snippet actions()}
 				{#if staff}
-					<ActionButton icon="library" label={tr('shows.page.goLibrary')} caption={tr('shows.page.inLibraryCaption')} primary onclick={toLibrary} data-testid="hero-library" />
+					<!-- Like a movie or an artist: Get missing while tracks are missing, Include for a left-out album, a quiet In Library when there is nothing to do. -->
+					{#if !album!.included}
+						<ActionButton icon="plus" label={tr('music.include')} caption={tr('music.include')} primary disabled={busy === 'include'} onclick={include} data-testid="hero-library" />
+					{:else if album!.missing > 0 || album!.state === 'better_wanted'}
+						<ActionButton icon="search" label={st.label} caption={album!.state === 'better_wanted' && !album!.missing ? tr('shows.search.better') : tr('discover.titlePage.getMissing')} primary disabled={busy === 'search'} onclick={() => search(true)} data-testid="hero-library" />
+					{:else}
+						<ActionButton icon="check" label={tr('shows.page.goLibrary')} caption={tr('shows.page.inLibraryCaption')} onclick={toLibrary} data-testid="hero-library" />
+					{/if}
 					<ActionMenu label={tr('shows.page.moreActions')} caption={tr('shows.page.more')} icon="more" items={moreItems} />
 				{:else if mayReport}
 					<ActionMenu label={tr('shows.page.moreActions')} caption={tr('shows.page.more')} icon="more" items={moreItems} />
@@ -319,8 +344,20 @@
 			{/snippet}
 		</TitleHero>
 
-		<div class="alb" class:staff>
-		<div class="alb-main">
+		{#if staff}<TitleTabs tabs={albumTabs} value={tabNow} onchange={(v) => (albumTab = v)} fallback="library" testid="album-tabs" />{/if}
+		<div class="alb">
+		{#if tabNow === 'library'}
+		{#if staff}
+			<div id="album-library">
+			<StatusCard kind={libKind} title={tr('library.album.haveOf', { have: album.in_library, total: album.tracks })} sub={libKind === 'have' ? undefined : st.label}>
+				<span class="sr-only" data-testid="album-state">{st.label}</span>
+				{#snippet actions()}
+					{#if !album!.included}<PillButton primary icon="plus" disabled={busy === 'include'} onclick={include} data-testid="album-include">{tr('music.include')}</PillButton>
+					{:else}<PillButton icon="grid" disabled={busy === 'list'} onclick={() => search(false)} data-testid="album-choose">{tr('mediafiles.releaseSheet.choose')}</PillButton>{/if}
+				{/snippet}
+			</StatusCard>
+			</div>
+		{/if}
 		<TitleSection id="h-tracks" title={tr('library.album.tracks')} primary>
 			{#if !tracks?.length && album.included && trackListView(0, askingSongs || tracks === null) === 'skeleton'}
 				<ol class="tracks" aria-busy="true" aria-label={tr('library.album.loadingTracks')}>{#each Array.from({ length: 8 }, (_, i) => i) as i (i)}<li><SkTrackRow height={52} /></li>{/each}</ol>
@@ -328,18 +365,21 @@
 				<p class="small muted">{album.included ? noSongsLine() : tr('library.album.leftOut')}</p>
 				{#if staff && album.included}<Button icon="refresh" busy={busy === 'refresh'} disabled={busy === 'refresh'} onclick={refresh} data-testid="album-refresh">{tr('music.refreshDetails')}</Button>{/if}
 			{:else}
+				{@const allOk = tracks.every((x) => x.slots.length > 0 && x.slots.every((sl) => tone(sl.state) === 'ok'))}
 				<ol class="tracks">
 					{#each tracks as t (t.id)}
 						{@const here = t.slots.some((sl) => tone(sl.state) === 'ok')}
-						<li class="track" data-testid="track">
-							<span class="no" aria-hidden="true">{discs > 1 ? `${t.disc}-` : ''}{t.number}</span>
-							<span class="grow">{t.name || tr('shows.page.nameUnknown')}</span>
-							<span class="len">{trackLength(t.length_ms)}</span>
+						<li class="trk" data-testid="track">
+							<span class="trk-n" aria-hidden="true">{discs > 1 ? `${t.disc}-` : ''}{t.number}</span>
+							<span class="trk-name">{t.name || tr('shows.page.nameUnknown')}</span>
+							<span class="trk-len">{trackLength(t.length_ms)}</span>
 							{#if staff}
-								{#each t.slots as sl (sl.id)}
-									<span class="chip {tone(sl.state)}" data-testid="track-state">{t.slots.length > 1 ? `${sl.version}: ` : ''}{serverWords(sl.state_label)}</span>
-								{/each}
-								<IconButton icon="trash" size="sm" tipSide="below-end" label={tr('mediafiles.showDelete.deleteLabel', { what: trackLabel(t) })} onclick={() => deleter?.open({ trackIds: [t.id], label: trackLabel(t) })} data-testid="delete-track" />
+								<span class="trk-st">
+									{#each allOk ? [] : t.slots as sl (sl.id)}
+										<span data-testid="track-state"><StatusLabel tone={labelTone(sl.state)}>{t.slots.length > 1 ? `${sl.version}: ` : ''}{serverWords(sl.state_label)}</StatusLabel></span>
+									{/each}
+								</span>
+								<RowIcon icon="trash" label={tr('mediafiles.showDelete.deleteLabel', { what: trackLabel(t) })} onclick={() => deleter?.open({ trackIds: [t.id], label: trackLabel(t) })} data-testid="delete-track" />
 							{:else}
 								<span class="mark" class:here data-testid="track-state">{here ? tr('shows.list.inLibrary') : tr('library.album.notHere')}</span>
 							{/if}
@@ -348,45 +388,29 @@
 				</ol>
 			{/if}
 		</TitleSection>
-		</div>
-		{#if staff}
-			<aside class="alb-side" id="album-library">
-				<section class="alb-card">
-					<p class="alb-state"><span class="dot {st.tone}" aria-hidden="true"></span><span data-testid="album-state">{st.label}</span></p>
-					<p class="alb-sub">{tr('library.album.haveOf', { have: album.in_library, total: album.tracks })}</p>
-					<div class="alb-acts">
-						{#if !album.included}<Button variant="primary" icon="plus" disabled={busy === 'include'} busy={busy === 'include'} onclick={include} data-testid="album-include">{tr('music.include')}</Button>{/if}
-						<button type="button" class="alb-btn primary" disabled={busy === 'search'} onclick={() => search(true)} data-testid="album-search-now"><Icon name="search" size={15} />{album.state === 'better_wanted' ? tr('shows.search.better') : tr('mediafiles.select.searchNow')}</button>
-						<button type="button" class="alb-btn" disabled={busy === 'list'} onclick={() => search(false)} data-testid="album-choose"><Icon name="grid" size={15} />{tr('mediafiles.releaseSheet.choose')}</button>
-					</div>
-				</section>
-
-				<h3 class="alb-h">{tr('shows.tools.history')}</h3>
-				<div class="alb-hist" data-testid="album-history">
-					{#each histRows as r (r.key)}
-						<div data-testid="album-event"><CompactRow row={r} ctx={{ titles: histTitles }} titleById={histTitles} onclick={() => goto(to(`/downloads/history?title=${titleId}`))} /><span class="sr-only">{r.events?.[0]?.Summary ?? ''}</span></div>
-					{:else}<p class="small muted">{tr('library.album.nothingYet')}</p>{/each}
-				</div>
-
-				<h3 class="alb-h">{tr('library.album.settings')}</h3>
-				<div class="alb-rows">
-					<button type="button" class="alb-row" role="switch" aria-checked={album.keep_up_to_date} disabled={busy === 'keep' || !album.included} onclick={() => setKeep(!album!.keep_up_to_date)}>
-						<span><b>{tr('shows.sheet.keep')}</b><small>{album.included ? tr('library.album.keepHint') : tr('library.album.keepOut')}</small></span>
-						<span class="alb-switch" class:on={album.keep_up_to_date} aria-hidden="true"></span>
-					</button>
+		{:else if tabNow === 'history' && artist}
+			<div data-testid="album-history"><HistoryTimeline events={history} title={artist} /></div>
+		{:else if tabNow === 'settings'}
+			<div class="settings" data-testid="settings-pane">
+				<SettingsGroup title={tr('ui.settingsGroups.downloads')}>
+					<SettingRow label={tr('shows.sheet.keep')} tip={album.included ? tr('library.album.keepHint') : tr('library.album.keepOut')} tipWrap disabled={busy === 'keep' || !album.included} onclick={() => setKeep(!album!.keep_up_to_date)}>
+						<span class="alb-switch" class:on={album.keep_up_to_date} role="switch" aria-checked={album.keep_up_to_date} aria-label={tr('shows.sheet.keep')}></span>
+					</SettingRow>
 					{#if album.edition && current}
-						<div class="alb-row static" data-testid="kept-edition">
-							<span><b>{tr('library.album.edition')}</b><small>{tr('library.album.keptEdition')}</small></span>
-							<div class="alb-pick"><i>{pressingLabel(current).replace(album.name + ' · ', '')}</i></div>
-						</div>
+						<SettingRow label={tr('library.album.edition')} tip={tr('library.album.keptEdition')} tipWrap testid="kept-edition"><span class="alb-pick"><i>{pressingLabel(current).replace(album.name + ' · ', '')}</i></span></SettingRow>
 					{:else if pressings.length > 1 && current}
-						<div class="alb-row static" data-testid="chosen-pressing">
-							<span><b>{tr('library.album.edition')}</b><small>{current.chosen_by === 'person' ? tr('library.album.byHand') : tr('library.album.byRule')}</small></span>
+						<SettingRow label={tr('library.album.edition')} tip={current.chosen_by === 'person' ? tr('library.album.byHand') : tr('library.album.byRule')} tipWrap testid="chosen-pressing">
 							<div class="alb-pick"><Menu label={tr('library.album.edition')} variant="button" width={340} items={editionMenu}>{#snippet trigger()}<i>{pressingLabel(current!).replace(album!.name + ' · ', '')}</i><Icon name="chevronDown" size={14} />{/snippet}</Menu></div>
-						</div>
+						</SettingRow>
 					{/if}
-				</div>
-			</aside>
+				</SettingsGroup>
+				<SettingsGroup title={tr('ui.settingsGroups.metadata')}>
+					<SettingRow label={tr('music.refreshDetails')} disabled={busy === 'refresh' || !album.included} onclick={refresh}><span style="color: var(--accent-text); font: 600 14px/1 var(--font-ui)">{tr('music.refreshButton')}</span></SettingRow>
+				</SettingsGroup>
+				<SettingsGroup danger>
+					<SettingRow danger label={tr('library.album.deleteAlbum')} onclick={() => deleter?.open({ albumId, label: album?.name ?? tr('library.album.album') })}><Icon name="trash" size={16} /></SettingRow>
+				</SettingsGroup>
+			</div>
 		{/if}
 		</div>
 
@@ -428,42 +452,19 @@
 <style>
 	.artist-link { color: var(--text); font-weight: 600; }
 	.artist-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+	#album-library { margin-bottom: 28px; }
+	.alb :global(#h-tracks) { font: 700 20px/1.2 var(--font-ui); letter-spacing: -.01em; margin-bottom: 12px; }
 	.tracks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-	.track { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; min-height: 52px; padding: 8px 10px; border-radius: var(--r-btn); font: var(--t-body); }
-	.track:hover { background: var(--surface-1); }
-	.no { min-width: 2.2em; color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: right; }
-	.len { color: var(--text-muted); font: var(--t-footnote); font-variant-numeric: tabular-nums; }
-	.mark { font: var(--t-footnote); color: var(--text-muted); }
+	.trk { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto 32px; align-items: center; gap: 12px; min-height: 46px; padding: 0 8px; border-radius: calc(8px * var(--radius-scale, 1)); font: 500 14px/1.2 var(--font-ui); }
+	.trk:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+	.trk-n { color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: end; }
+	.trk-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.trk-len { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+	.trk-st { display: flex; gap: 6px; justify-content: flex-end; }
+	.settings { display: grid; gap: 28px; }
+	.mark { grid-column: 4 / 6; justify-self: end; font: var(--t-footnote); color: var(--text-muted); }
 	.mark.here { color: var(--ok, var(--text)); font-weight: 600; }
-	.grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-	.tools { gap: var(--s-2) var(--s-3); flex-wrap: wrap; align-items: center; }
-	/* Tracks beside the album's Library column, like a movie's Library tab. */
-	.alb.staff { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 40px; align-items: start; }
-	.alb-main { min-width: 0; }
-	.alb-side { display: grid; gap: 12px; min-width: 0; padding-top: 8px; scroll-margin-top: 90px; }
-	.alb-card { display: grid; gap: 6px; padding: 18px 20px; border-radius: var(--r-panel); background: var(--surface-2); }
-	.alb-card p { margin: 0; }
-	.alb-state { display: flex; align-items: center; gap: 8px; font: 700 18px/1.2 var(--font-ui); }
-	.alb-state .dot { width: 8px; height: 8px; border-radius: calc(99px * var(--radius-scale, 1)); background: var(--text-muted); }
-	.alb-state .dot.ok { background: var(--ok, #30d158); }
-	.alb-state .dot.warn, .alb-state .dot.part { background: var(--wait); }
-	.alb-state .dot.bad { background: var(--fail, #ff453a); }
-	.alb-sub { color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); }
-	.alb-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-	.alb-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 14px/1 var(--font-ui); cursor: pointer; }
-	.alb-btn.primary { background: var(--text); color: var(--bg); }
-	.alb-btn:disabled { opacity: var(--disabled-opacity); }
-	.alb-h { margin: 16px 0 0; font: 700 20px/1.2 var(--font-ui); }
-	.alb-hist { display: grid; gap: 2px; margin: 0 -12px; }
-	.alb-rows { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: var(--r-panel); background: var(--surface-2); overflow: hidden; }
-	.alb-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 14px 18px; border: 0; background: none; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
-	.alb-row:not(.static):hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
-	.alb-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
-	.alb-row + .alb-row { box-shadow: inset 0 .5px 0 color-mix(in srgb, var(--text) 10%, transparent); }
-	.alb-row.static { cursor: default; }
-	.alb-row > span { display: grid; gap: 3px; min-width: 0; }
-	.alb-row b { font: 600 15px/1.2 var(--font-ui); }
-	.alb-row small { color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); }
+	@media (max-width: 600px) { .trk { grid-template-columns: 26px minmax(0, 1fr) auto 32px; } .trk-len { display: none; } }
 	.alb-switch { position: relative; flex: none; width: 44px; height: 26px; border-radius: calc(99px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--text) 18%, transparent); }
 	.alb-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: calc(99px * var(--radius-scale, 1)); background: #fff; transition: transform var(--dur-fast) var(--ease-out); }
 	.alb-switch.on { background: var(--ok); }
@@ -472,12 +473,5 @@
 	.alb-pick :global(.ui-pop) { display: flex; max-width: 100%; }
 	.alb-pick :global(.trigger) { max-width: 100%; min-width: 0; overflow: hidden; height: 34px; padding: 0 10px; border-radius: calc(9px * var(--radius-scale, 1)); color: var(--text-muted); font: 500 14px/1 var(--font-ui); }
 	.alb-pick i { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	@media (max-width: 1099px) { .alb.staff { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
-	.ev { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-3); padding: var(--s-3) 0; }
-	.ev + .ev { border-top: 1px solid var(--line); }
-	.events { list-style: none; padding: 0; margin: 0; }
-	.modal { width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: var(--s-6); border: 0; border-radius: var(--r-modal); background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-modal); }
-	.modal::backdrop { background: var(--scrim); }
 	.modal-actions { justify-content: flex-end; margin-top: var(--s-6); }
-	@media (max-width: 600px) { .track { padding-inline: 4px; } }
 </style>

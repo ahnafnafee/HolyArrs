@@ -24,8 +24,8 @@ func TestHealServerPlaceholders(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	bad := ArtworkName("https://x/v1/img/artist/a/500.jpg")
-	good := ArtworkName("https://x/v1/img/artist/b/500.jpg")
+	bad := ArtworkName("https://x/metadata/v1/img/artist/a/500.jpg")
+	good := ArtworkName("https://x/metadata/v1/img/artist/b/500.jpg")
 	for name, b := range map[string][]byte{bad: grey, good: []byte("\xff\xd8\xff real picture"), checkName(bad): []byte(`"e"`)} {
 		if err := os.WriteFile(filepath.Join(dir, name), b, 0o640); err != nil {
 			t.Fatal(err)

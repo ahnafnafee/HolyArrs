@@ -134,7 +134,7 @@ func (a *Web) listDownloaders(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	rows.Close()
-	stalled, _, _ := StalledDownloaders(ctx, db, time.Now()) // no answer leaves the health as it is
+	stalled, _, _ := a.Manager().StalledDownloaders(ctx, time.Now()) // no answer leaves the health as it is
 	out := []DownloaderView{}
 	for _, d := range dls {
 		v := downloaderView(d, counts[d.ID])
@@ -312,6 +312,8 @@ type DownloaderSettings struct {
 	StalledAfterHours float64 `json:"stalled_after_hours"`
 	StalledActHours   float64 `json:"stalled_act_hours"`
 	RemoveFailed      bool    `json:"remove_failed"`
+	// FailDangerous is always on: a download that holds programs or fakes always
+	// fails. Kept so older clients still read it; a saved value is ignored.
 	FailDangerous     bool    `json:"fail_dangerous"`
 	ReplaceVanished   bool    `json:"replace_vanished"`
 	// RemoveStalled off keeps stalled and dead torrents seeding in the
@@ -384,8 +386,6 @@ func (a *Web) readDownloaderSettings(ctx context.Context) (DownloaderSettings, e
 			st.GrabSpacingSeconds = n
 		case "links/" + SettingRemoveFailed:
 			st.RemoveFailed = v != "false"
-		case "links/" + SettingFailDangerous:
-			st.FailDangerous = v != "false"
 		case "links/" + SettingReplaceVanished:
 			st.ReplaceVanished = v != "false"
 		case "links/" + SettingRemoveStalled:
@@ -569,7 +569,6 @@ func (a *Web) putDownloaderSettings(w http.ResponseWriter, r *http.Request) {
 		{"links", SettingActAfter, strconv.FormatFloat(in.StalledActHours, 'f', -1, 64)},
 		{"links", SettingSpacing, strconv.FormatFloat(in.GrabSpacingSeconds, 'f', -1, 64)},
 		{"links", SettingRemoveFailed, strconv.FormatBool(in.RemoveFailed)},
-		{"links", SettingFailDangerous, strconv.FormatBool(in.FailDangerous)},
 		{"links", SettingReplaceVanished, strconv.FormatBool(in.ReplaceVanished)},
 		{"what_to_pick", "try_next_downloader", strconv.FormatBool(in.TryNextDownloader)},
 		{"links", "remove_delete_files", strconv.FormatBool(in.RemoveDeleteFiles)},

@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="ስፖንሰሮች"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.32፦ በዴስክቶፕ ላይ የመለያዎች (Tags) ምናሌ፣ 6 ጥገናዎች እና 3 የደህንነት ጥገናዎች።** 1.3.31 Nyaaን እንደ አብሮገነብ ጣቢያ፣ የTelegram ፖስተር ፎቶዎችን፣ በአንድ ጊዜ መሰረዝን እና 7 ተጨማሪ ለውጦችን አክሏል። [አዲስ ነገሮችን ይመልከቱ](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: ጥቂት የተቀረቀሩ ውርዶች።** የሞቱና የቆሙ ቶረንቶች፣ የዩዝኔት ማስመጣቶች እና የሜታዳታ ባነር ተስተካክለዋል። [አዲስ ነገሮችን ይመልከቱ](https://holyarrs.com/whats-new/)
 
 > በእርስዎ HolyArrs ውስጥ ያለው እያንዳንዱ ፖስተር፣ ትሬለር እና ነጥብ እኔ ራሴ ከማስኬደው እና ከምከፍልበት አገልጋይ ይመጣል፤ ስለዚህ ለሁሉም ሰው ነፃ ሆኖ ይቀጥላል። HolyArrs የፊልም ምሽትዎን ትንሽ የተሻለ ካደረገው፣ አንድ ስፖንሰር ለሁላችንም መብራቱን እንዲበራ ያደርጋል 💛
 >
@@ -83,7 +83,7 @@ services:
 docker compose up -d
 ```
 
-`http://your-server:6262`ን ይክፈቱ እና የባለቤቱን መለያ ይፍጠሩ። አጭር ማዋቀሪያ በአቃፊዎች፣ በአንድ አውራጅ እና በአንድ ምንጭ ይመራዎታል።
+`http://your-server:6262`ን ይክፈቱ እና የባለቤቱን መለያ ይፍጠሩ። አጭር ማዋቀሪያ በአቃፊዎች፣ በአንድ አውራጅ እና በአንድ ኢንዴክሰር ይመራዎታል።
 
 የሚፈለጉ የAPI ቁልፎች የሉም። ሁለተኛ ኮንቴይነር የለም። እያንዳንዱ ቅንብር ከታች ባለው [መመሪያ](#manual) ውስጥ ተብራርቷል።
 
@@ -110,15 +110,15 @@ docker compose up -d
 
 ## 🎬 አንድ ርዕስ ይጠይቁ፣ ወደ ቤተ-መጽሐፍትዎ ይደርሳል
 
-አንድ ሰው አንድ ርዕስ ይጠይቃል። HolyArrs ምንጮችዎን ይፈልጋል፣ በመምረጫ ህጎችዎ መሰረት ምርጡን ልቀት ይመርጣል፣ ወደ አውራጅዎ ይልከዋል እና በቤተ-መጽሐፍትዎ ውስጥ ያስቀምጠዋል። ሲደርስ የሚዲያ አገልጋይዎ ያውቃል።
+አንድ ሰው አንድ ርዕስ ይጠይቃል። HolyArrs ኢንዴክሰሮችዎን ይፈልጋል፣ በጥራት ህጎችዎ መሰረት ምርጡን ልቀት ይመርጣል፣ ወደ አውራጅዎ ይልከዋል እና በቤተ-መጽሐፍትዎ ውስጥ ያስቀምጠዋል። ሲደርስ የሚዲያ አገልጋይዎ ያውቃል።
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="እንደ ስትሪሚንግ መተግበሪያ ያስሱ። ማንኛውንም ነገር ይጠይቁ። ይገኛል። በቀጥታ ወደ አውራጅዎ። የትርጉም ጽሑፎች ይቀመጣሉ። ወደ ቤተ-መጽሐፍትዎ።" /></picture>
 
 | | |
 |---|---|
 | 🍿 **ማሰሻ** | እንደ ስትሪሚንግ መተግበሪያ ያስሱ። ጠቋሚውን በአንድ ርዕስ ላይ ሲያቆሙ ትሬለሩ ይጫወታል። |
-| 🙋 **ጥያቄዎች** | ሙሉ ትርኢት ወይም አንድ ምዕራፍ ብቻ። እርስዎ ያጸድቃሉ፣ ወይም የሚያምኗቸው ሰዎች ወረፋውን እንዲዘሉ ይፈቅዳሉ። የPlex እና የPulsarr የመመልከቻ ዝርዝሮች ጥያቄዎች ሊሆኑ ይችላሉ። |
-| 🎯 **የመምረጫ ህጎች** | የትኛው ልቀት እንደሚያሸንፍ እርስዎ ይወስናሉ፦ መጠን፣ ጥራት፣ ቋንቋ። |
+| 🙋 **ጥያቄዎች** | ፊልም፣ ሙሉ ትርኢት ወይም አንድ ምዕራፍ ብቻ። እርስዎ ያጸድቃሉ፣ ወይም የሚያምኗቸው ሰዎች ወረፋውን እንዲዘሉ ይፈቅዳሉ። የPlex እና የPulsarr የመመልከቻ ዝርዝሮች ጥያቄዎች ሊሆኑ ይችላሉ። |
+| 🎯 **የጥራት ህጎች** | የትኛው ልቀት እንደሚያሸንፍ እርስዎ ይወስናሉ፦ መጠን፣ ጥራት፣ ቋንቋ። |
 | 💬 **የትርጉም ጽሑፎች** | በሚመርጧቸው ቋንቋዎች፣ ከትርጉም ጽሑፍ ጣቢያዎች ተገኝተው ከፋይሉ ጋር ይቀመጣሉ። |
 | 📅 **የቀን መቁጠሪያ** | ለሚከተሉት ሁሉ ቀጥሎ የሚተላለፈው። |
 | 🔔 **ማንቂያዎች** | Discord፣ ኢሜይል፣ Telegram፣ ntfy፣ Gotify፣ Pushover ወይም webhook። |
@@ -149,27 +149,26 @@ docker compose up -d
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="አውራጆች፦ qBittorrent፣ Transmission፣ Deluge፣ rTorrent፣ aria2፣ SABnzbd፣ NZBGet። የሚዲያ አገልጋዮች፦ Plex፣ Jellyfin፣ Emby።" /></picture>
 
 - **አውራጆች፦** qBittorrent፣ Transmission፣ Deluge፣ rTorrent፣ aria2፣ SABnzbd፣ NZBGet
-- **የሚዲያ አገልጋዮች፦** Plex፣ Jellyfin፣ Emby
-- **ምንጮች፦** ማንኛውም Torznab ወይም Newznab ኢንዴክሰር፣ ወይም Prowlarr ወይም Jackett
-- **ማዋቀሪያዎን ከእነዚህ ያስገባል፦** Sonarr፣ Radarr፣ Lidarr፣ Prowlarr፣ Bazarr፣ Seerr፣ Overseerr፣ qBittorrent፣ SABnzbd
+- **የሚዲያ አገልጋዮች፦** Plex፣ Jellyfin፣ Emby፣ Silo (ቅድመ-እይታ)፣ Kodi፣ Navidrome/Subsonic
+- **ኢንዴክሰሮች፦** አብሮገነብ የtorrent ጣቢያዎች፣ ማንኛውም Torznab ወይም Newznab ኢንዴክሰር፣ ወይም የእርስዎ Prowlarr ወይም Jackett
 
 <a id="moving"></a>
 
 ## 🚚 የድሮ ማዋቀሪያዎን ይዘው ይምጡ
 
-**Settings > Import from other apps**ን ይክፈቱ፣ የእያንዳንዱን የድሮ መተግበሪያ አድራሻ እና የAPI ቁልፍ (ወይም የመጠባበቂያ zip) ያክሉ፣ ምን እንደሚመጣ ይምረጡ፣ ከዚያ **Import**ን ይምረጡ። አንድ ማስገባት በኋላ ሊቀለበስ ይችላል።
+**Settings > Import from Old Apps**ን ይክፈቱ፣ የእያንዳንዱን የድሮ መተግበሪያ አድራሻ እና የAPI ቁልፍ (qBittorrent፦ ወይም የተጠቃሚ ስም እና የይለፍ ቃል)፣ ወይም የመጠባበቂያ zip ያክሉ፣ ምን እንደሚመጣ ይምረጡ፣ ከዚያ **Import**ን ይምረጡ። አንድ ማስገባት በኋላ ሊቀለበስ ይችላል።
 
 | ከየት | ምን ይመጣል |
 |---|---|
-| Sonarr፣ Radarr፣ Lidarr | የቤተ-መጽሐፍት አቃፊዎች፣ ርዕሶች፣ የጥራት መገለጫዎች እንደ መምረጫ ህጎች፣ የተገለሉ፣ ስያሜ፣ ኢንዴክሰሮች፣ የማውረጃ ደንበኞች |
-| Prowlarr | ኢንዴክሰሮች እንደ ምንጮች |
-| Bazarr | ነባሪ የትርጉም ጽሑፍ ቋንቋዎች |
+| Sonarr፣ Radarr፣ Lidarr | የቤተ-መጽሐፍት አቃፊዎች፣ ርዕሶች፣ የጥራት መገለጫዎች እንደ የጥራት ህጎች፣ የተገለሉ፣ ስያሜ፣ ኢንዴክሰሮች፣ የማውረጃ ደንበኞች |
+| Prowlarr | ኢንዴክሰሮች |
+| Bazarr | ነባሪ የትርጉም ጽሑፍ ቋንቋዎች እና መለያ የማያስፈልጋቸው የትርጉም ጽሑፍ ጣቢያዎች |
 | Seerr፣ Overseerr | ሰዎች እና በመጠባበቅ ላይ ያሉ ወይም የጸደቁ ጥያቄዎቻቸው |
 | qBittorrent፣ SABnzbd | አውራጆች |
 
 HolyArrs የድሮ መተግበሪያዎችዎን ያነባል ብቻ እንጂ በእነሱ ውስጥ ምንም አይቀይርም። ስለዚህ እስኪያምኑት ድረስ ሁለቱንም ጎን ለጎን ማስኬድ ይችላሉ።
 
-ቁልፎች እና የይለፍ ቃሎች አይመጡም፤ እንደገና ይተይቧቸው ወይም ከፋይል ያስገቧቸው። ብጁ ቅርጸቶች (custom formats) ነጥብ የሚሰጧቸው የመምረጫ ህጎች ባህሪያት ሆነው ይመጣሉ፤ መለያዎች እና ታሪክ አይመጡም። የሚዲያ ፋይሎች በፍጹም አይንቀሳቀሱም። ደረጃ በደረጃ፦ [Import from other apps](https://docs.HolyArrs.com/migrate/)።
+ቁልፎች እና የይለፍ ቃሎች አይመጡም፤ እንደገና ይተይቧቸው ወይም ከፋይል ያስገቧቸው። ብጁ ቅርጸቶች (custom formats) ነጥብ የሚሰጧቸው የጥራት ህጎች ባህሪያት ሆነው ይመጣሉ፤ መለያዎች አይመጡም። Sonarr እና Radarr የቅርብ ጊዜ የማውረድ ታሪክን ያመጣሉ። የሚዲያ ፋይሎች በፍጹም አይንቀሳቀሱም። ደረጃ በደረጃ፦ [Import from other apps](https://docs.HolyArrs.com/migrate/)።
 
 ## 🧭 እስካሁን የማይሰራው
 
@@ -282,7 +281,7 @@ docker run -d \
 | `-v /tv` | አማራጭ። የትርኢቶች ቤተ-መጽሐፍት አቃፊ። |
 | `-v /music` | አማራጭ። የሙዚቃ ቤተ-መጽሐፍት አቃፊ። |
 | `-v /downloads` | አማራጭ። የአውራጅዎ የማውረጃ አቃፊ። |
-| `--read-only=true` | አማራጭ። `/config` እና `/tmp` ብቻ የሚጻፉ መሆናቸው በቂ ነው። |
+| `--read-only=true` | አማራጭ። `--tmpfs /tmp` ያክሉ፤ `/config` እና `/tmp` ብቻ የሚጻፉ መሆናቸው በቂ ነው። |
 | `--user=1000:1000` | አማራጭ። እንደ አንድ ቋሚ ተጠቃሚ ይጀምራል። ያኔ `PUID` እና `PGID` ችላ ይባላሉ። |
 
 ተጨማሪ ተለዋዋጮች (reverse proxy፣ URL base፣ የማስቀመጫ መንገዶች)፦ [የአካባቢ ተለዋዋጮች](https://docs.HolyArrs.com/reference/env-vars/)።
@@ -313,7 +312,7 @@ HolyArrs የሚዲያ ወይም የማውረጃ አቃፊዎችዎን ባለቤ�
 
 `http://your-server:6262`ን ይክፈቱ እና የባለቤቱን መለያ ወዲያውኑ ይፍጠሩ። ነባሪ የይለፍ ቃል የለም። እስኪፈጥሩት ድረስ፣ HolyArrsን መጀመሪያ የከፈተ ሰው ባለቤት ይሆናል።
 
-ከዚያ የሚከፈተው ማዋቀሪያ አቃፊዎችዎን፣ አንድ አውራጅ እና አንድ ምንጭ ይጠይቃል። መመሪያ፦ [First run](https://docs.HolyArrs.com/start/first-run/)።
+ከዚያ የሚከፈተው ማዋቀሪያ አቃፊዎችዎን፣ አንድ አውራጅ እና አንድ ኢንዴክሰር ይጠይቃል። መመሪያ፦ [First run](https://docs.HolyArrs.com/start/first-run/)።
 
 <a id="media-folders"></a>
 
@@ -338,7 +337,7 @@ docker compose pull
 docker compose up -d
 ```
 
-አዲሱ ስሪት መረጃ የሚቀመጥበትን መንገድ የሚቀይር ከሆነ፣ HolyArrs መጀመሪያ መጠባበቂያ ይወስዳል። ወደ እሱ ለመመለስ፦ `docker exec holyarrs /holyarrs restore --pre-update`፣ ከዚያ `docker restart holyarrs`። በማዘመን ጊዜ `/config`ን በፍጹም አያስወግዱ። [Updates](https://docs.HolyArrs.com/run/updates/)ን ይመልከቱ።
+አዲሱ ስሪት መረጃ የሚቀመጥበትን መንገድ የሚቀይር ከሆነ፣ HolyArrs መጀመሪያ መጠባበቂያ ይወስዳል። ወደ ኋላ ለመመለስ፣ [ወደ አሮጌው ስሪት ይመለሱ](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version) የሚለውን ይከተሉ። በማዘመን ጊዜ `/config`ን በፍጹም አያስወግዱ።
 
 ## ደህንነት
 
@@ -396,7 +395,7 @@ docker compose up -d
 | --- | --- |
 | ጥያቄ | [HolyArrs Community](https://community.holyarrs.com) ወይም [Discord](https://discord.com/invite/mthsvesKpC) |
 | ሃሳብ ወይም ድምጽ | [HolyArrs Community](https://community.holyarrs.com)፣ [r/HolyArrs](https://reddit.com/r/HolyArrs)፣ [የዕቅድ ካርታ](https://holyarrs.com/roadmap/) |
-| ስህተት (bug) | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (ስህተቶች እና የዕቅድ ካርታ ብቻ) |
+| ስህተት (bug) | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (ስህተቶች፣ የዕቅድ ካርታ እና የታቀዱ pull requests) |
 | የደህንነት ችግር | [SECURITY](../SECURITY.md) |
 | ሌላ ማንኛውም ነገር | support@HolyArrs.com |
 
@@ -404,7 +403,7 @@ docker compose up -d
 
 [CONTRIBUTING](../CONTRIBUTING.md)ን ያንብቡ፣ ከዚያ [Architecture](../../docs/dev/architecture.md) እና [Setup](../../docs/dev/setup.md)። ከትልቅ ለውጥ በፊት issue ይክፈቱ።
 
-በመጀመሪያው pull requestዎ ላይ አንድ ቦት አጭር የፈቃድ ስምምነት ([CLA.md](../CLA.md)) እንዲቀበሉ ይጠይቅዎታል። አንድ ጠቅታ፣ አንድ ጊዜ ብቻ።
+በመጀመሪያው pull requestዎ ላይ አንድ ቦት አጭር የፈቃድ ስምምነት ([CLA.md](../CLA.md)) እንዲቀበሉ ይጠይቅዎታል። በአንድ ዓረፍተ ነገር ይመልሳሉ፣ አንድ ጊዜ ብቻ።
 
 ## ፈቃድ
 

@@ -17,7 +17,7 @@
 	import { api } from '#lib/core/api.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { catalogPath, emptyFilter, type CatalogFilter } from './catalog.ts';
-	import { langName } from './title-words.ts';
+	import { countryName, langName } from './title-words.ts';
 	import type { Genre } from './genres.ts';
 
 	/** What the page knows about a card: its live state, where it opens and what this person may do with it. */
@@ -31,7 +31,7 @@
 		quick: (c: ExploreCard, act: 'add' | 'ask') => void;
 	}
 
-	let { type, filter, genres, onchange, page, services, restore, onrestored }: { type: string; filter: CatalogFilter; genres: Genre[]; onchange: (f: CatalogFilter) => void; page: Cards; services: { ids: number[]; region: string }; restore?: number; onrestored: () => void } = $props();
+	let { type, filter, genres, onchange, page, services, restore, onrestored }: { type: string; filter: CatalogFilter; genres: Genre[]; onchange: (f: CatalogFilter) => void; page: Cards; services: { ids: number[]; region: string }; restore?: number; onrestored?: () => void } = $props();
 
 	let cards = $state<ExploreCard[]>([]);
 	/** The page to ask for, 0 at the end. */
@@ -70,7 +70,7 @@
 	function loaded() {
 		const y = restore;
 		if (y === undefined) return;
-		onrestored();
+		onrestored?.();
 		void tick().then(() => scrollTo({ top: y, behavior: 'instant' }));
 	}
 
@@ -115,8 +115,11 @@
 		if (f.from) out.push({ key: 'from', label: t('discover.catalog.fromValue', { value: f.from }), next: { ...f, from: '' } });
 		if (f.to) out.push({ key: 'to', label: t('discover.catalog.toValue', { value: f.to }), next: { ...f, to: '' } });
 		if (f.min > 0 || f.max < 10) out.push({ key: 'score', label: t('discover.catalog.scoreRange', { min: f.min, max: f.max }), next: { ...f, min: 0, max: 10 } });
+		if (f.votes > 0) out.push({ key: 'votes', label: `${f.votes.toLocaleString()}+ votes`, next: { ...f, votes: 0 } });
+		if (f.rated) out.push({ key: 'rated', label: 'Scored only', next: { ...f, rated: false } });
 		for (const l of f.lang) out.push({ key: `l${l}`, label: langName(l), next: { ...f, lang: without(f.lang, l) } });
 		for (const l of f.nolang) out.push({ key: `n${l}`, label: langName(l), excluded: true, next: { ...f, nolang: without(f.nolang, l) } });
+		if (f.origin) out.push({ key: 'origin', label: countryName(f.origin), next: { ...f, origin: '' } });
 		return out;
 	});
 </script>

@@ -44,6 +44,9 @@ for (const width of [1280, 390]) {
 		await open(page, '/health?tab=jobs');
 		await expect(page.getByTestId('status-live')).toBeVisible();
 		await expect(page.getByTestId('status-live-pills')).toHaveCount(0);
+		// The job rows fold behind "Show all" until asked for.
+		const showAll = page.locator('.sx-more button[aria-expanded="false"]');
+		if (await showAll.count()) await showAll.first().click();
 		const last = page.getByTestId('status-row').last();
 		await last.scrollIntoViewIfNeeded();
 		await expect(last).toBeInViewport();

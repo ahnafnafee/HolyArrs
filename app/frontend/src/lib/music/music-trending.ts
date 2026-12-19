@@ -239,3 +239,9 @@ export function musicCardHref(c: MusicCardData): string {
 export function musicImage(c: Pick<MusicCardData, 'image'>): string | null {
 	return c.image ? to(c.image.startsWith('/') ? versioned(c.image) : c.image) : null;
 }
+
+/** The genre tiles of an Explore answer (the Genres list in the Filters window). */
+export function genreTilesOf(answer: MusicExploreAnswer | null): { key: string; name: string; href: string; art: string; images?: string[]; hue: number }[] {
+	const items = (answer?.rows ?? []).filter((r) => r.shape === 'tile' || r.shape === 'grid').flatMap((r) => r.items);
+	return items.map((c) => ({ key: c.key, name: c.name, href: c.href ? to(c.href) : genreHref(c), art: c.cover || (c.image ? (musicImage(c) ?? '') : ''), hue: c.hue ?? 0, images: c.images ?? [] }));
+}

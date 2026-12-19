@@ -20,8 +20,8 @@
 		askers: { id: number; name: string }[];
 		series: MovieCollection[];
 		folders: { id: number; kind: string; label: string; path: string }[];
-		subsTitles: Set<number> | null;
-		anyoneWatched: Set<number> | null;
+		subsTitles: boolean;
+		anyoneWatched: boolean;
 		loaded: boolean;
 		myId: number | undefined;
 		canManage: boolean;

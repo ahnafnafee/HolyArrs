@@ -32,7 +32,7 @@ type MusicChartItem struct {
 	RankAgo *int `json:"rank_7d_ago,omitempty"`
 }
 
-// MusicChart is GET /v1/music/charts.
+// MusicChart is GET /metadata/v1/music/charts.
 type MusicChart struct {
 	Region string           `json:"region"`
 	Kind   string           `json:"kind"`
@@ -51,7 +51,7 @@ type MusicGenre struct {
 	Arts []string `json:"arts,omitempty"`
 }
 
-// MusicGenres is GET /v1/music/genres.
+// MusicGenres is GET /metadata/v1/music/genres.
 type MusicGenres struct {
 	Region string       `json:"region"`
 	Genres []MusicGenre `json:"genres"`
@@ -100,7 +100,7 @@ func (s *Service) MusicCharts(ctx context.Context, region, kind, genre string) (
 	if genre != "" {
 		q.Set("genre", genre)
 	}
-	if err := s.musicGet(ctx, "/v1/music/charts", q, &out); err != nil {
+	if err := s.musicGet(ctx, "/metadata/v1/music/charts", q, &out); err != nil {
 		return MusicChart{}, err
 	}
 	return out, nil
@@ -109,7 +109,7 @@ func (s *Service) MusicCharts(ctx context.Context, region, kind, genre string) (
 // MusicGenreList reads a region's genre tiles.
 func (s *Service) MusicGenreList(ctx context.Context, region string) (MusicGenres, error) {
 	var out MusicGenres
-	if err := s.musicGet(ctx, "/v1/music/genres", url.Values{"region": {region}}, &out); err != nil {
+	if err := s.musicGet(ctx, "/metadata/v1/music/genres", url.Values{"region": {region}}, &out); err != nil {
 		return MusicGenres{}, err
 	}
 	return out, nil
@@ -124,7 +124,7 @@ func (s *Service) MusicGenreTile(ctx context.Context, slug, version string) ([]b
 	if err != nil || tok == "" || strings.ContainsAny(tok, "\r\n") {
 		return nil, accessErr(err)
 	}
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/v1/music/genres/tile/"+url.PathEscape(slug)+".jpg?"+url.Values{"v": {version}}.Encode(), nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/metadata/v1/music/genres/tile/"+url.PathEscape(slug)+".jpg?"+url.Values{"v": {version}}.Encode(), nil)
 	req.Header.Set("Authorization", "Bearer "+tok)
 	resp, err := s.doPending(ctx, req)
 	if err != nil {
@@ -156,13 +156,13 @@ type MusicSuggestion struct {
 	P          float64 `json:"p"`
 }
 
-// MusicSuggest reads GET /v1/music/suggest?q= (at most 10 rows). The
+// MusicSuggest reads GET /metadata/v1/music/suggest?q= (at most 10 rows). The
 // caller's context bounds it; live typing gives it well under a second.
 func (s *Service) MusicSuggest(ctx context.Context, q string) ([]MusicSuggestion, error) {
 	var out struct {
 		Items []MusicSuggestion `json:"items"`
 	}
-	if err := s.musicGet(ctx, "/v1/music/suggest", url.Values{"q": {q}}, &out); err != nil {
+	if err := s.musicGet(ctx, "/metadata/v1/music/suggest", url.Values{"q": {q}}, &out); err != nil {
 		return nil, err
 	}
 	return out.Items, nil

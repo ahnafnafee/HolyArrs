@@ -2,6 +2,7 @@
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { session } from '#lib/core/session.svelte.ts';
 	import { hiddenInCurrentView } from '#lib/discover/hidden.ts';
+	import { watchWidth } from './watch-width';
 	// Wide poster card with cover art, hover grow preview and badges.
 	import type { Snippet } from 'svelte';
 	import ArtPlaceholder from './ArtPlaceholder.svelte';
@@ -125,10 +126,10 @@
 	// Closes any open preview and timers when the card goes away.
 	$effect(() => () => shut());
 	$effect(() => {
-		if (root && preview) return watchTrailer(root, preview.kind, preview.tmdb);
+		if (root) return watchWidth(root, (w) => (cw = w));
 	});
 	$effect(() => {
-		if (root) cw = root.clientWidth;
+		if (root && preview) return watchTrailer(root, preview.kind, preview.tmdb);
 	});
 	// A dialog that opens takes focus, so an open preview shuts with it.
 	$effect(() => {

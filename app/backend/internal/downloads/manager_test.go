@@ -121,6 +121,88 @@ func TestStalledAfterNoProgressThenBack(t *testing.T) {
 	}
 }
 
+func mustSync(t *testing.T, ctx context.Context, m *Manager) {
+	t.Helper()
+	if _, err := m.SyncOnce(ctx); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func grabStalled(t *testing.T) (*world, *Manager, context.Context, int64) {
+	t.Helper()
+	w, m := setup(t)
+	ctx := context.Background()
+	id, err := m.Grab(ctx, w.slotID, w.relID, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.fake.set(hash, map[string]any{"name": "x", "category": "holyarrs", "progress": 0.2, "state": "stalledDL"})
+	mustSync(t, ctx, m)
+	w.clock = w.clock.Add(11 * time.Minute)
+	mustSync(t, ctx, m)
+	if d := w.download(t, id); d.State != "stalled" {
+		t.Fatalf("want stalled, got %s", d.State)
+	}
+	if sl := w.slot(t); sl.State != mediafiles.SlotStalled {
+		t.Fatalf("want slot stalled, got %s", sl.State)
+	}
+	return w, m, ctx, id
+}
+
+func finishAndCheck(t *testing.T, ctx context.Context, w *world, m *Manager, id int64) {
+	t.Helper()
+	w.fake.set(hash, map[string]any{"progress": 1.0, "state": "uploading"})
+	mustSync(t, ctx, m)
+	d := w.download(t, id)
+	if d.State != "finished" || d.StateReason != nil {
+		t.Fatalf("want finished with nil reason, got %s (%v)", d.State, d.StateReason)
+	}
+	if sl := w.slot(t); sl.State != mediafiles.SlotDownloading {
+		t.Fatalf("want slot downloading on finish, got %s", sl.State)
+	}
+	if len(w.finshed) != 1 || w.finshed[0] != id {
+		t.Fatalf("OnFinished %v, want [%d]", w.finshed, id)
+	}
+}
+
+func TestStalledPausedThenResumesAndFinishes(t *testing.T) {
+	w, m, ctx, id := grabStalled(t)
+	w.fake.set(hash, map[string]any{"state": "pausedDL"})
+	mustSync(t, ctx, m)
+	if d := w.download(t, id); d.State != "paused" {
+		t.Fatalf("want paused, got %s", d.State)
+	}
+	w.fake.set(hash, map[string]any{"progress": 0.3, "state": "downloading"})
+	mustSync(t, ctx, m)
+	if d := w.download(t, id); d.State != "downloading" {
+		t.Fatalf("want downloading, got %s", d.State)
+	}
+	if sl := w.slot(t); sl.State != mediafiles.SlotDownloading {
+		t.Fatalf("want slot downloading after resume from paused, got %s", sl.State)
+	}
+	finishAndCheck(t, ctx, w, m, id)
+}
+
+func TestStalledSlotRepairedOnFinish(t *testing.T) {
+	t.Run("stalled_paused_finished", func(t *testing.T) {
+		w, m, ctx, id := grabStalled(t)
+		w.fake.set(hash, map[string]any{"state": "pausedDL"})
+		mustSync(t, ctx, m)
+		finishAndCheck(t, ctx, w, m, id)
+	})
+
+	t.Run("downloading_with_stalled_slot_finished", func(t *testing.T) {
+		w, m, ctx, id := grabStalled(t)
+		if err := w.s.Write(ctx, func(tx *sql.Tx) error {
+			_, err := tx.ExecContext(ctx, `UPDATE downloads SET state = 'downloading' WHERE id = ?`, id)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		finishAndCheck(t, ctx, w, m, id)
+	})
+}
+
 func TestVanishedAndFailed(t *testing.T) {
 	w, m := setup(t)
 	ctx := context.Background()

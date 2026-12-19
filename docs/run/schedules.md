@@ -5,7 +5,7 @@ level: Setup
 sidebar: { order: 5 }
 ---
 
-Every timed job lives in **Settings > Schedules**.
+Every timed job lives in **Settings > Maintenance**, under **Jobs**.
 
 ## Run a job now
 
@@ -38,23 +38,26 @@ If the network, VPN or Prowlarr is not up yet, searches and the movie, show and 
 
 | Job | Allowed range | Also set on |
 |---|---|---|
-| Feed check | 10 min to 2 h | Settings > Search |
+| Feed check | 10 min to 2 h | Settings > Searching |
 | Try Held releases again | 1 min to 1 h | |
-| Read Plex watchlists | 3 min to 1 h | Settings > Request rules |
+| Read Plex watchlists | 3 min to 1 h | Settings > Requests |
 | Read Outside lists | 15 min to 1 day, 5-min steps | |
-| Health checks | 1 min to 1 day | Settings > This app |
+| Read WeTrakr watchlists | 15 min to 1 day, 5-min steps | Settings > Requests |
+| Run clean-up rules | 6 h to 7 days | |
+| Clean up old Releases | 6 h to 7 days | |
+| Health checks | 1 min to 1 day | Settings > Maintenance |
 | Check Library folders | 1 h to 1 day | |
 | Find artist pictures | 1 h to 7 days | |
 | Look for missing subtitles | 1 h to 7 days | Settings > Subtitles |
 | Look for better subtitles | 6 h to 7 days | Settings > Subtitles |
-| Check Jackett | 6 h to 7 days | Settings > Sources |
+| Check Jackett | 6 h to 7 days | Settings > Indexers |
 | Refresh movie details | 6 h to 7 days | |
 | Refresh show details | 6 h to 7 days | |
 | Refresh artist details | 6 h to 7 days | |
-| Search for missing | 6 h to 7 days | Settings > Search |
+| Search for missing | 6 h to 7 days | Settings > Searching |
 | Rescan the Library | 6 h to 7 days | |
 | Clean the holding folder | 6 h to 7 days | |
-| Clean up History | 6 h to 7 days | Settings > This app |
+| Clean up History | 6 h to 7 days | Settings > General |
 
 ### Turn a schedule off
 
@@ -69,12 +72,12 @@ Turning one back on plans a run at now plus its interval. Runs missed while it w
 
 ### Background loops
 
-Below the jobs sit loops that run on their own, such as Download sync, Backups and Log masking. Each shows its state, interval, last and next pass, and why it retries. Pause, resume or restart a loop in **Settings > Parts**.
+Below the jobs sit loops that run on their own, such as Download sync, Backups and Log masking. Each shows its state, interval, last and next pass, and why it retries. Pause, resume or restart a loop in **Settings > Features**.
 
 ## If it does not work
 
 **Symptom:** **Run now** says the part is off.
-**Cause:** the job's part is off in **Settings > Parts**, or HolyArrs is in safe mode and the job is outside the core.
+**Cause:** the job's part is off in **Settings > Features**, or HolyArrs is in safe mode and the job is outside the core.
 **Fix:** turn the part on, or leave safe mode. See [Parts and safe mode](parts-safe-mode.md).
 
 **Symptom:** **Run now** is missing on a turned-off schedule.

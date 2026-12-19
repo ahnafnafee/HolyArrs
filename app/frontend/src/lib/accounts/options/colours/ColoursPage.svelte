@@ -65,7 +65,7 @@
 	.ssw + .ssw .sfill { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--bg) 70%, transparent); }
 	.sfill input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 	.ssw:hover, .ssw:focus-within { flex-grow: 1.6; }
-	.ssw:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; z-index: 1; }
+	.ssw:focus-within { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: -2px; z-index: 1; }
 	.sname { position: absolute; inset: auto 4px 4px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px; border-radius: 4px; background: color-mix(in srgb, var(--surface-1) 85%, transparent); color: var(--text); font: 600 10px/16px var(--font-ui); pointer-events: none; opacity: 0; transition: opacity 150ms ease-out; }
 	.ssw:hover .sname, .ssw:focus-within .sname { opacity: 1; }
 	.slink { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: color-mix(in srgb, var(--surface-1) 80%, transparent); color: var(--text-muted); pointer-events: none; }

@@ -4,7 +4,7 @@ import { owner, signIn } from '../helpers/helpers.ts';
 
 // Themes: the owner picks one on Appearance, it shows before the app code runs on a reload (no flash),
 // follows the account to a new browser, and only the owner and admins see the server part. Only HolyArrs is built in: Matrix and
-// Retro are theme packs from the theme list, installed here from local copies so the run never reaches themes.holyarrs.com.
+// Retro are theme packs from the theme list, installed here from local copies so the run never reaches the theme list address.
 test.describe.configure({ mode: 'serial' });
 
 let own: Page;

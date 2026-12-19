@@ -1,19 +1,19 @@
 <script lang="ts">
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
-	// The Status page body: tabs of plates (Status, Jobs, Logs, Updates, Support, About).
-	import '#lib/ui/plate.css';
-	import AdminLinkButton from '#lib/ui/AdminLinkButton.svelte';
-	import Button from '#lib/ui/Button.svelte';
+	// The Status page body: tabs of sections (Status, Jobs, Logs, Updates, Support, About).
+	import '#lib/ui/sections.css';
 	import Skeleton from '#lib/ui/Skeleton.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import PartsRail from './PartsRail.svelte';
+	import IpCard from './IpCard.svelte';
 	import RunsTimeline from './RunsTimeline.svelte';
 	import WhyNote from './WhyNote.svelte';
 	import LogsView from './LogsView.svelte';
 	import { supportLinks } from './support-links.ts';
 	import { nextRun, until } from './schedules.ts';
 	import type { Health } from './types.ts';
-	import { atVerb, everyKind, needsAttention, nothingLinked, stopped, type StatusGroup, type StatusRow } from './rows.ts';
+	import { everyKind, needsAttention, nothingLinked, stopped, type StatusGroup, type StatusRow } from './rows.ts';
 	import { api } from '../core/api.ts';
 	import { ago, bytes, date, dateTime } from '../core/format.ts';
 	import { to } from '../core/paths.ts';
@@ -21,6 +21,9 @@
 	import type { HealthCheck, UpdateInfo } from '../core/types.ts';
 	import { onMount, untrack } from 'svelte';
 	import type { Snippet } from 'svelte';
+
+	// A version as people read it: no leading v.
+	const plainVersion = (v: string) => v.trim().replace(/^v/i, '');
 
 	type Disk = { path: string; kind: string; label: string; free_bytes: number; total_bytes: number; full_on?: string };
 	type Update = UpdateInfo & { notes?: string };
@@ -47,11 +50,11 @@
 		busy,
 		oncheck,
 		oncopies,
-		labelOf,
 		reader,
 		failed = [],
 		hidden = [],
 		checkRuns = 0,
+		oncheckall,
 		updates
 	}: {
 		groups: StatusGroup[];
@@ -61,17 +64,19 @@
 		busy: (key: string) => boolean;
 		oncheck: (r: StatusRow) => void;
 		oncopies: (r: StatusRow) => void;
-		labelOf: (r: StatusRow) => string;
 		reader: HealthCheck | undefined;
 		failed?: string[];
 		// Reads this account may not do; their kinds are left out.
 		hidden?: string[];
 		// Goes up after every check, so Storage reloads its disks.
 		checkRuns?: number;
+		// The summary card's Check again; busy('all') says it is running.
+		oncheckall: () => void;
 		// The page draws the Updates tab, so health does not depend on updates.
 		updates: Snippet<[{ upd: Update | null; docker: boolean | null; reader: HealthCheck | undefined; checksKnown: boolean; canAct: boolean; onupd: (u: Update) => void }]>;
 	} = $props();
 
+	let allJobs = $state(false);
 	let disks = $state<Disk[] | null>(null);
 	let upd = $state<Update | null>(null);
 	let updFailed = $state(false);
@@ -97,11 +102,36 @@
 	// The key kit's calm recommendation rides on the Backups line; a real warning is a problem row of its own.
 	const keyKitNote = $derived(libRows.find((r) => r.key === 'backups:key' && r.tone === 'ok' && r.reason)?.reason);
 	const jobs = $derived(groups.find((g) => g.id === 'jobs')?.rows ?? []);
-	const jobsTone = $derived(jobs.some((j) => j.tone === 'fail') ? 'fail' : jobs.some((j) => j.tone === 'wait') ? 'wait' : null);
 	const allRows = $derived(groups.flatMap((g) => g.rows));
+	// Several folders that copy instead of hardlink become one row.
+	type Item = { row: StatusRow; merged?: StatusRow[] };
 	const problems = $derived(needsAttention(allRows));
+	// A connection that is trying again by itself is not asking anything of you.
+	const isRetry = (r: StatusRow) => r.word === t('health.run.retrying');
+	const newer = $derived(!!upd?.newer);
+	const retryRows = $derived(problems.filter(isRetry));
+	const dot = ' \u00b7 ';
+	const needItems = $derived.by(() => {
+		// The Update row below says it once, so the health check for it stays out.
+		const rows = problems.filter((r) => !isRetry(r) && !(newer && r.group === 'app'));
+		const cp = rows.filter((r) => r.copies !== undefined);
+		const out: Item[] = [];
+		for (const r of rows) {
+			if (cp.length > 1 && r.copies !== undefined) {
+				if (r === cp[0]) out.push({ row: r, merged: cp });
+			} else out.push({ row: r });
+		}
+		return out;
+	});
+	const needCount = $derived(needItems.length + (newer ? 1 : 0));
+	const firstFix = $derived(needItems.map((i) => i.row.fix).find(Boolean));
+	// The newest time any check ran, said once per section.
+	const checkedAt = $derived(allRows.map((r) => r.at).filter((x): x is string => !!x).sort().at(-1));
+	const checkedWord = $derived(checkedAt ? t('health.sx.checked', { when: ago(checkedAt, now) }) : '');
 	// A fresh install has nothing to check yet, so say that instead of "no problems".
 	const empty = $derived(!failed.includes('parts') && nothingLinked(allRows));
+	const sumTitle = $derived(needCount ? t(needCount === 1 ? 'health.sx.needOne' : 'health.sx.needMany', { count: needCount }) : failed.includes('parts') ? t('health.headline.none') : empty ? t('health.sections.nothingToCheck') : t('health.headline.fine'));
+	const sumSub = $derived([retryRows.length ? t(retryRows.length === 1 ? 'health.sx.retryOne' : 'health.sx.retryMany', { count: retryRows.length }) : '', checkedWord].filter(Boolean).join(' \u00b7 '));
 	const upcoming = $derived(jobs.filter((j) => j.nextRun && !stopped(j)).sort((a, b) => Date.parse(a.nextRun!) - Date.parse(b.nextRun!)));
 	const recent = $derived(jobs.filter((j) => j.lastRun).sort((a, b) => Date.parse(b.lastRun!) - Date.parse(a.lastRun!)));
 
@@ -171,8 +201,6 @@
 		const two = (n: number) => String(n).padStart(2, '0');
 		return `${Math.floor(t / 86400)}d ${two(Math.floor(t / 3600) % 24)}:${two(Math.floor(t / 60) % 60)}:${two(t % 60)}`;
 	}
-	const folderRows = (d: Disk) => libRows.filter((r) => r.name === `${t('health.check.folder')} ${d.path}` || r.name === `${t('health.check.freeSpace')} ${d.path}`);
-	const worst = (rs: StatusRow[]) => rs.find((r) => r.tone === 'fail') ?? rs.find((r) => r.tone === 'wait');
 	// Null when the disk size is unknown.
 	const usedPct = (d: Disk) => (d.total_bytes > 0 && d.free_bytes >= 0 ? Math.round(((d.total_bytes - d.free_bytes) / d.total_bytes) * 100) : null);
 	// A run that should have started already says how late it is.
@@ -180,178 +208,257 @@
 		if (!j.nextRun || stopped(j) || Number.isNaN(Date.parse(j.nextRun))) return t('health.sections.notPlanned');
 		return j.word === t('health.job.running') ? until(j.nextRun, now) : nextRun(j.nextRun, now);
 	}
-	// The verb keeps "3 d ago" from reading as "not checked for 3 days".
-	const when = (r: StatusRow) => (atVerb[r.group] ? t('health.rows.since', { verb: atVerb[r.group] ?? '', when: ago(r.at, now) }) : ago(r.at, now));
 </script>
 
 <div class="secs" data-testid="status-sections">
 	<div class="seg" role="tablist" aria-label={t('health.sections.view')} tabindex="-1" bind:this={tablist} onkeydown={tabKey}>
 		{#each tabs as tb (tb.id)}
-			<button type="button" role="tab" id="st-tab-{tb.id}" aria-selected={tab === tb.id} aria-controls={tab === tb.id ? `st-panel-${tb.id}` : undefined} tabindex={tab === tb.id ? 0 : -1} onclick={() => ontab(tb.id)}>
-				{tb.label}{#if tb.id === 'jobs' && jobsTone}<i class="badge {jobsTone}" aria-hidden="true"></i><span class="sr">{jobsTone === 'fail' ? t('health.sections.hasFailures') : t('health.sections.needsAttention')}</span>{:else if tb.id === 'updates' && upd?.newer}<i class="badge wait" aria-hidden="true"></i><span class="sr">{t('health.sections.updateAvailable')}</span>{/if}
-			</button>
+			<button type="button" role="tab" id="st-tab-{tb.id}" aria-selected={tab === tb.id} aria-controls={tab === tb.id ? `st-panel-${tb.id}` : undefined} tabindex={tab === tb.id ? 0 : -1} onclick={() => ontab(tb.id)}>{tb.label}</button>
 		{/each}
 	</div>
 
-	<div class="panel" class:tight={tab === 'jobs'} role="tabpanel" id="st-panel-{tab}" aria-labelledby="st-tab-{tab}">
+	<div class="panel sx" role="tabpanel" id="st-panel-{tab}" aria-labelledby="st-tab-{tab}">
 	{#if tab === 'parts'}
-		<section class="st-plate" aria-labelledby="s-health">
-			<h2 id="s-health">{t('health.sections.health')}</h2>
-			{#if problems.length}
-				<ul class="health" data-testid="status-attention">
-					{#each problems as r (r.key)}
-						<li class="hrow" data-tone={r.tone} data-key={r.key}>
-							<span class="hico {r.tone}" aria-hidden="true">!</span>
-							<span class="hmsg">
-								<b>{r.name}</b> <span class="hk">· {labelOf(r)}</span> <span class="chip {r.tone}">{r.word}</span>
-								{#if r.reason}<span class="hr">{serverWords(r.reason)}</span>{/if}
-							</span>
-							{#if r.at}<time class="hat" datetime={r.at} title={dateTime(r.at)}>{when(r)}</time>{/if}
-							{#if canAct}
-								<span class="hacts">
-									{#if r.check}<Button variant="secondary" disabled={busy(r.key)} onclick={() => oncheck(r)}>{r.group === 'jobs' ? t('health.sections.runNow') : t('health.rows.check')}</Button>{/if}
-									{#if r.fix}<Button variant="secondary" href={to(r.fix)}>{t('health.rows.fix')}</Button>{/if}
-									{#if r.copies}<Button variant="secondary" disabled={busy(r.key)} onclick={() => oncopies(r)}>{t('settings.libraryFolders.copiesExpected')}</Button>{/if}
-								</span>
-							{/if}
-						</li>
-					{/each}
-				</ul>
-			{:else if empty}
-				<p class="ok-line"><i class="st-dot idle" aria-hidden="true"></i>{t('health.sections.nothingToCheck')}{#if canAct} <Button variant="secondary" href={to('/settings/sources')}>{t('health.sections.addSource')}</Button>{/if}</p>
-			{:else if failed.includes('parts')}
-				<p class="ok-line"><i class="st-dot idle" aria-hidden="true"></i>{t('health.headline.none')}.</p>
-			{:else}
-				<p class="ok-line"><i class="st-dot ok" aria-hidden="true"></i>{t('health.sections.allGood')}</p>
-			{/if}
+		<section class="sx-sec" aria-label={t('health.sections.tabStatus')}>
+			<div class="sx-card sx-sum" data-testid="status-summary">
+				<i class="sx-wi big" class:ok={!needCount} aria-hidden="true">{needCount ? '!' : '✓'}</i>
+				<div class="sx-tx"><b>{sumTitle}</b>{#if sumSub}<small>{sumSub}</small>{/if}</div>
+				{#if canAct}
+					<div class="sx-ac">
+						<button type="button" class="sx-b" disabled={busy('all')} aria-busy={busy('all')} onclick={oncheckall} data-testid="status-check-all">{t('health.page.checkAgain')}</button>
+						{#if needCount > 1 && firstFix}<a class="sx-b p" href={to(firstFix)}>{t('health.sx.fixAll')}</a>{/if}
+					</div>
+				{/if}
+			</div>
 		</section>
 
-		<PartsRail {kinds} {canAct} {busy} {oncheck} />
+		{#if needItems.length || newer}
+			{#snippet act(x: StatusRow, merged: StatusRow[] | undefined)}
+				{#if canAct}
+					<span class="sx-ac">
+						{#if x.fix}<a class="sx-b p" href={to(x.fix)}>{t('health.rows.fix')}</a>
+						{:else if merged}<button type="button" class="sx-b p" disabled={merged.some((m) => busy(m.key))} onclick={() => merged.forEach((m) => oncopies(m))}>{t('settings.libraryFolders.copiesExpected')}</button>
+						{:else if x.check}<button type="button" class="sx-b p" disabled={busy(x.key)} aria-busy={busy(x.key)} onclick={() => oncheck(x)}>{x.group === 'jobs' ? t('health.sections.runNow') : t('health.rows.check')}</button>
+						{:else if x.copies !== undefined}<button type="button" class="sx-b p" disabled={busy(x.key)} onclick={() => oncopies(x)}>{t('settings.libraryFolders.copiesExpected')}</button>{/if}
+					</span>
+				{/if}
+			{/snippet}
+			<section class="sx-sec" aria-labelledby="s-need" data-testid="status-attention">
+				<div class="sx-h"><h2 id="s-need">{t('health.sx.needs')}</h2>{#if checkedWord}<span class="sx-nt">{checkedWord}</span>{/if}</div>
+				<div class="sx-card">
+					{#each needItems as it (it.row.key)}
+						{@const r = it.row}
+						<div class="sx-row" data-key={r.key} data-tone={r.tone}>
+							<i class="sx-dot" aria-hidden="true"></i>
+							<div class="sx-tx">
+								<b>{it.merged ? t('health.sx.foldersCopy', { count: it.merged.length }) : r.name}</b>
+								{#if it.merged}<small class="am">{t('health.sx.foldersCopyWhy')}</small>{:else if r.reason}<small class="am">{serverWords(r.reason)}</small>{/if}
+							</div>
+							{@render act(r, it.merged)}
+						</div>
+					{/each}
+					{#if newer && upd}
+						<div class="sx-row" data-testid="status-update-row">
+							<i class="sx-dot" aria-hidden="true"></i>
+							<div class="sx-tx">
+								<b>{t('health.sx.updateOut', { version: plainVersion(upd.latest ?? '') })}</b>
+								<small class="am">{t('health.sx.youHave', { version: plainVersion(upd.version) })}</small>
+							</div>
+							{#if canAct}<span class="sx-ac"><button type="button" class="sx-b p" onclick={() => ontab('updates')}>{t('health.sx.update')}</button></span>{/if}
+						</div>
+					{/if}
+				</div>
+			</section>
+		{/if}
 
-		<section class="st-plate" aria-labelledby="s-disk">
-			<h2 id="s-disk">{t('health.groups.library')}</h2>
-			{#if disks === null}
-				<div class="dload" role="status"><span class="sr">{t('health.sections.loadingStorage')}</span><Skeleton lines={2} /></div>
-			{:else if !disks.length}
-				<p class="none">{t('health.sections.noFolders')}</p>
-			{:else}
-				<ul class="disks">
+		{#if retryRows.length}
+			<section class="sx-sec" aria-labelledby="s-retry">
+				<div class="sx-h"><h2 id="s-retry">{t('health.sx.retrying')}</h2></div>
+				<div class="sx-card">
+					{#each retryRows as r (r.key)}
+						<div class="sx-row" data-key={r.key} data-tone={r.tone}>
+							<i class="sx-dot" aria-hidden="true"></i>
+							<div class="sx-tx"><b>{r.name}</b>{#if r.reason}<small class="am">{serverWords(r.reason)}</small>{/if}</div>
+							{#if canAct && r.check}<span class="sx-ac"><button type="button" class="sx-b" disabled={busy(r.key)} aria-busy={busy(r.key)} onclick={() => oncheck(r)}>{t('health.rows.check')}</button></span>{/if}
+						</div>
+					{/each}
+				</div>
+			</section>
+		{/if}
+
+		<PartsRail {kinds} {canAct} />
+
+		<section class="sx-sec" aria-labelledby="s-disk">
+			<div class="sx-h"><h2 id="s-disk">{t('health.groups.library')}</h2>{#if backups}<span class="sx-nt">{[`${t('health.kind.backups')} ${backups.word.toLowerCase()}`, backups.at ? t('health.sx.checked', { when: ago(backups.at, now) }) : ''].filter(Boolean).join(dot)}</span>{/if}</div>
+			<div class="sx-card">
+				{#if disks === null}
+					<div class="sx-row" role="status"><span class="sx-sr">{t('health.sections.loadingStorage')}</span><Skeleton lines={2} /></div>
+				{:else if !disks.length}
+					<div class="sx-row"><div class="sx-tx"><small>{t('health.sections.noFolders')}</small></div></div>
+				{:else}
 					{#each disks as d (d.path)}
 						{@const p = usedPct(d)}
-						{@const w = worst(folderRows(d))}
-						<li class="disk {w?.tone ?? ''}" class:bad={!!w}>
-							<div class="dtop">
-								<span class="dname">{d.label || kindWord(d.kind) || t('health.sections.library')}</span>
-								{#if w}<span class="chip {w.tone}">{w.word}</span>{:else}<span class="chip ok">{t('health.word.working')}</span>{/if}
-								<span class="dnum">
-									{#if d.free_bytes >= 0}<b>{bytes(d.free_bytes)}</b> {t('health.sections.free')}{/if}{#if d.total_bytes > 0}&nbsp;{t('health.sections.of')} {bytes(d.total_bytes)}{/if}
-								</span>
+						<div class="sx-row sx-disk">
+							<div class="sx-tx">
+								<b>{d.label || kindWord(d.kind) || t('health.sections.library')}</b>
+								<small title={d.path}>{[d.path, p !== null ? t('health.sections.pctUsed', { pct: p }) : ''].filter(Boolean).join(dot)}</small>
+								{#if d.full_on}<small data-testid="disk-full-on">{t('health.sections.fullOn', { date: date(d.full_on) })}</small>{/if}
 							</div>
-							<div class="dbar" class:warn={p !== null && p >= 85} class:full={p !== null && p >= 95} role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p ?? undefined} aria-label={t('health.sections.used', { name: d.label || d.path })}>
-								<i style:width="{p ?? 0}%"></i>
+							<div class="sx-ac">
+								<div class="sx-dsk">
+									<b>{[d.free_bytes >= 0 ? `${bytes(d.free_bytes)} ${t('health.sections.free')}` : '', d.total_bytes > 0 ? `${t('health.sections.of')} ${bytes(d.total_bytes)}` : ''].filter(Boolean).join(' ')}</b>
+									<i class="sx-bar" class:warn={p !== null && p >= 85} role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p ?? undefined} aria-label={t('health.sections.used', { name: d.label || d.path })}><i style:width="{p ?? 0}%"></i></i>
+								</div>
 							</div>
-							<div class="dfoot"><span class="mono" title={d.path}>{d.path}</span>{#if p !== null}<span>{t('health.sections.pctUsed', { pct: p })}</span>{/if}</div>
-							{#if d.full_on}<p class="dfull" data-testid="disk-full-on">{t('health.sections.fullOn', { date: date(d.full_on) })}</p>{/if}
-							{#if w?.reason}<p class="dwhy">{serverWords(w.reason)} <span class="dacts">{#if canAct && w.fix}<Button variant="secondary" href={to(w.fix)}>{t('health.rows.fix')}</Button>{/if}{#if canAct && w.copies} <Button variant="secondary" disabled={busy(w.key)} onclick={() => oncopies(w)}>{t('settings.libraryFolders.copiesExpected')}</Button>{/if}</span></p>{/if}
-						</li>
+						</div>
 					{/each}
-				</ul>
-			{/if}
-			{#if backups}
-				<p class="bk">{t('health.kind.backups')} <span class="chip {backups.tone}">{backups.word}</span>{#if backups.at} · {t('health.sections.lastChecked')} <time datetime={backups.at} title={dateTime(backups.at)}>{ago(backups.at, now)}</time>{/if}{#if backups.reason && backups.tone !== 'ok'} · {serverWords(backups.reason)}{/if}{#if keyKitNote} · <span data-testid="key-kit-note">{keyKitNote}</span>{/if}</p>
-			{/if}
+				{/if}
+			</div>
+			{#if keyKitNote}<p class="sx-note" style="padding:0" data-testid="key-kit-note">{keyKitNote}</p>{/if}
 		</section>
-	{:else if tab === 'jobs'}
-		<RunsTimeline {upcoming} {recent} {now} />
 
-		<section class="st-plate" aria-labelledby="s-jobs">
-			<h2 id="s-jobs">{t('health.sections.allJobs')}</h2>
-			{#if !jobs.length}
-				<p class="none">{failed.includes('jobs') ? t('health.sections.jobsFailed') : t('health.sections.noJobs')}</p>
-			{:else}
-			<table class="tbl jobs">
-				<thead><tr><th>{t('health.sections.name')}</th><th>{t('health.sections.state')}</th><th>{t('health.sections.lastRun')}</th><th>{t('health.sections.nextRun')}</th>{#if canAct}<th><span class="sr">{t('health.sections.actions')}</span></th>{/if}</tr></thead>
-				<tbody>
-					{#each jobs as r (r.key)}
-						<tr data-testid="status-row" data-tone={r.tone} data-key={r.key}>
-							<td class="jn">{r.name}{#if r.tone === 'fail' && r.reason}<span class="jr">{serverWords(r.reason)}</span>{/if}</td>
-							<td class="js">{#if r.tone !== 'ok'}<span class="chip {r.tone}">{r.word}</span>{/if}</td>
-							<td class="jl"><span class="k">{t('health.sections.lastRun')}</span>{#if r.lastRun}<time datetime={r.lastRun} title={dateTime(r.lastRun)}>{ago(r.lastRun, now)}</time>{:else}{t('health.sections.notYet')}{/if}</td>
-							<td class="jx"><span class="k">{t('health.sections.nextRun')}</span>{nextWord(r)}</td>
-							{#if canAct}<td class="num"><Button variant="secondary" disabled={busy(r.key)} onclick={() => oncheck(r)}>{t('health.sections.runNow')}</Button></td>{/if}
-						</tr>
-					{/each}
-				</tbody>
-			</table>
+		{#if canAct}<IpCard />{/if}
+	{:else if tab === 'jobs'}
+		<RunsTimeline {upcoming} {recent} {now} {canAct} {busy} {oncheck} />
+
+		{#if !jobs.length}
+			<section class="sx-sec" aria-labelledby="s-jobs">
+				<div class="sx-h"><h2 id="s-jobs">{t('health.sections.allJobs')}</h2></div>
+				<div class="sx-card"><div class="sx-row"><div class="sx-tx"><small>{failed.includes('jobs') ? t('health.sections.jobsFailed') : t('health.sections.noJobs')}</small></div></div></div>
+			</section>
+		{:else}
+			{#if allJobs}
+				<section class="sx-sec" aria-labelledby="s-jobs">
+					<div class="sx-h"><h2 id="s-jobs">{t('health.sections.allJobs')}</h2></div>
+					<div class="sx-card">
+						<div class="sx-th" aria-hidden="true"><span>{t('health.sections.name')}</span><span>{t('health.sections.lastRun')}</span><span>{t('health.sections.nextRun')}</span>{#if canAct}<span class="sx-tha"></span>{/if}</div>
+						{#each jobs as r (r.key)}
+							<div class="sx-row sx-job" class:act={canAct} data-testid="status-row" data-tone={r.tone} data-key={r.key}>
+								<div class="sx-tx"><b>{r.name}</b>{#if r.tone !== 'ok'}<small class="am">{r.tone === 'fail' && r.reason ? r.word + dot + serverWords(r.reason) : r.word}</small>{/if}</div>
+								<div class="sx-cl"><span class="sx-k">{t('health.sections.lastRun')}</span>{#if r.lastRun}<time datetime={r.lastRun} title={dateTime(r.lastRun)}>{ago(r.lastRun, now)}</time>{:else}{t('health.sections.notYet')}{/if}</div>
+								<div class="sx-cl"><span class="sx-k">{t('health.sections.nextRun')}</span>{nextWord(r)}</div>
+								{#if canAct}<span class="sx-ac"><button type="button" class="sx-b q" disabled={busy(r.key)} aria-busy={busy(r.key)} onclick={() => oncheck(r)}>{t('health.sections.runNow')}</button></span>{/if}
+							</div>
+						{/each}
+					</div>
+				</section>
 			{/if}
-		</section>
+			{#if jobs.length > 5 || allJobs}<div class="sx-more"><button type="button" class="sx-b q" aria-expanded={allJobs} onclick={() => (allJobs = !allJobs)}>{allJobs ? t('health.sx.showFewer') : t('health.sx.showAll', { count: jobs.length })}</button></div>{/if}
+		{/if}
 	{:else if tab === 'logs'}
 		<LogsView />
 	{:else if tab === 'updates'}
 		{#if updFailed && !upd}
-			<section class="st-plate" aria-labelledby="s-upd">
-				<h2 id="s-upd">{t('health.groups.app')}</h2>
-				<p class="none fail-line">{t('health.sections.updFailed')} <Button variant="secondary" onclick={loadUpdate}>{t('health.sections.tryAgain')}</Button></p>
+			<section class="sx-sec" aria-labelledby="s-upd">
+				<div class="sx-h"><h2 id="s-upd">{t('health.groups.app')}</h2></div>
+				<div class="sx-card"><div class="sx-row"><div class="sx-tx"><b>{t('health.sections.updFailed')}</b></div><span class="sx-ac"><button type="button" class="sx-b" onclick={loadUpdate}>{t('health.sections.tryAgain')}</button></span></div></div>
 			</section>
 		{:else}
 			{@render updates({ upd, docker: about ? about.docker : null, reader, checksKnown: !failed.includes('health checks'), canAct, onupd: (u) => (upd = u) })}
 		{/if}
 	{:else if tab === 'support'}
-		<section class="st-plate give" aria-labelledby="s-give" data-testid="status-support">
-			<h2 id="s-give">{t('health.support.heading')}</h2>
-			<div class="give-text">
-				<p>{t('health.support.p1')}</p>
-				<p>{t('health.support.p2')}</p>
-				<h3>{t('health.support.doesHeading')}</h3>
-				<ul>
-					<li>{t('health.support.does1')}</li>
-					<li>{t('health.support.does2')}</li>
-					<li>{t('health.support.does3')}</li>
+		<div class="sx" data-testid="status-support">
+			<section class="sx-sec" aria-labelledby="s-give">
+				<div class="sx-h"><h2 id="s-give">{t('health.support.heading')}</h2></div>
+				<p class="sx-para">{t('health.support.p1')}</p>
+				<p class="sx-para">{t('health.support.p2')}</p>
+			</section>
+			<section class="sx-sec" aria-labelledby="s-ways">
+				<div class="sx-h"><h2 id="s-ways">{t('health.sx.waysToHelp')}</h2></div>
+				<div class="sx-card">
+					{#each supportLinks as l (l.id)}
+						<a class="sx-row" href={l.href} target={l.newTab ? '_blank' : undefined} rel={l.newTab ? 'noopener' : undefined}>
+							<span class="sx-ri" aria-hidden="true"><Icon name={l.icon} size={18} /></span>
+							<span class="sx-tx"><b>{t(`health.support.${l.id}`)}</b><small>{t(`health.sx.${l.id}Sub`)}</small></span>
+							<span class="sx-cv" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></svg></span>
+						</a>
+					{/each}
+				</div>
+			</section>
+			<section class="sx-sec" aria-labelledby="s-does">
+				<div class="sx-h"><h2 id="s-does">{t('health.support.doesHeading')}</h2></div>
+				<ul class="sx-card sx-ul">
+					<li class="sx-row sx-fund"><i class="sx-dot ok" aria-hidden="true"></i><div class="sx-tx"><b>{t('health.support.does1')}</b></div></li>
+					<li class="sx-row sx-fund"><i class="sx-dot ok" aria-hidden="true"></i><div class="sx-tx"><b>{t('health.support.does2')}</b></div></li>
+					<li class="sx-row sx-fund"><i class="sx-dot ok" aria-hidden="true"></i><div class="sx-tx"><b>{t('health.support.does3')}</b></div></li>
 				</ul>
-				<p><strong>{t('health.support.p3Lead')}</strong> {t('health.support.p3')}</p>
-				<p>{t('health.support.p4')}</p>
-			</div>
-			<div class="give-row">
-				{#each supportLinks as l (l.id)}
-					<Button variant={l.id === 'sponsor' ? 'primary' : 'secondary'} icon={l.icon} href={l.href} target={l.newTab ? '_blank' : undefined} rel={l.newTab ? 'noopener' : undefined}>{t(`health.support.${l.id}`)}</Button>
-				{/each}
-			</div>
-		</section>
+				<p class="sx-para"><strong>{t('health.support.p3Lead')}</strong> {t('health.support.p3')} {t('health.support.p4')}</p>
+			</section>
+		</div>
 	{:else}
-		<section class="st-plate" aria-labelledby="s-about">
-			<h2 id="s-about">{t('health.sections.tabAbout')}</h2>
-			{#if aboutFailed && !about}
-				<p class="none fail-line">{t('health.sections.aboutFailed')} <Button variant="secondary" onclick={loadAbout}>{t('health.sections.tryAgain')}</Button></p>
-			{/if}
-			<dl class="kv">
-				<dt>{t('health.sections.version')}</dt>
-				<dd>
-					<code>{about?.version ?? upd?.version ?? (aboutFailed || aboutDenied ? '-' : '…')}</code>
-					{#if upd?.newer}<span class="chip wait">{t('health.sections.updAvailableChip')}</span><Button variant="secondary" onclick={() => ontab('updates')}>{t('health.sections.seeUpdate')}</Button>{:else if upd?.on && upd.latest}<span class="chip ok">{t('updates.band.upToDate')}</span>{/if}
-				</dd>
-				{#if about}
-					<dt>Go</dt><dd>{about.go.replace(/^go/, '')}</dd>
-					<dt>{t('health.sections.system')}</dt><dd>{about.os}</dd>
-					<dt>{t('health.sections.container')}</dt><dd>{about.docker ? t('health.sections.yes') : t('health.sections.no')}</dd>
-					<dt>{t('health.sections.database')}</dt><dd>SQLite {about.sqlite}</dd>
-					<dt>{t('health.sections.migration')}</dt><dd>{about.migration}</dd>
-					<dt>{t('health.sections.configFolder')}</dt><dd><code>{about.config_dir}</code></dd>
-					<dt>{t('health.sections.startFolder')}</dt><dd><code>{about.start_dir}</code></dd>
-					<dt>{t('health.sections.uptime')}</dt><dd><time class="clock" datetime={about.started_at} title={t('health.sections.started', { when: dateTime(about.started_at) })}>{uptime(about.uptime_s + Math.max(0, now - aboutAt) / 1000)}</time></dd>
+		<section class="sx-sec" aria-labelledby="s-about">
+			<div class="sx-h"><h2 id="s-about">{t('health.sections.version')}</h2></div>
+			<div class="sx-card">
+				{#if aboutFailed && !about}
+					<div class="sx-row"><div class="sx-tx"><b>{t('health.sections.aboutFailed')}</b></div><span class="sx-ac"><button type="button" class="sx-b" onclick={loadAbout}>{t('health.sections.tryAgain')}</button></span></div>
 				{/if}
-				{#if srv}
-					<dt>{t('health.sections.writes')}</dt><dd>{t('health.sections.writesValue', { count: srv.writes, ms: srv.write_wait_p95_ms })}</dd>
-					<dt>{t('health.sections.urlBase')}</dt><dd data-testid="url-base">{srv.url_base || t('health.sections.urlNone')}</dd>
-					<dt>{t('health.sections.liveTabs')}</dt><dd>{srv.live_clients}</dd>
-				{/if}
-			</dl>
+				<div class="sx-row">
+					<div class="sx-tx">
+						<b>{t('health.sections.version')} {about?.version ?? upd?.version ?? (aboutFailed || aboutDenied ? '-' : '…')}</b>
+						{#if about}<small><time class="clock" datetime={about.started_at} title={t('health.sections.started', { when: dateTime(about.started_at) })}>{t('health.sections.uptime')} {uptime(about.uptime_s + Math.max(0, now - aboutAt) / 1000)}</time>{dot}{about.docker ? 'Docker' : about.os}</small>{/if}
+					</div>
+				</div>
+			</div>
 		</section>
 
-		{#if session.can('users')}
-			<section class="st-plate" aria-labelledby="s-help">
-				<h2 id="s-help">{t('health.sections.help')}</h2>
-				<p class="help-text">{t('health.sections.helpText')}</p>
-				<AdminLinkButton href={to('/api/v1/support/bundle')} download data-testid="status-support-bundle">{t('health.sections.bundle')}</AdminLinkButton>
+		{#if about}
+			<section class="sx-sec" aria-labelledby="s-details">
+				<div class="sx-h"><h2 id="s-details">{t('health.sx.details')}</h2></div>
+				<div class="sx-card">
+					<details class="sx-acc" open>
+						<summary class="sx-row"><div class="sx-tx"><b>{t('health.sections.system')}</b><small>{t('health.sx.sysSub')}</small></div><span class="sx-cv" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg></span></summary>
+						<div class="sx-accb">
+							<div class="sx-row sx-kv"><div class="sx-tx"><b>{t('health.sections.uptime')}</b></div><div class="sx-kvv">{uptime(about.uptime_s + Math.max(0, now - aboutAt) / 1000)}</div></div>
+							<div class="sx-row sx-kv"><div class="sx-tx"><b>{t('health.sections.system')}</b></div><div class="sx-kvv">{about.os}</div></div>
+							<div class="sx-row sx-kv"><div class="sx-tx"><b>{t('health.sections.container')}</b></div><div class="sx-kvv">{about.docker ? t('health.sections.yes') : t('health.sections.no')}</div></div>
+							<div class="sx-row sx-kv"><div class="sx-tx"><b>Go</b></div><div class="sx-kvv">{about.go.replace(/^go/, '')}</div></div>
+						</div>
+					</details>
+					<details class="sx-acc">
+						<summary class="sx-row"><div class="sx-tx"><b>{t('health.sections.database')}</b><small>{t('health.sx.dbSub')}</small></div><span class="sx-cv" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg></span></summary>
+						<div class="sx-accb">
+							<div class="sx-row sx-kv"><div class="sx-tx"><b>{t('health.sx.engine')}</b></div><div class="sx-kvv">SQLite {about.sqlite}</div></div>
+							<div class="sx-row sx-kv"><div class="sx-tx"><b>{t('health.sections.migration')}</b></div><div class="sx-kvv">{about.migration}</div></div>
+							{#if srv}<div class="sx-row sx-kv"><div class="sx-tx"><b>{t('health.sections.writes')}</b></div><div class="sx-kvv">{t('health.sections.writesValue', { count: srv.writes, ms: srv.write_wait_p95_ms })}</div></div>{/if}
+						</div>
+					</details>
+					<details class="sx-acc">
+						<summary class="sx-row"><div class="sx-tx"><b>{t('health.sx.folders')}</b><small>{t('health.sx.foldersSub')}</small></div><span class="sx-cv" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg></span></summary>
+						<div class="sx-accb">
+							<div class="sx-row sx-kv"><div class="sx-tx"><b>{t('health.sections.configFolder')}</b></div><div class="sx-ac"><span class="sx-kvv"><code>{about.config_dir}</code></span><button type="button" class="sx-b q" onclick={() => navigator.clipboard?.writeText(about?.config_dir ?? '')}>{t('health.sx.copy')}</button></div></div>
+							<div class="sx-row sx-kv"><div class="sx-tx"><b>{t('health.sections.startFolder')}</b></div><div class="sx-ac"><span class="sx-kvv"><code>{about.start_dir}</code></span><button type="button" class="sx-b q" onclick={() => navigator.clipboard?.writeText(about?.start_dir ?? '')}>{t('health.sx.copy')}</button></div></div>
+						</div>
+					</details>
+					{#if srv}
+						<details class="sx-acc">
+							<summary class="sx-row"><div class="sx-tx"><b>{t('health.sx.app')}</b><small>{t('health.sx.appSub')}</small></div><span class="sx-cv" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg></span></summary>
+							<div class="sx-accb">
+								<div class="sx-row sx-kv"><div class="sx-tx"><b>{t('health.sections.urlBase')}</b></div><div class="sx-kvv" data-testid="url-base">{srv.url_base || t('health.sections.urlNone')}</div></div>
+								<div class="sx-row sx-kv"><div class="sx-tx"><b>{t('health.sections.liveTabs')}</b></div><div class="sx-kvv">{srv.live_clients}</div></div>
+							</div>
+						</details>
+					{/if}
+				</div>
+			</section>
+		{/if}
+
+		{#if about || session.can('users')}
+			<section class="sx-sec" aria-labelledby="s-help">
+				<div class="sx-h"><h2 id="s-help">{t('health.sections.help')}</h2></div>
+				<div class="sx-card">
+					{#if session.can('users')}
+						<div class="sx-row wrap">
+							<div class="sx-tx"><b>{t('health.sections.bundle')}</b><small>{t('health.sections.helpText')}</small></div>
+							<span class="sx-ac"><a class="sx-b q" href={to('/api/v1/support/bundle')} download data-testid="status-support-bundle">{t('settings.logs.download')}</a></span>
+						</div>
+					{/if}
+					{#if about}
+						<div class="sx-row">
+							<div class="sx-tx"><b>{t('health.sx.copyAll')}</b><small>{t('health.sx.copyAllSub')}</small></div>
+							<span class="sx-ac"><button type="button" class="sx-b q" onclick={() => navigator.clipboard?.writeText([`Version: ${about?.version ?? ''}`, `Go: ${about?.go.replace(/^go/, '')}`, `System: ${about?.os}`, `Container: ${about?.docker ? 'yes' : 'no'}`, `Database: SQLite ${about?.sqlite}`, `Database migration: ${about?.migration}`, `Config folder: ${about?.config_dir}`, `Start folder: ${about?.start_dir}`, srv ? `URL base: ${srv.url_base || 'none'}` : '', srv ? `Live update tabs: ${srv.live_clients}` : ''].filter(Boolean).join('\n'))}>{t('health.sx.copy')}</button></span>
+						</div>
+					{/if}
+				</div>
 			</section>
 		{/if}
 
@@ -365,131 +472,50 @@
 </div>
 
 <style>
-	.give-text { max-width: 65ch; display: grid; gap: var(--s-3); font-size: 14px; line-height: 1.6; color: var(--text-muted); margin-bottom: var(--s-2); }
-	.give-text p, .give-text ul, .give-text h3 { margin: 0; }
-	.give-text h3 { font-size: 15px; font-weight: 600; margin-top: var(--s-2); color: var(--text); }
-	.give-text ul { padding-left: 1.25rem; display: grid; gap: var(--s-2); list-style: disc; }
-	.give-text strong { color: var(--text); font-weight: 600; }
-	.give-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--s-3); margin-top: var(--s-2); }
-	.secs, .panel { display: flex; flex-direction: column; gap: var(--s-4); }
-	ul { list-style: none; margin: 0; padding: 0; }
+	.secs, .panel { display: flex; flex-direction: column; min-width: 0; }
+	.secs { gap: 22px; }
 	/* Same pill track as the Downloads page. */
-	.seg { display: inline-flex; align-self: flex-start; max-width: 100%; overflow-x: auto; scrollbar-width: none; gap: 2px; padding: 2px; border-radius: var(--r-pill); background: var(--surface-2); }
+	.seg { display: inline-flex; align-self: flex-start; max-width: 100%; overflow-x: auto; scrollbar-width: none; gap: 2px; padding: 3px; border-radius: calc(14px * var(--radius-scale, 1)); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
 	.seg:focus { outline: none; }
-	/* Phone: the tabs wrap onto a second row, so About and Support are never past the screen edge. */
-	@media (max-width: 560px) { .seg { flex-wrap: wrap; overflow-x: visible; border-radius: 14px; } }
-	.seg button { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: none; color: color-mix(in srgb, var(--text) 76%, var(--bg)); font: var(--t-subhead); white-space: nowrap; cursor: pointer; }
+	.seg::-webkit-scrollbar { display: none; }
+	.seg button { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; height: 32px; padding: 0 14px; border: 0; border-radius: calc(10px * var(--radius-scale, 1)); background: none; color: var(--text-muted); font: 600 13px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
 	.seg button:hover { color: var(--text); }
-	.seg button[aria-selected='true'] { background: var(--seg-thumb); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px color-mix(in srgb, var(--shade, #000) 12%, transparent); }
+	.seg button[aria-selected='true'] { background: var(--seg-thumb); color: var(--text); }
 	.seg button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	@media (pointer: coarse) { .seg button { height: 40px; } }
-	/* Grows the tap area to 44px without changing the look. */
-	@media (max-width: 767px) and (pointer: coarse) { .seg button::after { content: ''; position: absolute; inset-inline: 0; top: 50%; height: 44px; transform: translateY(-50%); } }
-	.badge { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--fail); }
-	.badge.wait { background: var(--wait); }
-	.none { margin: 0; color: var(--text-muted); font-size: 14px; }
-	.fail-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
-	.chip { vertical-align: middle; }
-
-	.health { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--fail) 4%, var(--surface-1)); box-shadow: inset 0 1px 2px color-mix(in srgb, var(--shade, #000) 6%, transparent); }
-	.hrow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; min-height: 48px; padding: 6px 14px; border-top: 1px solid var(--line); }
-	.hrow:first-child { border-top: 0; }
-	.hico { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--fail); color: #fff; font: 700 12px/1 var(--font-ui); }
-	.hico.wait { background: var(--wait); }
-	/* The dark-mode status colours are bright, so the mark on them is dark. */
-	:global([data-theme='dark']) .hico { color: #000; }
-	.hmsg { min-width: 0; font-size: 14px; color: var(--text); }
-	.hk { color: var(--text-muted); }
-	.hr { display: block; font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
-	.hat { font-size: 12.5px; color: var(--text-muted); white-space: nowrap; }
-	.hacts { display: flex; flex-wrap: wrap; gap: 4px; }
-	.dacts { display: inline-flex; flex-wrap: wrap; gap: 4px; }
-	.ok-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 0; font-size: 14.5px; color: var(--text-muted); }
-	.dload { max-width: 420px; }
-
-	.dtop { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-	.dname { font-weight: 600; font-size: 14.5px; color: var(--text); }
-	.dtop .dnum { margin-left: auto; }
-	.disk.bad { padding: 10px 12px; margin: -10px -12px 0; border-radius: 10px; background: color-mix(in srgb, var(--fail) 6%, transparent); }
-	.disk.bad.wait { background: color-mix(in srgb, var(--wait) 8%, transparent); }
-	.dwhy { margin: 6px 0 0; font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
-	.bk { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--text-muted); }
-	.disks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; }
-	.dnum { font-size: 13px; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-	.dnum b { color: var(--text); font-weight: 600; }
-	.dbar { height: 8px; margin-top: 8px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--text) 10%, transparent); box-shadow: inset 0 1px 2px color-mix(in srgb, var(--shade, #000) 15%, transparent); }
-	.dbar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--text) 40%, transparent), color-mix(in srgb, var(--text) 62%, transparent)); }
-	.dbar.warn i { background: var(--wait); }
-	.dbar.full i { background: var(--fail); }
-	.dfoot { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 12px; color: var(--text-muted); }
-	.dfull { margin: 4px 0 0; font-size: 12px; color: var(--text-muted); }
-	.dfoot span:last-child { flex: none; }
-	.dfoot .mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-	.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
-	.tbl th { padding: 8px 12px; text-align: left; font-weight: 600; font-size: 13px; color: var(--text-muted); border-bottom: 1px solid var(--line); }
-	.tbl td { padding: 10px 12px; border-bottom: 1px solid var(--line); color: var(--text); vertical-align: middle; }
-	/* Tight on wide screens so the Jobs tab fits one screen. */
-	@media (min-width: 768px) {
-		.tight :global(.st-plate) { padding: 10px 18px 12px; }
-		.tight :global(.st-plate > h2) { margin: 0 -18px 8px; padding: 0 18px 8px; font-size: 15px; }
-		.tight :global(.tl li) { min-height: 28px; }
-		.tight :global(.tl .nm) { font-size: 13.5px; }
-		.tight :global(.tl .nowline) { min-height: 22px; }
-	}
-	.tbl.jobs { font-size: 13.5px; }
-	.tbl.jobs th { padding: 2px 10px 6px; font-size: 12.5px; }
-	.tbl.jobs td { padding: 6px 10px; height: 48px; }
-	.tbl.jobs tr:last-child td { border-bottom: 0; }
-	.tbl .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-	.mono, code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 12.5px; }
-	code { padding: 3px 7px; border-radius: 6px; background: var(--surface-2, var(--surface-1)); }
-	.jn { font-weight: 500; }
-	.jr { display: block; font-weight: 400; font-size: 12.5px; color: var(--fail-text); }
-	.sr, .k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-
-	.kv { display: grid; grid-template-columns: 160px minmax(0, 1fr); margin: 0; }
-	.kv dt, .kv dd { margin: 0; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
-	.kv dt:last-of-type, .kv dd:last-of-type { border-bottom: 0; }
-	.kv dt { font-weight: 600; color: var(--text-muted); }
-	.kv dd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--text); min-width: 0; overflow-wrap: anywhere; }
-	.muted { color: var(--text-muted); }
-	.help-text { margin: 0 0 12px; max-width: 760px; font-size: 14px; line-height: 1.5; color: var(--text-muted); }
-
-	@media (max-width: 900px) { .disks { grid-template-columns: minmax(0, 1fr); } }
-	@media (max-width: 767px) {
-		.seg { align-self: stretch; }
-		.seg button { flex: 1 0 auto; padding: 0 10px; }
-		.hrow { grid-template-columns: 22px minmax(0, 1fr); }
-		.hat { grid-column: 2; }
-		.hacts { grid-column: 2; margin-left: -12px; }
-		.kv { grid-template-columns: 130px minmax(0, 1fr); }
-		/* Stacks each job: name and state, then labelled times, button on the right. */
-		.tbl.jobs thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-		.tbl.jobs tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-		.tbl.jobs tbody tr:last-child { border-bottom: 0; }
-		.tbl.jobs td { border: 0; padding: 2px 4px; height: auto; font-size: 13px; color: var(--text-muted); }
-		.tbl.jobs td.jn { grid-column: 1; grid-row: 1; font-size: 14px; color: var(--text); }
-		.tbl.jobs td.js { grid-column: 2; grid-row: 1; justify-self: end; }
-		.tbl.jobs td.jl { grid-column: 1; grid-row: 2; }
-		.tbl.jobs td.jx { grid-column: 1; grid-row: 3; }
-		.tbl.jobs td.num { grid-column: 2; grid-row: 2 / span 2; justify-self: end; }
-		.tbl.jobs .k { position: static; width: auto; height: auto; overflow: visible; clip: auto; color: var(--text-faint, var(--text-muted)); }
-		.tbl.jobs .k::after { content: ' '; }
-	}
+	@media (max-width: 767px) { .seg { align-self: stretch; gap: 0; } .seg button { flex: 1 1 auto; padding: 0 5px; } }
+	.sx-ul { list-style: none; margin: 0; padding: 0; }
+	.sx-fund { min-height: 66px; }
+	.sx-fund .sx-tx b { font-weight: 500; font-size: 14px; }
+	.sx-para { margin: 0; font: 500 14px/1.55 var(--font-ui); color: var(--text-muted); max-width: 62ch; }
+	.sx-para strong { color: var(--text); font-weight: 600; }
 	.clock { font-family: var(--font-mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; }
+	.sx-k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+	/* The jobs list: name, last run, next run and Run now in one line; on a phone the times go under the name with their labels. */
+	.sx-th { display: grid; grid-template-columns: minmax(0, 1fr) 130px 150px; gap: 14px; align-items: center; height: 40px; padding: 0 16px 0 20px; font: 600 13px/1 var(--font-ui); color: var(--text-muted); border-bottom: 1px solid var(--line); }
+	.sx-th:has(.sx-tha) { grid-template-columns: minmax(0, 1fr) 130px 150px 96px; }
+	.sx-job { display: grid; grid-template-columns: minmax(0, 1fr) 130px 150px; gap: 14px; }
+	.sx-job.act { grid-template-columns: minmax(0, 1fr) 130px 150px 96px; }
+	.sx-job + .sx-job { border-top: 1px solid var(--line); }
+	.sx-th + .sx-job { border-top: 0; }
+	.sx-cl { font: 500 13px/1.3 var(--font-ui); color: var(--text-muted); min-width: 0; }
+	.sx-job .sx-ac { justify-content: flex-end; }
+	@media (max-width: 767px) {
+		.sx-th { display: none; }
+		.sx-job, .sx-job.act { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-content: center; padding-block: 10px; }
+		.sx-job .sx-tx { grid-column: 1; grid-row: 1; }
+		.sx-job .sx-cl { grid-column: 1; }
+		.sx-job .sx-ac { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+		.sx-k { position: static; width: auto; height: auto; overflow: visible; clip: auto; margin-inline-end: 6px; color: var(--text-muted); opacity: .8; }
+	}
 	/* Colours match the website's dark and light themes. */
-	.why-row { --coal: light-dark(#f4f1ea, #171717); --panel: light-dark(#fbfaf6, #242424); --cream: light-dark(#05080d, #f3f0e9); --muted: light-dark(#4a4f58, #b6bec3); --red: light-dark(#b4271e, #e2443a); --hard: light-dark(#05080d, #080a0c); --scan: light-dark(rgb(5 8 13 / 5%), rgb(0 0 0 / 20%)); --pixel: 'Silkscreen', var(--font-mono, ui-monospace), monospace;
-		position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; background: var(--coal); border: 2px solid var(--cream); box-shadow: 5px 5px 0 var(--hard); border-radius: 0; }
-	.why-row::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, var(--scan) 0 1px, transparent 1px 3px); }
-	.why-row > * { position: relative; }
-	.why-row h2 { margin: 0; padding: 3px 0; font: 400 14px/1 var(--pixel); letter-spacing: .16em; text-transform: uppercase; color: var(--cream); }
-	.why-row small { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; }
-	.why-btn { all: unset; cursor: pointer; flex: none; display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 16px; background: var(--panel); color: var(--cream); border: 2px solid var(--cream); box-shadow: 4px 4px 0 var(--red); font: 400 12px/1 var(--pixel); letter-spacing: .16em; text-transform: uppercase; transition: transform 120ms ease, box-shadow 120ms ease; }
-	.why-btn .px { color: var(--red); letter-spacing: 0; }
-	.why-btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--red); }
-	.why-btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--red); }
-	.why-btn:focus-visible { outline: 2px solid #ff9384; outline-offset: 3px; }
+	.why-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 18px; background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-md, 12px); }
+	.why-row h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--text); }
+	.why-row small { display: block; margin-top: 4px; color: var(--text-muted); font-size: 13px; }
+	.why-btn { all: unset; cursor: pointer; flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--r-btn); background: var(--surface-2, var(--surface-1)); color: var(--text); box-shadow: 0 0 0 1px var(--line); font-size: 13px; font-weight: 500; }
+	.why-btn .px { color: var(--text-muted); }
+	.why-btn:hover { box-shadow: 0 0 0 1px var(--text-muted); }
+	.why-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	@media (pointer: coarse) { .why-btn { height: 44px; } }
 	@media (max-width: 520px) { .why-row { flex-direction: column; align-items: flex-start; } }
 </style>

@@ -612,13 +612,30 @@ func (l *Linker) record(ctx context.Context, m domain.MediaServer, sent []Update
 	}
 	paths := []string{}
 	for _, u := range sent {
-		paths = append(paths, u.Path)
+		if !strings.Contains(u.Path, "://") {
+			paths = append(paths, u.Path)
+		}
 	}
 	e := &domain.Event{Kind: domain.EventMediaRefreshed, Summary: fmt.Sprintf("Told %s about %d folders", m.Name, len(sent)),
 		Data: map[string]any{"media_server_id": m.ID, "paths": paths, "change": sent[0].Change}, GroupKey: "media_server:" + strconv.FormatInt(m.ID, 10)}
 	if sendErr != nil {
 		e.Kind, e.Summary = domain.EventMediaFailed, "Could not tell "+m.Name+": "+msg
 		e.Data["error"] = msg
+		var reply *serverReply
+		if errors.As(sendErr, &reply) {
+			e.Data["http_status"] = reply.status
+			if reply.code != "" {
+				e.Data["error_code"] = reply.code
+			}
+		}
+		var scan *siloScanFailure
+		if errors.As(sendErr, &scan) {
+			e.Data["media_server_kind"] = m.Kind
+			e.Data["change"] = scan.change
+			if reply != nil && scan.folder != "" {
+				e.Data["folder"] = scan.folder
+			}
+		}
 		log.Printf("media servers: %s: %s", m.Name, msg)
 	}
 	_ = l.Store.AddEvent(context.WithoutCancel(ctx), e)

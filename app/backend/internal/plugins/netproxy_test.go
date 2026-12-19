@@ -568,3 +568,21 @@ func TestProxyRegisterTwice(t *testing.T) {
 		t.Errorf("blocked = %d, want 1: the new handle is not the registered one", n)
 	}
 }
+
+// Offline mode: the plugin proxy refuses HolyArrs names before any lookup,
+// even when one is on the plugin's list; other names still go through.
+func TestProxyOfflineRefusesHolyArrs(t *testing.T) {
+	t.Setenv("HOLYARRS_OFFLINE", "on")
+	r := newProxyRig(t, []string{"api.holyarrs.com", "listed.example.com"}, nil)
+	pub := []netip.Addr{netip.MustParseAddr("93.184.216.34")}
+	r.answer["api.holyarrs.com"], r.answer["listed.example.com"] = pub, pub
+	if got := r.connect(t, "api.holyarrs.com:443", r.h.token); got != 403 {
+		t.Fatalf("HolyArrs name while offline = %d, want 403", got)
+	}
+	if r.calls["api.holyarrs.com"] != 0 {
+		t.Fatal("HolyArrs name looked up while offline")
+	}
+	if got := r.connect(t, "listed.example.com:443", r.h.token); got != 200 {
+		t.Fatalf("other name while offline = %d, want 200", got)
+	}
+}

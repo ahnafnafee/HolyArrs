@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.2: bestanden met de hand importeren vanuit de Bibliotheek.** Filmbestanden worden vóór het importeren gecontroleerd op lengte, beeld en geluid, plus veel fixes. [Wat is er nieuw](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: minder vastgelopen downloads.** Dode en vastgelopen torrents, Usenet-imports en de metadatabanner zijn verholpen. [Wat is er nieuw](https://holyarrs.com/whats-new/)
 
 > Elke poster, trailer en score in je HolyArrs komt van een server die ik zelf draai en betaal, zodat het voor iedereen gratis blijft. Heeft HolyArrs je filmavond een beetje beter gemaakt? Met een sponsor blijven de lichten aan voor ons allemaal 💛
 >
@@ -82,7 +82,7 @@ services:
 docker compose up -d
 ```
 
-Open `http://your-server:6262` en maak het eigenaarsaccount aan. Een korte configuratie leidt je langs mappen, een downloader en een bron.
+Open `http://your-server:6262` en maak het eigenaarsaccount aan. Een korte configuratie leidt je langs mappen, een downloader en een indexer.
 
 Geen API-sleutels om te zoeken. Geen tweede container. Elke instelling wordt verderop in de [handleiding](#manual) uitgelegd.
 
@@ -109,15 +109,15 @@ Dus heb ik hem gebouwd.
 
 ## 🎬 Vraag een titel aan, en hij staat in je bibliotheek
 
-Iemand vraagt een titel aan. HolyArrs doorzoekt je bronnen, kiest met je keuzeregels de beste release, stuurt die naar je downloader en zet hem in je bibliotheek. Je mediaserver krijgt een seintje zodra hij binnen is.
+Iemand vraagt een titel aan. HolyArrs doorzoekt je indexers, kiest met je kwaliteitsregels de beste release, stuurt die naar je downloader en zet hem in je bibliotheek. Je mediaserver krijgt een seintje zodra hij binnen is.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Blader als in een streamingapp. Vraag alles aan. Het wordt gevonden. Rechtstreeks naar je downloader. Ondertitels blijven bewaard. Naar je bibliotheek." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | Blader als in een streamingapp. Beweeg de muis over een titel en de trailer start. |
-| 🙋 **Requests** | Een hele serie of één seizoen. Jij keurt goed, of vertrouwde mensen slaan de wachtrij over. Watchlists uit Plex en Pulsarr kunnen verzoeken worden. |
-| 🎯 **Pick rules** | Jij bepaalt welke release wint: grootte, kwaliteit, taal. |
+| 🙋 **Requests** | Een film, een hele serie of één seizoen. Jij keurt goed, of vertrouwde mensen slaan de wachtrij over. Watchlists uit Plex en Pulsarr kunnen verzoeken worden. |
+| 🎯 **Quality Rules** | Jij bepaalt welke release wint: grootte, kwaliteit, taal. |
 | 💬 **Ondertitels** | In de talen die je kiest, gevonden op ondertitelsites en bewaard bij het bestand. |
 | 📅 **Calendar** | Wat er hierna wordt uitgezonden voor alles wat je volgt. |
 | 🔔 **Alerts** | Discord, e-mail, Telegram, ntfy, Gotify, Pushover of een webhook. |
@@ -148,27 +148,26 @@ Iemand vraagt een titel aan. HolyArrs doorzoekt je bronnen, kiest met je keuzere
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Downloaders: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Mediaservers: Plex, Jellyfin, Emby." /></picture>
 
 - **Downloaders:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Mediaservers:** Plex, Jellyfin, Emby
-- **Bronnen:** elke Torznab- of Newznab-indexer, of Prowlarr of Jackett
-- **Neemt je setup over van:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Mediaservers:** Plex, Jellyfin, Emby, Silo (preview), Kodi, Navidrome/Subsonic
+- **Indexers:** ingebouwde torrentsites, elke Torznab- of Newznab-indexer, of je Prowlarr of Jackett
 
 <a id="moving"></a>
 
 ## 🚚 Neem je oude setup mee
 
-Open **Settings > Import from other apps**, voeg het adres en de API-sleutel van elke eerdere app toe (of een backup-zip), kies wat er meekomt en kies daarna **Import**. Je kunt een import later ongedaan maken.
+Open **Settings > Import from Old Apps**, voeg het adres en de API-sleutel van elke eerdere app toe (qBittorrent: of gebruikersnaam en wachtwoord) (of een backup-zip), kies wat er meekomt en kies daarna **Import**. Je kunt een import later ongedaan maken.
 
 | Van | Wat er meekomt |
 |---|---|
-| Sonarr, Radarr, Lidarr | Bibliotheekmappen, titels, kwaliteitsprofielen als keuzeregels, uitsluitingen, naamgeving, indexers en downloadclients |
-| Prowlarr | Indexers als bronnen |
-| Bazarr | Standaardtalen voor ondertitels |
+| Sonarr, Radarr, Lidarr | Bibliotheekmappen, titels, kwaliteitsprofielen als kwaliteitsregels, uitsluitingen, naamgeving, indexers en downloadclients |
+| Prowlarr | Indexers |
+| Bazarr | Standaardtalen voor ondertitels en ondertitelsites zonder account |
 | Seerr, Overseerr | Mensen en hun wachtende of goedgekeurde aanvragen |
 | qBittorrent, SABnzbd | Downloaders |
 
 HolyArrs leest je eerdere apps alleen en wijzigt er niets in, dus je kunt beide naast elkaar laten draaien tot je het vertrouwt.
 
-Sleutels en wachtwoorden blijven achter; je typt ze opnieuw in of importeert ze uit een bestand. Aangepaste formaten, tags en geschiedenis komen niet mee. Mediabestanden worden nooit verplaatst. Stap voor stap: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Sleutels en wachtwoorden blijven achter; je typt ze opnieuw in of importeert ze uit een bestand. Aangepaste formaten komen mee als eigenschappen van de kwaliteitsregels die ze scoren; tags niet. Sonarr en Radarr nemen recente downloadgeschiedenis mee. Mediabestanden worden nooit verplaatst. Stap voor stap: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Wat het nog niet doet
 
@@ -281,7 +280,7 @@ Elke parameter wordt geschreven als `<outside>:<inside>`. Wijzig alleen de linke
 | `-v /tv` | Optioneel. Een bibliotheekmap voor series. |
 | `-v /music` | Optioneel. Een bibliotheekmap voor muziek. |
 | `-v /downloads` | Optioneel. De downloadmap van je downloader. |
-| `--read-only=true` | Optioneel. Alleen `/config` en `/tmp` moeten beschrijfbaar zijn. |
+| `--read-only=true` | Optioneel. Voeg `--tmpfs /tmp` toe; alleen `/config` en `/tmp` moeten beschrijfbaar zijn. |
 | `--user=1000:1000` | Optioneel. Start als een vaste gebruiker. `PUID` en `PGID` worden dan genegeerd. |
 
 Meer variabelen (reverse proxy, URL-basis, opslagpad): [Omgevingsvariabelen](https://docs.HolyArrs.com/reference/env-vars/).
@@ -312,7 +311,7 @@ HolyArrs wijzigt nooit de eigenaar van je media- of downloadmappen. Geef die geb
 
 Open `http://your-server:6262` en maak meteen het eigenaarsaccount aan. Er is geen standaardwachtwoord. Tot je het aanmaakt, wordt wie HolyArrs als eerste opent de eigenaar.
 
-De configuratie die daarna opent, vraagt om je mappen, een downloader en een bron. Gids: [First run](https://docs.HolyArrs.com/start/first-run/).
+De configuratie die daarna opent, vraagt om je mappen, een downloader en een indexer. Gids: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -337,7 +336,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Als de nieuwe versie verandert hoe gegevens worden opgeslagen, maakt HolyArrs eerst een backup. Zo ga je ernaar terug: `docker exec holyarrs /holyarrs restore --pre-update`, dan `docker restart holyarrs`. Verwijder tijdens een update nooit `/config`. Zie [Updates](https://docs.HolyArrs.com/run/updates/).
+Als de nieuwe versie verandert hoe gegevens worden opgeslagen, maakt HolyArrs eerst een backup. Om terug te gaan, volg [Terug naar de oudere versie](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). Verwijder tijdens een update nooit `/config`.
 
 ## Beveiliging
 
@@ -395,7 +394,7 @@ Meer: [Problemen oplossen](https://docs.HolyArrs.com/help/troubleshooting/).
 | --- | --- |
 | Een vraag | [Discord](https://discord.com/invite/mthsvesKpC) |
 | Een idee of een stem | [r/HolyArrs](https://reddit.com/r/HolyArrs) en de [roadmap](https://holyarrs.com/roadmap/) |
-| Een bug | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (alleen bugs en roadmap) |
+| Een bug | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (bugs, roadmap en geplande pull requests) |
 | Een beveiligingsprobleem | [SECURITY](../SECURITY.md) |
 | Iets anders | support@HolyArrs.com |
 
@@ -403,7 +402,7 @@ Meer: [Problemen oplossen](https://docs.HolyArrs.com/help/troubleshooting/).
 
 Lees [CONTRIBUTING](../CONTRIBUTING.md), daarna [Architecture](../../docs/dev/architecture.md) en [Setup](../../docs/dev/setup.md). Open een issue voordat je iets groots wijzigt.
 
-Bij je eerste pull request vraagt een bot je akkoord te gaan met een korte licentieovereenkomst ([CLA.md](../CLA.md)). Eén klik, één keer.
+Bij je eerste pull request vraagt een bot je akkoord te gaan met een korte licentieovereenkomst ([CLA.md](../CLA.md)). Je antwoordt met één zin, één keer.
 
 ## Licentie
 

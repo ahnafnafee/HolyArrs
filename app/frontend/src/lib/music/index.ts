@@ -26,7 +26,7 @@ export { fetchMusicExplore } from './music-trending.ts';
 export { fetchMusicGenre } from './music-trending.ts';
 export { forgetMusicPrefetch } from './music-prefetch.ts';
 export { gapWaits } from './reask.ts';
-export { genreHref } from './music-trending.ts';
+export { genreHref, genreTilesOf } from './music-trending.ts';
 export { installArtistVideoPrefetch } from './artist-video-prefetch.ts';
 export { installMusicPrefetch } from './music-prefetch.ts';
 export { keepShown } from './reask.ts';

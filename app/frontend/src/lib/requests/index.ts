@@ -41,6 +41,8 @@ export { libraryMoments } from './ask-words.ts';
 export { limitKinds } from './ask-words.ts';
 export { limitLines, limitSummary } from './ask-words.ts';
 export { listKinds } from './lists.ts';
+export { listKindsWith } from './lists.ts';
+export { pluginListLabel } from './lists.ts';
 export { listLink } from './lists.ts';
 export { listReports } from './reports.ts';
 export { listSeasons } from './lists.ts';

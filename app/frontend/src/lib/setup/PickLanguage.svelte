@@ -204,7 +204,7 @@
 	:global(.panel.light) .langs li.on { background: rgb(255 255 255 / 0.55); }
 	.langs .box { border-color: currentColor; opacity: 1; }
 	.spin { width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; animation: pl-spin 0.8s linear infinite; }
-	li.on .box:has(.spin) { background: transparent; border-color: var(--accent); color: var(--accent); }
+	li.on .box:has(.spin) { background: transparent; border-color: color-mix(in srgb, var(--text) 35%, transparent); color: var(--text); }
 	li.failed .box { background: transparent; border-color: #ff6961; color: #ff6961; }
 	:global(.panel.light) li.failed .box { border-color: #d70015; color: #d70015; }
 	@keyframes pl-spin { to { transform: rotate(360deg); } }
@@ -215,7 +215,7 @@
 	.langs li.on { background: rgb(255 255 255 / 0.12); }
 	.pick[aria-disabled="true"] { cursor: default; }
 	.pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; text-align: start; cursor: pointer; border-radius: inherit; }
-	.pick:focus-visible, .star:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+	.pick:focus-visible, .star:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 1px; }
 	.box { flex: none; display: grid; place-items: center; width: 16px; height: 16px; border-radius: calc(4px * var(--radius-scale, 1)); border: 1.5px solid; }
 	li.on .box { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
 	.nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

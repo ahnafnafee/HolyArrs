@@ -3,6 +3,7 @@ package importer
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"log"
 	"path/filepath"
 	"strconv"
@@ -22,6 +23,8 @@ const (
 	// CheckReplace: import the files in Dir in place of the download's.
 	CheckReplace = "replace"
 )
+
+var errChangedDuringCheck = errors.New("the download changed while a plugin checked it; importing it again")
 
 // ReviewHeldPrefix starts the reason of a Slot a check held in Review. Import
 // again on its card is the person deciding: that import skips the check.
@@ -62,6 +65,8 @@ type CheckAnswer struct {
 	Dir string
 	// Waiting are the plugins to wait for (wait).
 	Waiting []string
+	// Hold (wait): one of them must not be skipped when the wait runs out.
+	Hold bool
 }
 
 // askCheck puts the download to the plugins and returns the strictest
@@ -87,6 +92,9 @@ func (im *Importer) askCheck(ctx context.Context, sl mediafiles.Slot, d domain.D
 	}
 	ans := im.Check(ctx, ask)
 	if ans.Answer == CheckWait && w.giveUp {
+		if ans.Hold {
+			return CheckAnswer{Answer: CheckReview, Reason: ans.Reason}
+		}
 		return CheckAnswer{Answer: CheckPass}
 	}
 	return ans
@@ -97,7 +105,8 @@ func (im *Importer) askCheck(ctx context.Context, sl mediafiles.Slot, d domain.D
 // where they are and the Slot goes to Review (review) or the Release is
 // turned down and searched again (reject). repl is set when a plugin handed
 // back files to import instead; a ProcessingError says one is still working.
-func (im *Importer) checkBeforeImport(ctx context.Context, d domain.Download, dr domain.Downloader, sl mediafiles.Slot, kind string, by domain.Actor) (imp *mediafiles.Import, handled bool, repl *replacement, err error) {
+// seen gets the files as they were when the plugins were asked.
+func (im *Importer) checkBeforeImport(ctx context.Context, d domain.Download, dr domain.Downloader, sl mediafiles.Slot, kind string, by domain.Actor, seen checkedFiles) (imp *mediafiles.Import, handled bool, repl *replacement, err error) {
 	// Ask when any Slot of the download still waits for it, not only the
 	// first one: the others of a pack or album may be live while it is not.
 	var live []int64
@@ -121,6 +130,10 @@ func (im *Importer) checkBeforeImport(ctx context.Context, d domain.Download, dr
 	// HolyArrs judges the download first, so a plugin only works on files
 	// that would be imported and is never blamed for a download's faults.
 	importing, all := im.importable(ctx, d.ID, live, by)
+	for _, f := range d.FilesSeen {
+		seen.take([]string{inSameNamedFolder(filepath.Join(root, filepath.FromSlash(strings.ReplaceAll(f.Name, `\`, "/"))))})
+	}
+	seen.take(importing)
 	if !all {
 		importing = []string{}
 	}
@@ -131,9 +144,30 @@ func (im *Importer) checkBeforeImport(ctx context.Context, d domain.Download, dr
 		// download places files between the Slot reads below and the writes.
 		defer im.Store.LockFiles()()
 	}
+	// A side file that turned up while they looked was never offered to them.
+	if (ans.Answer == CheckPass || ans.Answer == CheckReplace) && len(seen) > 0 {
+		var now []string
+		if ReadSideFiles(ctx, im.Store.Read()).On { // only those can join a download's files
+			now, _ = im.importable(ctx, d.ID, live, by)
+		}
+		if !seen.same(now) {
+			return nil, false, nil, errChangedDuringCheck
+		}
+	}
+	// A plugin that answered wait may answer from what it saw first: files
+	// changed since then were never looked at, so a person decides.
+	first := waitingFrom(ctx).files
+	if len(first) > 0 && (ans.Answer == CheckPass || ans.Answer == CheckReplace) && !sameMarks(first, seen.marks()) {
+		ans = CheckAnswer{Answer: CheckReview, Reason: "the files changed while a plugin worked on them"}
+		dropUnpack(root, d.ID)
+		defer im.Store.LockFiles()()
+	}
 	switch ans.Answer {
 	case CheckWait:
-		return nil, false, nil, &ProcessingError{Plugins: ans.Waiting, Reason: ans.Reason}
+		if len(first) == 0 {
+			first = seen.marks()
+		}
+		return nil, false, nil, &ProcessingError{Plugins: ans.Waiting, Reason: ans.Reason, Files: first}
 	case CheckReplace:
 		// A plugin's files that would not do are never a reason to lose the
 		// download: the originals are imported as if it had not answered.

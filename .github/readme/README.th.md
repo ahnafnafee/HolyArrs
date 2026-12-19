@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.2: นำเข้าไฟล์ด้วยตัวเองจากคลัง** ไฟล์หนังจะถูกตรวจความยาว ภาพ และเสียงก่อนนำเข้า พร้อมการแก้ไขอีกมาก [ดูว่ามีอะไรใหม่](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: ดาวน์โหลดค้างน้อยลง** แก้ไขทอร์เรนต์ที่ตายและค้าง การนำเข้า Usenet และแบนเนอร์เมทาดาทาแล้ว [ดูว่ามีอะไรใหม่](https://holyarrs.com/whats-new/)
 
 > โปสเตอร์ ตัวอย่าง และคะแนนทุกอย่างใน HolyArrs ของคุณมาจากเซิร์ฟเวอร์ที่ผมดูแลและจ่ายเงินเอง เพื่อให้ใช้ฟรีได้สำหรับทุกคน ถ้า HolyArrs ทำให้คืนดูหนังของคุณดีขึ้นอีกนิด การเป็นผู้สนับสนุนช่วยให้ไฟยังติดอยู่สำหรับพวกเราทุกคน 💛
 >
@@ -82,7 +82,7 @@ services:
 docker compose up -d
 ```
 
-เปิด `http://your-server:6262` แล้วสร้างบัญชีเจ้าของ การตั้งค่าเริ่มต้นสั้นๆ จะพาไปตั้งโฟลเดอร์ ตัวดาวน์โหลด และแหล่งค้นหา
+เปิด `http://your-server:6262` แล้วสร้างบัญชีเจ้าของ การตั้งค่าเริ่มต้นสั้นๆ จะพาไปตั้งโฟลเดอร์ ตัวดาวน์โหลด และอินเด็กซ์เซอร์
 
 ไม่ต้องไปหา API key ไม่ต้องมี container ตัวที่สอง ทุกค่าที่ตั้งมีคำอธิบายใน[คู่มือ](#manual)ด้านล่าง
 
@@ -109,15 +109,15 @@ docker compose up -d
 
 ## 🎬 ขอรายการหนึ่ง แล้วมันจะมาอยู่ในคลังของคุณ
 
-มีคนขอรายการหนึ่ง HolyArrs จะค้นหาในแหล่งค้นหาของคุณ เลือกรีลีสที่ดีที่สุดตามกฎการเลือก ส่งให้ตัวดาวน์โหลดของคุณ แล้วจัดเก็บเข้าคลัง มีเดียเซิร์ฟเวอร์ของคุณจะรู้เมื่อไฟล์มาถึง
+มีคนขอรายการหนึ่ง HolyArrs จะค้นหาในอินเด็กซ์เซอร์ของคุณ เลือกรีลีสที่ดีที่สุดตามกฎคุณภาพ ส่งให้ตัวดาวน์โหลดของคุณ แล้วจัดเก็บเข้าคลัง มีเดียเซิร์ฟเวอร์ของคุณจะรู้เมื่อไฟล์มาถึง
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="เลือกดูได้เหมือนแอปสตรีมมิง ขออะไรก็ได้ มันหาให้ ส่งตรงไปที่ตัวดาวน์โหลดของคุณ เก็บคำบรรยายไว้ เข้าคลังของคุณ" /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | เลือกดูได้เหมือนแอปสตรีมมิง เลื่อนเมาส์ไปที่รายการ แล้วตัวอย่างจะเล่น |
-| 🙋 **Requests** | ทั้งซีรีส์หรือแค่ซีซันเดียว คุณอนุมัติเอง หรือให้คนที่ไว้ใจข้ามคิวได้ วอตช์ลิสต์ของ Plex และ Pulsarr กลายเป็นคำขอได้ |
-| 🎯 **Pick rules** | คุณกำหนดเองว่ารีลีสไหนชนะ: ขนาด คุณภาพ ภาษา |
+| 🙋 **Requests** | หนังหนึ่งเรื่อง ทั้งซีรีส์หรือแค่ซีซันเดียว คุณอนุมัติเอง หรือให้คนที่ไว้ใจข้ามคิวได้ วอตช์ลิสต์ของ Plex และ Pulsarr กลายเป็นคำขอได้ |
+| 🎯 **Quality Rules** | คุณกำหนดเองว่ารีลีสไหนชนะ: ขนาด คุณภาพ ภาษา |
 | 💬 **คำบรรยาย** | ในภาษาที่คุณเลือก หาจากเว็บคำบรรยาย และเก็บไว้พร้อมกับไฟล์ |
 | 📅 **Calendar** | รายการที่จะออกอากาศต่อไปของทุกอย่างที่คุณติดตาม |
 | 🔔 **Alerts** | Discord, อีเมล, Telegram, ntfy, Gotify, Pushover หรือ webhook |
@@ -148,27 +148,26 @@ docker compose up -d
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="ตัวดาวน์โหลด: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet มีเดียเซิร์ฟเวอร์: Plex, Jellyfin, Emby" /></picture>
 
 - **ตัวดาวน์โหลด:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **มีเดียเซิร์ฟเวอร์:** Plex, Jellyfin, Emby
-- **แหล่งค้นหา:** อินเด็กซ์เซอร์ Torznab หรือ Newznab ตัวใดก็ได้ หรือ Prowlarr หรือ Jackett
-- **นำเข้าระบบเดิมจาก:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **มีเดียเซิร์ฟเวอร์:** Plex, Jellyfin, Emby, Silo (พรีวิว), Kodi, Navidrome/Subsonic
+- **อินเด็กซ์เซอร์:** เว็บทอร์เรนต์ในตัว อินเด็กซ์เซอร์ Torznab หรือ Newznab ตัวใดก็ได้ หรือ Prowlarr หรือ Jackett ของคุณ
 
 <a id="moving"></a>
 
 ## 🚚 ย้ายระบบเดิมมาด้วย
 
-เปิด **Settings > Import from other apps** เพิ่มที่อยู่และ API key ของแต่ละแอปเดิม (หรือไฟล์ zip สำรองข้อมูล) เลือกสิ่งที่จะนำมา แล้วเลือก **Import** ยกเลิกการนำเข้าทีหลังได้
+เปิด **Settings > Import from Old Apps** เพิ่มที่อยู่และ API key ของแต่ละแอปเดิม (qBittorrent: หรือชื่อผู้ใช้และรหัสผ่าน) (หรือไฟล์ zip สำรองข้อมูล) เลือกสิ่งที่จะนำมา แล้วเลือก **Import** ยกเลิกการนำเข้าทีหลังได้
 
 | จาก | สิ่งที่ย้ายมาด้วย |
 |---|---|
-| Sonarr, Radarr, Lidarr | โฟลเดอร์คลัง รายการ โปรไฟล์คุณภาพเป็นกฎการเลือก รายการยกเว้น การตั้งชื่อ อินเด็กซ์เซอร์ และไคลเอนต์ดาวน์โหลด |
-| Prowlarr | อินเด็กซ์เซอร์เป็นแหล่งค้นหา |
-| Bazarr | ภาษาคำบรรยายเริ่มต้น |
+| Sonarr, Radarr, Lidarr | โฟลเดอร์คลัง รายการ โปรไฟล์คุณภาพเป็นกฎคุณภาพ รายการยกเว้น การตั้งชื่อ อินเด็กซ์เซอร์ และไคลเอนต์ดาวน์โหลด |
+| Prowlarr | อินเด็กซ์เซอร์ |
+| Bazarr | ภาษาคำบรรยายเริ่มต้น และเว็บคำบรรยายที่ไม่ต้องใช้บัญชี |
 | Seerr, Overseerr | ผู้คนและคำขอที่รออยู่หรืออนุมัติแล้วของพวกเขา |
 | qBittorrent, SABnzbd | ตัวดาวน์โหลด |
 
 HolyArrs แค่อ่านแอปเดิมของคุณและไม่แก้ไขอะไรในนั้น คุณจึงรันทั้งสองแอปคู่กันได้จนกว่าจะไว้ใจ
 
-คีย์และรหัสผ่านจะไม่ถูกย้ายมา คุณพิมพ์ใหม่หรือนำเข้าจากไฟล์ รูปแบบกำหนดเอง แท็ก และประวัติจะไม่ถูกย้ายมา ไฟล์สื่อไม่เคยถูกย้าย ดูทีละขั้น: [Import from other apps](https://docs.HolyArrs.com/migrate/)
+คีย์และรหัสผ่านจะไม่ถูกย้ายมา คุณพิมพ์ใหม่หรือนำเข้าจากไฟล์ รูปแบบกำหนดเองจะย้ายมาเป็นลักษณะของกฎคุณภาพที่ให้คะแนนมัน ส่วนแท็กจะไม่ถูกย้ายมา Sonarr และ Radarr นำประวัติการดาวน์โหลดล่าสุดมาด้วย ไฟล์สื่อไม่เคยถูกย้าย ดูทีละขั้น: [Import from other apps](https://docs.HolyArrs.com/migrate/)
 
 ## 🧭 สิ่งที่ยังทำไม่ได้
 
@@ -281,7 +280,7 @@ docker run -d \
 | `-v /tv` | ไม่บังคับ โฟลเดอร์คลังสำหรับซีรีส์ |
 | `-v /music` | ไม่บังคับ โฟลเดอร์คลังสำหรับเพลง |
 | `-v /downloads` | ไม่บังคับ โฟลเดอร์ดาวน์โหลดของตัวดาวน์โหลดของคุณ |
-| `--read-only=true` | ไม่บังคับ เฉพาะ `/config` และ `/tmp` ที่ต้องเขียนได้ |
+| `--read-only=true` | ไม่บังคับ เพิ่ม `--tmpfs /tmp` เฉพาะ `/config` และ `/tmp` ที่ต้องเขียนได้ |
 | `--user=1000:1000` | ไม่บังคับ เริ่มด้วยผู้ใช้ที่กำหนดตายตัว `PUID` และ `PGID` จะถูกข้าม |
 
 ตัวแปรอื่นๆ (reverse proxy, URL base, พาธบันทึก): [ตัวแปรสภาพแวดล้อม](https://docs.HolyArrs.com/reference/env-vars/)
@@ -312,7 +311,7 @@ HolyArrs ไม่เคยเปลี่ยนเจ้าของโฟล�
 
 เปิด `http://your-server:6262` แล้วสร้างบัญชีเจ้าของทันที ไม่มีรหัสผ่านเริ่มต้น จนกว่าคุณจะสร้าง ใครที่เปิด HolyArrs ก่อนจะกลายเป็นเจ้าของ
 
-การตั้งค่าเริ่มต้นที่เปิดต่อจากนั้นจะถามหาโฟลเดอร์ ตัวดาวน์โหลด และแหล่งค้นหา คู่มือ: [First run](https://docs.HolyArrs.com/start/first-run/)
+การตั้งค่าเริ่มต้นที่เปิดต่อจากนั้นจะถามหาโฟลเดอร์ ตัวดาวน์โหลด และอินเด็กซ์เซอร์ คู่มือ: [First run](https://docs.HolyArrs.com/start/first-run/)
 
 <a id="media-folders"></a>
 
@@ -337,7 +336,7 @@ docker compose pull
 docker compose up -d
 ```
 
-ถ้าเวอร์ชันใหม่เปลี่ยนวิธีเก็บข้อมูล HolyArrs จะทำ Backup ไว้ก่อน หากต้องการย้อนกลับไปที่ Backup นั้น: `docker exec holyarrs /holyarrs restore --pre-update` แล้ว `docker restart holyarrs` ห้ามลบ `/config` ระหว่างอัปเดต ดู [Updates](https://docs.HolyArrs.com/run/updates/)
+ถ้าเวอร์ชันใหม่เปลี่ยนวิธีเก็บข้อมูล HolyArrs จะทำ Backup ไว้ก่อน หากต้องการย้อนกลับ ให้ทำตาม [กลับไปใช้เวอร์ชันเก่า](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version) ห้ามลบ `/config` ระหว่างอัปเดต
 
 ## ความปลอดภัย
 
@@ -395,7 +394,7 @@ docker compose up -d
 | --- | --- |
 | คำถาม | [Discord](https://discord.com/invite/mthsvesKpC) |
 | ไอเดียหรือการโหวต | [r/HolyArrs](https://reddit.com/r/HolyArrs) และ[โรดแมป](https://holyarrs.com/roadmap/) |
-| บั๊ก | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (เฉพาะบั๊กและโรดแมป) |
+| บั๊ก | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (บั๊ก โรดแมป และ pull request ที่วางแผนไว้) |
 | ปัญหาด้านความปลอดภัย | [SECURITY](../SECURITY.md) |
 | เรื่องอื่นๆ | support@HolyArrs.com |
 
@@ -403,7 +402,7 @@ docker compose up -d
 
 อ่าน [CONTRIBUTING](../CONTRIBUTING.md) จากนั้นอ่าน [Architecture](../../docs/dev/architecture.md) และ [Setup](../../docs/dev/setup.md) เปิด issue ก่อนจะเปลี่ยนอะไรใหญ่ๆ
 
-ใน pull request แรกของคุณ บอทจะขอให้คุณยอมรับข้อตกลงสัญญาอนุญาตสั้นๆ ([CLA.md](../CLA.md)) คลิกครั้งเดียว ครั้งเดียวเท่านั้น
+ใน pull request แรกของคุณ บอทจะขอให้คุณยอมรับข้อตกลงสัญญาอนุญาตสั้นๆ ([CLA.md](../CLA.md)) คุณตอบกลับด้วยประโยคเดียว ครั้งเดียวเท่านั้น
 
 ## สัญญาอนุญาต
 

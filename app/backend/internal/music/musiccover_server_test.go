@@ -21,10 +21,10 @@ func TestAlbumCoverServerCopyFirstAndCatalogAlbums(t *testing.T) {
 	const stored, cold, stranger = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222", "33333333-3333-4333-8333-333333333333"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/v1/img/album/" + stored + "/500.webp":
+		case "/metadata/v1/img/album/" + stored + "/500.webp":
 			w.Header().Set("Content-Type", "image/jpeg")
 			_, _ = w.Write([]byte("\xff\xd8\xff stored"))
-		case "/v1/img/album/" + cold + "/500.webp", "/v1/img/album/" + stranger + "/500.webp":
+		case "/metadata/v1/img/album/" + cold + "/500.webp", "/metadata/v1/img/album/" + stranger + "/500.webp":
 			http.Redirect(w, r, "/release-group/x/front-250", http.StatusFound)
 		default:
 			w.Header().Set("Content-Type", "image/jpeg")
@@ -34,20 +34,20 @@ func TestAlbumCoverServerCopyFirstAndCatalogAlbums(t *testing.T) {
 	defer srv.Close()
 	art := &library.ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{srv.URL + "/"}, HTTP: srv.Client()}
 	lib := &library.Service{Store: s, Artwork: art}
-	a := New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), Library: lib, ImageBase: srv.URL + "/v1/img", Version: "test"})
+	a := New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), Library: lib, ImageBase: srv.URL + "/metadata/v1/img", Version: "test"})
 	b, err := rowtpl.ParseBundle([]byte(`{"version":"t","items":[{"id":"` + stored + `","k":"a","t":"Kept","ar":"A"},{"id":"` + cold + `","k":"a","t":"Cold","ar":"B"}],"keys":{},"names":{}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	a.musicPre.catalog.Store(b)
 	ctx := context.Background()
-	if name, _, ok := a.musicTrendArtFile(ctx, "album", stored, "500"); !ok || name != library.ArtworkName(srv.URL+"/v1/img/album/"+stored+"/500.webp") {
+	if name, _, ok := a.musicTrendArtFile(ctx, "album", stored, "500"); !ok || name != library.ArtworkName(srv.URL+"/metadata/v1/img/album/"+stored+"/500.webp") {
 		t.Fatalf("stored album %q %v, want the server copy", name, ok)
 	}
 	if name, _, ok := a.musicTrendArtFile(ctx, "album", cold, "500"); ok {
 		t.Fatalf("cold album %q, want none until the server stores it", name)
 	}
-	if _, ok := art.Path(library.ArtworkName(srv.URL + "/v1/img/album/" + cold + "/500.webp")); ok {
+	if _, ok := art.Path(library.ArtworkName(srv.URL + "/metadata/v1/img/album/" + cold + "/500.webp")); ok {
 		t.Fatal("the redirect was kept as the server copy")
 	}
 	if _, _, ok := a.musicTrendArtFile(ctx, "album", stranger, "500"); ok {
@@ -73,7 +73,7 @@ func TestTemporaryPictureErrorIsNotAMiss(t *testing.T) {
 	}))
 	defer srv.Close()
 	art := &library.ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{srv.URL + "/"}, HTTP: srv.Client()}
-	a := New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), Library: &library.Service{Store: s, Artwork: art}, ImageBase: srv.URL + "/v1/img", Version: "test"})
+	a := New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), Library: &library.Service{Store: s, Artwork: art}, ImageBase: srv.URL + "/metadata/v1/img", Version: "test"})
 	b, _ := rowtpl.ParseBundle([]byte(`{"version":"t","items":[{"id":"` + busy + `","k":"a","t":"Busy","ar":"B"}],"keys":{},"names":{}}`))
 	a.musicPre.catalog.Store(b)
 	ctx := context.Background()

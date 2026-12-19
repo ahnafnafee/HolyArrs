@@ -29,7 +29,7 @@ func (s *Service) MusicSimilar(ctx context.Context, mbid string) ([]SimilarArtis
 	if err != nil || tok == "" || strings.ContainsAny(tok, "\r\n") {
 		return nil, accessErr(err)
 	}
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/v1/music/similar/"+strings.ToLower(mbid), nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/metadata/v1/music/similar/"+strings.ToLower(mbid), nil)
 	req.Header.Set("Authorization", "Bearer "+tok)
 	req.Header.Set("Accept", "application/json")
 	resp, err := s.doPending(ctx, req)

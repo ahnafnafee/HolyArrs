@@ -40,7 +40,7 @@ func TestStartAfterBadCache(t *testing.T) {
 			tc.hurt(t, e.Dir)
 			e2, run := restart(e, e.ListURL)
 			e2.StartEnabled()
-			if p := plugin(t, e2); p["enabled"] != false || p["disabled_reason"] != "Couldn't check the plugin list. Plugins start again once plugins.holyarrs.com can be reached." {
+			if p := plugin(t, e2); p["enabled"] != false || p["disabled_reason"] != "Couldn't check the plugin list. Plugins start again once the plugin list can be reached." {
 				t.Fatalf("waiting plugin: %v", p)
 			}
 			runUntilStarted(t, e2, run)

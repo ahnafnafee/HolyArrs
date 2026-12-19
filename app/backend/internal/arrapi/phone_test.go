@@ -28,7 +28,7 @@ type phoneRig struct {
 	src    int64
 }
 
-func newPhoneRig(t *testing.T) *phoneRig {
+func newPhoneRig(t testing.TB) *phoneRig {
 	r := &phoneRig{pinRig: newPinRig(t)}
 	r.q = jobs.New(r.st, jobs.Options{})
 	r.search = &sources.Searcher{Store: r.st, Queue: r.q}

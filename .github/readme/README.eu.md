@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.2: inportatu fitxategiak eskuz Liburutegitik.** Film-fitxategiak egiaztatu egiten dira (iraupena, bideoa eta audioa) inportatu aurretik, eta zuzenketa asko. [Berritasunak](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: deskarga trabatu gutxiago.** Torrent hil eta gelditu, Usenet inportazioak eta metadatuen bannerra konpondu dira. [Berritasunak](https://holyarrs.com/whats-new/)
 
 > Zure HolyArrs-eko poster, trailer eta puntuazio guztiak nik neuk mantentzen eta ordaintzen dudan zerbitzari batetik datoz, denontzat doakoa izaten jarrai dezan. HolyArrs-ek zure film-gaua pixka bat hobetu badu, babesle izateak argiak piztuta mantentzen ditu denontzat 💛
 >
@@ -82,7 +82,7 @@ services:
 docker compose up -d
 ```
 
-Ireki `http://your-server:6262` eta sortu jabearen kontua. Konfigurazio labur batek karpetetan, deskarga-kudeatzaile batean eta Source batean zehar gidatzen zaitu.
+Ireki `http://your-server:6262` eta sortu jabearen kontua. Konfigurazio labur batek karpetetan, deskarga-kudeatzaile batean eta Indexer batean zehar gidatzen zaitu.
 
 Ez dago API gakorik bilatu beharrik. Ez dago bigarren edukiontzirik. Ezarpen bakoitza [eskuliburuan](#manual) azaltzen da, beherago.
 
@@ -109,15 +109,15 @@ Beraz, egin egin nuen.
 
 ## 🎬 Eskatu izenburu bat eta zure liburutegian agertuko da
 
-Norbaitek izenburu bat eskatzen du. HolyArrs-ek zure Sources-etan bilatzen du, zure Pick rules-ekin argitalpenik onena aukeratzen du, zure deskarga-kudeatzaileari bidaltzen dio eta zure liburutegian gordetzen du. Zure multimedia-zerbitzariak iristen denean jakiten du.
+Norbaitek izenburu bat eskatzen du. HolyArrs-ek zure Indexers-etan bilatzen du, zure Quality Rules-ekin argitalpenik onena aukeratzen du, zure deskarga-kudeatzaileari bidaltzen dio eta zure liburutegian gordetzen du. Zure multimedia-zerbitzariak iristen denean jakiten du.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Nabigatu streaming aplikazio batean bezala. Eskatu nahi duzuna. Aurkitu egiten du. Zuzenean zure deskarga-kudeatzailera. Azpitituluak gordetzen dira. Zure liburutegira." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | Nabigatu streaming aplikazio batean bezala. Jarri kurtsorea izenburu baten gainean eta trailerra erreproduzitzen da. |
-| 🙋 **Requests** | Telesail oso bat edo denboraldi bakar bat. Zuk onartzen duzu, edo konfiantzazko pertsonei ilara saltatzen uzten diezu. Plex eta Pulsarr-eko ikusteko zerrendak eskaera bihur daitezke. |
-| 🎯 **Pick rules** | Zuk erabakitzen duzu zein argitalpenek irabazten duen: tamaina, kalitatea, hizkuntza. |
+| 🙋 **Requests** | Film bat, telesail oso bat edo denboraldi bakar bat. Zuk onartzen duzu, edo konfiantzazko pertsonei ilara saltatzen uzten diezu. Plex eta Pulsarr-eko ikusteko zerrendak eskaera bihur daitezke. |
+| 🎯 **Quality Rules** | Zuk erabakitzen duzu zein argitalpenek irabazten duen: tamaina, kalitatea, hizkuntza. |
 | 💬 **Azpitituluak** | Zuk aukeratutako hizkuntzetan, azpititulu-guneetan aurkituak eta fitxategiarekin batera gordeak. |
 | 📅 **Calendar** | Jarraitzen duzun guztitik laster emango dena. |
 | 🔔 **Alerts** | Discord, posta elektronikoa, Telegram, ntfy, Gotify, Pushover edo webhook bat. |
@@ -148,27 +148,26 @@ Norbaitek izenburu bat eskatzen du. HolyArrs-ek zure Sources-etan bilatzen du, z
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Deskarga-kudeatzaileak: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Multimedia-zerbitzariak: Plex, Jellyfin, Emby." /></picture>
 
 - **Deskarga-kudeatzaileak:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Multimedia-zerbitzariak:** Plex, Jellyfin, Emby
-- **Sources:** edozein Torznab edo Newznab indexatzaile, edo Prowlarr edo Jackett
-- **Ekarri zure konfigurazioa hemendik:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Multimedia-zerbitzariak:** Plex, Jellyfin, Emby, Silo (aurrebista), Kodi, Navidrome/Subsonic
+- **Indexers:** torrent gune integratuak, edozein Torznab edo Newznab indexatzaile, edo zure Prowlarr edo Jackett
 
 <a id="moving"></a>
 
 ## 🚚 Ekarri zure aurreko konfigurazioa
 
-Ireki **Settings > Import from other apps**, gehitu aplikazio zahar bakoitzaren helbidea eta API gakoa (edo babeskopia-zip bat), aukeratu zer ekarri nahi duzun eta, ondoren, aukeratu **Import**. Inportazio bat geroago desegin dezakezu.
+Ireki **Settings > Import from Old Apps**, gehitu aplikazio zahar bakoitzaren helbidea eta API gakoa (qBittorrent: edo erabiltzaile-izena eta pasahitza), edo babeskopia-zip bat, aukeratu zer ekarri nahi duzun eta, ondoren, aukeratu **Import**. Inportazio bat geroago desegin dezakezu.
 
 | Nondik | Zer ekartzen da |
 |---|---|
-| Sonarr, Radarr, Lidarr | Library folders, izenburuak, kalitate-profilak Pick rules gisa, salbuespenak, izendapena, indexatzaileak eta deskarga-bezeroak |
-| Prowlarr | Indexatzaileak Sources gisa |
-| Bazarr | Azpitituluen hizkuntza lehenetsiak |
+| Sonarr, Radarr, Lidarr | Library folders, izenburuak, kalitate-profilak Quality Rules gisa, salbuespenak, izendapena, indexatzaileak eta deskarga-bezeroak |
+| Prowlarr | Indexers |
+| Bazarr | Azpitituluen hizkuntza lehenetsiak eta konturik behar ez duten azpititulu-guneak |
 | Seerr, Overseerr | Pertsonak eta haien eskaera zain edo onartuak |
 | qBittorrent, SABnzbd | Deskarga-kudeatzaileak |
 
 HolyArrs-ek zure aplikazio zaharrak irakurri baino ez ditu egiten eta ez du ezer aldatzen haietan; beraz, biak aldi berean martxan izan ditzakezu berriarekin fidatu arte.
 
-Gakoak eta pasahitzak atzean geratzen dira; berriro idazten dituzu edo fitxategi batetik inportatzen dituzu. Formatu pertsonalizatuak, etiketak eta historia ez dira eramaten. Multimedia-fitxategiak ez dira inoiz mugitzen. Urratsez urrats: [Inportatu beste aplikazio batzuetatik](https://docs.HolyArrs.com/migrate/).
+Gakoak eta pasahitzak atzean geratzen dira; berriro idazten dituzu edo fitxategi batetik inportatzen dituzu. Formatu pertsonalizatuak puntuatzen dituzten Quality Rules-en ezaugarri gisa eramaten dira; etiketak ez. Sonarr eta Radarr-ek azken deskargen historia dakarte. Multimedia-fitxategiak ez dira inoiz mugitzen. Urratsez urrats: [Inportatu beste aplikazio batzuetatik](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Oraindik egiten ez duena
 
@@ -281,7 +280,7 @@ Bakoitza `<kanpoan>:<barruan>` gisa idazten da. Aldatu ezkerreko aldea soilik.
 | `-v /tv` | Aukerakoa. Telesailen Library folder bat. |
 | `-v /music` | Aukerakoa. Musikaren Library folder bat. |
 | `-v /downloads` | Aukerakoa. Zure deskarga-kudeatzailearen deskarga-karpeta. |
-| `--read-only=true` | Aukerakoa. `/config` eta `/tmp` karpetek bakarrik behar dute idazteko baimena. |
+| `--read-only=true` | Aukerakoa. Gehitu `--tmpfs /tmp`; `/config` eta `/tmp` karpetek bakarrik behar dute idazteko baimena. |
 | `--user=1000:1000` | Aukerakoa. Erabiltzaile finko batekin abiarazten da. Orduan `PUID` eta `PGID` ez dira kontuan hartzen. |
 
 Aldagai gehiago (alderantzizko proxya, oinarrizko URLa, gordetzeko bidea): [Ingurune-aldagaiak](https://docs.HolyArrs.com/reference/env-vars/).
@@ -312,7 +311,7 @@ HolyArrs-ek ez du inoiz aldatzen zure multimedia- edo deskarga-karpeten jabea. E
 
 Ireki `http://your-server:6262` eta sortu jabearen kontua berehala. Ez dago pasahitz lehenetsirik. Sortzen duzun arte, HolyArrs lehenik irekitzen duena bihurtzen da jabe.
 
-Ondoren irekitzen den konfigurazioak zure karpetak, deskarga-kudeatzaile bat eta Source bat eskatzen dizkizu. Gida: [Lehen abioa](https://docs.HolyArrs.com/start/first-run/).
+Ondoren irekitzen den konfigurazioak zure karpetak, deskarga-kudeatzaile bat eta Indexer bat eskatzen dizkizu. Gida: [Lehen abioa](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -337,7 +336,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Bertsio berriak datuak gordetzeko modua aldatzen badu, HolyArrs-ek babeskopia bat egiten du lehenago. Hartara itzultzeko: `docker exec holyarrs /holyarrs restore --pre-update`, eta gero `docker restart holyarrs`. Ez ezabatu inoiz `/config` eguneratze batean. Ikusi [Eguneraketak](https://docs.HolyArrs.com/run/updates/).
+Bertsio berriak datuak gordetzeko modua aldatzen badu, HolyArrs-ek babeskopia bat egiten du lehenago. Atzera egiteko, jarraitu [Itzuli bertsio zaharragora](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). Ez ezabatu inoiz `/config` eguneratze batean.
 
 ## Segurtasuna
 
@@ -395,7 +394,7 @@ Informazio gehiago: [Arazoen konponbidea](https://docs.HolyArrs.com/help/trouble
 | --- | --- |
 | Galdera bat | [Discord](https://discord.com/invite/mthsvesKpC) |
 | Ideia bat edo boto bat | [r/HolyArrs](https://reddit.com/r/HolyArrs) eta [bide-orria](https://holyarrs.com/roadmap/) |
-| Errore bat | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (erroreak eta bide-orria soilik) |
+| Errore bat | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (erroreak, bide-orria eta aurreikusitako pull request-ak) |
 | Segurtasun-arazo bat | [SECURITY](../SECURITY.md) |
 | Beste edozer | support@HolyArrs.com |
 
@@ -403,7 +402,7 @@ Informazio gehiago: [Arazoen konponbidea](https://docs.HolyArrs.com/help/trouble
 
 Irakurri [CONTRIBUTING](../CONTRIBUTING.md), eta gero [Arkitektura](../../docs/dev/architecture.md) eta [Prestaketa](../../docs/dev/setup.md). Ireki issue bat aldaketa handi baten aurretik.
 
-Zure lehen pull request-ean, bot batek lizentzia-hitzarmen labur bat onartzeko eskatuko dizu ([CLA.md](../CLA.md)). Klik bat, behin bakarrik.
+Zure lehen pull request-ean, bot batek lizentzia-hitzarmen labur bat onartzeko eskatuko dizu ([CLA.md](../CLA.md)). Esaldi batekin erantzuten duzu, behin bakarrik.
 
 ## Lizentzia
 

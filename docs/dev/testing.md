@@ -1,6 +1,6 @@
 ---
 title: Testing
-description: Run the checks CI runs, then the end-to-end tests for the area you changed.
+description: Run the everyday checks, then the end-to-end tests for the area you changed.
 level: Setup
 sidebar: { order: 5 }
 ---
@@ -45,7 +45,7 @@ Check your change on your machine before you send it.
    go test -tags structure ./app/backend/tools/structurecheck
    ```
 
-You should see no failure. CI runs the same commands, the Go ones on `amd64` and `arm64`, plus one run with the race detector (`go test -race ./...`).
+You should see no failure. CI does not run these tests: it builds and scans the image and compiles for arm64 and arm/v7, so run them yourself.
 
 :::note
 The full `go test ./...` runs long. Use `make test`, which sets a 25 min timeout. Go's default is 10 min.
@@ -118,7 +118,7 @@ A test with a tag skips in a plain `go test ./...`. Pass `-tags <tag>` to run it
 
 <details class="ha-more"><summary>Long and fault runs</summary>
 
-CI runs these on top of the plain tests. Run them before a release.
+Run these before a release.
 
 ```sh
 go test -count=1 -run '^TestFault|^TestCrashInEveryLoopIsContained$' ./app/backend/cmd/holyarrs
@@ -138,7 +138,7 @@ go test -count=1 -run '^TestDownloaderConformance$' ./app/backend/internal/downl
 
 <details class="ha-more"><summary>Stand-in servers and variables</summary>
 
-End-to-end tests start stand-in servers for Downloaders, Sources and the metadata server, so no test reaches a real service. The tests set variables such as `HOLYARRS_TMDB_URL`, `HOLYARRS_MUSICBRAINZ_URL`, `HOLYARRS_PLEX_URL` and `HOLYARRS_QBITTORRENT_URL` to point the program at them. A real install never needs them.
+End-to-end tests start stand-in servers for Downloaders, Indexers and the metadata server, so no test reaches a real service. The tests set variables such as `HOLYARRS_TMDB_URL`, `HOLYARRS_MUSICBRAINZ_URL`, `HOLYARRS_PLEX_URL` and `HOLYARRS_QBITTORRENT_URL` to point the program at them. A real install never needs them.
 
 The API contract has its own tests. `TestOpenAPIGenerated` fails when `openapi.json` drifts from the routes, and the route-table snapshot in `tools/structurecheck/testdata` fails on any added, removed or moved route.
 

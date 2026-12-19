@@ -53,5 +53,5 @@ It matches names, original names, other names from metadata, and years. `OR` and
 
 ## Related
 
-- [Sources](../sources/)
+- [Indexers](../sources/)
 - [History](../history/)

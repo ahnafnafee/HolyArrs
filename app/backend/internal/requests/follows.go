@@ -152,7 +152,7 @@ func (s *Service) IsFollowing(ctx context.Context, userID, titleID int64) (bool,
 
 // Following lists what a person follows, by name.
 func (s *Service) Following(ctx context.Context, userID int64) ([]Followed, error) {
-	rows, err := s.Store.Read().QueryContext(ctx, followingSQL, userID)
+	rows, err := s.Store.Reader(ctx).QueryContext(ctx, followingSQL, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -177,7 +177,7 @@ func (s *Service) Following(ctx context.Context, userID int64) ([]Followed, erro
 	rows.Close()
 	// Follows of titles not in the Library yet: shows and movies by TMDB id
 	// (skipping any whose title is now followed in the Library), then albums.
-	more, err := s.Store.Read().QueryContext(ctx, followingSQL2, userID, userID, userID)
+	more, err := s.Store.Reader(ctx).QueryContext(ctx, followingSQL2, userID, userID, userID)
 	if err != nil {
 		return nil, err
 	}

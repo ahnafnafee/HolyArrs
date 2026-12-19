@@ -16,7 +16,7 @@ import (
 func TestWikiFactsBadgesBioAndFallback(t *testing.T) {
 	t.Parallel()
 	asked := 0
-	srv := httptest.NewServer(buildHandlers(services{Version: "test", ImageBase: "https://api.example.test/v1/img",
+	srv := httptest.NewServer(buildHandlers(services{Version: "test", ImageBase: "https://api.example.test/metadata/v1/img",
 		WikiTitle: func(_ context.Context, kind, id string) (metadata.WikiEntity, error) {
 			asked++
 			if id == "3" {
@@ -31,7 +31,7 @@ func TestWikiFactsBadgesBioAndFallback(t *testing.T) {
 		},
 		WikiPerson: func(_ context.Context, id, _ string) (metadata.WikiEntity, error) {
 			// The server's stored photo of a Wikimedia picture comes through the artwork cache.
-			return metadata.WikiEntity{Died: "2020-01-02", Image: "https://api.example.test/v1/img/person/" + id + "/500.webp?v=3f",
+			return metadata.WikiEntity{Died: "2020-01-02", Image: "https://api.example.test/metadata/v1/img/person/" + id + "/500.webp?v=3f",
 				Summary: &metadata.WikiSummary{Extract: "An actor.", URL: "https://en.wikipedia.org/wiki/A", License: "CC BY-SA 4.0"}}, nil
 		}}).Handler())
 	defer srv.Close()

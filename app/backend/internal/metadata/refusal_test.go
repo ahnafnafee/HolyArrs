@@ -64,7 +64,7 @@ func TestGateHoldsBackgroundForTheWholeRetryAfter(t *testing.T) {
 		h := http.Header{"Retry-After": {"3600"}}
 		return &http.Response{StatusCode: 429, Header: h, Body: io.NopCloser(strings.NewReader(b)), Request: r}, nil
 	})}
-	req, _ := http.NewRequestWithContext(Ahead(context.Background()), "GET", "https://x/v1/tmdb/movie/1", nil)
+	req, _ := http.NewRequestWithContext(Ahead(context.Background()), "GET", "https://x/metadata/v1/tmdb/movie/1", nil)
 	resp, err := g.RoundTrip(req)
 	if err != nil {
 		t.Fatal(err)
@@ -167,7 +167,7 @@ func TestOneTitleFailureDoesNotPauseBackground(t *testing.T) {
 			b := `{"error":{"code":"` + tc.code + `","retry_after_seconds":1}}`
 			return &http.Response{StatusCode: 503, Header: http.Header{"Retry-After": {"1"}}, Body: io.NopCloser(strings.NewReader(b)), Request: r}, nil
 		})}
-		req, _ := http.NewRequestWithContext(Ahead(context.Background()), "GET", "https://x/v1/tmdb/movie/1", nil)
+		req, _ := http.NewRequestWithContext(Ahead(context.Background()), "GET", "https://x/metadata/v1/tmdb/movie/1", nil)
 		resp, err := g.RoundTrip(req)
 		if err != nil || resp.StatusCode != 503 {
 			t.Fatalf("%s: %v %v", tc.code, resp, err)
@@ -205,7 +205,7 @@ func TestManyOneTitleFailuresPause(t *testing.T) {
 				b := `{"error":{"code":"lookup_failed","retry_after_seconds":1}}`
 				return &http.Response{StatusCode: 503, Header: http.Header{"Retry-After": {"1"}}, Body: io.NopCloser(strings.NewReader(b)), Request: r}, nil
 			})}
-			req, _ := http.NewRequest("GET", "https://x/v1/tmdb/movie/1", nil)
+			req, _ := http.NewRequest("GET", "https://x/metadata/v1/tmdb/movie/1", nil)
 			for range tc.n {
 				if _, err := g.RoundTrip(req.Clone(req.Context())); err != nil {
 					t.Fatal(err)

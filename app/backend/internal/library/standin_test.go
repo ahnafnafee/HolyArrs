@@ -155,10 +155,10 @@ func mustRead(t *testing.T, p string) []byte {
 // not judged.
 func TestArtistPhotoStandInNeverSaved(t *testing.T) {
 	bodies := map[string][]byte{
-		"/v1/img/artist/grey/500.webp":  greyPerson(t),
-		"/v1/img/artist/black/500.webp": jpegOf(t, fill(1000, 1000, color.Black)),
-		"/v1/img/artist/real/500.webp":  jpegOf(t, photo(200, 200, 2)),
-		"/v1/img/logo/clear/1200.png":   jpegOf(t, fill(100, 100, color.Black)),
+		"/metadata/v1/img/artist/grey/500.webp":  greyPerson(t),
+		"/metadata/v1/img/artist/black/500.webp": jpegOf(t, fill(1000, 1000, color.Black)),
+		"/metadata/v1/img/artist/real/500.webp":  jpegOf(t, photo(200, 200, 2)),
+		"/metadata/v1/img/logo/clear/1200.png":   jpegOf(t, fill(100, 100, color.Black)),
 	}
 	pics := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, ok := bodies[r.URL.Path]
@@ -173,20 +173,20 @@ func TestArtistPhotoStandInNeverSaved(t *testing.T) {
 	dir := t.TempDir()
 	c := &ArtworkCache{Dir: dir, Allowed: []string{pics.URL + "/"}, HTTP: &http.Client{}}
 	for _, p := range []string{"grey", "black"} {
-		if _, err := c.FetchStored(context.Background(), pics.URL+"/v1/img/artist/"+p+"/500.webp", nil); !errors.Is(err, ErrArtworkRejected) {
+		if _, err := c.FetchStored(context.Background(), pics.URL+"/metadata/v1/img/artist/"+p+"/500.webp", nil); !errors.Is(err, ErrArtworkRejected) {
 			t.Errorf("%s stand-in stored: %v", p, err)
 		}
-		if _, err := os.Stat(filepath.Join(dir, ArtworkName(pics.URL+"/v1/img/artist/"+p+"/500.webp"))); !os.IsNotExist(err) {
+		if _, err := os.Stat(filepath.Join(dir, ArtworkName(pics.URL+"/metadata/v1/img/artist/"+p+"/500.webp"))); !os.IsNotExist(err) {
 			t.Errorf("%s stand-in left in the cache", p)
 		}
 	}
 	if es, _ := os.ReadDir(dir); len(es) != 0 {
 		t.Errorf("cache holds %d files after two refusals", len(es))
 	}
-	if _, err := c.FetchStored(context.Background(), pics.URL+"/v1/img/artist/real/500.webp", nil); err != nil {
+	if _, err := c.FetchStored(context.Background(), pics.URL+"/metadata/v1/img/artist/real/500.webp", nil); err != nil {
 		t.Errorf("a real photo was refused: %v", err)
 	}
-	if _, err := c.FetchStored(context.Background(), pics.URL+"/v1/img/logo/clear/1200.png", nil); err != nil {
+	if _, err := c.FetchStored(context.Background(), pics.URL+"/metadata/v1/img/logo/clear/1200.png", nil); err != nil {
 		t.Errorf("a logo was judged as a photo: %v", err)
 	}
 }
@@ -205,14 +205,14 @@ func newStandInWorld(t *testing.T) *standInWorld {
 	w := &standInWorld{mode: map[string]string{}, asks: map[string]int{}, real: jpegOf(t, photo(160, 160, 3))}
 	grey := greyPerson(t)
 	w.srv = httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
-		parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/") // v1 img artist <mbid> 500.webp
-		if len(parts) != 5 || parts[2] != "artist" {
+		parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/") // metadata v1 img artist <mbid> 500.webp
+		if len(parts) != 6 || parts[3] != "artist" {
 			http.NotFound(rw, r)
 			return
 		}
 		w.mu.Lock()
-		mode := w.mode[parts[3]]
-		w.asks[parts[3]]++
+		mode := w.mode[parts[4]]
+		w.asks[parts[4]]++
 		w.mu.Unlock()
 		switch mode {
 		case "real":
@@ -300,7 +300,7 @@ func TestRepairArtistStandIns(t *testing.T) {
 	ctx := context.Background()
 	svc, s, fm, _ := musicService(t)
 	w := newStandInWorld(t)
-	svc.ImageServer = w.srv.URL + "/v1/img"
+	svc.ImageServer = w.srv.URL + "/metadata/v1/img"
 	svc.Artwork = &ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{w.srv.URL + "/"}, HTTP: &http.Client{}}
 	for k, v := range map[string]string{mbReplace: "real", mbNone: "none", mbReal: "real", mbTrim: "real", mbDown: "error", mbGrey: "standin"} {
 		w.set(k, v)
@@ -380,7 +380,7 @@ func TestRefreshReplacesStandIn(t *testing.T) {
 	svc, s, _, _ := musicService(t)
 	w := newStandInWorld(t)
 	w.set(labArtist, "real")
-	svc.ImageServer = w.srv.URL + "/v1/img"
+	svc.ImageServer = w.srv.URL + "/metadata/v1/img"
 	svc.ArtistImages = &metadata.ArtistImages{BaseURL: w.srv.URL, Gap: time.Millisecond, Timeout: time.Second}
 	svc.Artwork = &ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{w.srv.URL + "/"}, HTTP: &http.Client{}}
 	id := addBareArtist(t, svc)

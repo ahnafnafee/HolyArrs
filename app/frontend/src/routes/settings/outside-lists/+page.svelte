@@ -13,8 +13,8 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
-	import { every, listKinds, listLink, listSeasons, SimklKeyCard, titleKinds } from '#lib/requests/index.ts';
-	import type { NeverAddEntry, OutsideList } from '#lib/requests/index.ts';
+	import { every, listKindsWith, listLink, listSeasons, pluginListLabel, SimklKeyCard, titleKinds } from '#lib/requests/index.ts';
+	import type { NeverAddEntry, OutsideList, PluginList } from '#lib/requests/index.ts';
 	import { onDestroy, onMount } from 'svelte';
 	import { session } from '#lib/core/session.svelte.ts';
 	import { api, ApiError } from '#lib/core/api.ts';
@@ -28,6 +28,9 @@
 	let folders = $state<LibraryFolder[]>([]);
 	let rules = $state<PickRulesView[]>([]);
 	let never = $state<NeverAddEntry[]>([]);
+	// Lists running plugins offer, while lists from plugins are turned on.
+	const pluginListsOn = $derived(!session.held('plugin_lists'));
+	let pluginLists = $state<PluginList[]>([]);
 	let loaded = $state(false);
 	let hasData = $state(false);
 	let error = $state('');
@@ -84,6 +87,23 @@
 	const kindFolders = $derived(folders.filter((f) => f.kind === titleKind));
 	const kindRules = $derived(rules.filter((r) => !r.kinds.length || r.kinds.includes(titleKind)));
 	const hasTrakt = $derived(lists.some((l) => l.kind === 'trakt_list'));
+	const formKinds = $derived(listKindsWith(pluginListsOn, kind));
+	// A saved plugin list whose plugin offers nothing now still shows, by its ref.
+	const pluginChoices = $derived(ref && kind === 'plugin_list' && !pluginLists.some((p) => p.ref === ref) ? [...pluginLists, { plugin: '', plugin_name: '', ref, name: ref, title_kind: titleKind }] : pluginLists);
+
+	async function loadPluginLists() {
+		if (!pluginListsOn) return;
+		pluginLists = (await api.get<{ lists: PluginList[] }>('/outside-lists/plugin-lists').catch(() => ({ lists: [] }))).lists;
+	}
+
+	/** Picking a plugin's list takes its movies-or-shows kind too. */
+	function pickPluginList() {
+		const l = pluginLists.find((p) => p.ref === ref);
+		if (l && l.title_kind !== titleKind) {
+			titleKind = l.title_kind;
+			pickTitleKind();
+		}
+	}
 
 	async function loadLists() {
 		lists = (await api.get<{ outside_lists: OutsideList[] }>('/outside-lists')).outside_lists;
@@ -104,6 +124,7 @@
 			traktMasked = (await api.get<{ key: string }>('/settings/trakt-key').catch(() => ({ key: '' }))).key;
 			mdblistMasked = (await api.get<{ key: string }>('/settings/mdblist-key').catch(() => ({ key: '' }))).key;
 			trakt = await api.get<TraktStatus>('/settings/trakt-signin').catch(() => null);
+			void loadPluginLists(); // a slow plugin must not hold the page
 			hasData = true;
 			error = '';
 		} catch (e) {
@@ -363,8 +384,8 @@
 				<input id="ol-name" class="input" bind:value={name} maxlength="80" required placeholder={t('settings.outsideLists.nameExample')} />
 			</Field>
 			<Field id="ol-kind" label={t('settings.outsideLists.kind')}>
-				<select id="ol-kind" class="input" bind:value={kind}>
-					{#each listKinds as [k, label] (k)}<option value={k}>{label}</option>{/each}
+				<select id="ol-kind" class="input" bind:value={kind} onchange={() => (ref = '')}>
+					{#each formKinds as [k, label] (k)}<option value={k}>{label}</option>{/each}
 				</select>
 			</Field>
 			<Field id="ol-holds" label={t('settings.outsideLists.adds')}>
@@ -373,8 +394,16 @@
 				</select>
 			</Field>
 			<Field id="ol-ref" label={t('settings.outsideLists.which')}>
-				<input id="ol-ref" class="input mono" bind:value={ref} required autocomplete="off" spellcheck="false" />
-				<span class="hint">{listKinds.find(([k]) => k === kind)?.[2]}</span>
+				{#if kind === 'plugin_list'}
+					<select id="ol-ref" class="input" bind:value={ref} required onchange={pickPluginList}>
+						<option value="" disabled>{t('settings.outsideLists.pickPluginList')}</option>
+						{#each pluginChoices as p (p.ref)}<option value={p.ref}>{p.plugin_name ? `${p.plugin_name}: ${p.name}` : p.name}</option>{/each}
+					</select>
+					{#if pluginLists.length === 0}<span class="hint">{t('settings.outsideLists.noPluginLists')}</span>{/if}
+				{:else}
+					<input id="ol-ref" class="input mono" bind:value={ref} required autocomplete="off" spellcheck="false" />
+				{/if}
+				<span class="hint">{formKinds.find(([k]) => k === kind)?.[2]}</span>
 			</Field>
 			<label class="checkline">
 				<input type="checkbox" bind:checked={makeRequests} />
@@ -469,14 +498,14 @@
 					<div class="grow">
 						<div class="row" style="gap: var(--s-2)">
 							<b>{l.name}</b>
-							<span class="chip">{listKinds.find(([k]) => k === l.kind)?.[1]}</span>
+							<span class="chip">{listKindsWith(true).find(([k]) => k === l.kind)?.[1]}</span>
 							<span class="chip">{l.title_kind === 'show' ? t('settings.outsideLists.shows') : t('settings.outsideLists.movies')}</span>
 							{#if l.make_requests}<span class="chip">{t('frame.nav.requests')}</span>{/if}
 							{#if !l.enabled}<span class="chip">{t('settings.outsideLists.off')}</span>{/if}
 							{#if l.last_error}<span class="chip fail">{t('settings.outsideLists.problem')}</span>{/if}
 						</div>
 						<div class="xs muted">
-							{#if listLink(l.kind, l.ref, l.title_kind)}<a class="ul" href={listLink(l.kind, l.ref, l.title_kind)} target="_blank" rel="noreferrer noopener">{l.ref}</a>{:else}{l.ref}{/if}
+							{#if listLink(l.kind, l.ref, l.title_kind)}<a class="ul" href={listLink(l.kind, l.ref, l.title_kind)} target="_blank" rel="noreferrer noopener">{l.ref}</a>{:else if l.kind === 'plugin_list'}{pluginListLabel(l.ref, pluginLists)}{:else}{l.ref}{/if}
 							· {t('settings.outsideLists.readEvery', { every: every(l.sync_every_hours) })}
 						</div>
 						{#if l.last_synced_at}

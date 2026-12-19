@@ -143,7 +143,7 @@
 <style>
 	.fxo { display: grid; gap: 8px; min-width: 0; --row: 28px; container: fx / inline-size; }
 	.pick { width: 100%; min-width: 0; height: var(--row); padding: 0 12px; border: 0; border-radius: var(--r-btn); background-color: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text); font: var(--t-body); cursor: pointer; }
-	.pick:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	.pick:focus-visible, button:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 2px; }
 	.amt { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; }
 	.amt input { width: 100%; min-width: 0; height: var(--row); margin: 0; accent-color: var(--accent); }
 	.amt output { font: var(--t-footnote); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -167,7 +167,7 @@
 	.stage.lt { --stage-bg: #f6f7f9; --text: #16181d; --text-muted: #5b6270; --surface-2: #e9ecf0; --line: rgb(0 0 0 / .1); --line-strong: rgb(0 0 0 / .16); color: var(--text); }
 	.stage[data-pat='grid'] { background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 16px 16px; }
 	.stage[data-pat='dots'] { background-image: radial-gradient(var(--line-strong) 1px, transparent 1px); background-size: 12px 12px; }
-	.stage.glow { box-shadow: inset 0 0 0 1px var(--accent), 0 0 24px -8px var(--accent); }
+	.stage.glow { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 35%, transparent); }
 	.stage i { position: absolute; left: var(--x); top: var(--y); font-size: var(--s); font-style: normal; color: var(--accent); opacity: var(--op); animation: fx-fall calc(5s / var(--sp)) linear var(--d) infinite; }
 	.stage i img { width: var(--s); height: var(--s); object-fit: contain; }
 	.stage i.spin { animation-name: fx-fall, fx-spin; animation-duration: calc(5s / var(--sp)), 3s; animation-iteration-count: infinite; animation-timing-function: linear; }
@@ -185,12 +185,12 @@
 	.big { min-height: 216px; }
 	.chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 6px; }
 	.chips button { position: relative; display: block; min-width: 0; min-height: 40px; padding: 0; border: 0; border-radius: var(--r-btn); overflow: hidden; background: var(--bg, #000); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text); cursor: pointer; }
-	.chips button.on { box-shadow: 0 0 0 2px var(--accent); }
+	.chips button.on { box-shadow: 0 0 0 2px color-mix(in srgb, var(--text) 35%, transparent); }
 	.chips .g { position: absolute; inset: 0; display: grid; place-items: center; }
 	.chips .g canvas, .chips .g i { display: block; width: 100%; height: 100%; object-fit: cover; }
 	.chips .g b { font-size: 20px; font-weight: 400; color: var(--text-2, var(--text)); }
 	.chips .n { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 8px 3px; font: var(--t-footnote); text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: linear-gradient(transparent, color-mix(in srgb, var(--bg, #000) 85%, transparent)); }
-	.chips button.on .n { color: var(--accent); font-weight: 600; }
+	.chips button.on .n { color: var(--text); font-weight: 600; }
 	.ctl { display: grid; gap: 8px; }
 	/* The shared set: Amount, Size, Speed, Colour, the same for every effect: one row when wide, 2×2 below. */
 	.shared { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(300px, 1.3fr); gap: 8px 16px; align-items: center; }
@@ -216,7 +216,7 @@
 	.tseg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; width: 100%; min-width: 0; height: var(--row); padding: 2px; border-radius: var(--r-btn); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); box-sizing: border-box; }
 	.tb { position: relative; display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; padding: 0 6px; border-radius: calc(var(--r-btn) - 2px); color: var(--text-muted); font: 500 12px/1 var(--font-ui); white-space: nowrap; overflow: hidden; cursor: pointer; }
 	.tb.on { background: var(--surface-1); color: var(--text); font-weight: 600; box-shadow: 0 0 0 1px var(--line-strong); }
-	.tb:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+	.tb:focus-within { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 1px; }
 	.dot { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 25%, transparent); }
 	.dot.multi { background: conic-gradient(var(--accent), var(--info, #4aa3ff), var(--ok, #3fb950), var(--wait, #e3b341), var(--accent)); }
 	.dot.neutral { background: repeating-conic-gradient(var(--surface-3, #888) 0 25%, var(--surface-1) 0 50%) 50% / 6px 6px; }
@@ -228,7 +228,7 @@
 	.off { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; height: 24px; padding: 0 10px; border: 1px solid transparent; border-radius: 999px; background: color-mix(in srgb, var(--surface-1) 78%, transparent); box-shadow: 0 0 0 1px var(--line-strong); color: var(--text-muted); font: 600 11px/1 var(--font-ui); cursor: pointer; transition: color 150ms ease-out, background-color 150ms ease-out; }
 	@media (hover: hover) { .off:hover { color: var(--text); } }
 	.off[aria-pressed='true'] { color: var(--text); }
-	.off:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	.off:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 2px; }
 	@media (min-width: 768px) {
 		.lay { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; }
 		.chips { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 8px; }

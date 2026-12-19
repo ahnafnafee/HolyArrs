@@ -22,7 +22,7 @@ func ntfySend(t *testing.T, answer func(int) (int, string), m Message) ([]appCal
 	if err != nil {
 		t.Fatal(err)
 	}
-	snd := &Sender{Store: s, Vault: v, Backoff: []time.Duration{}, Pictures: "https://meta.example/v1/img"}
+	snd := &Sender{Store: s, Vault: v, Backoff: []time.Duration{}, Pictures: "https://meta.example/metadata/v1/img"}
 	err = snd.SendOne(context.Background(), a, m)
 	return got(), err
 }
@@ -39,8 +39,8 @@ func TestNtfyAttachesPoster(t *testing.T) {
 }
 
 func TestNtfyAttachesOwnPicturesAsJPEG(t *testing.T) {
-	calls, err := ntfySend(t, ok200, Message{Moment: MomentImport, Subject: "x", Poster: "https://meta.example/v1/img/album/abc/500.webp"})
-	if err != nil || calls[0].header.Get("Attach") != "https://meta.example/v1/img/album/abc/500.jpg" {
+	calls, err := ntfySend(t, ok200, Message{Moment: MomentImport, Subject: "x", Poster: "https://meta.example/metadata/v1/img/album/abc/500.webp"})
+	if err != nil || calls[0].header.Get("Attach") != "https://meta.example/metadata/v1/img/album/abc/500.jpg" {
 		t.Fatalf("calls %+v %v", calls, err)
 	}
 }

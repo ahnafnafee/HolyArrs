@@ -12,7 +12,7 @@ import (
 // ErrNotModified answers a conditional read whose copy is still current.
 var ErrNotModified = errors.New("metadata: not modified")
 
-// MusicPools reads GET /v1/music/pools, the music catalog bundle the row
+// MusicPools reads GET /metadata/v1/music/pools, the music catalog bundle the row
 // templates read. The request carries no query, so it is the same for
 // every install. With etag set it is conditional: ErrNotModified means the
 // copy held is current.
@@ -23,7 +23,7 @@ func (s *Service) MusicPools(ctx context.Context, etag string) ([]byte, string, 
 	if err != nil || tok == "" || strings.ContainsAny(tok, "\r\n") {
 		return nil, "", accessErr(err)
 	}
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/v1/music/pools", nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, s.base+"/metadata/v1/music/pools", nil)
 	req.Header.Set("Authorization", "Bearer "+tok)
 	req.Header.Set("Accept", "application/json")
 	if etag != "" {

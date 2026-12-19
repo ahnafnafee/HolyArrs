@@ -184,6 +184,10 @@ func (f *fakeQbit) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
+		if props, ok := t["properties"]; ok {
+			_ = json.NewEncoder(w).Encode(props)
+			return
+		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"total_size": t["size"], "total_downloaded": 1000, "total_uploaded": 500, "total_wasted": 7,
 			"dl_speed": t["dlspeed"], "up_speed": 20, "eta": 8640000, "share_ratio": 0.5, "seeds": 3, "seeds_total": 40, "peers": 2, "peers_total": 9,
 			"addition_date": 1700000000, "completion_date": -1, "save_path": t["save_path"], "is_private": true})

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '#lib/core/i18n/i18n.svelte.ts';
 import { abilities, categories, categoryLabel, categoryOf, developers, findPlugins, inTab, notices, platformLabel, safeLink, shownName, sortPlugins, reaches, pluginName, pluginState, shownVersion, noLockNotice, showsNoLockCard, showsNoLockTag, stateLabel, pluginAbout } from './view.ts';
 import { eventLabel, needLabel, newAbilities } from './view.ts';
 import { isNew, freshUpdate, trendingIds, shortDate, pluginIcon, devPicture, takesOwnerHosts, showsSigned } from './view.ts';
+import { versionLink } from './view.ts';
 import { approveSnapshot, folderChoices, scopeLine, scopeLines } from './view.ts';
 import type { Plugin } from './types.ts';
 
@@ -120,6 +122,12 @@ describe('directory tiles and panel', () => {
 	it('says actions, folders and any host in plain words', () => {
 		expect(reaches(a)).toEqual(['Connect to api.example.net', 'Reach nothing else: other websites and devices are blocked', 'See your library', 'Use HolyArrs for: odd.thing', 'Use the folders you choose: imports (read only), exports (read and write)']);
 		expect(reaches(b)).toEqual(['Connect to any web address']);
+	});
+	it('never says a list source can make requests', () => {
+		const lines = (scopes: string[]) => reaches({ ...base, id: 'x', scope_groups: [{ id: 'requests', change: true, scopes }] });
+		const own = 'Read lists for Outside lists you add: it picks which titles are on them';
+		expect(lines(['requests.list-source'])).toEqual([own]);
+		expect(lines(['requests.read', 'requests.list-source'])).toEqual([t('plugins.group.requests.read'), own]);
 	});
 	it('shows only GitHub logins as developers and only https links', () => {
 		expect(developers({ developers: ['CoderLuii', 'bad name'], author: 'x' })).toEqual(['CoderLuii']);
@@ -287,5 +295,18 @@ describe('pluginAbout', () => {
 		expect(of('archive', 'Something new.')).toBe('Something new.');
 		expect(of('unlisted', line)).toBe(line);
 		expect(of('archive')).toBe('');
+	});
+});
+
+describe('versionLink', () => {
+	it('opens the releases page of a plugin\'s own repo, which may tag v1.0.0 or 1.0.0', () => {
+		expect(versionLink({ id: 'ha-sync', version: '0.4.7', repo: 'https://github.com/someone/ha-sync/' })).toBe('https://github.com/someone/ha-sync/releases');
+	});
+	it('opens the exact tag in the shared plugins repo', () => {
+		expect(versionLink({ id: 'tailscale', version: '1.0.0', repo: 'https://github.com/HolyArrs/HolyArrs-Plugins' })).toBe('https://github.com/HolyArrs/HolyArrs-Plugins/releases/tag/tailscale-v1.0.0');
+	});
+	it('gives no link outside a GitHub repo', () => {
+		expect(versionLink({ id: 'a', version: '1.0.0' })).toBe('');
+		expect(versionLink({ id: 'a', version: '1.0.0', repo: 'https://example.com/someone/a' })).toBe('');
 	});
 });

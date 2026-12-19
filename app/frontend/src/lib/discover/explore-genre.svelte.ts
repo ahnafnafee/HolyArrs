@@ -6,12 +6,11 @@ import { serverRow } from './explore-server.ts';
 import { genrePath, genresFor, parseGenre, type GenreAnswer } from './genres.ts';
 import { parseType } from './explore-type.ts';
 import { searchAddress } from './search-address.ts';
-import { browsePath, browseSectionPath, tileHue, type BrowseAnswer, type BrowseSectionAnswer } from './search-browse.ts';
+import { loadBrowseArt } from './genre-art.svelte.ts';
 import { untrack } from 'svelte';
 import { page } from '$app/state';
 import { goto } from '$app/navigation';
 import { api } from '#lib/core/api.ts';
-import { fitTile } from '#lib/core/tmdb-image.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 
 export function createExploreGenre(ctx: any) {
@@ -89,54 +88,12 @@ export function createExploreGenre(ctx: any) {
 	}
 	const genreOn = $derived(!!genre && ctx.type !== 'music');
 
-	// The Genres picker for Movies and TV: the Music tile look, each genre over the backdrop Search's Browse grid uses for it (read when the picker first opens).
-	let browseArt = $state<Record<string, Record<string, string>>>({});
-	async function loadBrowseArt(t: typeof ctx.type) {
-		if (t !== 'movies' && t !== 'shows') return;
-		if (browseArt[t]) return;
-		browseArt = { ...browseArt, [t]: {} };
-		try {
-			// The same tiles Search's Browse grid shows: its first answer, then its Genres section. Worlds is read too: it holds the pictures the combined TV genres fall back on.
-			const [a, more, worlds] = await Promise.all([api.get<BrowseAnswer>(browsePath(t)), api.get<BrowseSectionAnswer>(browseSectionPath(t, 'genres')).catch(() => null), api.get<BrowseSectionAnswer>(browseSectionPath(t, 'worlds')).catch(() => null)]);
-			const art: Record<string, string> = {};
-			for (const x of [...(a.tiles ?? []), ...(more?.tiles ?? []), ...(worlds?.tiles ?? [])]) {
-				if (x.mood || !x.backdrop) continue;
-				const src = fitTile(x.backdrop, 130, false);
-				art[`id:${x.genre}`] ??= src;
-				art[`name:${x.genre_name.toLowerCase()}`] ??= src;
-				art[`name:${x.name.toLowerCase()}`] ??= src;
-			}
-			browseArt = { ...browseArt, [t]: art };
-			// Fetched ahead into the browser's cache, so the tiles are filled the first time the picker opens.
-			for (const src of new Set(Object.values(art))) new Image().src = src;
-		} catch {
-			// No art: the tiles keep their colour.
-		}
-	}
-	// The picker's art is read ahead (once the head is in, when the browser is idle), not on first open.
+	// The Filters window's genre art is read ahead (once the head is in, when the browser is idle), not on first open.
 	$effect(() => {
 		const t = ctx.type;
 		if (!ctx.headLoaded || (t !== 'movies' && t !== 'shows')) return;
 		return whenIdle(() => void loadBrowseArt(t), 300);
 	});
-	// Genres Browse has no tile of their own (TMDB's combined TV genres) borrow a picture from the closest Browse tiles, tried in order.
-	const genreArtAlias: Record<string, string[]> = {
-		'action & adventure': ['action', 'adventure', 'treasure hunts'],
-		'sci-fi & fantasy': ['sci-fi', 'science fiction', 'fantasy', 'space', 'fantasy worlds', 'parallel worlds'],
-		'science fiction': ['sci-fi', 'space'],
-		fantasy: ['fantasy worlds', 'medieval'],
-		'war & politics': ['war', 'politics', 'world war ii', 'cold war'],
-		war: ['world war ii', 'cold war'],
-		'tv movie': ['drama'],
-		history: ['victorian era', 'ancient worlds', 'medieval'],
-	};
-	function genreArt(art: Record<string, string> | undefined, id: number, name: string): string {
-		if (!art) return '';
-		const n = name.toLowerCase();
-		for (const k of [`id:${id}`, `name:${n}`, ...(genreArtAlias[n] ?? []).map((a) => `name:${a}`)]) if (art[k]) return art[k];
-		return '';
-	}
-	const genreTiles = $derived(genres.map((g) => ({ key: String(g.id), name: g.name, href: '', art: genreArt(browseArt[ctx.type], g.id, g.en ?? g.name), hue: 0, tint: tileHue(g.en ?? g.name) })));
 
 	return {
 		get genreOn() {
@@ -171,10 +128,6 @@ export function createExploreGenre(ctx: any) {
 		},
 		get genres() {
 			return genres;
-		},
-		loadBrowseArt,
-		get genreTiles() {
-			return genreTiles;
 		},
 		pickGenre,
 		get genreFailed() {

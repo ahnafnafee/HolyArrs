@@ -8,7 +8,7 @@ Turn trailers on or off over the art on Explore and title pages, and fix trailer
 
 ## Turn trailers on or off
 
-1. Open **Settings > Appearance**.
+1. Open **Settings > Look & Language**.
 2. In the **For everyone** card, switch **Play trailers by themselves**.
 
 It is on by default and applies to everyone. Off means nothing plays by itself and HolyArrs stops looking trailers up.

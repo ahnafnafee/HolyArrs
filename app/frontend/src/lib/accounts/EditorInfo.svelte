@@ -62,7 +62,7 @@
 	.zi-in { width: 100%; min-width: 0; padding: 4px 8px; border: 0; border-radius: var(--r-btn); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text); font: inherit; }
 	input.zi-in { height: 32px; }
 	.zi-ta { resize: none; font: var(--t-footnote); }
-	.zi-in:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+	.zi-in:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 1px; }
 	.zi-count { align-self: flex-end; font: var(--t-caption); color: var(--text-faint); }
 	@media (prefers-reduced-motion: reduce) { .zinfo { transition: none; } }
 	@media (max-width: 767px) { .zinfo { padding: 10px 12px 8px; gap: 5px; } .zi-name { font-size: 18px; } .zi-desc { -webkit-line-clamp: 2; line-clamp: 2; } .zi-note { display: none; } }

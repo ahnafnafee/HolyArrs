@@ -25,8 +25,8 @@ func (s *extrasSink) RoundTrip(r *http.Request) (*http.Response, error) {
 // Your own keys with the extras on: the server is asked for the extras and
 // for nothing else; with them off, for nothing at all (#1325).
 func TestOwnKeysExtrasReachOnlyTheExtras(t *testing.T) {
-	extras := []string{"/v1/installations", "/v1/lists/service-top", "/v1/wikidata/title/movie/603", "/v1/wikidata/person/6384", "/v1/wikidata/award-winners", "/v1/anime/map", "/v1/music/charts", "/v1/music/charts/rising", "/v1/music/new", "/v1/lists/music-trending", "/v1/music/lists/shelves"}
-	others := []string{"/v1/tmdb/3/movie/603", "/v1/img/a.jpg", "/v1/music/artist-data", "/v1/music/cover/x", "/v1/wikidata/artist/x", "/v1/ratings/movie/603", "/v1/art/movie/603", "/v1/trailers/movie/603", "/v1/control", "/v1/search"}
+	extras := []string{"/metadata/v1/installations", "/metadata/v1/lists/service-top", "/metadata/v1/wikidata/title/movie/603", "/metadata/v1/wikidata/person/6384", "/metadata/v1/wikidata/award-winners", "/metadata/v1/anime/map", "/metadata/v1/music/charts", "/metadata/v1/music/charts/rising", "/metadata/v1/music/new", "/metadata/v1/lists/music-trending", "/metadata/v1/music/lists/shelves"}
+	others := []string{"/metadata/v1/tmdb/3/movie/603", "/metadata/v1/img/a.jpg", "/metadata/v1/music/artist-data", "/metadata/v1/music/cover/x", "/metadata/v1/wikidata/artist/x", "/metadata/v1/ratings/movie/603", "/metadata/v1/art/movie/603", "/metadata/v1/trailers/movie/603", "/metadata/v1/control", "/metadata/v1/search"}
 	m := NewModes(func(string) string { return "" })
 	if err := m.Set(ModeOwn); err != nil {
 		t.Fatal(err)
@@ -64,7 +64,7 @@ func TestOwnKeysExtrasReachOnlyTheExtras(t *testing.T) {
 	}
 	// Off stays off whatever the switch says.
 	_ = m.Set(ModeOff)
-	if err := ask("/v1/anime/map"); !errors.Is(err, ErrSourceOff) {
+	if err := ask("/metadata/v1/anime/map"); !errors.Is(err, ErrSourceOff) {
 		t.Fatalf("off: %v", err)
 	}
 }
@@ -117,7 +117,7 @@ func TestOwnKeysExtrasDockerSetting(t *testing.T) {
 
 // Each tick box opens only its own paths (plus the sign-up).
 func TestOwnKeysEachExtraOpensItsOwnPaths(t *testing.T) {
-	paths := map[string]string{"streaming": "/v1/lists/service-top", "charts": "/v1/music/charts/rising", "wiki": "/v1/wikidata/title/movie/603", "anime": "/v1/anime/map"}
+	paths := map[string]string{"streaming": "/metadata/v1/lists/service-top", "charts": "/metadata/v1/music/charts/rising", "wiki": "/metadata/v1/wikidata/title/movie/603", "anime": "/metadata/v1/anime/map"}
 	for _, id := range ExtraIDs {
 		m := NewModes(func(string) string { return "" })
 		_ = m.Set(ModeOwn)
@@ -133,7 +133,7 @@ func TestOwnKeysEachExtraOpensItsOwnPaths(t *testing.T) {
 				t.Fatalf("%s on, %s: %v", id, p, err)
 			}
 		}
-		req, _ := http.NewRequest(http.MethodGet, "https://api.holyarrs.com/v1/installations", nil)
+		req, _ := http.NewRequest(http.MethodGet, "https://api.holyarrs.com/metadata/v1/installations", nil)
 		if _, err := g.RoundTrip(req); err != nil {
 			t.Fatalf("%s on, sign-up: %v", id, err)
 		}
@@ -195,11 +195,11 @@ func TestOwnKeysExtrasThroughTheService(t *testing.T) {
 		countOff = append(countOff, r.Header.Get(CountryCountHeader))
 		w.Header().Set("Content-Type", "application/json")
 		switch {
-		case r.URL.Path == "/v1/lists/service-top":
+		case r.URL.Path == "/metadata/v1/lists/service-top":
 			_, _ = io.WriteString(w, `{"region":"US","services":[{"service":"netflix","name":"Netflix","source":"streaming-availability","items":[{"rank":1,"tmdb_id":603,"kind":"movie","title":"The Matrix"}]}]}`)
-		case strings.HasPrefix(r.URL.Path, "/v1/wikidata/title/"):
+		case strings.HasPrefix(r.URL.Path, "/metadata/v1/wikidata/title/"):
 			_, _ = io.WriteString(w, `{"qid":"Q83495","tallies":[{"family":"oscar","wins":4,"nominations":4}],"awards":[]}`)
-		case r.URL.Path == "/v1/anime/map":
+		case r.URL.Path == "/metadata/v1/anime/map":
 			_, _ = io.WriteString(w, `{"entries":[{"tmdb":1429,"anilist":16498}],"titles":[]}`)
 		default:
 			http.Error(w, "no", http.StatusNotFound)
@@ -232,7 +232,7 @@ func TestOwnKeysExtrasThroughTheService(t *testing.T) {
 	}
 	_, _ = s.search(ctx, "tmdb", "movie", "matrix", 1, 10) // must not be sent (checked below)
 	_, _ = s.Control(ctx)
-	if !slices.Equal(got, []string{"/v1/lists/service-top", "/v1/wikidata/title/movie/603", "/v1/anime/map"}) {
+	if !slices.Equal(got, []string{"/metadata/v1/lists/service-top", "/metadata/v1/wikidata/title/movie/603", "/metadata/v1/anime/map"}) {
 		t.Fatalf("sent %v", got)
 	}
 	for _, h := range countOff {
@@ -247,7 +247,7 @@ func TestOwnKeysExtrasNoClimbing(t *testing.T) {
 	_ = m.Set(ModeOwn)
 	_ = m.SetExtras(ExtraIDs)
 	g := &Gate{Next: &extrasSink{}, Modes: m}
-	for _, u := range []string{"/v1/anime/map/../tmdb/3/movie/1", "/v1/wikidata/title/..%2f..%2ftmdb", "/v1/lists/service-top/../../v1/search"} {
+	for _, u := range []string{"/metadata/v1/anime/map/../tmdb/3/movie/1", "/metadata/v1/wikidata/title/..%2f..%2ftmdb", "/metadata/v1/lists/service-top/../../metadata/v1/search"} {
 		req, _ := http.NewRequest(http.MethodGet, "https://api.holyarrs.com"+u, nil)
 		if _, err := g.RoundTrip(req); !SourceOff(err) {
 			t.Fatalf("%s: %v", u, err)

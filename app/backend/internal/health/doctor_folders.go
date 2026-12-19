@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,6 +20,8 @@ type Folder struct {
 	State string // ok, missing, read_only, no_hardlink, low_space, slow
 	Owner string // uid:gid, empty when unknown
 	Free  int64  // bytes, -1 when unknown
+	// Linked says a hardlink from a download folder was tried.
+	Linked bool
 	// Reason is library.CheckFolder's reason, when it gave one.
 	Reason string
 	// Budget is the time limit of the run that marked the folder slow
@@ -51,7 +54,11 @@ func (f Folder) Check(uid, gid int) Check {
 		}
 	}
 	if f.Role != "downloads" && f.State == "ok" {
-		facts = append(facts, "hardlinks from downloads work")
+		if f.Linked {
+			facts = append(facts, "hardlinks from downloads work")
+		} else {
+			facts = append(facts, "hardlinks from downloads not tested")
+		}
 	}
 	if len(facts) > 0 {
 		text += ": " + strings.Join(facts, ", ")
@@ -139,6 +146,7 @@ func CheckFolders(ctx context.Context, db database.Lister, savePath string, budg
 				links[i] = library.LinkPaths(ctx, db, f.Path, downloads, tags)
 			}
 			h := library.CheckUse(mediafiles.LibraryFolder{Path: f.Path, LookOnly: lookOnly[f.Path] && f.Role != "downloads"}, links[i])
+			f.Linked = !lookOnly[f.Path] && slices.ContainsFunc(links[i], func(p string) bool { return p != "" })
 			f.State, f.Reason, f.Free = h.State, h.Reason, h.FreeSpace
 			if f.State == "ok" && h.Reason != "" {
 				f.State = "low_space"

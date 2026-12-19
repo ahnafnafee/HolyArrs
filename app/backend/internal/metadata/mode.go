@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"sync/atomic"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 )
 
 // Mode says where details come from: the HolyArrs metadata server (the
@@ -150,7 +152,22 @@ func NewModes(getenv func(string) string) *Modes {
 func EnvModes() *Modes { return NewModes(os.Getenv) }
 
 // Current is the mode in force. A nil *Modes is the metadata server.
+// Offline mode (HOLYARRS_OFFLINE) turns the metadata server off; Your own
+// keys keeps working.
 func (m *Modes) Current() Mode {
+	v := m.chosen()
+	if v == ModeServer && outbound.Offline() {
+		return ModeOff
+	}
+	return v
+}
+
+// OffByOffline says offline mode is what turned the metadata server off.
+func (m *Modes) OffByOffline() bool {
+	return outbound.Offline() && m.chosen() == ModeServer
+}
+
+func (m *Modes) chosen() Mode {
 	if m == nil {
 		return ModeServer
 	}
@@ -200,7 +217,7 @@ func (m *Modes) ExtraList() []string {
 // ActiveExtras is the extras in force: those ticked while Your own keys is
 // picked, else none.
 func (m *Modes) ActiveExtras() []string {
-	if m.Current() != ModeOwn {
+	if m.Current() != ModeOwn || outbound.Offline() {
 		return nil
 	}
 	return m.ExtraList()

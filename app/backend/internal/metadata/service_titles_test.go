@@ -74,7 +74,7 @@ func normalizedItem(source, id, kind string, raw any) map[string]any {
 func TestServiceMoviesSearchAndDetail(t *testing.T) {
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/v1/search":
+		case "/metadata/v1/search":
 			if r.URL.Query().Get("provider") != "tmdb" || r.URL.Query().Get("kind") != "movie" || r.URL.Query().Get("page") != "1" || r.URL.Query().Get("limit") != "20" {
 				t.Errorf("search query: %s", r.URL.RawQuery)
 			}
@@ -82,7 +82,7 @@ func TestServiceMoviesSearchAndDetail(t *testing.T) {
 				normalizedItem("tmdb", "41", "movie", map[string]any{"id": 41, "title": "Other Year", "release_date": "2019-01-01"}),
 				normalizedItem("tmdb", "42", "movie", map[string]any{"id": 42, "title": "Wanted", "release_date": "2020-01-02", "poster_path": "/p.jpg"}),
 			}, "pagination": map[string]any{"page": 1, "total_pages": 1, "total_results": 2}})
-		case "/v1/movies/tmdb/42":
+		case "/metadata/v1/movies/tmdb/42":
 			serviceReply(w, "tmdb", "42", normalizedItem("tmdb", "42", "movie", map[string]any{
 				"id": 42, "title": "Wanted", "overview": "<b>plain text</b>", "release_date": "2020-01-02", "poster_path": "/p.jpg",
 				"belongs_to_collection": map[string]any{"id": 7, "name": "Set"},
@@ -198,17 +198,17 @@ func TestServiceDirectBranchesKeepOperationDeadline(t *testing.T) {
 func TestServiceTMDBShowRequiresCompleteSeasons(t *testing.T) {
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/v1/shows/tmdb/42":
+		case "/metadata/v1/shows/tmdb/42":
 			serviceReply(w, "tmdb", "42", normalizedItem("tmdb", "42", "show", map[string]any{
 				"id": 42, "name": "Series", "number_of_seasons": 1, "number_of_episodes": 2,
 				"seasons": []any{map[string]any{"id": 420, "season_number": 0, "name": "Specials", "episode_count": 1}, map[string]any{"id": 421, "season_number": 1, "name": "One", "episode_count": 1}},
 			}))
-		case "/v1/shows/tmdb/42/seasons/0":
+		case "/metadata/v1/shows/tmdb/42/seasons/0":
 			serviceReply(w, "tmdb", "42", normalizedItem("tmdb", "420", "show", map[string]any{
 				"id": 420, "season_number": 0,
 				"episodes": []any{map[string]any{"id": 1, "season_number": 0, "episode_number": 1, "name": "Special"}},
 			}))
-		case "/v1/shows/tmdb/42/seasons/1":
+		case "/metadata/v1/shows/tmdb/42/seasons/1":
 			serviceReply(w, "tmdb", "42", normalizedItem("tmdb", "421", "show", map[string]any{
 				"id": 421, "season_number": 1,
 				"episodes": []any{map[string]any{"id": 2, "season_number": 1, "episode_number": 1, "name": "Episode"}},

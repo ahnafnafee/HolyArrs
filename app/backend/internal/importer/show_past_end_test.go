@@ -20,12 +20,13 @@ func TestPlanTakesDoubleFileOnePastTheSeason(t *testing.T) {
 }
 
 // A pack with one part more than the show has: every known episode is
-// imported and the extra file stays behind without stopping the import.
+// imported and the extra file stays behind without stopping the import. The
+// import reads as partly done: the extra file still waits for a person (#2571).
 func TestShowImportOfPackWithOneExtraPart(t *testing.T) {
 	w := showSetup(t, []int{1, 2, 3, 4}, "Copper.Valley.S01E01.mkv", "Copper.Valley.S01E02.mkv", "Copper.Valley.S01E03.mkv",
 		"Copper.Valley.S01E04.mkv", "Copper.Valley.S01E05.mkv")
 	imp, err := (&Importer{Store: w.s}).Import(context.Background(), w.dlID, false, domain.System)
-	if err != nil || imp.State != "done" {
+	if err != nil || imp.State != "partly_done" {
 		t.Fatalf("import: %v %+v", err, imp)
 	}
 	for n := 1; n <= 4; n++ {

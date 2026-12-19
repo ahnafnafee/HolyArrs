@@ -23,7 +23,7 @@
 	.row:hover { background: var(--surface-3, var(--line)); }
 	.row:active { transform: scale(0.99); }
 	.row[aria-expanded='true'] { box-shadow: 0 0 0 1px var(--line-strong); background: var(--surface-3, var(--line)); }
-	.row:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
+	.row:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 2px; }
 	.ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: calc(9px * var(--radius-scale, 1)); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); color: var(--text); }
 	.tx { flex: 1; display: grid; gap: 2px; min-width: 0; }
 	.tx b, .tx span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -91,7 +91,7 @@
 	.key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; margin: 0; padding: 0; list-style: none; color: var(--text-muted); font: var(--t-caption); }
 	.key li { display: flex; align-items: center; gap: 4px; }
 	.key .dot { width: 6px; height: 6px; }
-	.today .n { box-shadow: inset 0 0 0 2px var(--accent-fill); color: var(--accent-text); }
+	.today .n { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 35%, transparent); color: var(--text); }
 	.on .n { background: var(--text); color: var(--bg); box-shadow: none; }
 	.on.today .n { background: var(--accent-fill); color: var(--text-on-red); }
 	@media (max-width: 1023px) {

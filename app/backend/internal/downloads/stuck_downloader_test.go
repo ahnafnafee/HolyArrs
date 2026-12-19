@@ -51,7 +51,7 @@ func TestDownloaderStuckRule(t *testing.T) {
 			map[string]Job{"a": job(StateDownloading, .2), "b": job(StateDownloading, 0)}, false},
 		{"empty", nil, nil, false},
 	} {
-		if got := downloaderStuck(c.list, c.have, 6*time.Hour, now); got != c.want {
+		if got := downloaderStuck(c.list, c.have, 6*time.Hour, time.Time{}, now); got != c.want {
 			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
 		}
 	}

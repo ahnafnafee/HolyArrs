@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.2: fájlok kézi importálása a Könyvtárból.** A filmfájlok hosszát, képét és hangját importálás előtt ellenőrzi, és sok javítás is érkezett. [Újdonságok](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: kevesebb elakadt letöltés.** A halott és megakadt torrentek, az Usenet-importok és a metaadat-banner javítva lett. [Újdonságok](https://holyarrs.com/whats-new/)
 
 > A HolyArrsodban minden poszter, trailer és értékelés egy általam üzemeltetett és fizetett szerverről jön, hogy mindenkinek ingyenes maradhasson. Ha a HolyArrs egy kicsit jobbá tette a filmes estédet, egy szponzoráció mindannyiunk számára életben tartja a projektet 💛
 >
@@ -82,7 +82,7 @@ services:
 docker compose up -d
 ```
 
-Nyisd meg a `http://your-server:6262` címet, és hozd létre a tulajdonosi fiókot. Egy rövid beállítás végigvezet a mappákon, egy Letöltőn és egy Forráson.
+Nyisd meg a `http://your-server:6262` címet, és hozd létre a tulajdonosi fiókot. Egy rövid beállítás végigvezet a mappákon, egy Letöltőn és egy indexeren.
 
 Nem kell API-kulcsokat vadásznod. Nincs második container. Minden beállítás el van magyarázva lejjebb, a [kézikönyvben](#manual).
 
@@ -109,15 +109,15 @@ Egy appot akartam. Egy bejelentkezést, egy portot, egy helyet, ahol körülnéz
 
 ## 🎬 Kérj egy címet, és megjelenik a Médiatáradban
 
-Valaki kér egy címet. A HolyArrs végigkeresi a Forrásaidat, a Választási szabályaid szerint kiválasztja a legjobb Release-t, elküldi a Letöltődnek, és berakja a Médiatáradba. A médiaszervered értesül róla, amint megérkezett.
+Valaki kér egy címet. A HolyArrs végigkeresi az indexereidet, a Minőségi szabályaid szerint kiválasztja a legjobb Release-t, elküldi a Letöltődnek, és berakja a Médiatáradba. A médiaszervered értesül róla, amint megérkezett.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Böngéssz, mint egy streaming appban. Kérj bármit. Megtalálja. Egyenesen a Letöltődhöz. A feliratok megmaradnak. Be a Médiatáradba." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** (Felfedezés) | Böngéssz, mint egy streaming appban. Vidd az egeret egy cím fölé, és elindul a trailer. |
-| 🙋 **Requests** (Kérések) | Egy egész sorozat vagy csak egy évad. Te hagyod jóvá, vagy a megbízható embereket átengeded a sorban. A Plex és a Pulsarr megnézendő listáiból kérések lehetnek. |
-| 🎯 **Pick rules** (Választási szabályok) | Te döntöd el, melyik Release nyer: méret, minőség, nyelv. |
+| 🙋 **Requests** (Kérések) | Egy film, egy egész sorozat vagy csak egy évad. Te hagyod jóvá, vagy a megbízható embereket átengeded a sorban. A Plex és a Pulsarr megnézendő listáiból kérések lehetnek. |
+| 🎯 **Quality Rules** (Minőségi szabályok) | Te döntöd el, melyik Release nyer: méret, minőség, nyelv. |
 | 💬 **Feliratok** | Az általad választott nyelveken, feliratoldalakról keresve és a fájllal együtt tárolva. |
 | 📅 **Calendar** (Naptár) | Mi következik mindenből, amit követsz. |
 | 🔔 **Alerts** | Discord, e-mail, Telegram, ntfy, Gotify, Pushover vagy egy webhook. |
@@ -148,27 +148,26 @@ Valaki kér egy címet. A HolyArrs végigkeresi a Forrásaidat, a Választási s
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Letöltők: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Médiaszerverek: Plex, Jellyfin, Emby." /></picture>
 
 - **Letöltők:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Médiaszerverek:** Plex, Jellyfin, Emby
-- **Források:** bármely Torznab- vagy Newznab-indexer, illetve Prowlarr vagy Jackett
-- **Átveszi a beállításaidat innen:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Médiaszerverek:** Plex, Jellyfin, Emby, Silo (előzetes), Kodi, Navidrome/Subsonic
+- **Indexerek:** beépített torrentoldalak, bármely Torznab- vagy Newznab-indexer, illetve a saját Prowlarrod vagy Jacketted
 
 <a id="moving"></a>
 
 ## 🚚 Hozd magaddal a régi beállításaidat
 
-Nyisd meg a **Settings > Import from other apps** (Beállítások > Importálás más alkalmazásokból) menüt, add meg minden régi app címét és API-kulcsát (vagy egy backup zipet), válaszd ki, mi jöjjön át, majd válaszd az **Import** (importálás) gombot. Az importálást később visszavonhatod.
+Nyisd meg a **Settings > Import from Old Apps** (Beállítások > Importálás más alkalmazásokból) menüt, add meg minden régi app címét és API-kulcsát (qBittorrent: vagy felhasználónevet és jelszót), vagy egy backup zipet, válaszd ki, mi jöjjön át, majd válaszd az **Import** (importálás) gombot. Az importálást később visszavonhatod.
 
 | Innen | Mi jön át |
 |---|---|
-| Sonarr, Radarr, Lidarr | Médiatár-mappák, címek, minőségi profilok Választási szabályokként, kizárások, elnevezés, indexerek és letöltő kliensek |
-| Prowlarr | Az indexerek Forrásokként |
-| Bazarr | Az alapértelmezett feliratnyelvek |
+| Sonarr, Radarr, Lidarr | Médiatár-mappák, címek, minőségi profilok Minőségi szabályokként, kizárások, elnevezés, indexerek és letöltő kliensek |
+| Prowlarr | Az indexerek |
+| Bazarr | Az alapértelmezett feliratnyelvek és a fiókot nem igénylő feliratoldalak |
 | Seerr, Overseerr | A felhasználók és a várakozó vagy jóváhagyott kéréseik |
 | qBittorrent, SABnzbd | Letöltők |
 
 A HolyArrs csak olvassa a régi appjaidat, és semmit nem módosít bennük, így addig futtathatod őket egymás mellett, amíg meg nem bízol benne.
 
-A kulcsok és a jelszavak nem jönnek át; újra beírod őket, vagy fájlból importálod. Az egyéni formátumok, a tagek és az előzmények nem jönnek át. A médiafájlok soha nem mozognak. Lépésről lépésre: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+A kulcsok és a jelszavak nem jönnek át; újra beírod őket, vagy fájlból importálod. Az egyéni formátumok az őket pontozó Minőségi szabályok jellemzőiként jönnek át; a tagek nem. A Sonarr és a Radarr a legutóbbi letöltési előzményeket is hozza. A médiafájlok soha nem mozognak. Lépésről lépésre: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Amit még nem tud
 
@@ -281,7 +280,7 @@ Mindegyiket `<outside>:<inside>` alakban kell írni. Csak a bal oldalt módosít
 | `-v /tv` | Opcionális. Egy sorozatos Médiatár-mappa. |
 | `-v /music` | Opcionális. Egy zenei Médiatár-mappa. |
 | `-v /downloads` | Opcionális. A Letöltőd letöltési mappája. |
-| `--read-only=true` | Opcionális. Csak a `/config` és a `/tmp` legyen írható. |
+| `--read-only=true` | Opcionális. Add hozzá a `--tmpfs /tmp` kapcsolót; csak a `/config` és a `/tmp` legyen írható. |
 | `--user=1000:1000` | Opcionális. Rögzített felhasználóként indul. A `PUID` és a `PGID` ilyenkor figyelmen kívül marad. |
 
 További változók (reverse proxy, URL base, mentési útvonal): [Környezeti változók](https://docs.HolyArrs.com/reference/env-vars/).
@@ -312,7 +311,7 @@ A HolyArrs soha nem módosítja a média- vagy letöltési mappáid tulajdonosá
 
 Nyisd meg a `http://your-server:6262` címet, és azonnal hozd létre a tulajdonosi fiókot. Nincs alapértelmezett jelszó. Amíg te nem hozod létre, az lesz a tulajdonos, aki elsőként megnyitja a HolyArrst.
 
-A beállítás, amely ezután megnyílik, a mappáidat, egy Letöltőt és egy Forrást kér. Útmutató: [First run](https://docs.HolyArrs.com/start/first-run/).
+A beállítás, amely ezután megnyílik, a mappáidat, egy Letöltőt és egy indexert kér. Útmutató: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -337,7 +336,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Ha az új verzió megváltoztatja az adatok tárolásának módját, a HolyArrs előbb backupot készít. Hogy visszatérj hozzá: `docker exec holyarrs /holyarrs restore --pre-update`, majd `docker restart holyarrs`. Frissítés közben soha ne töröld a `/config` mappát. Lásd: [Updates](https://docs.HolyArrs.com/run/updates/).
+Ha az új verzió megváltoztatja az adatok tárolásának módját, a HolyArrs előbb backupot készít. A visszalépéshez kövesd ezt: [Visszatérés a régebbi verzióhoz](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). Frissítés közben soha ne töröld a `/config` mappát.
 
 ## Biztonság
 
@@ -395,7 +394,7 @@ Továbbiak: [Hibaelhárítás](https://docs.HolyArrs.com/help/troubleshooting/).
 | --- | --- |
 | Egy kérdésed | [Discord](https://discord.com/invite/mthsvesKpC) |
 | Egy ötleted vagy egy szavazatod | [r/HolyArrs](https://reddit.com/r/HolyArrs) és az [útiterv](https://holyarrs.com/roadmap/) |
-| Egy bugod | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (csak bugok és útiterv) |
+| Egy bugod | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (bugok, útiterv és tervezett pull requestek) |
 | Egy biztonsági problémád | [SECURITY](../SECURITY.md) |
 | Bármi más | support@HolyArrs.com |
 
@@ -403,7 +402,7 @@ Továbbiak: [Hibaelhárítás](https://docs.HolyArrs.com/help/troubleshooting/).
 
 Olvasd el a [CONTRIBUTING](../CONTRIBUTING.md) fájlt, aztán az [Architecture](../../docs/dev/architecture.md) és a [Setup](../../docs/dev/setup.md) oldalt. Nyiss egy issue-t, mielőtt nagyobb dolgot módosítasz.
 
-Az első pull requestednél egy bot megkér, hogy fogadj el egy rövid licencszerződést ([CLA.md](../CLA.md)). Egy kattintás, egyszer.
+Az első pull requestednél egy bot megkér, hogy fogadj el egy rövid licencszerződést ([CLA.md](../CLA.md)). Egy mondattal válaszolsz, egyszer.
 
 ## Licenc
 

@@ -285,7 +285,7 @@
 {:else if settings}
 	{#if error}<LoadError hasData message={error} onretry={load} />{/if}
 	<form class="sc-form" id="subtitle-form" onsubmit={saveSettings} aria-label={t('settings.subtitles.defaultLangs')}>
-		<SettingsCard id="lang-card" title={t('settings.subtitles.defaultLangs')} description={t('settings.subtitles.defaultLangsDesc')}>
+		<SettingsCard id="lang-card" title={t('settings.subtitles.defaultLangs')} description={t('settings.subtitles.defaultLangsDesc')} advancedName={t('settings.subtitles.defaultLangsAdvanced')}>
 			<!-- Same rows as every card: name on the left, controls and their hint on the right. -->
 			<label class="checkline">
 				<input type="checkbox" bind:checked={settings.search_movies} data-testid="subtitle-search-movies" />
@@ -525,7 +525,7 @@
 	</section>
 
 	<div class="sc-form sub-more">
-		<SettingsCard id="when-to-look" title={t('settings.subtitles.whenToLook')} description={t('settings.subtitles.whenToLookDesc')}>
+		<SettingsCard id="when-to-look" title={t('settings.subtitles.whenToLook')} description={t('settings.subtitles.whenToLookDesc')} advancedName={t('settings.subtitles.whenToLookAdvanced')}>
 			<label class="checkline">
 				<input id="better-subs" form="subtitle-form" type="checkbox" bind:checked={settings.better} />
 				<span><b>{t('settings.subtitles.better')}</b><br /><span class="hint">{t('settings.subtitles.betterHint')}</span></span>
@@ -558,7 +558,7 @@
 	</div>
 	<MoreOptions>
 		<div class="sc-form">
-			<SettingsCard id="inside-video" title={t('settings.subtitles.inside')}>
+			<SettingsCard id="inside-video" title={t('settings.subtitles.inside')} advancedName={t('settings.subtitles.insideAdvanced')}>
 				<label class="checkline">
 					<input id="embedded" form="subtitle-form" type="checkbox" bind:checked={settings.use_built_in} />
 					<span><b>{t('settings.subtitles.countInside')}</b><br /><span class="hint">{t('settings.subtitles.countInsideHint')}</span></span>
@@ -577,7 +577,7 @@
 					</Field>
 				{/snippet}
 			</SettingsCard>
-			<SettingsCard id="clean-subs" title={t('settings.subtitles.clean')} description={t('settings.subtitles.cleanDesc')}>
+			<SettingsCard id="clean-subs" title={t('settings.subtitles.clean')} description={t('settings.subtitles.cleanDesc')} advancedName={t('settings.subtitles.cleanAdvanced')}>
 				<div class="clean-for">
 					<Field id="clean-lang" label={t('settings.subtitles.cleanRow')} hint={cleanLang === '*' ? t('settings.subtitles.cleanEveryHint') : ''}>
 						<select id="clean-lang" class="input narrow" value={cleanLang} onchange={(e) => pickCleanLang(e.currentTarget.value)} data-testid="clean-lang">
@@ -613,7 +613,7 @@
 					</div>
 				{/snippet}
 			</SettingsCard>
-			<SettingsCard id="sync-fix" title={t('settings.subtitles.syncFix')} description={t('settings.subtitles.syncFixDesc')}>
+			<SettingsCard id="sync-fix" title={t('settings.subtitles.syncFix')} description={t('settings.subtitles.syncFixDesc')} advancedName={t('settings.subtitles.syncFixAdvanced')}>
 				<p class="small muted">
 					{t('settings.subtitles.syncNote')}
 				</p>

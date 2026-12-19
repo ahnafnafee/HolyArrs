@@ -9,13 +9,13 @@ A Kid account is a member with an age-rating limit. They see and ask for only mo
 
 ## Make a Kid account
 
-1. Turn off **Skip sign-in on my local network** in **Settings > Sign-in and security**. With it on, everyone at home is the owner, so a limit cannot be set. See [Sign-in and passwords](sign-in.md).
-2. Open **Settings > Users and roles** and start an invite as a **Member**.
+1. Turn off **Skip sign-in on my local network** in **Settings > Sign-in**. With it on, everyone at home is the owner, so a limit cannot be set. See [Sign-in and passwords](sign-in.md).
+2. Open **Settings > People** and start an invite as a **Member**.
 3. Pick an age limit, for example **PG**.
 4. Keep only **Request titles**, plus **Movie requests approved without waiting** or **Show requests approved without waiting** if you want.
 5. Make the link and give it to the child. You should see the invite listed as open. See [Users and roles](roles.md#invite-someone).
 
-To limit an existing member, pick a limit on their row in **Settings > Users and roles**. It applies from their next click, with no sign-out, and their API keys follow it.
+To limit an existing member, pick a limit on their row in **Settings > People**. It applies from their next click, with no sign-out, and their API keys follow it.
 
 ## Choices
 
@@ -41,7 +41,7 @@ A PG limit shows movies rated G or PG and shows rated TV-Y to TV-PG. Only US rat
 
 ### Permissions
 
-A Kid account holds only the two ask permissions. Others open Library screens such as Downloads and History, which the limit does not cover. To give more, clear the limit in the same change. Only members can have a limit; making them an admin clears it for good.
+A Kid account holds only request permissions: Request titles, Request 4K and the approved-without-waiting ones. Others open Library screens such as Downloads and History, which the limit does not cover. To give more, clear the limit in the same change. Only members can have a limit; making them an admin clears it for good.
 
 ## What the child sees
 
@@ -55,7 +55,7 @@ HolyArrs hides titles on the server, so every screen and app gets the same answe
 | A TMDB title page above the limit | "This title is rated above what this account may see." |
 | People pages, movie series | Allowed movies only |
 | Trailers | Never play on their own |
-| Searches and Explore loads | 30 a minute |
+| Searches and Explore loads | 240 a minute |
 
 Asking above the limit is refused with their own limit named, for example "This account can ask only for titles rated up to PG." Music asks are refused too.
 
@@ -80,7 +80,7 @@ Asking above the limit is refused with their own limit named, for example "This 
 **Fix:** make them a member first.
 
 **Symptom:** the child got in with a second account.
-**Cause:** Plex, Jellyfin and single sign-on can let new people join as ordinary members with no limit. **Settings > Users and roles** warns when a Kid account exists and joining is open.
+**Cause:** Plex, Jellyfin and single sign-on can let new people join as ordinary members with no limit. **Settings > People** warns when a Kid account exists and joining is open.
 **Fix:** link the child's outside accounts to their Kid account, or let only listed names join.
 
 ## For experts

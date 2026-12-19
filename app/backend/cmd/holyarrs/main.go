@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/arrapi"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/updates"
 
 	"io"
 	"log"
@@ -28,6 +29,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/requests"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/downloads"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/health"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
@@ -315,7 +317,7 @@ func serve(ctx context.Context, c config, o runOpts) error {
 	}
 	// Safe mode holds every part's work already; it says nothing about Sources.
 	sourcesOn := func() bool { return c.SafeMode || pc.On(parts.Sources) }
-	sr := &sources.Searcher{Store: s, Live: hub, Secrets: vault, Queue: q, PackReady: dm.PackReady, HasDownloader: dm.HasDownloader, DeadRoutes: dm.DeadRoutes, SettleGone: dm.SettleGone, SourcesOn: sourcesOn, SendOutside: sendOutside(dm), SendWait: 20 * time.Second, OnChosen: func(ctx context.Context, slotID, releaseID int64) {
+	sr := &sources.Searcher{Store: s, Live: hub, Secrets: vault, Queue: q, PackReady: dm.PackReady, HasDownloader: dm.HasDownloader, DeadRoutes: dm.DeadRoutes, SettleGone: dm.SettleGone, NoDownloadWaited: downloads.NoDownloadWaitedSQL, SourcesOn: sourcesOn, SendOutside: sendOutside(dm), SendWait: 20 * time.Second, OnChosen: func(ctx context.Context, slotID, releaseID int64) {
 		enqueue(ctx, downloads.KindGrab, domain.Subject{Type: "slot", ID: slotID}, map[string]any{"release_id": releaseID}, downloads.GrabKey(slotID, releaseID))
 	}}
 	// A rejected Import turned its Release down: remove the Download from
@@ -381,6 +383,14 @@ func serve(ctx context.Context, c config, o runOpts) error {
 		}
 		return err
 	})
+	// HolyArrs addresses set by the Docker settings are blocked in offline mode too;
+	// one pointing at any other host (the owner's own) is left alone.
+	for _, u := range []string{metadata.ServiceURL(), c.PluginListURL, c.CardListURL, c.ThemeListURL, updates.DefaultURL} {
+		outbound.AddHolyArrsURL(u)
+	}
+	if outbound.Offline() {
+		log.Printf("network: %s is on: no calls to HolyArrs servers (metadata, add-on and app updates)", outbound.EnvOffline)
+	}
 	hosted, err := metadata.NewHosted(vault)
 	if err != nil {
 		return fmt.Errorf("metadata server: %w", err)
@@ -435,7 +445,7 @@ func serve(ctx context.Context, c config, o runOpts) error {
 	sr.SearchMovies = md.Search
 	lib := &library.Service{Store: s, Queue: q, Metadata: md, Live: hub, SavePath: c.SavePath, ArtistImages: pictures,
 		OwnArt:      library.OwnMusicArt{Enabled: hosted.Modes.Direct, Artists: directMusic, Deezer: musicSources.OwnPictures},
-		ImageServer: hosted.Service.Base() + "/v1/img",
+		ImageServer: hosted.Service.Base() + "/metadata/v1/img",
 		Artwork: &library.ArtworkCache{Dir: filepath.Join(c.ConfigDir, "artwork"), Allowed: library.PictureSources(hosted.Service.Base()),
 			HTTP: artworkHTTP, OwnMusic: hosted.Modes.Direct, Fallback: library.TMDBPassThrough(hosted.Service.Base()), Server: hosted.Service.Base()}}
 	lib.OwnedOn = func(ctx context.Context, kind string, ids map[string]string) ([]string, error) {
@@ -559,6 +569,7 @@ func serve(ctx context.Context, c config, o runOpts) error {
 	wireProcessPlugins(proc, phooks.Broker, pluginEvents.Load)
 	wireImportCheck(im, phooks.Broker, pluginEvents.Load, he)
 	wireReleasePolicy(sr, phooks, pluginEvents.Load, optional)
+	wirePluginLists(ol, phooks.Broker, pluginEvents.Load)
 	if err := q.Start(ctx); err != nil {
 		return err
 	}
@@ -630,7 +641,7 @@ func serve(ctx context.Context, c config, o runOpts) error {
 		return nil
 	}
 	sender := &alerts.Sender{Store: s, Vault: vault, Lang: func(ctx context.Context) string { return accounts.OwnerLanguage(ctx, s.Read()) },
-		Pictures: hosted.Service.Base() + "/v1/img"}
+		Pictures: hosted.Service.Base() + "/metadata/v1/img"}
 	sender.Tap = func(m alerts.Message) { tellPlugins(pluginEvents.Load(), m) }
 	sender.Watch(ctx)
 	go sender.RunSummary(ctx)
@@ -711,8 +722,9 @@ func serve(ctx context.Context, c config, o runOpts) error {
 	// Plugins stop before run returns, so none outlives HolyArrs (also in safe mode, where one can still be started by hand).
 	pe := startPlugins(ctx, c, key, version, phooks, sender)
 	pluginEvents.Store(pe)
+	uc.MetadataOn, uc.AddonUpdatesOn = hosted.Modes.Server, pe.AutoUpdatesOn
 	defer pe.StopAll()
-	go cardUpdates(c).Run(ctx)
+	go cardUpdates(c, pe).Run(ctx)
 	au.SetPluginThemes(pe.Themes)
 	packs := newThemePacks(c, pe, au)
 	langs := newLanguages(c, pe, func() bool { return accounts.HasOwner(ctx, s.Read()) })
@@ -720,7 +732,7 @@ func serve(ctx context.Context, c config, o runOpts) error {
 		Secrets: vault, TraktBase: os.Getenv("HOLYARRS_TRAKT_URL"), MetadataUp: metadataUp(hosted), MetadataOwnTMDB: func(ctx context.Context) bool { return hosted.OwnKey || hosted.Fallback.Ready(ctx) }, MetadataModes: hosted.Modes, OwnAddresses: hosted.OwnAddresses, MetadataTest: hosted.TestKey, MetadataEnvKey: hosted.OwnKey, ServiceTop: hosted.Service.ServiceTop, TrailerPick: func(ctx context.Context, kind, id, lang string) (string, error) {
 			t, err := hosted.Service.TrailerPick(ctx, kind, id, lang)
 			return t.Key, err
-		}, AnimeMap: hosted.Service.AnimeMap, ExtraArt: metadata.ModeArt(hosted.Modes, hosted.Service.Art, own.Art), ImageBase: hosted.Service.Base() + "/v1/img", MusicControl: hosted.Service.Control, ArtistVideos: hosted.Service.ArtistVideos, PluginDetails: phooks.PluginDetails, ExtraRatings: phooks.WithPluginRatings(metadata.ModeRatings(hosted.Modes, hosted.Service.Ratings, own.Ratings)), CountryCount: hosted.Gate.SetCountryCount, WikiTitle: hosted.Service.WikiTitle, WikiPerson: hosted.Service.WikiPerson, AwardWinners: hosted.Service.AwardWinners, Alerts: sender, Asks: requestsSvc, Watchlists: plexWatch, Wetrakr: wetrakr, Search: sr, Downloads: dm, DLSync: dls, Health: he, Updates: uc, Media: media, Cleanup: cleanup, Subtitles: subs, States: reg, SafeMode: c.SafeMode, Parts: pc, ExitApp: exitApp, Mover: mover,
+		}, AnimeMap: hosted.Service.AnimeMap, ExtraArt: metadata.ModeArt(hosted.Modes, hosted.Service.Art, own.Art), ImageBase: hosted.Service.Base() + "/metadata/v1/img", MusicControl: hosted.Service.Control, ArtistVideos: hosted.Service.ArtistVideos, PluginDetails: phooks.PluginDetails, ExtraRatings: phooks.WithPluginRatings(metadata.ModeRatings(hosted.Modes, hosted.Service.Ratings, own.Ratings)), CountryCount: hosted.Gate.SetCountryCount, WikiTitle: hosted.Service.WikiTitle, WikiPerson: hosted.Service.WikiPerson, AwardWinners: hosted.Service.AwardWinners, Alerts: sender, Asks: requestsSvc, Watchlists: plexWatch, Wetrakr: wetrakr, Search: sr, Downloads: dm, DLSync: dls, Health: he, Updates: uc, Media: media, Cleanup: cleanup, Subtitles: subs, States: reg, SafeMode: c.SafeMode, Parts: pc, ExitApp: exitApp, Mover: mover,
 		Log: applogs, ConfigDir: c.ConfigDir, SavePath: c.SavePath, URLBase: c.URLBase, Deps: musicSources})
 	// "Count this install" rides on every request to the metadata server.
 	a.ApplyCountryCount(ctx)
@@ -764,44 +776,4 @@ func serve(ctx context.Context, c config, o runOpts) error {
 		return err
 	}
 	return stopReason(&restarting, switching, &exitCode)
-}
-
-func main() {
-	plugins.RunSandboxHelper()
-	if len(os.Args) > 1 && os.Args[1] == "-healthcheck" {
-		os.Exit(healthcheckCmd())
-	}
-	if len(os.Args) > 1 && (os.Args[1] == "help" || os.Args[1] == "--help" || os.Args[1] == "-h") {
-		printHelp(os.Stdout)
-		return
-	}
-	// FILE__, UMASK and PUID/PGID come first, for the server and for every
-	// command that opens the database, so a root docker exec never leaves
-	// root-owned files. Started as root on Linux this restarts as PUID:PGID.
-	if err := startup.StartRunAs(configDirArg(os.Args[1:])); err != nil {
-		log.Printf("holyarrs: %v", err)
-		os.Exit(1)
-	}
-	// After FILE__ so FILE__HOLYARRS__AUTH__APIKEY works too.
-	applyArrNames()
-	if code, ok := subcommand(os.Args[1:]); ok {
-		os.Exit(code)
-	}
-	c, err := parseFlags(os.Args[1:], os.Stderr)
-	if err != nil {
-		os.Exit(2)
-	}
-	launchUpdate(c)
-	var ex errAppExit
-	if err := run(c); errors.Is(err, errRestart) {
-		log.Printf("holyarrs: stopping so the restore is put in place on the next start")
-		os.Exit(exitRestart)
-	} else if errors.Is(err, errSwitch) {
-		switchVersion()
-	} else if errors.As(err, &ex) {
-		log.Printf("holyarrs: stopped as asked for from the controls (exit %d)", ex.code)
-		os.Exit(ex.code)
-	} else if err != nil {
-		log.Fatalf("holyarrs: %v", err)
-	}
 }

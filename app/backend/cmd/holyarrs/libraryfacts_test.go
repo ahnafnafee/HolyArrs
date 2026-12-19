@@ -77,8 +77,8 @@ func TestLibraryFacts(t *testing.T) {
 // as an artwork cache link.
 func TestExtrasBanner(t *testing.T) {
 	t.Parallel()
-	a := buildHandlers(services{Version: "test", ImageBase: "https://api.example.test/v1/img", ExtraArt: func(_ context.Context, kind, id string) (metadata.ServerArt, error) {
-		return metadata.ServerArt{Banner: "https://api.example.test/v1/img/title-banner/tv-1/1000.webp"}, nil
+	a := buildHandlers(services{Version: "test", ImageBase: "https://api.example.test/metadata/v1/img", ExtraArt: func(_ context.Context, kind, id string) (metadata.ServerArt, error) {
+		return metadata.ServerArt{Banner: "https://api.example.test/metadata/v1/img/title-banner/tv-1/1000.webp"}, nil
 	}})
 	r := httptest.NewRequest("GET", "/api/v1/extras/show/1", nil)
 	r.SetPathValue("kind", "show")

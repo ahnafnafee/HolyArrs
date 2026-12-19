@@ -216,7 +216,7 @@
 <style>
 	.um-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 14px 20px; border: 0; border-radius: calc(14px * var(--radius-scale, 1)); background: var(--surface-2); color: var(--text); text-align: start; cursor: pointer; font: inherit; }
 	.um-row:hover { background: color-mix(in srgb, var(--text) 8%, var(--surface-2)); }
-	.um-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+	.um-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text, #fff) 35%, transparent); }
 	.um-row span, .um-text, .um-file { display: grid; gap: 3px; min-width: 0; }
 	.um-row b, .um-text b, .um-file b { font: 600 15px/1.2 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.um-row small, .um-text small, .um-file small { color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); overflow-wrap: anywhere; }

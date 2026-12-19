@@ -13,12 +13,14 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/accounts"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/startup"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/downloads"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediaservers"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/plugins"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/plugins/hooks"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/requests"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/subtitles/sites"
 )
@@ -176,6 +178,22 @@ func subtitleFileFor(engine func() *plugins.Engine, db database.Querier) func(ct
 // pluginDownloader is the download client a plugin serves.
 func pluginDownloader(reg *hooks.Registry) func(id string) downloads.Engine {
 	return func(id string) downloads.Engine { return &hooks.PluginEngine{Broker: reg.Broker, Plugin: id} }
+}
+
+// wirePluginLists lets plugins read Outside lists while the plugin lists
+// switch is on. With it off ol.Plugins stays nil, so a saved plugin list
+// keeps what it added and says why it is not read. engine is nil until the
+// plugins start; until then a list shows the plugin's id instead of its name.
+func wirePluginLists(ol *requests.OutsideLists, b *hooks.Broker, engine func() *plugins.Engine) {
+	if !startup.FeatureOn(startup.PluginLists) {
+		return
+	}
+	ol.Plugins = &hooks.PluginLists{Broker: b, Name: func(id string) string {
+		if e := engine(); e != nil {
+			return e.DisplayName(id)
+		}
+		return ""
+	}}
 }
 
 // pluginMediaServer is the media server a plugin serves.

@@ -24,7 +24,7 @@ func TestFetchRefusesServerPlaceholder(t *testing.T) {
 	}))
 	defer pics.Close()
 	c := &ArtworkCache{Dir: t.TempDir(), Allowed: []string{pics.URL + "/"}, HTTP: &http.Client{}}
-	if _, err := c.Fetch(context.Background(), pics.URL+"/v1/img/artist/x/500.jpg"); !errors.Is(err, ErrArtworkRejected) {
+	if _, err := c.Fetch(context.Background(), pics.URL+"/metadata/v1/img/artist/x/500.jpg"); !errors.Is(err, ErrArtworkRejected) {
 		t.Fatalf("placeholder stored: %v", err)
 	}
 }
@@ -55,7 +55,7 @@ func TestStableAddressCoverRecheckedDaily(t *testing.T) {
 	cover, tmdb := pics.URL+"/release-group/x/front-250", pics.URL+"/t/p/w342/abc.jpg"
 	name, _ := c.Fetch(context.Background(), cover)
 	_, _ = c.Fetch(context.Background(), tmdb)
-	if !StableArtworkURL(cover) || StableArtworkURL(tmdb) || StableArtworkURL(pics.URL+"/v1/img/artist/x/500.jpg?v=abc") || !StableArtworkURL(pics.URL+"/v1/img/artist/x/500.jpg") {
+	if !StableArtworkURL(cover) || StableArtworkURL(tmdb) || StableArtworkURL(pics.URL+"/metadata/v1/img/artist/x/500.jpg?v=abc") || !StableArtworkURL(pics.URL+"/metadata/v1/img/artist/x/500.jpg") {
 		t.Fatal("stable address rule")
 	}
 	// Fresh: nothing is asked.
@@ -104,7 +104,7 @@ func TestStableAddressCoverRecheckedDaily(t *testing.T) {
 // not kept (the caller's other sources run instead).
 func TestFetchStoredRefusesARedirect(t *testing.T) {
 	pics := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/v1/img/album/moved/500.jpg" {
+		if r.URL.Path == "/metadata/v1/img/album/moved/500.jpg" {
 			http.Redirect(w, r, "/elsewhere.jpg", http.StatusFound)
 			return
 		}
@@ -114,12 +114,12 @@ func TestFetchStoredRefusesARedirect(t *testing.T) {
 	defer pics.Close()
 	c := &ArtworkCache{Dir: t.TempDir(), Allowed: []string{pics.URL + "/"}, HTTP: &http.Client{}}
 	ctx := context.Background()
-	if name, err := c.FetchStored(ctx, pics.URL+"/v1/img/album/kept/500.jpg", nil); err != nil {
+	if name, err := c.FetchStored(ctx, pics.URL+"/metadata/v1/img/album/kept/500.jpg", nil); err != nil {
 		t.Fatal(err)
 	} else if _, ok := c.Path(name); !ok {
 		t.Fatal("stored picture not kept")
 	}
-	moved := pics.URL + "/v1/img/album/moved/500.jpg"
+	moved := pics.URL + "/metadata/v1/img/album/moved/500.jpg"
 	if _, err := c.FetchStored(ctx, moved, nil); err == nil {
 		t.Fatal("redirect taken")
 	}
@@ -184,10 +184,10 @@ func TestBackgroundDownloadIsMarked(t *testing.T) {
 	}))
 	defer pics.Close()
 	c := &ArtworkCache{Dir: t.TempDir(), Allowed: []string{pics.URL + "/"}, HTTP: &http.Client{}}
-	if _, err := c.FetchStored(metadata.Ahead(context.Background()), pics.URL+"/v1/img/album/a/250.jpg", nil); err != nil {
+	if _, err := c.FetchStored(metadata.Ahead(context.Background()), pics.URL+"/metadata/v1/img/album/a/250.jpg", nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.FetchStored(context.Background(), pics.URL+"/v1/img/album/b/250.jpg", nil); err != nil {
+	if _, err := c.FetchStored(context.Background(), pics.URL+"/metadata/v1/img/album/b/250.jpg", nil); err != nil {
 		t.Fatal(err)
 	}
 	if len(marks) != 2 || marks[0] != "ahead" || marks[1] != "" {

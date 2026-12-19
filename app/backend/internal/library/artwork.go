@@ -48,7 +48,7 @@ type ArtworkCache struct {
 	// through); nil or "" has none.
 	Fallback func(url string) string
 	// Server is the metadata server's address. When it is the official
-	// server, a picture saved with another address's /v1/img/ store is
+	// server, a picture saved with another address's /metadata/v1/img/ store is
 	// fetched from this one instead (see rehome).
 	Server string
 	mu     sync.Mutex
@@ -91,9 +91,10 @@ func TVDBArtworkURL(p string) (string, bool) {
 }
 
 // PictureSources is the app's ArtworkCache.Allowed list for the metadata
-// server at server: TMDB, the server's own pictures, TVmaze and TheTVDB.
+// server at server: TMDB, the server's own pictures (under /metadata/v1/img and
+// /metadata/v1/img), TVmaze and TheTVDB.
 func PictureSources(server string) []string {
-	return []string{metadata.ImageBase + "/", server + "/v1/img/", TVMazeImages, TVDBImages}
+	return []string{metadata.ImageBase + "/", server + "/metadata/v1/img/", TVMazeImages, TVDBImages}
 }
 
 // ErrArtworkURL means a picture URL is not from an allowed place.
@@ -114,7 +115,7 @@ const tmdbIdle = 30 * 24 * time.Hour
 func IsTMDBPicture(url string) bool { return strings.HasPrefix(url, metadata.ImageBase+"/") }
 
 // TMDBPassThrough maps a TMDB picture to the metadata server's pass-through
-// address ({server}/v1/img/tmdb/{size}/{file}), asked only when TMDB's own
+// address ({server}/metadata/v1/img/tmdb/{size}/{file}), asked only when TMDB's own
 // network fails; the server stores nothing.
 func TMDBPassThrough(server string) func(string) string {
 	server = strings.TrimRight(server, "/")
@@ -127,7 +128,7 @@ func TMDBPassThrough(server string) func(string) string {
 		if _, ok := TMDBArtworkURL(metadata.ImageBase, size, file); !ok {
 			return ""
 		}
-		return server + "/v1/img/tmdb/" + size + "/" + file
+		return server + "/metadata/v1/img/tmdb/" + size + "/" + file
 	}
 }
 
@@ -258,9 +259,9 @@ func StableArtworkURL(url string) bool {
 		return false
 	}
 	switch p := u.Path; {
-	case strings.Contains(p, "/v1/img/"):
+	case metadata.HasPictureRoot(p, ""):
 		return u.Query().Get("v") == ""
-	case strings.Contains(p, "/v1/music/cover/"), strings.Contains(p, "/release-group/"), strings.Contains(p, "/release/"):
+	case strings.Contains(p, "/metadata/v1/music/cover/"), strings.Contains(p, "/release-group/"), strings.Contains(p, "/release/"):
 		return true
 	}
 	return false
@@ -674,7 +675,7 @@ func (c *ArtworkCache) allowed(url string) bool {
 	return c.allowedAt(c.rehome(url))
 }
 
-// rehome moves a picture saved on another host's /v1/img/ store (an older
+// rehome moves a picture saved on another host's /metadata/v1/img/ store (an older
 // server address) to the same picture on the official server, so it is
 // asked only from there. Self-hosted servers keep every address as it is.
 func (c *ArtworkCache) rehome(raw string) string {
@@ -682,7 +683,7 @@ func (c *ArtworkCache) rehome(raw string) string {
 		return raw
 	}
 	u, err := neturl.Parse(raw)
-	if err != nil || u.Scheme != "https" || u.User != nil || !strings.HasPrefix(u.Path, "/v1/img/") {
+	if err != nil || u.Scheme != "https" || u.User != nil || !hasRootPrefix(u.Path) {
 		return raw
 	}
 	own, err := neturl.Parse(c.Server)
@@ -694,6 +695,12 @@ func (c *ArtworkCache) rehome(raw string) string {
 		out += "?" + u.RawQuery
 	}
 	return out
+}
+
+// hasRootPrefix says path starts with one of the server's picture roots.
+func hasRootPrefix(path string) bool {
+	_, ok := metadata.CutPictureRoot(path)
+	return ok
 }
 
 // allowedAt says url itself is from an allowed place.

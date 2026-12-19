@@ -23,10 +23,15 @@ export interface ReleaseScope {
 const outcomeKeys = ['chosen', 'held', 'passed_over', 'refused', 'turned_down'];
 const outcomeWord = (k: string): string | undefined => (outcomeKeys.includes(k) ? t(`mediafiles.release.${k}`) : undefined);
 
+// A judged winner can still be picked. Only the saved state records a previous choice.
+export function allChosen(rows: Pick<ReleaseView, 'state'>[]): boolean {
+	return rows.length > 0 && rows.every((r) => r.state === 'chosen');
+}
+
 // A real state beats the judged outcome; an outcome alone is only what "would" happen.
 export function verdict(r: Pick<ReleaseView, 'state' | 'outcome'>): string {
 	if (r.state === 'turned_down') return t('mediafiles.release.turned_down');
-	if (r.state === 'chosen') return t('mediafiles.release.chosen');
+	if (r.state === 'chosen') return t('mediafiles.release.previouslyChosen');
 	if (r.state === 'held') return t('mediafiles.release.held');
 	if (r.outcome === 'chosen') return t('mediafiles.release.wouldChoose');
 	if (r.outcome === 'held') return t('mediafiles.release.wouldHold');

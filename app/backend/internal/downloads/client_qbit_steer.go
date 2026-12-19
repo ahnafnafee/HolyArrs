@@ -83,6 +83,12 @@ func (q *Qbittorrent) SetShareLimits(ctx context.Context, hashes []string, l Sha
 	} else if l.Action != "" {
 		return ErrShareAction
 	}
+	// qBittorrent 5.3 refuses the call without a mode; Default keeps the category or global mode.
+	if newer, err = q.qbitAPIAtLeast(ctx, 2, 15, 3); err != nil {
+		return err
+	} else if newer {
+		f.Set("shareLimitsMode", "Default")
+	}
 	_, err = q.call(ctx, http.MethodPost, "torrents/setShareLimits", f)
 	return err
 }

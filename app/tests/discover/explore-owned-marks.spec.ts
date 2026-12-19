@@ -82,8 +82,8 @@ async function marks(browser: Browser, id: number, size: { width: number; height
 	await p.getByTestId('explore-type').getByRole('radio', { name: 'Movies' }).click();
 	await expect(p).toHaveURL(/type=movies/);
 	await read('main');
-	await p.getByTestId('genre-picker').getByRole('button').first().click();
-	await p.getByTestId('music-genre-tiles').getByRole('link', { name: 'Action', exact: true }).click();
+	// The genre page opens from its address (the Filters sheet's genres narrow the catalog instead).
+	await p.goto('/explore?type=movies&genre=28');
 	await expect(p).toHaveURL(/type=movies.*genre=28/);
 	await read('genre');
 	await ctx.close();

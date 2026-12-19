@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.2: importē failus ar roku no Bibliotēkas.** Filmu failiem pirms importa pārbauda garumu, video un audio, kā arī daudz labojumu. [Skaties, kas jauns](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: mazāk iestrēgušu lejupielāžu.** Salabotas beigtās un apstājušās torrentu lejupielādes, Usenet importi un metadatu baneris. [Skaties, kas jauns](https://holyarrs.com/whats-new/)
 
 > Katrs plakāts, treileris un vērtējums tavā HolyArrs nāk no servera, ko es pats uzturu un apmaksāju, lai tas paliktu bezmaksas visiem. Ja HolyArrs ir padarījis filmu vakaru mazliet labāku, sponsors palīdz mums visiem uzturēt gaismu 💛
 >
@@ -82,7 +82,7 @@ services:
 docker compose up -d
 ```
 
-Atver `http://your-server:6262` un izveido īpašnieka kontu. Īsa iestatīšana pavada tevi cauri mapēm, lejupielādētājam un avotam.
+Atver `http://your-server:6262` un izveido īpašnieka kontu. Īsa iestatīšana pavada tevi cauri mapēm, lejupielādētājam un indeksētājam.
 
 Nekādu API atslēgu, kas jāmeklē. Nekāda otra konteinera. Katrs iestatījums ir paskaidrots [rokasgrāmatā](#manual) tālāk.
 
@@ -109,15 +109,15 @@ Tāpēc es to uzbūvēju.
 
 ## 🎬 Pieprasi nosaukumu, un tas parādās tavā bibliotēkā
 
-Kāds pieprasa nosaukumu. HolyArrs pārmeklē tavus avotus, ar taviem izvēles noteikumiem izvēlas labāko izlaidumu, nosūta to tavam lejupielādētājam un ievieto tavā bibliotēkā. Tavs multivides serveris par to uzzina, tiklīdz tas ir klāt.
+Kāds pieprasa nosaukumu. HolyArrs pārmeklē tavus indeksētājus, ar taviem kvalitātes noteikumiem izvēlas labāko izlaidumu, nosūta to tavam lejupielādētājam un ievieto tavā bibliotēkā. Tavs multivides serveris par to uzzina, tiklīdz tas ir klāt.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Pārlūko kā straumēšanas lietotnē. Pieprasi jebko. Tā to atrod. Tieši uz tavu lejupielādētāju. Subtitri saglabāti. Iekšā tavā bibliotēkā." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | Pārlūko kā straumēšanas lietotnē. Uzvelc kursoru virs nosaukuma, un sāk spēlēt treileris. |
-| 🙋 **Requests** | Viss seriāls vai tikai viena sezona. Tu apstiprini, vai ļauj uzticamiem cilvēkiem apiet rindu. Plex un Pulsarr skatīšanās saraksti var kļūt par pieprasījumiem. |
-| 🎯 **Pick rules** | Tu izlem, kurš izlaidums uzvar: izmērs, kvalitāte, valoda. |
+| 🙋 **Requests** | Filma, viss seriāls vai tikai viena sezona. Tu apstiprini, vai ļauj uzticamiem cilvēkiem apiet rindu. Plex un Pulsarr skatīšanās saraksti var kļūt par pieprasījumiem. |
+| 🎯 **Quality Rules** | Tu izlem, kurš izlaidums uzvar: izmērs, kvalitāte, valoda. |
 | 💬 **Subtitri** | Tavās izvēlētajās valodās, atrasti subtitru vietnēs un saglabāti kopā ar failu. |
 | 📅 **Calendar** | Kas tiks rādīts nākamais visam, kam tu seko. |
 | 🔔 **Alerts** | Discord, e-pasts, Telegram, ntfy, Gotify, Pushover vai webhook. |
@@ -148,27 +148,26 @@ Kāds pieprasa nosaukumu. HolyArrs pārmeklē tavus avotus, ar taviem izvēles n
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Lejupielādētāji: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Multivides serveri: Plex, Jellyfin, Emby." /></picture>
 
 - **Lejupielādētāji:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Multivides serveri:** Plex, Jellyfin, Emby
-- **Avoti:** jebkurš Torznab vai Newznab indeksētājs, vai Prowlarr vai Jackett
-- **Importē tavu iestatījumu kopu no:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Multivides serveri:** Plex, Jellyfin, Emby, Silo (priekšskatījums), Kodi, Navidrome/Subsonic
+- **Indeksētāji:** iebūvētas torrent vietnes, jebkurš Torznab vai Newznab indeksētājs, vai tavs Prowlarr vai Jackett
 
 <a id="moving"></a>
 
 ## 🚚 Paņem savu veco iestatījumu kopu līdzi
 
-Atver **Settings > Import from other apps** (iestatījumi > importēt no citām lietotnēm), pievieno katras vecās lietotnes adresi un API atslēgu (vai dublējuma zip), izvēlies, kas tiks pārņemts, un tad izvēlies **Import** (importēt). Importu vēlāk var atsaukt.
+Atver **Settings > Import from Old Apps** (iestatījumi > importēt no vecajām lietotnēm), pievieno katras vecās lietotnes adresi un API atslēgu (qBittorrent: vai lietotājvārdu un paroli) (vai dublējuma zip), izvēlies, kas tiks pārņemts, un tad izvēlies **Import** (importēt). Importu vēlāk var atsaukt.
 
 | No | Kas tiek pārņemts |
 |---|---|
-| Sonarr, Radarr, Lidarr | Bibliotēkas mapes, nosaukumi, kvalitātes profili kā izvēles noteikumi, izņēmumi, nosaukumu veidošana, indeksētāji un lejupielādētāji |
-| Prowlarr | Indeksētāji kā avoti |
-| Bazarr | Noklusējuma subtitru valodas |
+| Sonarr, Radarr, Lidarr | Bibliotēkas mapes, nosaukumi, kvalitātes profili kā kvalitātes noteikumi, izņēmumi, nosaukumu veidošana, indeksētāji un lejupielādētāji |
+| Prowlarr | Indeksētāji |
+| Bazarr | Noklusējuma subtitru valodas un subtitru vietnes, kurām nav vajadzīgs konts |
 | Seerr, Overseerr | Cilvēki un viņu gaidošie vai apstiprinātie pieprasījumi |
 | qBittorrent, SABnzbd | Lejupielādētāji |
 
 HolyArrs tikai nolasa tavas vecās lietotnes un neko tajās nemaina, tāpēc vari darbināt abas blakus, līdz tam uzticies.
 
-Atslēgas un paroles paliek vecajā vietā; tu tās ieraksti vēlreiz vai importē no faila. Pielāgotie formāti, birkas un vēsture netiek pārņemti. Multivides faili netiek pārvietoti nekad. Soli pa solim: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Atslēgas un paroles paliek vecajā vietā; tu tās ieraksti vēlreiz vai importē no faila. Pielāgotie formāti tiek pārņemti kā tos vērtējošo kvalitātes noteikumu pazīmes; birkas netiek pārņemtas. Sonarr un Radarr atnes nesenā lejupielāžu vēsturi. Multivides faili netiek pārvietoti nekad. Soli pa solim: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Ko tā vēl nedara
 
@@ -281,7 +280,7 @@ Katrs ir rakstīts kā `<outside>:<inside>`. Maini tikai kreiso pusi.
 | `-v /tv` | Neobligāts. Seriālu bibliotēkas mape. |
 | `-v /music` | Neobligāts. Mūzikas bibliotēkas mape. |
 | `-v /downloads` | Neobligāts. Tava lejupielādētāja lejupielāžu mape. |
-| `--read-only=true` | Neobligāts. Rakstāmam jābūt tikai `/config` un `/tmp`. |
+| `--read-only=true` | Neobligāts. Pievieno `--tmpfs /tmp`; rakstāmam jābūt tikai `/config` un `/tmp`. |
 | `--user=1000:1000` | Neobligāts. Palaist kā noteiktu lietotāju. `PUID` un `PGID` tad tiek ignorēti. |
 
 Vairāk mainīgo (reversais starpniekserveris, URL base, saglabāšanas ceļš): [Vides mainīgie](https://docs.HolyArrs.com/reference/env-vars/).
@@ -312,7 +311,7 @@ HolyArrs nekad nemaina tavu multivides vai lejupielāžu mapju īpašnieku. Dod 
 
 Atver `http://your-server:6262` un uzreiz izveido īpašnieka kontu. Noklusējuma paroles nav. Kamēr tu to neizveido, par īpašnieku kļūst tas, kurš HolyArrs atver pirmais.
 
-Iestatīšana, kas atveras pēc tam, jautā par tavām mapēm, lejupielādētāju un avotu. Pamācība: [First run](https://docs.HolyArrs.com/start/first-run/).
+Iestatīšana, kas atveras pēc tam, jautā par tavām mapēm, lejupielādētāju un indeksētāju. Pamācība: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -337,7 +336,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Ja jaunā versija maina datu glabāšanas veidu, HolyArrs vispirms izveido dublējumu. Lai pie tā atgrieztos: `docker exec holyarrs /holyarrs restore --pre-update`, tad `docker restart holyarrs`. Atjaunināšanas laikā nekad nenoņem `/config`. Skaties [Updates](https://docs.HolyArrs.com/run/updates/).
+Ja jaunā versija maina datu glabāšanas veidu, HolyArrs vispirms izveido dublējumu. Lai atgrieztos, seko [Atgriešanās pie vecākas versijas](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). Atjaunināšanas laikā nekad nenoņem `/config`.
 
 ## Drošība
 
@@ -395,7 +394,7 @@ Vairāk: [Troubleshooting](https://docs.HolyArrs.com/help/troubleshooting/).
 | --- | --- |
 | Jautājums | [Discord](https://discord.com/invite/mthsvesKpC) |
 | Ideja vai balss | [r/HolyArrs](https://reddit.com/r/HolyArrs) un [ceļvedis](https://holyarrs.com/roadmap/) |
-| Kļūda | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (tikai kļūdas un ceļvedis) |
+| Kļūda | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (kļūdas, ceļvedis un plānotie pull request) |
 | Drošības problēma | [SECURITY](../SECURITY.md) |
 | Kaut kas cits | support@HolyArrs.com |
 
@@ -403,7 +402,7 @@ Vairāk: [Troubleshooting](https://docs.HolyArrs.com/help/troubleshooting/).
 
 Izlasi [CONTRIBUTING](../CONTRIBUTING.md), tad [Architecture](../../docs/dev/architecture.md) un [Setup](../../docs/dev/setup.md). Atver issue, pirms veic lielas izmaiņas.
 
-Tavā pirmajā pull request robots palūgs piekrist īsam licences līgumam ([CLA.md](../CLA.md)). Viens klikšķis, vienu reizi.
+Tavā pirmajā pull request robots palūgs piekrist īsam licences līgumam ([CLA.md](../CLA.md)). Tu atbildi ar vienu teikumu, vienu reizi.
 
 ## Licence
 

@@ -720,7 +720,7 @@
 	   restyle the whole page twice (about 28ms each on Settings) as the bell and the picture changed class. */
 	:global(.ui-sidebar.collapsed .foot) { flex-direction: column; align-items: stretch; }
 	.alerts-bell.only { align-self: flex-start; margin-inline-start: calc((var(--sidebar-collapsed) - 20px - 34px) / 2); }
-	.alerts-bell { position: relative; flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; color: var(--text-muted); }
+	.alerts-bell { position: relative; flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: var(--r-btn); color: var(--text-muted); }
 	.alerts-bell:hover, .alerts-bell[aria-expanded='true'] { color: var(--text); background: var(--surface-2); }
 	.alerts-bell:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.alerts-count { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: calc(8px * var(--radius-scale, 1)); display: grid; place-items: center; font: 700 10px/1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--bg); background: var(--text-muted); box-shadow: 0 0 0 2px var(--sidebar-solid, var(--bg)); }

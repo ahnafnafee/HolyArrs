@@ -26,6 +26,9 @@ export function createCatalog(ctx: CatalogCtx) {
 	const picked = $derived(ctx.genre && !filtering(filter) ? { ...emptyFilter(), with: [String(ctx.genre.id)] } : filter);
 
 	return {
+		get type() {
+			return ctx.type;
+		},
 		get filter() {
 			return filter;
 		},

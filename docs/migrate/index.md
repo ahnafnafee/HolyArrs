@@ -17,7 +17,7 @@ HolyArrs only reads the old apps. Nothing in them changes, and your media files 
 
 ## Import your setup
 
-1. Open **Settings > Import from other apps**. You should see four steps in a row at the top.
+1. Open **Settings > Import from Old Apps**. You should see four steps in a row at the top.
 2. **Read your apps:** click **Add an app** for each old app. You should see each app listed with a switch.
 3. **What to import:** turn on the groups you want to bring over.
 4. **Import:** HolyArrs checks what will be added first. Nothing changes yet. Answer any row under **Needs a choice**, then click **Import** and confirm. You can leave the page while it runs.
@@ -30,7 +30,7 @@ Keys and passwords never come over. See [After the import](#after-the-import).
 | Order | App | Why this order |
 | --- | --- | --- |
 | 1 | Radarr, Sonarr | Library folders and titles come first. See [Sonarr and Radarr](sonarr-radarr.md). |
-| 2 | Lidarr, Prowlarr, Bazarr | Music, Sources and subtitle languages. See [Lidarr, Bazarr and Prowlarr](lidarr-bazarr-prowlarr.md). |
+| 2 | Lidarr, Prowlarr, Bazarr | Music, Indexers and subtitle languages. See [Lidarr, Bazarr and Prowlarr](lidarr-bazarr-prowlarr.md). |
 | 3 | qBittorrent, SABnzbd | Downloaders. Read them in the same import as the apps above. |
 | 4 | Seerr, Overseerr | People and requests, matched to titles already here. See [Request apps](requests-apps.md). |
 
@@ -42,15 +42,15 @@ Each item below comes over paused or off. Type its secret, check it, then turn i
 
 | Item | Where | What to do |
 | --- | --- | --- |
-| Sources | **Settings > Sources** | Type the key, then resume. |
+| Indexers | **Settings > Indexers** | Type the key, then resume. |
 | Downloaders | **Settings > Downloaders** | Type the password or key, then resume. |
-| Alerts | **Settings > Alerts** | Type the link or mail password, then turn on. |
-| Outside lists | **Settings > Outside lists** | Check folder and Pick rules, then turn on. A Trakt list needs your Trakt key first. |
-| People | **Settings > Users and roles** | Send invites. |
+| Alerts | **Settings > Where to Send** | Type the link or mail password, then turn on. |
+| Outside lists | **Settings > Lists & Tracking** | Check folder and Quality Rules, then turn on. A Trakt list needs your Trakt key first. |
+| People | **Settings > People** | Send invites. |
 
-A Source, Downloader or Alert that had tags in the old app now serves every title of its kind. Check it before you turn it on.
+An Indexer, Downloader or Alert that had tags in the old app now serves every title of its kind. Check it before you turn it on.
 
-Sources and Downloaders arrive with **May reach the local network** off. Turn it on only for one on your home network. Cloud metadata addresses stay blocked either way.
+Indexers and Downloaders arrive with **May reach the local network** off. Turn it on only for one on your home network. Cloud metadata addresses stay blocked either way.
 
 To type many keys at once, see [Import keys from a file](import-secrets.md).
 
@@ -59,7 +59,7 @@ To type many keys at once, see [Import keys from a file](import-secrets.md).
 - **Media files.** The import never moves, renames, copies or deletes a file.
 - **Keys, passwords, tokens and cookies.** The Import step and the report list each under **Keys to type again**.
 - **Settings with no match here.** Each one is on the **not imported** list with its reason.
-- **History.** The old apps' history is not read. The person who asked for a title does come over.
+- **Older history.** Sonarr and Radarr bring their newest 5,000 sent, imported and failed downloads each, onto each title's History. Other history, and Lidarr's, is not read. The person who asked for a title does come over.
 
 ## If it does not work
 
@@ -81,9 +81,9 @@ To type many keys at once, see [Import keys from a file](import-secrets.md).
 **Undo.** Click **Undo this import** at step 4 (for an older import, **Open** it first). The undo runs in the background and removes only what that import added, newest first:
 
 - titles leave the Library; their files stay where they are,
-- Sources, Downloaders, Alerts, subtitle sites, people, requests and Never-add entries it added are removed,
+- Indexers, Downloaders, Alerts, subtitle sites, people, requests and Never-add entries it added are removed,
 - Outside lists it added are removed while still paused,
-- naming, default subtitle languages and waits on Pick rules go back to what they were.
+- naming, default subtitle languages and waits on Quality Rules go back to what they were.
 
 What you set up or changed after the import stays, and the undo report lists it: a secret you typed, a person or Outside list you turned on, naming, languages or waits you changed. Library folders that held titles stay, because the removed titles keep their History.
 
@@ -118,7 +118,7 @@ Body of plan, dry-run and moves (moves also take `"plan_hash"`):
 }
 ```
 
-A person choice is `owner` (old app's owner only), `admin`, `merge` or `skip`. Groups you can skip: `folders`, `pick_rules`, `titles`, `never_add`, `outside_lists`, `sources`, `downloaders`, `naming`, `subtitles`, `people`, `wishlist`, `alerts`.
+A person choice is `owner` (old app's owner only), `admin`, `merge` or `skip`. Groups you can skip: `folders`, `pick_rules`, `titles`, `never_add`, `turned_down`, `outside_lists`, `sources`, `downloaders`, `naming`, `subtitles`, `people`, `wishlist`, `alerts`.
 
 </details>
 
@@ -127,8 +127,9 @@ A person choice is `owner` (old app's owner only), `admin`, `merge` or `skip`. G
 | Page | Use it to |
 | --- | --- |
 | [Sonarr and Radarr](sonarr-radarr.md) | Bring over folders, shows, movies and their rules. Do this first. |
-| [Lidarr, Bazarr and Prowlarr](lidarr-bazarr-prowlarr.md) | Bring over music, subtitle languages and Sources. |
+| [Lidarr, Bazarr and Prowlarr](lidarr-bazarr-prowlarr.md) | Bring over music, subtitle languages and Indexers. |
 | [Seerr and Overseerr](requests-apps.md) | Bring over people and open requests. |
+| [Profilarr](profilarr.md) | Keep Profilarr or Recyclarr, or bring formats over. |
 | [Read your old apps](what-is-read.md) | See exactly what HolyArrs reads and keeps. |
 | [Import keys from a file](import-secrets.md) | Type many keys at once. |
 

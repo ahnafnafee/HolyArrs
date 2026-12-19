@@ -51,7 +51,7 @@ type WikiEntity struct {
 	Wikipedia  string       `json:"wikipedia"`
 	Summary    *WikiSummary `json:"summary"`
 	// Image is a person's photo for when TMDB has none: the server's stored
-	// copy of the Wikimedia Commons photo ({server}/v1/img/person/...), or a
+	// copy of the Wikimedia Commons photo ({server}/metadata/v1/img/person/...), or a
 	// TVmaze link.
 	Image string `json:"image"`
 }
@@ -70,7 +70,7 @@ func (s *Service) WikiTitle(ctx context.Context, kind, id string) (WikiEntity, e
 	if (kind != "movie" && kind != "tv") || !serviceID("tmdb", id) {
 		return WikiEntity{}, ErrServiceInvalid
 	}
-	return s.wikiEntity(ctx, "/v1/wikidata/title/"+kind+"/"+id)
+	return s.wikiEntity(ctx, "/metadata/v1/wikidata/title/"+kind+"/"+id)
 }
 
 // WikiPerson reads awards, life facts and the Wikipedia bio for a TMDB person;
@@ -79,7 +79,7 @@ func (s *Service) WikiPerson(ctx context.Context, id, name string) (WikiEntity, 
 	if !serviceID("tmdb", id) {
 		return WikiEntity{}, ErrServiceInvalid
 	}
-	path := "/v1/wikidata/person/" + id
+	path := "/metadata/v1/wikidata/person/" + id
 	if name = strings.TrimSpace(name); name != "" && len(name) <= 100 {
 		path += "?name=" + url.QueryEscape(name)
 	}
@@ -124,7 +124,7 @@ func (s *Service) AwardWinners(ctx context.Context, kind string) ([]AwardWinner,
 	var out struct {
 		Results []AwardWinner `json:"results"`
 	}
-	if err := s.wikiGet(ctx, "/v1/wikidata/award-winners?kind="+kind, 4<<20, &out); err != nil {
+	if err := s.wikiGet(ctx, "/metadata/v1/wikidata/award-winners?kind="+kind, 4<<20, &out); err != nil {
 		return nil, err
 	}
 	return out.Results, nil

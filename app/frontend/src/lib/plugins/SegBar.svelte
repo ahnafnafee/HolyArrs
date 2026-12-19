@@ -86,5 +86,5 @@
 	.dlabel { flex: none; color: var(--text-muted); font: 600 11px/1.2 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; }
 	.spick { width: 100%; min-width: 0; }
 	.spick select { width: 100%; height: 36px; padding: 0 26px 0 10px; border: 0; border-radius: var(--r-btn); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); color: var(--text); font: inherit; font-size: 13px; text-overflow: ellipsis; cursor: pointer; }
-	.spick select:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: -2px; }
+	.spick select:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: -2px; }
 </style>

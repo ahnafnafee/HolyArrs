@@ -150,6 +150,8 @@ func (l *Linker) siloSeriesOf(ctx context.Context, m domain.MediaServer, episode
 type siloPlay struct {
 	UserID        string    `json:"user_id"`
 	Username      string    `json:"username"`
+	ProfileID     string    `json:"profile_id"`
+	ProfileName   string    `json:"profile_name"`
 	MediaItemID   string    `json:"media_item_id"`
 	MediaType     string    `json:"media_type"`
 	EndedAt       time.Time `json:"ended_at"`
@@ -198,23 +200,29 @@ func (l *Linker) siloWatchPass(ctx context.Context, m domain.MediaServer, keys m
 		return nil, err
 	}
 	p := newWatchPass()
+	var plays []siloPlay
+	if err := l.siloPlays(ctx, m, "", func(pl siloPlay) { plays = append(plays, pl) }); err != nil {
+		return nil, err
+	}
+	who, err := l.siloWatchers(ctx, m, plays)
+	if err != nil {
+		return nil, err
+	}
 	var episodes []siloPlay
-	err := l.siloPlays(ctx, m, "", func(pl siloPlay) {
-		p.names[pl.UserID] = pl.Username
+	for _, pl := range plays {
+		account, name := who(pl)
+		p.names[account] = name
 		at := pl.EndedAt.UTC()
 		switch pl.MediaType {
 		case "movie":
 			if t := movies[pl.MediaItemID]; t != 0 {
-				p.add(pl.UserID, t, 0, 0, 1, &at)
+				p.add(account, t, 0, 0, 1, &at)
 			}
 		case "episode":
 			if pl.SeasonNumber != nil && pl.EpisodeNumber != nil && *pl.EpisodeNumber > 0 {
 				episodes = append(episodes, pl)
 			}
 		}
-	})
-	if err != nil {
-		return nil, err
 	}
 	if len(episodes) > 0 {
 		seen := map[string]bool{}
@@ -232,11 +240,86 @@ func (l *Linker) siloWatchPass(ctx context.Context, m domain.MediaServer, keys m
 		for _, e := range episodes {
 			if t := shows[series[e.MediaItemID]]; t != 0 {
 				at := e.EndedAt.UTC()
-				p.add(e.UserID, t, *e.SeasonNumber, *e.EpisodeNumber, 1, &at)
+				account, _ := who(e)
+				p.add(account, t, *e.SeasonNumber, *e.EpisodeNumber, 1, &at)
 			}
 		}
 	}
 	return p, nil
+}
+
+// siloProfile is one profile of a Silo account, as its admin list gives it.
+type siloProfile struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	IsPrimary bool   `json:"is_primary"`
+}
+
+// siloWatchers works out whose watch account each play counts for. Silo
+// shares one account between the profiles of a household, so each profile
+// is its own watch account, and a clean-up rule can pick one person. The
+// account's main profile keeps the account's own key and name: history,
+// people links and rules made before profiles were told apart stay as they
+// are. Another profile is keyed <account>:<profile> and named after the
+// profile. Plays with no profile, and every play of an account whose profile
+// list Silo doesn't have (an older Silo answers 404), stay with the account.
+// Any other failure ends the pass, so a passing error never merges profiles
+// back into the account until the next pass.
+func (l *Linker) siloWatchers(ctx context.Context, m domain.MediaServer, plays []siloPlay) (func(siloPlay) (string, string), error) {
+	profiles := map[string]map[string]siloProfile{} // account -> profile id -> profile; nil: no list
+	for _, pl := range plays {
+		if pl.ProfileID == "" {
+			continue
+		}
+		if _, done := profiles[pl.UserID]; done {
+			continue
+		}
+		list, err := l.siloProfiles(ctx, m, pl.UserID)
+		if err != nil && !gone(err) {
+			return nil, err
+		}
+		profiles[pl.UserID] = list
+	}
+	return func(pl siloPlay) (string, string) {
+		list := profiles[pl.UserID]
+		if pl.ProfileID == "" || list == nil {
+			return pl.UserID, pl.Username
+		}
+		pr, known := list[pl.ProfileID]
+		if known && pr.IsPrimary {
+			return pl.UserID, pl.Username
+		}
+		name := pl.ProfileName
+		if known && pr.Name != "" {
+			name = pr.Name // the name Silo shows now, not the one at the time of the play
+		}
+		if name == "" {
+			name = pl.ProfileID
+		}
+		return pl.UserID + ":" + pl.ProfileID, name
+	}, nil
+}
+
+// siloProfiles reads one Silo account's profiles. Silo keeps only a few per
+// account, so the list comes whole, without pages.
+func (l *Linker) siloProfiles(ctx context.Context, m domain.MediaServer, account string) (map[string]siloProfile, error) {
+	b, err := l.do(ctx, m, http.MethodGet, "/api/v2/admin/users/"+url.PathEscape(account)+"/profiles", nil)
+	if err != nil {
+		return nil, err
+	}
+	var page struct {
+		Items []siloProfile `json:"items"`
+	}
+	if json.Unmarshal(b, &page) != nil || page.Items == nil {
+		return nil, errors.New("the server's answer was not a profile list")
+	}
+	out := make(map[string]siloProfile, len(page.Items))
+	for _, pr := range page.Items {
+		if pr.ID != "" {
+			out[pr.ID] = pr
+		}
+	}
+	return out, nil
 }
 
 // siloWatchedEpisodes are the season and episode numbers of one Silo series

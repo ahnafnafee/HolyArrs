@@ -12,7 +12,7 @@
 <script lang="ts">
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
-	import { createSearchEntry, createSearchArtists, createSearchRecent, createSearchBrowse, SearchShowCard, SearchFilters, createSearchFiltered, writeFilters } from '#lib/discover/index.ts';
+	import { createSearchEntry, createSearchArtists, createSearchRecent, createSearchBrowse, SearchShowCard, SearchFiltersButton, createSearchFiltered, writeFilters } from '#lib/discover/index.ts';
 	import { artistCard, inLibrary, movieCard, personCard, showCard, type Card, type LibraryAnswer } from '#lib/discover/index.ts';
 	import SearchScopes, { standardSearchScopes } from '#lib/discover/SearchScopes.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -21,6 +21,7 @@
 	import Shelf from '#lib/ui/Shelf.svelte';
 	import WideCard from '#lib/ui/WideCard.svelte';
 	import Chip from '#lib/ui/Chip.svelte';
+	import SearchRecent from './SearchRecent.svelte';
 	import { Orbit, SkRail, SkGrid } from '#lib/ui/sk/index.ts';
 	import type { PersonSummary } from '#lib/ui/people.ts';
 	import IconButton from '#lib/ui/IconButton.svelte';
@@ -485,7 +486,7 @@
 	}} />
 	{#if sf.applies(scope)}
 		<div class="types" data-pin-pills>
-			{#if sf.applies(scope)}<SearchFilters value={sf.filters} kind={scope} onchange={(f) => sf.set(f)} />{/if}
+			{#if sf.applies(scope)}<SearchFiltersButton value={sf.filters} kind={scope} onchange={(f) => sf.set(f)} />{/if}
 		</div>
 	{/if}
 
@@ -580,17 +581,7 @@
 		{:else if filtering}
 			{#if sf.busy}{@render resultsSkeleton()}{:else if !plainShown}<div class="empty" data-testid="search-filters-empty"><h2 class="h2">{t('discover.searchFilters.nothing')}</h2><Button variant="secondary" onclick={() => sf.clear()}>{t('discover.searchFilters.clear')}</Button></div>{/if}
 		{:else if !searchField.term.trim() || (waiting && !stale)}
-			{#if recents.recent.length}
-				<section class="recent" aria-labelledby="recent-h">
-					<div class="recent-head">
-						<h2 id="recent-h" class="sec">{t('discover.search.recentSearches')}</h2>
-						<button type="button" class="clear-all" onclick={recents.clearRecent}>{t('discover.search.clear')}<span class="sr-only"> {t('discover.search.recentSearches2')}</span></button>
-					</div>
-					<div class="chips">
-						{#each recents.recent as q (q)}<Chip label={q} icon="clock" onclick={() => recents.pickRecent(q)} />{/each}
-					</div>
-				</section>
-			{/if}
+			{#if recents.recent.length}<SearchRecent recent={recents.recent} onpick={recents.pickRecent} onclear={recents.clearRecent} />{/if}
 			<section class="browse" aria-labelledby="browse-h" data-testid="search-browse">
 				<!-- On the sectioned tabs the section names head the page; "Browse" stays for screen readers only. -->
 				<h2 id="browse-h" class={scope === 'music' ? 'h1' : 'sr-only'}>{scope === 'people' ? t('discover.search.people') : t('discover.search.browse2')}</h2>
@@ -754,13 +745,6 @@
 	/* Phones only: the top bar (and its field) is hidden under 768 px. */
 	.phone-field { display: none; }
 	@media (max-width: 767px) { .phone-field { position: sticky; top: 8px; z-index: 22; display: flex; justify-content: center; } .phone-field :global(.ui-search) { width: 100%; } }
-	/* The same floating glass pill as Explore's type switch. */
-	.types { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; pointer-events: none; }
-	.types > :global(:is(.ui-btn, .ui-sheet)) { pointer-events: auto; }
-	.types :global(.ui-seg) { pointer-events: auto; background: color-mix(in srgb, var(--surface-2) 70%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 10px 30px color-mix(in srgb, var(--shade, #000) 28%, transparent), 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); }
-	@media (max-width: 767px) { .types :global(.ui-seg) { display: grid; width: 100%; } .types :global(.ui-seg button) { padding: 0 6px; } }
-	/* Narrow phones: the words stay (they say more than the icons), the icons go, so five kinds fit in one row; a long word wraps, never cut. */
-	@media (max-width: 419px) { .types :global(.ui-seg button) { padding: 0 2px; font-size: 12.5px; } .types :global(.ui-seg button .icon), .types :global(.ui-seg button svg) { display: none; } }
 	.results-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; margin-bottom: -12px; }
 	.results-head .count { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.results-head :global(.ui-seg) { flex: none; }
@@ -786,11 +770,6 @@
 	.mood-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 8px; } .mood-head p { margin: 0; }
 	.mood { display: flex; flex-direction: column; gap: 16px; }
 	.muted { color: var(--text-muted); }
-	.recent { display: flex; flex-direction: column; gap: 12px; }
-	/* The same head as a Shelf row: the name at the left, its action at the right edge like See all. */
-	.recent-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-	.clear-all { display: inline-flex; align-items: center; min-height: 44px; flex: none; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--accent-text); font: var(--t-callout); font-weight: 500; cursor: pointer; }
-	.clear-all:hover { text-decoration: underline; text-underline-offset: 3px; } .clear-all:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.chips { display: flex; flex-wrap: wrap; gap: 8px; }
 	.people-chips { margin: 0 0 16px; }
 	.more { min-height: 40px; display: grid; place-items: center; padding: 16px 0; }

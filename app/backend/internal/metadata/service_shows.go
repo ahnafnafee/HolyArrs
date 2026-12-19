@@ -116,7 +116,7 @@ func (p *serviceShows) Show(ctx context.Context, id string) (Show, error) {
 }
 
 // AnimeShows wraps the live TMDB show source, which reads TMDB through
-// the server's /v1/tmdb and so never passes serviceShows.Show: Japanese
+// the server's /metadata/v1/tmdb and so never passes serviceShows.Show: Japanese
 // TMDB shows it returns get their release-name numbers here.
 func (s *Service) AnimeShows(direct ShowProvider) ShowProvider {
 	return animeShows{ShowProvider: direct, numbers: &serviceShows{service: s, provider: "tmdb"}}
@@ -471,7 +471,7 @@ func (s *Service) mazeLookup(ctx context.Context, kind, value string) (string, e
 	if !ok {
 		return "", ErrNotFound
 	}
-	e, err := s.get(ctx, "/v1/shows/tvmaze/by-"+kind+"/"+value, "tvmaze", kind+":"+value, nil)
+	e, err := s.get(ctx, "/metadata/v1/shows/tvmaze/by-"+kind+"/"+value, "tvmaze", kind+":"+value, nil)
 	if err != nil {
 		return "", err
 	}

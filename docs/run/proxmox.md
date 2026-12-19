@@ -126,7 +126,7 @@ systemctl start holyarrs
 The newer data stays in `/var/lib/holyarrs.newer` until you delete it. If the app shows its go-back page, the one-time code is in `journalctl -u holyarrs`, not in a Docker log. Read [Updates](updates.md#go-back-to-the-older-version) first.
 :::
 
-HolyArrs tells you when a new version is out and never installs it by itself. Make a [backup](backups.md) and keep the master key before you update.
+HolyArrs tells you when a new version is out and by default does not install it. Make a [backup](backups.md) and keep the master key before you update.
 
 ## If it does not work
 

@@ -144,6 +144,9 @@ func (a *handlers) statusHandlers() *health.StatusHandlers {
 			return string(m.Current()), m.BadValue()
 		},
 		UpdateNewer: func(ctx context.Context) bool { return a.s.Updates.Update(ctx).Newer }, Cache: a.status}
+	if a.s.Downloads != nil {
+		h.StalledDownloaders = a.s.Downloads.StalledDownloaders
+	}
 	if a.s.Parts != nil {
 		h.PartStatuses = func() []jobs.Status { return a.s.Parts.Statuses() }
 	}

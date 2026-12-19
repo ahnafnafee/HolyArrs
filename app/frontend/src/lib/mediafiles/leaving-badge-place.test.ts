@@ -18,11 +18,17 @@ describe('Keep switch sits under the banner', () => {
 		const top = route.slice(route.indexOf('{#if title}'), route.indexOf('{#if shared(title)}'));
 		expect(top).not.toContain('LeavingBadge');
 	});
-	it.each(Object.entries(pages))('%s puts it in the hero status line', (_, src) => {
-		expect(byline(src)).toContain('<LeavingBadge titleId=');
-		expect(src.match(/<LeavingBadge\b/g)).toHaveLength(1);
+	it('the library route keeps the badge in its hero status line', () => {
+		expect(byline(route)).toContain('<LeavingBadge titleId=');
+		expect(route.match(/<LeavingBadge\b/g)).toHaveLength(1);
 	});
-	it('the shared title page asks only for titles in the library', () => {
-		expect(byline(pages['shared title page'])).toMatch(/\{(#|:else )if owned\}[\s\S]*<LeavingBadge titleId=\{owned\.id\}/);
+	// The shared title page and the show page name the leave date in the ⋯ menu's facts instead.
+	it.each([['shared title page', pages['shared title page']], ['show page', pages['show page']]])('%s shows it in the title menu', (_, src) => {
+		expect(src).not.toContain('<LeavingBadge');
+		expect(src).toMatch(/<TitleInfoMenu titleId=/);
+	});
+	it('the title menu names the leave date', () => {
+		const menu = read('../ui/TitleInfoMenu.svelte');
+		expect(menu).toContain('data-testid="title-leaving"');
 	});
 });

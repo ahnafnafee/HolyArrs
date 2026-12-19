@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keepLook, keepWords, libraryState, partlyKept, seasonLook } from './library-state.ts';
+import { isProblem, keepLook, keepWords, libraryState, partlyKept, seasonLook } from './library-state.ts';
 import type { TitleView, SlotView, ShowInfo } from '../core/types.ts';
 
 const now = Date.parse('2026-10-21T00:00:00Z');
@@ -18,10 +18,10 @@ describe('libraryState: movies', () => {
 		expect(label(movie([slot('downloading', { download: dl('paused', 0.48) })]))).toBe('Paused · 48%');
 		expect(label(movie([slot('stalled', { download: dl('stalled', 0.31) })]))).toBe('Stalled · 31%');
 	});
-	it('names a needed decision, a missing file and a better copy', () => {
+	it('names a needed decision, a missing file and a copy below good enough', () => {
 		expect(label(movie([slot('needs_a_decision')]))).toBe('Decision needed — no reason recorded; open the title for details');
 		expect(label(movie([slot('in_library', { file: { RelativePath: 'a', Size: 1, AddedAt: '', State: 'missing' } })]))).toBe('Missing file');
-		expect(label(movie([slot('better_wanted', { file: { RelativePath: 'a', Size: 1, AddedAt: '', Quality: { resolution: 720 } } })]))).toBe('Better copy');
+		expect(label(movie([slot('better_wanted', { file: { RelativePath: 'a', Size: 1, AddedAt: '', Quality: { resolution: 720 } } })]))).toBe('Below good enough');
 	});
 	it('says In library or Missing whether kept up to date or not, with asks and not out yet', () => {
 		// Not kept and nothing there: Missing (the quality is the Quality column's); still the quiet not_kept state, not a problem.
@@ -36,7 +36,7 @@ describe('libraryState: movies', () => {
 		expect(label(movie([slot('wanted')], fourK))).toBe('Missing');
 		expect(label(movie([slot('in_library', { file: { RelativePath: 'a', Size: 1, AddedAt: '', Quality: { resolution: 2160 } } })]))).toBe('In library');
 		const ask = (state: string) => [{ state, title_id: 1 }] as unknown as TitleView['asks'];
-		expect(label(movie([slot('wanted')], { asks: ask('approved') }))).toBe('Searching');
+		expect(label(movie([slot('wanted')], { asks: ask('approved') }))).toBe('Requested');
 		expect(label(movie([slot('wanted')], { asks: ask('asked') }))).toBe('Waiting');
 		expect(label(movie([slot('wanted')], { asks: ask('turned_down') }))).toBe('Declined');
 		expect(label(movie([slot('not_out_yet')], { cinema_date: '2027-05-01T00:00:00Z' }))).toMatch(/^Upcoming · /);
@@ -50,6 +50,24 @@ describe('libraryState: movies', () => {
 });
 
 describe('libraryState: shows', () => {
+	const approved = { asks: [{ state: 'approved', title_id: 1 }] as TitleView['asks'] };
+	it('shows approval without implying a search or ownership before release', () => {
+		const upcoming = show({ in_library: 0, not_out_yet: 10, next_air_date: '2027-05-01' }, approved);
+		const state = libraryState(upcoming, now);
+		expect(state).toMatchObject({ key: 'approved', label: 'Requested', tone: 'idle' });
+		expect(isProblem(state)).toBe(false);
+		expect(libraryState(movie([slot('not_out_yet')], approved), now)).toMatchObject({ key: 'approved', label: 'Requested', tone: 'idle' });
+	});
+	it('counts only copies below good enough and keeps the more urgent states first', () => {
+		const owned = { episodes: 30, in_library: 30 };
+		const below = { ...owned, better_wanted: 17 };
+		const state = libraryState(show(below, approved), now);
+		expect(state).toMatchObject({ key: 'better_wanted', label: '17 · Below good enough', tone: 'wait', pill: 'in_library' });
+		expect(isProblem(state)).toBe(true);
+		expect(label(show({ ...below, in_library: 29, missing: 1 }, approved))).toBe('Missing · 1');
+		expect(label(show({ ...below, downloading: 2 }, approved))).toBe('Downloading · 2');
+		expect(libraryState(show(owned, approved), now)).toMatchObject({ key: 'in_library', label: 'In library · 30/30', tone: 'ok' });
+	});
 	it('shows episodes downloading and a show switched off with nothing there', () => {
 		expect(label(show({ downloading: 2, missing: 3 }))).toBe('Downloading · 2');
 		expect(label(show({ missing: 0, in_library: 0, not_out_yet: 37 }, { keep_up_to_date: false }))).toBe('Missing');

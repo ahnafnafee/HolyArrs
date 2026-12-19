@@ -270,7 +270,11 @@ func (h *Handlers) seriesOf(ctx context.Context, r *http.Request, name string) (
 		if col == nil || col.ID == "" {
 			continue
 		}
-		return cl.CollectionParts(ctx, col.ID)
+		parts, err := cl.CollectionParts(ctx, col.ID)
+		if err != nil {
+			return nil, err
+		}
+		return h.KidItems(ctx, h.KidMax(r), parts, 0), nil
 	}
 	return nil, nil
 }

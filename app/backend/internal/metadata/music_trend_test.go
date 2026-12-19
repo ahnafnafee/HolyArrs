@@ -9,7 +9,7 @@ import (
 
 func TestMusicTrendingReadsList(t *testing.T) {
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/lists/music-trending" || r.Header.Get("Authorization") == "" {
+		if r.URL.Path != "/metadata/v1/lists/music-trending" || r.Header.Get("Authorization") == "" {
 			t.Error("bad request " + r.URL.String())
 		}
 		switch r.URL.RawQuery {

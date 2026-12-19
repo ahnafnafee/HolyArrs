@@ -91,6 +91,7 @@ type qbitTorrent struct {
 	SeedLimit   *int64   `json:"seeding_time_limit"`
 	IdleLimit   *int64   `json:"inactive_seeding_time_limit"`
 	ShareAction string   `json:"share_limit_action"`
+	ShareMode   string   `json:"share_limits_mode"`
 	DoneOn      int64    `json:"completion_on"`
 	QueuePos    int      `json:"priority"`
 	Tracker     string   `json:"tracker"`
@@ -159,6 +160,15 @@ func (q *Qbittorrent) Health(ctx context.Context) (Health, error) {
 	return h, nil
 }
 
+// Keep the state seen at confirmation so the caller can check a paused retry
+// without another round trip to the client.
+func (r AddRequest) confirmedID(j Job) string {
+	if r.confirmed != nil {
+		*r.confirmed = j
+	}
+	return j.ID
+}
+
 // addRefused handles an add qBittorrent took nothing from. A torrent it already
 // has in our category counts as a failure too, so it is looked for first; otherwise the no is
 // about the torrent itself (debrid stand-ins send it when the provider refuses
@@ -166,7 +176,7 @@ func (q *Qbittorrent) Health(ctx context.Context) (Health, error) {
 func (q *Qbittorrent) addRefused(ctx context.Context, hash string, r AddRequest) (string, error) {
 	if r.Category != "" && releasename.ValidInfoHash(hash) && !r.Skip[hash] {
 		if j, err := q.Get(ctx, hash); err == nil && sameCategory(j.Category, r.Category) && !r.Skip[j.ID] {
-			return j.ID, nil
+			return r.confirmedID(j), nil
 		}
 	}
 	return "", releaseRefused{"qbittorrent refused the torrent"}
@@ -282,7 +292,7 @@ func (q *Qbittorrent) Add(ctx context.Context, r AddRequest) (string, error) {
 				continue
 			}
 			if getErr == nil && sameCategory(j.Category, r.Category) && !r.Skip[j.ID] {
-				return j.ID, nil
+				return r.confirmedID(j), nil
 			}
 			break
 		}
@@ -395,6 +405,16 @@ func rootedFileNames(files []File, save, content string) []File {
 				folder = false
 			}
 		}
+	}
+	// One bare file name under a content folder named otherwise, right in the save
+	// path: qBittorrent defines the content path as that file or its top folder, so
+	// it is the folder the client keeps the file in, as Sonarr and Radarr read it
+	// (Decypharr, #2436). A deeper content path is a temp folder while downloading,
+	// and a content path that is the name, but for case or qBittorrent's ".!qB"
+	// mark on an incomplete file, is that file itself.
+	if !rooted && !folder && len(files) == 1 && prefix != "" && !strings.Contains(prefix, "/") {
+		n := strings.ReplaceAll(files[0].Name, `\`, "/")
+		folder = !strings.Contains(n, "/") && !strings.HasPrefix(strings.ToLower(prefix), strings.ToLower(n))
 	}
 	if !rooted && !folder {
 		return files
@@ -651,7 +671,8 @@ func jobFromTorrent(t qbitTorrent) Job {
 	return Job{ID: strings.ToLower(t.Hash), AltID: alt, Name: t.Name, Category: t.Category, Tags: splitTags(t.Tags), SavePath: save, ContentPath: t.ContentPath,
 		Size: t.Size, Progress: t.Progress, Speed: t.DLSpeed, UpSpeed: max(t.UPSpeed, 0), Seeds: max(t.NumSeeds, 0), Peers: max(t.NumLeechs, 0), SeedsTotal: max(t.NumComplete, 0), PeersTotal: max(t.NumIncompl, 0), ETA: eta, State: state, Detail: detail,
 		AddedAt: max(t.AddedOn, 0), Ratio: max(t.Ratio, 0), Limits: t.limits(),
-		DoneAt: max(t.DoneOn, 0), QueuePos: max(t.QueuePos, 0), Tracker: HostOnly(t.Tracker), TrackerProblem: t.problem(),
+		customShareRule: t.ShareMode != "" && t.ShareMode != "Default" || t.ShareAction != "" && t.ShareAction != "Default",
+		DoneAt:          max(t.DoneOn, 0), QueuePos: max(t.QueuePos, 0), Tracker: HostOnly(t.Tracker), TrackerProblem: t.problem(),
 		LimitDown: max(t.DLLimit, 0), LimitUp: max(t.UPLimit, 0),
 		LastActivity: max(t.LastAct, 0), SeedingTime: max(t.SeedTime, 0), SeenComplete: max(t.SeenDone, 0), Uploaded: max(t.Uploaded, 0), TimeActive: max(t.TimeActive, 0), Availability: t.avail()}
 }

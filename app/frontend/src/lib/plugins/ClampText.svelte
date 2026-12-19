@@ -59,5 +59,5 @@
 	.cwrap { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; flex: 1; min-height: 0; min-width: 0; }
 	.cutoff { overflow: hidden; }
 	.more { justify-self: start; align-self: start; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; }
-	.more:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; border-radius: calc(4px * var(--radius-scale, 1)); }
+	.more:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 2px; border-radius: calc(4px * var(--radius-scale, 1)); }
 </style>

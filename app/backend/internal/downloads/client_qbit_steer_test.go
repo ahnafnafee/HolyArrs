@@ -26,6 +26,33 @@ func TestShareLimits52SendsAction(t *testing.T) {
 	}
 }
 
+func TestShareLimits53SendsMode(t *testing.T) {
+	f, q := steerFake(t, "2.16.2")
+	if err := q.SetShareLimits(context.Background(), []string{steerA}, ShareLimits{Ratio: 2, SeedingMinutes: 1440, InactiveMinutes: -1, Action: "stop"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.last("torrents/setShareLimits"); got != "torrents/setShareLimits?hashes="+steerA+"&inactiveSeedingTimeLimit=-1&ratioLimit=2&seedingTimeLimit=1440&shareLimitAction=Stop&shareLimitsMode=Default" {
+		t.Fatal(got)
+	}
+}
+
+func TestShareLimitsModeFrom2153(t *testing.T) {
+	for v, want := range map[string]bool{"2.11.4": false, "2.12.0": false, "2.15.2": false, "2.15.3": true, "2.15.4": true, "2.16.0": true, "2.16.2": true, "2.17.0": true, "3.0.0": true} {
+		f, q := steerFake(t, v)
+		l := ShareLimits{Ratio: -2, SeedingMinutes: -2, InactiveMinutes: -2}
+		if err := q.SetShareLimits(context.Background(), []string{steerA}, l); err != nil {
+			t.Fatal(v, err)
+		}
+		got := f.last("torrents/setShareLimits")
+		if strings.Contains(got, "shareLimitsMode=Default") != want || strings.Count(got, "shareLimitsMode") > 1 {
+			t.Fatal(v, got)
+		}
+		if want && !strings.Contains(got, "shareLimitAction=Default") {
+			t.Fatal(v, "action missing", got)
+		}
+	}
+}
+
 func TestShareLimits51NoAction(t *testing.T) {
 	f, q := steerFake(t, "2.11.4")
 	if err := q.SetShareLimits(context.Background(), []string{steerA}, ShareLimits{Ratio: 2, SeedingMinutes: -1, InactiveMinutes: 30, Action: "stop"}); !errors.Is(err, ErrShareAction) {

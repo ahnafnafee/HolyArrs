@@ -5,11 +5,11 @@ level: Setup
 sidebar: { order: 3 }
 ---
 
-Import your music, subtitle languages, Sources and Downloaders. The steps match [Import from other apps](index.md); this page lists what each app brings.
+Import your music, subtitle languages, Indexers and Downloaders. The steps match [Import from other apps](index.md); this page lists what each app brings.
 
 ## Import them
 
-1. Open **Settings > Import from other apps** and click **Add an app** for each app.
+1. Open **Settings > Import from Old Apps** and click **Add an app** for each app.
 2. Type the address and API key, and click **Check connection**. For qBittorrent, type the user name and password, or its API key on version 5.2 and later.
 3. Read each app, then go through **What to import** and **Import**. You should see each app's groups in **What to import**.
 
@@ -19,9 +19,9 @@ Import your music, subtitle languages, Sources and Downloaders. The steps match 
 | --- | --- |
 | Library folders | Library folders for music. |
 | Artists | Titles, matched by MusicBrainz id, folders and files in place. A watched artist gets **Keep up to date**. Nothing is searched for. |
-| Quality profiles | The closest **Pick rules** preset (Lossless first, Lossy 320 or V0, Any music). |
+| Quality profiles | The closest **Quality Rules** preset (Lossless first, Lossy 320 or V0, Any music). |
 | Exclusions | The **Never-add** list. |
-| Untagged default wait rule | Waits on the matched Pick rules, up to 7 days. |
+| Untagged default wait rule | Waits on the matched Quality Rules, up to 7 days. |
 | Indexers, download clients, remote path mappings, naming, notifications | Same as for [Sonarr and Radarr](sonarr-radarr.md#what-comes-over). |
 
 Stays behind: metadata profiles, import lists for music, custom formats, release word rules and tags.
@@ -39,17 +39,17 @@ Stays behind: other subtitle sites and their accounts. HolyArrs reaches Addic7ed
 
 | From Prowlarr | In HolyArrs |
 | --- | --- |
-| Torznab, Newznab and RSS indexers | **Sources**, added paused and blocked from your home network. |
+| Torznab, Newznab and RSS indexers | **Indexers**, added paused and blocked from your home network. |
 | Download clients | **Downloaders**, added paused. |
 
 Stays behind: app links, sync profiles, indexer proxies and notification kinds HolyArrs does not have.
 
-Import Prowlarr together with Sonarr and Radarr, or before or after them. The indexers Prowlarr put in those apps are not added again: each one is the same Source as its Torznab, Newznab or RSS indexer in Prowlarr. A site definition in Prowlarr is not moved, so its copy in Sonarr and Radarr comes over once, through Prowlarr. See [The same indexer in more than one app](sonarr-radarr.md#the-same-indexer-in-more-than-one-app).
+Import Prowlarr together with Sonarr and Radarr, or before or after them. The indexers Prowlarr put in those apps are not added again: each one is the same Indexer as its Torznab, Newznab or RSS indexer in Prowlarr. A site definition in Prowlarr is not moved, so its copy in Sonarr and Radarr comes over once, through Prowlarr. See [The same indexer in more than one app](sonarr-radarr.md#the-same-indexer-in-more-than-one-app).
 
-Sources at a Prowlarr address (the copies in Sonarr and Radarr of Prowlarr's site definitions) still search through Prowlarr, so keep it running. If it stops, those Sources say Prowlarr isn't answering.
+Indexers at a Prowlarr address (the copies in Sonarr and Radarr of Prowlarr's site definitions) still search through Prowlarr, so keep it running. If it stops, those Indexers say Prowlarr isn't answering.
 
 :::tip
-To keep Prowlarr running and let it push Sources into HolyArrs instead, see [Old-app API](../reference/old-app-api.md).
+To keep Prowlarr running and let it push Indexers into HolyArrs instead, see [Old-app API](../reference/old-app-api.md).
 :::
 
 ## qBittorrent and SABnzbd

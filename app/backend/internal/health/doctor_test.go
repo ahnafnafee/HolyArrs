@@ -227,3 +227,15 @@ func TestDoctorFoldersLookOnlyReadOnly(t *testing.T) {
 		t.Fatalf("look-only folder %+v %v", fs, err)
 	}
 }
+
+// A Library is only said to take hardlinks when one was tried.
+func TestDoctorHardlinkLineNeedsATest(t *testing.T) {
+	f := Folder{Role: "movie library", Path: "/movies", State: "ok", Free: 1 << 30}
+	if got := f.Check(1, 1).Text; !strings.Contains(got, "hardlinks from downloads not tested") {
+		t.Fatal(got)
+	}
+	f.Linked = true
+	if got := f.Check(1, 1).Text; !strings.Contains(got, "hardlinks from downloads work") {
+		t.Fatal(got)
+	}
+}

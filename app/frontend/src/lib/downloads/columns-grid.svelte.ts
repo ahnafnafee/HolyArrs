@@ -175,7 +175,7 @@ export function createColumns(ctx: ColumnsContext) {
 	/** A phone shows a fixed card whatever is picked. */
 	const PHONE: ColId[] = ['poster', 'title', 'progress', 'status', 'size'];
 	const cells = $derived([...vis.map((id) => ({ id, ph: false })), ...PHONE.filter((id) => !vis.includes(id)).map((id) => ({ id, ph: true }))]);
-	const FIXED = 20 + 32;
+	const FIXED = 20 + 32 + 20; // 20 = the 10px inset each side, like Library's table
 	let room = $state(0);
 	let titleMin = $state(MIN_W);
 	/** A column's width on screen; an unset Title gives way when room is short. */

@@ -138,7 +138,7 @@
 	.sd-note { margin: 0; padding: 14px 20px; color: var(--text-muted); font: 500 13px/1.35 var(--font-ui); }
 	.sd-row + .sd-row, .sd-note + .sd-row { box-shadow: inset 0 .5px 0 color-mix(in srgb, var(--text) 10%, transparent); }
 	.sd-row:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
-	.sd-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+	.sd-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text, #fff) 35%, transparent); }
 	.sd-row span:first-child { display: grid; gap: 3px; }
 	.sd-row b { font: 600 15px/1.2 var(--font-ui); }
 	.sd-row small { color: color-mix(in srgb, var(--text) 40%, var(--text-muted)); font: 500 13px/1.3 var(--font-ui); }

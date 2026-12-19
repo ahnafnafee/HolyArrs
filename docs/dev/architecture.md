@@ -9,13 +9,13 @@ Find where code lives and which rules apply before you change something big.
 
 ## The short version
 
-HolyArrs is one Go program with the web app built in. It serves the web app and a JSON API on port `6262`, and keeps its data in 2 SQLite files in the config folder. It calls out to Downloaders, Sources (through Jackett or Prowlarr), media servers, alert channels and the HolyArrs metadata server.
+HolyArrs is one Go program with the web app built in. It serves the web app and a JSON API on port `6262`, and keeps its data in 2 SQLite files in the config folder. It calls out to Downloaders, Indexers (through Jackett or Prowlarr), media servers, alert channels and the HolyArrs metadata server.
 
 Follow one request. Someone asks for a movie on Explore.
 
 1. `requests` records the ask.
 2. After approval, `movies` asks `sources` for Releases.
-3. The pick rules in `mediafiles` score them.
+3. The Quality Rules in `mediafiles` score them.
 4. `downloads` sends the best one to the Downloader.
 5. When it finishes, `mediafiles` imports the file.
 6. `mediaservers` and `alerts` are told.

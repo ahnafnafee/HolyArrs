@@ -105,6 +105,7 @@ export function fromMetadata(kind: DetailKind, tmdb: string, raw: Raw): TitleDet
 		genres,
 		runtime: num(raw.runtime_minutes) ?? num(raw.runtime),
 		rating,
+		ratings: raw.ratings as TitleDetails['ratings'],
 		network: str(raw.network),
 		cast: list(raw.cast ?? raw.people)
 			.map((p) => ({ name: str(p.name) ?? '', role: str(p.character) ?? str(p.role), image: str(p.image) ?? str(p.profile), id: str(p.id) ?? (num(p.id) ? String(p.id) : undefined) }))

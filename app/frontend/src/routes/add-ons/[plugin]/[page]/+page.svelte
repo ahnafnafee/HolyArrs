@@ -241,11 +241,9 @@
 	.wrap { display: flex; flex-direction: column; height: max(320px, calc(100dvh - var(--topbar))); }
 	/* The window never scrolls here, so it keeps no empty scrollbar gutter beside the frame's own scrollbar. */
 	:global(html:has([data-testid='plugin-page'])) { scrollbar-gutter: auto; }
-	/* See-through until the page loads: the app's own background shows, never a light browser canvas. */
-	iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--surface-1); opacity: 0; }
+	/* Always see-through, and invisible until the page loads: the app's own background (plain or the poster wall) shows behind pages that draw none of their own, never a light browser canvas or a flat black one. */
+	iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: transparent; opacity: 0; }
 	iframe.shown { opacity: 1; }
-	/* A picked theme's background shows through pages that draw none of their own. */
-	iframe.custom { background: transparent; }
 	.broken { flex: 1; display: grid; place-items: center; }
 	.ended { color: var(--text-muted); padding: var(--s-6) var(--gutter); }
 	.player { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, #000 78%, transparent); }

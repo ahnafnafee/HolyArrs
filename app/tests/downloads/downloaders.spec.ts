@@ -363,7 +363,7 @@ test('tags are set on a Downloader and on a title, and shown where they are kept
 		expect(tagged.ok(), await tagged.text()).toBe(true);
 		expect(((await (await call('GET', `/titles/${titleId}`)).json()) as { tags: string[] }).tags).toEqual(['kids']);
 		await page.goto(ironPage);
-		await page.getByTestId('own-tabs').getByRole('tab', { name: 'Library' }).click();
+		await page.getByTestId('own-tabs').getByRole('tab', { name: 'Settings' }).click();
 		await expect(page.getByTestId('tags-row')).toContainText('kids');
 		const cleared = await call('PUT', `/titles/${titleId}`, { tags: [] });
 		expect(cleared.ok(), await cleared.text()).toBe(true);

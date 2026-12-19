@@ -16,7 +16,7 @@ func (f fixedAnswer) RoundTrip(*http.Request) (*http.Response, error) {
 // Picture addresses on any other host come back on the install's own;
 // other addresses and answers that are not JSON are left alone.
 func TestPictureHostSwapsOtherAddress(t *testing.T) {
-	old, own := "https://old.example/v1/img/", DefaultServiceURL+"/v1/img/"
+	old, own := "https://old.example/metadata/v1/img/", DefaultServiceURL+"/metadata/v1/img/"
 	read := func(ctype, body string) string {
 		resp, err := pictureHost{next: fixedAnswer{ctype, body}, own: own}.RoundTrip(&http.Request{})
 		if err != nil {
@@ -28,8 +28,8 @@ func TestPictureHostSwapsOtherAddress(t *testing.T) {
 		}
 		return string(b)
 	}
-	in := `{"logo":"` + old + `logo/603/500.png","p":"https://a-2.old.example:8443/v1/img/person/1/500.webp","own":"` + own + `x.png","site":"https://old.example/v1/other","tmdb":"https://image.tmdb.org/t/p/w342/x.jpg"}`
-	want := `{"logo":"` + own + `logo/603/500.png","p":"` + own + `person/1/500.webp","own":"` + own + `x.png","site":"https://old.example/v1/other","tmdb":"https://image.tmdb.org/t/p/w342/x.jpg"}`
+	in := `{"logo":"` + old + `logo/603/500.png","p":"https://a-2.old.example:8443/metadata/v1/img/person/1/500.webp","own":"` + own + `x.png","site":"https://old.example/metadata/v1/other","tmdb":"https://image.tmdb.org/t/p/w342/x.jpg"}`
+	want := `{"logo":"` + own + `logo/603/500.png","p":"` + own + `person/1/500.webp","own":"` + own + `x.png","site":"https://old.example/metadata/v1/other","tmdb":"https://image.tmdb.org/t/p/w342/x.jpg"}`
 	if got := read("application/json; charset=utf-8", in); got != want {
 		t.Fatalf("got %s", got)
 	}

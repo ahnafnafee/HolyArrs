@@ -35,7 +35,7 @@ func TestMusicTrendingListsAndPictures(t *testing.T) {
 		return metadata.MusicTrend{Kind: kind, Region: region, Source: "deezer", Items: []metadata.MusicTrendItem{{Rank: 1, MBID: "0d79fe8e-ba27-4859-bb8c-2f255f346853", Name: "BTS"}}}, nil
 	}
 	cover := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/img/album/"+trendGroup+"/500.webp" {
+		if r.URL.Path != "/metadata/v1/img/album/"+trendGroup+"/500.webp" {
 			w.WriteHeader(404)
 			return
 		}
@@ -44,7 +44,7 @@ func TestMusicTrendingListsAndPictures(t *testing.T) {
 	}))
 	defer cover.Close()
 	art := &library.ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{cover.URL + "/"}, HTTP: cover.Client()}
-	srv := httptest.NewServer(New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), Library: &library.Service{Store: s, Artwork: art}, ImageBase: cover.URL + "/v1/img", Version: "test", Deps: Deps{MusicTrending: trend}}).Handler())
+	srv := httptest.NewServer(New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), Library: &library.Service{Store: s, Artwork: art}, ImageBase: cover.URL + "/metadata/v1/img", Version: "test", Deps: Deps{MusicTrending: trend}}).Handler())
 	defer srv.Close()
 	get := func(q string, want int) map[string]any {
 		t.Helper()
@@ -111,7 +111,7 @@ func TestMusicTrendArtServerOnly(t *testing.T) {
 		}}, nil
 	}
 	pics := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/v1/img/album/"+trendGroup+"/") {
+		if strings.HasPrefix(r.URL.Path, "/metadata/v1/img/album/"+trendGroup+"/") {
 			w.Header().Set("Content-Type", "image/jpeg")
 			_, _ = w.Write([]byte("\xff\xd8\xff synthetic"))
 			return
@@ -120,7 +120,7 @@ func TestMusicTrendArtServerOnly(t *testing.T) {
 	}))
 	defer pics.Close()
 	art := &library.ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{pics.URL + "/"}, HTTP: pics.Client()}
-	api := New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), Library: &library.Service{Store: s, Artwork: art}, ImageBase: pics.URL + "/v1/img", Version: "test", Deps: Deps{MusicTrending: trend}})
+	api := New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), Library: &library.Service{Store: s, Artwork: art}, ImageBase: pics.URL + "/metadata/v1/img", Version: "test", Deps: Deps{MusicTrending: trend}})
 	srv := httptest.NewServer(api.Handler())
 	defer srv.Close()
 	code := func(id string) int {
@@ -135,7 +135,7 @@ func TestMusicTrendArtServerOnly(t *testing.T) {
 		t.Fatalf("list %v", err)
 	}
 	api.music.prefetching.Wait()
-	if _, ok := art.Path(library.ArtworkName(pics.URL + "/v1/img/album/" + trendGroup + "/500.webp")); !ok {
+	if _, ok := art.Path(library.ArtworkName(pics.URL + "/metadata/v1/img/album/" + trendGroup + "/500.webp")); !ok {
 		t.Fatal("stored cover not prefetched")
 	}
 	if c := code(trendGroup); c != 200 {

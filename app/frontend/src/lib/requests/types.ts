@@ -106,11 +106,11 @@ export interface AskSettings {
 	skip_on_services?: boolean;
 }
 
-/** A TMDB, Trakt or MDBList list whose movies or shows are added on a schedule. */
+/** A TMDB, Trakt, MDBList, Simkl or plugin list whose movies or shows are added on a schedule. */
 export interface OutsideList {
 	id: number;
 	name: string;
-	kind: 'tmdb_list' | 'trakt_list' | 'mdblist_list' | 'simkl_list';
+	kind: 'tmdb_list' | 'trakt_list' | 'mdblist_list' | 'simkl_list' | 'plugin_list';
 	/** What the list adds: movie or show. */
 	title_kind: 'movie' | 'show';
 	ref: string;
@@ -132,6 +132,15 @@ export interface OutsideList {
 	last_synced_at?: string;
 	last_result: string;
 	last_error: string;
+}
+
+/** A list a running plugin offers; ref is what a plugin_list saves (plugin://<id>/<list>). */
+export interface PluginList {
+	plugin: string;
+	plugin_name: string;
+	ref: string;
+	name: string;
+	title_kind: 'movie' | 'show';
 }
 
 /** A title outside lists must never add. */

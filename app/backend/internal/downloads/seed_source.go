@@ -41,15 +41,19 @@ func goalOf(g *domain.SourceSeedGoal, pack bool) *domain.SeedGoal {
 	return &out
 }
 
-// releaseIsPack reads the stored name parse; a Release without one is parsed again.
-func releaseIsPack(rel domain.Release) bool {
+// releaseKind reads the stored name parse; a Release without one is parsed again.
+func releaseKind(rel domain.Release) string {
 	kind := ""
 	if k, ok := rel.Parsed["kind"].(map[string]any); ok {
 		kind, _ = k["value"].(string)
 	} else {
 		kind = releasename.Parse(rel.Name, releasename.Hints{}).Kind.Value
 	}
-	switch kind {
+	return kind
+}
+
+func releaseIsPack(rel domain.Release) bool {
+	switch releaseKind(rel) {
 	case releasename.KindSeasonPack, releasename.KindMultiSeason, releasename.KindComplete, releasename.KindDiscography:
 		return true
 	}

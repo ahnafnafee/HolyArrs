@@ -1,6 +1,7 @@
 package health
 
 import (
+	"context"
 	"slices"
 	"strings"
 	"testing"
@@ -109,5 +110,35 @@ func TestSettingsStatusBothIndexerChecks(t *testing.T) {
 	}
 	if n != 2 {
 		t.Fatalf("want both Indexer warnings, got %+v", a.Items)
+	}
+}
+
+// The status reads stalled Downloaders through the Manager when it has one, so
+// a Downloader that moves data now is not called stalled.
+func TestSettingsStatusAsksTheManagerForStalls(t *testing.T) {
+	w := newWorld(t)
+	w.addDownloader(t, "Vpn", "ok")
+	w.exec(t, "UPDATE downloaders SET last_error = ''")
+	states := func(stalled map[int64]time.Time) []NamedState {
+		t.Helper()
+		asked := false
+		st := &StatusHandlers{Store: w.s, Engine: w.e, StalledDownloaders: func(context.Context, time.Time) (map[int64]time.Time, map[int64]string, error) {
+			asked = true
+			return stalled, nil, nil
+		}}
+		in, err := st.statusInput(t.Context(), w.now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !asked {
+			t.Fatal("the Manager was not asked")
+		}
+		return in.Downloaders
+	}
+	if got := states(map[int64]time.Time{1: w.now.Add(time.Hour)}); len(got) != 1 || got[0].State != "stalled" {
+		t.Fatalf("stalled by the Manager: %+v", got)
+	}
+	if got := states(nil); len(got) != 1 || got[0].State == "stalled" {
+		t.Fatalf("moving by the Manager: %+v", got)
 	}
 }

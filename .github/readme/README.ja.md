@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.2：ライブラリから手動でファイルをインポート。**映画ファイルはインポート前に長さ・映像・音声がチェックされます。ほかにも多くの修正があります。 [新機能を見る](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: 止まったダウンロードが減りました。** 停止・停滞したトレント、Usenet のインポート、メタデータのバナーを修正しました。 [新機能を見る](https://holyarrs.com/whats-new/)
 
 > HolyArrs のポスター、予告編、スコアはすべて、私が自分で運営し費用を払っているサーバーから届いています。だから誰でも無料で使えます。HolyArrs で映画の夜が少しでも楽しくなったなら、スポンサーになってみんなの明かりを灯し続けてください 💛
 >
@@ -82,7 +82,7 @@ services:
 docker compose up -d
 ```
 
-`http://your-server:6262` を開いて、オーナーアカウントを作ります。短いセットアップで、フォルダ、ダウンローダー、Source を順に設定できます。
+`http://your-server:6262` を開いて、オーナーアカウントを作ります。短いセットアップで、フォルダ、ダウンローダー、インデクサーを順に設定できます。
 
 探し回る API キーはありません。2つ目のコンテナも要りません。設定はすべて、下の[マニュアル](#manual)で説明しています。
 
@@ -109,15 +109,15 @@ docker compose up -d
 
 ## 🎬 タイトルをリクエストすると、ライブラリに届く
 
-誰かがタイトルをリクエストします。HolyArrs は Sources を検索し、Pick rules で最適なリリースを選び、ダウンローダーに送って、ライブラリに整理します。届いたら、メディアサーバーにも知らせます。
+誰かがタイトルをリクエストします。HolyArrs はインデクサーを検索し、Quality Rules で最適なリリースを選び、ダウンローダーに送って、ライブラリに整理します。届いたら、メディアサーバーにも知らせます。
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="配信アプリのように見て回れます。何でもリクエストできます。見つけてくれます。そのままダウンローダーへ。字幕も保存。ライブラリに整理されます。" /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | 配信アプリのように見て回れます。タイトルにカーソルを合わせると、予告編が流れます。 |
-| 🙋 **Requests** | 番組まるごとでも、1シーズンだけでも。あなたが承認します。信頼できる人は承認なしで通すこともできます。Plex と Pulsarr のウォッチリストをリクエストにできます。 |
-| 🎯 **Pick rules** | どのリリースを選ぶかを、サイズ、画質、言語で決められます。 |
+| 🙋 **Requests** | 映画でも、番組まるごとでも、1シーズンだけでも。あなたが承認します。信頼できる人は承認なしで通すこともできます。Plex と Pulsarr のウォッチリストをリクエストにできます。 |
+| 🎯 **Quality Rules** | どのリリースを選ぶかを、サイズ、画質、言語で決められます。 |
 | 💬 **字幕** | 選んだ言語の字幕を字幕サイトから探し、ファイルと一緒に保存します。 |
 | 📅 **Calendar** | フォローしているすべての作品の、次の放送予定です。 |
 | 🔔 **Alerts** | Discord、メール、Telegram、ntfy、Gotify、Pushover、webhook。 |
@@ -148,27 +148,26 @@ docker compose up -d
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="ダウンローダー: qBittorrent、Transmission、Deluge、rTorrent、aria2、SABnzbd、NZBGet。メディアサーバー: Plex、Jellyfin、Emby。" /></picture>
 
 - **ダウンローダー:** qBittorrent、Transmission、Deluge、rTorrent、aria2、SABnzbd、NZBGet
-- **メディアサーバー:** Plex、Jellyfin、Emby
-- **Sources:** Torznab または Newznab のインデクサー、あるいは Prowlarr や Jackett
-- **設定をインポートできる元:** Sonarr、Radarr、Lidarr、Prowlarr、Bazarr、Seerr、Overseerr、qBittorrent、SABnzbd
+- **メディアサーバー:** Plex、Jellyfin、Emby、Silo (プレビュー)、Kodi、Navidrome/Subsonic
+- **インデクサー:** 内蔵のトレントサイト、Torznab または Newznab のインデクサー、あるいはお使いの Prowlarr や Jackett
 
 <a id="moving"></a>
 
 ## 🚚 古い環境をそのまま引き継ぐ
 
-**Settings > Import from other apps** を開き、古いアプリごとにアドレスと API キー（またはバックアップの zip）を追加します。引き継ぐ内容を選び、**Import** を選びます。インポートはあとから元に戻せます。
+**Settings > Import from Old Apps** を開き、古いアプリごとにアドレスと API キー（qBittorrent はユーザー名とパスワードでも可）、またはバックアップの zip を追加します。引き継ぐ内容を選び、**Import** を選びます。インポートはあとから元に戻せます。
 
 | 移行元 | 引き継ぐもの |
 |---|---|
-| Sonarr, Radarr, Lidarr | Library folder、タイトル、Pick rules に変換した品質プロファイル、除外設定、命名規則、インデクサー、ダウンロードクライアント |
-| Prowlarr | Sources に変換したインデクサー |
-| Bazarr | 既定の字幕言語 |
+| Sonarr, Radarr, Lidarr | Library folder、タイトル、Quality Rules に変換した品質プロファイル、除外設定、命名規則、インデクサー、ダウンロードクライアント |
+| Prowlarr | インデクサー |
+| Bazarr | 既定の字幕言語と、アカウント不要の字幕サイト |
 | Seerr, Overseerr | ユーザーと、待機中または承認済みのリクエスト |
 | qBittorrent, SABnzbd | ダウンローダー |
 
 HolyArrs は古いアプリを読み取るだけで、中身は何も変更しません。信頼できるようになるまで、両方を並べて動かせます。
 
-キーとパスワードは引き継がれません。もう一度入力するか、ファイルからインポートします。カスタムフォーマット、タグ、履歴も引き継がれません。メディアファイルは一切移動しません。手順は [Import from other apps](https://docs.HolyArrs.com/migrate/) にあります。
+キーとパスワードは引き継がれません。もう一度入力するか、ファイルからインポートします。カスタムフォーマットは、それに点数を付ける Quality Rules の特性として引き継がれます。タグは引き継がれません。Sonarr と Radarr は最近のダウンロード履歴も引き継ぎます。メディアファイルは一切移動しません。手順は [Import from other apps](https://docs.HolyArrs.com/migrate/) にあります。
 
 ## 🧭 まだできないこと
 
@@ -281,7 +280,7 @@ docker run -d \
 | `-v /tv` | 任意。番組の Library folder です。 |
 | `-v /music` | 任意。音楽の Library folder です。 |
 | `-v /downloads` | 任意。ダウンローダーのダウンロードフォルダです。 |
-| `--read-only=true` | 任意。書き込み可能にする必要があるのは `/config` と `/tmp` だけです。 |
+| `--read-only=true` | 任意。`--tmpfs /tmp` を追加してください。書き込み可能にする必要があるのは `/config` と `/tmp` だけです。 |
 | `--user=1000:1000` | 任意。固定のユーザーで起動します。その場合 `PUID` と `PGID` は無視されます。 |
 
 その他の変数（リバースプロキシ、URL ベース、保存パス）は [環境変数](https://docs.HolyArrs.com/reference/env-vars/) を見てください。
@@ -312,7 +311,7 @@ HolyArrs は、メディアフォルダやダウンロードフォルダの所�
 
 `http://your-server:6262` を開いて、すぐにオーナーアカウントを作ってください。デフォルトのパスワードはありません。作るまでは、最初に HolyArrs を開いた人がオーナーになります。
 
-このあとに開くセットアップで、フォルダ、ダウンローダー、Source を聞かれます。ガイド: [First run](https://docs.HolyArrs.com/start/first-run/)。
+このあとに開くセットアップで、フォルダ、ダウンローダー、インデクサーを聞かれます。ガイド: [First run](https://docs.HolyArrs.com/start/first-run/)。
 
 <a id="media-folders"></a>
 
@@ -337,7 +336,7 @@ docker compose pull
 docker compose up -d
 ```
 
-新しいバージョンでデータの保存形式が変わる場合、HolyArrs は先にバックアップを作ります。そこへ戻すには、`docker exec holyarrs /holyarrs restore --pre-update` を実行し、続けて `docker restart holyarrs` を実行します。アップデート中に `/config` を削除してはいけません。[Updates](https://docs.HolyArrs.com/run/updates/) を見てください。
+新しいバージョンでデータの保存形式が変わる場合、HolyArrs は先にバックアップを作ります。戻すには、[古いバージョンに戻す](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version) の手順に従ってください。アップデート中に `/config` を削除してはいけません。
 
 ## セキュリティ
 
@@ -395,7 +394,7 @@ docker compose up -d
 | --- | --- |
 | 質問 | [Discord](https://discord.com/invite/mthsvesKpC) |
 | アイデアや投票 | [r/HolyArrs](https://reddit.com/r/HolyArrs) と[ロードマップ](https://holyarrs.com/roadmap/) |
-| バグ | [Issues](https://github.com/HolyArrs/HolyArrs/issues)（バグとロードマップ専用） |
+| バグ | [Issues](https://github.com/HolyArrs/HolyArrs/issues)（バグ、ロードマップ、予定されたプルリクエスト） |
 | セキュリティの問題 | [SECURITY](../SECURITY.md) |
 | それ以外 | support@HolyArrs.com |
 
@@ -403,7 +402,7 @@ docker compose up -d
 
 [CONTRIBUTING](../CONTRIBUTING.md) を読んでから、[Architecture](../../docs/dev/architecture.md) と [Setup](../../docs/dev/setup.md) を読んでください。大きな変更の前には、まず issue を立ててください。
 
-最初のプルリクエストでは、短いライセンス契約への同意をボットが求めます（[CLA.md](../CLA.md)）。クリックは1回で、一度だけです。
+最初のプルリクエストでは、短いライセンス契約への同意をボットが求めます（[CLA.md](../CLA.md)）。一文で返信します。一度だけです。
 
 ## ライセンス
 

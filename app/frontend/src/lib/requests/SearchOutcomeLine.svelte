@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { outcomeLine, outcomeNote, whyWords, type SearchOutcome } from './search-outcome.ts';
+	import { outcomeLine, outcomeNote, whyWords, type SearchOutcome } from '#lib/ui/search-outcome.ts';
 	import { api } from '../core/api.ts';
 	import { to } from '../core/paths.ts';
 	import { ago } from '../core/format.ts';

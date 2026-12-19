@@ -37,7 +37,7 @@ func (l *Languages) Recheck(ctx context.Context) error {
 	if n == 0 || e == nil || len(e.Keys) == 0 {
 		return nil
 	}
-	list, block, err := l.fetchLists(ctx, last, lastBlock)
+	list, block, _, err := l.fetchLists(ctx, last, lastBlock)
 	if err != nil {
 		return err
 	}
@@ -70,27 +70,48 @@ func (l *Languages) Recheck(ctx context.Context) error {
 
 // fetchLists fetches and checks the signed languages list and blocklist.
 // The blocklist may be no older than the one the plugin engine has seen,
-// nor older than the list asks for.
-func (l *Languages) fetchLists(ctx context.Context, last, lastBlock uint64) (*List, *List, error) {
+// nor older than the list asks for. It also returns the base the list came
+// from, so the pack is fetched from the same host.
+func (l *Languages) fetchLists(ctx context.Context, last, lastBlock uint64) (*List, *List, string, error) {
 	e := l.Engine
-	listRaw, err := e.fetch(ctx, "languages.json")
+	list, base, err := l.fetchList(ctx, last)
 	if err != nil {
-		return nil, nil, err
-	}
-	list, _, err := verifyWith(LanguageKeys(e.Keys), listRaw, KindLanguages, last)
-	if err != nil {
-		return nil, nil, fmt.Errorf("language list: %w", err)
+		return nil, nil, "", err
 	}
 	blockRaw, err := e.fetch(ctx, "blocklist.json")
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, "", err
 	}
 	block, _, err := e.verify(blockRaw, KindBlocklist, max(lastBlock, e.blockFloor()))
 	if err != nil {
-		return nil, nil, fmt.Errorf("blocklist: %w", err)
+		return nil, nil, "", fmt.Errorf("blocklist: %w", err)
 	}
 	if block.Counter < *list.MinBlocklistCounter {
-		return nil, nil, fmt.Errorf("%w: counter %d, need %d", ErrStaleBlock, block.Counter, *list.MinBlocklistCounter)
+		return nil, nil, "", fmt.Errorf("%w: counter %d, need %d", ErrStaleBlock, block.Counter, *list.MinBlocklistCounter)
 	}
-	return list, block, nil
+	return list, block, base, nil
+}
+
+// fetchList takes the signed languages list from the language address.
+func (l *Languages) fetchList(ctx context.Context, last uint64) (*List, string, error) {
+	e := l.Engine
+	base := l.base()
+	raw, err := e.fetchFrom(ctx, base, "languages.json")
+	if err != nil {
+		return nil, "", err
+	}
+	list, _, err := verifyWith(LanguageKeys(e.Keys), raw, KindLanguages, last)
+	if err != nil {
+		return nil, "", fmt.Errorf("language list: %w", err)
+	}
+	return list, base, nil
+}
+
+// base is where language files come from: ListURL when set, else the
+// plugin list address.
+func (l *Languages) base() string {
+	if l.ListURL == "" {
+		return l.Engine.ListURL
+	}
+	return l.ListURL
 }

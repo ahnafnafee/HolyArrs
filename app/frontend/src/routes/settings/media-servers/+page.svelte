@@ -15,7 +15,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import TestTag from '#lib/ui/TestTag.svelte';
-	import { OwnedLibraries, PlexServerPick, ReadLibraries, monitorsPlayback, ownsKind, setPlaybackSources, type MediaServerView } from '#lib/mediaservers/index.ts';
+	import { OwnedLibraries, PlexServerPick, ReadLibraries, TautulliImport, monitorsPlayback, ownsKind, setPlaybackSources, type MediaServerView } from '#lib/mediaservers/index.ts';
 	import { to } from '#lib/core/paths.ts';
 	import { onMount } from 'svelte';
 	import { api } from '#lib/core/api.ts';
@@ -541,6 +541,7 @@
 				</label>
 				<Button size="sm" type="button" variant="secondary" disabled={playbackBusy !== null} onclick={() => clearPlayback(m)}>{t('settings.mediaServers.playback.clear')}</Button>
 			</div>
+			{#if m.kind === 'plex' && m.monitor_playback}<TautulliImport server={m.id} />{/if}
 		{/each}
 	</section>
 {/if}

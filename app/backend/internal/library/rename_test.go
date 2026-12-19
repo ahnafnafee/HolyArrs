@@ -425,6 +425,19 @@ func TestFileFactsAudioAndHDR(t *testing.T) {
 	if fa = fileFacts(mediafiles.Title{Name: "Old Film", Year: &year}, f); fa.Audio != "FLAC" || fa.Channels != "1.0" {
 		t.Fatalf("mono: audio %q channels %q", fa.Audio, fa.Channels)
 	}
+	dd := "Tracker.2024.S04E01.Safe.Harbor.1080p.DSNP.WEB-DL.DD.5.1.H.264-playWEB"
+	f = mediafiles.File{ReleaseName: &dd, RelativePath: "Tracker (2024)/Season 04/x.mkv",
+		MediaInfo: map[string]any{"audio_codec": "eac3", "audio_channels": "5.1"}}
+	if fa = fileFacts(mediafiles.Title{Name: "Tracker", Year: &year}, f); fa.Audio != "EAC3" {
+		t.Fatalf("mislabelled release: audio %q", fa.Audio)
+	}
+	// The inspection reads only "DTS" and "PCM", so a finer release label stays.
+	for _, c := range [][3]string{{"DTS_X", "dts", "DTS_X"}, {"DTS_HD_HRA", "dts", "DTS_HD_HRA"}, {"LPCM", "pcm", "LPCM"}, {"LPCM", "pcm_s24le", "LPCM"}, {"AC3", "", "AC3"}, {"", "pcm_s24le", "PCM_S24LE"}} {
+		nf := mediafiles.NameFacts{Audio: c[0]}
+		if nf.AddMedia(map[string]any{"audio_codec": c[1]}); nf.Audio != c[2] {
+			t.Fatalf("%s with %s: audio %q", c[0], c[1], nf.Audio)
+		}
+	}
 }
 
 func TestFileFactsStoredGroup(t *testing.T) {

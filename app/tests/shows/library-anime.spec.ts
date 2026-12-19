@@ -148,5 +148,5 @@ test('Anime: a Release named by running number 13 is matched to S02E01, picked, 
 	await page.reload();
 	await expect(await episodeState(page, 'S02E01')).toHaveText('1080p WEB');
 	await expect(await episodeState(page, 'S02E02')).toHaveText('Missing');
-	await expect((await openSeasonNamed(page, 'Season 2')).locator('.lib-count')).toHaveText('1 / 2');
+	await expect((await openSeasonNamed(page, 'Season 2')).locator('[data-testid="row-count"]')).toHaveText('1 / 2');
 });

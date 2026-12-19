@@ -208,12 +208,17 @@ export function pageLong(doc: { documentElement?: { scrollHeight: number } } | u
 }
 let rootFades = 0;
 
+// Explore and New & Popular are long pages of rows that switch back and forth from the sidebar; holding the old page for a fade between them cost about 200 ms before anything moved, so they swap at once.
+const swapAtOnce = (u?: { url: URL } | null) => !!u && /\/(explore|popular)\/?$/.test(u.url.pathname);
+const swapsAtOnce = (a?: { url: URL } | null, b?: { url: URL } | null) => swapAtOnce(a) && swapAtOnce(b);
+
 // Skips same-page and settings tab moves, where a page-wide transition would feel wrong.
 export function navigateWithTransition(navigation: PageChange, doc: TransitionDoc | undefined = defaultDoc(), long = pageLong()): Promise<void> | undefined {
 	if (!canViewTransition(doc)) return;
 	if (navigation.from && navigation.to && navigation.from.url.pathname === navigation.to.url.pathname) return;
 	const inSettings = (u?: { url: URL } | null) => !!u && /\/settings(?:\/|$)/.test(u.url.pathname);
 	if (inSettings(navigation.from) && inSettings(navigation.to)) return;
+	if (swapsAtOnce(navigation.from, navigation.to)) return;
 	const start = doc!.startViewTransition!;
 	const html = doc!.documentElement;
 	const mine = ++rootFades;

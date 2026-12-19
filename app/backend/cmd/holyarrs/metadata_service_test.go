@@ -90,22 +90,22 @@ func (f *metadataContractFixture) serveHTTP(w http.ResponseWriter, r *http.Reque
 	var source, sourceID string
 	var data any
 	switch {
-	case r.URL.Path == "/v1/search":
+	case r.URL.Path == "/metadata/v1/search":
 		source = r.URL.Query().Get("provider")
 		data = fixtureSearchData(source, r.URL.Query().Get("kind"), mustInt(r.URL.Query().Get("page")), mustInt(r.URL.Query().Get("limit")))
-	case r.URL.Path == "/v1/movies/tmdb/550" || r.URL.Path == "/v1/movies/tmdb/551":
-		source, sourceID = "tmdb", strings.TrimPrefix(r.URL.Path, "/v1/movies/tmdb/")
+	case r.URL.Path == "/metadata/v1/movies/tmdb/550" || r.URL.Path == "/metadata/v1/movies/tmdb/551":
+		source, sourceID = "tmdb", strings.TrimPrefix(r.URL.Path, "/metadata/v1/movies/tmdb/")
 		data = fixtureMovie(sourceID)
-	case r.URL.Path == "/v1/shows/tmdb/1396":
+	case r.URL.Path == "/metadata/v1/shows/tmdb/1396":
 		source, sourceID, data = "tmdb", "1396", fixtureTMDBShow()
-	case strings.HasPrefix(r.URL.Path, "/v1/shows/tmdb/1396/seasons/"):
+	case strings.HasPrefix(r.URL.Path, "/metadata/v1/shows/tmdb/1396/seasons/"):
 		source, sourceID = "tmdb", "1396"
-		season := strings.TrimPrefix(r.URL.Path, "/v1/shows/tmdb/1396/seasons/")
+		season := strings.TrimPrefix(r.URL.Path, "/metadata/v1/shows/tmdb/1396/seasons/")
 		data = fixtureTMDBSeason(season)
-	case r.URL.Path == "/v1/shows/tvmaze/1":
+	case r.URL.Path == "/metadata/v1/shows/tvmaze/1":
 		source, sourceID, data = "tvmaze", "1", fixtureTVMazeShow()
-	case strings.HasPrefix(r.URL.Path, "/v1/music/musicbrainz/"):
-		parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/v1/music/musicbrainz/"), "/")
+	case strings.HasPrefix(r.URL.Path, "/metadata/v1/music/musicbrainz/"):
+		parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/metadata/v1/music/musicbrainz/"), "/")
 		if len(parts) != 2 {
 			w.WriteHeader(http.StatusNotFound)
 			return
@@ -348,9 +348,9 @@ func TestMetadataServiceAuthenticatedAppPersistsProviderIdentities(t *testing.T)
 	if len(movies.Movies) != 1 || movies.Movies[0].IDs["tmdb"] != "550" {
 		t.Fatalf("movie lookup %+v", movies)
 	}
-	beforeRoute := fixture.routeCount("/v1/movies/tmdb/550")
+	beforeRoute := fixture.routeCount("/metadata/v1/movies/tmdb/550")
 	r.member.call("POST", "/api/v1/titles", `{"id":"tmdb:550"}`, http.StatusForbidden)
-	if fixture.routeCount("/v1/movies/tmdb/550") != beforeRoute {
+	if fixture.routeCount("/metadata/v1/movies/tmdb/550") != beforeRoute {
 		t.Fatal("member movie mutation reached metadata service")
 	}
 	var movieAdded struct {
@@ -377,7 +377,7 @@ func TestMetadataServiceAuthenticatedAppPersistsProviderIdentities(t *testing.T)
 		if found.Source != tc.source || len(found.Shows) != 1 || found.Shows[0].IDs[tc.source] != tc.id {
 			t.Fatalf("%s lookup %+v", tc.source, found)
 		}
-		detailPath := "/v1/shows/" + tc.source + "/" + tc.id
+		detailPath := "/metadata/v1/shows/" + tc.source + "/" + tc.id
 		beforeRoute = fixture.routeCount(detailPath)
 		r.member.call("POST", "/api/v1/shows", fmt.Sprintf(`{"id":"%s:%s","details_source":"%s"}`, tc.source, tc.id, tc.source), http.StatusForbidden)
 		if fixture.routeCount(detailPath) != beforeRoute {
@@ -408,9 +408,9 @@ func TestMetadataServiceAuthenticatedAppPersistsProviderIdentities(t *testing.T)
 	if artists.Source != "musicbrainz" || len(artists.Artists) != 1 || artists.Artists[0].MBID != serviceArtist {
 		t.Fatalf("artist lookup %+v", artists)
 	}
-	beforeRoute = fixture.routeCount("/v1/music/musicbrainz/artist/" + serviceArtist)
+	beforeRoute = fixture.routeCount("/metadata/v1/music/musicbrainz/artist/" + serviceArtist)
 	r.member.call("POST", "/api/v1/artists", `{"id":"mbid:`+serviceArtist+`"}`, http.StatusForbidden)
-	if fixture.routeCount("/v1/music/musicbrainz/artist/"+serviceArtist) != beforeRoute {
+	if fixture.routeCount("/metadata/v1/music/musicbrainz/artist/"+serviceArtist) != beforeRoute {
 		t.Fatal("member artist mutation reached metadata service")
 	}
 	var artistAdded struct {
@@ -428,10 +428,10 @@ func TestMetadataServiceAuthenticatedAppPersistsProviderIdentities(t *testing.T)
 	}
 	assertMusicRows(t, r.store, artistAdded.Title.ID)
 
-	if fixture.routeCount("/v1/movies/tmdb/550") == 0 || fixture.routeCount("/v1/shows/tmdb/1396/seasons/1") == 0 ||
-		fixture.routeCount("/v1/music/musicbrainz/release/"+servicePressing) == 0 {
-		t.Fatalf("missing app detail routes: movie=%d season=%d release=%d", fixture.routeCount("/v1/movies/tmdb/550"),
-			fixture.routeCount("/v1/shows/tmdb/1396/seasons/1"), fixture.routeCount("/v1/music/musicbrainz/release/"+servicePressing))
+	if fixture.routeCount("/metadata/v1/movies/tmdb/550") == 0 || fixture.routeCount("/metadata/v1/shows/tmdb/1396/seasons/1") == 0 ||
+		fixture.routeCount("/metadata/v1/music/musicbrainz/release/"+servicePressing) == 0 {
+		t.Fatalf("missing app detail routes: movie=%d season=%d release=%d", fixture.routeCount("/metadata/v1/movies/tmdb/550"),
+			fixture.routeCount("/metadata/v1/shows/tmdb/1396/seasons/1"), fixture.routeCount("/metadata/v1/music/musicbrainz/release/"+servicePressing))
 	}
 }
 

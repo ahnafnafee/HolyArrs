@@ -61,8 +61,8 @@ func addressesFrom(ctx context.Context, base string, allow func(net.IP) bool) ([
 
 // addressPaths are asked in turn: Cloudflare's trace, which answers on every
 // address it fronts (api.holyarrs.com) without reaching the server, then the
-// server's own /v1/ip for a metadata server not behind Cloudflare.
-var addressPaths = []string{"/cdn-cgi/trace", "/v1/ip"}
+// server's own /metadata/v1/ip for a metadata server not behind Cloudflare.
+var addressPaths = []string{"/cdn-cgi/trace", "/metadata/v1/ip"}
 
 func addressOver(ctx context.Context, base, network string, allow func(net.IP) bool) (string, error) {
 	dialer := outbound.BuiltinDialer(allow)

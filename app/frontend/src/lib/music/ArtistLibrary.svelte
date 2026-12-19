@@ -2,19 +2,34 @@
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
+	import TitleSection from '#lib/ui/TitleSection.svelte';
+	import { ask } from '#lib/ui/ask.svelte.ts';
+	import { live } from '#lib/core/live.svelte.ts';
+	import StatusCard from '#lib/ui/StatusCard.svelte';
+	import StatusLabel from '#lib/ui/StatusLabel.svelte';
+	import PillButton from '#lib/ui/PillButton.svelte';
+	import FilterChips from '#lib/ui/FilterChips.svelte';
+	import LibraryRow, { type RowAction } from '#lib/ui/LibraryRow.svelte';
+	import KeepTick from '#lib/ui/KeepTick.svelte';
+	import RowIcon from '#lib/ui/RowIcon.svelte';
+	import ChoiceBar from '#lib/ui/ChoiceBar.svelte';
+	import { HistoryTimeline } from '#lib/downloads/index.ts';
+	import { KeepSwitch } from '#lib/mediafiles/index.ts';
+	import SettingsGroup from '#lib/ui/SettingsGroup.svelte';
+	import SettingRow from '#lib/ui/SettingRow.svelte';
+	import SettingPick from '#lib/ui/SettingPick.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import type { TrackView } from './types.ts';
 	import { albumCover, albumStateOf, betterCopies, extraKinds, mainKinds, newAlbumChoices, pressingStatuses, toggle as toggleKind } from './labels.ts';
 	import { ReleaseSheet, DeleteSheet, ShowDeleteDialog, splitSteps, type RenameStep, RenamePreview, followJob, type JobView } from '#lib/mediafiles/index.ts';
-	import { HistoryLine as CompactRow, isRoutine, groupDownloads, NoDownloaderNote, editedName } from '#lib/downloads/index.ts';
-	import { goto } from '$app/navigation';
+	import { NoDownloaderNote, editedName, downloadTone } from '#lib/downloads/index.ts';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { api, message } from '#lib/core/api.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 	import { ago, bytes } from '#lib/core/format.ts';
-	import type { AlbumSummary, EventRecord, LibraryFolder, PickRulesView, TitleView } from '#lib/core/types.ts';
+	import type { AlbumSummary, DownloadRow, EventRecord, LibraryFolder, PickRulesView, TitleView } from '#lib/core/types.ts';
 	import { to } from '#lib/core/paths.ts';
 	import ArtistUnmatched from './ArtistUnmatched.svelte';
 	import AlbumFolderLink from './AlbumFolderLink.svelte';
@@ -24,17 +39,13 @@
 	// This sits on the artist page's dark panel in both themes, so status text uses the *-on-art colours.
 
 	// An artist's Library tab: what you have, the albums grouped by kind (closed until opened, with their tracks and a link to the album page), keep up to date, search and pick per album and track, activity, and settings (album kinds, quality, folder, delete).
-	let { titleId, manage = false, stamp = 0, ondeleted }: { titleId: number; manage?: boolean; stamp?: number; ondeleted?: () => void } = $props();
+	let { titleId, manage = false, stamp = 0, tab = 'library', ondeleted }: { titleId: number; manage?: boolean; stamp?: number; /** Which part shows: the other parts stay mounted, hidden. */ tab?: 'library' | 'history' | 'settings'; ondeleted?: () => void } = $props();
 
 	let title = $state<TitleView | null>(null);
 	let albums = $state<AlbumSummary[]>([]);
 	let events = $state<EventRecord[]>([]);
-	// The same compact rows as a movie's Library tab, with routine work left out.
-	const eventRows = $derived(groupDownloads(events.filter((e) => !isRoutine(e.Kind))));
-	const eventTitles = $derived(new Map(title ? [[title.id, title]] : []));
 	let busy = $state('');
 	let show = $state<'included' | 'left_out' | 'all'>('included');
-	let allEvents = $state(false);
 	const open = new SvelteSet<number>();
 	let tracks = $state<Record<number, TrackView[]>>({});
 	let albumDeleter: ReturnType<typeof ShowDeleteDialog> | undefined = $state();
@@ -63,6 +74,50 @@
 		void stamp;
 		void load();
 	});
+
+	// Active downloads of this artist, as on a movie or a show: progress, and Mark failed. Read again when a download or a slot changes.
+	let nowDl = $state<DownloadRow[]>([]);
+	let failing = $state(0);
+	async function loadDl() {
+		try {
+			const r = await api.get<{ downloads: DownloadRow[] }>('/downloads/view?limit=100&rest=0');
+			nowDl = r.downloads.filter((d) => d.title_id === titleId && d.active);
+		} catch {
+			// Keep what is shown.
+		}
+	}
+	$effect(() => {
+		if (!manage) return;
+		void titleId;
+		void stamp;
+		void loadDl();
+	});
+	$effect(() => {
+		if (!manage) return;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const soon = () => {
+			clearTimeout(timer);
+			timer = setTimeout(() => void loadDl(), 600);
+		};
+		const offs = [live.on('download', soon), live.on('slot', soon), live.on('resync', soon)];
+		return () => {
+			clearTimeout(timer);
+			offs.forEach((off) => off());
+		};
+	});
+	async function markFailed(downloadID: number) {
+		if (!(await ask(t('discover.titleLibrary.confirmMarkFailed'), { yes: t('ui.ask.markFailed') }))) return;
+		failing = downloadID;
+		try {
+			await api.post(`/downloads/${downloadID}/mark-failed`);
+			toasts.push(t('discover.titleLibrary.markedFailed'), 'ok', { body: t('discover.titleLibrary.searchingNextRelease') });
+			await Promise.all([load(), loadDl()]);
+		} catch (e) {
+			toasts.push(t('discover.titleLibrary.couldntMarkFailed'), 'fail', { body: message(e) });
+		} finally {
+			failing = 0;
+		}
+	}
 
 	async function loadTracks(id: number) {
 		try {
@@ -93,21 +148,22 @@
 	// Tracks below Good enough that the artist search looks for (included, kept up to date albums).
 	const better = $derived(betterCopies(albums));
 	const fullAlbums = $derived(kept.filter((a) => a.tracks > 0 && a.in_library >= a.tracks).length);
+	// The card's chips, the same as a movie's: size, quality set, when it was added.
 	const facts = $derived.by(() => {
 		const ti = title;
 		if (!ti) return [];
-		const out: { k: string; icon: 'folder' | 'archive' | 'star' | 'check' | 'x' | 'music'; v: string; title?: string }[] = [];
-		const folder = String(ti.folder_path ?? '').split(/[\\/]/).filter(Boolean).pop();
-		if (folder) out.push({ k: 'folder', icon: 'folder', v: folder, title: ti.folder_path ?? '' });
+		const out: { k: string; icon: 'archive' | 'star' | 'clock'; v: string }[] = [];
 		if (ti.size_bytes) out.push({ k: 'size', icon: 'archive', v: bytes(ti.size_bytes) });
 		if (ti.pick_rules_name) {
 			const r = rules.find((x) => x.id === ti.pick_rules_id);
 			out.push({ k: 'rules', icon: 'star', v: r ? editedName(r) : ti.pick_rules_name });
 		}
-		out.push({ k: 'keep', icon: ti.keep_up_to_date ? 'check' : 'x', v: ti.keep_up_to_date ? t('music.keptUpToDate') : t('music.notKeptUpTo') });
-		out.push({ k: 'albums', icon: 'music', v: t('music.ofReleasesKept', { kept: kept.length, total: albums.length }) });
+		if (ti.added_at) out.push({ k: 'added', icon: 'clock', v: t('discover.titleLibrary.addedAgo', { when: ago(ti.added_at) }) });
 		return out;
 	});
+	// The same four states as a movie or a show: downloading, failed, have, missing.
+	const libKind = $derived<'have' | 'downloading' | 'failed' | 'missing'>(kept.some((a) => a.state === 'downloading') ? 'downloading' : kept.some((a) => a.state === 'failed') ? 'failed' : have > 0 ? 'have' : 'missing');
+	const libSub = $derived(libKind === 'downloading' ? t('discover.titleLibrary.onItsWay') : libKind === 'failed' ? t('discover.titleLibrary.lastTryFailed') : title?.gate_reason || (libKind === 'missing' ? (title?.keep_up_to_date ? t('discover.titleLibrary.downloadsWhenGood') : t('discover.titleLibrary.notKeptNothing')) : undefined));
 
 	const year = (iso?: string) => (iso ? iso.slice(0, 4) : '');
 	const len = (ms?: number) => {
@@ -158,14 +214,16 @@
 		open.clear();
 		await load();
 	});
-	// On a phone the album row's buttons fold into one menu, so the album name keeps its room.
-	const albumMenu = (a: AlbumSummary): MenuItem[] => [
-		...(!a.included ? [{ label: t('music.include'), icon: 'plus' as const, onselect: () => includeAlbum(a) }] : []),
-		...(!a.tracks && a.included ? [{ label: t('music.refreshDetails'), icon: 'refresh' as const, disabled: busy === 'refresh', onselect: refresh }] : []),
-		{ label: !a.missing && a.included && a.better_wanted ? t('shows.search.better') : t('music.getTheMissingTracks'), icon: 'search', disabled: !a.missing && !(a.included && a.better_wanted), onselect: () => search({ album_id: a.id }, `a${a.id}`, t('music.searchingFor', { name: a.name })) },
-		{ label: t('music.chooseARelease'), icon: 'grid', onselect: () => pick({ label: a.name, query: `album_id=${a.id}`, body: { album_id: a.id } }) },
-		{ label: t('music.linkAFolder'), icon: 'folder', onselect: () => (linkAlbum = { id: a.id, name: a.name }) },
-		{ label: t('library.album.deleteAlbum'), icon: 'trash', onselect: () => albumDeleter?.open({ albumId: a.id, label: a.name }) }
+	// The icons of an album row (one menu on a phone).
+	const albumActions = (a: AlbumSummary): RowAction[] => [
+		...(!a.included ? [{ key: 'include', icon: 'plus' as const, label: `${t('music.include')} ${a.name}`, title: t('music.include'), disabled: busy === `i${a.id}`, testid: 'album-include', onclick: () => includeAlbum(a) }] : []),
+		...(!a.tracks && a.included ? [{ key: 'refresh', icon: 'refresh' as const, label: t('library.page.refreshing', { name: a.name }), title: t('music.refreshDetails'), disabled: busy === 'refresh', testid: 'album-refresh', onclick: refresh }] : []),
+		...(a.included ? [!a.missing && a.better_wanted
+			? { key: 'search', icon: 'search' as const, label: t('requests.reports.findBetter', { name: a.name }), title: t('shows.search.better'), disabled: busy === `a${a.id}`, testid: 'album-find-better', onclick: () => search({ album_id: a.id }, `a${a.id}`, t('music.searchingFor', { name: a.name })) }
+			: { key: 'search', icon: 'search' as const, label: t('music.getTheMissingTracks2', { name: a.name }), title: t('music.getTheMissingTracks'), disabled: !a.missing || busy === `a${a.id}`, onclick: () => search({ album_id: a.id }, `a${a.id}`, t('music.searchingFor', { name: a.name })) }] : []),
+		{ key: 'pick', icon: 'grid', label: t('music.chooseAReleaseFor', { name: a.name }), title: t('music.chooseARelease'), onclick: () => pick({ label: a.name, query: `album_id=${a.id}`, body: { album_id: a.id } }) },
+		{ key: 'link', icon: 'folder', label: t('music.linkAFolderFor', { name: a.name }), title: t('music.linkAFolder'), testid: 'album-link-folder', onclick: () => (linkAlbum = { id: a.id, name: a.name }) },
+		{ key: 'delete', icon: 'trash', label: t('mediafiles.showDelete.deleteLabel', { what: a.name }), title: t('library.album.deleteAlbum'), testid: 'album-delete', onclick: () => albumDeleter?.open({ albumId: a.id, label: a.name }) }
 	];
 	const albumPage = (a: AlbumSummary) => to(`/library/${titleId}/albums/${a.id}`);
 
@@ -284,83 +342,66 @@
 {#if title}
 	{@const ti = title}
 	<div class="al" data-testid="artist-library">
-		<div class="al-main">
-			<section class="al-status">
-				<div class="al-st-text">
-					<p class="al-st-title"><span class="dot {missing ? 'part' : 'have'}" aria-hidden="true"></span>{t('music.ofTracks', { have, total })}</p>
-					<p class="al-st-sub">{fullAlbums === 1 ? t('music.fullRelease', { n: fullAlbums }) : t('music.fullReleases', { n: fullAlbums })}</p>
-					<!-- Why nothing is searched yet (gate, kinds, keep off), as on movie and show pages. -->
-					{#if ti.gate_reason}<p class="al-why" data-testid="gate-reason">{ti.gate_reason}</p>{/if}<NoDownloaderNote kind={ti.no_downloader} {manage} />
-					<p class="al-facts">{#each facts as f (f.k)}<span class="al-fact" title={f.title ?? f.v}><Icon name={f.icon} size={13} />{f.v}</span>{/each}</p>
-				</div>
-				{#if manage}
-					{#if missing}<button type="button" class="al-btn primary" disabled={busy === 'all'} onclick={() => search({}, 'all', t('music.searchingForAllMissing'))}><Icon name="search" size={16} />{t('music.getAllMissing')}</button>
-					{:else if better}<button type="button" class="al-btn primary" disabled={busy === 'all'} data-testid="artist-find-better" onclick={() => search({}, 'all', t(better === 1 ? 'library.page.searchingCopyOne' : 'library.page.searchingCopyMany', { n: better }))}><Icon name="search" size={16} />{t('shows.search.better')}</button>{/if}
-				{/if}
-			</section>
-			{#if manage}<ArtistUnmatched {titleId} {albums} onchange={load} />{/if}
-
-			<div class="al-head">
-				<h3 class="al-h">{t('music.releases')}</h3>
-				<span class="al-head-acts">
-					{#if leftOut}
-						<span class="al-head-acts" role="group" aria-label={t('music.releasesShown')}>
-							<button type="button" class="al-btn sm" class:on={show === 'included'} aria-pressed={show === 'included'} onclick={() => (show = 'included')}>{t('music.included')}</button>
-							<button type="button" class="al-btn sm" class:on={show === 'left_out'} aria-pressed={show === 'left_out'} onclick={() => (show = 'left_out')}>{t('music.notIncluded2', { n: leftOut })}</button>
-							<button type="button" class="al-btn sm" class:on={show === 'all'} aria-pressed={show === 'all'} onclick={() => (show = 'all')}>{t('music.all', { n: albums.length })}</button>
-						</span>
+		<div class="pane" data-testid="lib-pane" hidden={tab !== 'library'}>
+			<StatusCard kind={libKind} title={t('music.ofTracks', { have, total })} sub={libSub} facts={facts}>
+				<NoDownloaderNote kind={ti.no_downloader} {manage} />
+				{#snippet actions()}
+					{#if manage}
+						{#if missing}<PillButton primary icon="search" disabled={busy === 'all'} onclick={() => search({}, 'all', t('music.searchingForAllMissing'))}>{t('music.getAllMissing')}</PillButton>
+						{:else if better}<PillButton primary icon="search" disabled={busy === 'all'} data-testid="artist-find-better" onclick={() => search({}, 'all', t(better === 1 ? 'library.page.searchingCopyOne' : 'library.page.searchingCopyMany', { n: better }))}>{t('shows.search.better')}</PillButton>{/if}
 					{/if}
-					<button type="button" class="al-btn sm" onclick={() => (open.size ? open.clear() : shown.forEach((a) => !open.has(a.id) && toggle(a.id)))}>{open.size ? t('music.collapseAll') : t('music.expandAll')}</button>
-				</span>
+				{/snippet}
+			</StatusCard>
+			{#if manage}<ArtistUnmatched {titleId} {albums} onchange={load} />{/if}
+			{#if manage && nowDl.length}
+				<div class="dls" data-testid="lib-tools">
+					<TitleSection id="h-downloads" title={t('discover.titleLibrary.downloading2')}>
+						<ul class="tp-list">
+							{#each nowDl as d (d.id)}
+								<li class="tp-row" data-testid="download">
+									<div class="tp-row-main"><b>{d.album || d.name}</b><span class="xs muted">{d.text}</span></div>
+									<div class="tp-row-end"><span class="chip {downloadTone(d.state)}">{Math.floor(Math.min(Math.max(d.progress, 0), 1) * 100)}%</span><PillButton small disabled={failing === d.id} onclick={() => markFailed(d.id)}>{t('discover.titleLibrary.markFailed')}</PillButton></div>
+								</li>
+							{/each}
+						</ul>
+					</TitleSection>
+				</div>
+			{/if}
+
+			<div class="sect-head">
+				<h3 class="section-head">{t('music.releases')}</h3>
+				<FilterChips options={leftOut ? [{ value: 'included', label: t('music.included') }, { value: 'left_out', label: t('music.notIncluded2', { n: leftOut }) }, { value: 'all', label: t('music.all', { n: albums.length }) }] : []} value={show} label={t('music.releasesShown')} onchange={(v) => (show = v)}>
+					{#snippet end()}<PillButton small onclick={() => (open.size ? open.clear() : shown.forEach((a) => !open.has(a.id) && toggle(a.id)))}>{open.size ? t('music.collapseAll') : t('music.expandAll')}</PillButton>{/snippet}
+				</FilterChips>
 			</div>
 
 			{#each groups as g (g.k)}
-				<p class="al-group">{g.label} <span>{g.list.length}</span></p>
-				<div class="al-list">
+				<p class="group-label">{g.label} <span>{g.list.length}</span></p>
+				<div class="list">
 					{#each g.list as a (a.id)}
-						{@const isOpen = open.has(a.id)}
 						{@const full = a.tracks > 0 && a.in_library >= a.tracks}
-						<section class="al-row" class:open={isOpen} class:off={!a.included} data-testid="album">
-							<div class="al-row-head">
-								{#if manage}<button type="button" class="al-keep" class:on={a.keep_up_to_date} aria-pressed={a.keep_up_to_date} aria-label={t('music.keepUpToDate', { name: a.name })} title={!a.included ? t('music.notIncludedByThe') : a.keep_up_to_date ? t('music.keptUpToDate2') : t('music.notKeptUpTo2')} disabled={busy === `k${a.id}` || !a.included} onclick={() => keepAlbum(a)}><Icon name="check" size={13} /></button>{/if}
-								<button type="button" class="al-row-main" aria-expanded={isOpen} onclick={() => toggle(a.id)}>
-									<img class="al-cover" src={albumCover(a.id)} alt="" loading="lazy" decoding="async" onerror={(e) => ((e.currentTarget as HTMLImageElement).style.visibility = 'hidden')} />
-									<span class="al-name"><b>{a.name}</b><small>{[year(a.release_date), a.tracks ? t('music.tracks', { n: a.tracks }) : '', a.not_out_yet && albumStateOf(a).label !== t('music.notOutYet') ? t('music.notOutYet') : '', a.dropped ? t('music.noLongerListed') : ''].filter(Boolean).join(' · ')} · <span data-testid="album-state">{albumStateOf(a).label}</span></small></span>
-									{#if a.included}<span class="al-count" class:full class:part={!full && a.in_library > 0} class:none={!a.in_library && a.missing > 0} data-testid="album-count">{a.in_library} / {a.tracks}</span>{/if}
-									<span class="al-chev" aria-hidden="true"><Icon name="chevronDown" size={16} /></span>
-								</button>
-								{#if manage}
-									<span class="al-acts">
-										{#if !a.included}<Button size="sm" icon="plus" disabled={busy === `i${a.id}`} busy={busy === `i${a.id}`} aria-label={`${t('music.include')} ${a.name}`} onclick={() => includeAlbum(a)} data-testid="album-include">{t('music.include')}</Button>{/if}
-										{#if !a.tracks && a.included}<button type="button" class="al-ico" title={t('music.refreshDetails')} aria-label={t('library.page.refreshing', { name: a.name })} disabled={busy === 'refresh'} onclick={refresh} data-testid="album-refresh"><Icon name="refresh" size={15} /></button>{/if}
-										{#if !a.missing && a.included && a.better_wanted}<button type="button" class="al-ico" title={t('shows.search.better')} aria-label={t('requests.reports.findBetter', { name: a.name })} data-testid="album-find-better" disabled={busy === `a${a.id}`} onclick={() => search({ album_id: a.id }, `a${a.id}`, t('music.searchingFor', { name: a.name }))}><Icon name="search" size={15} /></button>
-										{:else}<button type="button" class="al-ico" title={t('music.getTheMissingTracks')} aria-label={t('music.getTheMissingTracks2', { name: a.name })} disabled={!a.missing || busy === `a${a.id}`} onclick={() => search({ album_id: a.id }, `a${a.id}`, t('music.searchingFor', { name: a.name }))}><Icon name="search" size={15} /></button>{/if}
-										<button type="button" class="al-ico" title={t('music.chooseARelease')} aria-label={t('music.chooseAReleaseFor', { name: a.name })} onclick={() => pick({ label: a.name, query: `album_id=${a.id}`, body: { album_id: a.id } })}><Icon name="grid" size={15} /></button>
-										<button type="button" class="al-ico" title={t('music.linkAFolder')} aria-label={t('music.linkAFolderFor', { name: a.name })} data-testid="album-link-folder" onclick={() => (linkAlbum = { id: a.id, name: a.name })}><Icon name="folder" size={15} /></button>
-										<button type="button" class="al-ico" title={t('library.album.deleteAlbum')} aria-label={t('mediafiles.showDelete.deleteLabel', { what: a.name })} data-testid="album-delete" onclick={() => albumDeleter?.open({ albumId: a.id, label: a.name })}><Icon name="trash" size={15} /></button>
-									</span>
-									<span class="al-rowmenu"><Menu label={t('music.moreFor2', { name: a.name })} items={albumMenu(a)} /></span>
-								{/if}
-							</div>
-							{#if isOpen}
-								<ol class="al-tracks">
-									{#each tracks[a.id] ?? [] as tr (tr.id)}
-										{@const st = tr.slots[0]}
-										{@const tn = tone(st?.state)}
-										<li class="al-tr {tn}">
-											<span class="al-tr-n">{tr.disc > 1 ? `${tr.disc}-` : ''}{tr.number}</span>
-											<span class="al-tr-name">{tr.name ?? t('music.track2', { n: tr.number })}</span>
-											<span class="al-tr-len">{len(tr.length_ms)}</span>
-											<span class="al-tr-st {tn}"><span class="dot {tn}" aria-hidden="true"></span>{serverWords(st?.state_label) ?? t('music.missing')}</span>
-											{#if manage && st}<button type="button" class="al-ico" title={t('music.lookForItNow')} aria-label={t('music.lookFor', { name: tr.name ?? '' })} disabled={tn === 'have' || tn === 'downloading' || busy === `t${tr.id}`} onclick={() => search({ slot_id: st.id }, `t${tr.id}`, tr.name ? t('music.searchingFor', { name: tr.name }) : t('music.searchingForTrack'))}><Icon name="search" size={14} /></button>{/if}
-										</li>
-									{:else}
-										{#each [0, 1, 2] as i (i)}<li class="al-tr skel"></li>{/each}
-									{/each}
-								</ol>
-								<a class="al-open" href={albumPage(a)} aria-label={t('music.openTheAlbumPage2', { name: a.name })}>{t('music.openTheAlbumPage')}<Icon name="chevronRight" size={15} /></a>
-							{/if}
-						</section>
+						<LibraryRow testid="album" name={a.name} cover={albumCover(a.id)} open={open.has(a.id)} ontoggle={() => toggle(a.id)} dim={!a.included} count={a.included ? `${a.in_library} / ${a.tracks}` : undefined} countTone={full ? 'full' : a.in_library > 0 ? 'part' : a.missing > 0 ? 'none' : ''} pct={a.included && a.tracks ? Math.round((100 * a.in_library) / a.tracks) : null} actions={manage ? albumActions(a) : []} actionsLabel={t('music.moreFor2', { name: a.name })}>
+							{#snippet lead()}
+								{#if manage}<KeepTick look={a.keep_up_to_date ? 'on' : 'off'} label={t('music.keepUpToDate', { name: a.name })} title={!a.included ? t('music.notIncludedByThe') : a.keep_up_to_date ? t('music.keptUpToDate2') : t('music.notKeptUpTo2')} disabled={busy === `k${a.id}` || !a.included} onclick={() => keepAlbum(a)} />{/if}
+							{/snippet}
+							{#snippet note()}{[year(a.release_date), a.tracks ? t('music.tracks', { n: a.tracks }) : '', a.not_out_yet && albumStateOf(a).label !== t('music.notOutYet') ? t('music.notOutYet') : '', a.dropped ? t('music.noLongerListed') : ''].filter(Boolean).join(' · ')} · <span data-testid="album-state">{albumStateOf(a).label}</span>{/snippet}
+							<ol class="tracks">
+								{#each tracks[a.id] ?? [] as tr (tr.id)}
+									{@const st = tr.slots[0]}
+									{@const tn = tone(st?.state)}
+									<li class="trk {tn}">
+										<span class="trk-n">{tr.disc > 1 ? `${tr.disc}-` : ''}{tr.number}</span>
+										<span class="trk-name">{tr.name ?? t('music.track2', { n: tr.number })}</span>
+										<span class="trk-len">{len(tr.length_ms)}</span>
+										<StatusLabel tone={tn}>{serverWords(st?.state_label) ?? t('music.missing')}</StatusLabel>
+										{#if manage && st}<RowIcon icon="search" title={t('music.lookForItNow')} label={t('music.lookFor', { name: tr.name ?? '' })} disabled={tn === 'have' || tn === 'downloading' || busy === `t${tr.id}`} onclick={() => search({ slot_id: st.id }, `t${tr.id}`, tr.name ? t('music.searchingFor', { name: tr.name }) : t('music.searchingForTrack'))} />{/if}
+									</li>
+								{:else}
+									{#each [0, 1, 2] as i (i)}<li class="trk skel"></li>{/each}
+								{/each}
+							</ol>
+							<a class="open-page" href={albumPage(a)} aria-label={t('music.openTheAlbumPage2', { name: a.name })}>{t('music.openTheAlbumPage')}<Icon name="chevronRight" size={15} /></a>
+						</LibraryRow>
 					{/each}
 				</div>
 			{:else}
@@ -368,67 +409,54 @@
 			{/each}
 		</div>
 
-		<aside class="al-side">
-			<h3 class="al-h">{t('music.history')}</h3>
-			<div class="al-hist">
-				{#each allEvents ? eventRows : eventRows.slice(0, 5) as r (r.key)}
-					<CompactRow row={r} ctx={{ titles: eventTitles }} titleById={eventTitles} onclick={() => goto(to(`/downloads/history?title=${titleId}`))} />
-				{:else}<p class="muted">{t('music.nothingHasHappenedYet')}</p>{/each}
-			</div>
-			{#if eventRows.length > 5}<button type="button" class="al-link" onclick={() => (allEvents = !allEvents)}>{allEvents ? t('music.showLess') : t('music.showAll', { n: eventRows.length })}</button>{/if}
-
-			{#if manage}
-				<h3 class="al-h">{t('music.settings')}</h3>
-				<div class="al-rows">
-					<button type="button" class="al-rowbtn" role="switch" aria-checked={ti.keep_up_to_date} disabled={busy === 'keep'} onclick={keepTitle}><span><b>{t('music.keepUpToDate2')}</b><small>{t('music.newAndBetterCopies')}</small></span><span class="al-switch" class:on={ti.keep_up_to_date} aria-hidden="true"></span></button>
-					<div class="al-rowbtn static q-row" data-testid="quality-row">
-						<span><b>{t('music.quality')}</b>{#if qHint}<small>{qHint}</small>{/if}</span>
-						<div class="q-seg wraps" role="radiogroup" aria-label={t('music.quality')}>
-							{#each qPresets as r (r.id)}
-								<button type="button" role="radio" aria-checked={r.id === ti.pick_rules_id} class:on={r.id === ti.pick_rules_id} title={r.name} disabled={busy === 'rules'} onclick={() => setRules(r.id)}>{setWord(r)}</button>
-							{/each}
-							<div class="q-more" class:on={!!qCustom}>
+		{#if manage}
+			<div class="pane" data-testid="history-pane" hidden={tab !== 'history'}><HistoryTimeline {events} title={ti} /></div>
+			<div class="pane settings" data-testid="settings-pane" hidden={tab !== 'settings'}>
+				<SettingsGroup title={t('ui.settingsGroups.downloads')}>
+					<SettingRow label={t('music.keepUpToDate2')} tip={t('music.newAndBetterCopies')}><KeepSwitch t={ti} busy={busy === 'keep'} reload={load} guardTab={() => {}} toggle={keepTitle} /></SettingRow>
+					<SettingRow label={t('music.quality')} tip={qHint || undefined} tipWrap stack testid="quality-row">
+						<ChoiceBar label={t('music.quality')} options={qPresets.map((r) => ({ value: r.id, label: setWord(r), title: r.name }))} value={ti.pick_rules_id} disabled={busy === 'rules'} onpick={setRules} moreOn={!!qCustom}>
+							{#snippet more()}
 								<Menu label={qCustom ? t('music.qualityOtherSets', { name: qCustom.name }) : t('music.customQualitySets')} variant="button" width={230} items={qMenu}>{#snippet trigger()}<i>{qCustom?.name ?? t('music.custom')}</i><Icon name="chevronDown" size={13} />{/snippet}</Menu>
-							</div>
-						</div>
-					</div>
-					<div class="al-rowbtn static q-row" data-testid="kinds-row">
-						<span><b>{t('music.releases')}</b><small>{kindHint}</small></span>
-						<div class="q-seg" role="radiogroup" aria-label={t('music.releases')}>
-							{#each [['albums', t('music.albums')], ['eps', t('music.eps2')], ['singles', t('music.singles2')]] as [k, l] (k)}
-								<button type="button" role="radio" aria-checked={kindPick === k} class:on={kindPick === k} disabled={busy === 'kinds'} onclick={() => setKinds(k as KindPick)}>{l}</button>
-							{/each}
-							<div class="q-more" class:on={kindPick === 'custom'}>
+							{/snippet}
+						</ChoiceBar>
+					</SettingRow>
+					<SettingRow label={t('music.releases')} tip={kindHint} stack testid="kinds-row">
+						<ChoiceBar label={t('music.releases')} options={[{ value: 'albums', label: t('music.albums') }, { value: 'eps', label: t('music.eps2') }, { value: 'singles', label: t('music.singles2') }]} value={kindPick === 'custom' ? null : kindPick} disabled={busy === 'kinds'} onpick={setKinds} moreOn={kindPick === 'custom'}>
+							{#snippet more()}
 								<Menu label={t('music.releaseKinds')} variant="button" width={200} items={kindMenu}>{#snippet trigger()}<i>{t('music.custom')}</i><Icon name="chevronDown" size={13} />{/snippet}</Menu>
-							</div>
-						</div>
-					</div>
-					{#if folders.length > 1}
-						<div class="al-rowbtn static" data-testid="folder-row">
-							<span><b>{t('music.folder')}</b></span>
-							<div class="al-pick"><Menu label={t('music.folder')} variant="button" items={folderMenu} width={260}>{#snippet trigger()}<i>{curFolder?.label ?? t('music.folder')}</i><Icon name="chevronDown" size={14} />{/snippet}</Menu></div>
-						</div>
-					{/if}
-					{#if renameCount}
-						<button type="button" class="al-rowbtn" onclick={() => (renameOpen = true)}><span><b>{t('music.renameFiles')}</b><small>{renameCount === 1 ? t('music.n1FileGetsA') : t('music.filesGetANew', { n: renameCount })}</small></span><Icon name="chevronRight" size={16} /></button>
-					{/if}
-					<button type="button" class="al-rowbtn" disabled={busy === 'refresh'} onclick={refresh}><span><b>{t('music.refreshDetails')}</b><small>{t('music.newAlbumsAndTracks')}{ti.refreshed_at ? ` · ${ago(ti.refreshed_at)}` : ''}</small></span><Icon name="refresh" size={16} /></button>
-				</div>
-				<div class="al-rows danger">
-					<button type="button" class="al-rowbtn" onclick={() => (deleteOpen = true)}><span><b>{t('music.deleteArtist')}</b></span><Icon name="trash" size={16} /></button>
-				</div>
-			{/if}
-		</aside>
+							{/snippet}
+						</ChoiceBar>
+					</SettingRow>
+				</SettingsGroup>
+				{#if folders.length > 1 || renameCount}
+					<SettingsGroup title={t('ui.settingsGroups.naming')}>
+						{#if folders.length > 1}
+							<SettingRow label={t('music.folder')} testid="folder-row"><SettingPick label={t('music.folder')} text={curFolder?.label ?? t('music.folder')} items={folderMenu} width={260} /></SettingRow>
+						{/if}
+						{#if renameCount}
+							<SettingRow label={t('music.renameFiles')} tip={renameCount === 1 ? t('music.n1FileGetsA') : t('music.filesGetANew', { n: renameCount })} onclick={() => (renameOpen = true)}><Icon name="chevronRight" size={16} /></SettingRow>
+						{/if}
+					</SettingsGroup>
+				{/if}
+				<SettingsGroup title={t('ui.settingsGroups.metadata')}>
+					<SettingRow label={t('music.refreshDetails')} tip={`${t('music.newAlbumsAndTracks')}${ti.refreshed_at ? ` · ${ago(ti.refreshed_at)}` : ''}`} tipWrap disabled={busy === 'refresh'} onclick={refresh}><span style="color: var(--accent-text); font: 600 14px/1 var(--font-ui)">{t('music.refreshButton')}</span></SettingRow>
+				</SettingsGroup>
+				<SettingsGroup danger>
+					<SettingRow danger label={t('music.deleteArtist')} onclick={() => (deleteOpen = true)}><Icon name="trash" size={16} /></SettingRow>
+				</SettingsGroup>
+			</div>
+		{/if}
 	</div>
 
 	{#if manage}
 		{#if linkAlbum}<AlbumFolderLink albumId={linkAlbum.id} name={linkAlbum.name} ondone={load} onclose={() => (linkAlbum = null)} />{/if}
 		<ReleaseSheet bind:open={pickOpen} {titleId} name={ti.name} scope={pickScope} words={false} onchosen={load} />
 		<Sheet open={!!moveTo} onclose={() => (moveTo = null)} title={t('music.moveTo', { name: moveTo?.label ?? '' })} description={t('music.itsFilesMoveTo')} size="sm">
-			<p class="al-move-path">{moveTo?.path}</p>
-			<div class="al-move-actions">
-				<button type="button" class="al-btn" onclick={() => (moveTo = null)}>{t('music.cancel')}</button>
-				<button type="button" class="al-btn primary" disabled={busy === 'move'} onclick={moveFolder}>{t('music.moveFiles')}</button>
+			<p class="move-path">{moveTo?.path}</p>
+			<div class="move-actions">
+				<PillButton onclick={() => (moveTo = null)}>{t('music.cancel')}</PillButton>
+				<PillButton primary disabled={busy === 'move'} onclick={moveFolder}>{t('music.moveFiles')}</PillButton>
 			</div>
 		</Sheet>
 		<DeleteSheet bind:open={deleteOpen} {titleId} name={ti.name} kind="artist" ondone={() => ondeleted?.()} />
@@ -437,36 +465,36 @@
 			{#if renameOpen}<RenamePreview {titleId} onDone={() => { renameOpen = false; void load(); }} />{/if}
 		</Sheet>
 		<Sheet bind:open={kindsOpen} title={t('music.albumKinds')} description={ti.name} size="md">
-			<form class="al-kinds" onsubmit={saveKinds}>
+			<form class="kf" onsubmit={saveKinds}>
 				<div class="field">
 					<label for="al-new">{t('music.newAlbums')}</label>
 					<select id="al-new" class="input" bind:value={eNew}>
 						{#each newAlbumChoices as [v, l] (v)}<option value={v}>{l}</option>{/each}
 					</select>
 				</div>
-				<fieldset class="al-kind-set">
+				<fieldset class="kf-set">
 					<legend><b>{t('music.albumKinds')}</b></legend>
-					<div class="al-boxes">
-						{#each mainKinds as [v, l] (v)}<label class="al-box"><input type="checkbox" checked={eTypes.includes(v)} onchange={(e) => (eTypes = toggleKind(eTypes, v, e.currentTarget.checked, mainKinds))} /> {l}</label>{/each}
+					<div class="kf-boxes">
+						{#each mainKinds as [v, l] (v)}<label class="kf-box"><input type="checkbox" checked={eTypes.includes(v)} onchange={(e) => (eTypes = toggleKind(eTypes, v, e.currentTarget.checked, mainKinds))} /> {l}</label>{/each}
 					</div>
 				</fieldset>
-				<button type="button" class="al-more" aria-expanded={moreKinds} onclick={() => (moreKinds = !moreKinds)}>{moreKinds ? t('music.fewerKinds') : t('music.liveCompilationsAndMore')}<Icon name="chevronDown" size={14} /></button>
+				<button type="button" class="kf-more" aria-expanded={moreKinds} onclick={() => (moreKinds = !moreKinds)}>{moreKinds ? t('music.fewerKinds') : t('music.liveCompilationsAndMore')}<Icon name="chevronDown" size={14} /></button>
 				{#if moreKinds}
-				<fieldset class="al-kind-set">
+				<fieldset class="kf-set">
 					<legend><b>{t('music.extraKinds')}</b></legend>
-					<div class="al-boxes">
-						{#each extraKinds as [v, l] (v)}<label class="al-box"><input type="checkbox" checked={eExtras.includes(v)} onchange={(e) => (eExtras = toggleKind(eExtras, v, e.currentTarget.checked, extraKinds))} /> {l}</label>{/each}
+					<div class="kf-boxes">
+						{#each extraKinds as [v, l] (v)}<label class="kf-box"><input type="checkbox" checked={eExtras.includes(v)} onchange={(e) => (eExtras = toggleKind(eExtras, v, e.currentTarget.checked, extraKinds))} /> {l}</label>{/each}
 					</div>
 				</fieldset>
-				<fieldset class="al-kind-set">
+				<fieldset class="kf-set">
 					<legend><b>{t('music.pressingsThatCount')}</b></legend>
-					<div class="al-boxes">
-						{#each pressingStatuses as [v, l] (v)}<label class="al-box"><input type="checkbox" checked={eStatuses.includes(v)} onchange={(e) => (eStatuses = toggleKind(eStatuses, v, e.currentTarget.checked, pressingStatuses))} /> {l}</label>{/each}
+					<div class="kf-boxes">
+						{#each pressingStatuses as [v, l] (v)}<label class="kf-box"><input type="checkbox" checked={eStatuses.includes(v)} onchange={(e) => (eStatuses = toggleKind(eStatuses, v, e.currentTarget.checked, pressingStatuses))} /> {l}</label>{/each}
 					</div>
 				</fieldset>
 				{/if}
 				{#if kindsError}<p class="form-error" role="alert">{kindsError}</p>{/if}
-				<div class="al-kinds-acts">
+				<div class="kf-acts">
 					<Button variant="plain" onclick={() => (kindsOpen = false)}>{t('music.cancel')}</Button>
 					<Button variant="primary" type="submit" disabled={saving || !eTypes.length || !eExtras.length || !eStatuses.length} busy={saving}>{t('music.save')}</Button>
 				</div>
@@ -474,139 +502,40 @@
 		</Sheet>
 	{/if}
 {:else}
-	<div class="al-skel" aria-busy="true"></div>
+	<div class="skel" aria-busy="true"></div>
 {/if}
 
 <style>
-	.al { display: grid; gap: 0 40px; grid-template-columns: minmax(0, 1fr); margin-top: 8px; }
-	.al-main, .al-side { display: grid; align-content: start; min-width: 0; }
-	@media (min-width: 1100px) {
-		.al { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); }
-		.al-side { position: sticky; top: calc(var(--topbar, 56px) + 16px); }
-		.al-side > .al-h:first-child { margin-top: 0; }
-	}
-	.al-skel { height: 220px; border-radius: calc(18px * var(--radius-scale, 1)); background: var(--surface-2); }
-	.al-h { margin: 28px 0 12px; font: 700 20px/1.2 var(--font-ui); letter-spacing: -.01em; }
-	.al-status { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 12px; padding: 20px 22px; border-radius: calc(18px * var(--radius-scale, 1)); background: var(--surface-2); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--text) 10%, transparent); }
-	.al-st-text { flex: 1 1 320px; min-width: 0; }
-	.al-st-title { display: flex; align-items: center; gap: 10px; margin: 0; font: 700 22px/1.2 var(--font-ui); letter-spacing: -.01em; }
-	.al-why { margin: 10px 0 0 20px; max-width: 70ch; color: var(--text); font: 500 14px/1.4 var(--font-ui); }
-	.al-st-sub { margin: 6px 0 0 20px; color: var(--text-muted); font: 500 14px/1.4 var(--font-ui); }
-	.al-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0 20px; }
-	.al-fact { display: inline-flex; align-items: center; gap: 6px; max-width: 260px; height: 26px; padding: 0 10px; border-radius: calc(8px * var(--radius-scale, 1)); background: var(--surface-1); color: var(--text-muted); font: 600 12.5px/1 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.dot { flex: none; width: 9px; height: 9px; border-radius: calc(99px * var(--radius-scale, 1)); background: var(--text-muted); }
-	.dot.have { background: var(--ok); }
-	.dot.part { background: var(--wait); }
-	.dot.downloading { background: var(--info); }
-	.dot.failed { background: var(--fail); }
-	.al-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 14px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
-	.al-btn.primary { background: var(--text); color: var(--bg); }
-	.al-btn.sm { height: 34px; padding: 0 14px; font-size: 13px; }
-	.al-btn.on { background: var(--text); color: var(--bg); }
-	.al-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
-	.al-head .al-btn.sm { margin-top: 16px; }
-	.al-head-acts { display: flex; flex-wrap: wrap; gap: 0 8px; }
-	.al-open { display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-height: var(--tap); padding: 0 16px; border-top: .5px solid color-mix(in srgb, var(--text) 8%, transparent); color: var(--accent-text); font: 600 14px/1 var(--font-ui); text-decoration: none; }
-	.al-links { display: flex; flex-wrap: wrap; gap: 16px; margin: 0; }
-	.al-links .al-link { text-decoration: none; }
-	.al-kinds { display: grid; gap: var(--s-4); }
-	.al-kind-set { margin: 0; padding: 0; border: 0; }
-	.al-kind-set legend { margin-bottom: var(--s-2); font-size: var(--text-sm); }
-	.al-boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s-2); }
-	.al-box { display: flex; align-items: center; gap: var(--s-2); min-height: var(--tap); font-size: var(--text-sm); }
-	.al-kinds-acts { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: var(--s-2); padding: 12px 0 4px; margin-bottom: -4px; background: inherit; }
-	.al-more { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--text-muted); font: 600 14px/1 var(--font-ui); cursor: pointer; }
-	.al-more[aria-expanded='true'] :global(svg) { transform: rotate(180deg); }
-	.al-group { margin: 14px 0 8px; color: var(--text-muted); font: 700 12px/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
-	.al-group span { margin-left: 4px; opacity: .7; }
-	.al-list { display: grid; gap: 8px; }
-	.al-row { border-radius: calc(14px * var(--radius-scale, 1)); background: var(--surface-2); overflow: hidden; }
-	.al-row.off { opacity: .6; }
-	.al-row-head { display: flex; align-items: center; gap: 8px; padding: 0 10px 0 12px; min-height: 64px; }
-	.al-row-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 4px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-	.al-cover { flex: none; width: 46px; height: 46px; border-radius: var(--r-sm); object-fit: cover; background: color-mix(in srgb, var(--text) 8%, transparent); }
-	.al-name { display: grid; gap: 3px; min-width: 0; }
-	.al-name b { font: 650 15px/1.2 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.al-name small { color: var(--text-muted); font: 500 12.5px/1.2 var(--font-ui); }
-	.al-count { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: calc(99px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); font: 700 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
-	.al-count.full { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok-on-art); }
-	.al-count.part { background: color-mix(in srgb, var(--wait) 16%, transparent); color: var(--wait-on-art); }
-	.al-count.none { background: color-mix(in srgb, var(--fail) 14%, transparent); color: var(--text); }
-	.al-chev { margin-left: auto; display: grid; color: var(--text-muted); transition: transform var(--dur-fast) var(--ease-out); }
-	.al-row.open .al-chev { transform: rotate(180deg); }
-	.al-acts { display: flex; gap: 2px; }
-	.al-rowmenu { display: none; }
-	@media (max-width: 767px) { .al-acts { display: none; } .al-rowmenu { display: contents; } }
-	.al-ico { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: calc(99px * var(--radius-scale, 1)); background: none; color: var(--text-muted); cursor: pointer; }
-	.al-ico:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); }
-	.al-ico:disabled { opacity: .3; cursor: default; }
-	/* The box is small; its hit area reaches 44px. */
-	.al-keep::after { content: ''; position: absolute; inset: -11px; }
-	.al-keep:disabled { opacity: .35; cursor: default; }
-	.al-keep { position: relative; flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1.5px solid color-mix(in srgb, var(--text) 30%, transparent); border-radius: var(--r-sm); background: none; color: transparent; cursor: pointer; }
-	.al-keep.on { border-color: var(--ok); background: var(--ok); color: #fff; }
-	.al-tracks { display: grid; margin: 0; padding: 0 8px 8px; list-style: none; border-top: .5px solid color-mix(in srgb, var(--text) 8%, transparent); }
-	.al-tr { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto 32px; align-items: center; gap: 12px; min-height: 42px; padding: 0 8px; border-radius: calc(8px * var(--radius-scale, 1)); font: 500 14px/1.2 var(--font-ui); }
-	.al-tr:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
-	.al-tr.skel { height: 42px; background: color-mix(in srgb, var(--text) 5%, transparent); margin-top: 4px; }
-	.al-tr-n { color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: right; }
-	.al-tr-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.al-tr-len { color: var(--text-muted); font-variant-numeric: tabular-nums; }
-	.al-tr-st { display: inline-flex; align-items: center; gap: 7px; height: 24px; padding: 0 9px; border-radius: calc(99px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); font: 600 12px/1 var(--font-ui); white-space: nowrap; }
-	.al-tr-st.have { color: var(--ok-on-art); background: color-mix(in srgb, var(--ok) 12%, transparent); }
-	.al-tr-st.downloading { color: var(--info-on-art); background: color-mix(in srgb, var(--info) 12%, transparent); }
-	.al-tr-st.failed { color: var(--fail-on-art); background: color-mix(in srgb, var(--fail) 12%, transparent); }
-	.al-link { justify-self: start; margin-top: 8px; padding: 0; border: 0; background: none; color: inherit; font: 600 14px/1 var(--font-ui); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-	.al-rowbtn.static { cursor: default; }
-	.al-rowbtn.static:hover { background: none; }
-	.al-rowbtn.static + .al-rowbtn, .al-rowbtn + .al-rowbtn.static { box-shadow: inset 0 .5px 0 color-mix(in srgb, var(--text) 10%, transparent); }
-	.al-rowbtn.q-row { display: grid; gap: 10px; justify-content: stretch; }
-	.q-seg { display: flex; gap: 2px; padding: 3px; border-radius: var(--r-btn); background: color-mix(in srgb, var(--text) 7%, transparent); min-width: 0; }
-	.q-seg > button, .q-more :global(.trigger), .al-pick :global(.trigger) { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 32px; padding: 0 8px; border: 0; border-radius: calc(8px * var(--radius-scale, 1)); background: none; color: color-mix(in srgb, var(--text) 82%, transparent); font: 600 13px/1 var(--font-ui); white-space: nowrap; cursor: pointer; }
-	/* An edited set's longer word moves to its own line instead of being cut off. */
-	.q-seg.wraps { flex-wrap: wrap; } .q-seg.wraps > button { flex: 1 0 auto; }
-	.q-seg > button.on, .q-more.on :global(.trigger) { background: color-mix(in srgb, var(--text) 16%, transparent); color: var(--text); }
-	.q-seg > button:hover:not(.on), .q-more:not(.on) :global(.trigger:hover) { color: var(--text); }
-	.q-more { flex: 0 0 auto; display: flex; }
-	/* The shared menu button has a taller minimum; match the other segments so Custom sits on the same line. */
-	.q-more :global(.ui-pop) { align-self: stretch; }
-	.q-more :global(.trigger) { min-height: 0; line-height: 1; }
-	.q-more :global(.ui-pop) { display: flex; flex: 1 1 auto; }
-	.q-seg i, .al-pick i { font-style: normal; overflow: hidden; text-overflow: ellipsis; }
-	.al-pick { flex: none; max-width: 55%; min-width: 0; }
-	.al-pick :global(.ui-pop) { display: flex; max-width: 100%; }
-	.al-pick :global(.trigger) { font-weight: 500; font-size: 14px; }
-	.al-move-path { margin: 0 0 16px; color: var(--text-muted); font: 500 13px/1.4 var(--font-mono, ui-monospace, monospace); overflow-wrap: anywhere; }
-	.al-move-actions { display: flex; justify-content: flex-end; gap: 8px; }
-	.al-hist { display: grid; gap: 2px; margin: 0 -12px; }
-	.al-rows { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: var(--r-panel); background: var(--surface-2); overflow: hidden; }
-	.al-rows.danger { margin-top: 16px; }
-	.al-rows.danger b, .al-rows.danger :global(svg) { color: var(--fail-text); }
-	.al-rowbtn { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 14px 18px; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
-	.al-rowbtn:not(.static):hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
-	.al-rowbtn:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
-	@media (max-width: 420px) { .q-seg > button, .q-more :global(.trigger) { padding: 0 6px; font-size: 12.5px; } }
-	@media (pointer: coarse) { .al-more { min-height: 44px; } .q-seg > button, .q-more :global(.trigger), .al-pick :global(.trigger) { height: 40px; } }
-	.al-rowbtn + .al-rowbtn { box-shadow: inset 0 .5px 0 color-mix(in srgb, var(--text) 10%, transparent); }
-	.al-rowbtn span { display: grid; gap: 3px; min-width: 0; }
-	.al-rowbtn b { font: 600 15px/1.2 var(--font-ui); }
-	.al-rowbtn small { color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); }
-	.al-rowbtn :global(svg) { flex: none; color: var(--text-muted); }
-	.al-switch { position: relative; flex: none; width: 44px; height: 26px; border-radius: calc(99px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--text) 18%, transparent); }
-	.al-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: calc(99px * var(--radius-scale, 1)); background: #fff; box-shadow: 0 1px 3px color-mix(in srgb, var(--shade, #000) 25%, transparent); transition: transform var(--dur-fast) var(--ease-out); }
-	.al-switch.on { background: var(--ok); }
-	.al-switch.on::after { transform: translateX(18px); }
-	@media (max-width: 600px) {
-		.al-status { padding: 18px; }
-		.al-btn:not(.sm) { flex: 1; justify-content: center; }
-		.al-btn.sm { height: var(--tap); }
-		.al-links .al-link { display: inline-flex; align-items: center; min-height: var(--tap); margin-top: 0; }
-		.al-tr { grid-template-columns: 26px minmax(0, 1fr) auto 32px; }
-		.al-tr-len { display: none; }
-		.al-row-main { gap: 10px; }
-		.al-cover { width: 40px; height: 40px; }
-		.al-chev { display: none; }
-		.al-row-head { padding: 0 6px 0 10px; gap: 6px; }
-		.al-acts .al-ico { width: 28px; }
-	}
+	.al { display: grid; margin-top: 8px; }
+	.pane { display: grid; align-content: start; min-width: 0; }
+	.pane[hidden] { display: none; }
+	.settings { gap: 28px; }
+	.skel { height: 220px; border-radius: calc(18px * var(--radius-scale, 1)); background: var(--surface-2); }
+	.dls { margin-top: clamp(28px, 4vw, 44px); min-width: 0; }
+	.dls :global(.tp-h2) { font: 700 20px/1.2 var(--font-ui); letter-spacing: -.01em; margin-bottom: 12px; }
+	.sect-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+	.sect-head :global(.chips) { margin-top: 16px; }
+	.group-label { margin: 14px 0 8px; color: var(--text-muted); font: 700 12px/1 var(--font-ui); letter-spacing: .06em; text-transform: uppercase; }
+	.group-label span { margin-inline-start: 4px; opacity: .7; }
+	.list { display: grid; gap: 8px; }
+	.open-page { display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-height: var(--tap); padding: 0 16px; border-top: .5px solid color-mix(in srgb, var(--text) 8%, transparent); color: var(--accent-text); font: 600 14px/1 var(--font-ui); text-decoration: none; }
+	.tracks { display: grid; margin: 0; padding: 0 8px 8px; list-style: none; }
+	.trk { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto 32px; align-items: center; gap: 12px; min-height: 42px; padding: 0 8px; border-radius: calc(8px * var(--radius-scale, 1)); font: 500 14px/1.2 var(--font-ui); }
+	.trk:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+	.trk.skel { height: 42px; background: color-mix(in srgb, var(--text) 5%, transparent); margin-top: 4px; }
+	.trk-n { color: var(--text-muted); font-variant-numeric: tabular-nums; text-align: end; }
+	.trk-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.trk-len { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+	.kf { display: grid; gap: var(--s-4); }
+	.kf-set { margin: 0; padding: 0; border: 0; }
+	.kf-set legend { margin-bottom: var(--s-2); font-size: var(--text-sm); }
+	.kf-boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s-2); }
+	.kf-box { display: flex; align-items: center; gap: var(--s-2); min-height: var(--tap); font-size: var(--text-sm); }
+	.kf-acts { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: var(--s-2); padding: 12px 0 4px; margin-bottom: -4px; background: inherit; }
+	.kf-more { justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--text-muted); font: 600 14px/1 var(--font-ui); cursor: pointer; }
+	.kf-more[aria-expanded='true'] :global(svg) { transform: rotate(180deg); }
+	@media (pointer: coarse) { .kf-more { min-height: 44px; } }
+	.move-path { margin: 0 0 16px; color: var(--text-muted); font: 500 13px/1.4 var(--font-mono, ui-monospace, monospace); overflow-wrap: anywhere; }
+	.move-actions { display: flex; justify-content: flex-end; gap: 8px; }
+	@media (max-width: 600px) { .trk { grid-template-columns: 26px minmax(0, 1fr) auto 32px; } .trk-len { display: none; } }
 </style>

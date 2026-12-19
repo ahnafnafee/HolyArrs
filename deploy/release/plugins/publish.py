@@ -10,7 +10,7 @@ Common flags: --pluginkey BIN --key FILE --out DIR [--pass-env NAME]
 [--live-url URL] [--main-pub FILE] [--backup-pub FILE] [--wiring FILE].
 The key has no passphrase; --pass-env is only for an old sealed key.
 
---out is the site tree served at plugins.holyarrs.com (the R2 bucket
+--out is the site tree served at api.holyarrs.com/addons/plugins/ (the R2 bucket
 holyarrs-plugins). The workflow fills it with the live lists first, runs this,
 then uploads the new files to R2: blocklist.json and one signed plugin list per platform. Every version is
 built for linux/amd64, linux/arm64 and linux/arm/v7 (the app image's CPU
@@ -54,7 +54,7 @@ import urllib.error
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_LIVE = "https://plugins.holyarrs.com/"
+DEFAULT_LIVE = "https://api.holyarrs.com/addons/plugins/"
 # (platform name, GOOS, GOARCH, GOARM): the engine's names in platform.go.
 PLATFORMS = [
     ("linux-amd64", "linux", "amd64", ""),

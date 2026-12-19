@@ -193,12 +193,12 @@
 	.head button.c { justify-self: center; position: relative; }
 	.head button.c .arrow { position: absolute; left: 100%; padding-left: 3px; }
 	.head button:hover, .head button.on { color: var(--text); }
-	.head button:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 3px; border-radius: 2px; }
+	.head button:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 3px; border-radius: 2px; }
 	.arrow { opacity: 0.4; }
 	.on .arrow { opacity: 1; }
 	li { position: relative; min-height: 56px; border-top: 1px solid var(--line); }
 	li:hover { background: var(--surface-2); }
-	li:has(.open:focus-visible) { outline: 2px solid var(--focus, var(--accent)); outline-offset: -2px; }
+	li:has(.open:focus-visible) { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: -2px; }
 	.open { position: absolute; inset: 0; border: 0; background: none; cursor: pointer; outline: none; }
 	li > :not(.open) { position: relative; pointer-events: none; }
 	li > .st, li > .mid, li > .langs { pointer-events: auto; }

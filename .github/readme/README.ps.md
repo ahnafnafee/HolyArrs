@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="ملاتړي"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.32: د ډیسکټاپ لپاره د Tags مینو، 6 سمونې او 3 امنیتي سمونې.** 1.3.31 کې Nyaa د یوه جوړ شوي سایټ په توګه، د Telegram پوسټر انځورونه، په یو ځل ړنګول او 7 نور بدلونونه اضافه شول. [وګورئ څه نوي دي](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: لږ ایسار شوي ډاونلوډونه.** مړه او درېدلي تورنټونه، د Usenet واردات او د میټاډاټا بینر سم شول. [وګورئ څه نوي دي](https://holyarrs.com/whats-new/)
 
 > ستاسو په HolyArrs کې هر پوسټر، ټریلر او نمره له یوه سرور څخه راځي چې زه یې پخپله چلوم او پیسې یې ورکوم، نو د ټولو لپاره وړیا پاتې کیږي. که HolyArrs ستاسو د فلم شپه یو څه ښه کړې وي، یو ملاتړی زموږ د ټولو لپاره څراغونه روښانه ساتي 💛
 >
@@ -83,7 +83,7 @@ services:
 docker compose up -d
 ```
 
-`http://your-server:6262` پرانیزئ او د مالک حساب جوړ کړئ. یو لنډ تنظیم تاسو له فولډرونو، یوه ډاونلوډر او یوې سرچینې څخه تېروي.
+`http://your-server:6262` پرانیزئ او د مالک حساب جوړ کړئ. یو لنډ تنظیم تاسو له فولډرونو، یوه ډاونلوډر او یوه انډیکسر څخه تېروي.
 
 د API کیلیو پسې ګرځیدو ته اړتیا نشته. دوهم کانټینر نشته. هر تنظیم لاندې په [لارښود](#manual) کې تشریح شوی.
 
@@ -110,15 +110,15 @@ docker compose up -d
 
 ## 🎬 یو سرلیک وغواړئ، او ستاسو کتابتون ته راځي
 
-یو څوک یو سرلیک غواړي. HolyArrs ستاسو سرچینې لټوي، ستاسو د غوره کولو قواعدو سره غوره خپرونه ټاکي، ستاسو ډاونلوډر ته یې لیږي او په کتابتون کې یې ځای پر ځای کوي. کله چې ورسیږي، ستاسو میډیا سرور خبرېږي.
+یو څوک یو سرلیک غواړي. HolyArrs ستاسو انډیکسرونه لټوي، ستاسو د کیفیت قواعدو سره غوره خپرونه ټاکي، ستاسو ډاونلوډر ته یې لیږي او په کتابتون کې یې ځای پر ځای کوي. کله چې ورسیږي، ستاسو میډیا سرور خبرېږي.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="لکه د سټریمینګ اپ یې وپلټئ. هر څه وغواړئ. پیدا کوي یې. مستقیم ستاسو ډاونلوډر ته. سب ټایټلونه ساتل کیږي. ستاسو کتابتون ته." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | لکه د سټریمینګ اپ یې وپلټئ. پر یوه سرلیک ماوس ونیسئ او ټریلر پیل کیږي. |
-| 🙋 **غوښتنې** | ټوله خپرونه یا یوازې یو فصل. تاسو یې منئ، یا باوري خلکو ته اجازه ورکوئ چې له کتار تېر شي. د Plex او Pulsarr د لیدو لیستونه غوښتنې کیدای شي. |
-| 🎯 **د غوره کولو قواعد** | تاسو پرېکړه کوئ چې کومه خپرونه وګټي: اندازه، کیفیت، ژبه. |
+| 🙋 **غوښتنې** | یو فلم، ټوله خپرونه یا یوازې یو فصل. تاسو یې منئ، یا باوري خلکو ته اجازه ورکوئ چې له کتار تېر شي. د Plex او Pulsarr د لیدو لیستونه غوښتنې کیدای شي. |
+| 🎯 **د کیفیت قواعد** | تاسو پرېکړه کوئ چې کومه خپرونه وګټي: اندازه، کیفیت، ژبه. |
 | 💬 **سب ټایټلونه** | په هغو ژبو چې تاسو یې ټاکئ، د سب ټایټل له سایټونو موندل کیږي او له فایل سره ساتل کیږي. |
 | 📅 **کلیز** | د هر هغه څه لپاره چې تعقیبوئ یې، بل څه خپریږي. |
 | 🔔 **خبرتیاوې** | Discord، بریښنالیک، Telegram، ntfy، Gotify، Pushover یا یو webhook. |
@@ -149,27 +149,26 @@ docker compose up -d
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="ډاونلوډرونه: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. میډیا سرورونه: Plex, Jellyfin, Emby." /></picture>
 
 - **ډاونلوډرونه:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **میډیا سرورونه:** Plex, Jellyfin, Emby
-- **سرچینې:** هر Torznab یا Newznab انډیکسر، یا Prowlarr یا Jackett
-- **ستاسو تنظیم له دې ځایونو راوړي:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **میډیا سرورونه:** Plex, Jellyfin, Emby، Silo (مخکتنه)، Kodi، Navidrome/Subsonic
+- **انډیکسرونه:** جوړ شوي ټورنټ سایټونه، هر Torznab یا Newznab انډیکسر، یا ستاسو Prowlarr یا Jackett
 
 <a id="moving"></a>
 
 ## 🚚 خپل زوړ تنظیم له ځان سره راوړئ
 
-**Settings > Import from other apps** پرانیزئ، د هر زاړه اپ پته او API کیلي (یا د بیک اپ zip) اضافه کړئ، وټاکئ چې څه راشي، بیا **Import** وټاکئ. یو راوړل وروسته بېرته ګرځولای شئ.
+**Settings > Import from Old Apps** پرانیزئ، د هر زاړه اپ پته او API کیلي (qBittorrent: یا کارن نوم او پاسورډ) (یا د بیک اپ zip) اضافه کړئ، وټاکئ چې څه راشي، بیا **Import** وټاکئ. یو راوړل وروسته بېرته ګرځولای شئ.
 
 | له کوم ځای | څه راځي |
 |---|---|
-| Sonarr, Radarr, Lidarr | د کتابتون فولډرونه، سرلیکونه، د کیفیت پروفایلونه د غوره کولو د قواعدو په توګه، استثناوې، نوم ایښودنه، انډیکسرونه او د ډاونلوډ کلاینټونه |
-| Prowlarr | انډیکسرونه د سرچینو په توګه |
-| Bazarr | د سب ټایټل ډیفالټ ژبې |
+| Sonarr, Radarr, Lidarr | د کتابتون فولډرونه، سرلیکونه، د کیفیت پروفایلونه د کیفیت د قواعدو په توګه، استثناوې، نوم ایښودنه، انډیکسرونه او د ډاونلوډ کلاینټونه |
+| Prowlarr | انډیکسرونه |
+| Bazarr | د سب ټایټل ډیفالټ ژبې او هغه سب ټایټل سایټونه چې حساب ته اړتیا نه لري |
 | Seerr, Overseerr | خلک او د هغوی انتظار کې یا منل شوې غوښتنې |
 | qBittorrent, SABnzbd | ډاونلوډرونه |
 
 HolyArrs ستاسو زاړه اپونه یوازې لولي او په هغوی کې هیڅ نه بدلوي، نو تاسو کولای شئ دواړه څنګ په څنګ وچلوئ تر هغه چې باور پرې وکړئ.
 
-کیلي او پاسورډونه شاته پاتې کیږي؛ تاسو یې بیا ټایپ کوئ یا له فایل څخه یې راوړئ. ځانګړي فارمیټونه د هغو غوره کولو قواعدو د ځانګړتیاوو په توګه راځي چې نمره ورکوي؛ ټیګونه او تاریخچه نه راځي. د میډیا فایلونه هیڅکله نه خوځیږي. ګام په ګام: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+کیلي او پاسورډونه شاته پاتې کیږي؛ تاسو یې بیا ټایپ کوئ یا له فایل څخه یې راوړئ. ځانګړي فارمیټونه د هغو کیفیت قواعدو د ځانګړتیاوو په توګه راځي چې نمره ورکوي؛ ټیګونه نه راځي. Sonarr او Radarr وروستۍ د ډاونلوډ تاریخچه راوړي. د میډیا فایلونه هیڅکله نه خوځیږي. ګام په ګام: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 هغه څه چې لا یې نه کوي
 
@@ -282,7 +281,7 @@ docker run -d \
 | `-v /tv` | اختیاري. د خپرونو د کتابتون فولډر. |
 | `-v /music` | اختیاري. د موسیقۍ د کتابتون فولډر. |
 | `-v /downloads` | اختیاري. ستاسو د ډاونلوډر د ډاونلوډ فولډر. |
-| `--read-only=true` | اختیاري. یوازې `/config` او `/tmp` باید د لیکلو وړ وي. |
+| `--read-only=true` | اختیاري. `--tmpfs /tmp` اضافه کړئ؛ یوازې `/config` او `/tmp` باید د لیکلو وړ وي. |
 | `--user=1000:1000` | اختیاري. د یوه ټاکلي کاروونکي په توګه پیل کیږي. بیا `PUID` او `PGID` له پامه غورځول کیږي. |
 
 نور متغیرونه (reverse proxy، URL base، د خوندي کولو لار): [د چاپیریال متغیرونه](https://docs.HolyArrs.com/reference/env-vars/).
@@ -313,7 +312,7 @@ HolyArrs هیڅکله ستاسو د میډیا یا ډاونلوډ فولډرو�
 
 `http://your-server:6262` پرانیزئ او سمدلاسه د مالک حساب جوړ کړئ. ډیفالټ پاسورډ نشته. تر هغه چې تاسو یې جوړ کړئ، هر څوک چې HolyArrs لومړی پرانیزي مالک کیږي.
 
-هغه تنظیم چې وروسته پرانیستل کیږي ستاسو فولډرونه، یو ډاونلوډر او یوه سرچینه غواړي. لارښود: [First run](https://docs.HolyArrs.com/start/first-run/).
+هغه تنظیم چې وروسته پرانیستل کیږي ستاسو فولډرونه، یو ډاونلوډر او یو انډیکسر غواړي. لارښود: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -338,7 +337,7 @@ docker compose pull
 docker compose up -d
 ```
 
-که نوې نسخه د ډاټا د ساتلو طریقه بدله کړي، HolyArrs لومړی یو بیک اپ جوړوي. هغه ته د بېرته تللو لپاره: `docker exec holyarrs /holyarrs restore --pre-update`، بیا `docker restart holyarrs`. د تازه کولو پر مهال هیڅکله `/config` مه لرې کوئ. [Updates](https://docs.HolyArrs.com/run/updates/) وګورئ.
+که نوې نسخه د ډاټا د ساتلو طریقه بدله کړي، HolyArrs لومړی یو بیک اپ جوړوي. د بېرته تللو لپاره [زړې نسخې ته بېرته تلل](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version) تعقیب کړئ. د تازه کولو پر مهال هیڅکله `/config` مه لرې کوئ.
 
 ## امنیت
 
@@ -396,7 +395,7 @@ docker compose up -d
 | --- | --- |
 | یوه پوښتنه | [HolyArrs Community](https://community.holyarrs.com)، یا [Discord](https://discord.com/invite/mthsvesKpC) |
 | یو نظر یا رایه | [HolyArrs Community](https://community.holyarrs.com)، [r/HolyArrs](https://reddit.com/r/HolyArrs) او [د کار نقشه](https://holyarrs.com/roadmap/) |
-| یوه تېروتنه | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (یوازې تېروتنې او د کار نقشه) |
+| یوه تېروتنه | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (تېروتنې، د کار نقشه او پلان شوې pull request) |
 | یوه امنیتي ستونزه | [SECURITY](../SECURITY.md) |
 | بل هر څه | support@HolyArrs.com |
 
@@ -404,7 +403,7 @@ docker compose up -d
 
 [CONTRIBUTING](../CONTRIBUTING.md) ولولئ، بیا [Architecture](../../docs/dev/architecture.md) او [Setup](../../docs/dev/setup.md). د یوه لوی بدلون مخکې یو issue پرانیزئ.
 
-ستاسو په لومړي pull request کې یو بوټ له تاسو غواړي چې یو لنډ د جواز تړون ([CLA.md](../CLA.md)) ومنئ. یو کلیک، یوازې یو ځل.
+ستاسو په لومړي pull request کې یو بوټ له تاسو غواړي چې یو لنډ د جواز تړون ([CLA.md](../CLA.md)) ومنئ. تاسو په یوه جمله ځواب ورکوئ، یوازې یو ځل.
 
 ## جواز
 

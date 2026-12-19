@@ -74,7 +74,7 @@ func TestTMDBDownAsksTheServer(t *testing.T) {
 			w.WriteHeader(http.StatusBadGateway)
 		case r.Host == "image.tmdb.org":
 			http.NotFound(w, r)
-		case r.URL.Path == "/v1/img/tmdb/w500/abc.jpg", r.URL.Path == "/v1/img/tmdb/w780/busy.jpg":
+		case r.URL.Path == "/metadata/v1/img/tmdb/w500/abc.jpg", r.URL.Path == "/metadata/v1/img/tmdb/w780/busy.jpg":
 			w.Header().Set("Content-Type", "image/jpeg")
 			_, _ = w.Write(pic)
 		default:
@@ -83,7 +83,7 @@ func TestTMDBDownAsksTheServer(t *testing.T) {
 	}))
 	defer srv.Close()
 	tr := &toLocal{srv: srv, down: map[string]bool{"image.tmdb.org": true}}
-	c := &ArtworkCache{Dir: t.TempDir(), Allowed: []string{metadata.ImageBase + "/", server + "/v1/img/"}, HTTP: &http.Client{Transport: tr}, Fallback: TMDBPassThrough(server)}
+	c := &ArtworkCache{Dir: t.TempDir(), Allowed: []string{metadata.ImageBase + "/", server + "/metadata/v1/img/"}, HTTP: &http.Client{Transport: tr}, Fallback: TMDBPassThrough(server)}
 	src := metadata.ImageBase + "/w500/abc.jpg"
 	name, err := c.Fetch(context.Background(), src)
 	if err != nil || name != ArtworkName(src) {
@@ -92,7 +92,7 @@ func TestTMDBDownAsksTheServer(t *testing.T) {
 	if b, _ := os.ReadFile(filepath.Join(c.Dir, name)); !bytes.Equal(b, pic) {
 		t.Fatal("pass-through picture not kept")
 	}
-	if got := strings.Join(tr.seen, " "); got != "image.tmdb.org/t/p/w500/abc.jpg api.example.test/v1/img/tmdb/w500/abc.jpg" {
+	if got := strings.Join(tr.seen, " "); got != "image.tmdb.org/t/p/w500/abc.jpg api.example.test/metadata/v1/img/tmdb/w500/abc.jpg" {
 		t.Fatalf("asked %s", got)
 	}
 	// TMDB up but in trouble: the server again.

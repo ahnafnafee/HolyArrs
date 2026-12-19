@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.2: 라이브러리에서 파일을 직접 가져오기.** 영화 파일은 가져오기 전에 길이, 영상, 오디오를 확인하며, 많은 수정도 함께 들어갔습니다. [새로운 기능](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: 멈춘 다운로드가 줄었습니다.** 죽거나 멈춘 토렌트, Usenet 가져오기, 메타데이터 배너를 수정했습니다. [새로운 기능](https://holyarrs.com/whats-new/)
 
 > HolyArrs의 모든 포스터, 예고편, 평점은 제가 직접 운영하고 비용을 내는 서버에서 와요. 그래서 모두에게 무료로 유지돼요. HolyArrs 덕분에 영화 보는 밤이 조금 더 즐거워졌다면, 후원으로 우리 모두의 불을 계속 밝혀 주세요 💛
 >
@@ -82,7 +82,7 @@ services:
 docker compose up -d
 ```
 
-`http://your-server:6262`를 열고 소유자 계정을 만드세요. 짧은 설정 과정에서 폴더, 다운로더, Source를 차례로 정해요.
+`http://your-server:6262`를 열고 소유자 계정을 만드세요. 짧은 설정 과정에서 폴더, 다운로더, Indexer를 차례로 정해요.
 
 찾아다녀야 할 API 키는 없어요. 컨테이너를 하나 더 띄울 필요도 없어요. 모든 설정은 아래 [매뉴얼](#manual)에 설명해 두었어요.
 
@@ -109,15 +109,15 @@ docker compose up -d
 
 ## 🎬 타이틀을 요청하면 라이브러리에 들어와요
 
-누군가 타이틀을 요청하면, HolyArrs가 Sources를 검색하고, Pick rules로 가장 좋은 릴리스를 골라 다운로더에 보내고, 라이브러리에 정리해요. 파일이 도착하면 미디어 서버에도 알려요.
+누군가 타이틀을 요청하면, HolyArrs가 Indexers를 검색하고, Quality Rules로 가장 좋은 릴리스를 골라 다운로더에 보내고, 라이브러리에 정리해요. 파일이 도착하면 미디어 서버에도 알려요.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="스트리밍 앱처럼 둘러보세요. 무엇이든 요청하세요. 알아서 찾아요. 바로 다운로더로 가요. 자막도 보관해요. 라이브러리에 들어가요." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | 스트리밍 앱처럼 둘러보세요. 타이틀에 마우스를 올리면 예고편이 재생돼요. |
-| 🙋 **Requests** | 시리즈 전체도, 한 시즌만도 가능해요. 직접 승인하거나, 믿는 사람은 대기열을 건너뛰게 할 수 있어요. Plex와 Pulsarr 워치리스트가 요청이 될 수 있어요. |
-| 🎯 **Pick rules** | 어떤 릴리스를 고를지 직접 정해요. 크기, 화질, 언어로요. |
+| 🙋 **Requests** | 영화 한 편, 시리즈 전체도, 한 시즌만도 가능해요. 직접 승인하거나, 믿는 사람은 대기열을 건너뛰게 할 수 있어요. Plex와 Pulsarr 워치리스트가 요청이 될 수 있어요. |
+| 🎯 **Quality Rules** | 어떤 릴리스를 고를지 직접 정해요. 크기, 화질, 언어로요. |
 | 💬 **자막** | 고른 언어로 자막 사이트에서 찾아, 파일과 함께 보관해요. |
 | 📅 **Calendar** | 팔로우하는 모든 작품의 다음 방영 일정이에요. |
 | 🔔 **Alerts** | Discord, 이메일, Telegram, ntfy, Gotify, Pushover 또는 webhook. |
@@ -148,27 +148,26 @@ docker compose up -d
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="다운로더: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. 미디어 서버: Plex, Jellyfin, Emby." /></picture>
 
 - **다운로더:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **미디어 서버:** Plex, Jellyfin, Emby
-- **Sources:** Torznab이나 Newznab 인덱서, 또는 Prowlarr나 Jackett
-- **설정을 가져올 수 있는 앱:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **미디어 서버:** Plex, Jellyfin, Emby, Silo (프리뷰), Kodi, Navidrome/Subsonic
+- **Indexers:** 내장 토렌트 사이트, Torznab이나 Newznab 인덱서, 또는 내 Prowlarr나 Jackett
 
 <a id="moving"></a>
 
 ## 🚚 예전 설정을 그대로 가져가요
 
-**Settings > Import from other apps**를 열고, 기존 앱마다 주소와 API 키(또는 백업 zip)를 추가하세요. 가져올 항목을 고른 다음 **Import**를 누르면 돼요. 가져온 뒤에도 되돌릴 수 있어요.
+**Settings > Import from Old Apps**를 열고, 기존 앱마다 주소와 API 키(qBittorrent는 사용자 이름과 비밀번호도 가능) (또는 백업 zip)를 추가하세요. 가져올 항목을 고른 다음 **Import**를 누르면 돼요. 가져온 뒤에도 되돌릴 수 있어요.
 
 | 출처 | 가져오는 항목 |
 |---|---|
-| Sonarr, Radarr, Lidarr | Library folder, 타이틀, Pick rules로 바꾼 품질 프로필, 제외 목록, 이름 규칙, 인덱서, 다운로드 클라이언트 |
-| Prowlarr | Sources로 바꾼 인덱서 |
-| Bazarr | 기본 자막 언어 |
+| Sonarr, Radarr, Lidarr | Library folder, 타이틀, Quality Rules로 바꾼 품질 프로필, 제외 목록, 이름 규칙, 인덱서, 다운로드 클라이언트 |
+| Prowlarr | 인덱서 |
+| Bazarr | 기본 자막 언어와 계정이 필요 없는 자막 사이트 |
 | Seerr, Overseerr | 사용자와, 대기 중이거나 승인된 요청 |
 | qBittorrent, SABnzbd | 다운로더 |
 
 HolyArrs는 기존 앱을 읽기만 하고 아무것도 바꾸지 않아요. 믿을 수 있을 때까지 둘을 나란히 돌려도 돼요.
 
-키와 비밀번호는 옮겨지지 않아요. 다시 입력하거나 파일에서 가져와야 해요. 커스텀 포맷, 태그, 기록도 옮겨지지 않아요. 미디어 파일은 절대 이동하지 않아요. 단계별 안내는 [Import from other apps](https://docs.HolyArrs.com/migrate/)에 있어요.
+키와 비밀번호는 옮겨지지 않아요. 다시 입력하거나 파일에서 가져와야 해요. 커스텀 포맷은 점수를 매기는 Quality Rules의 특성으로 옮겨지고, 태그는 옮겨지지 않아요. Sonarr와 Radarr는 최근 다운로드 기록을 가져와요. 미디어 파일은 절대 이동하지 않아요. 단계별 안내는 [Import from other apps](https://docs.HolyArrs.com/migrate/)에 있어요.
 
 ## 🧭 아직 못 하는 것
 
@@ -281,7 +280,7 @@ docker run -d \
 | `-v /tv` | 선택 사항이에요. 시리즈 Library folder예요. |
 | `-v /music` | 선택 사항이에요. 음악 Library folder예요. |
 | `-v /downloads` | 선택 사항이에요. 다운로더의 다운로드 폴더예요. |
-| `--read-only=true` | 선택 사항이에요. `/config`와 `/tmp`만 쓰기 가능하면 돼요. |
+| `--read-only=true` | 선택 사항이에요. `--tmpfs /tmp`를 추가하세요. `/config`와 `/tmp`만 쓰기 가능하면 돼요. |
 | `--user=1000:1000` | 선택 사항이에요. 고정된 사용자로 시작해요. 이때는 `PUID`와 `PGID`가 무시돼요. |
 
 더 많은 변수(리버스 프록시, URL 기본 경로, 저장 경로)는 [환경 변수](https://docs.HolyArrs.com/reference/env-vars/)를 보세요.
@@ -312,7 +311,7 @@ HolyArrs는 미디어 폴더나 다운로드 폴더의 소유자를 절대 바�
 
 `http://your-server:6262`를 열고 바로 소유자 계정을 만드세요. 기본 비밀번호는 없어요. 만들기 전에는 HolyArrs를 처음 연 사람이 소유자가 돼요.
 
-이어서 열리는 설정에서 폴더, 다운로더, Source를 물어봐요. 가이드: [First run](https://docs.HolyArrs.com/start/first-run/).
+이어서 열리는 설정에서 폴더, 다운로더, Indexer를 물어봐요. 가이드: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -337,7 +336,7 @@ docker compose pull
 docker compose up -d
 ```
 
-새 버전이 데이터 저장 방식을 바꾸면, HolyArrs가 먼저 백업을 만들어요. 그 백업으로 돌아가려면 `docker exec holyarrs /holyarrs restore --pre-update`를 실행하고 `docker restart holyarrs`를 실행하세요. 업데이트하는 동안 `/config`를 절대 지우지 마세요. [Updates](https://docs.HolyArrs.com/run/updates/)를 보세요.
+새 버전이 데이터 저장 방식을 바꾸면, HolyArrs가 먼저 백업을 만들어요. 되돌아가려면 [이전 버전으로 돌아가기](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version)를 따라 하세요. 업데이트하는 동안 `/config`를 절대 지우지 마세요.
 
 ## 보안
 
@@ -395,7 +394,7 @@ docker compose up -d
 | --- | --- |
 | 질문이 있어요 | [Discord](https://discord.com/invite/mthsvesKpC) |
 | 아이디어나 투표 | [r/HolyArrs](https://reddit.com/r/HolyArrs)와 [로드맵](https://holyarrs.com/roadmap/) |
-| 버그 | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (버그와 로드맵 전용) |
+| 버그 | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (버그, 로드맵, 계획된 풀 리퀘스트) |
 | 보안 문제 | [SECURITY](../SECURITY.md) |
 | 그 밖의 모든 것 | support@HolyArrs.com |
 
@@ -403,7 +402,7 @@ docker compose up -d
 
 [CONTRIBUTING](../CONTRIBUTING.md)을 읽고, [Architecture](../../docs/dev/architecture.md)와 [Setup](../../docs/dev/setup.md)을 읽으세요. 큰 변경은 이슈를 먼저 열어 주세요.
 
-첫 풀 리퀘스트를 올리면 봇이 짧은 라이선스 동의서([CLA.md](../CLA.md))에 동의해 달라고 요청해요. 한 번만 클릭하면 돼요.
+첫 풀 리퀘스트를 올리면 봇이 짧은 라이선스 동의서([CLA.md](../CLA.md))에 동의해 달라고 요청해요. 한 문장으로 한 번만 답하면 돼요.
 
 ## 라이선스
 

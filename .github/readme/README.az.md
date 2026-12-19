@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsorlar"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.32: masaüstündə Etiketlər menyusu, 6 düzəliş və 3 təhlükəsizlik düzəlişi.** 1.3.31 Nyaa-nı daxili sayt kimi əlavə etdi, Telegram poster şəkilləri, bir anda silmə və daha 7 dəyişiklik gətirdi. [Yeniliklərə baxın](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: daha az ilişib qalan yükləmə.** Ölü və dayanmış torrentlər, Usenet idxalları və metadata bannerı düzəldildi. [Yeniliklərə baxın](https://holyarrs.com/whats-new/)
 
 > HolyArrs-dakı hər poster, treyler və reytinq mənim özüm işlətdiyim və pulunu özüm ödədiyim serverdən gəlir, ona görə də hamı üçün pulsuz qalır. HolyArrs kino gecənizi bir az daha yaxşı etdisə, bir sponsor hamımız üçün işıqları yanılı saxlayır 💛
 >
@@ -83,7 +83,7 @@ services:
 docker compose up -d
 ```
 
-`http://your-server:6262` ünvanını açın və sahib hesabını yaradın. Qısa quraşdırma sizi qovluqlar, yükləyici və mənbə üzrə addım-addım aparır.
+`http://your-server:6262` ünvanını açın və sahib hesabını yaradın. Qısa quraşdırma sizi qovluqlar, yükləyici və indeksator üzrə addım-addım aparır.
 
 Axtarıb tapmalı API açarı yoxdur. İkinci konteyner yoxdur. Hər ayar aşağıdakı [təlimatda](#manual) izah olunub.
 
@@ -110,15 +110,15 @@ Ona görə də onu yaratdım.
 
 ## 🎬 Başlıq sifariş edin, o da kitabxananızda peyda olur
 
-Kimsə bir başlıq sifariş edir. HolyArrs mənbələrinizdə axtarır, seçim qaydalarınızla ən yaxşı buraxılışı seçir, onu yükləyicinizə göndərir və kitabxananıza yerləşdirir. O gələndə media serveriniz bundan xəbər tutur.
+Kimsə bir başlıq sifariş edir. HolyArrs indeksatorlarınızda axtarır, keyfiyyət qaydalarınızla ən yaxşı buraxılışı seçir, onu yükləyicinizə göndərir və kitabxananıza yerləşdirir. O gələndə media serveriniz bundan xəbər tutur.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Strim tətbiqi kimi gəzin. İstənilən şeyi sifariş edin. O tapır. Birbaşa yükləyicinizə. Altyazılar saxlanılır. Kitabxananıza." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Kəşf et** | Strim tətbiqi kimi gəzin. Göstəricini başlığın üzərinə gətirin, treyler oynayır. |
-| 🙋 **Sifarişlər** | Bütöv serial və ya bir mövsüm. Siz təsdiqləyirsiniz, ya da etibarlı adamlara növbəni keçməyə icazə verirsiniz. Plex və Pulsarr izləmə siyahıları sifarişə çevrilə bilər. |
-| 🎯 **Seçim qaydaları** | Hansı buraxılışın qalib gələcəyini siz həll edirsiniz: ölçü, keyfiyyət, dil. |
+| 🙋 **Sifarişlər** | Film, bütöv serial və ya bir mövsüm. Siz təsdiqləyirsiniz, ya da etibarlı adamlara növbəni keçməyə icazə verirsiniz. Plex və Pulsarr izləmə siyahıları sifarişə çevrilə bilər. |
+| 🎯 **Keyfiyyət qaydaları** | Hansı buraxılışın qalib gələcəyini siz həll edirsiniz: ölçü, keyfiyyət, dil. |
 | 💬 **Altyazılar** | Seçdiyiniz dillərdə, altyazı saytlarında tapılır və faylın yanında saxlanılır. |
 | 📅 **Təqvim** | İzlədiyiniz hər şeydə növbəti yayımlanacaqlar. |
 | 🔔 **Bildirişlər** | Discord, e-poçt, Telegram, ntfy, Gotify, Pushover və ya webhook. |
@@ -149,27 +149,26 @@ Kimsə bir başlıq sifariş edir. HolyArrs mənbələrinizdə axtarır, seçim 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Yükləyicilər: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Media serverlər: Plex, Jellyfin, Emby." /></picture>
 
 - **Yükləyicilər:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Media serverlər:** Plex, Jellyfin, Emby
-- **Mənbələr:** istənilən Torznab və ya Newznab indeksatoru, ya da Prowlarr və ya Jackett
-- **Quruluşunuzu bunlardan idxal edir:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Media serverlər:** Plex, Jellyfin, Emby, Silo (ilkin baxış), Kodi, Navidrome/Subsonic
+- **İndeksatorlar:** daxili torrent saytları, istənilən Torznab və ya Newznab indeksatoru, ya da Prowlarr və ya Jackett-iniz
 
 <a id="moving"></a>
 
 ## 🚚 Köhnə quruluşunuzu özünüzlə gətirin
 
-**Settings > Import from other apps** bölməsini açın, hər köhnə tətbiqin ünvanını və API açarını (və ya ehtiyat zip faylını) əlavə edin, nəyin keçəcəyini seçin, sonra **Import** seçin. İdxalı sonra geri qaytara bilərsiniz.
+**Settings > Import from Old Apps** bölməsini açın, hər köhnə tətbiqin ünvanını və API açarını (qBittorrent: və ya istifadəçi adı və parol), ya da ehtiyat zip faylını əlavə edin, nəyin keçəcəyini seçin, sonra **Import** seçin. İdxalı sonra geri qaytara bilərsiniz.
 
 | Haradan | Nə keçir |
 |---|---|
-| Sonarr, Radarr, Lidarr | Kitabxana qovluqları, başlıqlar, seçim qaydaları kimi keyfiyyət profilləri, istisnalar, adlandırma, indeksatorlar və yükləmə klientləri |
-| Prowlarr | Mənbə kimi indeksatorlar |
-| Bazarr | Standart altyazı dilləri |
+| Sonarr, Radarr, Lidarr | Kitabxana qovluqları, başlıqlar, keyfiyyət qaydaları kimi keyfiyyət profilləri, istisnalar, adlandırma, indeksatorlar və yükləmə klientləri |
+| Prowlarr | İndeksatorlar |
+| Bazarr | Standart altyazı dilləri və hesab tələb etməyən altyazı saytları |
 | Seerr, Overseerr | İstifadəçilər və onların gözləyən və ya təsdiqlənmiş sifarişləri |
 | qBittorrent, SABnzbd | Yükləyicilər |
 
 HolyArrs köhnə tətbiqlərinizi yalnız oxuyur və onlarda heç nəyi dəyişmir, ona görə də ona etibar edənə qədər hər ikisini yan-yana işlədə bilərsiniz.
 
-Açarlar və parollar keçmir; onları yenidən yazırsınız və ya fayldan idxal edirsiniz. Xüsusi formatlar onları qiymətləndirən seçim qaydalarının xüsusiyyətləri kimi keçir; etiketlər və tarixçə keçmir. Media faylları heç vaxt yerindən tərpənmir. Addım-addım: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Açarlar və parollar keçmir; onları yenidən yazırsınız və ya fayldan idxal edirsiniz. Xüsusi formatlar onları qiymətləndirən keyfiyyət qaydalarının xüsusiyyətləri kimi keçir; etiketlər keçmir. Sonarr və Radarr son yükləmə tarixçəsini gətirir. Media faylları heç vaxt yerindən tərpənmir. Addım-addım: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Hələ etmədikləri
 
@@ -282,7 +281,7 @@ Hər biri `<outside>:<inside>` şəklində yazılır. Yalnız sol tərəfi dəyi
 | `-v /tv` | İstəyə bağlı. Seriallar üçün kitabxana qovluğu. |
 | `-v /music` | İstəyə bağlı. Musiqi üçün kitabxana qovluğu. |
 | `-v /downloads` | İstəyə bağlı. Yükləyicinizin yükləmə qovluğu. |
-| `--read-only=true` | İstəyə bağlı. Yalnız `/config` və `/tmp` yazıla bilən olmalıdır. |
+| `--read-only=true` | İstəyə bağlı. `--tmpfs /tmp` əlavə edin; yalnız `/config` və `/tmp` yazıla bilən olmalıdır. |
 | `--user=1000:1000` | İstəyə bağlı. Sabit istifadəçi kimi başladır. Bu halda `PUID` və `PGID` nəzərə alınmır. |
 
 Daha çox dəyişən (reverse proxy, URL base, yadda saxlama yolu): [Mühit dəyişənləri](https://docs.HolyArrs.com/reference/env-vars/).
@@ -313,7 +312,7 @@ HolyArrs media və ya yükləmə qovluqlarınızın sahibini heç vaxt dəyişmi
 
 `http://your-server:6262` ünvanını açın və sahib hesabını dərhal yaradın. Standart parol yoxdur. Siz onu yaradana qədər HolyArrs-ı ilk açan şəxs sahib olur.
 
-Sonra açılan quraşdırma qovluqlarınızı, yükləyicini və mənbəni soruşur. Bələdçi: [First run](https://docs.HolyArrs.com/start/first-run/).
+Sonra açılan quraşdırma qovluqlarınızı, yükləyicini və indeksatoru soruşur. Bələdçi: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -338,7 +337,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Yeni versiya verilənlərin saxlanma qaydasını dəyişirsə, HolyArrs əvvəlcə ehtiyat nüsxə çıxarır. Ona qayıtmaq üçün: `docker exec holyarrs /holyarrs restore --pre-update`, sonra `docker restart holyarrs`. Yeniləmə zamanı `/config`-i heç vaxt silməyin. [Updates](https://docs.HolyArrs.com/run/updates/) bölməsinə baxın.
+Yeni versiya verilənlərin saxlanma qaydasını dəyişirsə, HolyArrs əvvəlcə ehtiyat nüsxə çıxarır. Geri qayıtmaq üçün [Köhnə versiyaya qayıdın](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version) təlimatını izləyin. Yeniləmə zamanı `/config`-i heç vaxt silməyin.
 
 ## Təhlükəsizlik
 
@@ -396,7 +395,7 @@ Daha çox: [Problemlərin həlli](https://docs.HolyArrs.com/help/troubleshooting
 | --- | --- |
 | Sual | [HolyArrs Community](https://community.holyarrs.com) və ya [Discord](https://discord.com/invite/mthsvesKpC) |
 | İdeya və ya səs | [HolyArrs Community](https://community.holyarrs.com), [r/HolyArrs](https://reddit.com/r/HolyArrs) və [yol xəritəsi](https://holyarrs.com/roadmap/) |
-| Xəta | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (yalnız xətalar və yol xəritəsi) |
+| Xəta | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (xətalar, yol xəritəsi və planlaşdırılmış pull request-lər) |
 | Təhlükəsizlik problemi | [SECURITY](../SECURITY.md) |
 | Başqa hər şey | support@HolyArrs.com |
 
@@ -404,7 +403,7 @@ Daha çox: [Problemlərin həlli](https://docs.HolyArrs.com/help/troubleshooting
 
 [CONTRIBUTING](../CONTRIBUTING.md) oxuyun, sonra [Architecture](../../docs/dev/architecture.md) və [Setup](../../docs/dev/setup.md). Böyük dəyişiklikdən əvvəl issue açın.
 
-İlk pull request-inizdə bot sizdən qısa lisenziya müqaviləsini ([CLA.md](../CLA.md)) qəbul etməyi xahiş edir. Bir klik, bir dəfə.
+İlk pull request-inizdə bot sizdən qısa lisenziya müqaviləsini ([CLA.md](../CLA.md)) qəbul etməyi xahiş edir. Bir cümlə ilə cavab verirsiniz, bir dəfə.
 
 ## Lisenziya
 

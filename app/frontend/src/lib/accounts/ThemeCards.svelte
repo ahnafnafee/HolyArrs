@@ -88,8 +88,8 @@
 	@media (max-width: 420px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
 	.tcard { display: grid; align-content: start; align-self: stretch; gap: 8px; min-width: 0; padding: 6px 6px 10px; border: 0; border-radius: var(--r-card); background: var(--surface-1); box-shadow: var(--theme-card, 0 0 0 1px var(--line)); color: var(--text); font: inherit; text-align: start; cursor: pointer; transition: box-shadow 150ms ease, transform 150ms ease; }
 	.tcard:hover { box-shadow: 0 0 0 1px var(--line-strong); }
-	.tcard.on { box-shadow: 0 0 0 2px var(--accent); }
-	.tcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+	.tcard.on { box-shadow: 0 0 0 2px color-mix(in srgb, var(--text) 35%, transparent); }
+	.tcard:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 3px; }
 	.tcard:active { transform: scale(.98); }
 	@media (prefers-reduced-motion: reduce) { .tcard { transition: none; } .tcard:active { transform: none; } }
 	.mini { display: flex; overflow: hidden; aspect-ratio: 16 / 10; border-radius: calc(var(--r-card) - 4px); box-shadow: 0 0 0 1px var(--line); }

@@ -33,16 +33,16 @@ func testVault(t *testing.T) *secrets.Vault {
 	return v
 }
 
-// fakeMetadataServer registers installs and answers TMDB reads at /v1/tmdb.
+// fakeMetadataServer registers installs and answers TMDB reads at /metadata/v1/tmdb.
 func fakeMetadataServer(t *testing.T, registered *atomic.Int32, tmdb *atomic.Int32) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
-		case r.Method == http.MethodPost && r.URL.Path == "/v1/installations":
+		case r.Method == http.MethodPost && r.URL.Path == "/metadata/v1/installations":
 			registered.Add(1)
 			w.WriteHeader(201)
 			_, _ = w.Write([]byte(`{"schema_version":1,"` + "tok" + `en":"` + fixtureInstall + `"}`))
-		case strings.HasPrefix(r.URL.Path, "/v1/tmdb/"):
+		case strings.HasPrefix(r.URL.Path, "/metadata/v1/tmdb/"):
 			if r.Header.Get("Authorization") != "Bearer "+fixtureInstall {
 				w.WriteHeader(401)
 				return
@@ -71,7 +71,7 @@ func TestFreshInstallRegistersOnceAndSearchesThroughServer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if h.OwnKey || h.TMDBBase != srv.URL+"/v1/tmdb" {
+	if h.OwnKey || h.TMDBBase != srv.URL+"/metadata/v1/tmdb" {
 		t.Fatalf("base %q", h.TMDBBase)
 	}
 	for _, q := range []string{"Fixture", "Other"} {

@@ -8,7 +8,7 @@
 	import SaveBar from '#lib/ui/SaveBar.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import { feedMinutesOk } from '#lib/mediafiles/index.ts';
-	import type { SearchSettings } from '#lib/sources/index.ts';
+	import { FollowedGroups, type SearchSettings } from '#lib/sources/index.ts';
 	import { onMount } from 'svelte';
 	import { api } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
@@ -119,7 +119,7 @@
 	<LoadError hasData={false} message={loadError} onretry={load} />
 {:else}
 	<form class="sc-form" id="search-form" onsubmit={save} aria-label={t('settings.search.settings')}>
-		<SettingsCard id="nightly" title={t('settings.search.nightly')}>
+		<SettingsCard id="nightly" title={t('settings.search.nightly')} advancedName={t('settings.search.nightlyAdvanced')}>
 				<Field id="missing-count" label={t('settings.search.count')} hint={t('settings.search.countHint')}>
 					<input id="missing-count" class="input narrow" type="number" min="0" max="500" bind:value={settings.missing_search_count} />
 				</Field>
@@ -141,7 +141,7 @@
 						</Field>
 			{/snippet}
 		</SettingsCard>
-		<SettingsCard id="early-fake" title={t('settings.search.early')} description={t('settings.search.earlyDesc')}>
+		<SettingsCard id="early-fake" title={t('settings.search.early')} description={t('settings.search.earlyDesc')} advancedName={t('settings.search.earlyAdvanced')}>
 				<label class="checkline">
 					<input id="refuse-early" type="checkbox" bind:checked={settings.refuse_early_releases} data-testid="refuse-early" />
 					<span
@@ -202,7 +202,7 @@
 						<p class="hint">{t('settings.search.programNote')}</p>
 			{/snippet}
 		</SettingsCard>
-		<SettingsCard id="season-packs" title={t('settings.search.packs')}>
+		<SettingsCard id="season-packs" title={t('settings.search.packs')} advancedName={t('settings.search.packsAdvanced')}>
 				<Field id="pack-upgrade" label={t('settings.search.packUpgrade')}>
 					<select id="pack-upgrade" class="input" bind:value={settings.season_pack_upgrade}>
 						<option value="all">{t('settings.search.packAll')}</option>
@@ -226,7 +226,7 @@
 						</label>
 			{/snippet}
 		</SettingsCard>
-		<SettingsCard id="music-search" title={t('settings.search.music')}>
+		<SettingsCard id="music-search" title={t('settings.search.music')} advancedName={t('settings.search.musicAdvanced')}>
 				<label class="checkline">
 					<input id="missing-albums" type="checkbox" bind:checked={settings.missing_search_music} data-testid="missing-music" />
 					<span
@@ -250,6 +250,9 @@
 		</SettingsCard>
 		{#if error}<p class="form-error" role="alert">{error}</p>{/if}
 	</form>
+	<SettingsCard id="followed-groups" title="Followed release groups" description="Follow a release group by name. Its new releases show up in History, under From groups you follow.">
+		<FollowedGroups part="manage" />
+	</SettingsCard>
 	<SaveBar {dirty} form="search-form" saving={busy} ondiscard={() => (settings = JSON.parse(saved))} />
 
 {/if}

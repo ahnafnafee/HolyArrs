@@ -40,3 +40,33 @@ func TestImportCheckHoldChoice(t *testing.T) {
 		})
 	}
 }
+
+// The hold choice stands however the plugin stopped answering: stopped, or
+// an update waiting for a new approval. Removing the plugin ends it.
+func TestImportCheckHoldWhileNotRunning(t *testing.T) {
+	ls, pub := newListServer(t)
+	e, _ := newEngine(t, ls, pub)
+	m := mux(e)
+	publish := func(version string, seq uint64, hosts []string) {
+		ls.publishWith(version, []byte("chk"+version), seq, func(man map[string]any) {
+			man["min_app_version"] = "1.3.0"
+			man["access"] = map[string]any{"hosts": hosts, "folders": []string{}, "actions": []string{"sources.import-check"}}
+		})
+	}
+	holds := func(want bool, when string) {
+		t.Helper()
+		if got := slices.Contains(e.ImportCheckHolders(), "tailscale"); got != want {
+			t.Fatalf("%s: holder %v, want %v", when, got, want)
+		}
+	}
+	publish("1.0.0", 2, []string{"controlplane.tailscale.com"})
+	call(t, m, "POST", "/api/v1/plugins/tailscale/install", http.StatusOK)
+	callBody(t, m, "POST", "/api/v1/plugins/tailscale/approve", `{"folders":{},"import_check_hold":true}`, http.StatusOK)
+	call(t, m, "POST", "/api/v1/plugins/tailscale/stop", http.StatusOK)
+	holds(true, "stopped")
+	publish("1.1.0", 3, []string{"controlplane.tailscale.com", "example.com"})
+	call(t, m, "POST", "/api/v1/plugins/tailscale/install", http.StatusUnprocessableEntity)
+	holds(true, "update waiting for approval")
+	call(t, m, "DELETE", "/api/v1/plugins/tailscale", http.StatusOK)
+	holds(false, "removed")
+}

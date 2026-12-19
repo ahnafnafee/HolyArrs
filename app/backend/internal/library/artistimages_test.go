@@ -35,7 +35,7 @@ func fakePictures(t *testing.T, down *atomic.Bool, asked ...*atomic.Int32) *http
 			return
 		}
 		switch r.URL.Path {
-		case "/v1/img/artist/" + labArtist + "/500.webp":
+		case "/metadata/v1/img/artist/" + labArtist + "/500.webp":
 			w.Header().Set("Content-Type", "image/jpeg")
 			_, _ = w.Write([]byte("ÿØÿà" + strings.Repeat("s", 200)))
 		case "/search/artist":
@@ -58,7 +58,7 @@ func fakePictures(t *testing.T, down *atomic.Bool, asked ...*atomic.Int32) *http
 
 func withPictures(t *testing.T, svc *Service, srv *httptest.Server) {
 	svc.ArtistImages = &metadata.ArtistImages{BaseURL: srv.URL, Gap: time.Millisecond, Timeout: time.Second}
-	svc.ImageServer = srv.URL + "/v1/img"
+	svc.ImageServer = srv.URL + "/metadata/v1/img"
 	svc.Artwork = &ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{srv.URL + "/"}, HTTP: &http.Client{}}
 }
 

@@ -34,8 +34,9 @@ const SeasonsFirst = "first"
 var (
 	ErrName        = errors.New("a list needs a name of at most 80 characters")
 	ErrNameTaken   = errors.New("another Outside list has that name")
-	ErrKind        = errors.New("kind must be tmdb_list, trakt_list or mdblist_list")
+	ErrKind        = errors.New("kind must be tmdb_list, trakt_list, mdblist_list, simkl_list or plugin_list")
 	ErrRef         = errors.New("for TMDB give the list number or its link; for Trakt give user/list, user/watchlist, a chart (trending, popular, anticipated, boxoffice, watched-weekly) or the link; for MDBList give user/list or the link")
+	ErrPluginRef   = errors.New("pick one of the lists a plugin offers")
 	ErrEvery       = errors.New("sync_every_hours must be between 6 and 168")
 	ErrTitleKind   = errors.New("title_kind must be movie or show")
 	ErrSeasons     = errors.New("seasons must be all, future, latest, first or none, and new_seasons all or none")
@@ -103,6 +104,11 @@ func NormalListRef(kind, ref string) (string, error) {
 		if s := strings.ToLower(ref); simklStatus(s) {
 			return s, nil
 		}
+	case ListPlugin:
+		if _, _, ok := splitPluginRef(ref); ok {
+			return ref, nil
+		}
+		return "", ErrPluginRef
 	case ListMDBList:
 		if m := mdblistURL.FindStringSubmatch(ref); m != nil {
 			return m[1] + "/" + m[2], nil
@@ -150,7 +156,9 @@ func EditOutsideList(ctx context.Context, s *database.Store, id int64, in Outsid
 		if err := fill(ctx, tx, in, &l); err != nil {
 			return err
 		}
-		if kind != l.Kind || ref != l.Ref || titleKind != l.TitleKind {
+		// A plugin may answer "unchanged" to a repeat read, so after any edit of
+		// a plugin list its next read asks for the whole list.
+		if kind != l.Kind || ref != l.Ref || titleKind != l.TitleKind || l.Kind == ListPlugin {
 			l.LastSyncedAt, l.LastResult, l.LastError = nil, "", ""
 		}
 		return database.Update(tx, "outside_lists", &l, by)

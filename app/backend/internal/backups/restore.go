@@ -353,7 +353,7 @@ func (m *Manager) Stage(_ context.Context, r io.Reader) (err error) {
 	if err != nil {
 		return err
 	}
-	n, err := io.Copy(f, io.LimitReader(r, zipLimit+1))
+	n, err := files.CopyData(f, io.LimitReader(r, zipLimit+1))
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}

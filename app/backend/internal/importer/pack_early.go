@@ -123,6 +123,10 @@ func overlap(a, b []int) bool {
 func seenCands(d domain.Download) []Candidate {
 	all := make([]Candidate, 0, len(d.FilesSeen))
 	for _, f := range d.FilesSeen {
+		// These are reported names, not resolved paths on disk.
+		if !filepath.IsLocal(filepath.FromSlash(strings.ReplaceAll(f.Name, `\`, "/"))) {
+			continue
+		}
 		all = append(all, Candidate{Path: f.Name, Size: f.Size})
 	}
 	return all

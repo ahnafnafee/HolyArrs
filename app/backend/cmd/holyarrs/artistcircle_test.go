@@ -41,12 +41,12 @@ func TestArtistCircleNameCollision(t *testing.T) {
 		case "/artist/246791":
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write([]byte(`{"id":246791,"name":"Drake","picture_xl":"` + srv.URL + `/pic/drake.jpg"}`))
-		case "/v1/img/artist/" + drake + "/500.webp":
+		case "/metadata/v1/img/artist/" + drake + "/500.webp":
 			w.Header().Set("Content-Type", "image/jpeg")
 			_, _ = w.Write([]byte("\xff\xd8\xff server " + r.URL.Path))
 		default:
 			w.Header().Set("Content-Type", "image/jpeg")
-			if strings.HasPrefix(r.URL.Path, "/v1/img/") {
+			if strings.HasPrefix(r.URL.Path, "/metadata/v1/img/") {
 				w.Header().Set("X-Metadata-Placeholder", "true")
 			}
 			_, _ = w.Write([]byte("\xff\xd8\xff synthetic " + r.URL.Path))
@@ -63,12 +63,12 @@ func TestArtistCircleNameCollision(t *testing.T) {
 	lib := &library.Service{Store: s, Artwork: art,
 		ArtistImages: &metadata.ArtistImages{BaseURL: srv.URL, Gap: time.Millisecond, Timeout: time.Second},
 		Artists:      idArtists{ids: map[string]metadata.ArtistIDs{drake: {Deezer: 246791}}}}
-	a := buildHandlers(services{Store: s, Metadata: newDiscoverTMDB(t).provider(), ExtraArt: extra, Library: lib, ImageBase: srv.URL + "/v1/img", Version: "test"})
+	a := buildHandlers(services{Store: s, Metadata: newDiscoverTMDB(t).provider(), ExtraArt: extra, Library: lib, ImageBase: srv.URL + "/metadata/v1/img", Version: "test"})
 	a.mh().RememberNames([]music.NameKey{music.NewNameKey("artist", drake, "Drake", ""), music.NewNameKey("artist", linked, "Drake", ""),
 		music.NewNameKey("artist", wide, "Drake", ""), music.NewNameKey("artist", none, "Drake", "")})
 	ctx := context.Background()
 	for _, tc := range []struct{ mbid, want string }{
-		{drake, srv.URL + "/v1/img/artist/" + drake + "/500.webp"},
+		{drake, srv.URL + "/metadata/v1/img/artist/" + drake + "/500.webp"},
 		{wide, ""}, // only the server's pictures: no outside wide photo
 		{none, ""},
 	} {

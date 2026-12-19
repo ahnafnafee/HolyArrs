@@ -2,6 +2,7 @@
 	// A glass menu trigger, round or pill, that opens a Menu of items.
 	import Icon, { type IconName } from './Icon.svelte';
 	import Menu, { type MenuItem } from './Menu.svelte';
+	import type { Snippet } from 'svelte';
 
 	let {
 		label,
@@ -11,15 +12,17 @@
 		items,
 		width = 260,
 		align = 'start',
-		open = $bindable(false)
-	}: { label: string; caption?: string; icon?: IconName; round?: boolean; items: MenuItem[]; width?: number; align?: 'start' | 'end'; open?: boolean } = $props();
+		open = $bindable(false),
+		panelClass = '',
+		head
+	}: { panelClass?: string; head?: Snippet; label: string; caption?: string; icon?: IconName; round?: boolean; items: MenuItem[]; width?: number; align?: 'start' | 'end'; open?: boolean } = $props();
 	// Plain more-dots menus are round, labelled ones are pills.
 	const isRound = $derived(round ?? icon === 'more');
 </script>
 
 <span class="ui-actmenu" class:round={isRound}>
 	<!-- At the page's top level, so the sticky top bar never covers the open menu. -->
-	<Menu {label} {items} {width} {align} portal bind:open>
+	<Menu {label} {items} {width} {align} {panelClass} {head} portal bind:open>
 		{#snippet trigger()}
 			{#if isRound}
 				<Icon name={icon} size={20} />
@@ -38,7 +41,7 @@
 	/* Restyle the menu trigger to match ActionButton. */
 	.ui-actmenu :global(.ui-pop > .trigger) {
 		position: relative; width: auto; height: 44px; min-width: 44px; padding: 0 16px 0 16px; gap: 8px; justify-content: center;
-		border-radius: var(--r-pill); border: 1px solid rgb(255 255 255 / 22%); background: rgb(255 255 255 / 14%); color: #fff;
+		border-radius: var(--r-btn); border: 1px solid rgb(255 255 255 / 22%); background: rgb(255 255 255 / 14%); color: #fff;
 		backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%);
 		font: 600 15px/1 var(--font-ui); white-space: nowrap;
 		transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), scale var(--dur) var(--ease-spring);

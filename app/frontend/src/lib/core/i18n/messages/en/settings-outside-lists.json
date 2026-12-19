@@ -22,6 +22,8 @@
 	"settings.outsideLists.kind": "Kind",
 	"settings.outsideLists.adds": "Adds",
 	"settings.outsideLists.which": "Which list",
+	"settings.outsideLists.pickPluginList": "Pick a list",
+	"settings.outsideLists.noPluginLists": "No running plugin offers a list. Install or start one on the Plugins page.",
 	"settings.outsideLists.folder": "Library folder",
 	"settings.outsideLists.makeRequests": "Make Requests instead",
 	"settings.outsideLists.makeRequestsHint": "Titles on the list become Requests made in your name, and follow your approval settings. Each is asked for once.",

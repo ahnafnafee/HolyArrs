@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { owner, signIn, libraryStatus, libraryView, addFromSearch, openFromSearch, openLibraryTab, ensureInLibrary } from '../helpers/helpers.ts';
+import { owner, signIn, libraryStatus, libraryView, addFromSearch, openFromSearch, openLibraryTab, ensureInLibrary, openOwnTab } from '../helpers/helpers.ts';
 
 // Add-movie screen, Library screen and Movie page against the fake TMDB in
 // fakes/. Runs after the other projects, so the owner and the Movies
@@ -40,6 +40,7 @@ test('add a movie by name with folder, Pick rules and Release gate in under a mi
 	// The movie page shows the choices and why it waits (its Library tab).
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('The Lantern Keepers');
 	await openLibraryTab(page);
+	await openOwnTab(page, 'Settings');
 	await expect(page.getByTestId('gate-reason')).toContainText('closed until 2031-02-01');
 	await expect(page.getByText('Not out yet').first()).toBeVisible();
 });
@@ -119,7 +120,7 @@ test('Movie page: dates, why, file, refresh and edit', async () => {
 	const put = await page.request.put(`/api/v1/titles/${id}`, { headers: { 'X-CSRF-Token': me.csrf }, data: { release_gate: 'announced' } });
 	expect(put.ok()).toBe(true);
 	await page.reload();
-	await openLibraryTab(page);
+	await openOwnTab(page, 'Settings');
 	await expect(page.getByTestId('gate-reason')).toContainText('Keep up to date is off');
 	await expect(page.getByTestId('gate-reason')).toContainText('announced');
 });

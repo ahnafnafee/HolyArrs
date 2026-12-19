@@ -10,9 +10,9 @@ import (
 func TestTrailerPickReadsServer(t *testing.T) {
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path + "?" + r.URL.RawQuery {
-		case "/v1/trailers/tv/12?language=de":
+		case "/metadata/v1/trailers/tv/12?language=de":
 			_, _ = w.Write([]byte(`{"key":"deTrailer01","name":"Trailer","language":"de","checked_at":"2026-10-19T00:00:00Z","status":"ok"}`))
-		case "/v1/trailers/movie/13?language=en":
+		case "/metadata/v1/trailers/movie/13?language=en":
 			_, _ = w.Write([]byte(`{"key":"bad key!"}`))
 		default:
 			w.WriteHeader(404)

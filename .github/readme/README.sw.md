@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Wafadhili"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.32: menyu ya Tags kwenye kompyuta, marekebisho 6 na marekebisho 3 ya usalama.** 1.3.31 iliongeza Nyaa kama tovuti iliyojengwa ndani, picha za posta kwenye Telegram, kufuta kwa mara moja, na mabadiliko mengine 7. [Tazama mapya](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: upakuaji mdogo uliokwama.** Torrent zilizokufa na zilizokwama, uingizaji wa Usenet na bango la metadata vimerekebishwa. [Tazama mapya](https://holyarrs.com/whats-new/)
 
 > Kila posta, trela na alama katika HolyArrs yako hutoka kwenye seva ninayoiendesha na kuilipia mwenyewe, ili ibaki bure kwa kila mtu. Kama HolyArrs imefanya usiku wako wa filamu kuwa bora kidogo, ufadhili unaweka taa zikiwaka kwa ajili yetu sote 💛
 >
@@ -83,7 +83,7 @@ services:
 docker compose up -d
 ```
 
-Fungua `http://your-server:6262` na uunde akaunti ya mmiliki. Usanidi mfupi unakuongoza kupitia folda, kipakuzi na chanzo.
+Fungua `http://your-server:6262` na uunde akaunti ya mmiliki. Usanidi mfupi unakuongoza kupitia folda, kipakuzi na indexer.
 
 Hakuna funguo za API za kutafuta. Hakuna kontena la pili. Kila mpangilio umeelezwa kwenye [mwongozo](#manual) hapa chini.
 
@@ -110,15 +110,15 @@ Basi nikaijenga.
 
 ## 🎬 Omba jina, nalo linafika kwenye maktaba yako
 
-Mtu anaomba jina. HolyArrs inatafuta kwenye vyanzo vyako, inachagua toleo bora kwa kanuni zako za uchaguzi, inalituma kwa kipakuzi chako na kulipanga kwenye maktaba yako. Seva yako ya media inapata habari linapofika.
+Mtu anaomba jina. HolyArrs inatafuta kwenye indexers zako, inachagua toleo bora kwa kanuni zako za ubora, inalituma kwa kipakuzi chako na kulipanga kwenye maktaba yako. Seva yako ya media inapata habari linapofika.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Vinjari kama programu ya kutiririsha. Omba chochote. Inakipata. Moja kwa moja kwa kipakuzi chako. Manukuu yanahifadhiwa. Ndani ya maktaba yako." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Gundua** | Vinjari kama programu ya kutiririsha. Weka kielekezi juu ya jina na trela inacheza. |
-| 🙋 **Maombi** | Kipindi kizima au msimu mmoja. Wewe unaidhinisha, au unawaruhusu watu unaowaamini kuruka foleni. Orodha za kutazama za Plex na Pulsarr zinaweza kuwa maombi. |
-| 🎯 **Kanuni za uchaguzi** | Wewe unaamua toleo lipi linashinda: ukubwa, ubora, lugha. |
+| 🙋 **Maombi** | Filamu, kipindi kizima au msimu mmoja. Wewe unaidhinisha, au unawaruhusu watu unaowaamini kuruka foleni. Orodha za kutazama za Plex na Pulsarr zinaweza kuwa maombi. |
+| 🎯 **Kanuni za ubora** | Wewe unaamua toleo lipi linashinda: ukubwa, ubora, lugha. |
 | 💬 **Manukuu** | Katika lugha unazochagua, yanapatikana kwenye tovuti za manukuu na kuhifadhiwa pamoja na faili. |
 | 📅 **Kalenda** | Kinachorushwa hewani kinachofuata kwa kila kitu unachofuatilia. |
 | 🔔 **Arifa** | Discord, barua pepe, Telegram, ntfy, Gotify, Pushover au webhook. |
@@ -149,27 +149,26 @@ Mtu anaomba jina. HolyArrs inatafuta kwenye vyanzo vyako, inachagua toleo bora k
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Vipakuzi: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Seva za media: Plex, Jellyfin, Emby." /></picture>
 
 - **Vipakuzi:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Seva za media:** Plex, Jellyfin, Emby
-- **Vyanzo:** indexer yoyote ya Torznab au Newznab, au Prowlarr au Jackett
-- **Inaleta usanidi wako kutoka:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Seva za media:** Plex, Jellyfin, Emby, Silo (hakikisho), Kodi, Navidrome/Subsonic
+- **Indexers:** tovuti za torrent zilizojengwa ndani, indexer yoyote ya Torznab au Newznab, au Prowlarr au Jackett yako
 
 <a id="moving"></a>
 
 ## 🚚 Leta usanidi wako wa zamani pamoja nawe
 
-Fungua **Settings > Import from other apps**, ongeza anwani na ufunguo wa API wa kila programu ya zamani (au zip ya nakala rudufu), chagua kinachohamia, kisha chagua **Import**. Unaweza kutendua uletaji baadaye.
+Fungua **Settings > Import from Old Apps**, ongeza anwani na ufunguo wa API wa kila programu ya zamani (qBittorrent: au jina la mtumiaji na nywila) (au zip ya nakala rudufu), chagua kinachohamia, kisha chagua **Import**. Unaweza kutendua uletaji baadaye.
 
 | Kutoka | Kinachohamia |
 |---|---|
-| Sonarr, Radarr, Lidarr | Folda za maktaba, majina, wasifu wa ubora kama kanuni za uchaguzi, vitu vilivyotengwa, utoaji majina, indexers na programu za upakuaji |
-| Prowlarr | Indexers kama vyanzo |
-| Bazarr | Lugha chaguo-msingi za manukuu |
+| Sonarr, Radarr, Lidarr | Folda za maktaba, majina, wasifu wa ubora kama kanuni za ubora, vitu vilivyotengwa, utoaji majina, indexers na programu za upakuaji |
+| Prowlarr | Indexers |
+| Bazarr | Lugha chaguo-msingi za manukuu na tovuti za manukuu zisizohitaji akaunti |
 | Seerr, Overseerr | Watu na maombi yao yanayosubiri au yaliyoidhinishwa |
 | qBittorrent, SABnzbd | Vipakuzi |
 
 HolyArrs inasoma tu programu zako za zamani na haibadilishi chochote ndani yake, kwa hiyo unaweza kuziendesha zote mbili sambamba hadi utakapoiamini.
 
-Funguo na nywila hazihamii; unaziandika tena au kuzileta kutoka kwenye faili. Miundo maalum (custom formats) huhamia kama sifa za kanuni za uchaguzi zinazozipa alama; lebo na historia hazihamii. Faili za media hazisogei kamwe. Hatua kwa hatua: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Funguo na nywila hazihamii; unaziandika tena au kuzileta kutoka kwenye faili. Miundo maalum (custom formats) huhamia kama sifa za kanuni za ubora zinazozipa alama; lebo hazihamii. Sonarr na Radarr huleta historia ya upakuaji ya hivi karibuni. Faili za media hazisogei kamwe. Hatua kwa hatua: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Isichofanya bado
 
@@ -282,7 +281,7 @@ Kila kimoja kinaandikwa `<outside>:<inside>`. Badilisha upande wa kushoto tu.
 | `-v /tv` | Si lazima. Folda ya maktaba ya vipindi. |
 | `-v /music` | Si lazima. Folda ya maktaba ya muziki. |
 | `-v /downloads` | Si lazima. Folda ya upakuaji ya kipakuzi chako. |
-| `--read-only=true` | Si lazima. `/config` na `/tmp` pekee ndizo zinahitaji kuandikika. |
+| `--read-only=true` | Si lazima. Ongeza `--tmpfs /tmp`; `/config` na `/tmp` pekee ndizo zinahitaji kuandikika. |
 | `--user=1000:1000` | Si lazima. Anza kama mtumiaji maalum. `PUID` na `PGID` basi hupuuzwa. |
 
 Vigeu zaidi (reverse proxy, URL base, njia ya kuhifadhi): [Vigeu vya mazingira](https://docs.HolyArrs.com/reference/env-vars/).
@@ -313,7 +312,7 @@ HolyArrs haibadilishi kamwe mmiliki wa folda zako za media au za upakuaji. Mpe m
 
 Fungua `http://your-server:6262` na uunde akaunti ya mmiliki mara moja. Hakuna nywila chaguo-msingi. Hadi uiunde, yeyote atakayefungua HolyArrs kwanza anakuwa mmiliki.
 
-Usanidi unaofunguka baadaye unauliza folda zako, kipakuzi na chanzo. Mwongozo: [First run](https://docs.HolyArrs.com/start/first-run/).
+Usanidi unaofunguka baadaye unauliza folda zako, kipakuzi na indexer. Mwongozo: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -338,7 +337,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Toleo jipya likibadilisha jinsi data inavyohifadhiwa, HolyArrs hutengeneza nakala rudufu kwanza. Kurudi kwenye nakala hiyo: `docker exec holyarrs /holyarrs restore --pre-update`, kisha `docker restart holyarrs`. Usiondoe kamwe `/config` wakati wa kusasisha. Tazama [Updates](https://docs.HolyArrs.com/run/updates/).
+Toleo jipya likibadilisha jinsi data inavyohifadhiwa, HolyArrs hutengeneza nakala rudufu kwanza. Kurudi, fuata [Rudi kwenye toleo la zamani](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). Usiondoe kamwe `/config` wakati wa kusasisha.
 
 ## Usalama
 
@@ -396,7 +395,7 @@ Zaidi: [Utatuzi wa matatizo](https://docs.HolyArrs.com/help/troubleshooting/).
 | --- | --- |
 | Swali | [HolyArrs Community](https://community.holyarrs.com), au [Discord](https://discord.com/invite/mthsvesKpC) |
 | Wazo au kura | [HolyArrs Community](https://community.holyarrs.com), [r/HolyArrs](https://reddit.com/r/HolyArrs) na [ramani ya njia](https://holyarrs.com/roadmap/) |
-| Hitilafu | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (hitilafu na ramani ya njia tu) |
+| Hitilafu | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (hitilafu, ramani ya njia na pull request zilizopangwa) |
 | Tatizo la usalama | [SECURITY](../SECURITY.md) |
 | Kitu kingine chochote | support@HolyArrs.com |
 
@@ -404,7 +403,7 @@ Zaidi: [Utatuzi wa matatizo](https://docs.HolyArrs.com/help/troubleshooting/).
 
 Soma [CONTRIBUTING](../CONTRIBUTING.md), kisha [Architecture](../../docs/dev/architecture.md) na [Setup](../../docs/dev/setup.md). Fungua issue kabla ya badiliko kubwa.
 
-Kwenye pull request yako ya kwanza, boti itakuomba ukubali makubaliano mafupi ya leseni ([CLA.md](../CLA.md)). Bofya mara moja, mara moja tu.
+Kwenye pull request yako ya kwanza, boti itakuomba ukubali makubaliano mafupi ya leseni ([CLA.md](../CLA.md)). Unajibu kwa sentensi moja, mara moja tu.
 
 ## Leseni
 

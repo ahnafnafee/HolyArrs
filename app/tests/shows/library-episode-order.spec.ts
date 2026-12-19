@@ -25,7 +25,7 @@ test('Episode order: a TMDB order is listed, picking it saves its id and offers 
 		await r.fulfill({ json: { title: { ...real, show: { ...real.show, episode_group: { id: group.id, name: group.name, type: group.type } } }, changes: {}, rename_suggested: true } });
 	});
 
-	await page.goto(`/library/${id}?tab=library`);
+	await page.goto(`/library/${id}?tab=settings`);
 	await page.getByRole('button', { name: 'Episode order' }).click();
 	await expect(page.getByRole('menu')).toContainText('Orders from TMDB for this show');
 	await expect(page.getByRole('menu')).toContainText('19 seasons · 410 episodes');

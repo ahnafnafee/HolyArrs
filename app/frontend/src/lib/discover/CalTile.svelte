@@ -113,7 +113,7 @@
 	.tap:focus-visible { box-shadow: var(--focus-ring); }
 	.have, .season.have { color: var(--ok-text, var(--ok)); }
 	.bell { position: absolute; top: 8px; right: 8px; }
-	.bell.on :global(.ui-ibtn) { color: var(--accent-text); background: color-mix(in srgb, var(--surface-1) 88%, transparent); }
+	.bell.on :global(.ui-ibtn) { color: var(--text); background: color-mix(in srgb, var(--surface-1) 88%, transparent); }
 	.who { display: flex; min-width: 0; }
 	/* Compact: a slim row with a small picture and the name beside it, so a week of the same show doesn't fill the screen. */
 	.ct.compact { position: relative; display: grid; grid-template-columns: 128px minmax(0, 1fr); column-gap: 12px; align-items: center; padding-right: 44px; }

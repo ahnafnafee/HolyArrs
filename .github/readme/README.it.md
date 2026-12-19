@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.2: importa file a mano dalla Libreria.** I file dei film vengono controllati (durata, video e audio) prima dell'importazione, più tante correzioni. [Novità](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: meno download bloccati.** Sono stati corretti i torrent morti e bloccati, le importazioni Usenet e il banner dei metadati. [Novità](https://holyarrs.com/whats-new/)
 
 > Ogni locandina, trailer e voto del tuo HolyArrs arriva da un server che gestisco e pago di tasca mia, così resta gratis per tutti. Se HolyArrs ha reso la tua serata film un po' più bella, una sponsorizzazione tiene le luci accese per tutti noi 💛
 >
@@ -82,7 +82,7 @@ services:
 docker compose up -d
 ```
 
-Apri `http://your-server:6262` e crea l'account Proprietario. Una breve configurazione ti guida tra cartelle, un downloader e una Fonte.
+Apri `http://your-server:6262` e crea l'account Proprietario. Una breve configurazione ti guida tra cartelle, un downloader e un Indexer.
 
 Nessuna chiave API da cercare. Nessun secondo container. Ogni impostazione è spiegata più sotto, nel [manuale](#manual).
 
@@ -109,15 +109,15 @@ Così l'ho creata.
 
 ## 🎬 Richiedi un titolo e finisce nella tua Libreria
 
-Qualcuno richiede un titolo. HolyArrs cerca nelle tue Fonti, sceglie la release migliore con le tue Regole di scelta, la manda al tuo downloader e la archivia nella tua Libreria. Il tuo server multimediale lo scopre appena arriva.
+Qualcuno richiede un titolo. HolyArrs cerca nei tuoi Indexer, sceglie la release migliore con le tue Regole di qualità, la manda al tuo downloader e la archivia nella tua Libreria. Il tuo server multimediale lo scopre appena arriva.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Sfoglia come in un'app di streaming. Richiedi qualsiasi cosa. Lo trova. Direttamente al tuo downloader. Sottotitoli conservati. Nella tua Libreria." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | Sfoglia come in un'app di streaming. Passa il mouse su un titolo e parte il trailer. |
-| 🙋 **Requests** | Una serie intera o una sola stagione. Approvi tu, oppure lasci che le persone fidate saltino la coda. Le watchlist di Plex e Pulsarr possono diventare richieste. |
-| 🎯 **Pick rules** | Decidi tu quale release vince: dimensione, qualità, lingua. |
+| 🙋 **Requests** | Un film, una serie intera o una sola stagione. Approvi tu, oppure lasci che le persone fidate saltino la coda. Le watchlist di Plex e Pulsarr possono diventare richieste. |
+| 🎯 **Quality Rules** | Decidi tu quale release vince: dimensione, qualità, lingua. |
 | 💬 **Sottotitoli** | Nelle lingue che scegli, trovati sui siti di sottotitoli e conservati insieme al file. |
 | 📅 **Calendar** | Cosa va in onda prossimamente, per tutto quello che segui. |
 | 🔔 **Alerts** | Discord, email, Telegram, ntfy, Gotify, Pushover o un webhook. |
@@ -148,27 +148,26 @@ Qualcuno richiede un titolo. HolyArrs cerca nelle tue Fonti, sceglie la release 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Downloader: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Server multimediali: Plex, Jellyfin, Emby." /></picture>
 
 - **Downloader:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Server multimediali:** Plex, Jellyfin, Emby
-- **Fonti:** qualsiasi indexer Torznab o Newznab, oppure Prowlarr o Jackett
-- **Porta con te la tua configurazione da:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Server multimediali:** Plex, Jellyfin, Emby, Silo (anteprima), Kodi, Navidrome/Subsonic
+- **Indexer:** siti torrent integrati, qualsiasi indexer Torznab o Newznab, oppure il tuo Prowlarr o Jackett
 
 <a id="moving"></a>
 
 ## 🚚 Porta con te la vecchia configurazione
 
-Apri **Settings > Import from other apps** (Impostazioni > Importa da altre app), aggiungi l'indirizzo e la chiave API di ogni app precedente (oppure uno zip di backup), scegli cosa portare, poi scegli **Import** (importa). Puoi annullare un'importazione in seguito.
+Apri **Settings > Import from Old Apps** (Impostazioni > Importa da altre app), aggiungi l'indirizzo e la chiave API di ogni app precedente (qBittorrent: oppure nome utente e password), o uno zip di backup, scegli cosa portare, poi scegli **Import** (importa). Puoi annullare un'importazione in seguito.
 
 | Da | Cosa viene portato |
 |---|---|
-| Sonarr, Radarr, Lidarr | Cartelle della Libreria, titoli, profili di qualità come Regole di scelta, esclusioni, nomi dei file, indexer e client di download |
-| Prowlarr | Gli indexer come Fonti |
-| Bazarr | Lingue predefinite dei sottotitoli |
+| Sonarr, Radarr, Lidarr | Cartelle della Libreria, titoli, profili di qualità come Regole di qualità, esclusioni, nomi dei file, indexer e client di download |
+| Prowlarr | Gli indexer |
+| Bazarr | Lingue predefinite dei sottotitoli e siti di sottotitoli che non richiedono un account |
 | Seerr, Overseerr | Le persone e le loro richieste in attesa o approvate |
 | qBittorrent, SABnzbd | Downloader |
 
 HolyArrs legge soltanto le tue app precedenti e non cambia nulla al loro interno, quindi puoi far girare entrambe fianco a fianco finché non ti fidi.
 
-Chiavi e password restano indietro; le riscrivi oppure le importi da un file. I formati personalizzati, i tag e la cronologia non vengono portati. I file multimediali non si spostano mai. Passo dopo passo: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Chiavi e password restano indietro; le riscrivi oppure le importi da un file. I formati personalizzati arrivano come caratteristiche delle Regole di qualità che li valutano; i tag no. Sonarr e Radarr portano la cronologia recente dei download. I file multimediali non si spostano mai. Passo dopo passo: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Cosa non fa ancora
 
@@ -281,7 +280,7 @@ Ognuno si scrive come `<outside>:<inside>`. Cambia solo il lato sinistro.
 | `-v /tv` | Facoltativo. Una cartella della Libreria per le serie. |
 | `-v /music` | Facoltativo. Una cartella della Libreria per la musica. |
 | `-v /downloads` | Facoltativo. La cartella dei download del tuo downloader. |
-| `--read-only=true` | Facoltativo. Solo `/config` e `/tmp` devono essere scrivibili. |
+| `--read-only=true` | Facoltativo. Aggiungi `--tmpfs /tmp`; solo `/config` e `/tmp` devono essere scrivibili. |
 | `--user=1000:1000` | Facoltativo. Avvia con un utente fisso. `PUID` e `PGID` vengono allora ignorati. |
 
 Altre variabili (reverse proxy, URL base, percorso di salvataggio): [Variabili d'ambiente](https://docs.HolyArrs.com/reference/env-vars/).
@@ -312,7 +311,7 @@ HolyArrs non cambia mai il proprietario delle tue cartelle multimediali o dei do
 
 Apri `http://your-server:6262` e crea subito l'account Proprietario. Non esiste una password predefinita. Finché non lo crei, chiunque apra HolyArrs per primo diventa il Proprietario.
 
-La configurazione che si apre dopo chiede le tue cartelle, un downloader e una Fonte. Guida: [First run](https://docs.HolyArrs.com/start/first-run/).
+La configurazione che si apre dopo chiede le tue cartelle, un downloader e un Indexer. Guida: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -337,7 +336,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Se la nuova versione cambia il modo in cui i dati vengono salvati, HolyArrs fa prima un backup. Per tornare indietro: `docker exec holyarrs /holyarrs restore --pre-update`, poi `docker restart holyarrs`. Non rimuovere mai `/config` durante un aggiornamento. Vedi [Updates](https://docs.HolyArrs.com/run/updates/).
+Se la nuova versione cambia il modo in cui i dati vengono salvati, HolyArrs fa prima un backup. Per tornare indietro, segui [Tornare alla versione precedente](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). Non rimuovere mai `/config` durante un aggiornamento.
 
 ## Sicurezza
 
@@ -395,7 +394,7 @@ Altro: [Troubleshooting](https://docs.HolyArrs.com/help/troubleshooting/).
 | --- | --- |
 | Una domanda | [Discord](https://discord.com/invite/mthsvesKpC) |
 | Un'idea o un voto | [r/HolyArrs](https://reddit.com/r/HolyArrs) e la [roadmap](https://holyarrs.com/roadmap/) |
-| Un bug | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (solo bug e roadmap) |
+| Un bug | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (bug, roadmap e pull request pianificate) |
 | Un problema di sicurezza | [SECURITY](../SECURITY.md) |
 | Qualsiasi altra cosa | support@HolyArrs.com |
 
@@ -403,7 +402,7 @@ Altro: [Troubleshooting](https://docs.HolyArrs.com/help/troubleshooting/).
 
 Leggi [CONTRIBUTING](../CONTRIBUTING.md), poi [Architecture](../../docs/dev/architecture.md) e [Setup](../../docs/dev/setup.md). Apri una issue prima di una modifica grossa.
 
-Alla tua prima pull request un bot ti chiede di accettare un breve accordo di licenza ([CLA.md](../CLA.md)). Un clic, una volta sola.
+Alla tua prima pull request un bot ti chiede di accettare un breve accordo di licenza ([CLA.md](../CLA.md)). Rispondi con una frase, una volta sola.
 
 ## Licenza
 

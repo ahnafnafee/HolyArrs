@@ -8,6 +8,11 @@ describe('title details', () => {
 		expect(fromMetadata('movie', '1', { name: 'Dune' }).partial).toBeUndefined();
 	});
 
+	it('keeps the age ratings by language', () => {
+		expect(fromMetadata('movie', '1', { rating: 'R', ratings: { es: '18' } }).ratings).toEqual({ es: '18' });
+		expect(fromMetadata('movie', '1', { rating: 'R' }).ratings).toBeUndefined();
+	});
+
 	it('builds the detail path', () => {
 		expect(detailPath('movie', '438631')).toBe('/title/movie/438631');
 	});

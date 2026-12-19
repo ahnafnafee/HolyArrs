@@ -173,6 +173,6 @@
 	:global(html[data-tint]) .list { background: color-mix(in srgb, var(--tint-bg, #1d1d22) 86%, #fff); color: #fff; }
 	.opt { display: flex; align-items: center; min-height: 36px; padding-inline: 10px; border-radius: calc(8px * var(--radius-scale, 1)); font: var(--t-callout); font-size: 15px; cursor: pointer; overflow-wrap: anywhere; }
 	.opt:hover { background: var(--surface-3); }
-	.opt.on { background: var(--surface-3); box-shadow: inset 0 0 0 2px var(--accent); }
+	.opt.on { background: var(--surface-3); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text) 35%, transparent); }
 	@media (pointer: coarse) { .opt { min-height: 44px; } }
 </style>

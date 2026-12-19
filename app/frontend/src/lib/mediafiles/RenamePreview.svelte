@@ -28,6 +28,10 @@
 	let showFolders = $state(false);
 
 	const parts = $derived(splitSteps(steps));
+	// A whole Library can plan tens of thousands of files: rows are drawn in steps of STEP, while Rename still covers every file.
+	const STEP = 200;
+	let shown = $state(STEP);
+	let shownSkip = $state(STEP);
 	// No title id means the preview covers every title, so rows show the title name.
 	const many = $derived(titleId === undefined);
 	// Only a whole show or a pick of titles can move show folders.
@@ -47,6 +51,7 @@
 			const p = titleId === undefined && titleIds?.length ? await api.post<{ steps: RenameStep[]; plan_hash: string }>('/rename/preview', { title_ids: titleIds, ...(showFolders ? { show_folders: true } : {}) }) : await api.get<{ steps: RenameStep[]; plan_hash: string }>((titleId === undefined ? '/rename' : `/titles/${titleId}/rename`) + q);
 			steps = albumSteps(p.steps, albumId).filter((s) => season === undefined || Number(/S(\d{1,3})E\d+/i.exec(s.from)?.[1] ?? -1) === season);
 			planHash = p.plan_hash;
+			shown = shownSkip = STEP;
 		} catch (e) {
 			error = message(e);
 		} finally {
@@ -138,7 +143,7 @@
 			{:else}
 				<h2 class="sr-only">{t(parts.change.length === 1 ? 'mediafiles.rename.getsOne' : 'mediafiles.rename.getsMany', { n: parts.change.length })}</h2>
 				<ul class="tp-rows steps">
-					{#each parts.change as s (s.file_id)}
+					{#each parts.change.slice(0, shown) as s (s.file_id)}
 						<li data-testid="rename-step" class:with-art={page}>
 							{#if page}<span class="tp-art" style="--poster-ratio: 2 / 3"><Poster src={art.get(s.title_id)} name={s.title_name} /></span>{/if}
 							<div class="body">
@@ -158,12 +163,13 @@
 						</li>
 					{/each}
 				</ul>
+				{#if parts.change.length > shown}<div class="tp-pad"><Button onclick={() => (shown += STEP)} data-testid="rename-more">{t('mediafiles.releaseSheet.showMore', { shown, total: parts.change.length })}</Button></div>{/if}
 			{/if}
 			{#if parts.skipped.length}
 				<details class="skipped-d" open={parts.change.length === 0}>
 					<summary>{t('mediafiles.rename.skipped', { n: parts.skipped.length })}</summary>
 					<ul class="tp-rows steps">
-						{#each parts.skipped as s (s.file_id)}
+						{#each parts.skipped.slice(0, shownSkip) as s (s.file_id)}
 							<li data-testid="rename-skip">
 								{#if many}<b class="name">{s.title_name}</b>{/if}
 								<span class="mono path">{fileName(s.from)}</span>
@@ -171,6 +177,7 @@
 							</li>
 						{/each}
 					</ul>
+					{#if parts.skipped.length > shownSkip}<Button onclick={() => (shownSkip += STEP)}>{t('mediafiles.releaseSheet.showMore', { shown: shownSkip, total: parts.skipped.length })}</Button>{/if}
 				</details>
 			{/if}
 		</div>
@@ -199,7 +206,7 @@
 		{:else}
 			<h3 class="h3">{t(parts.change.length === 1 ? 'mediafiles.rename.getsOne' : 'mediafiles.rename.getsMany', { n: parts.change.length })}</h3>
 			<ul class="steps">
-				{#each parts.change as s (s.file_id)}
+				{#each parts.change.slice(0, shown) as s (s.file_id)}
 					<li data-testid="rename-step">
 						{#if many}<b class="small">{s.title_name}</b>{/if}
 						<div class="pair">
@@ -216,12 +223,13 @@
 					</li>
 				{/each}
 			</ul>
+			{#if parts.change.length > shown}<div class="tp-pad"><Button onclick={() => (shown += STEP)} data-testid="rename-more">{t('mediafiles.releaseSheet.showMore', { shown, total: parts.change.length })}</Button></div>{/if}
 		{/if}
 		{#if parts.skipped.length}
 			<details class="skipped" open={parts.change.length === 0}>
 				<summary class="small">{t('mediafiles.rename.skipped', { n: parts.skipped.length })}</summary>
 				<ul class="steps">
-					{#each parts.skipped as s (s.file_id)}
+					{#each parts.skipped.slice(0, shownSkip) as s (s.file_id)}
 						<li data-testid="rename-skip">
 							{#if many}<b class="small">{s.title_name}</b>{/if}
 							<span class="mono small path">{fileName(s.from)}</span>
@@ -229,6 +237,7 @@
 						</li>
 					{/each}
 				</ul>
+				{#if parts.skipped.length > shownSkip}<Button onclick={() => (shownSkip += STEP)}>{t('mediafiles.releaseSheet.showMore', { shown: shownSkip, total: parts.skipped.length })}</Button>{/if}
 			</details>
 		{/if}
 		{#if parts.same}<p class="xs muted">{t('mediafiles.rename.alreadyNamed', { n: parts.same })}</p>{/if}

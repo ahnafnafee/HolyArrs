@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { openLibraryTab, owner, signIn } from '../helpers/helpers.ts';
+import { openLibraryTab, owner, signIn, openOwnTab } from '../helpers/helpers.ts';
 import { api, type Call } from '../helpers/api.ts';
 import { tmp } from '../helpers/data-folder.ts';
 
@@ -91,7 +91,7 @@ test('Move a show with its episode files to a second show folder from the Folder
 	const toId = await addFolderInSettings(page, call, two, 'show', 'Show shelf two');
 
 	await page.goto(`/library/${id}`);
-	await openLibraryTab(page);
+	await openOwnTab(page, 'Settings');
 	// The Folder row shows the folder's name (only when there is another folder to move to).
 	const folderRow = page.getByTestId('folder-row');
 	await expect(folderRow).toContainText('Show shelf one');
@@ -128,9 +128,9 @@ test('Move an artist with its album files to a second music folder from the Fold
 	const id = await adopt(call, fromId, name, 'mbid:a5555555-0000-4000-8000-000000000005');
 	const toId = await addFolderInSettings(page, call, two, 'music', 'Music shelf two');
 
-	const libraryTab = page.getByTestId('artist-tabs').getByRole('tab', { name: 'Library' });
+	const settingsTab = page.getByTestId('artist-tabs').getByRole('tab', { name: 'Settings' });
 	await page.goto(`/library/${id}`);
-	await libraryTab.click();
+	await settingsTab.click();
 	const folderRow = page.getByTestId('folder-row');
 	await expect(folderRow).toContainText('Music shelf one');
 	await folderRow.getByRole('button').click();
@@ -149,6 +149,6 @@ test('Move an artist with its album files to a second music folder from the Fold
 
 	// The artist's Folder row and the Library both show the new folder.
 	await page.reload();
-	await libraryTab.click();
+	await settingsTab.click();
 	await expect(page.getByTestId('folder-row')).toContainText('Music shelf two');
 });

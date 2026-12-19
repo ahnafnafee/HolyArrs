@@ -72,6 +72,13 @@ func fetchGrabLinkHeader(ctx context.Context, raw string, limit int64, rt http.R
 			if (r.URL.Scheme != "http" && r.URL.Scheme != "https") || r.URL.User != nil {
 				return errLinkLocal
 			}
+			if via[0].URL.Scheme == "https" && r.URL.Scheme != "https" {
+				// Go keeps a cookie on a redirect within one site, even to plain http.
+				for k := range hdr {
+					r.Header.Del(k)
+				}
+				r.Header.Set("User-Agent", sources.UserAgent)
+			}
 			return nil
 		},
 	}
@@ -133,12 +140,13 @@ func fetchGrabLinkHeader(ctx context.Context, raw string, limit int64, rt http.R
 }
 
 // sourceHeaderFor gives hdr only when link is on the Source's own site, so a
-// sign-in cookie never goes to another address. Go's client also drops it
-// on a redirect to another site.
+// sign-in cookie never goes to another address, nor over plain http when the
+// site is on https. Go's client also drops it on a redirect to another site.
 func sourceHeaderFor(sourceURL, link string, hdr http.Header) http.Header {
 	su, err1 := url.Parse(sourceURL)
 	lu, err2 := url.Parse(link)
 	if len(hdr) == 0 || err1 != nil || err2 != nil || su.Hostname() == "" ||
+		su.Scheme == "https" && lu.Scheme != "https" ||
 		!strings.EqualFold(strings.TrimSuffix(su.Hostname(), "."), strings.TrimSuffix(lu.Hostname(), ".")) {
 		return nil
 	}

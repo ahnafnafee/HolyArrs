@@ -170,7 +170,7 @@
 
 	{#if settings}
 		<form class="sc-form" id="health-form" onsubmit={saveSettings} aria-label={t('settings.health.settings')}>
-			<SettingsCard id="health-settings" title={t('settings.health.settings')}>
+			<SettingsCard id="health-settings" title={t('settings.health.settings')} advancedName={t('settings.health.settingsAdvanced')}>
 				<p class="hint">{t('settings.health.onlyChecks')}</p>
 				<p class="hint" data-testid="update-privacy">{updatePrivacy(update?.version ?? 'version')}</p>
 				<Field id="hs-days" label={t('settings.health.every')}>

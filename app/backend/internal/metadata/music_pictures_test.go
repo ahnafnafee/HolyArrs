@@ -16,7 +16,7 @@ func TestMusicPicturesBatch(t *testing.T) {
 	calls := 0
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
 		calls++
-		if r.URL.Path != "/v1/music/pictures" || r.Header.Get("Authorization") == "" {
+		if r.URL.Path != "/metadata/v1/music/pictures" || r.Header.Get("Authorization") == "" {
 			t.Errorf("asked %s (credential %q)", r.URL.Path, r.Header.Get("Authorization"))
 		}
 		if r.URL.Query().Get("artists") != ar || r.URL.Query().Get("albums") != al {

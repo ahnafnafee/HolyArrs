@@ -18,8 +18,9 @@ import (
 // first element is not <nzb> (a page, a Newznab error, a limit notice that
 // some indexers answer with a normal status) is refused: SABnzbd would only say
 // "not well-formed". The refusal is not final, as such a page is often a
-// one-off. An NZB that breaks later on still goes to SABnzbd, which may read
-// it; warn says where it breaks (see repairNZB).
+// one-off, but it is not read again at once (see notAnNZB). An NZB that
+// breaks later on still goes to SABnzbd, which may read it; warn says where it
+// breaks (see repairNZB).
 func checkNZB(b []byte) (warn string, err error) {
 	if bytes.HasPrefix(b, []byte{0xff, 0xfe}) || bytes.HasPrefix(b, []byte{0xfe, 0xff}) {
 		return "", nil // UTF-16: left for SABnzbd to read
@@ -29,9 +30,9 @@ func checkNZB(b []byte) (warn string, err error) {
 		return warn, nil
 	}
 	if m := nzbErrorTag.FindSubmatch(b); m != nil && root == "error" {
-		return "", errors.New("the Source answered with an error instead of the NZB: " + htmlText(m[1]))
+		return "", notAnNZB{"the Source answered with an error instead of the NZB: " + htmlText(m[1]), true}
 	}
-	return "", errors.New("the Source answered with something other than an NZB file (a page or an error), so it was not sent to SABnzbd")
+	return "", notAnNZB{msg: "the Source answered with something other than an NZB file (a page or an error), so it was not sent to SABnzbd"}
 }
 
 // repairNZB fixes the one slip some indexers make, a bare "&" in a subject or

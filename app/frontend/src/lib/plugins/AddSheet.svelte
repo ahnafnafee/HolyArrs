@@ -133,7 +133,7 @@
 	.prompt { display: block; box-sizing: border-box; width: 100%; padding: 10px 12px; overflow-wrap: anywhere; user-select: all; border-radius: var(--r-btn); border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font-size: 12px; line-height: 1.5; }
 	.boxbtn { cursor: copy; border-radius: var(--r-btn); }
 	.boxbtn:hover .prompt { border-color: var(--text-muted); }
-	.boxbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	.boxbtn:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 2px; }
 	.links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 	.guide { justify-self: start; display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 600; }
 </style>

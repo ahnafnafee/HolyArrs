@@ -6,7 +6,7 @@ level: Setup
 
 Limit how much people ask for and set where approved titles go. Only the owner and admins change these.
 
-Open **Settings > Request rules** (`http://your-server:6262/settings/requests`).
+Open **Settings > Requests** (`http://your-server:6262/settings/requests`).
 
 ## Set weekly limits
 
@@ -25,11 +25,11 @@ Each limit covers a rolling 7 days and counts one kind only. Approvers have no l
 
 ### One person's own limit
 
-Open **Settings > Users and roles**, change the person and set their weekly asks. An empty box uses the default.
+Open **Settings > People**, change the person and set their weekly asks. An empty box uses the default.
 
 ### Where approved titles go
 
-These decide where approved titles go and which Pick rules they get.
+These decide where approved titles go and which Quality Rules they get.
 
 | Setting | What it does | Default |
 |---|---|---|
@@ -37,7 +37,7 @@ These decide where approved titles go and which Pick rules they get.
 | **Show folder**, **Show quality** | The same for shows | First show Library folder, and that folder's quality |
 | **Music folder**, **Music quality** | The same for artists and albums | First music Library folder, and that folder's quality |
 | **Search when approved** | Search as soon as a request is approved. Movies at once, shows at the next feed check | On |
-| **4K copy** | Folder and Pick rules for approved 4K requests, kept as their own copy | Same folder as other requests, and the quality named 4K |
+| **4K copy** | Folder and Quality Rules for approved 4K requests, kept as their own copy | Same folder as other requests, and the quality named 4K |
 | **Anime** | For anime movies and anime shows each: folder, quality, whether a 4K copy is added, and the 4K folder and quality | Same as other requests |
 
 A title counts as anime when its page says so. A quality or folder the person or the approver picks wins over the anime one, and a person's own folder wins over the anime folder.
@@ -46,11 +46,11 @@ A title counts as anime when its page says so. A quality or folder the person or
 
 ### Both copies from one request
 
-Switch on **Also keep a 4K copy** in **Settings > Movies and TV defaults** and every new movie or show gets a 1080p and a 4K Version, from a request, a Plex watchlist, an Outside list, an import, a connected Radarr or Sonarr style app, or an add by hand. A title already in the Library is not changed. This applies to everyone's requests, including people who may not request 4K. There must be a 4K quality: pick one there, or name one **4K**.
+Switch on **Also keep a 4K copy** in **Settings > Libraries > Defaults for new titles** and every new movie or show gets a 1080p and a 4K Version, from a request, a Plex watchlist, an Outside list, an import, a connected Radarr or Sonarr style app, or an add by hand. A title already in the Library is not changed. This applies to everyone's requests, including people who may not request 4K. There must be a 4K quality: pick one there, or name one **4K**.
 
 ### Approvals
 
-**Approve requests automatically** has a **Movies** and a **Shows** switch per person, the owner included. Off means that person's requests of that kind wait for an approver. Music requests follow **Movies**. Titles from a Plex watchlist follow the switches of the account they came in through, so with the owner's switches off, the owner's watchlist titles wait too. The owner starts on; everyone else keeps their own setting from **Users**.
+**Approve requests automatically** has a **Movies** and a **Shows** switch per person, the owner included. Off means that person's requests of that kind wait for an approver. Music requests follow **Movies**. Titles from a Plex watchlist follow the switches of the account they came in through, so with the owner's switches off, the owner's watchlist titles wait too. The owner starts on; everyone else keeps their own setting from **People**.
 
 ### What people can ask for
 
@@ -60,7 +60,7 @@ These are the buttons in the **Quality** row on the request sheet, one list for 
 |---|---|
 | **Standard** | The movie or show quality above, as the title's main copy |
 | **4K** | The **4K copy** above, kept as its own copy. Offered once a 4K quality is set up |
-| A quality you add | Its own Pick rules, and its own folder when you pick one. The title's main copy, or kept as its own copy when you switch that on |
+| A quality you add | Its own Quality Rules, and its own folder when you pick one. The title's main copy, or kept as its own copy when you switch that on |
 
 Rename a line or switch off **Show to people** to hide it. Kid accounts always get the first line shown. With only one line shown, the request sheet has no Quality row.
 
@@ -85,7 +85,7 @@ With **Let people pick more than one** on, people tap as many Quality tiles as t
 **Cause:** the value is outside 0 to 1000.
 
 **Symptom:** someone still hits a limit after you raised it.
-**Cause:** they have their own limit. **Fix:** clear it in **Settings > Users and roles**.
+**Cause:** they have their own limit. **Fix:** clear it in **Settings > People**.
 
 ## For experts
 

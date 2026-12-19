@@ -37,9 +37,9 @@
 	.tab span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	/* The bar is see-through, so the page behind can darken it: the active label keeps the text colour (4.5:1 on any page) and only its icon is red (3:1 is enough for an icon). */
 	.tab.active { color: var(--text); font-weight: 600; }
-	.tab.active :global(.icon) { color: var(--accent-text); }
+	.tab.active :global(.icon) { color: var(--text); }
 	.tab:not(.active) :global(.icon) { color: var(--text-muted); }
-	.tab:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+	.tab:focus-visible { outline: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text, #fff) 35%, transparent); }
 	.ic { position: relative; display: grid; place-items: center; }
 	.count { position: absolute; top: -4px; left: 14px; min-width: 16px; height: 16px; padding: 0 4px; display: grid; place-items: center; border-radius: var(--r-pill); background: var(--accent-fill); color: var(--text-on-red); font: 600 10px/1 var(--font-ui); }
 	.dot { position: absolute; top: -1px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg); }

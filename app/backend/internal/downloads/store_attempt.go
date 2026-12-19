@@ -10,16 +10,20 @@ import (
 // ErrAttemptStopped when the attempt was no longer pending.
 func (m *Manager) resolveAttempt(ctx context.Context, id int64) error {
 	return m.Store.Write(ctx, func(tx *sql.Tx) error {
-		res, e := tx.ExecContext(ctx, "UPDATE downloader_attempts SET state = 'resolved', updated_at = ? WHERE id = ? AND state = 'pending'", m.now().Format(time.RFC3339Nano), id)
-		if e != nil {
-			return e
-		}
-		n, e := res.RowsAffected()
-		if e == nil && n != 1 {
-			return ErrAttemptStopped
-		}
-		return e
+		return m.resolveAttemptTx(ctx, tx, id)
 	})
+}
+
+func (m *Manager) resolveAttemptTx(ctx context.Context, tx *sql.Tx, id int64) error {
+	res, e := tx.ExecContext(ctx, "UPDATE downloader_attempts SET state = 'resolved', updated_at = ? WHERE id = ? AND state = 'pending'", m.now().Format(time.RFC3339Nano), id)
+	if e != nil {
+		return e
+	}
+	n, e := res.RowsAffected()
+	if e == nil && n != 1 {
+		return ErrAttemptStopped
+	}
+	return e
 }
 
 // dueAttempts lists the Slot and Release of pending sends made at or before

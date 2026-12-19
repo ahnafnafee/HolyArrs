@@ -445,7 +445,7 @@
 
 	.acts { display: flex; flex-wrap: wrap; gap: 10px; transition: opacity 220ms var(--ease-out), transform 300ms var(--ease-out); }
 	.acts.gone { opacity: 0; transform: translateY(8px); pointer-events: none; }
-	.act { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px; border: 0; border-radius: var(--r-pill); font: var(--t-headline); cursor: pointer; transition: transform 160ms var(--ease-out), background 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
+	.act { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px; border: 0; border-radius: 14px; font: var(--t-headline); cursor: pointer; transition: transform 160ms var(--ease-out), background 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
 	.act:active { transform: scale(0.96); }
 	.act.primary { background: #fff; color: #0b0b0c; box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--shade, #000) 60%, transparent); }
 	.act.primary:hover { transform: translateY(-1px); box-shadow: 0 14px 34px -10px color-mix(in srgb, var(--shade, #000) 70%, transparent); }
@@ -492,7 +492,7 @@
 	.st-hide { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 10px 0 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2, inherit); font: 600 13px/1 var(--font-ui); cursor: pointer; transition: background 160ms var(--ease-out); }
 	.st-hide:hover { background: var(--surface-3); }
 	.tl-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
-	.tl-link { display: inline-flex; align-items: center; gap: 4px; flex: none; margin-left: auto; height: 36px; padding: 0 10px 0 14px; border-radius: var(--r-pill); background: rgb(255 255 255 / 0.18); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); font: 600 13px/1 var(--font-ui); text-decoration: none; white-space: nowrap; }
+	.tl-link { display: inline-flex; align-items: center; gap: 4px; flex: none; margin-left: auto; height: 36px; padding: 0 10px 0 14px; border-radius: var(--r-btn); background: rgb(255 255 255 / 0.18); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); font: 600 13px/1 var(--font-ui); text-decoration: none; white-space: nowrap; }
 	.tl-link:hover { background: rgb(255 255 255 / 0.28); }
 	.tl-float { position: absolute; z-index: 3; right: 28px; bottom: 44px; margin: 0; }
 	.frame.status .tl-float { bottom: calc(var(--big-h) + 22px); }

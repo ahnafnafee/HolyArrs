@@ -35,7 +35,7 @@ export const filters: [Filter, string][] = [
 	pair('gaps', 'mediafiles.filter.gaps'),
 	pair('file_missing', 'mediafiles.filter.fileMissing'),
 	pair('not_out_yet', 'mediafiles.filter.upcoming'),
-	pair('better', 'mediafiles.filter.better'),
+	pair('better', 'shows.list.belowGoodEnough'),
 	pair('have', 'mediafiles.filter.have')
 ];
 

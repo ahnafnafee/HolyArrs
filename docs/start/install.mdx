@@ -23,14 +23,15 @@ Run HolyArrs in Docker and open it in your browser. It takes a few minutes.
    one disk:
 
    ```sh
-   mkdir -p /srv/data/downloads /srv/data/media/movies /srv/data/media/tv /srv/data/media/music
+   sudo mkdir -p /srv/holyarrs/config /srv/data/downloads /srv/data/media/movies /srv/data/media/tv /srv/data/media/music
+   sudo chown -R "$(id -u):$(id -g)" /srv/data
    ```
 
    With both under one folder, a finished download reaches your Library at
    once as a hardlink or a move, and takes no extra space. Your media is
    somewhere else already? Move it in here first, or use
    [Separate mounts](#separate-mounts).
-3. Find the user and group that own the data folder:
+3. Find your user and group ids:
 
    ```sh
    id youruser
@@ -74,10 +75,6 @@ Run HolyArrs in Docker and open it in your browser. It takes a few minutes.
 7. Follow the setup that opens next. When it asks where your media is, type
    `/data/media/movies`, `/data/media/tv` and `/data/media/music`. See
    [First run](first-run.md).
-
-:::caution
-There is no default password. Whoever opens a new HolyArrs first becomes the owner. Make the account now.
-:::
 
 If you prefer `docker run`:
 
@@ -244,8 +241,7 @@ the owner, open Settings > Backups and choose **Download key kit**. To put it
 back, name the file `holyarrs.key` and place it in the config folder while
 HolyArrs is stopped. A restore with a different key is refused. With a named
 volume there is no folder to open: copy it in with
-`docker cp holyarrs.key hx:/config/` as in
-[Docker Desktop](#docker-desktop-windows-and-mac). Moving to a new machine? Put
+`docker cp holyarrs.key holyarrs:/config/`. Moving to a new machine? Put
 the key back first, then restore the backup. See
 [Backups](../run/backups.md).
 
@@ -281,7 +277,7 @@ and [Backups](../run/backups.md).
 
 IP addresses and `localhost` work out of the box. A home name such as
 `tower.local` that you use during first setup is saved for you. Add other
-names under **Allowed host names** in Settings > Sign-in and security, or in
+names under **Allowed host names** in Settings > Sign-in, or in
 `HOLYARRS_ALLOWED_HOSTS`.
 
 When a reverse proxy adds `X-Forwarded-For`, put only the proxy's address or

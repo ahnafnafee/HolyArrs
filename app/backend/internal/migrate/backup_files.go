@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/files"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 
 	_ "modernc.org/sqlite" // the SQLite driver
@@ -263,7 +264,7 @@ func (b *backup) write(name string, r io.Reader) error {
 	if err != nil {
 		return err
 	}
-	n, err := io.Copy(out, io.LimitReader(r, b.capOf(name)+1))
+	n, err := files.CopyData(out, io.LimitReader(r, b.capOf(name)+1))
 	if cerr := out.Close(); err == nil {
 		err = cerr
 	}

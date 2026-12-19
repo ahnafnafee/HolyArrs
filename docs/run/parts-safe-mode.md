@@ -11,7 +11,7 @@ Turn off the parts you don't use, start in safe mode when something breaks, and 
 
 HolyArrs has 5 parts: **Movies**, **TV shows**, **Music**, **Subtitles** and **Requests**. You first pick them in the first-run wizard.
 
-1. Open **Settings > Parts**.
+1. Open **Settings > Features**.
 2. Click **Turn on** or **Turn off** next to a part. You should see its menu items appear or go.
 
 Nothing is deleted. Turn a part on again and it picks up where it left off.
@@ -20,7 +20,7 @@ Nothing is deleted. Turn a part on again and it picks up where it left off.
 
 Safe mode starts only the basics, for when something keeps HolyArrs from starting or working. You can sign in, look at your library, change settings and make or restore a backup. Searching, adding, refreshing, downloading and importing wait for the next normal start.
 
-1. Open **Settings > Danger zone**.
+1. Open **Settings > Restart & Shut Down**.
 2. Click **Restart in safe mode**. You should see a banner on every page.
 3. Fix the problem, then click **Restart HolyArrs**. The next start is normal.
 
@@ -38,7 +38,7 @@ If you can't reach the page, set `HOLYARRS_SAFE_MODE=1` in Compose or start with
 | Subtitles | Subtitle settings, the missing subtitles page, searches and checks | Subtitle files beside your videos stay. |
 | Requests | Request pages and asking for titles | Existing requests stay and return when it is back on. Following titles keeps working. |
 
-Always on: sign-in and accounts, library folders, sources, downloaders and downloads, alerts, history, backups, health checks, settings and the API.
+Always on: sign-in and accounts, library folders, indexers, downloaders and downloads, alerts, history, backups, health checks, settings and the API.
 
 - Subtitles need Movies or TV shows. Requests need Movies, TV shows or Music. HolyArrs refuses a change that breaks this and says what to change first.
 - A queued job for a part that is off waits and runs once the part is on.
@@ -46,7 +46,7 @@ Always on: sign-in and accounts, library folders, sources, downloaders and downl
 
 ### Restart, pause and shut down
 
-**Settings > Danger zone** (owner and admins) has **Restart HolyArrs**, **Restart in safe mode** and **Shut down**, plus **Pause**, **Resume** and **Restart** for each background task, such as backups or download sync.
+**Settings > Restart & Shut Down** (owner and admins) has **Restart HolyArrs**, **Restart in safe mode** and **Shut down**. **Settings > Features** has **Pause**, **Resume** and **Restart** for each background task, such as backups or download sync.
 
 - Controls that stop something ask you to confirm within 60 s.
 - Every control used is written to History with your name.
@@ -75,7 +75,7 @@ More fixes: [Troubleshooting](../../help/troubleshooting/).
 
 <details class="ha-more"><summary>Health states</summary>
 
-`/health`, **Settings > Parts** and `GET /api/v1/health/states` list each background task, part and linked app with a state and a reason.
+`/health`, **Settings > Features** and `GET /api/v1/health/states` list each background task, part and linked app with a state and a reason.
 
 | State | Meaning |
 |---|---|
@@ -107,7 +107,7 @@ The first log line says whether it is on and why.
 
 <details class="ha-more"><summary>API key scopes</summary>
 
-Make a key in **Settings > API > API keys** and send it in the `X-Api-Key` header.
+Make a key in **Settings > API Keys** and send it in the `X-Api-Key` header.
 
 | Scope | Reaches |
 |---|---|

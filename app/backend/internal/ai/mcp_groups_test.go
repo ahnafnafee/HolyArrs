@@ -51,7 +51,7 @@ func TestCallRefusedPerGroup(t *testing.T) {
 			gr.who.MCPGroups = slices.DeleteFunc(gr.who.MCPGroups, func(s string) bool { return s == string(mcpkeys.Admin) })
 		}
 		code, v := gr.h.call(gr.request(), gr.who, webserver.ScopeWrite, rt[0], rt[1], nil)
-		want := "This key can't " + g.Label() + ". The owner can turn it on in Settings → Keys."
+		want := "This key can't " + g.Label() + ". The owner can turn it on in Settings → AI Apps."
 		if code != http.StatusForbidden || routeError(code, v) != want {
 			t.Errorf("%s: %d %v", g, code, v)
 		}

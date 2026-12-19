@@ -70,7 +70,7 @@ func TestStallsInARowAreCountedAndClearedOnSuccess(t *testing.T) {
 	again()
 	d := w.download(t, id)
 	d.State = "finished"
-	m.stateMoved(ctx, "downloading", &d)
+	m.stateMoved(ctx, &d)
 	if count() != 0 {
 		t.Fatalf("finished: count %d", count())
 	}

@@ -25,9 +25,9 @@ func (e *Engine) ChecksImports(id string) bool {
 	return ok && p.Enabled && slices.Contains(e.GrantedScopes(id), "sources.import-check")
 }
 
-// ImportCheckHolders are the plugins that may check imports and whose owner
-// chose to hold a download in Review when they cannot answer: turned
-// on, approved, and granted sources.import-check.
+// ImportCheckHolders are the installed import-check plugins whose owner chose
+// to hold a download in Review when they cannot answer. One that is stopped,
+// failed or waiting for a new approval still counts: that is when it holds.
 func (e *Engine) ImportCheckHolders() []string {
 	if e.init() != nil {
 		return nil
@@ -38,7 +38,12 @@ func (e *Engine) ImportCheckHolders() []string {
 	}
 	var out []string
 	for id, p := range st.Plugins {
-		if p.Enabled && p.Approval != nil && p.Approval.ImportCheckHold && slices.Contains(e.GrantedScopes(id), "sources.import-check") {
+		if p.Approval == nil || !p.Approval.ImportCheckHold || p.DisabledReason == keptReason {
+			continue
+		}
+		// An unreadable manifest holds too: the owner asked for the check.
+		m := e.readManifest(id)
+		if m == nil || slices.Contains(m.Access.Actions, "sources.import-check") || slices.Contains(p.Approval.Kept, "sources.import-check") {
 			out = append(out, id)
 		}
 	}

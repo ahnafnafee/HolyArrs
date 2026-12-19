@@ -107,6 +107,21 @@ test('rename: the whole Library preview lists each movie, and skipped files say 
 	await noSidewaysScroll(page);
 });
 
+test('rename: a big plan draws its rows in steps and still renames every file', async () => {
+	const steps = Array.from({ length: 1000 }, (_, i) => ({ file_id: i + 1, title_id: 1, title_name: `Movie ${i}`, origin: 'library', from: `/m/old ${i}.mkv`, to: `/m/New ${i}.mkv` }));
+	const skipped = Array.from({ length: 500 }, (_, i) => ({ file_id: 5000 + i, title_id: 1, title_name: `Skip ${i}`, origin: 'library', from: `/m/skip ${i}.mkv`, skip: 'in use' }));
+	await page.route('**/api/v1/rename', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: { steps: [...steps, ...skipped], plan_hash: 'h' } }) : r.fallback()));
+	await page.goto('/library/rename');
+	const rows = page.getByTestId('rename-step');
+	await expect(rows).toHaveCount(200);
+	await expect(page.getByRole('button', { name: 'Rename 1000 files' })).toBeVisible();
+	await page.getByRole('button', { name: 'Show more (200 of 1000)' }).click();
+	await expect(rows).toHaveCount(400);
+	await page.getByText('500 skipped').click();
+	await expect(page.getByTestId('rename-skip')).toHaveCount(200);
+	await page.unroute('**/api/v1/rename');
+});
+
 test('rename: a plan that changed since the preview renames nothing and says to look again', async () => {
 	// The preview this page shows is made stale, as if a file arrived after it.
 	await page.route('**/api/v1/rename', async (route) => {

@@ -64,7 +64,7 @@
 	ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
 	li { display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 2px 0 8px; border-radius: calc(8px * var(--radius-scale, 1)); cursor: grab; }
 	li:hover { background: var(--surface-3); }
-	li.over { box-shadow: inset 0 2px 0 var(--accent); }
+	li.over { box-shadow: inset 0 2px 0 color-mix(in srgb, var(--text) 35%, transparent); }
 	li.dragging { opacity: .45; }
 	label { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; font: var(--t-callout); cursor: pointer; }
 	.lab { display: flex; flex-direction: column; min-width: 0; }

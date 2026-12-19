@@ -104,7 +104,7 @@ type View struct {
 
 // Views reads asks matching where (SQL on asks a), newest first.
 func (s *Service) Views(ctx context.Context, where string, args ...any) ([]View, error) {
-	db := s.Store.Read()
+	db := s.Store.Reader(ctx)
 	as, err := database.Select[domain.Ask](ctx, db, "asks a", where+" ORDER BY CASE a.state WHEN 'asked' THEN 0 ELSE 1 END, a.asked_at DESC, a.id DESC", args...)
 	if err != nil {
 		return nil, err
@@ -231,7 +231,7 @@ func (s *Service) batchPeople(ctx context.Context, as []domain.Ask) (map[int64][
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.Store.Read().QueryContext(ctx, viewsPeopleBatchSQL, string(raw))
+	rows, err := s.Store.Reader(ctx).QueryContext(ctx, viewsPeopleBatchSQL, string(raw))
 	if err != nil {
 		return nil, err
 	}
@@ -249,7 +249,7 @@ func (s *Service) batchPeople(ctx context.Context, as []domain.Ask) (map[int64][
 	return out, rows.Err()
 }
 
-func batchApprovedTitleStates(ctx context.Context, db *sql.DB, as []domain.Ask) (map[int64]string, error) {
+func batchApprovedTitleStates(ctx context.Context, db database.Lister, as []domain.Ask) (map[int64]string, error) {
 	seen := make(map[int64]struct{})
 	var ids []int64
 	for _, a := range as {

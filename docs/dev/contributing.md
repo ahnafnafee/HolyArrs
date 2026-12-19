@@ -10,10 +10,10 @@ Make one small change in the right place and send it as a pull request.
 ## Before you start
 
 - Open an issue first, or comment on one that exists. Say what you want to change and why.
-- A small fix can go straight to a pull request linked to the issue. For a new feature or a big change, wait for a reply first, so you do not build something that will not be merged.
+- A small fix can go straight to a pull request linked to the issue. For a new feature or a big change, wait for the maintainer's OK first, so you do not build something that will not be merged.
 - Finish [Setup](setup.md) so you can build and run HolyArrs.
 
-Questions and ideas go to the [HolyArrs Community](https://community.holyarrs.com). [Discord](https://discord.com/invite/mthsvesKpC) and [r/HolyArrs](https://www.reddit.com/r/HolyArrs/) work too. Issues are for bugs and the roadmap.
+Questions and ideas go to the [HolyArrs Community](https://community.holyarrs.com). [Discord](https://discord.com/invite/mthsvesKpC) and [r/HolyArrs](https://www.reddit.com/r/HolyArrs/) work too. Issues are for bugs, roadmap items and anything you plan to build.
 
 ## Send your first pull request
 
@@ -45,7 +45,7 @@ You keep the copyright to your work. The agreement lets HolyArrs be offered unde
 
 ### What a good pull request looks like
 
-- Write comments that say why the code does what it does. No roadmap numbers, dates, names or em dashes in comments.
+- Write comments that say why the code does what it does. No issue numbers, dates, names or em dashes in comments.
 - Leave the app's wording alone unless the issue is about wording.
 - Keep released API paths, field names, settings keys, table names and job names as they are. Add, never rename.
 

@@ -61,7 +61,7 @@ HolyArrs talks to rTorrent over XML-RPC. The **Address** is that link, not the r
 
 An address with no path gets `/RPC2`. Tested with rTorrent 0.16.25 and ruTorrent 5.3.18.
 
-HolyArrs fetches each `.torrent` file itself and sends it to rTorrent, so rTorrent never contacts the Source.
+HolyArrs fetches each `.torrent` file itself and sends it to rTorrent, so rTorrent never contacts the Indexer.
 
 ### rTorrent on a seedbox
 
@@ -76,7 +76,7 @@ HolyArrs talks to aria2 over JSON-RPC. The default **Address** is `http://host:6
 - Tested with aria2 1.36.0. aria2 1.34 or newer is needed.
 - HolyArrs uses JSON-RPC because some aria2 builds leave XML-RPC out.
 
-HolyArrs fetches each `.torrent` file itself and sends it to aria2, so aria2 never contacts the Source. HolyArrs sends torrents and magnet links only; it never uses aria2 for direct downloads.
+HolyArrs fetches each `.torrent` file itself and sends it to aria2, so aria2 never contacts the Indexer. HolyArrs sends torrents and magnet links only; it never uses aria2 for direct downloads.
 
 For a very large `.torrent`, raise `--rpc-max-request-size` (2M by default). Keep `rpc-save-upload-metadata=true` so a torrent HolyArrs sent survives an aria2 restart. aria2 then leaves a `<hash>.torrent` copy in its download folder, and HolyArrs does not delete it. HolyArrs also asks aria2 to write its session file as soon as it has taken a Release, so a killed aria2 finds it again with `--save-session` and `--input-file`. Keep `--max-download-result` at 1 or more (the default is 1000): at 0, aria2 drops a download the moment it finishes, so HolyArrs never sees one finish and nothing is imported.
 
@@ -143,9 +143,9 @@ Off means new downloads still go there, but HolyArrs never pauses, changes or re
 
 Torrent Downloaders only, and off by default. When it is on, HolyArrs removes a torrent it sent once the import is done and seeding is over. Seeding is over when the torrent app stops seeding it on its own. With qBittorrent and rTorrent you can also set a ratio goal or a seeding time goal; whichever comes first counts. An unknown ratio or seeding time never counts.
 
-A Source can have its own seeding goal (see [Sources](sources.md)). A torrent from that Source uses the Source's goal instead of the Downloader's, and qBittorrent gets it when HolyArrs sends the torrent.
+An Indexer can have its own seeding goal (see [Indexers](sources.md)). A torrent from that Indexer uses the Indexer's goal instead of the Downloader's, and qBittorrent gets it when HolyArrs sends the torrent.
 
-With no goal on the Source or the Downloader, a stopped qBittorrent torrent counts as seeded only once it reached one of its share limits in qBittorrent (its own, or qBittorrent's for all torrents). A torrent you pause yourself stays.
+With no goal on the Indexer or the Downloader, a stopped qBittorrent torrent counts as seeded only once it reached one of its share limits in qBittorrent (its own, or qBittorrent's for all torrents). A torrent you pause yourself stays.
 
 A torrent whose import was refused goes the same way once seeding is over, with its files, when **Remove failed downloads** is on. It is never removed before then, so a private tracker does not count it against you.
 
@@ -157,11 +157,23 @@ This choice needs **HolyArrs can change this Downloader** on.
 
 ### Give up on dead torrents sooner
 
-Under **When downloads go wrong**, open **Advanced**. Off by default. A torrent fails, and HolyArrs searches again, when it is stuck finding its files for longer than the minutes you set, or when it stays slower than the speed you set for the hours you set. Paused and queued time does not count.
+Under **When downloads go wrong**, open **Advanced: stalled, dead and removed downloads**. Off by default. A torrent fails, and HolyArrs searches again, when it is stuck finding its files for longer than the minutes you set, or when it stays slower than the speed you set for the hours you set. Paused and queued time does not count.
+
+With **Remove failed downloads from the Downloader** off, a torrent that timed out can start downloading again later and give you a second copy. When sending a replacement for a single movie or episode, HolyArrs checks that qBittorrent shows the new torrent in the same category. Only then does it pause the old torrent if it is still waiting for its file list or still stalled at the same progress with no data moving. You can start it again in qBittorrent. Nothing is deleted.
+
+If a later search picks the paused torrent again, HolyArrs asks you to decide. Resume it in qBittorrent and try again, or choose another Release.
+
+This needs **HolyArrs can change this Downloader** and a Torznab Indexer or a public site built into HolyArrs. If you turned off **Remove stalled and dead torrents too**, HolyArrs respects that choice even when the setting is hidden. HolyArrs skips tagged, force-started or shared torrents, packs, torrents marked private and those with their own seeding rules.
+
+A Torznab Indexer can pass along private torrents before qBittorrent knows they are private. To keep those magnets running, set a seeding goal on the Indexer or tag the torrent `holyarrs-keep` in qBittorrent.
+
+Decypharr works as a qBittorrent or SABnzbd Downloader.
 
 ## Follow a download
 
 A title's page shows each download: waiting its turn, downloading with speed and time left, stalled, or failed with the reason.
+
+**Add a torrent** on **Downloads** sends your own torrent to a Downloader.
 
 Press **Mark failed** to end a download you do not want. HolyArrs then:
 
@@ -226,8 +238,8 @@ If nothing else passes your rules and no copy is in place, the title shows **Nee
 **Cause:** `max-download-result=0` in `aria2.conf`: aria2 drops a download as soon as it finishes, so nothing is left to import.
 **Fix:** Raise it, for example `max-download-result=1000`, then press **Test** again.
 
-**Symptom:** A `.torrent` or `.nzb` from a Source with a proxy is refused.
-**Cause:** Transmission, Deluge, rTorrent, aria2 and NZBGet cannot take those files through a proxied Source yet. Magnet links work.
+**Symptom:** A `.torrent` or `.nzb` from an Indexer with a proxy is refused.
+**Cause:** Transmission, Deluge, rTorrent, aria2 and NZBGet cannot take those files through a proxied Indexer yet. Magnet links work.
 
 **Symptom:** A row says **Check whether this download arrived**.
 **Cause:** The connection dropped while qBittorrent, Transmission, Deluge, rTorrent, aria2 or NZBGet was taking a Release. HolyArrs does not send it again by itself.
@@ -257,7 +269,7 @@ More in [Troubleshooting](../../help/troubleshooting/).
 
 <details class="ha-more"><summary>Stop all automatic downloads</summary>
 
-On **Settings > Downloaders**, turn off **Download on its own** and press **Save**. Searches, feed checks and Keep up to date still list what they find, but nothing is sent until you choose a release yourself. Downloads already running carry on.
+On **Settings > Download Handling**, turn off **Download on its own** and press **Save**. Searches, feed checks and Keep up to date still list what they find, but nothing is sent until you choose a release yourself. Downloads already running carry on.
 
 </details>
 
@@ -272,11 +284,12 @@ HolyArrs treats these like **Mark failed**:
 - No progress for the give-up time. Waiting its turn, paused in the Downloader, and repairing or unpacking at 100% do not count.
 - The download was removed outside HolyArrs. It is replaced with the next Release. A torrent the Downloader removed the moment it finished, for example at a seed ratio it already met, is imported instead when its files are complete in its save folder.
 
-These settings sit under **When downloads go wrong** on **Settings > Downloaders**. Press **Save** in the bar that appears after a change.
+These settings sit under **When downloads go wrong** on **Settings > Download Handling**. Press **Save** in the bar that appears after a change.
 
 | Setting | Default | Change it when |
 |---|---|---|
 | Remove failed downloads from the Downloader | on | You want to inspect failures (off). On also deletes their files |
+| Remove stalled and dead torrents too (shown while Remove failed downloads is on) | on | You want them to keep seeding (off). A torrent tagged `holyarrs-keep` in the download app is never failed for stalling |
 | When a download fails and nothing else passes | Ask me | You want HolyArrs to keep looking on its own (**Keep waiting**). Only when no copy is in place |
 | Add matched titles to your Library | off | You want a sure match already in a Downloader added without searching |
 | Automatically import matched external downloads | off | You add torrents in your client yourself, in a HolyArrs category, and want them imported once finished. They need a title match, fill only copies you do not have, and stay in the client. Hands-off mode and Look only folders are respected |
@@ -319,6 +332,6 @@ A listed Downloader stays read only whatever its switch says, even after remove 
 
 ## Related
 
-- [Sources](../sources/)
+- [Indexers](../sources/)
 - [History](../history/)
 - [Folders](../../start/folders/)

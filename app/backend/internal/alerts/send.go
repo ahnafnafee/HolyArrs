@@ -239,7 +239,7 @@ type Sender struct {
 	// (nil or "" means English).
 	Lang func(context.Context) string
 	// Pictures is the metadata server's public picture address
-	// ({server}/v1/img) for album covers and artist photos; "" sends none.
+	// ({server}/metadata/v1/img) for album covers and artist photos; "" sends none.
 	Pictures string
 
 	wg sync.WaitGroup

@@ -21,7 +21,7 @@ describe('buildNav', () => {
 			[null, ['Home', 'Explore', 'New & Popular']],
 			['Library', ['Movies', 'TV shows', 'Music', 'Stats']],
 			['Your stuff', ['Calendar', 'Requests']],
-			['Activity', ['Downloads', 'History', 'Followed groups']],
+			['Activity', ['Downloads', 'History']],
 			['System', ['Status', 'Add-ons', 'Settings']]
 		]);
 	});
@@ -132,7 +132,7 @@ describe('pinned plugin pages (#2147)', () => {
 
 	it('weighs a page against the built-in rows, built-in first at the same weight', () => {
 		expect(at({ ...owner, pages: [page('a', { section: 'activity', weight: 0 })] }, 'activity')?.slice(0, 3)).toEqual(['/downloads', '+a', '/downloads/history']);
-		expect(at({ ...owner, pages: [page('a', { section: 'activity', weight: 2 })] }, 'activity')?.slice(1, 4)).toEqual(['/downloads/history', '/downloads/groups', '+a']);
+		expect(at({ ...owner, pages: [page('a', { section: 'activity', weight: 2 })] }, 'activity')?.slice(1, 4)).toEqual(['/downloads/history', '+a']);
 		expect(at({ ...owner, pages: [page('a', { section: 'activity' })] }, 'activity')?.at(-1)).toBe('+a');
 	});
 	it('makes the plugin its own section, placed by weight', () => {

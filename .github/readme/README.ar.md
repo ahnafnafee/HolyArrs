@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.2: استورد الملفات يدويًا من المكتبة.** تُفحص ملفات الأفلام من حيث المدة والفيديو والصوت قبل الاستيراد، مع إصلاحات كثيرة. [ما الجديد](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: تنزيلات عالقة أقل.** تم إصلاح التورنتات الميتة والمتوقفة وعمليات استيراد Usenet ولافتة البيانات الوصفية. [ما الجديد](https://holyarrs.com/whats-new/)
 
 > كل ملصق وإعلان وتقييم في HolyArrs لديك يأتي من خادم أشغّله وأدفع تكلفته بنفسي، ليبقى مجانيًا للجميع. إذا جعل HolyArrs سهرة الأفلام عندك أجمل قليلًا، فرعايتك تُبقي الأنوار مضاءة لنا جميعًا 💛
 >
@@ -84,7 +84,7 @@ services:
 docker compose up -d
 ```
 
-افتح `http://your-server:6262` وأنشئ حساب المالك. يمر بك إعداد قصير على المجلدات، ثم المُنزِّل، ثم Source.
+افتح `http://your-server:6262` وأنشئ حساب المالك. يمر بك إعداد قصير على المجلدات، ثم المُنزِّل، ثم مفهرس.
 
 لا مفاتيح API تبحث عنها. ولا حاوية ثانية. كل إعداد مشروح في [الدليل](#manual) أدناه.
 
@@ -111,15 +111,15 @@ docker compose up -d
 
 ## 🎬 اطلب عنوانًا، فيظهر في مكتبتك
 
-يطلب أحدهم عنوانًا. يبحث HolyArrs في Sources لديك، ويختار أفضل إصدار حسب Pick rules، ويرسله إلى المُنزِّل، ويضعه في مكتبتك. ويعرف خادم الوسائط عندك بذلك حين يصل.
+يطلب أحدهم عنوانًا. يبحث HolyArrs في المفهرسات لديك، ويختار أفضل إصدار حسب Quality Rules، ويرسله إلى المُنزِّل، ويضعه في مكتبتك. ويعرف خادم الوسائط عندك بذلك حين يصل.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="تصفح مثل تطبيق بث. اطلب أي شيء. يجده. مباشرة إلى المُنزِّل. الترجمات محفوظة. وإلى مكتبتك." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | تصفح مثل تطبيق بث. مرر المؤشر على عنوان فيعمل المقطع الدعائي. |
-| 🙋 **Requests** | مسلسل كامل أو موسم واحد. توافق أنت، أو تدع من تثق بهم يتجاوزون الانتظار. قوائم المشاهدة في Plex وPulsarr يمكن أن تصبح طلبات. |
-| 🎯 **Pick rules** | أنت تقرر أي إصدار يفوز: الحجم والجودة واللغة. |
+| 🙋 **Requests** | فيلم، أو مسلسل كامل أو موسم واحد. توافق أنت، أو تدع من تثق بهم يتجاوزون الانتظار. قوائم المشاهدة في Plex وPulsarr يمكن أن تصبح طلبات. |
+| 🎯 **Quality Rules** | أنت تقرر أي إصدار يفوز: الحجم والجودة واللغة. |
 | 💬 **الترجمات** | باللغات التي تختارها، تُجلب من مواقع الترجمات وتبقى مع الملف. |
 | 📅 **Calendar** | ما سيُعرض قريبًا لكل ما تتابعه. |
 | 🔔 **Alerts** | Discord أو البريد الإلكتروني أو Telegram أو ntfy أو Gotify أو Pushover أو webhook. |
@@ -150,27 +150,26 @@ docker compose up -d
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="المُنزِّلات: qBittorrent وTransmission وDeluge وrTorrent وaria2 وSABnzbd وNZBGet. خوادم الوسائط: Plex وJellyfin وEmby." /></picture>
 
 - **المُنزِّلات:** qBittorrent، Transmission، Deluge، rTorrent، aria2، SABnzbd، NZBGet
-- **خوادم الوسائط:** Plex، Jellyfin، Emby
-- **Sources:** أي مفهرس (indexer) من نوع Torznab أو Newznab، أو Prowlarr أو Jackett
-- **يستورد إعدادك من:** Sonarr، Radarr، Lidarr، Prowlarr، Bazarr، Seerr، Overseerr، qBittorrent، SABnzbd
+- **خوادم الوسائط:** Plex، Jellyfin، Emby، Silo (نسخة تجريبية)، Kodi، Navidrome/Subsonic
+- **المفهرسات:** مواقع تورنت مدمجة، أو أي مفهرس (indexer) من نوع Torznab أو Newznab، أو Prowlarr أو Jackett لديك
 
 <a id="moving"></a>
 
 ## 🚚 خذ إعدادك القديم معك
 
-افتح **Settings > Import from other apps**، وأضف عنوان كل تطبيق قديم ومفتاح API الخاص به (أو ملف zip لنسخة احتياطية)، واختر ما سينتقل، ثم اختر **Import**. يمكنك التراجع عن الاستيراد لاحقًا.
+افتح **Settings > Import from Old Apps**، وأضف عنوان كل تطبيق قديم ومفتاح API الخاص به (qBittorrent: أو اسم المستخدم وكلمة المرور)، أو ملف zip لنسخة احتياطية، واختر ما سينتقل، ثم اختر **Import**. يمكنك التراجع عن الاستيراد لاحقًا.
 
 | من | ما الذي ينتقل |
 |---|---|
-| Sonarr، Radarr، Lidarr | Library folders، والعناوين، وملفات الجودة كـ Pick rules، والاستثناءات، والتسمية، والمفهرسات وعملاء التنزيل |
-| Prowlarr | المفهرسات كـ Sources |
-| Bazarr | لغات الترجمة الافتراضية |
+| Sonarr، Radarr، Lidarr | Library folders، والعناوين، وملفات الجودة كـ Quality Rules، والاستثناءات، والتسمية، والمفهرسات وعملاء التنزيل |
+| Prowlarr | المفهرسات |
+| Bazarr | لغات الترجمة الافتراضية ومواقع الترجمة التي لا تحتاج إلى حساب |
 | Seerr، Overseerr | الأشخاص وطلباتهم المنتظرة أو الموافق عليها |
 | qBittorrent، SABnzbd | المُنزِّلات |
 
 يقرأ HolyArrs تطبيقاتك القديمة فقط ولا يغيّر فيها شيئًا، فيمكنك تشغيل الاثنين معًا حتى تثق به.
 
-المفاتيح وكلمات المرور لا تنتقل؛ تكتبها من جديد أو تستوردها من ملف. الصيغ المخصصة والوسوم والسجل لا تنتقل. ملفات الوسائط لا تتحرك أبدًا. خطوة بخطوة: [الاستيراد من تطبيقات أخرى](https://docs.HolyArrs.com/migrate/).
+المفاتيح وكلمات المرور لا تنتقل؛ تكتبها من جديد أو تستوردها من ملف. الصيغ المخصصة تنتقل كسمات في Quality Rules التي تمنحها النقاط؛ الوسوم لا تنتقل. ينقل Sonarr وRadarr سجل التنزيلات الأخيرة. ملفات الوسائط لا تتحرك أبدًا. خطوة بخطوة: [الاستيراد من تطبيقات أخرى](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 ما لا يفعله بعد
 
@@ -283,7 +282,7 @@ docker run -d \
 | `-v /tv` | اختياري. Library folder للمسلسلات. |
 | `-v /music` | اختياري. Library folder للموسيقى. |
 | `-v /downloads` | اختياري. مجلد التنزيل الخاص بالمُنزِّل لديك. |
-| `--read-only=true` | اختياري. المجلدان `/config` و`/tmp` فقط يحتاجان إلى أن يكونا قابلين للكتابة. |
+| `--read-only=true` | اختياري. أضف `--tmpfs /tmp`؛ المجلدان `/config` و`/tmp` فقط يحتاجان إلى أن يكونا قابلين للكتابة. |
 | `--user=1000:1000` | اختياري. ابدأ بمستخدم ثابت. عندها يُتجاهل `PUID` و`PGID`. |
 
 المزيد من المتغيرات (reverse proxy، وURL base، ومسار الحفظ): [متغيرات البيئة](https://docs.HolyArrs.com/reference/env-vars/).
@@ -314,7 +313,7 @@ id youruser
 
 افتح `http://your-server:6262` وأنشئ حساب المالك فورًا. لا توجد كلمة مرور افتراضية. وإلى أن تنشئه، يصبح أول من يفتح HolyArrs هو المالك.
 
-الإعداد الذي يفتح بعد ذلك يسألك عن مجلداتك، ثم المُنزِّل، ثم Source. الدليل: [التشغيل الأول](https://docs.HolyArrs.com/start/first-run/).
+الإعداد الذي يفتح بعد ذلك يسألك عن مجلداتك، ثم المُنزِّل، ثم مفهرس. الدليل: [التشغيل الأول](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -339,7 +338,7 @@ docker compose pull
 docker compose up -d
 ```
 
-إذا غيّر الإصدار الجديد طريقة تخزين البيانات، ينشئ HolyArrs نسخة احتياطية أولًا. للرجوع إليها: `docker exec holyarrs /holyarrs restore --pre-update`، ثم `docker restart holyarrs`. لا تحذف `/config` أبدًا أثناء التحديث. انظر [التحديثات](https://docs.HolyArrs.com/run/updates/).
+إذا غيّر الإصدار الجديد طريقة تخزين البيانات، ينشئ HolyArrs نسخة احتياطية أولًا. للرجوع، اتبع [العودة إلى الإصدار الأقدم](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). لا تحذف `/config` أبدًا أثناء التحديث.
 
 ## الأمان
 
@@ -397,7 +396,7 @@ docker compose up -d
 | --- | --- |
 | سؤال | [Discord](https://discord.com/invite/mthsvesKpC) |
 | فكرة أو تصويت | [r/HolyArrs](https://reddit.com/r/HolyArrs) و[خارطة الطريق](https://holyarrs.com/roadmap/) |
-| خطأ (bug) | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (للأخطاء وخارطة الطريق فقط) |
+| خطأ (bug) | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (للأخطاء وخارطة الطريق وطلبات السحب المخطط لها) |
 | مشكلة أمنية | [SECURITY](../SECURITY.md) |
 | أي شيء آخر | support@HolyArrs.com |
 
@@ -405,7 +404,7 @@ docker compose up -d
 
 اقرأ [CONTRIBUTING](../CONTRIBUTING.md)، ثم [Architecture](../../docs/dev/architecture.md) و[Setup](../../docs/dev/setup.md). افتح issue قبل أي تغيير كبير.
 
-في أول pull request لك يطلب منك بوت قبول اتفاقية ترخيص قصيرة ([CLA.md](../CLA.md)). نقرة واحدة، مرة واحدة.
+في أول pull request لك يطلب منك بوت قبول اتفاقية ترخيص قصيرة ([CLA.md](../CLA.md)). ترد بجملة واحدة، مرة واحدة.
 
 ## الترخيص
 

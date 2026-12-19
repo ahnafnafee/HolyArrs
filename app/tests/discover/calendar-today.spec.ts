@@ -50,3 +50,17 @@ for (const size of [
 		});
 	}
 }
+
+// Loading more dates must not read the whole Library again: one read per visit. The server
+// answers the list with no-cache, as the real one does, so the shared copy is not kept.
+test('the Library titles are read once while the Calendar loads more dates', async ({ page }) => {
+	await signIn(page, owner());
+	let reads = 0;
+	const ranges = new Set<string>();
+	await page.route(/\/api\/v1\/calendar\?/, (r) => (ranges.add(new URL(r.request().url()).search), r.fulfill({ json: { dates: [], my_follows: 0, people: 1 } })));
+	await page.route(/\/api\/v1\/titles\?brief=1/, (r) => (reads++, r.fulfill({ headers: { 'Cache-Control': 'private, no-cache' }, json: { titles: [{ id: 1, kind: 'show', name: 'Old Show' }] } })));
+	await page.goto('/calendar?view=cards');
+	await expect.poll(() => ranges.size).toBeGreaterThan(2);
+	await page.waitForTimeout(1500);
+	expect(reads).toBe(1);
+});

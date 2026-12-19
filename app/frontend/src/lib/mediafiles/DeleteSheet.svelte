@@ -106,7 +106,7 @@
 	.ds-rows { display: grid; border-radius: calc(14px * var(--radius-scale, 1)); background: var(--surface-2); overflow: hidden; }
 	.ds-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
 	.ds-row:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
-	.ds-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+	.ds-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text, #fff) 35%, transparent); }
 	.ds-note { margin: 0; padding: 14px 16px; color: var(--text-muted); font: 500 13px/1.35 var(--font-ui); }
 	.ds-row + .ds-row, .ds-note + .ds-row { box-shadow: inset 0 .5px 0 color-mix(in srgb, var(--text) 10%, transparent); }
 	.ds-row span:first-child { display: grid; gap: 3px; }
@@ -126,7 +126,7 @@
 	@keyframes pulse { to { opacity: .5; } }
 	.ds-err { margin: 0; color: var(--fail-text); font: 500 14px/1.4 var(--font-ui); }
 	.ds-actions { display: flex; justify-content: flex-end; gap: 8px; }
-	.ds-btn { height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 14px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
+	.ds-btn { height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-btn); background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font: 600 14px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
 	.ds-btn.danger { background: var(--accent-fill); color: var(--text-on-red); }
 	.ds-btn:disabled { opacity: var(--disabled-opacity); cursor: default; }
 	@media (max-width: 600px) { .ds-actions .ds-btn { flex: 1; } }

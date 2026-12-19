@@ -35,6 +35,12 @@ func (m *Manager) settleAttempts(ctx context.Context) {
 		if err == nil || errors.Is(err, ErrUncertain) || errors.Is(err, ErrAttemptStopped) {
 			continue
 		}
+		if errors.Is(err, errPausedRetry) {
+			if saveErr := m.grabDecision(ctx, p[0], p[1], err, domain.System); saveErr != nil {
+				log.Printf("downloads: could not record a paused retry for Slot %d: %v", p[0], saveErr)
+			}
+			continue
+		}
 		log.Printf("downloads: warning: a send for Slot %d was not confirmed by its Downloader and goes back to wanted: %s", p[0], firstLine(err.Error()))
 		m.giveUp(ctx, p[0], p[1], err.Error(), false, domain.System)
 	}

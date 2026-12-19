@@ -20,7 +20,7 @@ HolyArrs takes over a folder of movies as it is. It moves and renames nothing.
    | Matched | Nothing. These are ticked for you. |
    | Unsure | Check it, or press **Look up** and search by name, name and year, or `tmdb:123`. Then press **Use this**. |
    | Not matched | Press **Look up** and find the movie. |
-   | Another Version | The movie is already in the Library from another Library folder, such as `/movies` when you scan `/movies4k`. Adopting adds this folder as another Version where it is, called 4K when the folder's Pick rules are 4K, otherwise after the Library folder. Ticked for you when it is the 4K one. |
+   | Another Version | The movie is already in the Library from another Library folder, such as `/movies` when you scan `/movies4k`. Adopting adds this folder as another Version where it is, called 4K when the folder's Quality Rules are 4K, otherwise after the Library folder. Ticked for you when it is the 4K one. |
 
    Movies already in the Library, on the Never-add list or without a video file are listed with the reason they are left out.
 5. Tick the movies you want, or use **Select all** in the count bar, and press **Adopt**. The button shows the count, such as **Adopt 3 movies**.
@@ -61,7 +61,7 @@ The preview says why it skips a file:
 :::caution
 **Also delete its files** moves files to the holding folder. HolyArrs removes them for good after 7 days by default.
 
-With **Settings > Naming and files > Delete files at once** on, deleted and replaced files skip the holding folder and are removed for good, with no way to take them back. It is off by default.
+With **Settings > Naming > Delete files at once** on, deleted and replaced files skip the holding folder and are removed for good, with no way to take them back. It is off by default.
 :::
 
 1. Open the movie and press **Delete**.
@@ -90,13 +90,15 @@ The file and the subtitles beside it move to `.holyarrs-replaced`, so **Recently
 
 Once a day HolyArrs checks the Library on disk. A file that disappeared is marked missing, and one that comes back is marked present. By default HolyArrs does not download a missing file again by itself. It can still replace it with a better copy while the movie wants one.
 
-**Deleted movies** under **Settings > Naming and files** changes that. With **Stop looking for them**, a movie whose file a rescan finds deleted gets **Keep up to date** turned off. A movie with more than one Version keeps it while another Version's file is still on disk; only the Version whose file went stops. This is Radarr's "Unmonitor deleted movies". The import from Radarr carries your choice over. With **Look for them again**, the movie is wanted again, as in Radarr with that switch off; the missing file stays listed, so it can come back. A protected copy is never looked for again, and when most of a Library folder's files are gone at once nothing is marked missing, so a drive that dropped never starts downloads. Whichever you pick, a search you start looks for a new copy, unless the copy is protected: remove its protection first.
+**Deleted movies** under **Settings > Naming** changes that. With **Stop looking for them**, a movie whose file a rescan finds deleted gets **Keep up to date** turned off. A movie with more than one Version keeps it while another Version's file is still on disk; only the Version whose file went stops. This is Radarr's "Unmonitor deleted movies". The import from Radarr carries your choice over. With **Look for them again**, the movie is wanted again, as in Radarr with that switch off; the missing file stays listed, so it can come back. A protected copy is never looked for again, and when most of a Library folder's files are gone at once nothing is marked missing, so a drive that dropped never starts downloads. Whichever you pick, a search you start looks for a new copy, unless the copy is protected: remove its protection first.
 
 If a whole Library folder is gone, or most of its files vanish at once, HolyArrs warns you and marks nothing missing. This covers a disk that did not mount.
 
 ### File names
 
-A colon becomes " - " by default, because Windows and many shares cannot store colons. "Dune: Part Two" is filed as "Dune - Part Two". Change this, and the patterns, under **Settings > Naming and files**.
+A colon becomes " - " by default, because Windows and many shares cannot store colons. "Dune: Part Two" is filed as "Dune - Part Two". Change this, and the patterns, under **Settings > Naming**.
+
+Files that don't belong to the movie show under [Leftover files](../shows/organise.md#leftover-files).
 
 ## If it does not work
 
@@ -115,7 +117,7 @@ Fix: add it again. If you deleted its files, take them back from `.holyarrs-repl
 
 ## For experts
 
-<details class="ha-more"><summary>Settings reference: Settings > Naming and files</summary>
+<details class="ha-more"><summary>Settings reference: Settings > Naming</summary>
 
 **Where files go**
 
@@ -144,7 +146,7 @@ Fix: add it again. If you deleted its files, take them back from `.holyarrs-repl
 | `{title}`, `{sort_title}`, `{year}` | The title, the title with "The" moved to the end, the year | `Heat`, `Matrix, The`, `1995` |
 | `{title_first}` | The first letter of the sorted title. `0-9` for a digit, `#` for anything else. Use it for A to Z folders, like `{title_first}/{title} ({year})` | `M` for The Matrix |
 | `{quality}`, `{resolution}`, `{source}` | Resolution and source, or one of them | `2160p WEB`, `2160p`, `WEB` |
-| `{audio}` | The audio codec. Read from the file when the release name has none. | `EAC3`, `DTS-HD`, `TrueHD` |
+| `{audio}` | The audio codec. Read from the file when the release name has none or names a different codec. | `EAC3`, `DTS-HD`, `TrueHD` |
 | `{hdr}` | The HDR kind. Empty for SDR. | `DolbyVision`, `HDR10+`, `DolbyVisionHDR10` |
 | `{edition}`, `{group}` | The edition, the release group | `Director's Cut`, `GRP` |
 | `{release}`, `{release_torrent}` | The whole release name, or the name of the download. See below. | `Heat.1995.1080p.BluRay.x264-GRP` |

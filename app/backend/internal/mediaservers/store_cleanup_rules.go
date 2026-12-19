@@ -75,7 +75,16 @@ func getCleanupRule(ctx context.Context, q database.Querier, id int64) (CleanupR
 	return r, err
 }
 
+// appliesTo fills in the scope of a rule made without one: whole titles,
+// as every rule was before rules could apply to episodes.
+func appliesTo(r *CleanupRule) {
+	if r.AppliesTo == "" {
+		r.AppliesTo = "titles"
+	}
+}
+
 func insertCleanupRule(ctx context.Context, s *database.Store, r *CleanupRule, by domain.Actor) error {
+	appliesTo(r)
 	return s.Write(ctx, func(tx *sql.Tx) error {
 		_, err := database.Insert(tx, "cleanup_rules", r, by)
 		return err
@@ -83,13 +92,17 @@ func insertCleanupRule(ctx context.Context, s *database.Store, r *CleanupRule, b
 }
 
 func updateCleanupRule(ctx context.Context, s *database.Store, r *CleanupRule, by domain.Actor) error {
+	appliesTo(r)
 	return s.Write(ctx, func(tx *sql.Tx) error {
 		if err := database.Update(tx, "cleanup_rules", r, by); err != nil {
 			return err
 		}
 		// Marks of a rule that is no longer on go at once.
 		if r.State != "on" {
-			_, err := tx.Exec("DELETE FROM cleanup_marks WHERE rule_id = ?", r.ID)
+			if _, err := tx.Exec("DELETE FROM cleanup_marks WHERE rule_id = ?", r.ID); err != nil {
+				return err
+			}
+			_, err := tx.Exec("DELETE FROM cleanup_episode_marks WHERE rule_id = ?", r.ID)
 			return err
 		}
 		return nil
@@ -151,6 +164,61 @@ func putCleanupMark(tx *sql.Tx, m cleanupMark) error {
 
 func dropCleanupMark(tx *sql.Tx, titleID int64) error {
 	_, err := tx.Exec("DELETE FROM cleanup_marks WHERE title_id = ?", titleID)
+	return err
+}
+
+// episodeMark is one episode on the Leaving soon list.
+type episodeMark struct {
+	ItemID   int64
+	TitleID  int64
+	RuleID   int64
+	Why      []string
+	Bytes    int64
+	MarkedAt time.Time
+	LeavesAt time.Time
+}
+
+func listEpisodeMarks(ctx context.Context, q database.Lister) (map[int64]episodeMark, error) {
+	rows, err := q.QueryContext(ctx, "SELECT item_id, title_id, rule_id, why, bytes, marked_at, leaves_at FROM cleanup_episode_marks")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]episodeMark{}
+	for rows.Next() {
+		var m episodeMark
+		var why, marked, leaves string
+		if err := rows.Scan(&m.ItemID, &m.TitleID, &m.RuleID, &why, &m.Bytes, &marked, &leaves); err != nil {
+			return nil, err
+		}
+		_ = json.Unmarshal([]byte(why), &m.Why)
+		m.MarkedAt, _ = time.Parse(time.RFC3339Nano, marked)
+		m.LeavesAt, _ = time.Parse(time.RFC3339Nano, leaves)
+		out[m.ItemID] = m
+	}
+	return out, rows.Err()
+}
+
+func putEpisodeMark(tx *sql.Tx, m episodeMark) error {
+	why, _ := json.Marshal(m.Why)
+	if m.Why == nil {
+		why = []byte("[]")
+	}
+	_, err := tx.Exec(`INSERT INTO cleanup_episode_marks(item_id, title_id, rule_id, why, bytes, marked_at, leaves_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (item_id) DO UPDATE SET title_id = excluded.title_id, rule_id = excluded.rule_id, why = excluded.why, bytes = excluded.bytes,
+		marked_at = excluded.marked_at, leaves_at = excluded.leaves_at`,
+		m.ItemID, m.TitleID, m.RuleID, string(why), m.Bytes, database.FormatTime(m.MarkedAt), database.FormatTime(m.LeavesAt))
+	return err
+}
+
+func dropEpisodeMark(tx *sql.Tx, itemID int64) error {
+	_, err := tx.Exec("DELETE FROM cleanup_episode_marks WHERE item_id = ?", itemID)
+	return err
+}
+
+// dropShowEpisodeMarks takes every episode of a show off the list.
+func dropShowEpisodeMarks(tx *sql.Tx, titleID int64) error {
+	_, err := tx.Exec("DELETE FROM cleanup_episode_marks WHERE title_id = ?", titleID)
 	return err
 }
 

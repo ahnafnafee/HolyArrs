@@ -257,7 +257,7 @@ func TestServiceShowReleaseNumbers(t *testing.T) {
 			var asked atomic.Int32
 			s := testService(t, func(w http.ResponseWriter, r *http.Request) {
 				switch r.URL.Path {
-				case "/v1/anime/map":
+				case "/metadata/v1/anime/map":
 					asked.Add(1)
 					if r.URL.Query().Get("tmdb") != "42" {
 						t.Errorf("map query %s", r.URL.RawQuery)
@@ -267,12 +267,12 @@ func TestServiceShowReleaseNumbers(t *testing.T) {
 						return
 					}
 					_, _ = w.Write([]byte(`{"entries":[{"tmdb_tv":42,"tmdb_season":1,"tvdb_season":1},{"tmdb_tv":42,"tmdb_season":1,"tmdb_offset":12,"tvdb_season":2}]}`))
-				case "/v1/shows/tmdb/42":
+				case "/metadata/v1/shows/tmdb/42":
 					serviceReply(w, "tmdb", "42", normalizedItem("tmdb", "42", "show", map[string]any{
 						"id": 42, "name": "Series", "original_language": tc.lang, "number_of_seasons": 1, "number_of_episodes": 24,
 						"seasons": []any{map[string]any{"id": 421, "season_number": 1, "episode_count": 24}},
 					}))
-				case "/v1/shows/tmdb/42/seasons/1":
+				case "/metadata/v1/shows/tmdb/42/seasons/1":
 					eps := []any{}
 					for i := 1; i <= 24; i++ {
 						eps = append(eps, map[string]any{"id": 1000 + i, "season_number": 1, "episode_number": i})
@@ -324,14 +324,14 @@ func TestServiceShowReleaseNumbersFromTVMaze(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s := testService(t, func(w http.ResponseWriter, r *http.Request) {
 				switch r.URL.Path {
-				case "/v1/anime/map":
+				case "/metadata/v1/anime/map":
 					if tc.animeMap == "" {
 						http.NotFound(w, r)
 						return
 					}
 					w.Header().Set("Content-Type", "application/json")
 					_, _ = w.Write([]byte(tc.animeMap))
-				case "/v1/search":
+				case "/metadata/v1/search":
 					if tc.animeMap != "" {
 						t.Error("TVMaze searched although the anime map knows the show")
 					}
@@ -345,19 +345,19 @@ func TestServiceShowReleaseNumbersFromTVMaze(t *testing.T) {
 					serviceReply(w, "tvmaze", "", map[string]any{"items": []any{
 						normalizedItem("tvmaze", "77", "show", map[string]any{"id": 77, "name": "Series", "externals": map[string]any{"thetvdb": tc.tvdb}}),
 					}, "pagination": map[string]any{"page": 1, "total_pages": 1, "total_results": 1}})
-				case "/v1/shows/tvmaze/77":
+				case "/metadata/v1/shows/tvmaze/77":
 					eps := []any{}
 					for i := 1; i <= 24; i++ {
 						eps = append(eps, map[string]any{"id": 5000 + i, "season": 1 + (i-1)/12, "number": 1 + (i-1)%12, "airdate": "2023-04-01"})
 					}
 					serviceReply(w, "tvmaze", "77", normalizedItem("tvmaze", "77", "show", map[string]any{"id": 77, "name": "Series", "_embedded": map[string]any{"episodes": eps}}))
-				case "/v1/shows/tmdb/42":
+				case "/metadata/v1/shows/tmdb/42":
 					serviceReply(w, "tmdb", "42", normalizedItem("tmdb", "42", "show", map[string]any{
 						"id": 42, "name": "Series", "original_language": "ja", "number_of_seasons": 1, "number_of_episodes": 24,
 						"genres": []any{map[string]any{"id": 16, "name": "Animation"}}, "external_ids": map[string]any{"tvdb_id": 999},
 						"seasons": []any{map[string]any{"id": 421, "season_number": 1, "episode_count": 24}},
 					}))
-				case "/v1/shows/tmdb/42/seasons/1":
+				case "/metadata/v1/shows/tmdb/42/seasons/1":
 					eps := []any{}
 					for i := 1; i <= 24; i++ {
 						eps = append(eps, map[string]any{"id": 1000 + i, "season_number": 1, "episode_number": i, "air_date": "2023-04-01"})
@@ -387,7 +387,7 @@ func (f fakeShowSource) Show(context.Context, string) (Show, error) {
 	return f.show, nil
 }
 
-// The live TMDB source reads TMDB itself (through /v1/tmdb), not the
+// The live TMDB source reads TMDB itself (through /metadata/v1/tmdb), not the
 // server's show detail, so release numbers are added around it. Mashle's
 // live shape: TMDB season 1 holds 25 episodes (the last undated), the map
 // names TMDB seasons 2 and 3 that TMDB no longer has, TVMaze lists 12 + 12.
@@ -395,13 +395,13 @@ func TestAnimeShowsNumbersTheTMDBSource(t *testing.T) {
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
-		case "/v1/anime/map":
+		case "/metadata/v1/anime/map":
 			_, _ = w.Write([]byte(`{"entries":[{"tmdb_tv":204832,"tmdb_season":1,"tvdb_season":1,"tvdb":421737},{"tmdb_tv":204832,"tmdb_season":2,"tvdb_season":2,"tvdb":421737},{"tmdb_tv":204832,"tmdb_season":3,"tvdb_season":3,"tvdb":421737}]}`))
-		case "/v1/search":
+		case "/metadata/v1/search":
 			serviceReply(w, "tvmaze", "", map[string]any{"items": []any{
 				normalizedItem("tvmaze", "67396", "show", map[string]any{"id": 67396, "name": "Mashle: Magic and Muscles", "externals": map[string]any{"thetvdb": 421737}}),
 			}, "pagination": map[string]any{"page": 1, "total_pages": 1, "total_results": 1}})
-		case "/v1/shows/tvmaze/67396":
+		case "/metadata/v1/shows/tvmaze/67396":
 			eps := []any{}
 			for i := 1; i <= 24; i++ {
 				eps = append(eps, map[string]any{"id": 5000 + i, "season": 1 + (i-1)/12, "number": 1 + (i-1)%12, "airdate": "2023-04-08"})

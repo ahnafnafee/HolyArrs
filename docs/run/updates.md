@@ -5,7 +5,7 @@ level: Start
 sidebar: { order: 1 }
 ---
 
-HolyArrs tells you when a new version is out and never installs it. You pull the new image when it suits you.
+HolyArrs tells you when a new version is out. By default it only tells you, and you pull the new image when it suits you. To install from the app, set **Install updates** on the **Status** page to **Ask me** (downloads and checks, you pick when) or **Automatic** (installs releases marked safe when nothing is importing).
 
 ## See if a new version is out
 
@@ -60,7 +60,7 @@ For Docker, set `HOLYARRS_UPDATE_CHECK=off` to start with the check off, for ins
 
 ## Choices
 
-The rest are in **Settings > Health checks**. The last three sit under the card's advanced part.
+The rest are in **Settings > Maintenance**. The last three sit under the card's advanced part.
 
 | Setting | Default | Change it when |
 |---|---|---|
@@ -102,10 +102,11 @@ Remove the name and restart to turn it off. Hidden settings come back when you t
 
 | Switch | Feature |
 |---|---|
-| `ai_apps` | Connect AI apps: **Settings > AI apps**, the `/ai` page and its routes |
+| `ai_apps` | Connect AI apps: **Settings > AI Apps**, the `/ai` page and its routes |
 | `row_title_stats` | Explore row title statistics in Appearance |
 | `go_back` | The **Go back** panel on the Status page. The steps in [Go back](#go-back-to-the-older-version) work without it |
-| `process_files` | A plugin changes new files after import: **Default audio after import** in **Settings > Library folders**. See [Pick the default audio track after import](../library/audio-versions.md#pick-the-default-audio-track-after-import) |
+| `process_files` | A plugin changes new files after import: **Default audio after import** in **Settings > Libraries > Folders**. See [Pick the default audio track after import](../library/audio-versions.md#pick-the-default-audio-track-after-import) |
+| `plugin_lists` | Outside lists of kind **From a plugin**, read by a plugin you installed |
 
 Nothing changed after adding a switch? Check the spelling (lowercase, underscores) and restart the container, not only the page.
 

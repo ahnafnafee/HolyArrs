@@ -266,6 +266,16 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 			if !active.Valid || active.Int64 != d.ID {
 				continue
 			}
+			// Clearing a failed download lets go of a Slot that has left it behind for
+			// another Release, unless the person picks the next one (Block it only).
+			if cur == "failed" && state != string(mediafiles.SlotDownloading) && state != string(mediafiles.SlotStalled) && state != string(mediafiles.SlotImporting) && state != string(mediafiles.SlotNeedsADecision) {
+				if search || !c.TurnDown {
+					if err := mediafiles.ClearSlotDownloadTx(tx, sid); err != nil {
+						return err
+					}
+				}
+				continue
+			}
 			if state == string(mediafiles.SlotNeedsADecision) {
 				// An import waiting in Review goes with its download (#1070).
 				to, err := releaseDecisionTx(tx, sid, reason, by)
@@ -565,9 +575,11 @@ func (m *Manager) failed(ctx context.Context, dr domain.Downloader, old, next do
 	}
 	if next.State == "failed" && st.removeFailed && !leave {
 		if e, err := m.engine(ctx, dr); err == nil {
-			// Keep the files when the client itself reported the failure, so the user can look at them.
+			// Keep the files when a torrent client itself reported the failure, so the user can look at them.
+			// Usenet failures leave broken chunks in the client's incomplete folder once the history entry is removed.
 			// A stall keeps them too: the download may only have paused.
-			deleteFiles, kept := !strings.HasPrefix(reason, clientSaysPrefix) && !stalled, ""
+			clientKept := strings.HasPrefix(reason, clientSaysPrefix) && dr.Protocol != "usenet"
+			deleteFiles, kept := !clientKept && !stalled, ""
 			if deleteFiles {
 				if kept = m.sharedKeep(ctx, e, dr, []string{next.ExternalID})[next.ExternalID]; kept != "" {
 					deleteFiles = false
@@ -577,7 +589,12 @@ func (m *Manager) failed(ctx context.Context, dr domain.Downloader, old, next do
 				why := kept
 				m.event(ctx, &next, "download_changed", "Download removed; its files were kept: "+why)
 			}
-			if err := e.Remove(ctx, next.ExternalID, deleteFiles); err != nil && !errors.Is(err, ErrNotFound) {
+			err := e.Remove(ctx, next.ExternalID, deleteFiles)
+			if deleteFiles && errors.Is(err, ErrNotSupported) {
+				// A Downloader that cannot delete files still drops the failed job.
+				err = e.Remove(ctx, next.ExternalID, false)
+			}
+			if err != nil && !errors.Is(err, ErrNotFound) {
 				m.event(ctx, &next, "download_not_removed", fmt.Sprintf("Could not remove the failed download from %s: %v", dr.Name, firstLine(err.Error())))
 			}
 		}

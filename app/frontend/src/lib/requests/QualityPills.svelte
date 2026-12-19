@@ -85,7 +85,7 @@
 	.stacked .rule :global(svg) { display: none; }
 	.stacked .dim { font: var(--t-footnote); }
 	.nm, .dim { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-	.rule { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: var(--surface-2); color: inherit; font: var(--t-subhead); font-weight: 600; cursor: pointer; transition: background 200ms var(--ease-out), color 200ms var(--ease-out); }
+	.rule { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--r-btn); background: var(--surface-2); color: inherit; font: var(--t-subhead); font-weight: 600; cursor: pointer; transition: background 200ms var(--ease-out), color 200ms var(--ease-out); }
 	@media (hover: hover) and (pointer: fine) {
 		.rule:hover:not(:disabled):not([aria-checked='true']) { background: var(--surface-3); }
 	}

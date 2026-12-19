@@ -14,9 +14,9 @@ func TestMusicSimilarReadsArtists(t *testing.T) {
 			t.Error("no credential")
 		}
 		switch r.URL.Path {
-		case "/v1/music/similar/" + ref:
+		case "/metadata/v1/music/similar/" + ref:
 			_, _ = w.Write([]byte(`{"schema_version":1,"mbid":"` + ref + `","source":"listenbrainz","artists":[{"mbid":"5B11F4CE-A62D-471E-81FC-A69A8278C7DA","name":"Nirvana","score":11},{"mbid":"bad","name":"x"}]}`))
-		case "/v1/music/similar/11111111-1111-4111-8111-111111111111":
+		case "/metadata/v1/music/similar/11111111-1111-4111-8111-111111111111":
 			_, _ = w.Write([]byte(`{}`))
 		default:
 			w.WriteHeader(404)

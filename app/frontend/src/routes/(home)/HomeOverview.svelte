@@ -3,17 +3,14 @@
 	import type { Snippet } from 'svelte';
 	import { to } from '#lib/core/paths.ts';
 	import { session } from '#lib/core/session.svelte.ts';
-	import { bytes, percent, agoLong, duration } from '#lib/core/format.ts';
-	import { n, tileWord, uncheckedLine, type HomeAnswer, type HomeCard } from './home.ts';
+	import { bytes } from '#lib/core/format.ts';
+	import { n, tileWord, type HomeAnswer, type HomeCard } from './home.ts';
 	import { sized } from '#lib/core/tmdb-image.ts';
-	import { stageOf } from '#lib/downloads/index.ts';
 	import { partOff } from '#lib/mediafiles/index.ts';
-	import { metadataOutage } from '#lib/metadata/index.ts';
 	import SettingsTile from '#lib/ui/SettingsTile.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { artGone } from './art-check.ts';
 	import { SvelteSet } from 'svelte/reactivity';
-	import Button from '#lib/ui/Button.svelte';
 	import type { IconName } from '#lib/ui/Icon.svelte';
 	import type { Tint } from '#lib/core/settings.ts';
 	import { requestStatus } from './request-status.ts';
@@ -23,6 +20,7 @@
 	import { createHomeDownloads } from './home-downloads.svelte.ts';
 	import type { DownloadRow } from '#lib/core/types.ts';
 	import type { Health } from '#lib/health/index.ts';
+	import HomeSystemBoard from './HomeSystemBoard.svelte';
 
 	type Props = {
 		overview: ReturnType<typeof createHomeOverview>;
@@ -56,11 +54,25 @@
 	);
 	// Tile art: a picture that cannot load drops out and the next takes its place; with none left the tile keeps its plain sheet.
 	const badArt = new SvelteSet<string>();
+	// The Library tile's panels: the first picture Home holds for each kind.
+	function libArt(kind: string): string | undefined {
+		type Pic = { kind?: string; poster?: string; backdrop?: string; albums?: { cover?: string }[] };
+		const cards = Object.values(home ?? {}).flatMap((v) => (Array.isArray(v) ? (v as Pic[]) : []));
+		return cards.filter((c) => c?.kind === kind).flatMap((c) => [c.backdrop, c.albums?.[0]?.cover, c.poster]).find((u): u is string => !!u && !badArt.has(u));
+	}
 	const popArt = $derived(tileArt.pop.find((b) => !badArt.has(b)));
 	// The Calendar tile shows what is next in this Library; an empty Library borrows New & Popular's next releases.
 	const calArt = $derived.by(() => {
 		const own = (home?.soon ?? []).map((c) => c.poster).filter((p): p is string => !!p);
 		return (own.length || home?.personal ? own : tileArt.soon).filter((p) => !badArt.has(p)).slice(0, 3);
+	});
+	// The strip under the pointer names itself where the tile's own words are.
+	let calPick = $state<string | null>(null);
+	const calNamed = $derived.by(() => {
+		const c = (home?.soon ?? []).find((x) => !!x.poster && x.poster === calPick) as { name?: string; kind?: string; at?: string; href?: string } | undefined;
+		if (!c?.name) return null;
+		const day = c.at ? `${new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(new Date(c.at))} ${new Date(c.at).getDate()}` : '';
+		return { href: c.href, name: c.name, sub: [c.kind === 'show' ? t('accounts.account.kind.show') : c.kind === 'movie' ? t('accounts.account.kind.movie') : t('home.music'), day].filter(Boolean).join(' · ') };
 	});
 	// Coming this week: what lands in this Library from now to seven days on; with nothing of its own, New & Popular's releases this week (never with the personal view on), so the tile is never empty. Both lists already keep to a Kid's limit.
 	const week = $derived.by(() => {
@@ -68,8 +80,42 @@
 		const own = (home?.soon ?? []).filter((c) => c.at && Date.parse(c.at) < until);
 		const mine = own.length > 0 || !!home?.personal;
 		const posters = mine ? own.map((c) => c.poster).filter((p): p is string => !!p) : tileArt.week.posters;
-		return { mine, count: mine ? own.length : tileArt.week.count, posters: posters.filter((p) => !badArt.has(p)).slice(0, 3) };
+		// The poster under the pointer turns the tile into a scene from that title.
+		const scenes = own
+			.filter((c) => c.poster && !badArt.has(c.poster))
+			.slice(0, 4)
+			.map((c) => ({
+				poster: c.poster!,
+				art: c.backdrop && !badArt.has(c.backdrop) ? c.backdrop : c.poster!,
+				name: c.name,
+				href: c.href,
+				sub: [new Date(c.at!).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }), c.kind === 'show' ? t('accounts.account.kind.show') : c.kind === 'movie' ? t('accounts.account.kind.movie') : t('home.music')].join(' · ')
+			}));
+		return { mine, count: mine ? own.length : tileArt.week.count, posters: posters.filter((p) => !badArt.has(p)).slice(0, 4), scenes };
 	});
+	const newScenes = $derived.by(() => {
+		const out: { cover: string; art: string; name: string; sub: string; href: string }[] = [];
+		for (const c of [...overview.recentArrived, ...(home?.new_seasons ?? [])]) {
+			const cover = c.kind === 'artist' ? (c.albums?.[0]?.cover ?? c.poster) : c.poster;
+			if (!cover || badArt.has(cover) || out.some((x) => x.cover === cover)) continue;
+			const day = c.at ? new Date(c.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+			out.push({ href: c.href, cover, art: c.backdrop && !badArt.has(c.backdrop) ? c.backdrop : cover, name: c.name, sub: [c.line, day].filter(Boolean).join(' · ') });
+			if (out.length === 3) break;
+		}
+		return out;
+	});
+	let newPick = $state<string | null>(null);
+	const newAt = $derived(Math.max(0, newScenes.findIndex((x) => x.cover === newPick)));
+	let weekPick = $state<string | null>(null);
+	const weekAt = $derived(Math.max(0, week.scenes.findIndex((x) => x.poster === weekPick)));
+	const ago = (at: string) => { const m = Math.max(1, Math.round((now.getTime() - Date.parse(at)) / 60000)); return m < 60 ? `${m} minutes` : m < 1440 ? `${Math.round(m / 60)} hours` : `${Math.round(m / 1440)} days`; };
+	let diskPick = $state<string | null>(null);
+	// Needs attention: the box under the mouse lists its own items; it stays picked until the pointer leaves the tile.
+	let urgPick = $state<'fail' | 'wait' | 'note' | null>(null);
+	const urgList = $derived(attentionView.fixes.filter((f) => (urgPick === 'note' ? f.tone !== 'fail' && f.tone !== 'wait' : f.tone === urgPick)));
+	const urgOn = (k: 'fail' | 'wait' | 'note') => (e: PointerEvent) => {
+		void e; void k;
+	};
 </script>
 
 {#if overview.showOverview}
@@ -82,18 +128,29 @@
 		{#snippet wait(lines = 2)}
 			<span class="sk" aria-hidden="true">{#each Array(lines) as _, i (i)}<i></i>{/each}</span><span class="sr-only">{t('home.loading')}</span>
 		{/snippet}
-		<!-- Disk: what the Library takes, how much room is left, and one thin line along the foot for how full it is (only when the free room is known). -->
+		<!-- Disk: what the Library takes, the free room, and a bar along the foot with one part per kind and one for the free room. Pointing at a part puts its size in the number. -->
 		{#snippet diskTile(cls: string)}
-			<a class="tile stat {cls}" class:lined={!!disk.free} href={to(admin ? '/settings/library-folders' : '/health')}>
+			{@const free = disk.free?.free}
+			{@const kinds = attentionView.libCards.filter((c) => c.size > 0)}
+			{@const all = Math.max(1, attentionView.diskTotal + (free ?? 0))}
+			{@const picked = kinds.find((c) => c.kind === diskPick)}
+			{@const shown = picked ? picked.size : attentionView.diskTotal}
+			<a class="tile stat {cls}" href={to(admin ? '/settings/library-folders' : '/health')}>
 				{@render head('archive', disk.diskTint, t('home.onDisk2'))}
 				{#if !settled}
 					{@render wait()}
 				{:else}
-					<span class="num">{bytes(attentionView.diskTotal).split(' ')[0]}<small>{bytes(attentionView.diskTotal).split(' ')[1]}</small></span>
-					<span class="sm" class:fail={disk.diskState === 'error'} class:warn={disk.diskState === 'warning'}>{disk.diskLine}</span>
-					{#if disk.free}
-						<span class="life" role="img" aria-label={t('home.yourLibraryTakesFree', { size: bytes(attentionView.diskTotal), free: bytes(disk.free.free) })}>
-							<i class="used {disk.diskState}" style="width: {disk.diskUsed}%"></i>
+					<span class="num dk-num {picked ? `dk-${picked.kind}` : ''}">{bytes(shown).split(' ')[0]}<small>{bytes(shown).split(' ')[1]}{picked ? ` ${picked.label}` : ''}</small></span>
+					<span class="sm dk-sm" class:fail={disk.diskState === 'error'} class:warn={disk.diskState === 'warning'}>{disk.diskLine}</span>
+					{#if kinds.length || free !== undefined}
+						<!-- svelte-ignore a11y_no_static_element_interactions -->
+						<span class="dk-bar" role="img" aria-label={[...kinds.map((c) => `${c.label} ${bytes(c.size)}`), ...(free !== undefined ? [t('home.free', { size: bytes(free) })] : [])].join(', ')} onpointerleave={() => (diskPick = null)}>
+							{#each kinds as c (c.kind)}
+								<i class="dk-{c.kind}" style="flex-grow: {(c.size / all) * 100}" title="{c.label} {bytes(c.size)}" onpointerenter={(e) => e.pointerType === 'mouse' && (diskPick = c.kind)}><Icon name={c.icon} /></i>
+							{/each}
+							{#if free !== undefined}
+								<i class="dk-free" class:dk-low={disk.diskState !== 'ok'} style="flex-grow: {(free / all) * 100}" title={t('home.free', { size: bytes(free) })} onpointerenter={() => (diskPick = null)}><Icon name="drive" /></i>
+							{/if}
 						</span>
 					{/if}
 				{/if}
@@ -117,6 +174,13 @@
 					<span class="word">{t('home.noneAdded')}</span>
 					<span class="sm">{empty}</span>
 				{:else}
+					{#if icon === 'source'}
+					{@const C = 94.25}
+					<span class="ring12"><span class="rc"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--line)" stroke-width="2"/>{#if p.total}<circle cx="18" cy="18" r="15" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round" stroke-dasharray="{(C * p.working) / p.total} {C}" transform="rotate(-90 18 18)"/>{/if}</svg><b class:warn={p.on > 0 && !p.working}>{n(p.working)}</b></span><span class="tx"><span>working</span><span>of {n(p.total)}</span>{#if p.failing}<span class="warn">{n(p.failing)} failing</span>{/if}</span></span>
+					{:else if icon === 'downloader'}
+					<span class="cols3"><span><b>{n(p.working)}</b><i>Working</i></span><span><b class:warn={p.failing > 0}>{n(p.failing)}</b><i>Failing</i></span><span class="w"><b>{downloading.speed ? bytes(downloading.speed) + '/s' : '0 B/s'}</b><i>Speed</i></span></span>
+					{#if trouble}<span class="sm warn cols3-msg">{attentionView.partLine(p, trouble)}</span>{/if}
+					{:else}
 					<span class="num" class:warn={p.on > 0 && !p.working}>{n(p.working)}<small>{t('home.ofWorking', { n: n(p.total) })}</small></span>
 					<span class="sm" class:warn={!!trouble}>{attentionView.partLine(p, trouble)}</span>
 					<span class="life pips" aria-hidden="true">
@@ -126,6 +190,7 @@
 							{#if p.working}<i style="flex-grow: {p.working}"></i>{/if}{#if p.failing}<i class="bad" style="flex-grow: {p.failing}"></i>{/if}{#if p.off}<i class="off" style="flex-grow: {p.off}"></i>{/if}
 						{/if}
 					</span>
+					{/if}
 				{/if}
 			</a>
 		{/snippet}
@@ -138,17 +203,22 @@
 					<span class="sm">{t('home.tapToTryAgain')}</span>
 				</button>
 			{:else if key === 'att'}
-				<a class="tile stat {cls}" href={to(attentionView.fixHref)} data-testid="home-attention">
+				<a class="tile stat att {cls}" href={to(attentionView.fixHref)} onclick={(e) => { if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); overview.board = 'system'; scrollTo({ top: 0 }); } }} data-testid="home-attention" onpointerleave={() => (urgPick = null)}>
 					{@render head(attentionView.worst === 'ok' ? 'check' : 'alert', attentionView.attTint, t('home.needsAttention'))}
 					{#if !settled}
 						{@render wait()}
 					{:else if attentionView.fixes.length}
-						<span class="num" class:fail={attentionView.worst === 'fail'} class:warn={attentionView.worst === 'wait'}>{n(attentionView.fixes.length)}</span>
-						{#if attentionView.fixMore}
-							<span class="sm two"><span>{attentionView.fixLine}</span><span>{t('home.andMore', { n: n(attentionView.fixMore) })}</span></span>
-						{:else}
-							<span class="sm">{attentionView.fixLine}</span>
-						{/if}
+						{@const broken = attentionView.fixes.filter((f) => f.tone === 'fail').length}
+						{@const warns = attentionView.fixes.filter((f) => f.tone === 'wait').length}
+						<span class="urg" class:open={!!urgPick}>
+							<!-- svelte-ignore a11y_no_static_element_interactions -->
+							<span onpointerenter={urgOn('fail')} class:sel={urgPick === 'fail'} class:zero={!broken}><b class="fail">{n(broken)}</b>Broken</span>
+							<!-- svelte-ignore a11y_no_static_element_interactions -->
+							<span onpointerenter={urgOn('wait')} class:sel={urgPick === 'wait'} class:zero={!warns}><b class="warn">{n(warns)}</b><i class="urg-long">Warnings</i><i class="urg-short">Warn</i></span>
+							<!-- svelte-ignore a11y_no_static_element_interactions -->
+							<span onpointerenter={urgOn('note')} class:sel={urgPick === 'note'} class:zero={attentionView.fixes.length === broken + warns}><b>{n(attentionView.fixes.length - broken - warns)}</b><i class="urg-long">Notices</i><i class="urg-short">Info</i></span>
+						</span>
+						<span class="urg-ov">{#each attentionView.fixes.slice(0, attentionView.fixes.length > 9 ? 8 : 9) as f (f.key)}<span><span class="sq" style:background={f.tone === 'fail' ? 'var(--fail)' : 'var(--wait)'}></span><b dir="auto">{f.text}</b>{#if f.since}<em>{ago(f.since)}</em>{/if}</span>{/each}{#if attentionView.fixes.length > 9}<span class="more">+{n(attentionView.fixes.length - 8)} more</span>{/if}</span>
 					{:else}
 						<span class="word">{t('home.allGood')}</span>
 						<span class="sm">{t('home.downloadsImportsAndChecks')}</span>
@@ -164,8 +234,21 @@
 						<span class="word">{t('home.couldNotRead')}</span>
 						<span class="sm">{t('home.homeCouldNotRead2')}</span>
 					{:else if approving && downloading.waitingPics.length}
-						<span class="ask-stack" aria-hidden="true">{#each downloading.waitingPics as w (w.a.id + w.pic)}<img src={sized(w.pic, 'poster', 80)} alt="" decoding="async" use:artGone={() => overview.artFailed(w.a, w.pic)} />{/each}{#if attentionView.waitingCount > downloading.waitingPics.length}<b>+{n(attentionView.waitingCount - downloading.waitingPics.length)}</b>{/if}</span>
-						<span class="sm">{t(attentionView.waitingCount === 1 ? 'home.askToLookAt' : 'home.asksToLookAt', { n: n(attentionView.waitingCount) })}</span>
+						{@const first = downloading.waitingPics[0]}
+						{#if first}
+							{@const more = attentionView.waitingCount - 1}
+							{@const who = first.a.asked_by?.name ?? ''}
+							<span class="ap">
+								<span class="ap-stack" aria-hidden="true">{#each downloading.waitingPics as w (w.a.id + w.pic)}<img src={sized(w.pic, 'poster', 80)} alt="" decoding="async" use:artGone={() => overview.artFailed(w.a, w.pic)} />{/each}</span>
+								<span class="ap-x">
+									<b>{first.a.name}</b>
+									<i>{who}{#if more > 0}<em class="ap-long">{who ? ' · ' : ''}{n(more)} more waiting</em><em class="ap-short">{who ? ' ' : ''}+{n(more)}</em>{/if}</i>
+									<span class="ap-r" aria-hidden="true"><span class="ap-ok"><Icon name="check" /><em>Approve</em></span><span><Icon name="x" /><em>Decline</em></span></span>
+								</span>
+							</span>
+						{:else}
+							<span class="sm">{t(attentionView.waitingCount === 1 ? 'home.askToLookAt' : 'home.asksToLookAt', { n: n(attentionView.waitingCount) })}</span>
+						{/if}
 					{:else if approving}
 						<span class="num">{n(attentionView.waitingCount)}</span>
 						<span class="sm">{t(attentionView.waitingCount === 1 ? 'home.askToLookAt2' : 'home.asksToLookAt2')}</span>
@@ -190,8 +273,17 @@
 			{:else if key === 'lib'}
 				<a class="tile stat {cls}" href={to(overview.libHref)} data-testid="home-library">
 					{@render head('library', 'indigo', t('home.library'))}
-					<span class="num">{n(overview.libTotal)}</span>
-					<span class="sm">{attentionView.libCards.length === 1 ? attentionView.libCards[0].detail || t('home.inYourLibrary', { unit: attentionView.libCards[0].unit }) : attentionView.libCards.map((c) => `${n(c.big)}\u00a0${c.unit}`).join(' · ')}</span>
+					<span class="pn">
+						{#each attentionView.libCards as c (c.kind)}
+							{@const art = libArt(c.kind)}
+							{@const lost = home?.library?.[c.kind]?.missing ?? 0}
+							<span class="pn-{c.kind}">
+								{#if art}<img src={sized(art, 'poster', 200)} alt="" decoding="async" use:artGone={() => badArt.add(art)} />{:else}<Icon name={c.icon} />{/if}
+								<b>{n(c.big)}</b><i>{c.unit}</i>
+								<span class="pn-more">{bytes(c.size)} on disk{#if lost}<br />{n(lost)} missing{/if}</span>
+							</span>
+						{/each}
+					</span>
 				</a>
 			{:else if key === 'disk'}
 				{@render diskTile(cls)}
@@ -208,10 +300,18 @@
 					<span class="sm">{t('home.inTheNext30')}</span>
 				</a>
 			{:else if key === 'new'}
-				<a class="tile stat {cls}" href={to(overview.kindHref(overview.recentArrived[0] ?? home?.new_seasons?.[0]))}>
+				<a class="tile stat scenic new {cls}" class:scened={newScenes.length > 0} href={to(newPick ? newScenes[newAt].href : overview.kindHref(overview.recentArrived[0] ?? home?.new_seasons?.[0]))} data-testid="home-new" onpointerleave={() => (newPick = null)}>
+					{#if newScenes.length}
+						<span class="scene" aria-hidden="true">
+							{#each newScenes as x, i (x.cover)}<img class:on={i === newAt} src={sized(x.art, x.art === x.cover ? 'poster' : 'backdrop', 500)} alt="" decoding="async" use:artGone={() => badArt.add(x.art)} />{/each}
+							<span class="scene-info"><b>{newScenes[newAt]?.name}</b><small>{newScenes[newAt]?.sub}</small></span>
+						</span>
+					{/if}
 					{@render head('sparkle', 'pink', t('home.newForYou'))}
-					<span class="num">{n(overview.recentNew)}</span>
-					<span class="sm">{overview.recentArrived.length && home?.new_seasons?.length ? t('home.arrivalsAndNewSeasons') : overview.recentArrived.length ? t('home.arrivedInTheLast') : home?.new_seasons?.length === 1 ? t('home.newSeasonOfA') : t('home.newSeasonsOfShows')}</span>
+					<span class="nw">
+						<span class="num">{n(overview.recentNew)}<small><span class="nw-long">new titles in two weeks</span><span class="nw-short">new titles</span></small></span>
+						{#if newScenes.length}<span class="nw-pics" aria-hidden="true">{#each newScenes as x, i (x.cover)}<img class:picked={i === newAt} src={sized(x.cover, 'poster', 160)} alt="" decoding="async" use:artGone={() => badArt.add(x.cover)} onpointerenter={() => (newPick = x.cover)} />{/each}</span>{/if}
+					</span>
 				</a>
 			{:else if key === 'setup'}
 				<!-- Before setup: the Library's place says what it needs and opens that step; once only the first title is left, it opens Search. -->
@@ -235,24 +335,30 @@
 					<span class="sm">{t('home.top10sAndComing')}</span>
 				</a>
 			{:else if key === 'week'}
-				<a class="tile stat {cls}" href={to('/calendar')} data-testid="home-week">
+				<a class="tile stat scenic week {cls}" class:scened={week.scenes.length > 0} href={to(weekPick ? (week.scenes[weekAt]?.href ?? '/calendar') : '/calendar')} data-testid="home-week" onpointerleave={() => (weekPick = null)}>
+					{#if week.scenes.length}
+						<span class="scene" aria-hidden="true">
+							{#each week.scenes as x, i (x.poster)}<img class:on={i === weekAt} src={sized(x.art, x.art === x.poster ? 'poster' : 'backdrop', 500)} alt="" decoding="async" use:artGone={() => badArt.add(x.art)} />{/each}
+							<span class="scene-info"><b>{week.scenes[weekAt]?.name}</b><small>{week.scenes[weekAt]?.sub}</small></span>
+						</span>
+					{/if}
 					{@render head('calendar', 'teal', t('home.comingThisWeek'))}
 					{#if !settled}
 						{@render wait()}
 					{:else}
 						<span class="wk">
 							<span class="num">{n(week.count)}<small>{t('home.thisWeek')}</small></span>
-							{#if week.posters.length}<span class="wk-pics" aria-hidden="true">{#each week.posters as p (p)}<img src={sized(p, 'poster', 80)} alt="" decoding="async" use:artGone={() => badArt.add(p)} />{/each}</span>{/if}
+							{#if week.posters.length}<span class="wk-pics" aria-hidden="true">{#each week.posters as p (p)}<img class:picked={week.scenes[weekAt]?.poster === p} src={sized(p, 'poster', 80)} alt="" decoding="async" use:artGone={() => badArt.add(p)} onpointerenter={() => (weekPick = p)} />{/each}</span>{/if}
 						</span>
-						<span class="sm">{week.mine ? t('home.landingThisWeek') : t('home.popularThisWeek')}</span>
+						{#if !week.mine}<span class="sm">{t('home.popularThisWeek')}</span>{/if}
 					{/if}
 				</a>
 			{:else if key === 'calendar'}
-				<a class="tile stat {cls}" class:art={calArt.length > 0} href={to('/calendar')}>
-					{#if calArt.length}<span class="bg posters" aria-hidden="true">{#each calArt as p (p)}<img src={sized(p, 'poster', 400)} alt="" decoding="async" use:artGone={() => badArt.add(p)} />{/each}</span>{/if}
+				<a class="tile stat {cls}" class:art={calArt.length > 0} href={to(calNamed?.href ?? '/calendar')} onpointerleave={() => (calPick = null)}>
+					{#if calArt.length}<span class="bg posters strips" aria-hidden="true">{#each calArt as p (p)}<img src={sized(p, 'poster', 400)} alt="" decoding="async" onpointerenter={(e) => e.pointerType === 'mouse' && (calPick = p)} use:artGone={() => badArt.add(p)} />{/each}</span>{/if}
 					{@render head('calendarDay', 'purple', t('home.calendar'))}
-					<span class="word">{tileWord(tileArt.building, calArt.length > 0, t('home.whatSNext'))}</span>
-					<span class="sm">{t('home.airDatesAndReleases')}</span>
+					<span class="word cal-word">{calNamed?.name ?? tileWord(tileArt.building, calArt.length > 0, t('home.whatSNext'))}</span>
+					<span class="sm">{calNamed?.sub ?? t('home.airDatesAndReleases')}</span>
 				</a>
 			{:else}
 				<a class="tile stat {cls}" href={to('/search')}>
@@ -270,98 +376,7 @@
 		</div>
 		{#if overview.showSystem}
 			<div class="bento" class:gone={overview.shown !== 'system'} inert={overview.shown !== 'system'} data-testid="home-system">
-				<a class="tile stat big dl" href={to('/downloads')}>
-					{@render head('download', 'blue', t('home.downloading4'))}
-					{#if !settled}
-						{@render wait(3)}
-					{:else if uncheckedDl}
-						<span class="word">{t('home.couldNotRead')}</span>
-						<span class="sm">{t('home.homeCouldNotRead3')}</span>
-					{:else}
-						{#if downloading.speed}
-							<span class="num">{bytes(downloading.speed).split(' ')[0]}<small>{bytes(downloading.speed).split(' ')[1]}/s</small></span>
-						{:else}
-							<span class="num">{n(downloading.dlCount.down)}<small>{t('home.downloading')}</small></span>
-						{/if}
-						<!-- The three steps a download goes through, in order. -->
-						<ol class="flow" aria-label={t('home.downloadsByStep')}>
-							<li><b>{n(downloading.dlCount.waiting)}</b><span>{t('home.waiting3')}</span></li>
-							<li><b>{n(downloading.dlCount.down)}</b><span>{t('home.downloading4')}</span></li>
-							<li><b>{n(downloading.dlCount.imp)}</b><span>{t('home.importing2')}</span></li>
-						</ol>
-						{#if fetchingAll.length}
-							<ul class="dl-list">
-								{#each downloading.dlList as d (d.live_key ?? d.id)}
-									{@const moving = ['downloading', 'stalled'].includes(stageOf(d))}
-									<li><b dir="auto">{d.title || d.name}</b><span>{downloading.dlState(d)}</span>{#if moving}<i class="pb"><i style="width: {percent(d.progress)}%"></i></i>{/if}</li>
-								{/each}
-							</ul>
-						{:else if downloading.recentDone.length}
-							<ul class="dl-list done">
-								{#each downloading.recentDone as d (d.id)}
-									<li><b dir="auto">{d.title || d.name}</b><span>{t('home.finished', { when: agoLong(d.finished_at, now.getTime()) })}</span></li>
-								{/each}
-							</ul>
-						{:else}
-							<span class="quiet">{downloading.notSent ? t('home.notSentByHolyArrs', { n: n(downloading.notSent) }) : t('home.nothingIsDownloadingRight')}{downloading.pausedCount ? ' ' + t('home.paused2', { n: n(downloading.pausedCount) }) : ''}</span>
-						{/if}
-					{/if}
-				</a>
-				<section class="tile stat big att" aria-labelledby="h-fix" data-testid="home-problems">
-					<header class="head">
-						<SettingsTile icon={attentionView.worst === 'ok' ? 'check' : 'alert'} tint={attentionView.attTint} />
-						<h2 class="lab" id="h-fix">{t('home.needsAttention')}</h2>
-						{#if attentionView.fixes.length}<b class="count {attentionView.worst}">{n(attentionView.fixes.length)}</b>{/if}
-					</header>
-					{#if !settled}
-						{@render wait(3)}
-					{:else if attentionView.fixes.length}
-						<ul class="fixes">
-							{#each attentionView.fixShown as g (g.key)}
-								<li>
-									<a class="fix" href={to(g.href)}>
-										<i class="tone {g.tone}" aria-hidden="true"></i>
-										<span class="ft"><span class="sr-only">{g.word}: </span><b dir="auto">{g.title}</b><span dir="auto">{g.reason}</span></span>
-										<span class="fa"><span class="act">{g.action}</span><Icon name="chevronRight" size={14} /></span>
-									</a>
-								</li>
-							{/each}
-						</ul>
-						{#if attentionView.fixHidden}
-							<a class="more" href={to(attentionView.fixHidden.href)}>{attentionView.fixHidden.text}<Icon name="chevronRight" size={13} /></a>
-						{:else if attentionView.unchecked}
-							<span class="rest-ok">{t('home.someChecksCouldNot')}</span>
-						{:else if attentionView.fixShown.length <= 2 && attentionView.passedCount}
-							<span class="rest-ok"><i class="tone ok" aria-hidden="true"></i>{t(attentionView.passedCount === 1 ? 'home.otherCheckPassed' : 'home.otherChecksPassed', { n: n(attentionView.passedCount) })}</span>
-						{/if}
-					{:else if attentionView.unchecked}
-						<span class="word">{t('home.couldNotCheck')}</span>
-						<span class="sm">{uncheckedLine(uncheckedDl, uncheckedHealth || uncheckedParts)}</span>
-						<span class="again"><Button size="sm" variant="secondary" busy={retrying} onclick={retry}>{t('home.tryAgain')}</Button></span>
-					{:else}
-						<!-- All good: what was checked, each with its tick. -->
-						{#if attentionView.passed.length}
-							<ul class="passed">
-								{#each attentionView.passed.slice(0, 8) as w (w)}<li><Icon name="check" size={14} />{w}</li>{/each}
-							</ul>
-						{/if}
-						<span class="word">{t('home.allGood')}</span>
-						<span class="sm">{t('home.downloadsImportsAndChecks2')}</span>
-					{/if}
-				</section>
-				{@render diskTile('')}
-				{@render partTile(t('home.sources'), 'source', 'purple', attentionView.srcs, attentionView.troubled('source', health?.sources), '/settings/sources', t('home.addASourceTo'))}
-				{@render partTile(t('home.downloaders'), 'downloader', 'indigo', attentionView.dls, attentionView.troubled('downloader', health?.downloaders), '/settings/downloaders', t('home.addADownloaderTo'))}
-				<a class="tile stat" href={to('/health')}>
-					{@render head('clock', 'graphite', t('home.runningFor'))}
-					{#if !settled}
-						{@render wait()}
-					{:else}
-						{#if health && !uncheckedParts}<span class="num">{duration(health.uptime_s)}</span>{:else}<span class="word">{t('home.couldNotRead')}</span>{/if}
-						{#if health && !uncheckedParts}<span class="sm">{t('home.version', { version: health.version })}</span>{/if}
-						<span class="sm meta"><i class="tone" class:ok={!metadataOutage.s.down} class:wait={metadataOutage.s.down} aria-hidden="true"></i>{metadataOutage.s.down ? t('home.metadataServerDown') : t('home.metadataServerOnline')}</span>
-					{/if}
-				</a>
+				<HomeSystemBoard {head} {wait} {diskTile} {admin} {settled} {uncheckedDl} {uncheckedParts} {uncheckedHealth} {retrying} {retry} {downloading} {fetchingAll} {attentionView} {health} {now} />
 			</div>
 		{/if}
 	</div>
@@ -422,9 +437,6 @@
 
 	.life { position: absolute; left: 18px; right: 18px; bottom: 6px; display: flex; gap: 2px; height: 4px; border-radius: calc(4px * var(--radius-scale, 1)); overflow: hidden; background: var(--track); }
 	.life i { display: block; min-width: 2px; flex-basis: 0; }
-	.life .used { flex: none; border-radius: inherit; background: #1ea9be; }
-	.life .used.warning { background: var(--wait); }
-	.life .used.error { background: var(--fail); }
 	.life.pips { gap: 3px; background: none; }
 	.life.pips i { flex: 1; border-radius: calc(4px * var(--radius-scale, 1)); background: var(--ok); }
 	.life.pips i.bad { background: var(--wait); }
@@ -437,6 +449,13 @@
 	.tile.art .posters { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 	.tile.art .posters img { width: 100%; height: 100%; min-width: 0; object-fit: cover; }
 	.tile.art::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgb(0 0 0 / 85%), rgb(0 0 0 / 45%) 50%, rgb(0 0 0 / 30%)); }
+	/* Calendar: the strip you point at opens. */
+	.tile.art .strips { display: flex; gap: 1px; }
+	.tile.art .strips img { flex: 1 1 0; width: 0; transition: flex-grow .4s var(--ease-out); }
+	.tile.art:has(.strips)::after { pointer-events: none; }
+	@media (hover: hover) and (pointer: fine) { .tile.art .strips img:hover { flex-grow: 4; } }
+	@media (prefers-reduced-motion: reduce) { .tile.art .strips img { transition: none; } }
+	.cal-word { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; pointer-events: none; }
 	.tile.art .lab, .tile.art .go { color: #fff; }
 	.tile.art .sm { color: rgb(255 255 255 / 82%); }
 
@@ -454,50 +473,175 @@
 	.ask-stack img:first-child { margin-inline-start: 0; }
 	.ask-stack b { min-width: 30px; height: 30px; margin-inline-start: 10px; padding: 0 8px; display: grid; place-items: center; border-radius: var(--r-pill); background: var(--well); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font: var(--t-footnote); font-weight: 700; font-variant-numeric: tabular-nums; }
 
-	/* Coming this week: the count with the next posters beside it, each a fixed size so nothing moves as they load. */
-	.wk { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; min-width: 0; }
-	.wk .num { margin-top: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-	.wk-pics { flex: none; display: flex; }
-	.wk-pics img { width: 30px; height: 45px; object-fit: cover; border-radius: var(--r-sm); margin-inline-start: -10px; background: var(--surface-3); box-shadow: 0 0 0 2px var(--sheet-b), 0 6px 14px -4px color-mix(in srgb, var(--shade, #000) 35%, transparent); }
-	.wk-pics img:first-child { margin-inline-start: 0; }
-	.dl .num, .dl > .word { margin-top: 14px; }
-	.flow { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: var(--r-card); background: var(--well); box-shadow: inset 0 0 0 1px var(--line); }
-	.flow li { position: relative; min-width: 0; padding: 9px 12px; display: flex; flex-direction: column; gap: 2px; }
-	.flow li + li::before { content: ''; position: absolute; inset-inline-start: 0; top: 10px; bottom: 10px; width: 1px; background: var(--line); }
-	.flow b { font: 700 18px / 1.1 var(--font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-	.flow span { font: var(--t-footnote); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.dl-list { list-style: none; margin: auto 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-	.dl-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; font: var(--t-footnote); }
-	.dl-list b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.dl-list span { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-	.pb { grid-column: 1 / -1; display: block; height: 4px; border-radius: calc(4px * var(--radius-scale, 1)); background: var(--track); overflow: hidden; }
-	.pb i { display: block; height: 100%; border-radius: inherit; background: var(--info); }
-	.quiet { margin-top: 14px; font: var(--t-callout); color: var(--text-muted); }
+	/* To approve: the next request, with the ones behind it peeking out. */
+	.ap { margin-top: auto; display: flex; gap: 10px; min-width: 0; }
+	.ap-stack { position: relative; flex: none; width: 70px; height: 78px; }
+	.ap-stack img { position: absolute; left: 0; top: 0; width: 52px; height: 78px; object-fit: cover; border-radius: var(--r-sm); background: var(--surface-3); box-shadow: 0 0 0 1px var(--line); transform-origin: 50% 100%; transition: transform var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out); }
+	.ap-stack img:nth-child(1) { z-index: 3; }
+	.ap-stack img:nth-child(2) { z-index: 2; transform: translateX(8px) scale(.93); filter: brightness(.65); }
+	.ap-stack img:nth-child(3) { z-index: 1; transform: translateX(16px) scale(.86); filter: brightness(.45); }
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		.tile:hover .ap-stack img:nth-child(1) { transform: rotate(-4deg); }
+		.tile:hover .ap-stack img:nth-child(2) { transform: translateX(6px) rotate(3deg) scale(.93); filter: none; }
+		.tile:hover .ap-stack img:nth-child(3) { transform: translateX(11px) rotate(7deg) scale(.88); filter: none; }
+	}
+	.ap-x { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+	.ap-x b, .ap-x i { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; }
+	.ap-x b { font-size: 13px; }
+	.ap-x i { font-size: 11px; color: var(--text-3); }
+	.ap-x em { font-style: normal; }
+	.ap-short { display: none; }
+	.ap-r { display: flex; gap: 6px; margin-top: 8px; container-type: inline-size; }
+	.ap-r > span { flex: 1; min-width: 0; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: var(--r-sm); background: var(--well); font-size: 12px; font-weight: 700; }
+	.ap-r > span.ap-ok { background: var(--orange, #f7931e); color: #1b1205; }
+	.ap-r :global(svg) { display: none; width: 14px; height: 14px; }
+	@container (max-width: 135px) { .ap-r em { display: none; } .ap-r :global(svg) { display: block; } }
+	/* Tile icons: two tones of the tile's colour, with no square behind. */
+	.head :global(span.tile) { width: 22px; background: none; box-shadow: none; color: var(--tile); }
+	.head :global(span.tile svg) { width: 22px; height: 22px; fill: currentColor; fill-opacity: .28; stroke-width: 1.6; }
+	/* Needs attention: broken, warnings and notices side by side. */
+	.urg { margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+	.urg > span { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 8px; border-radius: var(--r-sm); background: var(--well); font-size: 12px; color: var(--text-3); min-width: 0; }
+	.urg b { font-size: 26px; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
+	.urg b.fail { color: var(--red); }
+	.urg b.warn { color: var(--amber); }
+	.urg i { font-style: normal; }
+	.urg .zero { opacity: .45; }
+	.tile.att { padding-inline: 10px; }
+	@media (max-width: 767px) { .tile.att { padding-inline: 6px; } }
+	.urg { container-type: inline-size; }
+	@container (max-width: 215px) { .urg > span { font-size: 11px; } .urg .urg-long { display: none; } .urg .urg-short { display: inline; } }
+	@container (max-width: 160px) { .tile .urg > span { font-size: 10px; } }
+	.urg-short { display: none; }
+
+	.ring12 { display: flex; align-items: center; gap: 14px; margin-top: auto; min-width: 0; }
+	.ring12 .rc { position: relative; flex: none; width: 64px; height: 64px; display: grid; place-items: center; }
+	.ring12 svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+	.ring12 .rc b { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+	.ring12 .rc b.warn { color: var(--wait); }
+	.ring12 .tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; line-height: 16px; }
+	.ring12 .tx > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); }
+	.ring12 .tx > .warn { color: var(--wait); }
+	@media (max-width: 767px) { .ring12 .rc { width: 56px; height: 56px; } .ring12 .rc b { font-size: 18px; } .ring12 { gap: 10px; } }
+	.cols3 > span + span { border-inline-start-color: color-mix(in srgb, var(--text) 12%, transparent); }
+
+	.cols3 { display: flex; margin-top: auto; }
+	.cols3 > span { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+	.cols3 > span + span { border-inline-start: 1px solid var(--line); padding-inline-start: 10px; }
+	.cols3 > .w { flex: 1.3; }
+	.cols3 b { font-size: 22px; line-height: 26px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+	.cols3 b.warn { color: var(--wait); }
+	.cols3 .w b { font-size: 17px; }
+	.cols3 i { font-style: normal; font-size: 11px; line-height: 15px; color: var(--text-3); }
+	.cols3-msg { margin-top: 6px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+
+	.tile.att .urg { flex: 1; margin-top: 12px; }
+	.tile.att .urg > span { justify-content: center; }
+	.tile.att { position: relative; overflow: hidden; }
+	.urg-ov { display: none; }
+	.tile.att.tall .urg-ov { display: none; flex-direction: column; gap: 3px; margin-top: 14px; font-size: 12px; line-height: 16px; min-height: 0; overflow: hidden; }
+	.urg-ov > span { display: flex; align-items: center; gap: 7px; min-width: 0; white-space: nowrap; }
+	.urg-ov .sq { display: block; flex: none; width: 5px; height: 5px; border-radius: 1px; }
+	.urg-ov b { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; }
+	.urg-ov em { flex: none; margin-inline-start: auto; padding-inline-start: 8px; font-style: normal; color: var(--text-3); font-size: 11px; }
+	.urg-ov .more { color: var(--text-3); font-size: 11px; padding-inline-start: 12px; }
+	.tile.att.tall .urg { margin-top: 14px; }
+	.urg > span { transition: background .2s var(--ease-out); }
+	.urg.open { margin-top: 8px; }
+	.urg.open > span { flex-direction: row; justify-content: center; align-items: baseline; gap: 5px; padding: 3px 2px; font-size: 11px; }
+	.urg.open b { font-size: 13px; }
+	.urg.open > .sel { opacity: 1; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 30%, transparent); }
+	.urg-list { display: flex; flex-direction: column; margin-top: 6px; min-height: 0; overflow: hidden; font-size: 12px; line-height: 1.45; }
+	.urg-list > span { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.urg-list .none { color: var(--text-3); }
+	.urg-list { gap: 3px; margin-top: 10px; line-height: 1.3; }
+	.urg-list b { font-weight: 600; }
+	.urg-list em { font-style: normal; color: var(--text-3); }
+	.urg-list .none { font-size: 11px; }
+	.urg.open { display: none; }
+	.urg-list { margin-top: 10px; gap: 3px; font-size: 12px; line-height: 15px; }
+	.urg.open > span { height: 22px; padding: 0 4px; border-radius: 6px; }
+	.urg.open b, .urg.open i { font-size: 11px; line-height: 1; }
+	.urg-list { margin-top: 10px; gap: 6px; font-size: 12px; line-height: 16px; }
+	.urg-list > span { display: flex; align-items: center; gap: 7px; min-width: 0; }
+	.urg-list b { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.urg-list em { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: end; font-size: 11px; }
+	.urg-list em { margin-inline-start: auto; flex: none; }
+	.urg-list .dot { flex: none; width: 6px; height: 6px; border-radius: 50%; }
+	.urg-list .dot.wait { background: var(--amber); }
+	.urg-list .dot.fail { background: var(--red); }
+	.urg-list .none { padding-inline-start: 13px; }
+	.urg.open .urg-long { display: none; }
+	.urg.open .urg-short { display: inline; }
+	.urg-list { margin-top: 8px; gap: 4px; }
+	.urg.open > span { align-items: center; gap: 4px; padding: 5px 4px; }
+	.urg.open b { font-size: 12px; line-height: 1; }
+	/* Library: one picture panel per kind with its count. */
+	.pn { margin-top: auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; height: 74px; }
+	.pn > span { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 6px; border-radius: var(--r-sm); overflow: hidden; background: var(--well); min-width: 0; isolation: isolate; }
+	.pn img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+	.pn img + b { text-shadow: 0 1px 4px #000; }
+	.pn > span:has(img)::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgba(0,0,0,.85), rgba(0,0,0,.2)); }
+	.pn > span:has(img) { color: #fff; }
+	.pn-more { display: none; font-size: 11px; line-height: 1.35; opacity: .9; white-space: nowrap; }
+	@media (hover: hover) and (pointer: fine) {
+		.pn { display: flex; }
+		.pn > span { flex: 1 1 0; min-width: 0; transition: flex-grow .35s var(--ease-out); }
+		.pn:has(> span:hover) > span:hover { flex-grow: 5; align-items: flex-start; padding-inline: 9px; }
+		.pn:has(> span:hover) > span:hover b { display: inline; }
+		.pn:has(> span:hover) > span:hover .pn-more { display: block; } .pn:has(> span:hover) > span:hover { display: block; align-content: end; padding: 0 10px 8px; } .pn:has(> span:hover) > span:hover i { margin-inline-start: 5px; } .pn:has(> span:hover) > span:hover b { font-size: 20px; line-height: 1; } .pn:has(> span:hover) > span:hover i { font-size: 12px; font-weight: 600; } .pn > span:hover .pn-more { margin-top: 3px; font-size: 11px; line-height: 1.4; font-weight: 500; opacity: .75; text-shadow: 0 1px 3px #000; } .pn > span:hover::after { background: linear-gradient(to top, rgba(0,0,0,.9) 20%, rgba(0,0,0,.25)); }
+		.pn:has(> span:hover) > span:not(:hover) :is(b, i) { visibility: hidden; }
+	}
+	.pn b { font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+	.pn i { font-style: normal; font-size: 11px; opacity: .85; }
+	/* New for you: the count, and up to three covers stacked like sleeves beside it. */
+	.nw { container-type: inline-size; margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; min-width: 0; }
+	.nw .num { margin-top: 0; flex: none; display: flex; flex-direction: column; gap: 4px; }
+	.nw .num small { margin-inline-start: 0; }
+	.nw-short { display: none; }
+	/* Beside the covers there is only room for the long line in a wide tile. */
+	@container (max-width: 215px) { .nw-long { display: none; } .nw-short { display: inline; } }
+	.nw-pics { flex: none; display: flex; padding: 0 8px 6px 4px; }
+	.nw-pics img { width: 58px; height: 58px; object-fit: cover; border-radius: var(--r-sm); margin-inline-start: -41px; background: var(--surface-3); box-shadow: 0 0 0 1px var(--line), 0 3px 10px color-mix(in srgb, var(--shade, #000) 45%, transparent); transition: transform var(--dur-fast) var(--ease-out); }
+	.nw-pics img:first-child { margin-inline-start: 0; transform: rotate(-12deg); }
+	.nw-pics img:nth-child(2) { transform: translateY(-5px); }
+	.nw-pics img:nth-child(3) { transform: rotate(10deg); }
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) { .tile:hover .nw-pics img:first-child { transform: rotate(-16deg); } .tile:hover .nw-pics img:nth-child(3) { transform: rotate(14deg); } }
+	/* Coming this week: the count, and up to four posters fanned like cards beside it. */
+	.tile.scenic { position: relative; overflow: hidden; isolation: isolate; }
+	.scene { display: none; }
+	@media (hover: hover) and (pointer: fine) {
+		.scene { display: block; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .3s var(--ease-out); pointer-events: none; }
+		.scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s var(--ease-out); }
+		.scene img.on { opacity: 1; }
+		.scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / .75), rgb(0 0 0 / .4) 50%, rgb(0 0 0 / .8)); }
+		.scene-info { position: absolute; z-index: 1; inset-inline: 17px; top: 46px; display: flex; flex-direction: column; color: #fff; text-shadow: 0 1px 4px #000; }
+		.scene-info b, .scene-info small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+		.scene-info small { opacity: .85; }
+		.tile.scened:hover .scene { opacity: 1; }
+		.tile.scened:hover :global(.head) { color: #fff; }
+		.tile.scened:hover .num { visibility: hidden; }
+		.tile.scened:hover .wk-pics, .tile.scened:hover .nw-pics { zoom: .7; }
+		.tile.scened:hover .wk, .tile.scened:hover .nw { justify-content: flex-end; }
+		.tile.scened:hover .wk-pics img:not(.picked), .tile.scened:hover .nw-pics img:not(.picked) { filter: brightness(.5); }
+	}
+	.wk { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; min-width: 0; }
+	.wk .num { margin-top: 0; flex: none; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+	.wk .num small { margin-inline-start: 0; }
+	.wk-pics { flex: none; display: flex; padding: 0 6px 4px 0; }
+	.wk-pics img { width: 46px; height: 69px; object-fit: cover; border-radius: var(--r-sm); margin-inline-start: -20px; background: var(--surface-3); box-shadow: 0 0 0 1px var(--line), -4px 0 10px -2px color-mix(in srgb, var(--shade, #000) 45%, transparent); transform-origin: 50% 100%; transform: rotate(var(--turn, 0deg)); transition: transform var(--dur-fast) var(--ease-out); }
+	.wk-pics img:first-child { margin-inline-start: 0; --turn: -7deg; }
+	.wk-pics img:nth-child(2) { --turn: -2deg; }
+	.wk-pics img:nth-child(3) { --turn: 3deg; }
+	.wk-pics img:nth-child(4) { --turn: 8deg; }
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) { .tile:hover .wk-pics img { transform: translateY(-4px) rotate(var(--turn, 0deg)); } }
 
 	/* Dark theme's red and amber are light colours, so the digits go dark there to stay readable. */
-	.count { flex: none; min-width: 24px; height: 24px; padding: 0 7px; display: grid; place-items: center; border-radius: var(--r-pill); background: var(--fail); color: light-dark(#fff, #17171b); font: 700 12px / 1 var(--font-ui); font-variant-numeric: tabular-nums; }
-	.count.wait { background: var(--wait); }
-	.fixes { list-style: none; margin: 10px -8px 0; padding: 0; display: flex; flex-direction: column; min-height: 0; }
-	.fixes li + li { box-shadow: inset 0 1px 0 var(--line); }
-	.fix { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 8px; border-radius: var(--r-btn); color: inherit; transition: background var(--dur-fast) var(--ease-out); }
-	.fix:hover { background: var(--well); }
-	.fix:focus-visible, .more:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.tone { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--fail); }
-	.tone.wait { background: var(--wait); }
-	.tone.ok { background: var(--ok); }
-	.ft { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-	.ft b { font: 600 14px / 1.3 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.ft > span:last-child { font: var(--t-footnote); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.fa { flex: none; display: inline-flex; align-items: center; gap: 2px; color: var(--text-muted); font: 500 13px / 1 var(--font-ui); white-space: nowrap; }
+	.more:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.more { position: relative; margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 2px; min-height: 28px; border-radius: calc(8px * var(--radius-scale, 1)); color: var(--accent-text); font: 600 13px / 1 var(--font-ui); }
 	.more::after { content: ''; position: absolute; inset: -8px 0; }
 	.more:hover { text-decoration: underline; text-underline-offset: 3px; }
 	.rest-ok { margin-top: auto; display: flex; align-items: center; gap: 8px; font: var(--t-footnote); color: var(--text-muted); }
-	.passed { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; overflow: hidden; }
-	.passed li { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px 0 8px; border-radius: var(--r-pill); background: var(--well); box-shadow: inset 0 0 0 1px var(--line); font: var(--t-footnote); color: var(--text-muted); white-space: nowrap; }
-	.passed li :global(.icon) { color: var(--ok); }
-	.again { margin-top: 12px; }
-	.meta { display: flex; align-items: center; gap: 6px; margin-top: 0; }
 
 	/* Two columns (a narrow window, a tablet, a phone): the big tiles keep their two-by-two, the tall one becomes one row, an odd last tile spans the row, and everything inside a tile takes its compact size (the rows are 132px here). */
 	/* Four columns on a narrow area: smaller titles, so every tile name stays on one line. */
@@ -524,23 +668,33 @@
 		.sm { line-height: 1.3; }
 		.ask-stack img { width: 32px; margin-inline-start: -10px; border-radius: var(--r-sm); }
 		.ask-stack b { min-width: 26px; height: 26px; margin-inline-start: 8px; }
-		.wk-pics img { width: 26px; height: 39px; margin-inline-start: -8px; }
-		.dl .num, .dl > .word { margin-top: 10px; }
-		.flow { margin-top: 10px; }
-		.flow li { padding: 7px 10px; }
-		.fixes { margin-top: 6px; }
-		.fix { min-height: 44px; }
-		.passed { margin-top: 8px; max-height: 130px; }
+		.ap { gap: 6px; }
+		.ap-stack { width: 50px; height: 66px; }
+		.ap-stack img { width: 38px; height: 66px; }
+		.ap-stack img:nth-child(2) { transform: translateX(6px) scale(.93); }
+		.ap-stack img:nth-child(3) { transform: translateX(12px) scale(.86); }
+		.ap-long { display: none; }
+		.ap-short { display: inline; }
+		.urg b { font-size: 20px; }
+		.urg > span { padding: 6px 8px; font-size: 11px; }
+		.urg-long { display: none; }
+		.urg-short { display: inline; }
+		.pn { height: 62px; gap: 4px; }
+		.pn b { font-size: 18px; }
+		.pn i { font-size: 10px; }
+		.nw-long { display: none; }
+		.nw-short { display: inline; }
+		.nw-pics img { width: 42px; height: 42px; margin-inline-start: -31px; }
+		.nw-pics img:first-child { margin-inline-start: 0; }
+		.wk-pics img { width: 32px; height: 48px; margin-inline-start: -19px; }
+		.wk-pics img:first-child { margin-inline-start: 0; }
 }
 	/* Phones: the big tiles have less room, so two downloads show and the problem rows keep only their arrow. */
 	@container home (max-width: 560px) {
-		.dl-list li:nth-child(n + 3) { display: none; }
-		.act { display: none; }
 		/* The Downloading tile takes the height its rows need instead of two fixed rows (it left ~90px empty on a phone). */
 		.bento { grid-auto-rows: minmax(132px, auto); }
-		.bento > .tile.big.dl { grid-row: span 1; }
 		/* Long words (Hungarian and others): tile names and step names wrap to a second line instead of ending in "...", and every value box is two lines tall and sits right under the name, so the values in a row start on one line whether their word wraps or not. */
-		.lab, .flow span { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; hyphens: auto; }
+		.lab { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; hyphens: auto; }
 		.stat:not(.dl, .big, .tall) > .num, .stat:not(.dl, .big, .tall) > .word { min-height: 38px; margin-top: 6px; }
 }
 	/* Two columns on a wide screen: a little taller, so pictures are not thin strips. */
@@ -585,8 +739,26 @@
 	/* High Contrast (forced colors) drops shadows and fills: tiles, the steps box and the ticks get a system border, focus gets a system outline, and the small coloured marks (dots, pips, the foot line, the count) keep their colours. */
 	@media (forced-colors: active) {
 		.home :global(:focus-visible) { outline: 2px solid Highlight !important; outline-offset: 2px; }
-		.tile, .flow, .passed li { border: 1px solid CanvasText; }
-		.life, .pb, .tone, .count, .ask-stack b { forced-color-adjust: none; }
-		.life:not(.pips), .pb, .life.pips i.off { outline: 1px solid CanvasText; outline-offset: -1px; }
+		.tile { border: 1px solid CanvasText; }
+		.life, .ask-stack b { forced-color-adjust: none; }
+		.life:not(.pips), .life.pips i.off { outline: 1px solid CanvasText; outline-offset: -1px; }
 }
+	.dk-bar { display: flex; gap: 2px; width: 100%; height: 22px; flex: none; margin-top: 2px; }
+	.tile.stat > .num.dk-num { margin-top: auto; padding-top: 8px; }
+	.stat > .num + .sm.dk-sm { min-height: 0; flex: none; margin-bottom: 4px; }
+	.dk-bar i { flex: 1 1 0; min-width: 24px; display: flex; align-items: center; justify-content: center; border-radius: calc(4px * var(--radius-scale, 1)); color: #0b1416; }
+	.dk-bar i:first-child { border-start-start-radius: calc(8px * var(--radius-scale, 1)); border-end-start-radius: calc(8px * var(--radius-scale, 1)); }
+	.dk-bar i:last-child { border-start-end-radius: calc(8px * var(--radius-scale, 1)); border-end-end-radius: calc(8px * var(--radius-scale, 1)); }
+	@media (hover: hover) { .dk-bar i:hover { filter: brightness(1.18); } }
+	.dk-bar :global(svg) { width: 14px; height: 14px; }
+	.dk-bar .dk-movie { background: #1ea9be; }
+	.dk-bar .dk-show { background: #a78bfa; }
+	.dk-bar .dk-artist { background: #f59e0b; }
+	.dk-bar .dk-free { background: var(--line-strong, var(--line)); color: var(--text); }
+	.dk-bar .dk-free.dk-low { background: #b91c1c; color: #fff; }
+	/* The number takes the pointed part's colour, mixed with the text colour so it reads on light and dark. */
+	.num.dk-movie { color: color-mix(in srgb, #1ea9be 75%, var(--text)); }
+	.num.dk-show { color: color-mix(in srgb, #8b6cf0 80%, var(--text)); }
+	.num.dk-artist { color: color-mix(in srgb, #f59e0b 65%, var(--text)); }
+	@media (forced-colors: active) { .dk-bar i { border: 1px solid CanvasText; } }
 </style>

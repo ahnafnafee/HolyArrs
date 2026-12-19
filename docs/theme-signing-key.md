@@ -37,12 +37,12 @@ secret, repo or CI.
 
 ## Who signs
 
-The `sign.yml` workflow in `HolyArrs/HolyArrs-Themes` writes the key to the
+The `publish.yml` workflow in `HolyArrs/HolyArrs-Themes` writes the key to the
 runner's temp folder, signs `list/themes.payload.json` into
 `list/themes.json` with `pluginkey sign -kind themes`, checks the result
 with the pinned main key and every pack's hash, and shreds the key, even when
 a step fails. It then uploads the signed list and the packs to
-`themes.holyarrs.com` and checks the live list. `publish.yml` runs it after
+`api.holyarrs.com/addons/themes/` and checks the live list. It runs after
 each merge that changes a theme.
 
 ## Rotating the key

@@ -19,9 +19,12 @@ const MAIN = 'HolyArrs/HolyArrs';
 const pr = (over = {}) => ({ isPR: true, title: 'Shows: fix a thing', headRef: 'fix/1-thing', isDraft: false, assignees: ['CoderLuii'], labels: ['📺 Shows', '🧪 Testing'], milestone: null, comments: [], reviews: [], ...over });
 const at = (h) => `2026-12-0${h}T00:00:00Z`;
 
-test('test_pr_on_roadmap_only_in_a_release', () => {
-  assert.deepEqual(place(pr()), { dashboard: 'Planned', roadmap: null, fieldOnly: false });
-  assert.deepEqual(place(pr({ milestone: { title: 'Later', state: 'OPEN' } })), { dashboard: 'Planned', roadmap: null, fieldOnly: false });
+test('test_pr_on_roadmap_matches_dashboard', () => {
+  assert.deepEqual(place(pr()), { dashboard: 'Planned', roadmap: 'Planned', fieldOnly: false });
+  assert.deepEqual(place(pr({ milestone: { title: 'Later', state: 'OPEN' } })), { dashboard: 'Planned', roadmap: 'Planned', fieldOnly: false });
+  // Desk words show publicly as New and Needs info.
+  assert.deepEqual(place(pr({ comments: [{ author: 'someone', isBot: false, createdAt: at(1) }] })), { dashboard: 'Reply', roadmap: 'New', fieldOnly: false });
+  assert.deepEqual(place(pr({ isDraft: true })), { dashboard: 'Waiting', roadmap: 'Needs info', fieldOnly: false });
   assert.deepEqual(place(pr({ milestone: rel })), { dashboard: 'Scheduled', roadmap: 'Scheduled', fieldOnly: false });
 });
 
@@ -105,7 +108,7 @@ test('test_roadmap_status_mirrors_roadmap_field', () => {
   ];
   const p = plan(open, current, 'roadmap');
   assert.deepEqual(p.add.map((x) => [x.contentId, x.status]), [['A', 'Bugs'], ['C', 'New']]); // C is untriaged: shown under New
-  assert.deepEqual(p.move.map((x) => [x.itemId, x.status]), [['iD', 'Voting'], ['iB', 'Scheduled']]); // PR B is in a release
+  assert.deepEqual(p.move.map((x) => [x.itemId, x.status]), [['iD', 'Voting'], ['iB', 'New']]); // PR B is untriaged: New on both boards
   assert.deepEqual(p.archive.map((x) => x.itemId), ['iX']); // unreadable content is left alone
 });
 
@@ -162,15 +165,14 @@ function fake({ deny = false } = {}) {
 test('test_sync_writes_both_projects', async () => {
   const gh = fake();
   const r = await syncProjects(gh, { log: () => {} });
-  // Dashboard: the PR and the issue; the closed issue still in Reply keeps its card, Status Reply. Roadmap: only the open issue.
-  assert.deepEqual(r, { Dashboard: { added: 2, moved: 1, archived: 0 }, Roadmap: { added: 1, moved: 0, archived: 1 } });
-  assert.ok(gh.writes.some((w) => w[0] === 'updateProjectV2ItemFieldValue' && w[2] === '1-Reply'));
-  assert.ok(gh.writes.some((w) => w[0] === 'updateProjectV2ItemFieldValue' && /Bugs/.test(w[2])));
-  assert.ok(gh.writes.some((w) => w[0] === 'updateProjectV2ItemFieldValue' && w[2] === '1-New'));
-  assert.ok(gh.writes.some((w) => w[0] === 'updateProjectV2ItemFieldValue' && w[1] === 'P2'));
-  assert.ok(gh.writes.some((w) => w[0] === 'addProjectV2ItemById' && w[1] === 'P2' && w[2] === 'I1'));
+  // Both boards hold the PR and the open issue; the closed issue still in Reply stays on the
+  // Dashboard (moved to Reply) and comes off the Roadmap.
+  assert.deepEqual(r, { Dashboard: { added: 2, moved: 1, archived: 0 }, Roadmap: { added: 2, moved: 0, archived: 1 } });
   assert.ok(gh.writes.some((w) => w[0] === 'archiveProjectV2Item' && w[2] === '2-old'));
   assert.ok(!gh.writes.some((w) => w[0] === 'archiveProjectV2Item' && w[2] === '1-old'));
+  assert.ok(gh.writes.some((w) => w[0] === 'updateProjectV2ItemFieldValue' && w[1] === 'P1' && w[2] === '1-Reply'));
+  assert.ok(gh.writes.some((w) => w[0] === 'addProjectV2ItemById' && w[1] === 'P2' && w[2] === 'I1'));
+  assert.ok(gh.writes.some((w) => w[0] === 'updateProjectV2ItemFieldValue' && w[2] === '2-New')); // the open issue in Reply shows as New
 });
 
 test('test_sync_dry_writes_nothing', async () => {
@@ -183,14 +185,13 @@ test('test_sync_missing_permission_names_it', async () => {
   await assert.rejects(syncProjects(fake({ deny: true }), { log: () => {} }), /Projects \(write\)/);
 });
 
-test('test_closed_issue_in_reply_stays_on_dashboard_as_reply', () => {
-  const closed = { id: 'C', label: 'HolyArrs#5', repo: 'HolyArrs/HolyArrs', isPR: false, desk: 'Reply', closedReply: true };
-  assert.deepEqual(place(closed), { dashboard: 'Reply', roadmap: null, fieldOnly: false });
-  const dash = plan([closed], [{ itemId: 'iC', contentId: 'C', open: false, status: null }, { itemId: 'iX', contentId: 'X', open: false, status: 'New' }], 'dashboard');
-  assert.deepEqual(dash.move.map((m) => [m.itemId, m.status]), [['iC', 'Reply']]);
-  assert.deepEqual(dash.archive.map((a) => a.itemId), ['iX']);
-  const road = plan([closed], [{ itemId: 'rC', contentId: 'C', open: false, status: 'Bugs' }], 'roadmap');
-  assert.deepEqual(road.archive.map((a) => a.itemId), ['rC']);
+test('test_closed_issue_comes_off_both_boards_even_in_reply', () => {
+  // Closed items are never in the open list, so a closed card (Desk Reply or not) is archived on both boards.
+  for (const which of ['dashboard', 'roadmap']) {
+    const p = plan([], [{ itemId: 'iC', contentId: 'C', open: false, status: 'New' }], which);
+    assert.deepEqual(p.archive.map((a) => a.itemId), ['iC']);
+    assert.deepEqual(p.move, []);
+  }
 });
 
 test('test_private_repo_never_reaches_roadmap', () => {
@@ -238,15 +239,30 @@ test('test_every_org_repo_is_on_the_boards', () => {
   }
 });
 
-test('an issue in another repo moves out of New once triaged, and a hand-set Desk wins', () => {
+test('an issue in another repo takes its Status from its stage label, and a hand-set Desk wins', () => {
   const it = (over = {}) => ({ isPR: false, repo: 'HolyArrs/HolyArrs-Indexers', title: 'Site broken', desk: null, roadmap: null, assignees: ['CoderLuii'], labels: ['site broken'], milestone: null, comments: [], ...over });
   const where = (over) => { const p = place(it(over)); return [p.dashboard, p.roadmap]; };
-  assert.deepEqual(where(), ['Planned', 'Planned']);
+  assert.deepEqual(where(), ['New', 'New']);
   assert.deepEqual(where({ labels: [] }), ['New', 'New']);
   assert.deepEqual(where({ assignees: [] }), ['New', 'New']);
-  assert.deepEqual(where({ comments: [{ author: 'someone', isBot: false, createdAt: at(1) }] }), ['Reply', 'Planned']);
+  assert.deepEqual(where({ labels: ['❓ Needs info'] }), ['Waiting', 'Needs info']);
+  assert.deepEqual(where({ labels: ['👍 Confirmed'] }), ['Bugs', 'Bugs']);
+  assert.deepEqual(where({ labels: ['🔧 Fixing'] }), ['Bugs', 'Bugs']);
+  assert.deepEqual(where({ labels: ['🙋 Requests'] }), ['Voting', 'Voting']);
+  assert.deepEqual(where({ labels: ['🙋 Requests'], comments: [{ author: 'someone', isBot: false, createdAt: at(1) }] }), ['Reply', 'New']);
   assert.deepEqual(where({ milestone: rel }), ['Scheduled', 'Scheduled']);
   assert.deepEqual(where({ desk: 'Voting', roadmap: 'Voting' }), ['Voting', 'Voting']);
   // The main repo still follows its fields only.
   assert.deepEqual(where({ repo: MAIN }), ['New', 'New']);
+});
+
+test('test_closed_issue_in_reply_stays_on_dashboard_off_roadmap', () => {
+  const closed = { id: 'C', label: 'HolyArrs#5', repo: MAIN, isPR: false, desk: 'Reply', closedReply: true };
+  assert.deepEqual(place(closed), { dashboard: 'Reply', roadmap: null, fieldOnly: false });
+  const dash = plan([closed], [{ itemId: 'iC', contentId: 'C', open: false, status: null }, { itemId: 'iX', contentId: 'X', open: false, status: 'New' }], 'dashboard');
+  assert.deepEqual(dash.move.map((m) => [m.itemId, m.status]), [['iC', 'Reply']]);
+  assert.deepEqual(dash.archive.map((a) => a.itemId), ['iX']);
+  const road = plan([closed], [{ itemId: 'rC', contentId: 'C', open: false, status: 'New' }], 'roadmap');
+  assert.deepEqual(road.archive.map((a) => a.itemId), ['rC']);
+  assert.deepEqual(plan([closed], [], 'roadmap').add, []);
 });

@@ -123,7 +123,7 @@
 	.box { display: block; box-sizing: border-box; width: 100%; padding: 10px 12px; overflow-wrap: anywhere; user-select: all; resize: none; border: 0; border-radius: var(--r-btn); box-shadow: inset 0 0 0 1px var(--line-strong); background: var(--surface-2); color: var(--text); font: 12px/1.5 var(--font-mono); }
 	.boxbtn { display: block; width: 100%; padding: 0; border: 0; background: none; border-radius: var(--r-btn); cursor: copy; text-align: start; }
 	.boxbtn:hover .box { box-shadow: inset 0 0 0 1px var(--text-muted); }
-	.boxbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	.boxbtn:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 2px; }
 	/* Status on the left, then Copy and Import like a dialog footer (secondary, primary); stacked full width when they don't fit. */
 	.aiacts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; }
 	.aiacts .status { flex: 1 1 auto; min-width: 0; }

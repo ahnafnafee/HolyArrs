@@ -22,7 +22,15 @@ Every variable the HolyArrs container reads. Most installs set only `PUID`, `PGI
 | `HOLYARRS_TRUSTED_PROXIES` | Your reverse proxy's address or network, comma separated. Needed for real client addresses. | none | `172.18.0.0/16` |
 | `HOLYARRS_IP_CHECK` | `off` starts with the **Public address** check on the **Status** page off. Changing it there later wins. | on | `off` |
 | `HOLYARRS_PLUGIN_GPU` | `true` lets a plugin you approved use the graphics card. This widens that plugin's sandbox; without the network lock it can also accept network connections. Ignored when HolyArrs runs as root. With NVIDIA, also set up its container toolkit. | off | `true` |
+| `HOLYARRS_OFFLINE` | `on` stops every call to HolyArrs's own servers: metadata, add-on and app updates, the install count, the public address check and picture fallback. **Refresh**, add-on installs and **Check now** are turned off, installed plugins don't start and the blocklist can't refresh. Your own services (indexers, download clients, media servers, Tailscale) are not touched. | off | `on` |
+| `HOLYARRS_ADDON_UPDATES` | `off` stops the plugin list, language pack and site card checks HolyArrs runs on its own. The blocklist is still checked every 6 hours. **Refresh** on **Add-ons** and installs still fetch. | on | `off` |
 | `HOLYARRS_UPDATE_CHECK` | `off` starts with **Tell me about new versions** off: no update request at all. For installs updated by Watchtower or similar. Changing the switch later wins. | on | `off` |
+| `HOLYARRS_UPDATES` | Fixes **Install updates** to `off`, `ask` or `auto`, so it cannot be changed in the app. `off` also runs the version in the image. | not set | `ask` |
+| `HOLYARRS_PLUGIN_LIST_URL` | Where the signed plugin list comes from; while set, language files come from it too. | `https://api.holyarrs.com/addons/plugins/` | |
+| `HOLYARRS_THEME_LIST_URL` | Where the signed theme list comes from. | `https://api.holyarrs.com/addons/themes/` | |
+| `HOLYARRS_CARD_LIST_URL` | Where the signed list of built-in site cards comes from. See [Outside hosts](../run/outside-hosts.md). | `https://api.holyarrs.com/addons/indexers/indexers.json` | |
+| `HOLYARRS_TAILSCALE_LOGIN_SERVER` | Your own Headscale server for the Tailscale plugin. See [Remote access](../run/remote-access.md). | none | `https://headscale.example.com` |
+| `HOLYARRS_RESET_OWNER` | `1` writes a one-time owner reset code to the log at start. Remove it once you are back in. See [Sign-in](../users/sessions.md). | off | `1` |
 | `HOLYARRS_MASTER_KEY_FILE` | Read the vault's master key from its own file. The `PUID` user must be able to read it. | `/config/holyarrs.key` | `/keys/holyarrs.key` |
 
 ### Names in the Sonarr and Radarr shape
@@ -67,8 +75,8 @@ For installs made by a tool, with nobody to open the wizard. HolyArrs reads thes
 | `HOLYARRS_OWNER_NAME` | Name of the owner to make when there is none yet. Needs `HOLYARRS_OWNER_PASSWORD_FILE`. Once an owner exists, it changes nothing. | none | `admin` |
 | `HOLYARRS_OWNER_PASSWORD_FILE` | File holding that owner's password, at most 4096 bytes. One newline at the end is dropped. Read only while there is no owner. | none | `/run/secrets/holyarrs_owner` |
 | `HOLYARRS_API_KEY_FILE` | File holding an API key for the owner, made like HolyArrs makes one: `hak_` and 43 random characters. HolyArrs keeps one key from it and replaces that key when the file changes. A key that was deleted, or removed by a password change, stops the start until the file holds a new one. Needs an owner. | none | `/run/secrets/holyarrs_api_key` |
-| `HOLYARRS_CONFIG_FILE` | A YAML file with your Library folders, download apps, Sources, Alerts and settings, applied at every start. Needs an owner. See [Set up from a config file](../run/config-file.md). | none | `/config-file/holyarrs.yaml` |
-| `HOLYARRS_API_KEY_SCOPES` | Scopes of that key, comma separated, as for a key made in **Settings > API > API keys**. | `all` | `read,write` |
+| `HOLYARRS_CONFIG_FILE` | A YAML file with your Library folders, download apps, Indexers, Alerts and settings, applied at every start. Needs an owner. See [Set up from a config file](../run/config-file.md). | none | `/config-file/holyarrs.yaml` |
+| `HOLYARRS_API_KEY_SCOPES` | Scopes of that key, comma separated, as for a key made in **Settings > API Keys**. | `all` | `read,write` |
 
 ## Recovery and troubleshooting
 
@@ -84,7 +92,8 @@ For installs made by a tool, with nobody to open the wizard. HolyArrs reads thes
 | `HOLYARRS_SKIP_SPACE_CHECK` | Skip the free-space check before a database update. | off | `yes` |
 | `HOLYARRS_CONFIG_IN_MEMORY` | Allow `/config` on a memory-backed folder. For test boxes; data is lost on restart. | off | `yes` |
 | `HOLYARRS_ALLOW_DESKTOP_FOLDER` | Start with `/config` in a Docker Desktop shared folder on a Mac, after you check file locks work there. HolyArrs warns on every start. | off | `1` |
-| `HOLYARRS_ALLOW_FUSE_FOLDER` | Start with `/config` on a FUSE folder that is refused, such as mergerfs. The database can be damaged there, so HolyArrs warns on every start. An Unraid user share under `/mnt/user` needs no setting: HolyArrs starts there in a slower, safer database mode with a warning. NFS and SMB stay refused. Status shows a warning while it is set. | off | `1` |
+| `HOLYARRS_ALLOW_FUSE_FOLDER` | Start with `/config` on a FUSE folder that is refused, such as mergerfs. The database can be damaged there, so HolyArrs warns on every start. An Unraid user share under `/mnt/user` needs no setting: HolyArrs starts there in a slower, safer database mode with a warning. NFS stays refused, and so does SMB without `HOLYARRS_ALLOW_CIFS_FOLDER`. Status shows a warning while it is set. | off | `1` |
+| `HOLYARRS_ALLOW_CIFS_FOLDER` | Start with `/config` on an SMB share. Not safe: slower database mode, a warning on every start, one HolyArrs per folder, no `nobrl` mount. | off | `1` |
 | `HOLYARRS_ALLOW_FAKEIP` | For a router or VPN in fake-IP mode (Clash, Surge) when you cannot put the addresses on its direct list. Lets HolyArrs use 198.18.x.x for its built-in detail, picture and update addresses over HTTPS only. See [Fake-IP proxies](../run/outside-hosts.md#fake-ip-proxies). | off | `1` |
 | `HOLYARRS_FAKEIP_RANGES` | Your proxy's own fake-IP ranges, comma separated, on top of 198.18.0.0/15. Turns on the same exception as `HOLYARRS_ALLOW_FAKEIP`, for the same addresses. Each range must be a network address inside 100.64.0.0/10, 198.18.0.0/15, 240.0.0.0/4 or fc00::/7. | none | `100.64.0.0/10` |
 | `HOLYARRS_READONLY_DOWNLOADERS` | Downloaders HolyArrs must never change, by id or address, comma separated. | none | `3,http://qbit:8080` |
@@ -120,12 +129,12 @@ A bad setup stops HolyArrs from starting. Steps are in [Sign-in and passwords](.
 
 HolyArrs ignores `HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY`, in capitals or lowercase, on purpose. Before every outside connection, HolyArrs checks the real address it is about to reach, so that a lookup can never be steered to your local network. A proxy from the environment would connect for HolyArrs, to an address HolyArrs never sees, and that check would mean nothing.
 
-When one of them is set, the log says so at start and the doctor shows a warning under **Network**. Posters, metadata and update checks still connect directly, and fail where your network blocks them. There is no app-wide proxy setting.
+When one of them is set, the log says so at start and the doctor shows a warning under **Network**. Posters, metadata and update checks still connect directly, and fail where your network blocks them. To send outside calls through a proxy, the owner can set one in **Settings > General > Proxy** (HTTP, HTTPS or SOCKS5).
 
 What to do instead:
 
 - Let HolyArrs reach the addresses in [Outside addresses](../run/outside-hosts.md) through your firewall.
-- For a Source that needs another route, set **Proxy** on that Source. It takes an HTTP or SOCKS5 proxy. See [Sources](../downloads/sources.md#for-experts).
+- For an Indexer that needs another route, set **Proxy** on that Indexer. It takes an HTTP or SOCKS5 proxy. See [Indexers](../downloads/sources.md#for-experts).
 
 ## For experts
 
@@ -133,7 +142,7 @@ What to do instead:
 
 | Variable | What it does | Default |
 | --- | --- | --- |
-| `HOLYARRS_METADATA_MODE` | Where details come from: `full` (the HolyArrs server), `own` (your own keys), `own+extras` (your own keys, and the HolyArrs server for all four extras), `own+` followed by some of `streaming`, `charts`, `wiki` and `anime` joined by `+` (for example `own+streaming+wiki`: just those extras) or `off`. Set, it locks the choice in **Settings > Metadata**. A value HolyArrs does not understand turns lookups off and shows a red line in Health. | the choice in Settings, else `full` |
+| `HOLYARRS_METADATA_MODE` | Where details come from: `full` (the HolyArrs server), `own` (your own keys), `own+extras` (your own keys, and the HolyArrs server for all four extras), `own+` followed by some of `streaming`, `charts`, `wiki` and `anime` joined by `+` (for example `own+streaming+wiki`: just those extras) or `off`. Set, it locks the choice in **Settings > Posters & Info**. A value HolyArrs does not understand turns lookups off and shows a red line in Health. | the choice in Settings, else `full` |
 | `HOLYARRS_METADATA_URL` | The metadata server address. `off` means your own keys (before 1.1.0 it stopped HolyArrs at start). | `https://api.holyarrs.com` |
 | `HOLYARRS_TMDB_KEY` | Your own TMDB read access token. Set, TMDB reads go straight to TMDB instead of the metadata server. | none |
 | `HOLYARRS_TVDB_URL`, `HOLYARRS_FANART_URL`, `HOLYARRS_OMDB_URL` | Stand-in addresses for TheTVDB, fanart.tv and OMDb. For tests only. | none |
@@ -151,7 +160,7 @@ Each adds one item at start. Used for demos and tests; the first-run wizard does
 | --- | --- |
 | `HOLYARRS_MOVIES` | A movie Library folder. |
 | `HOLYARRS_QBITTORRENT_URL` | A qBittorrent downloader. |
-| `HOLYARRS_SOURCE_URL` | A Torznab source with no key. |
+| `HOLYARRS_SOURCE_URL` | A Torznab indexer with no key. |
 
 </details>
 

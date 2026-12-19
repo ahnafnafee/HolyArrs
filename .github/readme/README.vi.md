@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.2: nhập tệp thủ công từ Thư viện.** Tệp phim được kiểm tra thời lượng, hình và tiếng trước khi nhập, kèm nhiều bản sửa lỗi. [Xem có gì mới](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: ít lượt tải bị kẹt hơn.** Đã sửa torrent chết và bị đứng, nhập từ Usenet và biểu ngữ siêu dữ liệu. [Xem có gì mới](https://holyarrs.com/whats-new/)
 
 > Mọi poster, trailer và điểm đánh giá trong HolyArrs của bạn đều đến từ một máy chủ do chính tôi vận hành và trả tiền, để nó luôn miễn phí cho mọi người. Nếu HolyArrs làm buổi xem phim của bạn vui hơn một chút, một lượt tài trợ sẽ giúp giữ đèn sáng cho tất cả chúng ta 💛
 >
@@ -82,7 +82,7 @@ services:
 docker compose up -d
 ```
 
-Mở `http://your-server:6262` và tạo tài khoản chủ sở hữu. Phần thiết lập ngắn sẽ dẫn bạn qua các thư mục, một trình tải xuống và một Nguồn.
+Mở `http://your-server:6262` và tạo tài khoản chủ sở hữu. Phần thiết lập ngắn sẽ dẫn bạn qua các thư mục, một trình tải xuống và một Indexer.
 
 Không phải đi tìm khóa API. Không cần container thứ hai. Mọi tùy chọn đều được giải thích trong [sổ tay](#manual) ở phía dưới.
 
@@ -109,15 +109,15 @@ Nên tôi đã xây dựng nó.
 
 ## 🎬 Yêu cầu một mục, và nó xuất hiện trong Thư viện của bạn
 
-Có người yêu cầu một mục. HolyArrs tìm trong các Nguồn của bạn, chọn bản phát hành tốt nhất theo Quy tắc chọn của bạn, gửi nó đến trình tải xuống của bạn và xếp nó vào Thư viện. Máy chủ media của bạn sẽ biết ngay khi nó về.
+Có người yêu cầu một mục. HolyArrs tìm trong các Indexer của bạn, chọn bản phát hành tốt nhất theo Quy tắc chất lượng của bạn, gửi nó đến trình tải xuống của bạn và xếp nó vào Thư viện. Máy chủ media của bạn sẽ biết ngay khi nó về.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Duyệt như một ứng dụng xem phim trực tuyến. Yêu cầu bất cứ thứ gì. Nó tự tìm. Gửi thẳng đến trình tải xuống của bạn. Giữ lại phụ đề. Vào Thư viện của bạn." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | Duyệt như một ứng dụng xem phim trực tuyến. Rê chuột lên một mục và trailer sẽ phát. |
-| 🙋 **Requests** | Cả một bộ phim bộ hoặc chỉ một mùa. Bạn duyệt, hoặc để những người đáng tin bỏ qua hàng chờ. Danh sách xem của Plex và Pulsarr có thể trở thành yêu cầu. |
-| 🎯 **Pick rules** | Bạn quyết định bản phát hành nào thắng: dung lượng, chất lượng, ngôn ngữ. |
+| 🙋 **Requests** | Một bộ phim lẻ, cả một bộ phim bộ hoặc chỉ một mùa. Bạn duyệt, hoặc để những người đáng tin bỏ qua hàng chờ. Danh sách xem của Plex và Pulsarr có thể trở thành yêu cầu. |
+| 🎯 **Quality Rules** | Bạn quyết định bản phát hành nào thắng: dung lượng, chất lượng, ngôn ngữ. |
 | 💬 **Phụ đề** | Theo các ngôn ngữ bạn chọn, được tìm trên các trang phụ đề và giữ cùng với tệp. |
 | 📅 **Calendar** | Những gì sắp phát sóng tiếp theo của mọi thứ bạn theo dõi. |
 | 🔔 **Alerts** | Discord, email, Telegram, ntfy, Gotify, Pushover hoặc một webhook. |
@@ -148,27 +148,26 @@ Có người yêu cầu một mục. HolyArrs tìm trong các Nguồn của bạ
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Trình tải xuống: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Máy chủ media: Plex, Jellyfin, Emby." /></picture>
 
 - **Trình tải xuống:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Máy chủ media:** Plex, Jellyfin, Emby
-- **Nguồn:** mọi indexer Torznab hoặc Newznab, hoặc Prowlarr hoặc Jackett
-- **Nhập thiết lập từ:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Máy chủ media:** Plex, Jellyfin, Emby, Silo (bản xem trước), Kodi, Navidrome/Subsonic
+- **Indexer:** các trang torrent tích hợp sẵn, mọi indexer Torznab hoặc Newznab, hoặc Prowlarr hoặc Jackett của bạn
 
 <a id="moving"></a>
 
 ## 🚚 Mang thiết lập cũ của bạn theo
 
-Mở **Settings > Import from other apps**, thêm địa chỉ và khóa API của từng ứng dụng cũ (hoặc một tệp zip sao lưu), chọn những gì sẽ được đưa sang, rồi chọn **Import**. Bạn có thể hoàn tác một lần nhập sau đó.
+Mở **Settings > Import from Old Apps**, thêm địa chỉ và khóa API của từng ứng dụng cũ (qBittorrent: hoặc tên người dùng và mật khẩu) (hoặc một tệp zip sao lưu), chọn những gì sẽ được đưa sang, rồi chọn **Import**. Bạn có thể hoàn tác một lần nhập sau đó.
 
 | Từ | Những gì được đưa sang |
 |---|---|
-| Sonarr, Radarr, Lidarr | Thư mục Thư viện, các mục, hồ sơ chất lượng thành Quy tắc chọn, mục loại trừ, cách đặt tên, indexer và trình tải xuống |
-| Prowlarr | Indexer thành các Nguồn |
-| Bazarr | Ngôn ngữ phụ đề mặc định |
+| Sonarr, Radarr, Lidarr | Thư mục Thư viện, các mục, hồ sơ chất lượng thành Quy tắc chất lượng, mục loại trừ, cách đặt tên, indexer và trình tải xuống |
+| Prowlarr | Các indexer |
+| Bazarr | Ngôn ngữ phụ đề mặc định và các trang phụ đề không cần tài khoản |
 | Seerr, Overseerr | Mọi người và các yêu cầu đang chờ hoặc đã duyệt của họ |
 | qBittorrent, SABnzbd | Trình tải xuống |
 
 HolyArrs chỉ đọc các ứng dụng cũ của bạn và không thay đổi gì trong đó, nên bạn có thể chạy cả hai song song cho đến khi tin tưởng nó.
 
-Khóa và mật khẩu được để lại; bạn nhập lại hoặc nhập từ một tệp. Định dạng tùy chỉnh, thẻ và lịch sử không được đưa sang. Tệp media không bao giờ bị di chuyển. Từng bước: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Khóa và mật khẩu được để lại; bạn nhập lại hoặc nhập từ một tệp. Định dạng tùy chỉnh được đưa sang dưới dạng đặc điểm của Quy tắc chất lượng chấm điểm chúng; thẻ thì không. Sonarr và Radarr mang theo lịch sử tải xuống gần đây. Tệp media không bao giờ bị di chuyển. Từng bước: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Những gì nó chưa làm được
 
@@ -281,7 +280,7 @@ Mỗi tham số được viết dưới dạng `<outside>:<inside>`. Chỉ đổ
 | `-v /tv` | Tùy chọn. Một thư mục Thư viện cho phim bộ. |
 | `-v /music` | Tùy chọn. Một thư mục Thư viện cho nhạc. |
 | `-v /downloads` | Tùy chọn. Thư mục tải xuống của trình tải xuống của bạn. |
-| `--read-only=true` | Tùy chọn. Chỉ `/config` và `/tmp` cần ghi được. |
+| `--read-only=true` | Tùy chọn. Thêm `--tmpfs /tmp`; chỉ `/config` và `/tmp` cần ghi được. |
 | `--user=1000:1000` | Tùy chọn. Khởi động với một người dùng cố định. Khi đó `PUID` và `PGID` bị bỏ qua. |
 
 Thêm biến (reverse proxy, URL base, đường dẫn lưu): [Biến môi trường](https://docs.HolyArrs.com/reference/env-vars/).
@@ -312,7 +311,7 @@ HolyArrs không bao giờ đổi chủ sở hữu của các thư mục media ho
 
 Mở `http://your-server:6262` và tạo tài khoản chủ sở hữu ngay. Không có mật khẩu mặc định. Cho đến khi bạn tạo nó, ai mở HolyArrs trước sẽ trở thành chủ sở hữu.
 
-Phần thiết lập mở ra tiếp theo sẽ hỏi về các thư mục, một trình tải xuống và một Nguồn. Hướng dẫn: [First run](https://docs.HolyArrs.com/start/first-run/).
+Phần thiết lập mở ra tiếp theo sẽ hỏi về các thư mục, một trình tải xuống và một Indexer. Hướng dẫn: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -337,7 +336,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Nếu phiên bản mới thay đổi cách lưu dữ liệu, HolyArrs sẽ sao lưu trước. Để quay lại bản đó: `docker exec holyarrs /holyarrs restore --pre-update`, rồi `docker restart holyarrs`. Không bao giờ xóa `/config` khi cập nhật. Xem [Updates](https://docs.HolyArrs.com/run/updates/).
+Nếu phiên bản mới thay đổi cách lưu dữ liệu, HolyArrs sẽ sao lưu trước. Để quay lại, hãy làm theo [Quay lại phiên bản cũ](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). Không bao giờ xóa `/config` khi cập nhật.
 
 ## Bảo mật
 
@@ -395,7 +394,7 @@ Xem thêm: [Khắc phục sự cố](https://docs.HolyArrs.com/help/troubleshoot
 | --- | --- |
 | Một câu hỏi | [Discord](https://discord.com/invite/mthsvesKpC) |
 | Một ý tưởng hoặc một lá phiếu | [r/HolyArrs](https://reddit.com/r/HolyArrs) và [lộ trình](https://holyarrs.com/roadmap/) |
-| Một lỗi | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (chỉ dành cho lỗi và lộ trình) |
+| Một lỗi | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (lỗi, lộ trình và các pull request đã lên kế hoạch) |
 | Một vấn đề bảo mật | [SECURITY](../SECURITY.md) |
 | Việc khác | support@HolyArrs.com |
 
@@ -403,7 +402,7 @@ Xem thêm: [Khắc phục sự cố](https://docs.HolyArrs.com/help/troubleshoot
 
 Đọc [CONTRIBUTING](../CONTRIBUTING.md), rồi [Architecture](../../docs/dev/architecture.md) và [Setup](../../docs/dev/setup.md). Hãy mở một issue trước khi thay đổi lớn.
 
-Ở pull request đầu tiên của bạn, một bot sẽ nhờ bạn chấp nhận một thỏa thuận giấy phép ngắn ([CLA.md](../CLA.md)). Một lần nhấn, chỉ một lần.
+Ở pull request đầu tiên của bạn, một bot sẽ nhờ bạn chấp nhận một thỏa thuận giấy phép ngắn ([CLA.md](../CLA.md)). Bạn trả lời bằng một câu, chỉ một lần.
 
 ## Giấy phép
 

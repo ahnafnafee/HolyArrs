@@ -54,3 +54,5 @@
 .tp-vrow .tp-row-end { justify-content: flex-start; }
 
 .tp .ui-shelf .ui-person .ph { width: min(var(--size), 100% - 8px); height: auto; aspect-ratio: 1; }
+/* One heading style for a section of a Library tab (Seasons, Releases, File): the same for movie, show and artist. */
+.section-head { margin: 28px 0 12px; font: 700 20px/1.2 var(--font-ui); letter-spacing: -.01em; }

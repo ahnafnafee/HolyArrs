@@ -180,6 +180,7 @@ Symlink bool `json:"symlink,omitempty"`
 ReplacesFileID *int64 `json:"replaces_file_id,omitempty"`
 Confidence float64 `json:"confidence"`
 Why []string `json:"why"`
+Unmatched bool `json:"unmatched,omitempty"`
 == PlaceResult
 SourceFile string `json:"source_file"`
 Outcome string `json:"outcome"`

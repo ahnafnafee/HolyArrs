@@ -24,7 +24,7 @@ import (
 const installationGroup, installationKey = "links", "metadata_service_installation_token"
 
 // Hosted is the metadata server every install uses (ServiceURL):
-// TMDB reads go through its /v1/tmdb with this install's credential, music
+// TMDB reads go through its /metadata/v1/tmdb with this install's credential, music
 // lookups through its schema-1 API. A person's own TMDB key
 // (HOLYARRS_TMDB_KEY, or the lab's HOLYARRS_TMDB_TOKEN_FILE) sends TMDB reads
 // straight to TMDB instead. A TMDB key saved in Settings is used while the
@@ -117,6 +117,8 @@ func NewHosted(v *secrets.Vault) (*Hosted, error) {
 		log.Printf("metadata: %s is not full, own or off, so lookups are off", EnvMode)
 	case modes.Locked():
 		log.Printf("metadata: details come from %s (set by the Docker settings)", modes.Current())
+	case modes.OffByOffline():
+		log.Printf("metadata: off, because offline mode is on (%s)", outbound.EnvOffline)
 	case h.OwnKey:
 		log.Printf("metadata: TMDB directly with the key from the environment")
 	default:

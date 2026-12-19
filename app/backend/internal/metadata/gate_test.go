@@ -33,7 +33,7 @@ func (n *gateNext) RoundTrip(req *http.Request) (*http.Response, error) {
 
 func gateReq(t *testing.T, ctx context.Context) *http.Request {
 	t.Helper()
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.example/v1/x", nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.example/metadata/v1/x", nil)
 	return req
 }
 

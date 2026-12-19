@@ -22,7 +22,7 @@ func TestAnimeMapReadsServer(t *testing.T) {
 	var asked []string
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
 		asked = append(asked, r.URL.RawQuery)
-		if r.URL.Path != "/v1/anime/map" {
+		if r.URL.Path != "/metadata/v1/anime/map" {
 			w.WriteHeader(404)
 			return
 		}

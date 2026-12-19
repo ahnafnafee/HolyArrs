@@ -1,0 +1,26 @@
+version = "1.4.6"
+theme = "Offline mode: one setting stops every call to HolyArrs's own servers."
+images = [
+  {registry = "Docker Hub", name = "holyarrs/holyarrs"},
+]
+docs_url = ""
+
+[groups]
+Setup = [
+  "Fixed: Offline mode and the Languages page work as described. (#2546)",
+]
+
+[[highlights]]
+line = "HOLYARRS_OFFLINE=on stops every call to HolyArrs's own servers."
+issues = [2539]
+shot = "Status, Calls to HolyArrs card"
+
+[[highlights]]
+line = "Plugins, themes and indexers all download from one address."
+issues = [2531]
+shot = "Add-ons page"
+
+[[highlights]]
+line = "Languages download from that same address."
+issues = [2529]
+shot = "Languages page"

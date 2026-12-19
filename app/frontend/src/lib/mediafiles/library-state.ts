@@ -43,7 +43,7 @@ const look: Record<LibStateKey, [LibTone, IconName, StatusKind]> = {
 	paused: ['idle', 'pause', 'downloading'],
 	downloading: ['info', 'download', 'downloading'],
 	queued: ['info', 'clock', 'downloading'],
-	approved: ['ok', 'waiting', 'approved'],
+	approved: ['idle', 'waiting', 'approved'],
 	waiting_approval: ['idle', 'waiting', 'requested'],
 	not_out_yet: ['idle', 'calendarDay', 'coming_soon'],
 	not_kept: ['idle', 'x', 'turned_down'],
@@ -123,7 +123,7 @@ export function keepWords(t: TitleView): string {
 	return q ? tr('mediafiles.keep.offQ', { q }) : tr('mediafiles.poster.notKept');
 }
 
-// Anything ranked at or above Better copy needs attention.
+// Anything ranked at or above Below good enough needs attention.
 export function isProblem(s: LibState | null): boolean {
 	return !!s && s.rank <= order.indexOf('better_wanted');
 }
@@ -147,7 +147,7 @@ function askOf(t: TitleView): 'asked' | 'approved' | 'turned_down' | null {
 
 // Maps a request answer to a state when nothing is owned yet.
 function askState(ask: ReturnType<typeof askOf>): LibState | null {
-	if (ask === 'approved') return make('approved', tr('mediafiles.state.searching'));
+	if (ask === 'approved') return make('approved', tr('ui.titleStatus.approved'));
 	if (ask === 'asked') return make('waiting_approval', tr('mediafiles.state.waiting'));
 	if (ask === 'turned_down') return make('declined', tr('mediafiles.state.declined'));
 	return null;
@@ -170,7 +170,7 @@ function movieState(t: TitleView, now: number): LibState {
 		return make('downloading', tr('mediafiles.state.downloadingPct', { p }), p);
 	}
 	if (slots.some((s) => s.file?.State === 'missing')) return make('missing_file', tr('mediafiles.state.missingFile'));
-	if (st('better_wanted')) return make('better_wanted', tr('mediafiles.state.betterCopy'));
+	if (st('better_wanted')) return make('better_wanted', tr('shows.list.belowGoodEnough'));
 	const has = slots.some((s) => s.state === 'in_library' || s.state === 'no_hardlink' || !!s.file);
 	// A file there is In library, kept up to date or not; the quality is the Quality column's to show.
 	if (has) return make('in_library', tr('mediafiles.state.inLibrary'));
@@ -204,7 +204,7 @@ function groupState(t: TitleView, now: number): LibState | null {
 	}
 	if (!kept && s.missing === 0) return s.in_library > 0 ? inLibrary(t) : notKept();
 	if (s.missing > 0) return make('missing', tr('mediafiles.state.missingN', { n: s.missing }));
-	if (s.better_wanted > 0) return make('better_wanted', tr('mediafiles.state.betterCopyN', { n: s.better_wanted }));
+	if (s.better_wanted > 0) return make('better_wanted', `${s.better_wanted} · ${tr('shows.list.belowGoodEnough')}`);
 	if (s.in_library === 0) {
 		const next = show ? t.show?.next_air_date : t.artist?.next_release;
 		if (s.not_out_yet > 0 || next) return make('not_out_yet', next && Date.parse(next) > now ? tr('mediafiles.state.upcomingOn', { date: date(next) }) : tr('mediafiles.state.upcoming'));

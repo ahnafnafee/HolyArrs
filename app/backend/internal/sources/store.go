@@ -128,10 +128,18 @@ type missingFilter struct {
 	TitleID   int64  // 0 for every Title
 	Folder    int64  // Library folder of the Version, 0 for every folder
 	EarlyShow bool   // include episodes whose schedule gate has not opened
+	// NotWaited is Searcher.NoDownloadWaited.
+	NotWaited func(col string) string
 }
 
 // from is the FROM and WHERE of the Slots that may be searched; arguments come from args.
+// A Slot keeps pointing at its last Download after that one ends; only one it
+// still waits on keeps it out (see Searcher.NoDownloadWaited).
 func (f missingFilter) from() string {
+	free := "s.active_download_id IS NULL"
+	if f.NotWaited != nil {
+		free = f.NotWaited("s.active_download_id")
+	}
 	ph := strings.TrimSuffix(strings.Repeat("?, ", len(f.States)), ", ")
 	showGate := " AND s.state != 'not_out_yet'"
 	if f.EarlyShow {
@@ -139,7 +147,8 @@ func (f missingFilter) from() string {
 	}
 	return ` FROM slots s JOIN items i ON i.id = s.item_id JOIN versions v ON v.id = s.version_id
 		JOIN titles t ON t.id = i.title_id
-		WHERE s.state IN (` + ph + `) AND (? = '' OR t.kind = ?) AND (? = 0 OR t.id = ?) AND (? = 0 OR v.library_folder_id = ?) AND ` + mediafiles.SlotKeptSQL("i.keep_up_to_date = 1") + ` AND t.state = 'active' AND s.active_download_id IS NULL
+		WHERE s.state IN (` + ph + `) AND (? = '' OR t.kind = ?) AND (? = 0 OR t.id = ?) AND (? = 0 OR v.library_folder_id = ?) AND ` + mediafiles.SlotKeptSQL("i.keep_up_to_date = 1") + ` AND t.state = 'active'
+		AND ` + free + `
 		AND NOT ` + mediafiles.LookOnlySQL + `
 		AND (t.kind = 'movie' OR (? AND t.kind = 'show' AND t.keep_up_to_date = 1` + showGate + ` AND i.dropped_at IS NULL
 			AND (s.file_id IS NOT NULL OR ` + mediafiles.ShowOtherFolderFileSQL + ` IS NULL)

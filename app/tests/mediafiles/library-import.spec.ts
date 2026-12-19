@@ -143,7 +143,7 @@ test('Import files by hand: Change matches a wrongly named file to another Libra
 	await expect(page).toHaveURL(new RegExp(`/library/${right}$`));
 	await page.getByRole('tab', { name: 'Library' }).click();
 	const pane = page.getByTestId('lib-pane');
-	await expect(pane).toContainText('In your library');
+	await expect(pane).toContainText('In library');
 	await expect(pane).toContainText(basename(target));
 });
 

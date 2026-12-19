@@ -179,7 +179,7 @@
 		font: 600 22px/1 var(--font-mono);
 		caret-color: var(--accent);
 	}
-	.digit:focus { outline: none; border-color: var(--accent) !important; }
+	.digit:focus { outline: none; border-color: color-mix(in srgb, var(--text, #fff) 35%, transparent) !important; }
 	.dash { align-self: center; color: rgb(255 255 255 / 0.4); }
 	:global(.light) .digit { background: rgb(255 255 255 / 0.6); border-color: rgb(255 255 255 / 0.75); color: #111; }
 	:global(.light) .dash { color: rgb(0 0 0 / 0.35); }

@@ -17,6 +17,8 @@ export interface LanguageRow {
 export interface LanguageList {
 	languages: LanguageRow[];
 	auto_browser: boolean;
+	/** HOLYARRS_OFFLINE=on: nothing can be downloaded. */
+	offline?: boolean;
 }
 
 /** offer: the language to ask about; failed: the language that couldn't be downloaded (shown until dismissed). */

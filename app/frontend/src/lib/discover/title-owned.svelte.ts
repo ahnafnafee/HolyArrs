@@ -3,9 +3,8 @@ import type { HeldBetter } from '#lib/mediafiles/index.ts';
 import { ShowVersions } from '#lib/shows/index.ts';
 import { airedEpisodes, allEpisodes, keepWords, leftInDownloader, qualityBadges } from '#lib/mediafiles/index.ts';
 import { MovieVersions } from '#lib/movies/index.ts';
-import { replaceState } from '$app/navigation';
-import { page } from '$app/state';
 import { tick } from 'svelte';
+import { pickTab, readTab, visibleTabs, type TitleTab, type TitleTabItem } from '#lib/ui/title-tabs.ts';
 import { to } from '#lib/core/paths.ts';
 import { api, message } from '#lib/core/api.ts';
 import { session } from '#lib/core/session.svelte.ts';
@@ -57,7 +56,8 @@ export function createOwnedTitle() {
 		// The tab a title opens on: the one in the address (links from the Library always carry one), else the person's choice for titles opened from other pages.
 		const otherDefault = (): 'overview' | 'library' => (views.get('title.open') === 'library' ? 'library' : 'overview');
 		const askedTab = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('tab');
-		let ownTab = $state<'overview' | 'library'>(askedTab === 'episodes' || askedTab === 'library' ? 'library' : askedTab === 'overview' ? 'overview' : otherDefault());
+		// Four tabs: the address names one only if this person may see it (History and Settings are for people who manage the library).
+		let ownTab = $state<TitleTab>(pickTab(typeof location === 'undefined' ? null : readTab(location.search), visibleTabs(true, session.can('manage_library')), otherDefault()));
 		// Opened on the Library tab by that choice (no tab in the address): the page scrolls to it as a Library link does.
 		const landOnOpen = askedTab === null && ownTab === 'library';
 		// A question to ask before leaving the Library tab (the show switch's remembered partly kept
@@ -66,27 +66,21 @@ export function createOwnedTitle() {
 		function guardTab(fn: (() => Promise<boolean>) | null) {
 			leaveLibrary = fn;
 		}
-		function setTab(v: typeof ownTab) {
-			const ask = ownTab === 'library' && v !== 'library' ? leaveLibrary : null;
-			if (ask) return void ask().then((go) => go && showTab(v));
-			showTab(v);
-		}
-		// Keeps the open tab in the address, so reload and Back land on the same tab.
-		function showTab(v: typeof ownTab) {
+		// The TitleTabs row writes the open tab to the address (?tab=), so reload and Back land on the same tab.
+		function setTab(v: TitleTab) {
+			if (!visibleTabs(true, manage).includes(v)) return;
+			// The remembered selection lasts while any of the three owned tabs is open (the panes stay mounted): only Overview leaves it.
+			const ask = ownTab !== 'overview' && v === 'overview' ? leaveLibrary : null;
+			if (ask) return void ask().then((go) => go && (ownTab = v));
 			ownTab = v;
-			const url = new URL(location.href);
-			if (v === otherDefault()) url.searchParams.delete('tab');
-			else url.searchParams.set('tab', v);
-			if (v === 'overview' && url.hash === '#h-library') url.hash = '';
-			replaceState(url, page.state);
 		}
-		// The tabs of an owned title: Overview (this page) and Library (status, seasons and episodes, files, activity, settings).
-		const ownTabs = $derived.by(() => {
+		// The tabs of an owned title: Overview (this page), Library (status, seasons and episodes, files), History and Settings (people who manage the library).
+		const ownTabs = $derived.by((): TitleTabItem[] => {
 			const o = owned;
 			if (!o) return [];
-			const out: { v: typeof ownTab; label: string; count?: string; alert?: boolean }[] = [{ v: 'overview', label: t('discover.titleOwned.overview') }];
-			out.push({ v: 'library', label: t('discover.titleOwned.library'), alert: ownState.kind === 'failed' || (o.show?.failed ?? 0) > 0 });
-			return out;
+			const words: Record<TitleTab, string> = { overview: t('discover.titleOwned.overview'), library: t('discover.titleOwned.library'), history: t('discover.titleLibrary.history'), settings: t('discover.titleOwned.settings') };
+			const failedN = o.show ? (o.show.failed ?? 0) : (o.slots ?? []).filter((x) => x.state === 'failed').length || (ownState.kind === 'failed' ? 1 : 0);
+			return visibleTabs(true, manage).map((v) => ({ v, label: words[v], alert: v === 'history' && failedN > 0 ? t('discover.titleOwned.failedCount', { n: failedN }) : undefined }));
 		});
 		// Pick a release for the whole title, one season or one episode.
 		let pickScope = $state<{ label: string; query: string; body: Record<string, unknown> } | null>(null);
@@ -157,7 +151,7 @@ export function createOwnedTitle() {
 				{ group: t('discover.titleOwned.groupFiles'), items: [
 					{ label: t('discover.titleOwned.renameFiles'), icon: 'copy', run: () => (renameOpen = true) },
 					{ label: t('discover.titleOwned.addVersion'), icon: 'plus', run: () => void addVersion() },
-					{ label: t('discover.titleOwned.settings'), icon: 'tools', run: () => setTab('library') }
+					{ label: t('discover.titleOwned.settings'), icon: 'tools', run: () => setTab('settings') }
 				] },
 				{ group: t('discover.titleOwned.groupKeep'), items: [
 					{ label: o.keep_up_to_date ? t('discover.titleOwned.stopKeeping') : t('discover.titleOwned.keepUpToDate'), icon: 'check', run: () => ownRun('keep'), busy: busyAction === 'keep', sub: keepWords(o) },
@@ -240,6 +234,10 @@ export function createOwnedTitle() {
 		},
 		get ownTab() {
 			return ownTab;
+		},
+		/** The tab the address leaves out: the person's open-on choice. */
+		get defaultTab() {
+			return otherDefault();
 		},
 		set ownTab(v) {
 			ownTab = v;

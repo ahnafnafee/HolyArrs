@@ -22,7 +22,6 @@
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import { loadAskedBy, type AskedByAnswer } from '#lib/ui/asked-by.ts';
-	import AskedByLine from '#lib/ui/AskedByLine.svelte';
 	import { audienceOf, titleStatus } from '#lib/ui/title-status.ts';
 	import TitleScores from './TitleScores.svelte';
 	import TitleTrailers from './TitleTrailers.svelte';
@@ -30,8 +29,9 @@
 	import { NoDownloaderNote } from '#lib/downloads/index.ts';
 	import { WatchLinks } from '#lib/mediaservers/index.ts';
 	import TitleLibrary from './TitleLibrary.svelte';
+	import TitleTabs from '#lib/ui/TitleTabs.svelte';
 	import TitleOwnedSheets from './TitleOwnedSheets.svelte';
-	import { type NeverAddEntry, SearchOutcomeLine, keptSeasons, completeSeasons, seasonsToAsk, QuickAsk, AddMovieDialog, AddShowDialog, AskShowDialog, AskMovieDialog, fourKReady, askQualities, copyMissing } from '#lib/requests/index.ts';
+	import { type NeverAddEntry, keptSeasons, completeSeasons, seasonsToAsk, QuickAsk, AddMovieDialog, AddShowDialog, AskShowDialog, AskMovieDialog, fourKReady, askQualities, copyMissing } from '#lib/requests/index.ts';
 	import { seasonWords, SeasonFolds } from '#lib/shows/index.ts';
 	import { detailPath, fourKOffer, isDetailKind, loadDetails, metadataDownText, metadataDownTitle, metadataHealth, remembered, type TitleDetails } from '#lib/metadata/index.ts';
 	import type { GateDefaults } from '#lib/mediafiles/index.ts';
@@ -56,10 +56,12 @@
 	import type { MenuItem } from '#lib/ui/Menu.svelte';
 	import HideSheet from './HideSheet.svelte';
 	import CheckReleasesSheet from './CheckReleasesSheet.svelte';
-	import { chosenToast, LeavingBadge } from '#lib/mediafiles/index.ts';
+	import { chosenToast } from '#lib/mediafiles/index.ts';
+	import TitleInfoMenu from '#lib/ui/TitleInfoMenu.svelte';
 	import type { Choice, ReleaseView } from '#lib/core/types.ts';
 	import { hiddenPill, type Hide } from './hidden.ts';
 	import { neverAddEntries } from './never-add.ts';
+	import OneRowChips from './OneRowChips.svelte';
 	import { createLibraryLanding } from '#lib/ui/library-landing.ts';
 	const land = createLibraryLanding(() => own.landOnOpen);
 
@@ -105,6 +107,8 @@
 		};
 	});
 	const ownState = $derived(own.ownState);
+	// A show with episodes still missing leads with the action, not its count.
+	const getMissing = $derived(manage && ownState.kind === 'have' && !!own.owned?.show && own.owned.show.in_library < own.owned.show.episodes - (own.owned.show.not_out_yet ?? 0));
 	const ownBadges = $derived(own.ownBadges);
 	const ownTab = $derived(own.ownTab);
 	const ownTabs = $derived(own.ownTabs);
@@ -451,7 +455,7 @@
 	});
 	const topScores = $derived(picked.scores);
 	const topTmdb = $derived(picked.tmdb);
-	const tags = $derived((info?.keywords ?? []).slice(0, 10));
+	const tags = $derived((info?.keywords ?? []).slice(0, 12));
 	// The reader's own country's rating first (Spain's "7", not "PG"), then the US one.
 	const cert = $derived(details ? (details.ratings?.[appLang.value] ?? rich?.certification ?? certOf(details.rating) ?? '') : '');
 	// About band: every score this title has (first is the big one), the award count, and three fact columns.
@@ -559,13 +563,13 @@
 			statusLabel={hiddenShown(d) ? hiddenPill(d.hides ?? [], people) : ownedOn ? ownedOnWords(ownedOn) : d.neverAdd || d.ask ? heroPill(d).label : undefined}
 			vtName={tmdbArtName(d.kind, d.tmdb)}
 		>
-			{#snippet byline()}{#if ownedOn && serverCopy}<span data-testid="server-copy">{t('discover.titlePage.serverQuality', { server: ownedOn, quality: serverCopy.quality })}</span>{:else if owned}<AskedByLine {askers} /><LeavingBadge titleId={owned.id} />{#if ownState.kind !== 'have' && ownState.kind !== 'downloading'}<SearchOutcomeLine titleId={owned.id} />{/if}{/if}{/snippet}
+			{#snippet byline()}{#if ownedOn && serverCopy}<span data-testid="server-copy">{t('discover.titlePage.serverQuality', { server: ownedOn, quality: serverCopy.quality })}</span>{/if}{/snippet}
 			{#snippet actions()}
 				{#if owned}
-					<ActionButton icon={ownState.kind === 'have' ? 'check' : ownState.kind === 'failed' ? 'refresh' : ownState.kind === 'downloading' ? 'download' : 'search'} label={ownState.label} caption={ownState.kind === 'failed' && manage ? t('discover.titlePage.retry') : ownState.kind === 'missing' && manage ? t('discover.titlePage.searchNow') : ownState.label} primary onclick={() => (manage && (ownState.kind === 'failed' || ownState.kind === 'missing') ? own.ownRun('search') : own.setTab('library'))} data-testid="hero-library" />
+					<ActionButton icon={getMissing ? 'search' : ownState.kind === 'have' ? 'check' : ownState.kind === 'failed' ? 'refresh' : ownState.kind === 'downloading' ? 'download' : 'search'} label={ownState.label} caption={getMissing ? t('discover.titlePage.getMissing') : ownState.kind === 'failed' && manage ? t('discover.titlePage.retry') : ownState.kind === 'missing' && manage ? t('discover.titlePage.searchNow') : ownState.label} primary={ownState.kind !== 'have' || getMissing} onclick={() => (manage && (getMissing || ownState.kind === 'failed' || ownState.kind === 'missing') ? own.ownRun('search') : own.setTab('library'))} data-testid="hero-library" />
 					{#if manage && ownState.kind !== 'missing'}<WatchLinks titleId={owned.id} />{/if}
 					{#if own.held.length}<ActionButton icon="star" pill label={t('mediafiles.heldBetter.title')} caption={t('mediafiles.filter.better')} onclick={() => (own.heldOpen = true)} data-testid="hero-better-copy" />{/if}
-					{#if ownShown || titleMenu.length}<ActionMenu label={t('discover.titlePage.moreActions')} caption={t('discover.titlePage.more')} icon="more" items={titleMenu} />{/if}
+					<TitleInfoMenu titleId={owned.id} {askers} items={titleMenu} search={ownState.kind !== 'have' && ownState.kind !== 'downloading'} label={t('discover.titlePage.moreActions')} caption={t('discover.titlePage.more')} />
 					{#if mayAsk}{#if oneButton}{@render askCopyButton(d)}{:else}{@render ask4kButton(d)}{/if}{/if}
 					{#if manage && d.neverAdd && (d.kind === 'movie' || d.kind === 'show')}
 						<ActionButton icon="check" pill label={t('discover.titlePage.allowAgainLabel', { name: d.name })} caption={t('discover.titlePage.allowAgain')} disabled={allowing} onclick={() => allowAgain(d)} data-testid="hero-allow-again" />
@@ -627,32 +631,23 @@
 		{#snippet factsLine()}
 			{@const parts = heroFacts(d).slice(0, heroFacts(d).length - d.genres.slice(0, d.kind === 'show' ? 2 : 3).length)}
 			<div class="calm-meta">
-				{#each parts as f, i (i)}{#if i}<span class="sep" aria-hidden="true">·</span>{/if}<span>{f}</span>{/each}
-				{#if cert}<span class="sep" aria-hidden="true">·</span><span class="fb cert">{cert}</span>{/if}
-				{#if topScores.length || topTmdb}<span class="sep" aria-hidden="true">·</span><a class="top-scores" href="#ratings" title={t('discover.titlePage.allRatings')}><TitleScores scores={topScores} tmdb={topTmdb} variant="mono" /></a>{/if}
+				{#each parts as f, i (i)}<span class="it">{#if i}<span class="sep" aria-hidden="true">·</span>{/if}<span>{f}</span></span>{/each}
+				{#if cert}<span class="it"><span class="sep" aria-hidden="true">·</span><span class="fb cert">{cert}</span></span>{/if}
+				{#if topScores.length || topTmdb}<a class="top-scores" href="#ratings" title={t('discover.titlePage.allRatings')}><TitleScores scores={topScores} tmdb={topTmdb} variant="mono" /></a>{/if}
 			</div>
 		{/snippet}
 		{#snippet linkLine()}
 			{#if outLinks.length}<ul class="tagchips out-links" data-testid="title-links">{#each outLinks as l (l.name)}<li><a href={l.href} target="_blank" rel="noopener noreferrer">{l.name} ↗</a></li>{/each}</ul>{/if}
 		{/snippet}
 		{#snippet tagLine()}
-			{#if tags.length}<ul class="tagchips quiet" data-testid="title-tags">{#each tags.slice(0, 5) as t (t)}<li>{t}</li>{/each}</ul>{/if}
-		{/snippet}
-		{#snippet ownTabBar()}
-			<div use:land id="h-library" class="own-tabs" role="tablist" data-testid="own-tabs">
-				{#each ownTabs as tab (tab.v)}
-					<button type="button" role="tab" aria-selected={ownTab === tab.v} tabindex={ownTab === tab.v ? 0 : -1} class:on={ownTab === tab.v} onclick={() => own.setTab(tab.v)} onkeydown={(e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const el = e.currentTarget as HTMLElement; const i = ownTabs.findIndex((x) => x.v === ownTab); const next = ownTabs[(i + d + ownTabs.length) % ownTabs.length]; own.setTab(next.v); requestAnimationFrame(() => el.parentElement?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus()); }}>
-						{tab.label}{#if tab.count}<span class="own-count">{tab.count}</span>{/if}{#if tab.alert}<span class="own-badge" aria-hidden="true">!</span><span class="sr-only">{t('discover.titlePage.needsAttention')}</span>{/if}
-					</button>
-				{/each}
-			</div>
+			{#if tags.length}<div class="tagrow"><OneRowChips items={tags} testid="title-tags" /></div>{/if}
 		{/snippet}
 		{#if d.partial}<p class="details-offline" data-testid="details-offline" role="status"><strong>{metadataDownTitle()}</strong> {metadataDownText()}</p>{/if}
 		{#if !owned && ownedFailed && libraryId}
 			<LoadError hasData={false} message={t('discover.titlePage.couldNotLoadThis2')} onretry={() => libraryId && void own.loadOwned(libraryId)} />
 		{/if}
 		{#if owned}
-			{@render ownTabBar()}
+			<TitleTabs tabs={ownTabs} value={ownTab} onchange={(v) => own.setTab(v)} fallback={own.defaultTab} landing={land} />
 			<NoDownloaderNote kind={owned.no_downloader} {manage} />
 			<TitleLibrary {own} {folders} {rules} />
 			<TitleOwnedSheets {own} />
@@ -747,25 +742,19 @@
 	.d-left { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 	.top-scores { display: contents; color: inherit; text-decoration: none; }
 	#ratings { scroll-margin-top: 90px; }
-	.own-tabs { display: flex; gap: 6px; }
-	.own-tabs button { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 0; background: none; color: var(--text-muted); font: 600 14px/1 var(--font-ui); cursor: pointer; }
-	.own-tabs button.on { color: var(--text); }
-	.own-count { color: var(--text-muted); font: 600 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; }
-	.own-tabs { border-bottom: 1px solid var(--line); scroll-margin-top: calc(var(--topbar, 56px) + 16px); }
-	.own-tabs button { border-bottom: 2px solid transparent; transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }
-	.own-tabs button:hover { color: var(--text); }
-	.own-tabs button.on { border-bottom-color: var(--text); }
-	@keyframes own-pulse { 50% { opacity: .35; } }
 	
-	.own-badge { margin-left: 6px; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--fail); color: #fff; font-size: 11px; }
 	/* Every separator is one fixed 21px lead before its item, and the row is pulled 21px left and clipped there, so a line that wraps never starts with a lone dot. */
 	.details-offline { max-width: 72ch; margin: 0 0 12px; font: 400 14px/1.45 var(--font-ui); color: var(--text-muted); }
 	.details-offline strong { color: var(--text); font-weight: 600; }
 	.calm-meta .sep { flex: none; width: 21px; text-align: center; color: var(--text-faint); }
 	.calm-meta { margin: 0; margin-inline-start: -21px; clip-path: inset(-8px -8px -8px 21px); }
 	.calm-meta > :first-child { margin-inline-start: 21px; }
+	.calm-meta .it { display: inline-flex; align-items: center; white-space: nowrap; }
 	.calm-meta :global(.mono li + li) { margin-left: 0; }
 	.calm-meta :global(.mono li + li::before) { flex: none; width: 16px; margin: 0; text-align: center; }
+	.calm-meta :global(.mono li:first-child::before) { content: '·'; flex: none; width: 21px; margin: 0; text-align: center; color: var(--text-faint); }
+	.calm-meta :global(.mono li) { white-space: nowrap; }
+	.calm-meta :global(.mono .n) { display: none; }
 	.side-credits dt { color: var(--text-muted); font-weight: 500; }
 	.side-credits a { color: inherit; }
 	.side { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px 48px; align-items: start; padding-bottom: 8px; }
@@ -773,8 +762,8 @@
 	.side-credits div { display: flex; flex-wrap: wrap; gap: 0 6px; }
 	.side-credits dd { margin: 0; color: var(--text); }
 	@media (max-width: 899px) { .side { grid-template-columns: minmax(0, 1fr); } }
-	.calm-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; color: var(--text-muted); font: 500 15.5px/1.4 var(--font-ui); min-height: 1.4em; }
-	.d-left .tagchips.quiet { margin-top: -6px; }
+	.calm-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; color: var(--text-muted); font: 500 15.5px/1.4 var(--font-ui); height: 1.4em; overflow: hidden; }
+	.d-left .tagrow { margin-top: -6px; min-width: 0; }
 	.atv { position: relative; margin-top: 32px; padding: 32px 0 40px; background: var(--atv-band); box-shadow: 0 0 0 100vmax var(--atv-band); clip-path: inset(0 -100vmax -100vmax -100vmax); --atv-band: color-mix(in srgb, var(--text) 7%, var(--bg)); --atv-card: rgb(255 255 255 / 10%); }
 	:global([data-theme='light']) .atv { --atv-band: color-mix(in srgb, var(--text) 5%, var(--bg)); --atv-card: var(--bg); }
 	.atv-scores :global(.list li) { padding: 0; border-top: 0; font-size: 15px; line-height: 20px; }
@@ -801,7 +790,6 @@
 	.tagchips.out-links li:hover { color: var(--text); border-color: var(--text-faint); }
 	@media (max-width: 767px) and (pointer: coarse) { .tagchips.out-links li { min-height: 44px; } }
 	@media (max-width: 899px) { .atv-cards { grid-template-columns: minmax(0, 1fr); } .atv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; } }
-	.tagchips.quiet li { background: none; border: 1px solid var(--line); color: var(--text-muted); font-size: 12px; }
 	.fb { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: calc(5px * var(--radius-scale, 1)); border: 1.5px solid currentColor; font: 700 11.5px/1 var(--font-ui); letter-spacing: .03em; white-space: nowrap; }
 	.tagchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 	.tagchips li { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--text); font: 500 13px/1 var(--font-ui); }

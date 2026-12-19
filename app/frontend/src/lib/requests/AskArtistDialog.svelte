@@ -147,8 +147,8 @@
 		cursor: pointer;
 	}
 	.album:has(input:checked) {
-		border-color: var(--accent);
-		background: var(--accent-soft);
+		border-color: color-mix(in srgb, var(--text) 35%, transparent);
+		background: color-mix(in srgb, var(--text) 10%, transparent);
 	}
 	/* Muted grey on the tint, or faded further, falls below the contrast floor. */
 	.album:has(input:checked) .muted {

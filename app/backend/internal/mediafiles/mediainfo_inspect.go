@@ -23,8 +23,15 @@ import (
 const (
 	maxElements = 4096
 	maxDepth    = 12
-	maxTracks   = 128
-	maxString   = 256
+	// maxTracks is how many tracks are read, as many as ffprobe takes; any
+	// past it are skipped and the read counts as partial.
+	maxTracks = 1000
+	// maxHeaderElements is maxElements for Matroska and MP4 headers, which
+	// spend a dozen or more on every track.
+	maxHeaderElements = 32768
+	maxString         = 256
+	// maxSampleEntries is the most codec entries one MP4 track may list.
+	maxSampleEntries = 128
 	// maxPrivate is the most bytes of one codec setup (Matroska
 	// CodecPrivate, an MP4 sample entry) read into memory.
 	maxPrivate = 8192
@@ -122,6 +129,7 @@ type headers struct {
 	tracks    []Track
 	duration  time.Duration
 	found     bool // the movie header (Segment, moov) was there
+	skipped   bool // tracks past maxTracks were left out
 }
 
 // losslessCodecs are the audio codecs that keep every sample.
@@ -255,7 +263,10 @@ func readHeaders(r io.ReaderAt, size int64) (headers, error) {
 }
 
 // isPicture says the video track is a still picture format, such as a cover.
-func isPicture(t Track) bool {
+func isPicture(t Track) bool { return t.Picture() }
+
+// Picture says the track is a still picture format, such as a cover.
+func (t Track) Picture() bool {
 	switch strings.ToLower(strings.TrimSpace(t.Codec)) {
 	case "v_mjpeg", "v_png", "mjpeg", "jpeg", "png":
 		return true
@@ -306,7 +317,7 @@ func buildInfo(h headers, size int64) Info {
 	}
 	sort.Strings(info.AudioLanguages)
 	info.AudioLanguages = compactStrings(info.AudioLanguages)
-	if info.VideoCodec == "" || info.AudioUnknown {
+	if info.VideoCodec == "" || info.AudioUnknown || h.skipped {
 		info.Status = "partial"
 	} else {
 		info.Status = "complete"

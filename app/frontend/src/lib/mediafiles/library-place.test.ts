@@ -331,6 +331,8 @@ describe('restoring a place on a slow network', () => {
 		expect(placeTop({ ...place, a: { id: 42, top: 600 } }, 912, rowTop, 390)).toBe(29805);
 		expect(placeTop({ ...place, a: { id: 42, top: 600 } }, 912, rowTop, 1400)).toBe(29400);
 		expect(placeTop({ ...place, a: { id: 42, top: -30 } }, 912, rowTop, 390)).toBe(30030);
+		// A paged result can move a title even at the same width.
+		expect(placeTop(place, place.w, rowTop, 900, true)).toBe(30000 - place.a.top);
 	});
 	it('keeps a place by the title being opened when it is drawn, else by the first title on screen', () => {
 		const card = (id: number, top: number) => ({ dataset: { titleId: String(id) }, getAttribute: () => '1', getBoundingClientRect: () => ({ top, height: 300 }) }) as unknown as Element;

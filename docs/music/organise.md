@@ -27,7 +27,7 @@ Lab Lanterns/Lab Lanterns - Night Ferry (2022)/01 - Fog.mp3
 5. Tick the artists you want and press **Adopt**.
    You should see each artist in your Library with its files filled in.
 
-With **Use music file tags to match artists and tracks** turned on in **Settings > Naming and files > Music names**, the scan reads one audio file from each album folder of an artist folder (eight at most). Each file names its album artist's MusicBrainz ID (`MUSICBRAINZ_ALBUMARTISTID`), or its track artist's ID when it has none. When more than half of the files name the same artist, that artist is picked directly, even if another artist has the same name or the folder is named something else.
+With **Use music file tags to match artists and tracks** turned on in **Settings > Naming > Music names**, the scan reads one audio file from each album folder of an artist folder (eight at most). Each file names its album artist's MusicBrainz ID (`MUSICBRAINZ_ALBUMARTISTID`), or its track artist's ID when it has none. When more than half of the files name the same artist, that artist is picked directly, even if another artist has the same name or the folder is named something else.
 
 Various Artists compilations and files without IDs don't count. When the files disagree, or the ID they agree on is one MusicBrainz no longer knows, the folder name decides as before; for a duet album the artist whose name fits the folder is picked. If the server that HolyArrs gets details from is down, scan again later. Tags are only read, never changed.
 
@@ -37,7 +37,7 @@ Choosing another edition on the album page removes tracks absent from that editi
 
 ## Change how tracks are named
 
-Open **Settings > Naming and files > Music names**. By default an album looks like this:
+Open **Settings > Naming > Music names**. By default an album looks like this:
 
 ```
 Lab Lanterns/Small Hours (2025)/03 - Harbour Light.flac
@@ -72,7 +72,7 @@ The rename does exactly what the preview showed. If a pattern or file changed in
 :::caution
 Files in the holding folder are removed for good after the holding days, 7 by default. Take them back before then.
 
-With **Settings > Naming and files > Delete files at once** on, deleted and replaced files skip the holding folder and are removed for good, with no way to take them back. It is off by default.
+With **Settings > Naming > Delete files at once** on, deleted and replaced files skip the holding folder and are removed for good, with no way to take them back. It is off by default.
 :::
 
 Empty album and disc folders go with the files. A folder with anything else in it, such as a cover or a booklet, stays.
@@ -83,7 +83,7 @@ Empty album and disc folders go with the files. A folder with anything else in i
 |---|---|
 | **History** | The artist page shows the latest rows; **All … rows** (with the count) opens the rest. The album page has its own History: searches, downloads, imports, renames, deletes and pressing changes. |
 | **Calendar** | Album release days, with how many tracks you have. Press **Music** for albums only. The phone calendar feed has them as all-day events. |
-| **Alerts** | One Alert per album download, tracks listed one per line. For one per track, set **Settings > Alerts > Season packs** to one Alert each: at most 25 single Alerts, plus one listing the rest. |
+| **Alerts** | One Alert per album download, tracks listed one per line. For one per track, set **Settings > Where to Send > Season packs** to one Alert each: at most 25 single Alerts, plus one listing the rest. |
 
 When files are imported, renamed or deleted, your media servers rescan that album's folder only.
 

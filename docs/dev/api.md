@@ -9,7 +9,7 @@ Call the same JSON API the web app uses, under `/api/v1`, from your own scripts.
 
 ## Make your first call
 
-1. Open **Settings > API > API keys** and make a key with only the scopes it needs. Copy it now, because it is shown once.
+1. Open **Settings > API Keys** and make a key. Copy it now, because it is shown once. A key made there has the `all` scope. For a narrower one, call `POST /api/v1/auth/keys` once with that key and `{"label": "monitor", "scopes": ["health_read"]}`, then revoke the first key.
 2. Send it in the `X-Api-Key` header on every call. Never put it in the address.
 3. Call the base address `http://your-server:6262/api/v1`. Under a URL base of `/holyarrs`, call `http://your-server:6262/holyarrs/api/v1`.
 
@@ -57,7 +57,7 @@ It counts only the ask's own copy, seasons, episodes or albums. A season pack co
 
 ### Find a route
 
-**Settings > API** shows the base address, the scopes, example calls, and every route with its scope and permission. The OpenAPI file is at `/api/v1/openapi.json` when you are signed in. [API routes](api-routes.md) lists every route.
+**Settings > API Keys** shows the base address, the scopes, example calls, and every route with its scope and permission. The OpenAPI file is at `/api/v1/openapi.json` when you are signed in. [API routes](api-routes.md) lists every route.
 
 ### Talk to HolyArrs as an older app
 
@@ -71,7 +71,7 @@ Seerr, Overseerr, Bazarr and similar apps do not use this API. They talk to Holy
 
 **Symptom.** 403 on one route.
 **Cause.** The key's scope does not cover that route.
-**Fix.** Check the route's scope on **Settings > API**.
+**Fix.** Check the route's scope on **Settings > API Keys**.
 
 **Symptom.** 404 on every call.
 **Cause.** The URL base is missing.
@@ -117,17 +117,17 @@ A good answer has `schema_version`, `source`, `source_id`, `fetched_at`, `expire
 
 </details>
 
-<details class="ha-more"><summary>Hand a site cookie to a Source (browser add-on)</summary>
+<details class="ha-more"><summary>Hand a site cookie to an Indexer (browser add-on)</summary>
 
-A browser add-on can give a private site's sign-in cookie to one Source, without holding a HolyArrs password or key. It works for IPTorrents and for any built-in site that signs in with a cookie, such as TorrentDay.
+A browser add-on can give a private site's sign-in cookie to one Indexer, without holding a HolyArrs password or key. It works for IPTorrents and for any built-in site that signs in with a cookie, such as TorrentDay.
 
-1. Someone with the Settings permission calls `POST /api/v1/sources/{id}/handoff`. The answer is `{"code":"…","expires_in":600}`. The code is 16 letters and digits, works once, and stops working after 10 minutes. A new code for the same Source replaces the old one. Codes do not survive a restart.
+1. Someone with the Settings permission calls `POST /api/v1/sources/{id}/handoff`. The answer is `{"code":"…","expires_in":600}`. The code is 16 letters and digits, works once, and stops working after 10 minutes. A new code for the same Indexer replaces the old one. Codes do not survive a restart.
 2. The add-on reads the site's cookie in the browser and calls `POST /api/v1/sources/handoff` with no sign-in: `{"code":"…","cookie":"uid=…; pass=…","agent":"<the browser's user agent>","site":"<the page address the cookie came from>"}`. Only `code` and `cookie` are required. Spaces and case in the code do not matter.
-3. HolyArrs saves the cookie encrypted as the Source's key, saves the user agent, and tests the Source at once. The answer is the test result plus the Source's name: `{"name":"TorrentDay","ok":true,"text":"The Source answered.",…}`. The change is recorded under the person who made the code.
+3. HolyArrs saves the cookie encrypted as the Indexer's key, saves the user agent, and tests the Indexer at once. The answer is the test result plus the Indexer's name: `{"name":"TorrentDay","ok":true,"text":"The Source answered.",…}`. The change is recorded under the person who made the code.
 
 | Status | Means |
 |---|---|
-| 400 | No cookie, a cookie over 4096 characters, a user agent of several lines or over 500 characters, or `site` is not the Source's site. The code still works. |
+| 400 | No cookie, a cookie over 4096 characters, a user agent of several lines or over 500 characters, or `site` is not the Indexer's site. The code still works. |
 | 403 | The code is wrong, used or out of time. Make a new one. |
 
 </details>

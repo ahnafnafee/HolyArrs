@@ -63,6 +63,25 @@ func (l *Linker) siloStartScan(ctx context.Context, m domain.MediaServer, body s
 	return err
 }
 
+// A server can echo credentials even in a short identifier. Only keep
+// known codes, never a free-form message or an echoed path.
+func siloScanCode(body []byte) string {
+	var reply struct {
+		Code string `json:"error_code"`
+	}
+	if json.Unmarshal(body, &reply) == nil && reply.Code == "malformed_request" {
+		return reply.Code
+	}
+	return ""
+}
+
+type siloScanFailure struct {
+	error
+	folder, change string
+}
+
+func (e *siloScanFailure) Unwrap() error { return e.error }
+
 // siloTell scans each changed folder. A deleted folder is gone from disk,
 // which Silo refuses to scan, so its parent is scanned instead and Silo
 // drops what went missing. Every folder is tried; the first refusal is
@@ -81,11 +100,17 @@ func (l *Linker) siloTell(ctx context.Context, m domain.MediaServer, us []Update
 		}
 		seen[p] = true
 		if err := l.siloStartScan(ctx, m, siloScanBody{Path: p}); err != nil {
-			if ctx.Err() != nil {
-				return err
-			}
 			if first == nil {
-				first = err
+				// A mistaken URL in a path mapping may contain a sign-in.
+				// Check the original because path.Dir collapses the double slash.
+				folder := p
+				if strings.Contains(u.Path, "://") {
+					folder = ""
+				}
+				first = &siloScanFailure{error: err, folder: folder, change: u.Change}
+			}
+			if ctx.Err() != nil {
+				break
 			}
 		}
 	}

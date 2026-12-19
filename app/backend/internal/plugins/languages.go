@@ -44,6 +44,9 @@ type Languages struct {
 	// state file.
 	Dir    string
 	Engine *Engine
+	// ListURL is the https base languages.json and the packs come from.
+	// Empty uses the Engine's list address.
+	ListURL string
 	// Upgraded says whether this install existed before packs did; it is
 	// read once, when the state file is first written, and kept there.
 	Upgraded func() bool
@@ -286,7 +289,7 @@ func (l *Languages) install(ctx context.Context, code string) error {
 	l.mu.Lock()
 	last, lastBlock := l.st.ListCounter, l.st.BlockCounter
 	l.mu.Unlock()
-	list, block, err := l.fetchLists(ctx, last, lastBlock)
+	list, block, base, err := l.fetchLists(ctx, last, lastBlock)
 	if err != nil {
 		return err
 	}
@@ -315,12 +318,7 @@ func (l *Languages) install(ctx context.Context, code string) error {
 	if rel == "" {
 		rel = "languages/" + code + "/" + en.Version + ".json.bz2"
 	}
-	body, err := e.fetchBody(ctx, rel, maxPackSize)
-	if err != nil {
-		return err
-	}
-	tmp, err := spoolPack(body, l.Dir, en.SHA256)
-	body.Close()
+	tmp, err := l.fetchPack(ctx, base, rel, en.SHA256)
 	if err != nil {
 		return err
 	}
@@ -391,7 +389,7 @@ func (l *Languages) LoadSizes(ctx context.Context) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	list, _, err := l.fetchLists(ctx, last, lastBlock)
+	list, _, _, err := l.fetchLists(ctx, last, lastBlock)
 	if err != nil {
 		return
 	}
@@ -418,6 +416,16 @@ func pickPack(entries []Entry, code, app string) (Entry, bool) {
 		}
 	}
 	return best, found
+}
+
+// fetchPack spools the pack from base, the address the list came from.
+func (l *Languages) fetchPack(ctx context.Context, base, rel, sha string) (string, error) {
+	body, err := l.Engine.fetchBodyFrom(ctx, base, rel, maxPackSize)
+	if err != nil {
+		return "", err
+	}
+	defer body.Close()
+	return spoolPack(body, l.Dir, sha)
 }
 
 // spoolPack keeps r in a temp file below dir when its hash is want.
@@ -588,7 +596,9 @@ func (l *Languages) Keep(ctx context.Context, want func() []string) {
 	wait := time.Minute
 	for {
 		next := 24 * time.Hour
-		if err := l.keepCycle(ctx, want()); err != nil {
+		if !l.Engine.AutoUpdatesOn() {
+			next = time.Hour // "Add-on updates" is off: look again later
+		} else if err := l.keepCycle(ctx, want()); err != nil {
 			next = wait
 			wait = min(wait*2, 6*time.Hour)
 		} else {

@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"errors"
 	"fmt"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"log"
 	"os"
 	"path/filepath"
@@ -12,17 +13,15 @@ import (
 	"time"
 )
 
-// Run checks the blocklist every BlockEvery until ctx ends.
+// Run checks the blocklist every BlockEvery until ctx ends. With "Add-on
+// updates" off it still fetches the blocklist (a safety list, not an
+// update) but not the plugin list; offline mode stops both.
 func (e *Engine) Run(ctx context.Context) {
 	every := e.BlockEvery
 	if every <= 0 {
 		every = DefaultBlockEvery
 	}
-	if err := e.CheckBlocklist(ctx); err != nil {
-		log.Printf("plugins: blocklist check: %v", err)
-	} else {
-		e.startAfterCheck()
-	}
+	e.autoCheck(ctx)
 	t := time.NewTicker(every)
 	defer t.Stop()
 	for {
@@ -30,12 +29,21 @@ func (e *Engine) Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
-			if err := e.CheckBlocklist(ctx); err != nil {
-				log.Printf("plugins: blocklist check: %v", err)
-			} else {
-				e.startAfterCheck()
-			}
+			e.autoCheck(ctx)
 		}
+	}
+}
+
+// autoCheck is one of Run's checks. Offline mode skips it; with "Add-on
+// updates" off only the blocklist is fetched and the cached plugin list used.
+func (e *Engine) autoCheck(ctx context.Context) {
+	if outbound.Offline() {
+		return
+	}
+	if err := e.checkLists(ctx, AutoUpdatesEnv()); err != nil {
+		log.Printf("plugins: blocklist check: %v", err)
+	} else {
+		e.startAfterCheck()
 	}
 }
 
@@ -44,6 +52,12 @@ func (e *Engine) Run(ctx context.Context) {
 // With nothing installed it still refreshes the cached lists, so newly
 // published plugins show on the Plugins page.
 func (e *Engine) CheckBlocklist(ctx context.Context) error {
+	return e.checkLists(ctx, true)
+}
+
+// checkLists is CheckBlocklist; withList false fetches only the blocklist
+// and checks against the cached plugin list (none cached: nothing changes).
+func (e *Engine) checkLists(ctx context.Context, withList bool) error {
 	if err := e.init(); err != nil {
 		return err
 	}
@@ -54,13 +68,11 @@ func (e *Engine) CheckBlocklist(ctx context.Context) error {
 	if len(e.Keys) == 0 {
 		return nil
 	}
-	listRaw, err := e.fetch(ctx, ListName(e.platform()))
-	if err != nil {
-		return err
-	}
-	l, key, err := e.verify(listRaw, KindPlugins, st.ListCounter)
-	if err != nil {
-		return fmt.Errorf("plugin list: %w", err)
+	var listRaw []byte
+	if withList {
+		if listRaw, err = e.fetch(ctx, ListName(e.platform())); err != nil {
+			return err
+		}
 	}
 	blockRaw, err := e.fetch(ctx, "blocklist.json")
 	if err != nil {
@@ -69,6 +81,15 @@ func (e *Engine) CheckBlocklist(ctx context.Context) error {
 	block, _, err := e.verify(blockRaw, KindBlocklist, st.BlockCounter)
 	if err != nil {
 		return fmt.Errorf("blocklist: %w", err)
+	}
+	if !withList {
+		if listRaw, err = os.ReadFile(filepath.Join(e.Dir, e.cacheListName())); err != nil {
+			return fmt.Errorf("cached plugin list: %w", err)
+		}
+	}
+	l, key, err := e.verify(listRaw, KindPlugins, st.ListCounter)
+	if err != nil {
+		return fmt.Errorf("plugin list: %w", err)
 	}
 	testRaw := e.testList(ctx, st, true)
 	// The cache is written before the counters, so a failed write never
@@ -252,7 +273,7 @@ func (e *Engine) startInput() (StartInput, error) {
 // reasonListsUnreachable is the plain reason shown while the cached lists
 // fail their check (an older signing key, a missing or damaged file) and the
 // fresh ones have not been fetched yet.
-const reasonListsUnreachable = "Couldn't check the plugin list. Plugins start again once plugins.holyarrs.com can be reached."
+const reasonListsUnreachable = "Couldn't check the plugin list. Plugins start again once the plugin list can be reached."
 
 // cacheOK says whether the cached lists pass their check. When they do not,
 // the enabled plugins wait with the plain reason instead of failing on the

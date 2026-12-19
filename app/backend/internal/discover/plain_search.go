@@ -124,7 +124,8 @@ func (h *Handlers) plainLibrary(ctx context.Context, r *http.Request, q PlainQue
 func (h *Handlers) plainMore(ctx context.Context, r *http.Request, q PlainQuery) ([]ItemView, string) {
 	busy := "Titles outside your Library could not be looked up right now."
 	me := h.UserID(r)
-	if h.KidMax(r).Max != "" && !h.Cache.Allow(me, time.Now()) {
+	kid := h.KidMax(r).Max != ""
+	if kid && !h.Cache.Allow(me, time.Now()) {
 		return []ItemView{}, busy
 	}
 	var items []metadata.DiscoverItem
@@ -158,6 +159,10 @@ func (h *Handlers) plainMore(ctx context.Context, r *http.Request, q PlainQuery)
 	case q.Name == "" && (len(q.Genres) > 0 || q.YearFrom != 0 || q.YearTo != 0 || q.MinRating > 0 || q.MaxRating > 0 || len(q.Without) > 0):
 		if h.Explore == nil {
 			return []ItemView{}, ""
+		}
+		// Filters ask the Explore lists: counted for everyone, like Explore.
+		if !kid && !h.Cache.Allow(me, time.Now()) {
+			return []ItemView{}, busy
 		}
 		src := h.LiveExplore(ctx)
 		for _, k := range h.KindsOn(q.Kind) {

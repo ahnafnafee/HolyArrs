@@ -185,7 +185,7 @@ describe('search look rows', () => {
 		expect(whoMatches(ai, 'holyarrs')).toBe(false);
 		expect(whoMatches(ai, 'people')).toBe(false);
 		expect(rowStep(one(ai)).label).toBe('Asked');
-		expect(rowStep(one(ev('ai_ask_approved'))).label).toBe('Approved');
+		expect(rowStep(one(ev('ai_ask_approved'))).label).toBe('Request approved');
 		expect(rowStep(one(ev('ai_ask_turned_down'))).label).toBe('Turned down');
 		const bad = one(ev('ai_action_failed', { Data: { error: 'not allowed for this key' } }));
 		expect(rowStep(bad).failed).toBe(true);

@@ -5,6 +5,7 @@
 	// Poster tile with art, badges, status and an optional hover preview card.
 	import type { Snippet } from 'svelte';
 	import Badge from './Badge.svelte';
+	import { watchWidth } from './watch-width';
 	import ArtPlaceholder from './ArtPlaceholder.svelte';
 	import CardBadges from './CardBadges.svelte';
 	import GrowCard from './GrowCard.svelte';
@@ -139,6 +140,10 @@
 	});
 
 	$effect(() => () => shut());
+	// The width comes from one shared observer, so a row of cards never forces a layout per card as it mounts.
+	$effect(() => {
+		if (root) return watchWidth(root, (w) => (cw = w));
+	});
 	$effect(() => {
 		if (root && preview) return watchTrailer(root, preview.kind, preview.tmdb);
 	});
@@ -214,7 +219,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="ui-poster" class:gone class:square={shape === 'square'} class:round={shape === 'round'} style:width bind:this={root} bind:clientWidth={cw} onpointerenter={(e) => ((byKey = false), byArrow(e) ? opener.cancel() : enter())} onpointermove={(e) => (e.movementX || e.movementY) && !open && (byArrow(e) ? opener.cancel() : !opener.pending && ((byKey = false), enter()))} onpointerleave={leave} onfocusin={focusIn} onfocusout={focusOut} onpointerdown={() => opener.cancel()}>
+<div class="ui-poster" class:gone class:square={shape === 'square'} class:round={shape === 'round'} style:width bind:this={root} onpointerenter={(e) => ((byKey = false), byArrow(e) ? opener.cancel() : enter())} onpointermove={(e) => (e.movementX || e.movementY) && !open && (byArrow(e) ? opener.cancel() : !opener.pending && ((byKey = false), enter()))} onpointerleave={leave} onfocusin={focusIn} onfocusout={focusOut} onpointerdown={() => opener.cancel()}>
 	<svelte:element this={href ? 'a' : 'div'} class="hit" href={href} aria-labelledby={href ? `${uid}-t` : undefined} aria-describedby={href && more ? `${uid}-d` : undefined} bind:this={hit} use:press={'card'}>
 		<span class="art" use:viewTransitionName={vtName} bind:this={artEl} style:background-color={tint}>
 			{#if !image || failed || !loaded}

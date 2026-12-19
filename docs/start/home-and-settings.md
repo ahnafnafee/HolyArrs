@@ -14,7 +14,7 @@ The switch at the top shows **Home** or **System**.
 Until setup is done, Home lists what is left, each linking to its screen:
 
 - Choose a Library folder
-- Add a Source
+- Add an Indexer
 - Add a Downloader
 - Add your first title
 
@@ -26,7 +26,7 @@ After setup, Home shows:
 |---|---|
 | **Needs attention** or **All good** | Problems to fix, or none |
 | Downloads | How many are waiting, downloading and importing |
-| Sources and Downloaders | How many are working |
+| Indexers and Downloaders | How many are working |
 | **Coming up** | Air dates and releases; the owner gets a link to the Calendar |
 | Shortcuts | Explore, trending, Calendar, Search |
 | Uptime | How long HolyArrs has been running |
@@ -35,7 +35,7 @@ Home updates by itself. If more changes arrive during an update, Home finishes i
 
 ## Choose the page HolyArrs opens on
 
-Each person picks the page HolyArrs opens on. Open **My account**, find **Preferences** and set **Opens on** to **Home**, **Explore**, **New & Popular** or **Library**. It starts on **Home** and follows you to every device.
+Each person picks it under **Settings > Home & Explore**: set **Opens on** to **Home**, **Explore**, **New & Popular** or **Library**. It starts on **Home** and follows you to every device.
 
 With another page picked, opening HolyArrs or signing in goes to that page. If that page is turned off for you, HolyArrs opens on Home. A link to another page still opens that page, and **Home** in the menu still opens Home.
 
@@ -48,8 +48,11 @@ HolyArrs still opens on Home while something waits for you there:
 
 | Group | Pages |
 |---|---|
+| Top of the menu | Home, Explore, New & Popular |
+| **Library** | Movies, TV shows, Music |
+| **Your stuff** | Calendar, Requests (members also see Downloads here) |
 | **Activity** | Downloads, History |
-| **System** | Status, Plugins (owner only), Settings |
+| **System** | Status, Add-ons (owner only), Settings |
 
 You see only the pages your account may use.
 
@@ -59,12 +62,12 @@ You see only the pages your account may use.
 
 ## Settings
 
-Open **Settings** from the menu. You see only the screens your account may use, and only for parts that are on. The Settings home lists what needs attention, such as a source that does not answer or no recent backup, with a link to the fix.
+Open **Settings** from the menu. You see only the screens your account may use, and only for parts that are on. The Settings home lists what needs attention, such as an indexer that does not answer or no recent backup, with a link to the fix.
 
 | Account | Sees |
 |---|---|
 | Owner | Every screen |
-| Admin | Usual screens, plus **Import from other apps**, **Parts**, **Users and roles** and **Logs** |
+| Admin | Usual screens, plus **Import from Old Apps**, **Features** and **People** |
 | Member with **Change settings** | Usual screens |
 | Everyone | **My account** |
 
@@ -72,13 +75,13 @@ Open **Settings** from the menu. You see only the screens your account may use, 
 
 | Screen | Use it to |
 |---|---|
-| **Settings > Parts** | Turn Movies, Shows, Music, Subtitles and Requests on or off |
-| **Settings > Movies and TV defaults** | Set what a newly added movie or show gets |
-| **Settings > Appearance** | Theme (**Automatic**, **Dark**, **Light**), **Play trailers by themselves**, **Show Library art on the sign-in page**, and **Ratings**: up to three scores beside the year on title pages. The Library's **Score** sort always uses the members' average, whatever you pick here |
+| **Settings > Features** | Turn Movies, Shows, Music, Subtitles and Requests on or off |
+| **Settings > Libraries > Defaults for new titles** | Set what a newly added movie or show gets |
+| **Settings > Look & Language** | Theme (**Light**, **Dark**, **Auto**), **Play trailers by themselves**, **Show Library art on the sign-in page**, and **Ratings**: up to three scores beside the year on title pages. The Library's **Score** sort always uses the members' average, whatever you pick here |
 | **Settings > Libraries > Folders** | Add and check folders. See [Folders](../folders/) |
 | **Settings > Backups** | Back up, and **Download key kit** |
 
-Turn on **Settings > Appearance > For everyone > Discreet sign-in** for a plain sign-in page. It hides the logo, artwork and remembered accounts on every device. Passwords, enabled sign-in providers such as Plex, and password recovery remain available.
+Turn on **Settings > Look & Language > For everyone > Discreet sign-in** for a plain sign-in page. It hides the logo, artwork and remembered accounts on every device. Passwords, enabled sign-in providers such as Plex, and password recovery remain available.
 
 Motion follows your device's Reduce motion setting.
 
@@ -87,21 +90,21 @@ Motion follows your device's Reduce motion setting.
 | You see | Fix |
 |---|---|
 | A Settings screen is missing | Its part is off, or your account may not use it. Ask the owner. |
-| Home keeps showing setup steps | Finish all four: a Library folder, a source, a downloader and a title. |
+| Home keeps showing setup steps | Finish all four: a Library folder, an indexer, a downloader and a title. |
 | A folder is not found | Use the path inside the container. See [Folders](../folders/). |
 
 ## For experts
 
-<details class="ha-more"><summary>Movies and TV defaults</summary>
+<details class="ha-more"><summary>Movie and show defaults</summary>
 
 | Setting | Movies | Shows |
 |---|---|---|
 | Library folder | your choice | your choice |
-| Pick rules | your choice | your choice |
+| Quality | your choice | your choice |
 | **Keep up to date** | on | on |
 | **Search when added** | on | off |
 
-If a saved folder or Pick rules set is removed later, HolyArrs falls back to the built-in choice and Settings flags it.
+If a saved folder or Quality Rules set is removed later, HolyArrs falls back to the built-in choice and Settings flags it.
 
 </details>
 

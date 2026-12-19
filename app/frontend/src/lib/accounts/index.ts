@@ -95,7 +95,7 @@ export type { EditInfo } from './EditorInfo.svelte';
 export { BUILT_IN } from './theme-file.ts';
 export type { ThemeFile } from './theme-file.ts';
 export { activeTheme, dropOwnTheme, ownThemes, setThemePick } from './theme.svelte.ts';
-export { overrides, clearOverride } from './theme-overrides.svelte.ts';
+export { overrides, overrideFor, clearOverride } from './theme-overrides.svelte.ts';
 export { demoFor, tint as demoTint } from './demo-titles.ts';
 export type { Demo } from './demo-titles.ts';
 export { topLanguages } from './language-list.ts';

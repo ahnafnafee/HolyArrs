@@ -17,6 +17,16 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 )
 
+// Keep the status separate from the doctor's advice so History can tell
+// a reply from a connection failure without parsing the advice.
+type serverReply struct {
+	error
+	status int
+	code   string
+}
+
+func (e *serverReply) Unwrap() error { return e.error }
+
 // doStream is do for an answer read as it arrives: read gets at most limit
 // bytes of a good answer, plus one so it can tell a cut answer.
 func (l *Linker) doStream(ctx context.Context, m domain.MediaServer, method, path string, body []byte, limit int64, read func(io.Reader) error) error {
@@ -113,24 +123,23 @@ func (l *Linker) doStream(ctx context.Context, m domain.MediaServer, method, pat
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
 		_ = resp.Body.Close()
 	}()
-	if resp.StatusCode >= 400 {
-		// A refused answer is short: read a little of it so the doctor can
-		// tell another app, a sign-in refusal or HTTP sent to HTTPS.
-		eb, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
-		outcome = outbound.HTTPOutcome(resp.StatusCode, nil, ctx)
-		if doctor.Other(resp.Header, eb, m.Kind, ownAlso[m.Kind]) != nil {
-			return doctor.Mark(doctor.WrongApp, nil)
+	if resp.StatusCode/100 != 2 {
+		status := resp.StatusCode
+		outcome = outbound.HTTPOutcome(status, nil, ctx)
+		reply := &serverReply{error: fmt.Errorf("the server answered %d", status), status: status}
+		if status >= 400 {
+			eb, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+			if doctor.Other(resp.Header, eb, m.Kind, ownAlso[m.Kind]) != nil {
+				reply.error = doctor.Mark(doctor.WrongApp, nil)
+				return reply
+			}
+			if a := doctor.Answer(status, eb); a != nil {
+				reply.error = a
+			} else if m.Kind == "silo" && path == "/api/v2/scan" {
+				reply.code = siloScanCode(eb)
+			}
 		}
-		busy := outcome == outbound.TransientFailure
-		if a := doctor.Answer(resp.StatusCode, eb); a != nil {
-			return retryable(busy, a)
-		}
-		return retryable(busy, fmt.Errorf("the server answered %d", resp.StatusCode))
-	}
-	switch {
-	case resp.StatusCode/100 != 2:
-		outcome = outbound.HTTPOutcome(resp.StatusCode, nil, ctx)
-		return fmt.Errorf("the server answered %d", resp.StatusCode)
+		return retryable(outcome == outbound.TransientFailure, reply)
 	}
 	lr := &io.LimitedReader{R: resp.Body, N: limit + 1}
 	if readErr := read(lr); readErr != nil || lr.N == 0 {

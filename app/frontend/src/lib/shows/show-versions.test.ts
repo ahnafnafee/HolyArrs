@@ -17,8 +17,9 @@ describe('a show Versions card (#796)', () => {
 		const { body } = render(ShowVersions, { props: { title: show([v(1, true)]), staff: false, onchange: () => {} } });
 		expect(body).not.toContain('data-testid="show-versions"');
 	});
-	it('keeps See all with two Versions', () => {
+	it('lists both rows with two Versions', () => {
 		const { body } = render(ShowVersions, { props: { title: show([v(1, true), v(2, false)]), staff: false, onchange: () => {} } });
-		expect(body).toContain('aria-controls="show-versions-list"');
+		expect(body).toContain('id="show-versions-list"');
+		expect(body.match(/data-testid="version"/g)).toHaveLength(2);
 	});
 });

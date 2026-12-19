@@ -175,6 +175,9 @@
 					{#each list.people as p (p.key)}
 						<label class="who"><input type="checkbox" checked={draft.people.includes(p.key)} onchange={(e) => (draft.people = e.currentTarget.checked ? [...draft.people, p.key] : draft.people.filter((k) => k !== p.key))} /> {p.name} <span class="xs muted">{p.server}</span></label>
 					{/each}
+					{#each draft.people.filter((k) => !list?.people.some((p) => p.key === k)) as k (k)}
+						<label class="who"><input type="checkbox" checked onchange={() => (draft.people = draft.people.filter((x) => x !== k))} /> {t('mediafiles.cleanup.goneWho')}</label>
+					{/each}
 				</div>
 			{/if}
 			<label class="cond">{t('mediafiles.cleanup.lastWatched')}

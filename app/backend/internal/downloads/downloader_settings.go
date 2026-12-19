@@ -237,10 +237,17 @@ func Remove(ctx context.Context, s *database.Store, id int64, by domain.Actor) e
 		// A failed or vanished download has nothing left to change in a removed
 		// Downloader and no button could end it, so it is closed with it. A download
 		// that failed for dangerous files keeps its reason: Sources still blocks it by that.
+		// Slots that already left those downloads behind let them go, whatever
+		// reason the closed row keeps.
+		if _, err := tx.Exec(`UPDATE slots SET active_download_id = NULL
+			WHERE state NOT IN ('downloading', 'stalled', 'importing', 'needs_a_decision')
+			AND active_download_id IN (SELECT id FROM downloads WHERE downloader_id = ? AND state IN ('failed', 'vanished'))`, id); err != nil {
+			return err
+		}
 		_, err = tx.Exec(`UPDATE downloads SET state = 'cleaned', cleaned_at = ?, updated_at = ?,
-			state_reason = CASE WHEN state_reason LIKE 'dangerous files%' THEN state_reason ELSE 'the Downloader was removed' END
+			state_reason = CASE WHEN state_reason LIKE 'dangerous files%' THEN state_reason ELSE ? END
 			WHERE downloader_id = ? AND state IN ('failed', 'vanished')`,
-			database.FormatTime(time.Now()), database.FormatTime(time.Now()), id)
+			database.FormatTime(time.Now()), database.FormatTime(time.Now()), DownloaderRemovedReason, id)
 		return err
 	})
 }
@@ -301,7 +308,7 @@ func StalledHealth(h HealthView, until time.Time) HealthView {
 	if h.State != "working" || until.IsZero() {
 		return h
 	}
-	return HealthView{"stalled", "Stalled", "A download on it stalled and nothing on it has moved since. Until " + until.UTC().Format("15:04 UTC") + ", HolyArrs tries other Downloaders first, or holds new downloads if there is none.", ""}
+	return HealthView{"stalled", "Stalled", "Downloads on it stalled and nothing on it has moved since. Until " + until.UTC().Format("15:04 UTC") + ", HolyArrs tries other Downloaders first, or holds new downloads if there is none.", ""}
 }
 
 func hostOf(raw string) string {

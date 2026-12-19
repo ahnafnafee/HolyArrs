@@ -2,7 +2,7 @@
 
     python3 deploy/check_pack_list.py VERSION [--list URL_OR_FILE] [--langs app/backend/internal/plugins/languages.go]
 
-The apps take the language packs for their own version from plugins.holyarrs.com/languages.json. A version with no
+The apps take the language packs for their own version from api.holyarrs.com/addons/languages/languages.json. A version with no
 packs there leaves every user with a pack on English until they are published (issue 1125). The release workflow runs
 this before it builds anything, so a tag without packs stops at once.
 """
@@ -14,7 +14,7 @@ import re
 import sys
 import urllib.request
 
-LIVE = "https://plugins.holyarrs.com/languages.json"
+LIVE = "https://api.holyarrs.com/addons/languages/languages.json"
 
 
 def listed(raw: bytes) -> dict[str, set[str]]:

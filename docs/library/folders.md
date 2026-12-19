@@ -51,7 +51,7 @@ Under 100 MB free adds a low space note. Imports work until the disk fills.
 New in 1.1.3. Each folder can start new titles with its own quality, such as 4K for a `/movies-4k` folder.
 
 1. On the folder's card in **Settings > Libraries > Folders**, select the **Quality** row.
-2. Pick a quality, or **Use the default** to follow the default for that kind of title. The defaults are the **Quality** choices in **Settings > Movies and TV defaults**.
+2. Pick a quality, or **Default (name)** to follow the default for that kind of title. The defaults are the **Quality** choices in **Settings > Libraries > Defaults for new titles**.
 
 The row shows the quality in use, with "default" next to it when the folder follows the default. Titles already in the folder keep theirs; change one on its title page.
 
@@ -59,7 +59,7 @@ The row shows the quality in use, with "default" next to it when the folder foll
 
 A quality can name the folder its new movies and shows go to, such as `/movies-4k` for 4K.
 
-1. Open **Settings > Quality** and open a set.
+1. Open **Settings > Quality Rules** and open a set.
 2. Under **Library folder**, pick a folder for new movies and for new shows, or leave **Usual folder**.
 3. Save.
 
@@ -111,7 +111,7 @@ Storage groups put Library folders on different drives together, so new titles f
 
 A new group is tried after the others. The chip on each group shows its priority: groups are tried from 1 up. Use **Up** and **Down** on a group to change its place. No two groups share a priority.
 
-While a group holds a folder of a kind, the default folder in **Settings > Title defaults** and **Settings > Requests** reads **Automatic (storage groups)** instead of the first folder: new titles and approved requests with no folder of their own are placed by the groups.
+While a group holds a folder of a kind, the default folder in **Settings > Libraries > Defaults for new titles** and **Settings > Requests** reads **Automatic (storage groups)** instead of the first folder: new titles and approved requests with no folder of their own are placed by the groups.
 
 With **Automatic (storage groups)** picked, the add box shows under the folder where the title will go.
 
@@ -134,6 +134,10 @@ When removing a title with **Delete files**, a file already deleted outside Holy
 Deleting a show, season, episodes, movie or album with its files also takes the artwork and metadata a media server wrote for them, such as thumbnails, posters, covers and `.nfo` files. A folder's own artwork goes only once no video or track of it is left, and then the emptied folder is removed. Files loose in a Library folder keep their artwork. They go to **Recently deleted** with the video and come back with it. Files with other names stay.
 
 HolyArrs also keeps the folder while deleted files in it can still be restored from **Recently deleted**. Remove it once their holding days are over, or delete its `.holyarrs-replaced` folder on disk. A folder that is gone from disk has nothing left to restore, so it can always be removed once no title in the Library uses it.
+
+## You renamed a title's folder
+
+On the title's **Library** tab, open the Version's menu and pick **Folder renamed? Point to it**. For several titles, select them in the Library and press **Relink folders**. Only the saved folder name changes; nothing on disk moves.
 
 ## If it does not work
 
@@ -181,6 +185,8 @@ A Library folder must exist, be a folder, be a full path, be writable, and not s
 - your Library folders,
 - the folders your Downloaders save into, as HolyArrs sees them: `HOLYARRS_SAVE_PATH` and the HolyArrs side of each Downloader path pair,
 - the **Extra import folders** on **Settings > Libraries > Folders**.
+
+A video without a file extension can be imported when its Matroska, WebM or MP4 header identifies a video track. For an episode with a scrambled file name, automatic import can use the release or folder name when there is a single video and the name identifies one episode.
 
 Files are placed like automatic imports: a link when the file and the Library folder are on the same drive (no extra space used), otherwise a real copy. The original stays where it was.
 

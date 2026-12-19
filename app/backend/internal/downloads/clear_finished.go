@@ -13,6 +13,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
 var jobSuffix = regexp.MustCompile(`\.\d{1,3}$`)
@@ -23,6 +24,11 @@ var jobSuffix = regexp.MustCompile(`\.\d{1,3}$`)
 func (m *Manager) ClearFinished(ctx context.Context, downloadID int64) {
 	var d domain.Download
 	if err := database.Get(ctx, m.Store.Read(), "downloads", downloadID, &d); err != nil || d.ReleaseID == nil || d.ExternalID == "" {
+		m.clearDone(ctx, downloadID)
+		return
+	}
+	// A video no episode fits is the only copy: the job stays (#2571).
+	if left, err := mediafiles.UnmatchedWaiting(ctx, m.Store.Read(), []int64{d.ID}); err != nil || len(left[d.ID]) > 0 {
 		m.clearDone(ctx, downloadID)
 		return
 	}

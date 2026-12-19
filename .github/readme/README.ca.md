@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.2: importa fitxers a mà des de la Biblioteca.** Els fitxers de pel·lícules es comproven (durada, vídeo i àudio) abans d'importar-los, i moltes correccions. [Mira què hi ha de nou](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: menys baixades encallades.** S'han corregit els torrents morts i aturats, les importacions d'Usenet i el bàner de metadades. [Mira què hi ha de nou](https://holyarrs.com/whats-new/)
 
 > Cada pòster, tràiler i puntuació del teu HolyArrs ve d'un servidor que porto i pago jo mateix, perquè segueixi sent gratuït per a tothom. Si HolyArrs t'ha fet la nit de pel·lícula una mica millor, un patrocini ens manté els llums encesos a tots 💛
 >
@@ -82,7 +82,7 @@ services:
 docker compose up -d
 ```
 
-Obre `http://your-server:6262` i crea el compte de propietari. Una configuració breu et guia per les carpetes, un gestor de baixades i una Font.
+Obre `http://your-server:6262` i crea el compte de propietari. Una configuració breu et guia per les carpetes, un gestor de baixades i un Indexador.
 
 Sense claus d'API per anar a buscar. Sense un segon contenidor. Cada paràmetre està explicat al [manual](#manual), més avall.
 
@@ -109,15 +109,15 @@ Així que la vaig fer.
 
 ## 🎬 Demana un títol i apareix a la teva Biblioteca
 
-Algú demana un títol. HolyArrs cerca a les teves Fonts, tria el millor llançament amb les teves Regles d'elecció, l'envia al teu gestor de baixades i el desa a la teva Biblioteca. El teu servidor multimèdia se n'assabenta quan arriba.
+Algú demana un títol. HolyArrs cerca a els teus Indexadors, tria el millor llançament amb les teves Regles de qualitat, l'envia al teu gestor de baixades i el desa a la teva Biblioteca. El teu servidor multimèdia se n'assabenta quan arriba.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Explora com en una app de streaming. Demana qualsevol cosa. Ho troba. Directe al teu gestor de baixades. Subtítols conservats. A la teva Biblioteca." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | Explora com en una app de streaming. Passa el ratolí per sobre d'un títol i s'inicia el tràiler. |
-| 🙋 **Requests** | Una sèrie sencera o només una temporada. Tu aproves, o deixes que la gent de confiança es salti la cua. Les llistes de seguiment de Plex i Pulsarr poden esdevenir peticions. |
-| 🎯 **Pick rules** | Tu decideixes quin llançament guanya: mida, qualitat, idioma. |
+| 🙋 **Requests** | Una pel·lícula, una sèrie sencera o només una temporada. Tu aproves, o deixes que la gent de confiança es salti la cua. Les llistes de seguiment de Plex i Pulsarr poden esdevenir peticions. |
+| 🎯 **Quality Rules** | Tu decideixes quin llançament guanya: mida, qualitat, idioma. |
 | 💬 **Subtítols** | En els idiomes que triïs, trobats en webs de subtítols i conservats amb el fitxer. |
 | 📅 **Calendar** | Què s'emet a continuació de tot el que segueixes. |
 | 🔔 **Alerts** | Discord, correu, Telegram, ntfy, Gotify, Pushover o un webhook. |
@@ -148,27 +148,26 @@ Algú demana un títol. HolyArrs cerca a les teves Fonts, tria el millor llança
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Gestors de baixades: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Servidors multimèdia: Plex, Jellyfin, Emby." /></picture>
 
 - **Gestors de baixades:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Servidors multimèdia:** Plex, Jellyfin, Emby
-- **Fonts:** qualsevol indexador Torznab o Newznab, o Prowlarr o Jackett
-- **Importa la teva configuració des de:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Servidors multimèdia:** Plex, Jellyfin, Emby, Silo (versió preliminar), Kodi, Navidrome/Subsonic
+- **Indexadors:** llocs de torrents integrats, qualsevol indexador Torznab o Newznab, o el teu Prowlarr o Jackett
 
 <a id="moving"></a>
 
 ## 🚚 Porta la teva configuració antiga
 
-Obre **Settings > Import from other apps**, afegeix l'adreça i la clau d'API de cada app anterior (o un zip de còpia de seguretat), tria què vols importar i després tria **Import**. Pots desfer una importació més endavant.
+Obre **Settings > Import from Old Apps**, afegeix l'adreça i la clau d'API de cada app anterior (qBittorrent: o nom d'usuari i contrasenya), o un zip de còpia de seguretat, tria què vols importar i després tria **Import**. Pots desfer una importació més endavant.
 
 | Des de | Què s'importa |
 |---|---|
-| Sonarr, Radarr, Lidarr | Carpetes de la Biblioteca, títols, perfils de qualitat com a Regles d'elecció, exclusions, noms, indexadors i clients de baixada |
-| Prowlarr | Indexadors com a Fonts |
-| Bazarr | Idiomes de subtítols per defecte |
+| Sonarr, Radarr, Lidarr | Carpetes de la Biblioteca, títols, perfils de qualitat com a Regles de qualitat, exclusions, noms, indexadors i clients de baixada |
+| Prowlarr | Indexadors |
+| Bazarr | Idiomes de subtítols per defecte i llocs de subtítols que no necessiten compte |
 | Seerr, Overseerr | Persones i les seves sol·licituds pendents o aprovades |
 | qBittorrent, SABnzbd | Gestors de baixades |
 
 HolyArrs només llegeix les teves apps anteriors i no hi canvia res, així que pots tenir-les en marxa totes dues alhora fins que hi confiïs.
 
-Les claus i les contrasenyes es queden enrere; les tornes a escriure o les importes des d'un fitxer. Els formats personalitzats, les etiquetes i l'historial no s'importen. Els fitxers multimèdia no es mouen mai. Pas a pas: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Les claus i les contrasenyes es queden enrere; les tornes a escriure o les importes des d'un fitxer. Els formats personalitzats passen com a trets de les Regles de qualitat que els puntuen; les etiquetes no. Sonarr i Radarr porten l'historial recent de baixades. Els fitxers multimèdia no es mouen mai. Pas a pas: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Què no fa encara
 
@@ -281,7 +280,7 @@ Cadascun s'escriu `<outside>:<inside>`. Canvia només el costat esquerre.
 | `-v /tv` | Opcional. Una carpeta de la Biblioteca per a sèries. |
 | `-v /music` | Opcional. Una carpeta de la Biblioteca per a música. |
 | `-v /downloads` | Opcional. La carpeta de baixades del teu gestor de baixades. |
-| `--read-only=true` | Opcional. Només `/config` i `/tmp` han de ser escrivibles. |
+| `--read-only=true` | Opcional. Afegeix `--tmpfs /tmp`; només `/config` i `/tmp` han de ser escrivibles. |
 | `--user=1000:1000` | Opcional. Inicia amb un usuari fix. Llavors `PUID` i `PGID` s'ignoren. |
 
 Més variables (reverse proxy, URL base, ruta de desament): [Variables d'entorn](https://docs.HolyArrs.com/reference/env-vars/).
@@ -312,7 +311,7 @@ HolyArrs no canvia mai el propietari de les teves carpetes multimèdia ni de bai
 
 Obre `http://your-server:6262` i crea el compte de propietari de seguida. No hi ha contrasenya per defecte. Fins que el creïs, qui obri HolyArrs primer es converteix en el propietari.
 
-La configuració que s'obre a continuació et demana les carpetes, un gestor de baixades i una Font. Guia: [First run](https://docs.HolyArrs.com/start/first-run/).
+La configuració que s'obre a continuació et demana les carpetes, un gestor de baixades i un Indexador. Guia: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -337,7 +336,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Si la versió nova canvia com es desen les dades, HolyArrs fa primer una còpia de seguretat. Per tornar-hi: `docker exec holyarrs /holyarrs restore --pre-update`, i després `docker restart holyarrs`. No eliminis mai `/config` durant una actualització. Mira [Updates](https://docs.HolyArrs.com/run/updates/).
+Si la versió nova canvia com es desen les dades, HolyArrs fa primer una còpia de seguretat. Per tornar enrere, segueix [Tornar a la versió anterior](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). No eliminis mai `/config` durant una actualització.
 
 ## Seguretat
 
@@ -395,7 +394,7 @@ Més: [Resolució de problemes](https://docs.HolyArrs.com/help/troubleshooting/)
 | --- | --- |
 | Una pregunta | [Discord](https://discord.com/invite/mthsvesKpC) |
 | Una idea o un vot | [r/HolyArrs](https://reddit.com/r/HolyArrs) i el [full de ruta](https://holyarrs.com/roadmap/) |
-| Un error | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (només errors i full de ruta) |
+| Un error | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (errors, full de ruta i pull requests planificats) |
 | Un problema de seguretat | [SECURITY](../SECURITY.md) |
 | Qualsevol altra cosa | support@HolyArrs.com |
 
@@ -403,7 +402,7 @@ Més: [Resolució de problemes](https://docs.HolyArrs.com/help/troubleshooting/)
 
 Llegeix [CONTRIBUTING](../CONTRIBUTING.md), després [Architecture](../../docs/dev/architecture.md) i [Setup](../../docs/dev/setup.md). Obre un issue abans de fer un canvi gran.
 
-Al teu primer pull request, un bot et demana que acceptis un acord de llicència breu ([CLA.md](../CLA.md)). Un clic, una sola vegada.
+Al teu primer pull request, un bot et demana que acceptis un acord de llicència breu ([CLA.md](../CLA.md)). Respons amb una frase, una sola vegada.
 
 ## Llicència
 

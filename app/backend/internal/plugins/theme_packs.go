@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"io"
 	"io/fs"
 	"log"
@@ -36,6 +37,7 @@ const (
 	maxThemeFont      = 256 << 10
 	maxThemeBundle    = 50 << 20 // a .holytheme file, an offline bundle or a lone .theme brought by hand
 	themeListName     = "themes.json"
+	themeListCache    = "list.json" // the last themes.json that checked out
 	themeStateFile    = "state.json"
 	themeSourceRepo   = "repo"
 	themeSourceBundle = "bundle"
@@ -70,6 +72,8 @@ type ThemePacks struct {
 	Dir string
 	// ListURL is the https base themes.json and the packs are served from.
 	ListURL string
+	// PackExt is the pack file ending below ListURL; empty means ".theme".
+	PackExt string
 	// Keys are the pinned theme list keys, apart from the plugin keys.
 	Keys []ed25519.PublicKey
 	// Engine gives the HTTP client and the app version.
@@ -132,6 +136,8 @@ type ThemePackStats struct {
 type ThemePackList struct {
 	Packs []ThemePackRow `json:"packs"`
 	Error string         `json:"error,omitempty"`
+	// Offline is HOLYARRS_OFFLINE=on: Refresh, installs and updates are off.
+	Offline bool `json:"offline,omitempty"`
 }
 
 // AssetBase is where a pack's files are served.
@@ -141,7 +147,7 @@ func AssetBase(id, version string) string {
 
 // List fetches the signed theme list and shows it with the installed packs.
 func (t *ThemePacks) List(ctx context.Context) ThemePackList {
-	out := ThemePackList{Packs: []ThemePackRow{}}
+	out := ThemePackList{Packs: []ThemePackRow{}, Offline: outbound.Offline()}
 	list, err := t.fetchList(ctx)
 	if err != nil {
 		out.Error = shortReason(err)
@@ -241,7 +247,11 @@ func (t *ThemePacks) fetchListed(ctx context.Context, id string, have func(Entry
 	}
 	rel := en.FileURL
 	if rel == "" {
-		rel = "themes/" + id + "-" + en.Version + ".theme"
+		ext := t.PackExt
+		if ext == "" {
+			ext = ".theme"
+		}
+		rel = "themes/" + id + "-" + en.Version + ext
 	}
 	body, err := t.fetcher().fetchBody(ctx, rel, maxThemePack)
 	if err != nil {
@@ -630,6 +640,11 @@ func (t *ThemePacks) fetchList(ctx context.Context) (*List, error) {
 		if list, _, err = (&Engine{Keys: t.Keys}).verify(raw, KindThemes, lastCounter); err == nil {
 			t.mu.Lock()
 			t.last = list
+			if t.Dir != "" {
+				if werr := writeFileSynced(filepath.Join(t.Dir, themeListCache), raw); werr != nil {
+					log.Printf("themes: %v", werr)
+				}
+			}
 			st := t.load()
 			if list.Counter > st.ListCounter {
 				st.ListCounter = list.Counter
@@ -641,6 +656,20 @@ func (t *ThemePacks) fetchList(ctx context.Context) (*List, error) {
 			return list, nil
 		}
 		err = fmt.Errorf("theme list: %w", err)
+	}
+	if cached == nil && t.Dir != "" && errors.Is(err, ErrFetch) {
+		// After a restart, when the list address can't be reached (offline
+		// mode, for example), use the last list kept on disk.
+		if saved, rerr := os.ReadFile(filepath.Join(t.Dir, themeListCache)); rerr == nil {
+			if list, _, verr := (&Engine{Keys: t.Keys}).verify(saved, KindThemes, 0); verr == nil {
+				t.mu.Lock()
+				if t.last == nil {
+					t.last = list
+				}
+				cached = t.last
+				t.mu.Unlock()
+			}
+		}
 	}
 	if cached != nil {
 		log.Printf("themes: using the last theme list: %v", err)

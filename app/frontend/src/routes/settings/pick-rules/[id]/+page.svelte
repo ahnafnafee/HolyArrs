@@ -482,7 +482,7 @@
 			{#each list.filter((t) => !isOwnTrait(t)) as t (t)}<option value={t}>{label(t)}</option>{/each}
 			{#if list.some(isOwnTrait)}<optgroup label={t('settings.pickRuleEdit.yourTraits')}>{#each list.filter(isOwnTrait) as t (t)}<option value={t}>{label(t)}</option>{/each}</optgroup>{/if}
 		{/snippet}
-		<SettingsCard id="rules-traits" title={t('settings.pickRuleEdit.traits')} description={t('settings.pickRuleEdit.traitsDesc')}>
+		<SettingsCard id="rules-traits" title={t('settings.pickRuleEdit.traits')} description={t('settings.pickRuleEdit.traitsDesc')} advancedName={t('settings.pickRuleEdit.traitsAdvanced')}>
 			{#if form.body.traits.length === 0}
 				<p class="hint">{t('settings.pickRuleEdit.noTraits')}</p>
 			{:else}

@@ -43,3 +43,11 @@ func InspectedCodecVersionIDs(ctx context.Context, q database.Lister) ([]int64, 
 	}
 	return ids, rows.Err()
 }
+
+// SettledAdoptedSlots excludes files replaced since adoption and Slots
+// already handling another release.
+func SettledAdoptedSlots(ctx context.Context, q database.Lister, versionID int64) ([]Slot, error) {
+	return database.Select[Slot](ctx, q, "slots", `version_id = ? AND state IN ('in_library','better_wanted')
+		AND active_download_id IS NULL AND held_release_id IS NULL
+		AND file_id IN (SELECT id FROM files WHERE version_id = ? AND origin = 'adopted' AND state = 'present')`, versionID, versionID)
+}

@@ -31,7 +31,7 @@ const (
 
 // emptySlot is the SQL for a Slot (s) an outside torrent may fill: nothing on
 // disk, nothing on its way, and a Library folder HolyArrs may write to.
-const emptySlot = `s.state IN ('wanted', 'not_out_yet') AND s.file_id IS NULL AND s.active_download_id IS NULL
+var emptySlot = `s.state IN ('wanted', 'not_out_yet') AND s.file_id IS NULL AND ` + NoDownloadWaitedSQL("s.active_download_id") + `
 	AND EXISTS (SELECT 1 FROM versions v JOIN library_folders f ON f.id = v.library_folder_id WHERE v.id = s.version_id AND f.look_only = 0)
 	AND EXISTS (SELECT 1 FROM items i JOIN titles t ON t.id = i.title_id WHERE i.id = s.item_id AND t.state != 'removed')`
 
@@ -194,7 +194,7 @@ func (m *Manager) adoptTorrent(ctx context.Context, dr domain.Downloader, hash s
 	for _, sid := range d.SlotIDs {
 		m.publish("slot", map[string]any{"id": sid, "state": mediafiles.SlotDownloading})
 	}
-	m.stateMoved(ctx, "downloading", &d)
+	m.stateMoved(ctx, &d)
 	return true
 }
 

@@ -22,10 +22,10 @@ func TestServerArtworkThroughTheCache(t *testing.T) {
 	pics := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		asked.Add(1)
 		switch r.URL.Path {
-		case "/v1/img/title-logo/movie-603/1200.png":
+		case "/metadata/v1/img/title-logo/movie-603/1200.png":
 			w.Header().Set("Content-Type", "image/png")
 			_, _ = io.WriteString(w, "\x89PNG logo")
-		case "/v1/img/person/287/500.webp":
+		case "/metadata/v1/img/person/287/500.webp":
 			w.Header().Set("Content-Type", "image/webp")
 			_, _ = io.WriteString(w, "RIFF photo "+r.URL.RawQuery)
 		default:
@@ -34,10 +34,10 @@ func TestServerArtworkThroughTheCache(t *testing.T) {
 		}
 	}))
 	defer pics.Close()
-	art := &library.ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{pics.URL + "/v1/img/"}, HTTP: pics.Client()}
+	art := &library.ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{pics.URL + "/metadata/v1/img/"}, HTTP: pics.Client()}
 	var misses ArtworkBudget
 	m := http.NewServeMux()
-	m.HandleFunc("GET /api/v1/artwork/img/{kind}/{id}/{file}", func(w http.ResponseWriter, r *http.Request) { ServerArtwork(w, r, pics.URL+"/v1/img", art, &misses) })
+	m.HandleFunc("GET /api/v1/artwork/img/{kind}/{id}/{file}", func(w http.ResponseWriter, r *http.Request) { ServerArtwork(w, r, pics.URL+"/metadata/v1/img", art, &misses) })
 	srv := httptest.NewServer(m)
 	defer srv.Close()
 	get := func(p string) (int, string, string) {

@@ -445,7 +445,7 @@ type MissingTitle struct {
 
 // MissingTitles lists by name the movies and shows missing a wanted subtitle,
 // with a count for each. It feeds the title filter of the missing list.
-func MissingTitles(ctx context.Context, db *sql.DB) ([]MissingTitle, error) {
+func MissingTitles(ctx context.Context, db database.Lister) ([]MissingTitle, error) {
 	rows, err := db.QueryContext(ctx, "SELECT t.id, t.name, t.kind, count(*)"+missingFrom+" GROUP BY t.id ORDER BY t.sort_name, t.id")
 	if err != nil {
 		return nil, err

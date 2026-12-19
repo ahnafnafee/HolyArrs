@@ -92,7 +92,8 @@ func (p *mp4Parser) parseMovie(start, end int64, depth int, h *headers) error {
 		case "trak":
 			p.tracks++
 			if p.tracks > maxTracks {
-				return overLimit("inspect mp4: track budget exceeded")
+				h.skipped = true
+				return nil
 			}
 			track, err := p.parseTrack(box.payloadStart, box.end, depth+1)
 			if err != nil {
@@ -260,7 +261,7 @@ func (p *mp4Parser) readSTSD(box mp4BoxHeader, track *mp4TrackState) error {
 		return err
 	}
 	count := binary.BigEndian.Uint32(header[4:8])
-	if count > maxTracks {
+	if count > maxSampleEntries {
 		return overLimit("inspect mp4: sample description budget exceeded")
 	}
 	position := box.payloadStart + 8
@@ -481,7 +482,7 @@ func (p *mp4Parser) walk(start, end int64, depth int, visit func(mp4BoxHeader) e
 	}
 	for position := start; position < end; {
 		p.elements++
-		if p.elements > maxElements {
+		if p.elements > maxHeaderElements {
 			return overLimit("inspect mp4: element budget exceeded")
 		}
 		box, err := p.readBox(position, end)

@@ -118,6 +118,7 @@ added_unwatched_days
 addic7ed
 adding
 addition_date
+addon_updates
 address
 addresses
 admin
@@ -218,6 +219,7 @@ app_profiles
 app_token
 app_version
 applied
+applies_to
 apply
 applyTags
 approval
@@ -297,6 +299,7 @@ auto_download
 auto_downloads
 auto_search
 auto_update_safe
+auto_updates
 automatic
 autoplay_trailers
 availability
@@ -722,6 +725,7 @@ episode_count
 episode_default_minutes
 episode_group
 episode_group_id
+episode_id
 episode_ids
 episode_info
 episode_name
@@ -745,6 +749,7 @@ error
 errorCode
 errorDescription
 errorMessage
+error_code
 error_kind
 error_string
 errors
@@ -887,6 +892,7 @@ freeleech
 freeleech_only
 french_versions
 fresh
+friendly_name
 from
 fromRev
 from_folder
@@ -941,6 +947,8 @@ grabs
 grabs_30d
 grabs_per_window
 grace_days
+grandparent_rating_key
+grandparent_title
 grant_types
 grants
 group
@@ -1096,6 +1104,7 @@ isAvailable
 isDrc
 isUpgrade
 is_finished
+is_primary
 is_private
 iso_3166_1
 iso_639_1
@@ -1124,6 +1133,7 @@ keep
 keep_audio
 keep_complete
 keep_edition
+keep_newest
 keep_specials
 keep_up_to_date
 kept
@@ -1252,6 +1262,7 @@ listed
 listen_count
 listeners
 listeners_change_today
+live
 live_key
 local
 local_network_allowed
@@ -1574,6 +1585,7 @@ ocr
 off
 off_reason
 official
+offline
 offset
 offset_ms
 ok
@@ -1755,8 +1767,10 @@ plan_hash
 plans
 platforms
 play_count
+play_duration
 playabilityStatus
 playcount
+player
 playerStoryboardSpecRenderer
 plays
 plex
@@ -1821,6 +1835,7 @@ production_companies
 profile
 profile_id
 profile_key
+profile_name
 profile_path
 profiles
 progress
@@ -1879,6 +1894,7 @@ rating
 ratingKey
 rating_country
 rating_ids
+rating_key
 ratings
 ratio
 ratio_limit
@@ -1903,6 +1919,7 @@ recommendations
 recording
 recording_id
 recordings
+recordsFiltered
 redirect_from_env
 redirect_uris
 redirect_url
@@ -1968,6 +1985,7 @@ remove_search_again
 remove_stalled
 remove_turn_down
 removed
+removed_episodes
 rename_on_import
 replace
 replace_under_min
@@ -1989,6 +2007,7 @@ resolution
 resolutions
 resource
 resources
+response
 restart_needed
 restarts
 restricted
@@ -2018,6 +2037,7 @@ rootFolderPath
 rotten_tomatoes
 routes
 routine_days
+row_id
 row_type
 rows
 rule
@@ -2153,6 +2173,7 @@ sha256
 shadow
 shape
 share_limit_action
+share_limits_mode
 share_ratio
 shelf
 show
@@ -2497,6 +2518,7 @@ traits
 trakt
 trakt_rating
 trakt_votes
+transcode_decision
 translate_from
 translated
 translations
@@ -2535,6 +2557,7 @@ types
 u
 ui
 unavailable
+unchanged
 undo
 undo_files
 undo_job_id
@@ -2566,6 +2589,7 @@ up_speed
 upcoming
 update
 updateScheduledTask
+update_check
 update_check_default
 update_check_every_days
 update_check_local

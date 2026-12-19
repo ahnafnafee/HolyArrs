@@ -28,6 +28,6 @@
 	.title { font-size: 14px; font-weight: 600; }
 	.by { font-size: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
 	.e { flex: none; display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: calc(2px * var(--radius-scale, 1)); background: var(--text-muted); color: var(--surface-1, #000); font-size: 9px; font-weight: 700; }
-	.ask { flex: none; font-size: 12px; font-weight: 600; color: var(--text); text-decoration: none; padding: 6px 10px; border-radius: var(--r-pill); border: 1px solid var(--border, rgb(255 255 255 / 0.2)); }
+	.ask { flex: none; font-size: 12px; font-weight: 600; color: var(--text); text-decoration: none; padding: 6px 10px; border-radius: var(--r-btn); border: 1px solid var(--border, rgb(255 255 255 / 0.2)); }
 	.ask:focus-visible, .main:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 </style>

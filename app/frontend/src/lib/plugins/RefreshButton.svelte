@@ -7,7 +7,7 @@
 	import { listLanguages } from '#lib/core/i18n/language-packs.svelte.ts';
 	import type { PluginOverview } from './types.ts';
 
-	let { onlist }: { onlist: (ov: PluginOverview) => void } = $props();
+	let { onlist, offline = false }: { onlist: (ov: PluginOverview) => void; /** Offline mode is on: nothing can be fetched. */ offline?: boolean } = $props();
 	let busy = $state(false);
 
 	async function refresh() {
@@ -26,7 +26,7 @@
 	}
 </script>
 
-<IconButton icon="refresh" label={t('plugins.refresh')} class="prefresh" disabled={busy} aria-busy={busy || undefined} onclick={refresh} />
+<IconButton icon="refresh" label={offline ? `${t('plugins.refresh')}: ${t('plugins.offline')}` : t('plugins.refresh')} class="prefresh" disabled={busy || offline} aria-busy={busy || undefined} onclick={refresh} />
 
 <style>
 	/* The arrow turns while the lists are fetched. */

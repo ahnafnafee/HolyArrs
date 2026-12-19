@@ -27,16 +27,16 @@ import (
 
 const (
 	// DefaultListURL serves the signed card list.
-	DefaultListURL = "https://indexers.holyarrs.com/cards.signed.json"
+	DefaultListURL = "https://api.holyarrs.com/addons/indexers/indexers.json"
 	// CheckEvery is how often the list is fetched again.
 	CheckEvery  = 24 * time.Hour
 	maxListSize = 4 << 20
-	savedName   = "cards.signed.json"
+	savedName   = "indexers.json"
 )
 
 // pinnedKeys are the ed25519 public keys (base64) a downloaded card list must
-// be signed with. The private key is the CARDS_SIGNING_KEY secret of the
-// indexers repo; with no keys here no list is accepted.
+// be signed with. The private key is the INDEXER_SIGNING_KEY secret of the
+// HolyArrs-Indexers repo; with no keys here no list is accepted.
 var pinnedKeys = []string{
 	"7cnIhtBbgmQ+VR1UFoP9k1dmFyrN28d9ckPuVBCz4CQ=", // main
 }
@@ -64,7 +64,13 @@ type Updater struct {
 	Dir  string // where the last good list is kept
 	HTTP *http.Client
 	Keys []ed25519.PublicKey // nil means the pinned keys
+	// On, when set, says whether Run may fetch ("Add-on updates"); off,
+	// the saved list stays in use and nothing is fetched.
+	On func() bool
 }
+
+// firstCheckAfter is how long after start Run first fetches.
+var firstCheckAfter = time.Minute
 
 // Run loads the saved list, then checks the site now and every CheckEvery
 // until ctx ends. Failures only log; the cards in use stay.
@@ -77,13 +83,17 @@ func (u *Updater) Run(ctx context.Context) {
 			log.Printf("site cards: saved list: %v", err)
 		}
 	}
-	t := time.NewTimer(time.Minute)
+	t := time.NewTimer(firstCheckAfter)
 	defer t.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+		}
+		if u.On != nil && !u.On() {
+			t.Reset(CheckEvery)
+			continue
 		}
 		if err := u.Check(ctx); err != nil {
 			log.Printf("site cards: %v", err)

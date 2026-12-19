@@ -327,16 +327,8 @@ func (r *run) title(it Item) (string, string) {
 	err = r.m.Store.Write(r.ctx, func(tx *sql.Tx) error {
 		// A show whose seasons differ stays not kept up to date until the
 		// owner places its files and turns it on.
-		if err := SetKeepUpToDateTx(tx, id, t.KeepUpToDate && other == ""); err != nil {
+		if err := setAdoptedChoicesTx(tx, id, t, other == "", pr); err != nil {
 			return err
-		}
-		if t.Kind == "movie" && !t.KeepUpToDate {
-			if _, err := tx.Exec("UPDATE versions SET keep_up_to_date = 0 WHERE title_id = ? AND is_main = 1", id); err != nil {
-				return err
-			}
-			if _, err := tx.Exec("UPDATE items SET keep_up_to_date = 0 WHERE title_id = ?", id); err != nil {
-				return err
-			}
 		}
 		if t.Music != nil {
 			var err error
@@ -344,9 +336,10 @@ func (r *run) title(it Item) (string, string) {
 				return err
 			}
 		}
-		if pr != 0 {
-			_, err := tx.Exec("UPDATE versions SET pick_rules_id = ? WHERE title_id = ? AND is_main = 1", pr, id)
-			return err
+		// Adoption used the folder defaults. A fully monitored show has
+		// no later season or episode switch to refresh its saved flags.
+		if t.Kind == "show" || t.Kind == "movie" {
+			return library.RecheckGoodEnoughTx(r.ctx, tx, id, r.by)
 		}
 		return nil
 	})

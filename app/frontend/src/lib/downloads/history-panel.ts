@@ -134,6 +134,13 @@ export function pathBits(p: string, max = 76): string[] {
 /** Keeps a path piece on one line: only separators may break it. */
 export const glue = (bit: string) => bit.replace(/ /g, ' ').replace(/-/g, '‑');
 
+// Only the scan itself identifies the failed folder. The batch also
+// includes successful scans and may name a deleted child instead.
+function scanFolder(d: Record<string, unknown>): string {
+	const folder = str(d.folder);
+	return d.media_server_kind === 'silo' && absolute(folder) && !folder.includes('://') ? folder : '';
+}
+
 const pathsOf = (d: Record<string, unknown>) => (Array.isArray(d.paths) ? (d.paths as unknown[]).filter((p): p is Record<string, unknown> => !!p && typeof p === 'object') : []);
 
 const SYSTEM_LINE: Record<string, string> = {
@@ -216,12 +223,18 @@ export function panelView(row: HistoryRow, ctx: PanelContext): PanelView {
 	const isRename = /^(renamed|rename_planned)$/.test(e.Kind);
 	path('File', first(row, (x, ev) => str(pathsOf(x).find((p) => str(p.to))?.to) || (isRename || /^(file_(missing|back)|subtitle_\w+)$/.test(ev.Kind) ? str(x.to) || str(x.path) : '') || str(x.file)));
 	path('From', isRename ? str(d.from) : fromFile || first(row, (x) => str(x.from)));
-	path('Folder', str(d.folder) || str(d.path) || str(d.save_path));
-	// A failed search keeps its reason in the Summary only.
-	const why = str(d.reason) || str(d.error) || str(d.message) || (e.Kind === 'search_failed' ? e.Summary : '');
-	// Say the reason once: no Why when the line or title already says it.
-	const wl = plainWhy(why).toLowerCase(), ll = line.toLowerCase();
-	if (why && !ll.includes(wl) && !(ll && wl.includes(ll)) && !title.toLowerCase().includes(wl)) add('Why', cap(plainWhy(why)));
+	if (e.Kind === 'media_server_failed') {
+		const folder = scanFolder(d);
+		add('Folder', folder, { mono: true, full: folder });
+		if (d.error_code === 'malformed_request') add('Why', d.error_code);
+	} else {
+		path('Folder', str(d.folder) || str(d.path) || str(d.save_path));
+		// A failed search keeps its reason in the Summary only.
+		const why = str(d.reason) || str(d.error) || str(d.message) || (e.Kind === 'search_failed' ? e.Summary : '');
+		// Say the reason once: no Why when the line or title already says it.
+		const wl = plainWhy(why).toLowerCase(), ll = line.toLowerCase();
+		if (why && !ll.includes(wl) && !(ll && wl.includes(ll)) && !title.toLowerCase().includes(wl)) add('Why', cap(plainWhy(why)));
+	}
 
 	return { verb, title, meta, art, steps, line, long, full, facts, find: canFind(row), actions: rowLinks(row, titleHref(e.TitleID, ctx.titles)) };
 }
@@ -313,6 +326,11 @@ function lineOf(row: HistoryRow, ctx: PanelContext, failedAt: StepKey | '', fall
 			const why = str(d.why_added);
 			return { line: why === 'import' ? say('downloads.hp.fromImport') : why === 'ask' ? say('downloads.hp.fromRequest') : why === 'list' ? (str(d.list_name) ? say('downloads.hp.fromListNamed', { list: str(d.list_name) }) : say('downloads.hp.fromList')) : '', long: false };
 		}
+		case 'media_server_failed':
+			if (d.http_status === 400 && scanFolder(d) && (!d.error || d.error === 'the server answered 400')) {
+				return { line: say('downloads.hp.siloPaths'), long: true, full: true };
+			}
+			return { line: fallback, long: false };
 		case 'library_folder_unreachable': return { line: folderGone(e), long: false };
 		case 'health_broken': {
 			// The message without its subject: "Does not answer: ..." under the title "Downloader NZBGet".

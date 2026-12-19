@@ -1,5 +1,5 @@
 import { devices, expect, test, type Browser, type Page } from '@playwright/test';
-import { noSidewaysScroll, owner, signIn, openSeasonNamed, addFromSearch, openLibraryTab, inLibrary } from '../helpers/helpers.ts';
+import { noSidewaysScroll, owner, signIn, openSeasonNamed, addFromSearch, openLibraryTab, openOwnTab, inLibrary } from '../helpers/helpers.ts';
 import { axe } from '../helpers/axe.ts';
 import { qbitPort } from '../fakes/ports.mjs';
 
@@ -54,7 +54,7 @@ test('add Tidal Atlas with a second 4K Version', async () => {
 	await expect(versions.nth(1)).toContainText('Pick rules: 4K');
 	await expect(versions.nth(1)).toContainText('[4K]');
 	const s1 = await openSeason(page);
-	await expect(s1.locator('.lib-ep-st').first()).toHaveText('Missing');
+	await expect(s1.locator('[data-testid="status-label"]').first()).toHaveText('Missing');
 });
 
 test('Search now on the season fills each Version with its own pack; History names the Version', async () => {
@@ -77,21 +77,22 @@ test('Search now on the season fills each Version with its own pack; History nam
 	await expect(async () => {
 		await page.reload();
 		const s = await openSeason(page);
-		await expect(s.locator('.lib-ep-st').first()).not.toHaveText('Missing', { timeout: 1000 });
+		await expect(s.locator('[data-testid="status-label"]').first()).not.toHaveText('Missing', { timeout: 1000 });
 	}).toPass({ timeout: 30_000 });
 	const cats = async () => ((await (await fetch(`http://127.0.0.1:${qbitPort}/api/v2/torrents/info`)).json()) as { name: string; category: string }[]).map((t) => t.category);
 	await expect.poll(cats, { timeout: 30_000 }).toContain('tv-4k');
 	expect((await cats()).filter((c) => c !== 'tv-4k').length).toBeGreaterThan(0);
-	// The Library tab's History shows what happened.
-	await expect(page.getByTestId('lib-pane').getByTestId('history-row').first()).toBeVisible({ timeout: 20_000 });
+	// The History tab shows what happened.
+	await openOwnTab(page, 'History');
+	await expect(page.getByTestId('title-history').getByTestId('history-row').first()).toBeVisible({ timeout: 20_000 });
 	await page.goto('/downloads/history');
 	await expect(async () => {
 		await page.reload();
 		await expect(page.getByTestId('history-version').filter({ hasText: '4K' }).first()).toBeVisible({ timeout: 2000 });
 	}).toPass({ timeout: 60_000 });
-	// A download's steps fold into one row; picking it shows each step in the details panel.
+	// A download's steps fold into one row; opening it shows each step.
 	await page.locator('[data-testid="history-row"][data-steps]').first().click();
-	const pane = page.getByTestId('look-pane');
+	const pane = page.getByTestId('history-inplace');
 	await expect(pane.getByTestId('history-steps').locator('li')).toHaveCount(3);
 	await expect(pane.getByTestId('history-steps').locator('[data-state="done"]').first()).toBeVisible();
 });

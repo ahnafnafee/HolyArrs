@@ -170,7 +170,7 @@
 
 <style>
 	.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
-	.tabs button { min-height: 36px; padding: 0 14px; border-radius: var(--r-pill); color: var(--text-muted); font: var(--t-callout); font-weight: 500; }
+	.tabs button { min-height: 36px; padding: 0 14px; border-radius: calc(10px * var(--radius-scale, 1)); color: var(--text-muted); font: var(--t-callout); font-weight: 500; }
 	.tabs button.on { color: var(--text); background: var(--surface-2); box-shadow: 0 0 0 1px var(--line); }
 	.where { display: flex; flex-direction: column; gap: 8px; font: var(--t-callout); }
 	.where :global(a) { color: var(--accent-text); font-weight: 600; }

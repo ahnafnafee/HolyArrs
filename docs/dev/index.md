@@ -13,7 +13,7 @@ Do these in order.
 
 1. [Setup](setup.md): install the tools, build the program and open it on port `6262`.
 2. [Contributing](contributing.md): make a change and open a pull request.
-3. [Testing](testing.md): run the checks that CI runs.
+3. [Testing](testing.md): run the checks.
 
 ## Learn the code
 
@@ -24,11 +24,11 @@ Do these in order.
 
 - [The HolyArrs API](api.md): make a key and call the JSON API, or run your own metadata server.
 - [API routes](api-routes.md): every route with the permission it needs.
+- [Plugins](plugins.md): the plugin manifest, the sandbox and how plugins are published.
 
 ## Maintainers
 
 - [Releasing](releasing.md): release notes, the update list, the image and taking a release back.
-- [Plugins](plugins.md): the plugin manifest, the sandbox and how plugins are published.
 
 ## Related
 

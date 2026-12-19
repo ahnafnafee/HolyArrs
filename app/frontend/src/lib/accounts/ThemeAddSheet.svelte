@@ -275,7 +275,7 @@
 	.acts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 	.acts.end { justify-content: flex-end; }
 	.drop { position: relative; display: grid; justify-items: center; gap: 10px; padding: 36px 20px; border-radius: var(--r-card); border: 1.5px dashed var(--line-strong); background: var(--surface-2); text-align: center; transition: border-color 150ms ease, background-color 150ms ease; }
-	.drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
+	.drop.over { border-color: color-mix(in srgb, var(--text) 35%, transparent); background: color-mix(in srgb, var(--text) 10%, transparent); }
 	.drop :global(svg) { color: var(--text-muted); }
 	/* Phones can't drop a file, so the hint only shows where a mouse can. */
 	@media (pointer: coarse) { .dt.hint { display: none; } }
@@ -292,8 +292,8 @@
 	.starts { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; max-height: 220px; overflow: auto; padding: 3px; margin: -3px; }
 	.start { display: grid; gap: 4px; min-width: 0; padding: 4px; border: 0; border-radius: 10px; background: transparent; color: var(--text); text-align: start; cursor: pointer; }
 	.start:hover { background: var(--surface-2); }
-	.start[aria-checked='true'] { box-shadow: 0 0 0 2px var(--accent); }
-	.start:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
+	.start[aria-checked='true'] { box-shadow: 0 0 0 2px color-mix(in srgb, var(--text) 35%, transparent); }
+	.start:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 2px; }
 	.sm { display: block; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 6px; box-shadow: 0 0 0 1px var(--line); }
 	.blank { display: grid; place-items: center; width: 100%; height: 100%; background: var(--surface-2); color: var(--text-muted); }
 	.sn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12.5px/1.3 var(--font-ui); padding-inline: 2px; }

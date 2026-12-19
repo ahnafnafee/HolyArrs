@@ -83,7 +83,8 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 		// A check can take minutes: other imports must not wait behind it.
 		unlock()
 		unlock = func() {} // a panic in the check must not unlock twice
-		imp, handled, repl, err := im.checkBeforeImport(ctx, d, dr, sl, checkKind, by)
+		seen := checkedFiles{}
+		imp, handled, repl, err := im.checkBeforeImport(ctx, d, dr, sl, checkKind, by, seen)
 		unlock = im.Store.LockFiles()
 		if handled || err != nil {
 			return imp, err
@@ -98,7 +99,11 @@ func (im *Importer) Import(ctx context.Context, downloadID int64, dryRun bool, b
 		if database.Get(ctx, db, "downloads", d.ID, &d2) != nil || mediafiles.LoadSlot(ctx, db, sl.ID, &s2) != nil ||
 			(d2.State != "finished" && d2.State != "seeding") || s2.State != sl.State ||
 			(s2.ActiveDownloadID == nil) != (sl.ActiveDownloadID == nil) {
-			return nil, errors.New("the download changed while a plugin checked it; importing it again")
+			return nil, errChangedDuringCheck
+		}
+		// Again under the lock, right before planning and placing.
+		if !seen.same(nil) {
+			return nil, errChangedDuringCheck
 		}
 		// Replacement files are smaller by design, so the originals answer
 		// the check against the size the Release claimed.

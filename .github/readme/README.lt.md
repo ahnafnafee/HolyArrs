@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.2: failų importas rankiniu būdu iš Bibliotekos.** Filmų failų trukmė, vaizdas ir garsas patikrinami prieš importą, taip pat daug pataisymų. [Žiūrėti, kas naujo](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: mažiau strigusių atsisiuntimų.** Pataisyti negyvi ir sustoję torentai, Usenet importai ir metaduomenų reklamjuostė. [Žiūrėti, kas naujo](https://holyarrs.com/whats-new/)
 
 > Kiekvienas tavo HolyArrs plakatas, anonsas ir įvertinimas ateina iš serverio, kurį pats laikau ir apmoku, todėl visiems tai lieka nemokama. Jei HolyArrs padarė tavo filmų vakarą šiek tiek geresnį, rėmėjas padeda mums visiems išlaikyti šviesą 💛
 >
@@ -82,7 +82,7 @@ services:
 docker compose up -d
 ```
 
-Atidaryk `http://your-server:6262` ir susikurk savininko paskyrą. Trumpa sąranka praves tave per aplankus, atsisiuntimo programą ir šaltinį.
+Atidaryk `http://your-server:6262` ir susikurk savininko paskyrą. Trumpa sąranka praves tave per aplankus, atsisiuntimo programą ir indeksuotoją.
 
 Nereikia ieškoti API raktų. Nereikia antro konteinerio. Kiekvienas nustatymas paaiškintas žemiau, [vadove](#manual).
 
@@ -109,15 +109,15 @@ Taigi ją sukūriau.
 
 ## 🎬 Paprašyk pavadinimo, ir jis atsiranda tavo bibliotekoje
 
-Kažkas paprašo pavadinimo. HolyArrs ieško tavo šaltiniuose, pagal tavo parinkimo taisykles pasirenka geriausią release, nusiunčia jį tavo atsisiuntimo programai ir sudeda į tavo biblioteką. Tavo medijos serveris sužino apie tai, kai tik jis atsiranda.
+Kažkas paprašo pavadinimo. HolyArrs ieško tavo indeksuotojuose, pagal tavo kokybės taisykles pasirenka geriausią release, nusiunčia jį tavo atsisiuntimo programai ir sudeda į tavo biblioteką. Tavo medijos serveris sužino apie tai, kai tik jis atsiranda.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Naršyk kaip streaming programoje. Paprašyk bet ko. Ji suranda. Tiesiai į tavo atsisiuntimo programą. Subtitrai išsaugomi. Į tavo biblioteką." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | Naršyk kaip streaming programoje. Užvesk žymeklį ant pavadinimo, ir pradedamas rodyti anonsas. |
-| 🙋 **Requests** | Visas serialas arba vienas sezonas. Tu patvirtini arba leidi patikimiems žmonėms aplenkti eilę. Plex ir Pulsarr žiūrėjimo sąrašai gali tapti užklausomis. |
-| 🎯 **Pick rules** | Tu nusprendi, kuris release laimi: dydis, kokybė, kalba. |
+| 🙋 **Requests** | Filmas, visas serialas arba vienas sezonas. Tu patvirtini arba leidi patikimiems žmonėms aplenkti eilę. Plex ir Pulsarr žiūrėjimo sąrašai gali tapti užklausomis. |
+| 🎯 **Quality Rules** | Tu nusprendi, kuris release laimi: dydis, kokybė, kalba. |
 | 💬 **Subtitrai** | Tavo pasirinktomis kalbomis, randami subtitrų svetainėse ir saugomi kartu su failu. |
 | 📅 **Calendar** | Kas rodoma toliau iš visko, ką seki. |
 | 🔔 **Alerts** | Discord, el. paštas, Telegram, ntfy, Gotify, Pushover arba webhook. |
@@ -148,27 +148,26 @@ Kažkas paprašo pavadinimo. HolyArrs ieško tavo šaltiniuose, pagal tavo parin
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Atsisiuntimo programos: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Medijos serveriai: Plex, Jellyfin, Emby." /></picture>
 
 - **Atsisiuntimo programos:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Medijos serveriai:** Plex, Jellyfin, Emby
-- **Šaltiniai:** bet kuris Torznab arba Newznab indeksuotojas, arba Prowlarr ar Jackett
-- **Perima tavo sąranką iš:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Medijos serveriai:** Plex, Jellyfin, Emby, Silo (peržiūros versija), Kodi, Navidrome/Subsonic
+- **Indeksuotojai:** integruotos torrent svetainės, bet kuris Torznab arba Newznab indeksuotojas, arba tavo Prowlarr ar Jackett
 
 <a id="moving"></a>
 
 ## 🚚 Pasiimk savo seną sąranką su savimi
 
-Atidaryk **Settings > Import from other apps**, pridėk kiekvienos senos programos adresą ir API raktą (arba atsarginės kopijos zip), pasirink, kas bus perkelta, tada pasirink **Import**. Importą vėliau gali atšaukti.
+Atidaryk **Settings > Import from Old Apps**, pridėk kiekvienos senos programos adresą ir API raktą (qBittorrent: arba naudotojo vardą ir slaptažodį) (arba atsarginės kopijos zip), pasirink, kas bus perkelta, tada pasirink **Import**. Importą vėliau gali atšaukti.
 
 | Iš ko | Kas perkeliama |
 |---|---|
-| Sonarr, Radarr, Lidarr | Bibliotekos aplankai, pavadinimai, kokybės profiliai kaip parinkimo taisyklės, išimtys, pavadinimų formatas, indeksuotojai ir atsisiuntimo programos |
-| Prowlarr | Indeksuotojai kaip šaltiniai |
-| Bazarr | Numatytosios subtitrų kalbos |
+| Sonarr, Radarr, Lidarr | Bibliotekos aplankai, pavadinimai, kokybės profiliai kaip kokybės taisyklės, išimtys, pavadinimų formatas, indeksuotojai ir atsisiuntimo programos |
+| Prowlarr | Indeksuotojai |
+| Bazarr | Numatytosios subtitrų kalbos ir subtitrų svetainės, kurioms nereikia paskyros |
 | Seerr, Overseerr | Žmonės ir jų laukiantys ar patvirtinti prašymai |
 | qBittorrent, SABnzbd | Atsisiuntimo programos |
 
 HolyArrs tik skaito tavo senas programas ir nieko jose nekeičia, todėl gali jas leisti kartu, kol patikėsi nauja.
 
-Raktai ir slaptažodžiai lieka; juos įvedi iš naujo arba importuoji iš failo. Pasirinktiniai formatai, žymos (tag) ir istorija neperkeliami. Medijos failai niekada neperkeliami. Žingsnis po žingsnio: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Raktai ir slaptažodžiai lieka; juos įvedi iš naujo arba importuoji iš failo. Pasirinktiniai formatai perkeliami kaip juos vertinančių kokybės taisyklių požymiai; žymos (tag) neperkeliamos. Sonarr ir Radarr atsineša naujausią atsisiuntimų istoriją. Medijos failai niekada neperkeliami. Žingsnis po žingsnio: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Ko ji dar nedaro
 
@@ -281,7 +280,7 @@ Kiekvienas rašomas kaip `<outside>:<inside>`. Keisk tik kairiąją pusę.
 | `-v /tv` | Neprivaloma. Serialų bibliotekos aplankas. |
 | `-v /music` | Neprivaloma. Muzikos bibliotekos aplankas. |
 | `-v /downloads` | Neprivaloma. Tavo atsisiuntimo programos atsisiuntimų aplankas. |
-| `--read-only=true` | Neprivaloma. Rašyti galima tik į `/config` ir `/tmp`. |
+| `--read-only=true` | Neprivaloma. Pridėk `--tmpfs /tmp`; rašyti reikia tik į `/config` ir `/tmp`. |
 | `--user=1000:1000` | Neprivaloma. Paleisti su nustatytu naudotoju. Tada `PUID` ir `PGID` ignoruojami. |
 
 Daugiau kintamųjų (reverse proxy, URL base, išsaugojimo kelias): [Aplinkos kintamieji](https://docs.HolyArrs.com/reference/env-vars/).
@@ -312,7 +311,7 @@ HolyArrs niekada nekeičia tavo medijos ar atsisiuntimų aplankų savininko. Sut
 
 Atidaryk `http://your-server:6262` ir iškart susikurk savininko paskyrą. Numatytojo slaptažodžio nėra. Kol jos nesukursi, savininku tampa tas, kas HolyArrs atidaro pirmas.
 
-Sąranka, kuri atsidaro toliau, paklausia apie tavo aplankus, atsisiuntimo programą ir šaltinį. Gidas: [First run](https://docs.HolyArrs.com/start/first-run/).
+Sąranka, kuri atsidaro toliau, paklausia apie tavo aplankus, atsisiuntimo programą ir indeksuotoją. Gidas: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -337,7 +336,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Jei nauja versija keičia, kaip saugomi duomenys, HolyArrs pirmiausia padaro backup. Kad prie jo grįžtum: `docker exec holyarrs /holyarrs restore --pre-update`, tada `docker restart holyarrs`. Atnaujinant niekada nešalink `/config`. Žiūrėk [Updates](https://docs.HolyArrs.com/run/updates/).
+Jei nauja versija keičia, kaip saugomi duomenys, HolyArrs pirmiausia padaro backup. Norėdamas grįžti, vadovaukis [Grįžimas į senesnę versiją](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). Atnaujinant niekada nešalink `/config`.
 
 ## Saugumas
 
@@ -395,7 +394,7 @@ Daugiau: [Triktys ir sprendimai](https://docs.HolyArrs.com/help/troubleshooting/
 | --- | --- |
 | Klausimą | [Discord](https://discord.com/invite/mthsvesKpC) |
 | Idėją arba balsą | [r/HolyArrs](https://reddit.com/r/HolyArrs) ir [planų žemėlapį](https://holyarrs.com/roadmap/) |
-| Klaidą | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (tik klaidos ir planų žemėlapis) |
+| Klaidą | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (klaidos, planų žemėlapis ir suplanuoti pull request) |
 | Saugumo problemą | [SECURITY](../SECURITY.md) |
 | Bet ką kita | support@HolyArrs.com |
 
@@ -403,7 +402,7 @@ Daugiau: [Triktys ir sprendimai](https://docs.HolyArrs.com/help/troubleshooting/
 
 Perskaityk [CONTRIBUTING](../CONTRIBUTING.md), tada [Architecture](../../docs/dev/architecture.md) ir [Setup](../../docs/dev/setup.md). Prieš didesnį pakeitimą atidaryk issue.
 
-Per tavo pirmąjį pull request botas paprašys sutikti su trumpa licencijos sutartimi ([CLA.md](../CLA.md)). Vienas paspaudimas, vieną kartą.
+Per tavo pirmąjį pull request botas paprašys sutikti su trumpa licencijos sutartimi ([CLA.md](../CLA.md)). Atsakai vienu sakiniu, vieną kartą.
 
 ## Licencija
 

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 	"time"
 
@@ -84,5 +85,42 @@ func TestCollectionMissing(t *testing.T) {
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil || resp.StatusCode != http.StatusOK || len(body.Collections) != 1 || body.Collections[0].TMDBID != "119" {
 		t.Fatalf("route: %d %+v %v", resp.StatusCode, body, err)
+	}
+}
+
+// Show missing counts toward the person's Explore asks a minute, like the
+// other Explore reads; another person is not held back by it.
+func TestCollectionMissingCounted(t *testing.T) {
+	s, err := database.Open(t.TempDir(), database.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	h := testHandlers(s, &metadata.Static{})
+	now := time.Now()
+	for range PerMinute {
+		h.Cache.Allow(1, now)
+	}
+	rec := httptest.NewRecorder()
+	h.collectionMissing(rec, httptest.NewRequest("GET", "/api/v1/collections/missing?ids=119", nil))
+	if rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") != "60" {
+		t.Fatalf("over the limit: %d %q", rec.Code, rec.Header().Get("Retry-After"))
+	}
+	// A filtered search asks the same lists: over the limit it says so and
+	// asks nothing outside, for a grown-up as for a Kid.
+	q := WithFilters(ParsePlainWords(""), url.Values{"genres": {"Action"}, "year_from": {"1990"}})
+	if !q.Filtered() || q.Name != "" {
+		t.Fatalf("filters not read: %+v", q)
+	}
+	more, note := h.plainMore(context.Background(), httptest.NewRequest("GET", "/api/v1/search", nil), q)
+	if len(more) != 0 || note == "" {
+		t.Fatalf("filtered search over the limit: %d titles, note %q", len(more), note)
+	}
+	// Someone else still gets through.
+	h.UserID = func(*http.Request) int64 { return 2 }
+	rec = httptest.NewRecorder()
+	h.collectionMissing(rec, httptest.NewRequest("GET", "/api/v1/collections/missing?ids=119", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("other person: %d", rec.Code)
 	}
 }

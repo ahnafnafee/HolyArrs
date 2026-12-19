@@ -81,7 +81,7 @@
 	.cat:is(:hover, :focus-visible) strong { transform: scale(1.02); }
 	.cat:hover { transform: translateY(-2px); }
 	.cat:active { transform: scale(.98); }
-	.cat:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg, #0b0708), 0 0 0 4px var(--accent); }
+	.cat:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--bg, #0b0708), 0 0 0 4px color-mix(in srgb, var(--text, #fff) 35%, transparent); }
 	.cat:focus:not(:focus-visible) { outline: none; }
 	.mosaic { display: flex; gap: 2px; }
 	.mosaic img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; }

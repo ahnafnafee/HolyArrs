@@ -38,5 +38,5 @@
 	.solid { display: block; flex: none; }
 	.link { text-decoration: none; transition: box-shadow var(--dur-fast) var(--ease-out); }
 	.link:hover { box-shadow: 0 0 0 1.5px currentColor; }
-	.link:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
+	.link:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 2px; }
 </style>

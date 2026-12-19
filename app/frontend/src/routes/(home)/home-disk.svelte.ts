@@ -6,7 +6,7 @@ import type { Tint } from '#lib/core/settings.ts';
 import type { HomeContext } from './home-context.ts';
 import { t } from '#lib/core/i18n/i18n.svelte.ts';
 
-export function createHomeDisk(ctx: Pick<HomeContext, 'checks' | 'folders' | 'uncheckedFolders' | 'diskTotal' | 'settled' | 'worst' | 'fixes' | 'unchecked' | 'uncheckedDl' | 'dlCount' | 'speed' | 'stageWords'>) {
+export function createHomeDisk(ctx: Pick<HomeContext, 'checks' | 'folders' | 'uncheckedFolders' | 'settled' | 'worst' | 'fixes' | 'unchecked' | 'uncheckedDl' | 'dlCount' | 'speed' | 'stageWords'>) {
 	const diskState = $derived.by(() => {
 		const st = (ctx.checks?.checks ?? []).filter((c) => c.kind === 'disk_space').map((c) => shownState(c));
 		return st.includes('error') ? 'error' : st.includes('warning') ? 'warning' : 'ok';
@@ -32,7 +32,6 @@ export function createHomeDisk(ctx: Pick<HomeContext, 'checks' | 'folders' | 'un
 						: t('home.onlyFree', { size: bytes(free.free) })
 	);
 	const diskTint = $derived<Tint>(diskState === 'error' ? 'red' : diskState === 'warning' ? 'amber' : 'teal');
-	const diskUsed = $derived(!free ? 0 : free.free <= 0 ? 100 : Math.min(100, Math.max(2, (ctx.diskTotal / Math.max(1, ctx.diskTotal + free.free)) * 100)));
 	const sysOk = $derived(ctx.settled && ctx.worst === 'ok');
 	const sysNote = $derived(
 		!ctx.settled
@@ -49,6 +48,5 @@ export function createHomeDisk(ctx: Pick<HomeContext, 'checks' | 'folders' | 'un
 		get diskTint() { return diskTint; },
 		get diskState() { return diskState; },
 		get diskLine() { return diskLine; },
-		get diskUsed() { return diskUsed; },
 	};
 }

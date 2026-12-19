@@ -63,7 +63,7 @@ func musicRequestID(r *http.Request) string {
 
 func TestServiceArtistsSearchMapsMusicIdentity(t *testing.T) {
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/search" || r.URL.Query().Get("provider") != "musicbrainz" || r.URL.Query().Get("kind") != "artist" ||
+		if r.URL.Path != "/metadata/v1/search" || r.URL.Query().Get("provider") != "musicbrainz" || r.URL.Query().Get("kind") != "artist" ||
 			r.URL.Query().Get("q") != `Lab\+Band` || r.URL.Query().Get("page") != "1" || r.URL.Query().Get("limit") != "25" {
 			t.Errorf("unexpected service search: %s?%s", r.URL.Path, r.URL.RawQuery)
 		}
@@ -518,7 +518,7 @@ func TestServiceArtistCompleteListSkipsMusicBrainz(t *testing.T) {
 func TestServiceAlbumOneCallForPageViews(t *testing.T) {
 	const ed = "aaaaaaaa-0000-4000-8000-000000000001"
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/music/album/"+serviceAlbumID {
+		if r.URL.Path != "/metadata/v1/music/album/"+serviceAlbumID {
 			t.Errorf("asked %s", r.URL.Path)
 			w.WriteHeader(404)
 			return

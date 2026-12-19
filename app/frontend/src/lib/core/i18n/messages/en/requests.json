@@ -182,6 +182,8 @@
 	"requests.lists.trakt": "Trakt list",
 	"requests.lists.traktHint": "user/list, user/watchlist or the link, for example trakt.tv/users/ana/lists/favourites. Or a chart: trending, popular, anticipated, boxoffice, watched-weekly.",
 	"requests.lists.mdblist": "MDBList list",
+	"requests.lists.plugin": "From a plugin",
+	"requests.lists.pluginHint": "A list read by a plugin you installed. Pick it below.",
 	"requests.lists.mdblistHint": "user/list or the link, for example mdblist.com/lists/ana/favourites. Public lists work without a key.",
 	"requests.lists.everyDay": "every day",
 	"requests.lists.everyDays": "every {n} days",

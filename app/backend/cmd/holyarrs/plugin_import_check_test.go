@@ -231,3 +231,14 @@ func TestCheckAllWaitAndReplace(t *testing.T) {
 		})
 	}
 }
+
+// A wait from a plugin that must check is marked, so it is not skipped later.
+func TestCheckAllMarksARequiredWait(t *testing.T) {
+	for _, holders := range [][]string{{"enc"}, nil} {
+		var tr importCheckTrouble
+		got := checkAll(context.Background(), hooks.NewBroker(), holders, func(string) hooks.ImportCheckJob { return hooks.ImportCheckJob{} }, &tr, checkExtra{waiting: []string{"enc"}})
+		if got.Answer != importer.CheckWait || got.Hold != (holders != nil) {
+			t.Fatalf("holders %v: %+v", holders, got)
+		}
+	}
+}

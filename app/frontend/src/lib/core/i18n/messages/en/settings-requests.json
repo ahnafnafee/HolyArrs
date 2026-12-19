@@ -12,6 +12,7 @@
 	"settings.requests.usersAndRoles": "People",
 	"settings.requests.defaultsB": "page. 0 means no limit. Approvers have none. Taken-back and turned-down requests don't count, nor does joining someone else's.",
 	"settings.requests.approved": "Approved requests",
+	"settings.requests.approvedAdvanced": "movie, show and music quality",
 	"settings.requests.movieFolder": "Movie folder",
 	"settings.requests.firstMovie": "First movie folder",
 	"settings.requests.showFolder": "Show folder",

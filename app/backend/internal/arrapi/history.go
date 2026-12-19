@@ -60,6 +60,8 @@ type historyRow struct {
 	Episode             *episode       `json:"episode,omitempty"`
 	Series              *series        `json:"series,omitempty"`
 	Movie               *movie         `json:"movie,omitempty"`
+
+	event database.Event // what fillHistory reads the rest from
 }
 
 // historyMax caps how many Events one History answer reads. The old apps
@@ -98,6 +100,7 @@ func (h *handler) history(w http.ResponseWriter, r *http.Request) {
 	from := min((p.page-1)*p.size, len(rows))
 	to := min(from+p.size, len(rows))
 	page := rows[from:to]
+	h.fillHistory(ctx, page)
 	if err := h.historyInclude(ctx, r, page); err != nil {
 		internalError(w, err)
 		return
@@ -118,7 +121,8 @@ func historyNumber(side, t string) string {
 	return strconv.Itoa(n)
 }
 
-// historyRows reads this side's rows, newest first.
+// historyRows reads this side's rows, newest first, with only the fields
+// they are filtered by; fillHistory adds the rest to the rows answered.
 func (h *handler) historyRows(ctx context.Context) ([]historyRow, error) {
 	kind := map[string]string{"sonarr": "show", "radarr": "movie"}[h.side]
 	db := h.Store.Read()
@@ -145,8 +149,33 @@ func (h *handler) historyRows(ctx context.Context) ([]historyRow, error) {
 	if err != nil {
 		return nil, err
 	}
-	var dls []int64
+	out := []historyRow{}
 	for _, e := range evs {
+		if kinds[*e.TitleID] != kind {
+			continue
+		}
+		row := historyRow{ID: e.ID, Date: utc(e.At), EventType: historyType(h.side, e.Kind), Languages: []language{}, CustomFormats: []any{},
+			Data: map[string]any{}, event: e}
+		if kind == "show" {
+			row.SeriesID = *e.TitleID
+			if e.SlotID != nil {
+				row.EpisodeID = items[*e.SlotID]
+			}
+		} else {
+			row.MovieID = *e.TitleID
+		}
+		out = append(out, row)
+	}
+	return out, nil
+}
+
+// fillHistory adds each row's release name, quality and details. It parses
+// release names, so it runs on the rows answered, not the whole History.
+func (h *handler) fillHistory(ctx context.Context, rows []historyRow) {
+	db := h.Store.Read()
+	var dls []int64
+	for _, row := range rows {
+		e := row.event
 		if e.DownloadID != nil {
 			dls = append(dls, *e.DownloadID)
 		}
@@ -155,7 +184,8 @@ func (h *handler) historyRows(ctx context.Context) ([]historyRow, error) {
 	downloadIDs, _ := downloads.ExternalIDs(ctx, db, dls)
 	// The release each send came from, for the details Sonarr keeps.
 	var relIDs []int64
-	for _, e := range evs {
+	for _, row := range rows {
+		e := row.event
 		if id := int64Of(e.Data["release_id"]); id > 0 {
 			relIDs = append(relIDs, id)
 		}
@@ -166,21 +196,8 @@ func (h *handler) historyRows(ctx context.Context) ([]historyRow, error) {
 		rels[id] = historyRelease{size: strconv.FormatInt(f.Size, 10), protocol: arrProtocol(f.Protocol), published: f.PublishedAt, hash: f.InfoHash,
 			indexer: f.SourceName, info: f.InfoURL}
 	}
-	out := []historyRow{}
-	for _, e := range evs {
-		if kinds[*e.TitleID] != kind {
-			continue
-		}
-		row := historyRow{ID: e.ID, Date: utc(e.At), EventType: historyType(h.side, e.Kind), Languages: []language{}, CustomFormats: []any{},
-			Data: map[string]any{}}
-		if kind == "show" {
-			row.SeriesID = *e.TitleID
-			if e.SlotID != nil {
-				row.EpisodeID = items[*e.SlotID]
-			}
-		} else {
-			row.MovieID = *e.TitleID
-		}
+	for i := range rows {
+		row, e := &rows[i], rows[i].event
 		name, _ := e.Data["release"].(string)
 		if name == "" {
 			name = e.Summary
@@ -191,9 +208,7 @@ func (h *handler) historyRows(ctx context.Context) ([]historyRow, error) {
 			row.DownloadID = strings.ToUpper(downloadIDs[*e.DownloadID])
 		}
 		historyData(row.Data, e, name, rels[int64Of(e.Data["release_id"])])
-		out = append(out, row)
 	}
-	return out, nil
 }
 
 // historyRelease is what History tells of the release a send came from.
@@ -244,21 +259,23 @@ func (h *handler) historyInclude(ctx context.Context, r *http.Request, rows []hi
 		if !queryBool(r, "includeMovie") {
 			return nil
 		}
-		cache := map[int64]*movie{}
+		var ids []int64
+		for _, x := range rows {
+			ids = append(ids, x.MovieID)
+		}
+		if len(ids) == 0 {
+			return nil
+		}
+		ms, err := h.loadMovies(ctx, false, "id IN "+idList(ids))
+		if err != nil {
+			return err
+		}
+		by := map[int64]*movie{}
+		for i := range ms {
+			by[ms[i].ID] = &ms[i]
+		}
 		for i := range rows {
-			id := rows[i].MovieID
-			if _, ok := cache[id]; !ok {
-				m, found, err := h.oneMovie(ctx, id, false)
-				if err != nil {
-					return err
-				}
-				if found {
-					cache[id] = &m
-				} else {
-					cache[id] = nil
-				}
-			}
-			rows[i].Movie = cache[id]
+			rows[i].Movie = by[rows[i].MovieID]
 		}
 		return nil
 	}

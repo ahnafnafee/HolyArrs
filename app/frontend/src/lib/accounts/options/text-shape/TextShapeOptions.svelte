@@ -225,7 +225,7 @@
 	.fc-g { color: var(--text); font-size: 13px; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.lk .tso-new { justify-self: stretch; height: 36px; }
 	.tso-new { height: 32px; padding: 0 12px; border: 0; border-radius: var(--r-btn, 8px); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
-	.tso-new:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+	.tso-new:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 35%, transparent); }
 	.uperr { margin: 0; color: var(--bad-text, #e66); font: var(--t-footnote); }
 	/* The real Home, zoomed to its top; inert, a picture of the theme. */
 	.real { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

@@ -11,10 +11,10 @@ A **read** is HolyArrs's copy of one app's setup. It is kept until you import it
 
 ## Read an app
 
-1. Open **Settings > Import from other apps** and click **Add an app**.
+1. Open **Settings > Import from Old Apps** and click **Add an app**.
 2. Pick the app, then type its address and API key.
 3. Click **Check connection**. You should see the app and version within a few seconds.
-4. Start the read. A big library takes a few minutes. **Stop reading** stops it; closing the sheet does not.
+4. Start the read. A big library takes a few minutes. **Stop** stops it; closing the sheet does not.
 5. You should see the read in the list. Add the next app the same way.
 
 Not sure of an address? **Find on my network** lists the old apps that answer on their usual ports; pick one to fill in its address. After a good check of Overseerr or Seerr, HolyArrs lists the Sonarr and Radarr it uses and can add them in one go with the keys Overseerr holds. Prowlarr lists the apps it syncs to, but you type each key.

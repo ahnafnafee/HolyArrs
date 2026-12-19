@@ -262,7 +262,7 @@
 	<LoadError hasData={false} message={loadError} onretry={load} />
 {:else}
 	<form class="sc-form stack" id="naming-form" onsubmit={save} aria-label={t('settings.naming.title')}>
-		<SettingsCard id="where-files-go" title={t('settings.naming.where')}>
+		<SettingsCard id="where-files-go" title={t('settings.naming.where')} advancedName={t('settings.naming.whereAdvanced')}>
 			{#if mergedNote}<p class="hint" role="status" data-testid="naming-merged-note">{mergedNote}</p>{/if}
 			<Field id="holding-days" label={t('settings.naming.holdingDays')} unit={t('health.unit.days')}>
 				<input id="holding-days" class="input narrow" type="number" min="0" max="3650" bind:value={fr.holding_days} />
@@ -357,7 +357,7 @@
 			</details>
 		</SettingsCard>
 
-		<SettingsCard id="show-names" title={t('settings.naming.showNames')}>
+		<SettingsCard id="show-names" title={t('settings.naming.showNames')} advancedName={t('settings.naming.showNamesAdvanced')}>
 			<Field id="show-folder-pattern" label={t('settings.naming.showFolder')} hint={t('settings.naming.showFolderHint')}>
 				{@render pattern('show-folder-pattern', 'show_folder_pattern', 'show', seeError || episodes?.show_folder || head(episodes?.episode, 1), false)}
 			</Field>
@@ -419,7 +419,7 @@
 		</SettingsCard>
 
 		<div data-testid="music-naming">
-			<SettingsCard id="music-names" title={t('settings.naming.musicNames')}>
+			<SettingsCard id="music-names" title={t('settings.naming.musicNames')} advancedName={t('settings.naming.musicNamesAdvanced')}>
 				<Field id="artist-folder-pattern" label={t('settings.naming.artistFolder')}>
 					{@render pattern('artist-folder-pattern', 'artist_folder_pattern', 'music', seeError || music?.artist_folder || head(music?.track, 1), false)}
 					<span class="hint" title={t('settings.naming.artistFolderTitle')}>{t('settings.naming.artistFolderHint')}</span>

@@ -1,13 +1,13 @@
 ---
 title: Built-in sites
-description: "Add Knaben, TorrentsCSV, SubsPlease, Nyaa, YTS, The Pirate Bay, LimeTorrents, Tokyo Toshokan, Bangumi Moe, TorrentDownload, 1337x, Torrent9, BigFANGroup, ACG.RIP, EZTV, Internet Archive, Mikan, IPTorrents, TorrentDay or any UNIT3D tracker as a Source, with no Jackett or Prowlarr in between."
+description: "Add Knaben, TorrentsCSV, SubsPlease, Nyaa, YTS, The Pirate Bay, LimeTorrents, Tokyo Toshokan, Bangumi Moe, TorrentDownload, 1337x, Torrent9, BigFANGroup, ACG.RIP, EZTV, Internet Archive, Mikan, IPTorrents, TorrentDay, TorrentLeech or any UNIT3D tracker as an Indexer, with no Jackett or Prowlarr in between."
 level: Setup
 sidebar: { order: 4 }
 ---
 
-HolyArrs can read 18 torrent sites itself, and any tracker that runs UNIT3D. You do not need Jackett or Prowlarr for them.
+HolyArrs can read 20 torrent sites itself, and any tracker that runs UNIT3D. You do not need Jackett or Prowlarr for them.
 
-Each one becomes an ordinary Source. Priority, use and limits work as on any other Source. See [Sources](sources.md).
+Each one becomes an ordinary Indexer. Priority, use and limits work as on any other Indexer. See [Indexers](sources.md).
 
 ## The sites
 
@@ -32,37 +32,38 @@ Each one becomes an ordinary Source. Priority, use and limits work as on any oth
 | Mikan | Shows and movies (anime) | Nothing | Yes |
 | IPTorrents | Movies, shows, music | Your own user ID and passkey | Yes |
 | TorrentDay | Movies, shows, music | Your browser cookie | Yes |
+| TorrentLeech | Movies, shows, music | Your browser cookie | Yes |
 | UNIT3D | Movies and shows | The tracker's address and your API token | Yes |
 
 All of them hand out torrents, so you need a torrent Downloader. See [Downloaders](downloaders.md).
 
 ## Suggested sites
 
-With no Sources yet, **Settings > Sources** and the first run setup show **Suggested sites**: Knaben, The Pirate Bay, YTS, EZTV, Nyaa and SubsPlease. They need no account. Press one to add it; HolyArrs tests it right away.
+With no Indexers yet, **Settings > Indexers** and the first run setup show **Suggested sites**: Knaben, The Pirate Bay, YTS, EZTV, Nyaa and SubsPlease. They need no account. Press one to add it; HolyArrs tests it right away.
 
-In Settings, **More built-in sites** lists all the others. Filter them by **Movies**, **TV shows**, **Music** or **Anime**. Each says what it serves, its language when it is not English, and whether it needs your account. A site that needs your account (IPTorrents, TorrentDay, UNIT3D) opens **Add a Source** with the site filled in. **Add a Source** shows the same list.
+In Settings, **More built-in sites** lists all the others. Filter them by **Movies**, **TV shows**, **Music** or **Anime**. Each says what it serves, its language when it is not English, and whether it needs your account. A site that needs your account (IPTorrents, TorrentDay, TorrentLeech, UNIT3D) opens **Add an Indexer** with the site filled in. **Add an Indexer** shows the same list.
 
 A site you already have, also through Jackett or Prowlarr, is left out. Setup does not show the list after an import.
 
-The owner also finds every built-in site under **Add-ons** > **Indexers**, with the ones already added marked **Added**. Filter by **Category**, **Language**, **Protocol**, **Access** and **Status**, or sort by a column. **Add** adds an open site right away; a site that needs your account opens **Add a Source**. **Status** shows how the site answered the last check by the HolyArrs indexers website. The **+** button opens **Add an indexer**, where you can also ask for a site on GitHub.
+The owner also finds every built-in site under **Add-ons** > **Indexers**, with the ones already added marked **Added**. Filter by **Category**, **Language**, **Protocol**, **Access** and **Status**, or sort by a column. **Add** adds an open site right away; a site that needs your account opens **Add an Indexer**. **Status** shows how the site answered the last check by the HolyArrs indexers website. The **+** button opens **Add an indexer**, where you can also ask for a site on GitHub.
 
 ## Add a built-in site
 
-1. Open **Settings > Sources**.
-2. Press **Add a Source**.
+1. Open **Settings > Indexers**.
+2. Press **Add an Indexer**.
 3. Set **Kind of feed** to **Built-in site**.
 4. Pick the **Site**.
 
    You should see the name, **Address** and limits filled in for you.
 
-5. For IPTorrents, fill in **User ID** and **Passkey**. For TorrentDay, paste your **Cookie**. For UNIT3D, type the tracker's **Address** and your **API token**. See below.
+5. For IPTorrents, fill in **User ID** and **Passkey**. For TorrentDay and TorrentLeech, paste your **Cookie**. For UNIT3D, type the tracker's **Address** and your **API token**. See below.
 6. Press **Save**. HolyArrs tests it right away.
 
    You should see **Working** under it.
 
 Leave the **Address** as it is. Change it only if the site moved.
 
-After saving, you cannot change the site of a Source. To switch, add a new one.
+After saving, you cannot change the site of an Indexer. To switch, add a new one.
 
 ## How each site behaves
 
@@ -104,21 +105,21 @@ After saving, you cannot change the site of a Source. To switch, add a new one.
 
 **IPTorrents** is a private site. It searches with your own account, through the site's own RSS. A search gives the 100 newest matches, with their seeders.
 
-**TorrentDay** is a private site. It searches with your own account, through the site's own list, and hands out files only to your signed-in browser, so HolyArrs fetches each file with your cookie and sends the file to your Downloader.
+**TorrentDay** and **TorrentLeech** are private sites. Each searches with your own account, through the site's own list, and hands out files only to your signed-in browser, so HolyArrs fetches each file with your cookie and sends the file to your Downloader. TorrentLeech shows upload times in your account's time zone, so set the account to UTC for right ages.
 
-## TorrentDay: browser cookie
+## TorrentDay and TorrentLeech: browser cookie
 
-HolyArrs never signs in for you. Sign in to TorrentDay in your browser, copy the whole Cookie line from a request to the site, and paste it into **Cookie**. HolyArrs keeps it encrypted and never puts it in a link.
+HolyArrs never signs in for you. Sign in to the site in your browser, copy the whole Cookie line from a request to the site, and paste it into **Cookie**. HolyArrs keeps it encrypted and never puts it in a link.
 
 If your browser passed a bot check to get there, also paste its **Browser user agent**.
 
-A cookie runs out when you sign out or the site ends your session. HolyArrs then says TorrentDay no longer takes the cookie: copy a fresh one.
+A cookie runs out when you sign out or the site ends your session. HolyArrs then says the site no longer takes the cookie: copy a fresh one.
 
 Treat the cookie like a password. Anyone who has it can use your account.
 
 ## UNIT3D: address and API token
 
-Type the tracker's address (for example `https://tracker.example`) and the API token from your settings on the tracker. You can add as many UNIT3D trackers as you like, each as its own Source.
+Type the tracker's address (for example `https://tracker.example`) and the API token from your settings on the tracker. You can add as many UNIT3D trackers as you like, each as its own Indexer.
 
 The download links the tracker sends hold your own download key. HolyArrs never stores it: when it sends a release to your Downloader, it asks the tracker for a fresh link, so a key you reset on the tracker keeps working.
 
@@ -135,14 +136,14 @@ HolyArrs keeps the passkey encrypted. The passkey does not run out, so you set t
 
 Treat the passkey like a password. Anyone who has it can download as you.
 
-A Source you added earlier with a cookie keeps working. To switch it, open it, fill in **User ID** and type your passkey into **Passkey**.
+An Indexer you added earlier with a cookie keeps working. To switch it, open it, fill in **User ID** and type your passkey into **Passkey**.
 
 ## If it does not work
 
 | You see | Try |
 |---|---|
 | IPTorrents says it needs your user ID and your passkey | Fill in both **User ID** and **Passkey** |
-| TorrentDay needs your browser cookie, or no longer takes it | Sign in on the site and paste a fresh **Cookie** |
+| TorrentDay or TorrentLeech needs your browser cookie, or no longer takes it | Sign in on the site and paste a fresh **Cookie** |
 | IPTorrents refused the user ID or the passkey | Check both against your profile page. The user ID is digits only |
 | TorrentsCSV or Internet Archive never grabs new episodes on its own | Expected. It has no newest list. Searches still work |
 | The site answers with something odd | The site may be down or have moved. Try **Test** later, or fix the **Address** |
@@ -152,7 +153,7 @@ A Source you added earlier with a cookie keeps working. To switch it, open it, f
 <details class="ha-more">
 <summary>For experts</summary>
 
-Each site starts with polite limits: one call at a time with a gap, and a cap per hour. Knaben, TorrentsCSV and SubsPlease wait 2 seconds between calls and allow 100 searches an hour. YTS waits 2.5 seconds and allows 100 an hour. Nyaa waits 5 seconds and allows 200 an hour, as a show in absolute order asks one search per episode. The same Nyaa search made again within 2 minutes uses the answer it already has, and does not count. IPTorrents waits 3 seconds and allows 60 an hour. Change them under the Source's limits like any other Source.
+Each site starts with polite limits: one call at a time with a gap, and a cap per hour. Knaben, TorrentsCSV and SubsPlease wait 2 seconds between calls and allow 100 searches an hour. YTS waits 2.5 seconds and allows 100 an hour. Nyaa waits 5 seconds and allows 200 an hour, as a show in absolute order asks one search per episode. The same Nyaa search made again within 2 minutes uses the answer it already has, and does not count. IPTorrents waits 3 seconds and allows 60 an hour. Change them under the Indexer's limits like any other Indexer.
 
 Searches use the title plus `S01E02` or `S01` for shows, the year for movies (except YTS, which uses IMDb ID or title), and artist and album for music. Nyaa uses the title plus the episode number (`12`) for an episode, both ways for 1 to 9 (`05` or `5`, in one search), and the title alone for a season or a movie.
 
@@ -160,5 +161,5 @@ Searches use the title plus `S01E02` or `S01` for shows, the year for movies (ex
 
 ## Related
 
-- [Sources](sources.md)
+- [Indexers](sources.md)
 - [Downloaders](downloaders.md)

@@ -33,7 +33,7 @@ You should see their page at `http://your-server:6262/people/<id>`. People with 
 | **Often works with** | People they share the most credits with |
 | **About** | Story, credits by decade, **Awards** won and nominated, **Read more on Wikipedia** |
 
-Filter with **Credit role** (**All**, **Actor**, **Director**) and **Sort** (**Popular**, **Newest first**, **Oldest first**). Each card shows where the title stands for you, such as **In your Library**, **Requested** or **Approved, waiting for a copy**.
+Filter with **Credit role** (**All**, **Actor**, **Director**) and **Sort** (**Popular**, **Newest first**, **Oldest first**). Each card shows where the title stands for you, such as **In your Library**, **Requested** or **Approved · looking for a copy**.
 
 Viewing a person adds nothing, and HolyArrs does not follow their future work.
 

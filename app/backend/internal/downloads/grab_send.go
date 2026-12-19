@@ -32,6 +32,11 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 			if err == nil || settled {
 				return // Grab resolves it atomically with the Download row; a settled one is closed.
 			}
+			if errors.Is(err, errPausedRetry) && !errors.Is(err, ErrUncertain) {
+				// Close this exact attempt in the same write as the decision.
+				err = &pausedAttempt{id: a.ID}
+				return
+			}
 			if !a.created || errors.Is(err, ErrUncertain) {
 				err = errors.Join(ErrUncertain, err)
 				return
@@ -78,6 +83,16 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 		if ext == "" {
 			return "", false, ErrUncertain
 		}
+		// Recovery confirms identity, but a retained job may still be paused.
+		if d.Adapter == "qbittorrent" {
+			j, err := e.Get(ctx, ext)
+			if err != nil {
+				return "", false, errors.Join(ErrUncertain, err)
+			}
+			if err := m.pausedRetry(ctx, d, rel, slotID, j); err != nil {
+				return "", false, err
+			}
+		}
 		m.downloaderOK(ctx, d)
 		return ext, true, nil
 	}
@@ -92,12 +107,16 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 			if hiddenItem(d, j) {
 				return "", false, ErrOutsideTorrent
 			}
+			if err := m.pausedRetry(ctx, d, rel, slotID, j); err != nil {
+				return "", false, err
+			}
 			if j.ID != "" {
 				hash = j.ID
 			}
 			return hash, d.Category != "" && sameCategory(j.Category, d.Category), nil
 		}
 	}
+	hadHash := hash != ""
 	link := rel.LinkRef
 	if m.Link != nil {
 		if link, err = m.Link(ctx, rel); err != nil {
@@ -222,22 +241,6 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 		if hash != "" && !strings.EqualFold(hash, h) {
 			return "", false, releaseRefused{"the torrent file does not match its info hash"}
 		}
-		if hash == "" {
-			// The hash came from the file, so the earlier look for it in qBittorrent did
-			// not run, and adding a torrent it already has would fail.
-			if j, err := e.Get(ctx, h); err == nil {
-				if skip[j.ID] {
-					return "", false, errors.New("the torrent belongs to another download or category")
-				}
-				if hiddenItem(d, j) {
-					return "", false, ErrOutsideTorrent
-				}
-				if j.ID != "" {
-					h = j.ID
-				}
-				return h, d.Category != "" && j.Category == d.Category, nil
-			}
-		}
 		hash = h
 	}
 	// qBittorrent answers an add without an id, so HolyArrs follows the torrent by
@@ -248,6 +251,28 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 			return "", false, releaseRefused{"the Release has no info hash, so " + d.Name + "'s download of it could not be followed"}
 		}
 	}
+	// A file, a magnet, or a redirect can supply a previously unknown
+	// hash. Check it before attempting a duplicate add.
+	if d.Adapter == "qbittorrent" && !hadHash {
+		if skip[hash] {
+			return "", false, errors.New("the torrent belongs to another download or category")
+		}
+		if j, err := e.Get(ctx, hash); err == nil {
+			if skip[j.ID] {
+				return "", false, errors.New("the torrent belongs to another download or category")
+			}
+			if hiddenItem(d, j) {
+				return "", false, ErrOutsideTorrent
+			}
+			if err := m.pausedRetry(ctx, d, rel, slotID, j); err != nil {
+				return "", false, err
+			}
+			if j.ID != "" {
+				hash = j.ID
+			}
+			return hash, d.Category != "" && sameCategory(j.Category, d.Category), nil
+		}
+	}
 	done, err := m.space(ctx, d.URL)
 	if err != nil {
 		return "", false, err
@@ -256,6 +281,9 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 		AllowLocal: allowLocal, SourceURL: src.URL, OperationKey: fmt.Sprintf("%d:%d:%d", d.ID, rel.ID, slotID), Stopped: stopped}
 	if a != nil {
 		req.AttemptMarker, req.ReconcileOnly = a.marker, !a.created
+	}
+	if d.Adapter == "qbittorrent" {
+		req.confirmed = new(Job)
 	}
 	ext, err = e.Add(ctx, req)
 	done()
@@ -274,6 +302,15 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 			return "", false, ErrUncertain
 		}
 		return "", false, fmt.Errorf("%s gave no id for the Release (no info hash)", d.Name)
+	}
+	if j := req.confirmed; j != nil && j.ID != "" {
+		if err := m.pausedRetry(ctx, d, rel, slotID, *j); err != nil {
+			if !errors.Is(err, errPausedRetry) {
+				// An add may have succeeded. Keep the claim until the check can finish.
+				return "", false, errors.Join(ErrUncertain, err)
+			}
+			return "", false, err
+		}
 	}
 	m.downloaderOK(ctx, d)
 	return ext, true, nil

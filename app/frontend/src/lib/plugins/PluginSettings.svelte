@@ -173,7 +173,7 @@
 	.ctl .input { box-sizing: border-box; width: var(--ctl-w); max-width: 100%; height: var(--h); min-height: var(--h); padding-block: 0; font-size: 13px; }
 	.ctl .input.num { width: 96px; text-align: start; font-variant-numeric: tabular-nums; }
 	.ctl .switch { height: var(--h); min-height: var(--h); display: inline-flex; align-items: center; }
-	.ctl .input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+	.ctl .input:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 1px; }
 	.prow.bad .input { border-color: var(--fail, #e5484d); }
 	.prow.t-secret { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'lab' 'ctl' 'hint'; align-content: start; row-gap: 6px; }
 	.secret { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; min-width: 0; }
@@ -186,7 +186,7 @@
 	.sbtn { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 	.sbtn :global(.ui-btn) { min-height: var(--h); min-width: 0; padding: 0 10px; font-size: 12px; border-radius: 8px; white-space: normal; overflow-wrap: anywhere; box-shadow: 0 0 0 1px var(--line-strong); }
 	.pact { position: sticky; bottom: 0; z-index: 1; display: flex; justify-content: flex-end; gap: var(--s-2); margin-inline: calc(-1 * var(--s-4)); padding: 8px var(--s-4) 12px; background: linear-gradient(to bottom, transparent, var(--surface-1) 30%); }
-	.pact :global(.ui-btn) { height: var(--h); min-height: var(--h); padding: 0 14px; font-size: 13px; border-radius: var(--r-pill); }
+	.pact :global(.ui-btn) { height: var(--h); min-height: var(--h); padding: 0 14px; font-size: 13px; border-radius: var(--r-btn); }
 
 	/* Quiet inset rows: each row its own soft inset tile; the section name is a small label above. */
 	.rows { gap: 4px; }

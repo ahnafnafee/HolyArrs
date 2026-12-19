@@ -95,14 +95,14 @@
 		white-space: nowrap; overflow: hidden;
 	}
 	.ui-sbi:hover:not(.current) { background: color-mix(in srgb, var(--surface-3) 70%, transparent); }
-	.ui-sbi:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+	.ui-sbi:focus-visible { outline: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text, #fff) 35%, transparent); }
 	.ic { position: relative; flex: none; width: 24px; display: grid; place-items: center; color: var(--text-muted); transition: color var(--dur-fast) var(--ease-out); }
 	.ring { position: absolute; inset: -2px; width: 28px; height: 28px; transform: rotate(-90deg); fill: none; stroke-width: 2; pointer-events: none; }
 	.ring .track { stroke: var(--line); }
 	.ring .arc { stroke: var(--accent); stroke-linecap: round; transition: stroke-dasharray var(--dur) var(--ease-out); }
 	@media (prefers-reduced-motion: reduce) { .ring .arc { transition: none; } }
 	.current { font-weight: 600; }
-	.current .ic { color: var(--accent); }
+	.current .ic { color: var(--text); }
 	.label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; transition: opacity var(--label-dur, var(--dur-fast)) var(--ease-out) var(--label-delay, 0ms); }
 	kbd.label { flex: none; color: var(--text-muted); font: var(--t-footnote); }
 	.count { min-width: 22px; box-shadow: inset 0 0 0 1px var(--line); height: 20px; padding: 0 7px; display: grid; place-items: center; flex: none; border-radius: var(--r-pill); background: var(--surface-3); color: var(--text); font: 600 12px/1 var(--font-ui); font-variant-numeric: tabular-nums; transition: opacity var(--dur-fast) var(--ease-out); }
@@ -111,10 +111,10 @@
 	:global(.ui-sidebar.collapsed) .ui-sbi .label { opacity: 0; text-overflow: clip; }
 	:global(.ui-sidebar.collapsed) .ui-sbi .count { position: absolute; top: 1px; inset-inline: auto 1px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; background: var(--accent-fill); color: var(--text-on-red); }
 	/* The dot as a button: a 44px target over the end of the row, outside the link. */
-	.flag-pop { position: absolute; z-index: 2; inset-inline-end: 0; top: 50%; translate: 0 -50%; }
-	.flag-pop :global(.trigger) { width: 44px; height: 44px; justify-content: center; border-radius: calc(9px * var(--radius-scale, 1)); }
+	.flag-pop { position: absolute; z-index: 2; inset-inline-end: -4px; top: 50%; translate: 0 -50%; }
+	.flag-pop :global(.trigger) { width: 35px; height: 44px; justify-content: center; border-radius: calc(9px * var(--radius-scale, 1)); }
 	.flag-pop :global(.trigger:hover) { background: color-mix(in srgb, var(--surface-3) 70%, transparent); }
-	.flag-pop .flag { width: 9px; height: 9px; }
+	
 	.tip { position: fixed; z-index: 80; translate: 0 -50%; padding: 5px 9px; border-radius: calc(7px * var(--radius-scale, 1)); background: var(--inverse); color: var(--inverse-text); font: var(--t-footnote); white-space: nowrap; pointer-events: none; box-shadow: var(--shadow-lift); }
 	@media (pointer: coarse) { .ui-sbi { min-height: 44px; } }
 </style>

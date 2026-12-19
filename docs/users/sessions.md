@@ -7,7 +7,7 @@ sidebar: { order: 4 }
 
 ## Sign out a device
 
-1. Open **My account > Signed-in devices**. Each row shows a device name such as "Firefox on Windows", when it signed in and when it was last used. Yours says **This device**.
+1. Open **My account > Devices**. Each row shows a device name such as "Firefox on Windows", when it signed in and when it was last used. Yours says **This device**.
 2. Select **Sign out** on a row. You should see the row disappear; that device's next click goes to sign-in.
 3. Or select **Sign out all other devices** to keep only this one.
 
@@ -15,7 +15,7 @@ Both need a password sign-in, or an API key with the admin scope. The local netw
 
 ## Forgot your password
 
-**Members and admins:** ask the owner or an admin. They set a new password in **Settings > Users**.
+**Members and admins:** ask the owner or an admin. They set a new password in **Settings > People**.
 
 **The owner, from the sign-in page:** press **Forgot password?**, then **Make a code**. HolyArrs writes a one-time code to its log and to `reset-owner-code.txt` in your config folder. Open the log (`docker logs holyarrs`, or the Logs button in Docker Desktop, Unraid, TrueNAS, Synology or Portainer), paste the code, then pick the owner name and a new password. The code works once, for 15 minutes, and five wrong tries end it. No shell is needed. You can turn the link off in **Settings > Sign-in**.
 
@@ -53,12 +53,13 @@ The sign-in page shows the same command under **Can't sign in?**. `holyarrs help
 | 7 days without use | Device signed out |
 | 30 days after sign-in | Device signed out, used or not |
 | You change your password | Every other device signed out |
+| A phone or TV app is unused for 90 days | It is signed out |
 
 Last-used times for devices and API keys can lag by up to 1 hour.
 
 ### Other people's devices
 
-Open **Settings > Users and roles**, then **Devices** beside the person. Select **Sign out** on one device, or **Sign (name) out everywhere**. The owner can do this for anyone; an admin for members. Turning a person off also signs them out everywhere.
+Open **Settings > People**, then **Devices** beside the person. Select **Sign out** on one device, or **Sign (name) out everywhere**. The owner can do this for anyone; an admin for members. Turning a person off also signs them out everywhere.
 
 ## If it does not work
 

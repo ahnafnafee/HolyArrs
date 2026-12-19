@@ -13,7 +13,7 @@
 	const PAD = 7; // room above the first and below the last hour line
 	// More than three chips side by side would be too narrow to read.
 	const LANES = 3;
-	const tone: Record<string, string> = { ok: 'var(--ok)', wait: 'var(--wait)', fail: 'var(--fail)', info: 'var(--info)', idle: 'var(--text-faint)' };
+	const tone: Record<string, string> = { ok: 'var(--ok)', wait: 'var(--wait)', fail: 'var(--wait)', info: 'var(--info)', idle: 'var(--text-faint)' };
 
 	let { lj, upcoming, recent }: { lj: LiveJobs; upcoming: StatusRow[]; recent: StatusRow[] } = $props();
 
@@ -40,7 +40,7 @@
 			const s = t(j.started_at ?? j.queued_at);
 			const p = Math.min(1, Math.max(0, j.progress));
 			const top = Math.min(yNow - 4, Math.max(yNow - CH + 4, Number.isFinite(s) ? y(s) : yNow));
-			evs.push({ key: `r${j.id}`, at: s, top, name: lj.nameOf(j.kind), time: Number.isFinite(s) ? hm(s) : say('health.until.now'), kind: 'run', c: 'var(--accent)', fill: p, label: p > 0 ? say('health.day.runningPct', { name: lj.nameOf(j.kind), pct: Math.round(p * 100) }) : say('health.day.running', { name: lj.nameOf(j.kind) }), lane: 0, lanes: 1 });
+			evs.push({ key: `r${j.id}`, at: s, top, name: lj.nameOf(j.kind), time: Number.isFinite(s) ? hm(s) : say('health.until.now'), kind: 'run', c: 'var(--text-muted)', fill: p, label: p > 0 ? say('health.day.runningPct', { name: lj.nameOf(j.kind), pct: Math.round(p * 100) }) : say('health.day.running', { name: lj.nameOf(j.kind) }), lane: 0, lanes: 1 });
 		}
 		for (const j of lj.finished) {
 			const s = Number.isFinite(t(j.StartedAt)) ? t(j.StartedAt) : t(j.EndedAt);
@@ -158,7 +158,7 @@
 	.rg { min-width: 0; overflow: hidden; font-size: 11.5px; font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 	.st { flex: none; }
 	.st { margin-inline-start: auto; padding: 2px 9px; border-radius: var(--r-pill); background: var(--surface-2, var(--surface-1)); font-size: 11.5px; font-weight: 600; color: var(--text-muted); }
-	.st.on { background: color-mix(in srgb, var(--accent, var(--text)) 16%, transparent); color: var(--text); }
+	.st.on { background: color-mix(in srgb, var(--text) 14%, transparent); color: var(--text); }
 	/* A narrow chart (phones): the header takes two lines instead of cutting the time range and the hidden count. */
 	@container (max-width: 420px) { h3 { flex-wrap: wrap; row-gap: 2px; } .rg { flex: none; } }
 
@@ -172,9 +172,9 @@
 	.hl { position: absolute; left: 0; width: calc(var(--rule) - 10px); margin-top: var(--pad); transform: translateY(-50%); text-align: right; font: 500 10.5px/1 var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
 	.nw { position: absolute; left: 0; right: 0; height: 0; margin-top: var(--pad); z-index: 3; pointer-events: none; }
-	.nw::after { content: ''; position: absolute; left: calc(var(--rule) - 3px); right: 0; top: -1px; height: 2px; border-radius: calc(1px * var(--radius-scale, 1)); background: var(--accent); }
-	.nt { position: absolute; left: 0; width: calc(var(--rule) - 10px); transform: translateY(-50%); text-align: right; font: 700 10.5px/1 var(--font-ui); color: var(--accent-text); font-variant-numeric: tabular-nums; }
-	.nd { position: absolute; left: calc(var(--rule) - 6px); top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+	.nw::after { content: ''; position: absolute; left: calc(var(--rule) - 3px); right: 0; top: -1px; height: 2px; border-radius: calc(1px * var(--radius-scale, 1)); background: var(--wait); }
+	.nt { position: absolute; left: 0; width: calc(var(--rule) - 10px); transform: translateY(-50%); text-align: right; font: 700 10.5px/1 var(--font-ui); color: var(--wait-text); font-variant-numeric: tabular-nums; }
+	.nd { position: absolute; left: calc(var(--rule) - 6px); top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--wait); box-shadow: 0 0 0 3px color-mix(in srgb, var(--wait) 20%, transparent); }
 
 	.evs { position: absolute; top: var(--pad); bottom: var(--pad); left: calc(var(--rule) + 6px); right: 2px; z-index: 2; }
 	.ev {
@@ -212,9 +212,9 @@
 	.ev.next { background: color-mix(in srgb, var(--c) 9%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent); color: var(--text); }
 	.ev.next .et { color: var(--text-muted); }
 	/* Running: accent, filled by progress. */
-	.ev.run { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--text); font-weight: 600; z-index: 1; }
-	.ev.run .et { color: var(--accent-text); }
-	.fi { position: absolute; inset: 0; background: color-mix(in srgb, var(--accent) 26%, transparent); transform-origin: left center; transition: transform 0.8s linear; }
+	.ev.run { background: color-mix(in srgb, var(--text) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 35%, transparent); color: var(--text); font-weight: 600; z-index: 1; }
+	.ev.run .et { color: var(--text); }
+	.fi { position: absolute; inset: 0; background: color-mix(in srgb, var(--text) 18%, transparent); transform-origin: left center; transition: transform 0.8s linear; }
 	.fi.indet { opacity: 0.5; }
 
 	/* Side by side, a chip keeps the whole name; the ruler and a tap give the time. */

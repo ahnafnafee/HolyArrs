@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
+import { lang } from '#lib/core/i18n/i18n.svelte.ts';
 import DecisionPanel from './DecisionPanel.svelte';
 import type { Decision } from '../core/types.ts';
 
@@ -29,5 +30,35 @@ describe('Needs a decision compares the copies', () => {
 		const { body } = render(DecisionPanel, { props: { items: [{ ...base, has_copy: false, incoming: { name: 'x', size: 1024 } }] } });
 		expect(body).toContain('Downloaded');
 		expect(body).not.toContain('On disk');
+	});
+});
+
+describe('Why a Release was not sent', () => {
+	const paused = 'This earlier torrent is still paused in qBittorrent. Resume it there and try again, or choose another Release.';
+	function panel(reason: string) {
+		const { body } = render(DecisionPanel, { props: { items: [{ ...base, why: 'not_sent', reason, has_copy: false }] } });
+		return { body, why: body.split('data-testid="decision-why-box"')[1]?.split('</div>')[0] };
+	}
+	it('explains a paused retry without blaming tags or exhausted Releases', () => {
+		const { body, why } = panel(paused);
+		expect(why).toContain(paused);
+		expect(body).not.toContain('check the tags');
+		expect(body).not.toContain('ran out of Releases');
+	});
+	it('keeps translated tag guidance when only the pause has a translated detail', () => {
+		const { value, words } = lang;
+		try {
+			lang.value = 'de';
+			lang.words = { ...words, 'downloads.why.notSent': 'Tags prüfen.', 'server.downloads.this-earlier-torrent-is-still-paused': 'Torrent pausiert.' };
+			expect(panel(paused).why).toContain('Torrent pausiert.');
+			const reason = "Not sent: No Downloader takes the title's tags.";
+			const { body, why } = panel(reason);
+			expect(body).toContain(reason);
+			expect(why).toContain('Tags prüfen.');
+			expect(panel('').why).toContain('Tags prüfen.');
+		} finally {
+			lang.value = value;
+			lang.words = words;
+		}
 	});
 });

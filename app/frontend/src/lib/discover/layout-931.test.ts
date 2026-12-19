@@ -30,13 +30,14 @@ describe('#931 layout', () => {
 	});
 
 	it('styles the Season packs row (a child component) like the other rows, and its hint wraps', () => {
-		const css = styles('./TitleLibrary.svelte');
-		expect(rule(css, '.lib-rows .lib-row')).toMatch(/display:\s*flex/);
-		expect(rule(css, '.lib-rows .lib-row > span > small.wrap')).toMatch(/white-space:\s*normal/);
-		expect(rule(css, '.lib-rows .lib-pick')).toMatch(/max-width:\s*55%/);
+		// Every settings row is one shared SettingRow (a child component too), its hint can wrap, and a picker keeps to part of the row.
+		const row = styles('../ui/SettingRow.svelte');
+		expect(rule(row, '.setting-row')).toMatch(/display:\s*flex/);
+		expect(rule(row, 'small.wrap')).toMatch(/white-space:\s*normal/);
+		expect(rule(styles('../ui/SettingPick.svelte'), '.pick')).toMatch(/max-width:\s*55%/);
 		const src = readFileSync(new URL('./TitleLibrary.svelte', import.meta.url), 'utf8');
-		expect(src).toMatch(/episodeOrder'\)\}<\/b>\{#if eo\.hint\}<small class="wrap">/);
-		expect(readFileSync(new URL('./SeasonPacksRow.svelte', import.meta.url), 'utf8')).toMatch(/<small class="wrap">/);
+		expect(src).toMatch(/<SettingRow label=\{t\('discover\.titleLibrary\.episodeOrder'\)\} tip=\{eo\.hint \|\| undefined\} tipWrap>/);
+		expect(readFileSync(new URL('./SeasonPacksRow.svelte', import.meta.url), 'utf8')).toMatch(/tipWrap/);
 	});
 
 	it('lines Size and Added up on the left like the other Downloads columns (as Sonarr does)', () => {

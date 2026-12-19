@@ -15,6 +15,9 @@ import "regexp"
 // that element gets black or white text instead.
 const pageThemeKit = `<style data-holyarrs-theme>
 @layer holyarrs{
+html,body{background:transparent!important}
+:where(html){scrollbar-color:color-mix(in srgb,currentColor 30%,transparent) transparent}
+:where(button,a,[role=tab],[role=radio],[role=button])[aria-pressed=true],:where(button,a,[role=tab],[role=radio],[role=button])[aria-selected=true],:where(button,a,[role=tab],[role=radio],[role=button])[aria-checked=true]{border-color:color-mix(in srgb,var(--ha-text,CanvasText) 35%,transparent)!important;outline-color:color-mix(in srgb,var(--ha-text,CanvasText) 35%,transparent)!important;background-color:color-mix(in srgb,var(--ha-text,CanvasText) 10%,transparent)!important;color:var(--ha-text,CanvasText)!important}
 :where(html[data-ha-custom]){--bg:var(--ha-bg);--surface-1:var(--ha-surface);--surface-2:var(--ha-surface-2);--surface-3:var(--ha-surface-3);--line:var(--ha-line);--line-strong:var(--ha-line-strong);--text:var(--ha-text);--text-muted:var(--ha-text-muted);--accent:var(--ha-accent);--accent-fill:var(--ha-accent-fill);--accent-text:var(--ha-accent-text);--on-accent:var(--ha-on-accent);--ok:var(--ha-good);--wait:var(--ha-warn);--fail:var(--ha-bad);--info:var(--ha-info);--r-card:var(--ha-radius);--font-ui:var(--ha-font)}
 :where(html[data-ha-custom]){background:transparent;color:var(--ha-text);font-family:var(--ha-font);accent-color:var(--ha-accent)}
 :where(html[data-ha-custom][data-ha-mode=dark]){color-scheme:dark}

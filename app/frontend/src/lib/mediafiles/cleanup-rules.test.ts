@@ -27,6 +27,12 @@ describe('ruleBody', () => {
 		const body = ruleBody(draftOf(saved));
 		expect(body).toEqual({ name: 'Old movies', kind: 'movie', library_folder_id: 2, conditions: saved.conditions, grace_days: 7, never_add: true, plex_label: false, state: 'on' });
 	});
+
+	it('keeps an episode rule one when it is paused', () => {
+		const ep: CleanupRule = { ...saved, kind: 'show', applies_to: 'episodes', never_add: false, conditions: { keep_newest: 5 } };
+		const body = ruleBody({ ...draftOf(ep), state: 'off' });
+		expect(body).toMatchObject({ applies_to: 'episodes', conditions: { keep_newest: 5 }, state: 'off' });
+	});
 });
 
 describe('draftReady', () => {

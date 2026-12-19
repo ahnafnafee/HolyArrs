@@ -61,7 +61,7 @@
 	const attentionView = createHomeAttention({ checks: null, health, settled: true, uncheckedParts: false, folders, owner: true, rows, admin: true, downloads: [], manager: true, uncheckedDl: false, uncheckedHealth: false, home, asks: [], askCounts: null, toApprove, waitingTotal: toApprove.length });
 	const overview = createHomeOverview({ manager: true, kid: false, home, now, rows, owner: true, canAsk: true, get libCards() { return attentionView.libCards; }, get showDisk() { return attentionView.showDisk; }, fetchingAll: [], get waiting() { return attentionView.waiting; } });
 	const downloading = createHomeDownloads({ get waiting() { return attentionView.waiting; }, askPic: overview.askPic, fetchingAll: [], manager: true, downloads: [] });
-	const disk = createHomeDisk({ checks: null, folders, uncheckedFolders: false, get diskTotal() { return attentionView.diskTotal; }, settled: true, get worst() { return attentionView.worst; }, get fixes() { return attentionView.fixes; }, get unchecked() { return attentionView.unchecked; }, uncheckedDl: false, get dlCount() { return downloading.dlCount; }, get speed() { return downloading.speed; }, stageWords: downloading.stageWords });
+	const disk = createHomeDisk({ checks: null, folders, uncheckedFolders: false, settled: true, get worst() { return attentionView.worst; }, get fixes() { return attentionView.fixes; }, get unchecked() { return attentionView.unchecked; }, uncheckedDl: false, get dlCount() { return downloading.dlCount; }, get speed() { return downloading.speed; }, stageWords: downloading.stageWords });
 	const greeting = homeGreeting({ name: 'Alex', displayName: 'Alex', now });
 	const news = t('home.waiting2', { n: '3' });
 	function strip(c: HomeCard, type: string): Fresh | null {

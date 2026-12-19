@@ -4,13 +4,14 @@ import { api } from '../core/api.ts';
 import type { PartsAnswer } from './parts.ts';
 
 // Starts empty; nothing is hidden until the first answer arrives.
-export const partsNow = $state<{ answer: PartsAnswer | null }>({ answer: null });
+export const partsNow = $state<{ answer: PartsAnswer | null; failed: boolean }>({ answer: null, failed: false });
 
 // A failed fetch keeps the last answer instead of hiding everything.
 export async function refreshParts(): Promise<void> {
 	try {
 		partsNow.answer = await api.get<PartsAnswer>('/parts');
 	} catch {
+		partsNow.failed = true;
 	}
 }
 

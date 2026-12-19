@@ -515,7 +515,7 @@
 	.rw-field textarea { width: 100%; min-width: 0; min-height: 62px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--text) 14%, transparent); border-radius: var(--r-card); background: var(--surface-1, var(--bg)); color: var(--text); font: 500 14px/1.4 var(--font-ui); resize: vertical; transition: border-color 160ms var(--ease-out); }
 	.rw-field textarea:focus-visible { outline: none; border-color: color-mix(in srgb, var(--text) 45%, transparent); }
 	.rw-quick { display: flex; flex-wrap: wrap; gap: 6px; }
-	.rw-q { min-height: 32px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font: 500 13px/1 var(--font-ui); cursor: pointer; transition: transform 140ms var(--ease-out), background 180ms var(--ease-out), color 180ms var(--ease-out); }
+	.rw-q { min-height: 32px; padding: 0 12px; border: 0; border-radius: var(--r-btn); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--text); font: 500 13px/1 var(--font-ui); cursor: pointer; transition: transform 140ms var(--ease-out), background 180ms var(--ease-out), color 180ms var(--ease-out); }
 	.rw-q:hover { background: var(--surface-3); }
 	.rw-q:active { transform: scale(0.96); }
 	.rw-q.on { background: var(--text); box-shadow: none; color: var(--bg); }

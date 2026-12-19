@@ -2920,5 +2920,19 @@
 	"server.sources.send-the-site-s-cookie-as": "send the site's cookie as one line",
 	"server.sources.this-code-is-for-at-send": "this code is for {name} at {url}; send the cookie from that site",
 	"server.sources.this-source-does-not-sign-in": "this Source does not sign in with a browser cookie",
-	"server.sources.this-source-no-longer-signs-in": "this Source no longer signs in with a browser cookie"
+	"server.sources.this-source-no-longer-signs-in": "this Source no longer signs in with a browser cookie",
+	"server.mediaservers.the-music-server-does-not-take": "the music server does not take the safer salted sign-in (it may check passwords with LDAP); turn on Plain password (for LDAP) for this server to send the password itself",
+	"server.mediaservers.the-music-server-refused-the-call": "the music server refused the call",
+	"server.mediaservers.the-music-server-s-user-may": "the music server's user may not start a library scan; give it the admin role",
+	"server.mediaservers.the-password-is-only-sent-as": "the password is only sent as it is over https or to a local address; use an https address or turn off Plain password",
+	"server.mediaservers.type-the-user-name-and-password-line": "type the user name and password of Kodi's web server (Settings, Services, Control)",
+	"server.mediaservers.type-the-user-name-and-password-line-2": "type the user name and password the music server signs in with",
+	"server.mediaservers.tautulli-did-not-answer-check-the": "Tautulli did not answer. Check the address and the API key",
+	"server.mediaservers.tautulli-keeps-plex-history-only": "Tautulli keeps Plex history only",
+	"server.mediaservers.the-tautulli-address-must-be-an": "the Tautulli address must be an http or https link, like http://192.168.1.10:8181",
+	"server.importer.the-files-changed-while-a-plugin": "the files changed while a plugin worked on them",
+	"server.downloads.could-not-pause-the-old-torrent": "Could not pause the old torrent in {name}: {error}",
+	"server.downloads.paused-the-old-torrent-after-confirming": "Paused the old torrent after confirming its replacement in {name}",
+	"server.downloads.this-earlier-torrent-is-still-paused": "this earlier torrent is still paused in qBittorrent. Resume it there and try again, or choose another Release",
+	"server.downloads.the-decision-for-this-has-changed": "the decision for this {noun} has changed"
 }

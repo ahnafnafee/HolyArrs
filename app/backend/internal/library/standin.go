@@ -115,11 +115,11 @@ func flatReason(img image.Image) string {
 }
 
 // isArtistPhotoURL says url is the metadata server's photo of an artist
-// (<server>/v1/img/artist/<id>/<file>): the pictures the stand-in check
+// (<server>/metadata/v1/img/artist/<id>/<file>): the pictures the stand-in check
 // applies to (a logo is mostly one colour and is fine).
 func isArtistPhotoURL(raw string) bool {
 	u, err := url.Parse(raw)
-	return err == nil && strings.Contains(u.Path, "/v1/img/artist/")
+	return err == nil && metadata.HasPictureRoot(u.Path, "artist/")
 }
 
 // stored reads a cache file by name without marking it used; ok is false

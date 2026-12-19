@@ -5,12 +5,12 @@ level: Setup
 sidebar: { order: 6 }
 ---
 
-Fill in one file with your Sources, Downloaders, media servers, subtitle sites and mail, import it, and skip typing each key in Settings.
+Fill in one file with your Indexers, Downloaders, media servers, subtitle sites and mail, import it, and skip typing each key in Settings.
 
 ## Before you start
 
 - HolyArrs runs in Docker with its config at `/config`.
-- You can make an owner API key in **Settings > API > API keys**.
+- You can make an owner API key in **Settings > API Keys**.
 
 ## Import the file
 
@@ -30,7 +30,7 @@ Fill in one file with your Sources, Downloaders, media servers, subtitle sites a
      - /srv/holyarrs/holyarrs-secrets.yaml:/run/secrets/holyarrs.yaml:ro
    ```
 
-5. Make an owner API key with the **admin** scope in **Settings > API > API keys**. Put it in the file's `holyarrs` block with the address `http://127.0.0.1:6262`.
+5. Make an owner API key with the **admin** scope in **Settings > API Keys**. Put it in the file's `holyarrs` block with the address `http://127.0.0.1:6262`.
 6. Try a dry run. It changes nothing:
 
    ```sh
@@ -40,7 +40,7 @@ Fill in one file with your Sources, Downloaders, media servers, subtitle sites a
    You should see one `would set` line per item.
 
 7. Run it for real (same command without `-dry-run`). You should see `set` lines and exit code `0`.
-8. Check new Sources and Downloaders, then resume them. Test new media servers and Alerts, then turn them on.
+8. Check new Indexers and Downloaders, then resume them. Test new media servers and Alerts, then turn them on.
 9. Delete the file on the host (see [Delete the file](#delete-the-file)). Delete the API key too if you no longer need it.
 
 :::caution
@@ -51,17 +51,17 @@ The file holds every secret in plain text until you delete it. Delete it on the 
 
 | In the file | Becomes |
 | --- | --- |
-| `trakt.client_id` | The Trakt app key (**Settings > Outside lists**). |
+| `trakt.client_id` | The Trakt app key (**Settings > Lists & Tracking**). |
 | `tmdb`, `tvdb` | Accepted from older files. Metadata needs no keys. |
 | `opensubtitles`, `subdl` | A subtitle site with your account. |
 | `addic7ed` | An Addic7ed subtitle site, shows only. |
-| `indexers` | One Source per entry, **paused**. |
+| `indexers` | One Indexer per entry, **paused**. |
 | `jackett`, `prowlarr` | Their key fills any `indexers` entry on the same address that has no key. |
 | `qbittorrent`, `sabnzbd` | A Downloader, **paused**. |
 | `nzbget`, `transmission`, `deluge` | Skipped. The import cannot set these up yet; add them in **Settings > Downloaders**. |
 | `jellyfin`, `emby`, `plex` | A media server, **off** until you test it. |
 | `smtp`, `discord`, `webhook` | The Alerts "Email", "Discord" and "Webhook", **off** until you test them. |
-| `radarr`, `sonarr`, `lidarr`, `prowlarr`, `bazarr`, `seerr` | A key saved for **Import from other apps**. |
+| `radarr`, `sonarr`, `lidarr`, `prowlarr`, `bazarr`, `seerr` | A key saved for **Import from Old Apps**. |
 | `holyarrs` | Only used to reach HolyArrs while it runs. Never saved. |
 
 Every key goes into the encrypted vault, the same as one typed in Settings.
@@ -93,12 +93,12 @@ Running it again is safe. Matching items say `unchanged`; only changed items are
 
 | Item | Matched by |
 | --- | --- |
-| Sources | name |
+| Indexers | name |
 | Downloaders, media servers | kind and address |
 | Alerts | name and kind |
 | Subtitle sites, old apps | kind |
 
-A Source or Downloader whose address or key changed is paused again. Once you resume one yourself, a rerun leaves it running. An empty `api_key` on an `indexers` entry keeps the stored key; add `clear_key: true` to remove it.
+An Indexer or Downloader whose address or key changed is paused again. Once you resume one yourself, a rerun leaves it running. An empty `api_key` on an `indexers` entry keeps the stored key; add `clear_key: true` to remove it.
 
 ## Delete the file
 
@@ -133,7 +133,7 @@ On SSDs and copy-on-write file systems, old blocks may stay on disk. The keys th
 | `-dry-run` | Only say what would be set. | off |
 | `-config <folder>` | The config folder. | `/config` |
 | `-delete` | After a run with no failures, overwrite the file with zeros and delete it. | off |
-| `-forget-move-credentials` | Delete every saved old-app key, then stop. While HolyArrs runs, stop it first, or pass `-file` with `holyarrs.address` and `holyarrs.owner_api_key` so it goes through the API. Removing a read under **Settings > Import from other apps** forgets the key kept for that read. | off |
+| `-forget-move-credentials` | Delete every saved old-app key, then stop. While HolyArrs runs, stop it first, or pass `-file` with `holyarrs.address` and `holyarrs.owner_api_key` so it goes through the API. Removing a read under **Settings > Import from Old Apps** forgets the key kept for that read. | off |
 | `-allow-http-lan` | Allow plain `http://` to a home-network address. Prints a warning. | off |
 | `-allow-readable-file` | Accept a file other users may read. Docker Desktop on Windows shows every file as readable. | off |
 
@@ -175,7 +175,7 @@ An unknown key or a file over 256 KB stops the whole import before anything is s
 | `smtp.host` | Server name only, no scheme or port. |
 | `smtp.port` | 1 to 65535. Default `587`. |
 | `smtp.from` | One plain email address. |
-| Old-app blocks | Used in **Import from other apps** with **Use the saved key**. Never shown, owner only, deleted after one successful read. |
+| Old-app blocks | Used in **Import from Old Apps** with **Use the saved key**. Never shown, owner only, deleted as described in [The key you typed](what-is-read.md#the-key-you-typed). |
 
 </details>
 

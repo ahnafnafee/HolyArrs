@@ -5,7 +5,7 @@ level: Expert
 sidebar: { order: 4 }
 ---
 
-Every pattern and token for music folders and track names, in the order **Settings > Naming and files > Music names** shows them.
+Every pattern and token for music folders and track names, in the order **Settings > Naming > Music names** shows them.
 
 For the everyday steps, see [Organise music](organise.md).
 

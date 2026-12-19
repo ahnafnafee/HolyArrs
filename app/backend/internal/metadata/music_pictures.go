@@ -93,7 +93,7 @@ func (s *Service) MusicPictures(ctx context.Context, artists, albums []string) (
 		q.Set("albums", strings.Join(albums, ","))
 	}
 	var raw MusicPictures
-	if err := s.musicGet(ctx, "/v1/music/pictures", q, &raw); err != nil {
+	if err := s.musicGet(ctx, "/metadata/v1/music/pictures", q, &raw); err != nil {
 		return out, err
 	}
 	asked := map[string]bool{}

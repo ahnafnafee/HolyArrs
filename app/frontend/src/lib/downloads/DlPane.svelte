@@ -314,11 +314,11 @@
 	.hdot.bad { background: var(--fail); }
 	.pt { gap: 3px; padding: 8px 0; }
 	.pt b { font: 600 17px / 1.25 var(--font-ui); letter-spacing: -0.01em; }
-	.phd .xtabs { align-self: center; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: var(--r-pill); background: color-mix(in srgb, var(--surface-1) 72%, transparent); }
-	.phd .xtab { min-height: 28px; height: auto; padding: 0 12px; border-radius: var(--r-pill); color: var(--text-muted); transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+	.phd .xtabs { align-self: center; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: calc(14px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--surface-1) 72%, transparent); }
+	.phd .xtab { min-height: 28px; height: auto; padding: 0 12px; border-radius: calc(10px * var(--radius-scale, 1)); color: var(--text-muted); transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
 	.phd .xtab:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
 	.phd .xtab.on, .phd .xtab.on:hover { background: var(--seg-thumb); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px color-mix(in srgb, var(--shade, #000) 12%, transparent), 0 2px 8px color-mix(in srgb, var(--shade, #000) 8%, transparent); }
-	.phd .xtab:focus-visible { border-radius: var(--r-pill); box-shadow: var(--focus-ring); }
+	.phd .xtab:focus-visible { border-radius: calc(10px * var(--radius-scale, 1)); box-shadow: var(--focus-ring); }
 	.phd .ink { display: none; }
 	.pb .big { width: 120px; height: 180px; border: 1px solid var(--line); box-shadow: none; }
 	.pb .big.square { height: 120px; }

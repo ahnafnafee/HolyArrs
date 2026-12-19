@@ -185,6 +185,7 @@ GET /api/v1/library-folders/{id}/tidy see
 GET /api/v1/library/cleanup-rules see
 GET /api/v1/library/cleanup-rules/{id}/preview see
 GET /api/v1/library/copies see
+GET /api/v1/library/grid see
 GET /api/v1/library/leaving-soon see
 GET /api/v1/library/search see
 GET /api/v1/library/stats see
@@ -244,6 +245,7 @@ GET /api/v1/needs-decision see
 GET /api/v1/never-add see
 GET /api/v1/openapi.json see
 GET /api/v1/outside-lists see
+GET /api/v1/outside-lists/plugin-lists see
 GET /api/v1/own-traits see
 GET /api/v1/parts admin
 GET /api/v1/people/popular see
@@ -258,6 +260,7 @@ GET /api/v1/plugin-hooks/downloader see
 GET /api/v1/plugin-hooks/events see
 GET /api/v1/plugin-hooks/import-check see
 GET /api/v1/plugin-hooks/links see
+GET /api/v1/plugin-hooks/lists see
 GET /api/v1/plugin-hooks/mediaserver see
 GET /api/v1/plugin-hooks/metadata see
 GET /api/v1/plugin-hooks/pages see
@@ -605,6 +608,7 @@ POST /api/v1/manual-import/folders admin
 POST /api/v1/manual-import/scan control
 POST /api/v1/mcp see
 POST /api/v1/media-servers settings
+POST /api/v1/media-servers/{id}/playback/tautulli admin
 POST /api/v1/media-servers/{id}/test settings
 POST /api/v1/messages/read see
 POST /api/v1/migrate/downloaders admin
@@ -646,6 +650,7 @@ POST /api/v1/plugin-hooks/botcheck add
 POST /api/v1/plugin-hooks/downloader add
 POST /api/v1/plugin-hooks/import-check add
 POST /api/v1/plugin-hooks/link add
+POST /api/v1/plugin-hooks/lists add
 POST /api/v1/plugin-hooks/mediaserver add
 POST /api/v1/plugin-hooks/metadata add
 POST /api/v1/plugin-hooks/notify add

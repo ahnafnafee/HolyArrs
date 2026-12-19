@@ -3,6 +3,7 @@ package plugins
 import (
 	"context"
 	"errors"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
 	"net/http"
 	"time"
 
@@ -83,7 +84,7 @@ func (h *LanguageHandlers) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.Languages.LoadSizes(r.Context())
-	webserver.WriteJSON(w, http.StatusOK, map[string]any{"languages": h.Languages.List(), "auto_browser": h.Languages.AutoBrowser()})
+	webserver.WriteJSON(w, http.StatusOK, map[string]any{"languages": h.Languages.List(), "auto_browser": h.Languages.AutoBrowser(), "offline": outbound.Offline()})
 }
 
 func (h *LanguageHandlers) install(w http.ResponseWriter, r *http.Request) {
@@ -134,6 +135,8 @@ func (h *LanguageHandlers) pack(w http.ResponseWriter, r *http.Request) {
 
 func failLanguage(w http.ResponseWriter, err error) {
 	switch {
+	case offlineFetch(err):
+		webserver.Fail(w, http.StatusConflict, offlineMessage)
 	case errors.Is(err, ErrNotListed):
 		webserver.Fail(w, http.StatusNotFound, "no pack for this language and app version")
 	case errors.Is(err, ErrNoKey):

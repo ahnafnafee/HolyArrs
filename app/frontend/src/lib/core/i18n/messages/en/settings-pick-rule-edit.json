@@ -30,6 +30,7 @@
 	"settings.pickRuleEdit.goodEnoughPointsHint": "A file at the good enough step also needs this many points. Leave empty to go by the step alone.",
 	"settings.pickRuleEdit.yourTraits": "Your traits",
 	"settings.pickRuleEdit.traits": "Traits and points",
+	"settings.pickRuleEdit.traitsAdvanced": "which wins, point limits and fixed copies",
 	"settings.pickRuleEdit.traitsDesc": "Most points wins on the same step",
 	"settings.pickRuleEdit.noTraits": "No traits; all Releases on a step tie",
 	"settings.pickRuleEdit.traitN": "Trait {n}",

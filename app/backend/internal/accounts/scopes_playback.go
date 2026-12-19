@@ -8,4 +8,5 @@ func init() {
 	RoutePerms["GET /api/v1/media-servers/{id}/playback/{play}/poster"] = webserver.NeedOwner
 	RoutePerms["PUT /api/v1/media-servers/{id}/playback"] = webserver.NeedOwner
 	RoutePerms["DELETE /api/v1/media-servers/{id}/playback"] = webserver.NeedOwner
+	RoutePerms["POST /api/v1/media-servers/{id}/playback/tautulli"] = webserver.NeedOwner
 }

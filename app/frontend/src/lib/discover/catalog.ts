@@ -13,28 +13,48 @@ export interface CatalogFilter {
 	/** TMDB score, 0 to 10; 0 and 10 filter nothing. */
 	min: number;
 	max: number;
+	/** The fewest TMDB votes a title may have (0 for any), and whether to drop titles nobody has scored. */
+	votes: number;
+	rated: boolean;
 	/** Original languages to show and to leave out (two letters). */
 	lang: string[];
 	nolang: string[];
+	/** The country a title comes from (two letters), or empty for any. */
+	origin: string;
 	/** Only what is on the streaming services this person picked. */
 	mine: boolean;
 }
 
-export const emptyFilter = (): CatalogFilter => ({ sort: 'popular', with: [], without: [], from: '', to: '', min: 0, max: 10, lang: [], nolang: [], mine: false });
+export const emptyFilter = (): CatalogFilter => ({ sort: 'popular', with: [], without: [], from: '', to: '', min: 0, max: 10, votes: 0, rated: false, lang: [], nolang: [], origin: '', mine: false });
 
 /** The languages the panel offers. */
 export const CATALOG_LANGS = ['ar', 'cs', 'da', 'de', 'el', 'en', 'es', 'fa', 'fi', 'fr', 'he', 'hi', 'hu', 'id', 'it', 'ja', 'ko', 'nl', 'no', 'pl', 'pt', 'ro', 'ru', 'sv', 'ta', 'te', 'th', 'tl', 'tr', 'uk', 'vi', 'zh'];
+
+/** The countries of origin the panel offers: ISO 3166-1 with Kosovo. Any other
+ * two-letter code still works from the address. */
+export const CATALOG_COUNTRIES = [
+	'AD', 'AE', 'AF', 'AG', 'AI', 'AL', 'AM', 'AO', 'AQ', 'AR', 'AS', 'AT', 'AU', 'AW', 'AX', 'AZ', 'BA', 'BB', 'BD', 'BE', 'BF', 'BG', 'BH', 'BI', 'BJ',
+	'BL', 'BM', 'BN', 'BO', 'BQ', 'BR', 'BS', 'BT', 'BV', 'BW', 'BY', 'BZ', 'CA', 'CC', 'CD', 'CF', 'CG', 'CH', 'CI', 'CK', 'CL', 'CM', 'CN', 'CO', 'CR',
+	'CU', 'CV', 'CW', 'CX', 'CY', 'CZ', 'DE', 'DJ', 'DK', 'DM', 'DO', 'DZ', 'EC', 'EE', 'EG', 'EH', 'ER', 'ES', 'ET', 'FI', 'FJ', 'FK', 'FM', 'FO', 'FR',
+	'GA', 'GB', 'GD', 'GE', 'GF', 'GG', 'GH', 'GI', 'GL', 'GM', 'GN', 'GP', 'GQ', 'GR', 'GS', 'GT', 'GU', 'GW', 'GY', 'HK', 'HM', 'HN', 'HR', 'HT', 'HU',
+	'ID', 'IE', 'IL', 'IM', 'IN', 'IO', 'IQ', 'IR', 'IS', 'IT', 'JE', 'JM', 'JO', 'JP', 'KE', 'KG', 'KH', 'KI', 'KM', 'KN', 'KP', 'KR', 'KW', 'KY', 'KZ',
+	'LA', 'LB', 'LC', 'LI', 'LK', 'LR', 'LS', 'LT', 'LU', 'LV', 'LY', 'MA', 'MC', 'MD', 'ME', 'MF', 'MG', 'MH', 'MK', 'ML', 'MM', 'MN', 'MO', 'MP', 'MQ',
+	'MR', 'MS', 'MT', 'MU', 'MV', 'MW', 'MX', 'MY', 'MZ', 'NA', 'NC', 'NE', 'NF', 'NG', 'NI', 'NL', 'NO', 'NP', 'NR', 'NU', 'NZ', 'OM', 'PA', 'PE', 'PF',
+	'PG', 'PH', 'PK', 'PL', 'PM', 'PN', 'PR', 'PS', 'PT', 'PW', 'PY', 'QA', 'RE', 'RO', 'RS', 'RU', 'RW', 'SA', 'SB', 'SC', 'SD', 'SE', 'SG', 'SH', 'SI',
+	'SJ', 'SK', 'SL', 'SM', 'SN', 'SO', 'SR', 'SS', 'ST', 'SV', 'SX', 'SY', 'SZ', 'TC', 'TD', 'TF', 'TG', 'TH', 'TJ', 'TK', 'TL', 'TM', 'TN', 'TO', 'TR',
+	'TT', 'TV', 'TW', 'TZ', 'UA', 'UG', 'UM', 'US', 'UY', 'UZ', 'VA', 'VC', 'VE', 'VG', 'VI', 'VN', 'VU', 'WF', 'WS', 'XK', 'YE', 'YT', 'ZA', 'ZM', 'ZW'
+];
 
 /** The most languages one filter can ask to show (the server reads each apart). */
 export const MAX_LANG = 5;
 export const MAX_PICK = 10;
 
-const KEYS = ['sort', 'with', 'without', 'from', 'to', 'min', 'max', 'lang', 'nolang', 'mine'] as const;
+const KEYS = ['sort', 'with', 'without', 'from', 'to', 'min', 'max', 'votes', 'rated', 'lang', 'nolang', 'origin', 'mine'] as const;
 
 export function parseFilter(q: Pick<URLSearchParams, 'get'>): CatalogFilter {
 	const list = (k: string, ok: RegExp, cap: number) => [...new Set((q.get(k) ?? '').split(',').filter((v) => ok.test(v)))].slice(0, cap);
 	const date = (k: string) => (/^\d{4}-\d{2}-\d{2}$/.test(q.get(k) ?? '') ? q.get(k)! : '');
-	const score = (k: string, none: number) => (/^(10|\d)$/.test(q.get(k) ?? '') ? Number(q.get(k)) : none);
+	const score = (k: string, none: number) => (/^(10|\d(\.5)?)$/.test(q.get(k) ?? '') ? Number(q.get(k)) : none);
 	const sort = q.get('sort');
 	return {
 		sort: sort === 'score' || sort === 'newest' ? sort : 'popular',
@@ -44,8 +64,11 @@ export function parseFilter(q: Pick<URLSearchParams, 'get'>): CatalogFilter {
 		to: date('to'),
 		min: score('min', 0),
 		max: score('max', 10),
+		votes: /^\d{1,6}$/.test(q.get('votes') ?? '') ? Number(q.get('votes')) : 0,
+		rated: q.get('rated') === '1',
 		lang: list('lang', /^[a-z]{2}$/, MAX_LANG),
 		nolang: list('nolang', /^[a-z]{2}$/, MAX_PICK),
+		origin: /^[a-z]{2}$/i.test(q.get('origin') ?? '') ? (q.get('origin') ?? '').toUpperCase() : '',
 		mine: q.get('mine') === 'true'
 	};
 }
@@ -54,8 +77,8 @@ export function parseFilter(q: Pick<URLSearchParams, 'get'>): CatalogFilter {
 export function writeFilter(q: URLSearchParams, f: CatalogFilter) {
 	const none = emptyFilter();
 	for (const k of KEYS) {
-		const v = String(f[k]);
-		if (v === String(none[k])) q.delete(k);
+		const v = k === 'rated' ? (f.rated ? '1' : '') : String(f[k]);
+		if (v === '' || v === String(none[k])) q.delete(k);
 		else q.set(k, v);
 	}
 }

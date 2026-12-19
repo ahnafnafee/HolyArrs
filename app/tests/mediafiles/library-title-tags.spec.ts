@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openLibraryTab, owner, signIn } from '../helpers/helpers.ts';
+import { openLibraryTab, owner, signIn, openOwnTab } from '../helpers/helpers.ts';
 import { api, type Call } from '../helpers/api.ts';
 
 // Title tags: the Tags row on a movie's Library tab puts tags on the title,
@@ -31,7 +31,7 @@ test('Tags typed on a movie’s Library tab are saved on the title, and a tag ta
 	expect(await tagsOf(call, id)).toEqual([]);
 
 	await page.goto(`/library/${id}`);
-	await openLibraryTab(page);
+	await openOwnTab(page, 'Settings');
 	const row = page.getByTestId('tags-row');
 	await expect(row).toBeVisible();
 

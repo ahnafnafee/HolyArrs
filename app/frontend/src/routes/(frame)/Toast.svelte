@@ -130,7 +130,7 @@
 	.pill { align-self: flex-end; display: inline-flex; align-items: center; gap: 8px; height: 36px; max-width: 100%; padding: 0 14px 0 8px; font: var(--t-subhead); font-weight: 600; cursor: pointer; }
 	.pill-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.pill:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.act { flex: none; min-height: 32px; padding: 0 14px; border-radius: var(--r-pill); color: var(--text); background: color-mix(in srgb, var(--text) 14%, transparent); font: var(--t-subhead); font-size: 13px; font-weight: 600; }
+	.act { flex: none; min-height: 32px; padding: 0 14px; border-radius: var(--r-btn); color: var(--text); background: color-mix(in srgb, var(--text) 14%, transparent); font: var(--t-subhead); font-size: 13px; font-weight: 600; }
 	.act:hover { background: color-mix(in srgb, var(--text) 22%, transparent); }
 	/* × on the top-right corner: on hover or focus with a mouse, always on touch. */
 	.x { position: absolute; top: -6px; inset-inline-end: -6px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; color: var(--text); background: color-mix(in srgb, var(--surface-2) 90%, var(--text)); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 2px 8px rgb(0 0 0 / 40%), inset 0 0 0 0.5px rgb(255 255 255 / 14%); opacity: 0; transform: scale(0.85); transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }

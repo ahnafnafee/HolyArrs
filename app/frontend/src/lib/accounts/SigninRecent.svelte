@@ -67,7 +67,7 @@
 		transition: background-color var(--dur-fast) var(--ease-out);
 	}
 	/* One ring, inside the row (the global ring would bleed onto the next row). */
-	.acct-pick:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; box-shadow: none; }
+	.acct-pick:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: -2px; box-shadow: none; }
 	@media (hover: hover) {
 		.acct-pick:hover { background: rgb(255 255 255 / 0.12); }
 		/* The arrow of the row under the pointer steps forward and darkens or brightens. */

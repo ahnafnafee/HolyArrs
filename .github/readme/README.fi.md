@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.2: tuo tiedostoja käsin Kirjastosta.** Elokuvatiedostojen pituus, kuva ja ääni tarkistetaan ennen tuontia, ja paljon korjauksia. [Katso mitä uutta](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: vähemmän jumiin jääneitä latauksia.** Kuolleet ja pysähtyneet torrentit, Usenet-tuonnit ja metatietobanneri on korjattu. [Katso mitä uutta](https://holyarrs.com/whats-new/)
 
 > Jokainen julisteesi, traileri ja arvosana HolyArrsissa tulee palvelimelta, jota ylläpidän ja maksan itse, jotta se pysyy kaikille ilmaisena. Jos HolyArrs paransi elokuvailtaasi edes vähän, sponsorointi pitää valot päällä meille kaikille 💛
 >
@@ -82,7 +82,7 @@ services:
 docker compose up -d
 ```
 
-Avaa `http://your-server:6262` ja luo omistajan tili. Lyhyt käyttöönotto opastaa kansioiden, latausohjelman ja lähteen valinnassa.
+Avaa `http://your-server:6262` ja luo omistajan tili. Lyhyt käyttöönotto opastaa kansioiden, latausohjelman ja indeksoijan valinnassa.
 
 Ei API-avaimia, joita pitäisi metsästää. Ei toista containeria. Jokainen asetus on selitetty alempana [käyttöoppaassa](#manual).
 
@@ -109,15 +109,15 @@ Joten tein sen.
 
 ## 🎬 Pyydä nimikettä, niin se ilmestyy kirjastoosi
 
-Joku pyytää nimikettä. HolyArrs hakee lähteistäsi, valitsee parhaan julkaisun valintasääntöjesi (Pick rules) mukaan, lähettää sen latausohjelmallesi ja tallentaa sen kirjastoosi. Mediapalvelimesi saa tiedon, kun se on valmis.
+Joku pyytää nimikettä. HolyArrs hakee indeksoijistasi, valitsee parhaan julkaisun laatusääntöjesi (Quality Rules) mukaan, lähettää sen latausohjelmallesi ja tallentaa sen kirjastoosi. Mediapalvelimesi saa tiedon, kun se on valmis.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Selaa kuin suoratoistosovellusta. Pyydä mitä tahansa. Se löytää sen. Suoraan latausohjelmallesi. Tekstitykset säilyvät. Kirjastoosi." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | Selaa kuin suoratoistosovellusta. Vie hiiri nimikkeen päälle, niin traileri alkaa soida. |
-| 🙋 **Requests** | Kokonainen sarja tai vain yksi tuotantokausi. Sinä hyväksyt, tai luotetut ihmiset ohittavat jonon. Plexin ja Pulsarrin katselulistoista voi tulla pyyntöjä. |
-| 🎯 **Pick rules** | Sinä päätät, mikä julkaisu voittaa: koko, laatu, kieli. |
+| 🙋 **Requests** | Elokuva, kokonainen sarja tai vain yksi tuotantokausi. Sinä hyväksyt, tai luotetut ihmiset ohittavat jonon. Plexin ja Pulsarrin katselulistoista voi tulla pyyntöjä. |
+| 🎯 **Quality Rules** | Sinä päätät, mikä julkaisu voittaa: koko, laatu, kieli. |
 | 💬 **Tekstitykset** | Valitsemillasi kielillä, haettuna tekstityssivustoilta ja tallennettuna tiedoston mukana. |
 | 📅 **Calendar** | Mitä on tulossa seuraavaksi kaikesta, mitä seuraat. |
 | 🔔 **Alerts** | Discord, sähköposti, Telegram, ntfy, Gotify, Pushover tai webhook. |
@@ -148,27 +148,26 @@ Joku pyytää nimikettä. HolyArrs hakee lähteistäsi, valitsee parhaan julkais
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Latausohjelmat: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Mediapalvelimet: Plex, Jellyfin, Emby." /></picture>
 
 - **Latausohjelmat:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Mediapalvelimet:** Plex, Jellyfin, Emby
-- **Lähteet:** mikä tahansa Torznab- tai Newznab-indeksoija, tai Prowlarr tai Jackett
-- **Tuo asetuksesi näistä:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Mediapalvelimet:** Plex, Jellyfin, Emby, Silo (esiversio), Kodi, Navidrome/Subsonic
+- **Indeksoijat:** sisäänrakennetut torrent-sivustot, mikä tahansa Torznab- tai Newznab-indeksoija, tai oma Prowlarrisi tai Jackettisi
 
 <a id="moving"></a>
 
 ## 🚚 Tuo vanhat asetuksesi mukanasi
 
-Avaa **Settings > Import from other apps**, lisää jokaisen vanhan sovelluksen osoite ja API-avain (tai varmuuskopio-zip), valitse, mitä tuodaan, ja valitse sitten **Import**. Tuonnin voi perua myöhemmin.
+Avaa **Settings > Import from Old Apps**, lisää jokaisen vanhan sovelluksen osoite ja API-avain (qBittorrent: tai käyttäjänimi ja salasana) tai varmuuskopio-zip, valitse, mitä tuodaan, ja valitse sitten **Import**. Tuonnin voi perua myöhemmin.
 
 | Mistä | Mitä tulee mukaan |
 |---|---|
-| Sonarr, Radarr, Lidarr | Kirjastokansiot, nimikkeet, laatuprofiilit valintasääntöinä, poissulkemiset, nimeäminen, indeksoijat ja latausohjelmat |
-| Prowlarr | Indeksoijat lähteinä |
-| Bazarr | Tekstitysten oletuskielet |
+| Sonarr, Radarr, Lidarr | Kirjastokansiot, nimikkeet, laatuprofiilit laatusääntöinä, poissulkemiset, nimeäminen, indeksoijat ja latausohjelmat |
+| Prowlarr | Indeksoijat |
+| Bazarr | Tekstitysten oletuskielet ja tekstityssivustot, jotka eivät vaadi tiliä |
 | Seerr, Overseerr | Ihmiset ja heidän odottavat tai hyväksytyt pyyntönsä |
 | qBittorrent, SABnzbd | Latausohjelmat |
 
 HolyArrs vain lukee vanhoja sovelluksiasi eikä muuta niissä mitään, joten voit ajaa molempia rinnakkain, kunnes luotat siihen.
 
-Avaimet ja salasanat jäävät jälkeen; kirjoitat ne uudelleen tai tuot ne tiedostosta. Mukautetut formaatit, tagit ja historia eivät tule mukana. Mediatiedostoja ei koskaan siirretä. Vaihe vaiheelta: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Avaimet ja salasanat jäävät jälkeen; kirjoitat ne uudelleen tai tuot ne tiedostosta. Mukautetut formaatit tulevat mukaan niitä pisteyttävien laatusääntöjen ominaisuuksina; tagit eivät. Sonarr ja Radarr tuovat viimeaikaisen lataushistorian. Mediatiedostoja ei koskaan siirretä. Vaihe vaiheelta: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Mitä se ei vielä tee
 
@@ -281,7 +280,7 @@ Jokainen kirjoitetaan muodossa `<outside>:<inside>`. Muuta vain vasenta puolta.
 | `-v /tv` | Valinnainen. Sarjojen kirjastokansio. |
 | `-v /music` | Valinnainen. Musiikin kirjastokansio. |
 | `-v /downloads` | Valinnainen. Latausohjelmasi latauskansio. |
-| `--read-only=true` | Valinnainen. Vain `/config` ja `/tmp` tarvitsevat kirjoitusoikeuden. |
+| `--read-only=true` | Valinnainen. Lisää `--tmpfs /tmp`; vain `/config` ja `/tmp` tarvitsevat kirjoitusoikeuden. |
 | `--user=1000:1000` | Valinnainen. Käynnistä kiinteänä käyttäjänä. `PUID` ja `PGID` ohitetaan silloin. |
 
 Lisää muuttujia (reverse proxy, URL-pohja, tallennuspolku): [Ympäristömuuttujat](https://docs.HolyArrs.com/reference/env-vars/).
@@ -312,7 +311,7 @@ HolyArrs ei koskaan muuta media- tai latauskansioidesi omistajaa. Anna tälle k�
 
 Avaa `http://your-server:6262` ja luo omistajan tili heti. Oletussalasanaa ei ole. Kunnes luot sen, HolyArrsin ensimmäisenä avaava tulee omistajaksi.
 
-Seuraavaksi avautuva käyttöönotto kysyy kansioitasi, latausohjelmaa ja lähdettä. Opas: [First run](https://docs.HolyArrs.com/start/first-run/).
+Seuraavaksi avautuva käyttöönotto kysyy kansioitasi, latausohjelmaa ja indeksoijaa. Opas: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -337,7 +336,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Jos uusi versio muuttaa tapaa, jolla tiedot tallennetaan, HolyArrs tekee ensin varmuuskopion. Palataksesi siihen: `docker exec holyarrs /holyarrs restore --pre-update`, sitten `docker restart holyarrs`. Älä koskaan poista `/config`-kansiota päivityksen aikana. Katso [Updates](https://docs.HolyArrs.com/run/updates/).
+Jos uusi versio muuttaa tapaa, jolla tiedot tallennetaan, HolyArrs tekee ensin varmuuskopion. Jos haluat palata, seuraa ohjetta [Paluu vanhempaan versioon](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). Älä koskaan poista `/config`-kansiota päivityksen aikana.
 
 ## Tietoturva
 
@@ -395,7 +394,7 @@ Lisää: [Vianmääritys](https://docs.HolyArrs.com/help/troubleshooting/).
 | --- | --- |
 | Kysymys | [Discord](https://discord.com/invite/mthsvesKpC) |
 | Idea tai ääni | [r/HolyArrs](https://reddit.com/r/HolyArrs) ja [tiekartta](https://holyarrs.com/roadmap/) |
-| Bugi | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (vain bugit ja tiekartta) |
+| Bugi | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (bugit, tiekartta ja suunnitellut pull requestit) |
 | Tietoturvaongelma | [SECURITY](../SECURITY.md) |
 | Jotain muuta | support@HolyArrs.com |
 
@@ -403,7 +402,7 @@ Lisää: [Vianmääritys](https://docs.HolyArrs.com/help/troubleshooting/).
 
 Lue [CONTRIBUTING](../CONTRIBUTING.md), sitten [Architecture](../../docs/dev/architecture.md) ja [Setup](../../docs/dev/setup.md). Avaa issue ennen isoa muutosta.
 
-Ensimmäisessä pull requestissasi botti pyytää sinua hyväksymään lyhyen lisenssisopimuksen ([CLA.md](../CLA.md)). Yksi klikkaus, kerran.
+Ensimmäisessä pull requestissasi botti pyytää sinua hyväksymään lyhyen lisenssisopimuksen ([CLA.md](../CLA.md)). Vastaat yhdellä lauseella, kerran.
 
 ## Lisenssi
 

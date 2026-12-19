@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { subsPort } from '../fakes/index.mjs';
-import { moviesDir, noSidewaysScroll, owner, signIn, libraryTool, openSeasonNamed, episodeAction, openAdvanced, openLibraryTab, openSubtitles } from '../helpers/helpers.ts';
+import { moviesDir, noSidewaysScroll, owner, signIn, libraryTool, openSeasonNamed, episodeAction, openAdvanced, openLibraryTab, openOwnTab, openSubtitles } from '../helpers/helpers.ts';
 import { axe as scan } from '../helpers/axe.ts';
 
 // Subtitles (4.16): the owner sets English and Spanish as the default
@@ -296,9 +296,9 @@ test('Movie page: its own languages, every result with score and reasons, Choose
 
 	// History lists the subtitle Events.
 	await page.reload();
-	await openLibraryTab(page);
-	// The title's history sits beside its files on the Library tab.
-	const hist = page.getByTestId('lib-pane').locator('aside', { has: page.getByRole('heading', { name: 'History' }) });
+	await openOwnTab(page, 'History');
+	// The title's history has its own tab.
+	const hist = page.getByTestId('title-history');
 	await expect(hist).toContainText('Subtitles');
 	// Its rows are short; the full History page says what happened.
 	await hist.getByText('Subtitles', { exact: false }).first().click();

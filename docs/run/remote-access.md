@@ -61,18 +61,18 @@ environment:
   - HOLYARRS_TAILSCALE_LOGIN_SERVER=https://headscale.example.com
 ```
 
-Then add the server's name on the Tailscale plugin under **Plugins** > **Also allow your own server**, for example `headscale.example.com` (or `headscale.example.com:8080` for another port), and select **Save**. The plugin reaches only Tailscale's servers and the ones you add. Then follow [Set it up](#set-it-up). The sign-in link opens your Headscale server.
+Then add the server's name on the Tailscale plugin under **Add-ons** > **Plugins** > **Also allow your own server**, for example `headscale.example.com` (or `headscale.example.com:8080` for another port), and select **Save**. The plugin reaches only Tailscale's servers and the ones you add. Then follow [Set it up](#set-it-up). The sign-in link opens your Headscale server.
 
-You can also change the device name with `HOLYARRS_TAILSCALE_HOSTNAME`. The default is `holyarrs`.
+To change the device name, use **Change address** once connected. The default is `holyarrs`.
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| "Remote access uses the Tailscale plugin." | Select **Go to Plugins** and install Tailscale. |
+| "Remote access uses the Tailscale plugin." | Select **Go to Add-ons** and install Tailscale. |
 | No **Remote access** in Settings | Sign in as the owner. |
 | Stuck on **Getting your sign-in link…** | Check the [log](logs.md) for lines starting with `plugin tailscale:`. HolyArrs needs to reach `controlplane.tailscale.com`. |
 | The address won't open on my phone | Open the Tailscale app and check it's on and signed in to the same account. |
 | The sign-in link stopped working | Links expire. Select **Connect to Tailscale** again for a new one. |
-| "Couldn't read the Tailscale status" | Check that the plugin shows **Running** on the Plugins page, then select **Start** if not. |
+| "Couldn't read the Tailscale status" | Check that the plugin shows **Running** on the Add-ons page, then select **Start** if not. |
 | Always **Relayed** | Expected: plugins can't use UDP, see [Relayed connections](#relayed-connections). |

@@ -47,6 +47,9 @@ const (
 // last answer so a restart does not ask again.
 type Checker struct {
 	Store *database.Store
+	// MetadataOn and AddonUpdatesOn say whether the metadata server and the
+	// automatic add-on checks are on, for Status (nil: on).
+	MetadataOn, AddonUpdatesOn func() bool
 	// Version is this program's version.
 	Version string
 	// Client reads the release feed (tests); nil uses ClientFor.
@@ -114,11 +117,15 @@ type UpdateInfo struct {
 	Notes string `json:"notes,omitempty"`
 	// Problem is why the last check did not answer, in plain words.
 	Problem string `json:"problem,omitempty"`
-	Version string `json:"version"`
+	// Offline is HOLYARRS_OFFLINE=on, which turns the check off.
+	Offline bool `json:"offline,omitempty"`
+	// Outside is what calls HolyArrs's own servers right now, for Status.
+	Outside *OutsideCalls `json:"outside,omitempty"`
+	Version string        `json:"version"`
 }
 
 func (e *Checker) updateOn(ctx context.Context) bool {
-	return CheckOn(e.setting(ctx, settingUpdateOn))
+	return CheckOn(e.setting(ctx, settingUpdateOn)) && !outbound.Offline()
 }
 
 // SetCheckOn keeps "Tell me about new versions"; a saved value wins over
@@ -164,7 +171,7 @@ func (e *Checker) updateLocked(ctx context.Context) UpdateInfo {
 	}
 	if !e.updateOn(ctx) {
 		// Off: no notice, so the last answer is not shown either.
-		return UpdateInfo{Feed: e.feed(ctx), Version: e.Version}
+		return UpdateInfo{Feed: e.feed(ctx), Version: e.Version, Offline: outbound.Offline()}
 	}
 	out := *e.upd
 	out.On, out.Feed, out.Version = true, e.feed(ctx), e.Version

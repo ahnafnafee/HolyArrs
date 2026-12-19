@@ -66,6 +66,7 @@ var Sites = []Site{
 	cardSite("internetarchive"),
 	cardSite("mikan"),
 	cardSite("torrentday"),
+	cardSite("torrentleech"),
 	{ID: "unit3d", Name: "UNIT3D", Private: true, Kinds: []string{"movie", "tv"}, GapMS: 2500, PerHour: 100, TimeoutMS: 30000},
 	{ID: "iptorrents", Name: "IPTorrents", URL: "https://iptorrents.com", Private: true, Kinds: []string{"movie", "tv", "music"}, GapMS: 3000, PerHour: 60, TimeoutMS: 30000},
 	{ID: "thepiratebay", Name: "The Pirate Bay", URL: "https://apibay.org", Kinds: []string{"movie", "tv", "music"}, GapMS: 2000, PerHour: 100, TimeoutMS: 20000},

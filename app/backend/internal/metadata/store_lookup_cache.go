@@ -19,7 +19,7 @@ type LookupCache struct{ Store *database.Store }
 // Get returns the body cached under key when it has not expired at now.
 func (c LookupCache) Get(ctx context.Context, key string, now time.Time) ([]byte, bool, error) {
 	var body []byte
-	err := c.Store.Read().QueryRowContext(ctx, "SELECT body FROM lookup_cache WHERE key = ? AND expires_at > ?", key, database.FormatTime(now)).Scan(&body)
+	err := c.Store.Reader(ctx).QueryRowContext(ctx, "SELECT body FROM lookup_cache WHERE key = ? AND expires_at > ?", key, database.FormatTime(now)).Scan(&body)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, false, nil
 	}
@@ -51,7 +51,7 @@ func (c LookupCache) GetMany(ctx context.Context, keys []string, now time.Time) 
 			ph.WriteByte('?')
 			args = append(args, k)
 		}
-		rows, err := c.Store.Read().QueryContext(ctx, "SELECT key, body FROM lookup_cache WHERE expires_at > ? AND key IN ("+ph.String()+")", args...)
+		rows, err := c.Store.Reader(ctx).QueryContext(ctx, "SELECT key, body FROM lookup_cache WHERE expires_at > ? AND key IN ("+ph.String()+")", args...)
 		if err != nil {
 			return nil, err
 		}

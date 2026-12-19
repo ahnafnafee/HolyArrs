@@ -123,10 +123,10 @@
 </div>
 
 <style>
-	.fp { grid-column: 1 / -1; justify-self: start; display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; width: max-content; max-width: 100%; padding: 2px; border-radius: 17px; background: var(--surface-2); box-sizing: border-box; }
-	.pw { position: relative; display: inline-flex; flex: none; align-items: center; min-width: 0; max-width: 100%; border-radius: var(--r-pill); }
-	.pw.open { background: var(--seg-thumb, var(--surface-1)); box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgb(0 0 0 / 0.12); }
-	.tab { display: inline-flex; align-items: center; flex: none; gap: 6px; height: 30px; padding: 0 11px; border: 0; border-radius: var(--r-pill); background: none; color: color-mix(in srgb, var(--text) 76%, var(--bg)); font: var(--t-footnote); white-space: nowrap; cursor: pointer; }
+	.fp { grid-column: 1 / -1; justify-self: start; display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; width: max-content; max-width: 100%; height: 36px; padding: 2px; border-radius: var(--r-btn); background: var(--surface-1); box-shadow: 0 0 0 1px var(--line); box-sizing: border-box; }
+	.pw { position: relative; display: inline-flex; flex: none; align-items: center; min-width: 0; max-width: 100%; border-radius: calc(var(--r-btn) - 2px); }
+	.pw.open { background: var(--surface-3, var(--surface-2)); }
+	.tab { display: inline-flex; align-items: center; flex: none; gap: 6px; height: 32px; padding: 0 11px; border: 0; border-radius: calc(var(--r-btn) - 2px); background: none; color: color-mix(in srgb, var(--text) 76%, var(--bg)); font: var(--t-footnote); white-space: nowrap; cursor: pointer; }
 	.tab:hover, .pw.open .tab { color: var(--text); }
 	.pw.set .tab { color: var(--accent-text, var(--text)); font-weight: 600; }
 	.tab:focus-visible, .stab:focus-visible, .pop button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
@@ -134,9 +134,9 @@
 	.pw.open .subwrap { grid-template-columns: 1fr; opacity: 1; }
 	.subin { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; white-space: nowrap; }
 	.pw.open .subin { padding: 0 2px 0 4px; border-left: 1px solid var(--line-strong); }
-	.stab { display: inline-flex; align-items: center; flex: none; gap: 5px; height: 26px; padding: 0 9px; border: 0; border-radius: var(--r-pill); background: none; color: color-mix(in srgb, var(--text) 80%, var(--bg)); font: var(--t-footnote); white-space: nowrap; cursor: pointer; }
+	.stab { display: inline-flex; align-items: center; flex: none; gap: 5px; height: 28px; padding: 0 9px; border: 0; border-radius: calc(var(--r-btn) - 4px); background: none; color: color-mix(in srgb, var(--text) 80%, var(--bg)); font: var(--t-footnote); white-space: nowrap; cursor: pointer; }
 	.stab:hover { color: var(--text); }
-	.stab.on { background: var(--accent-soft); color: var(--accent-text, var(--text)); }
+	.stab.on { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
 	.stab.more { color: var(--text-muted); }
 	.fp:not([data-lvl="0"]) .pw.hp:not(.open) .lb { display: none; }
 	.fp:not([data-lvl="0"]) .pw.hp:not(.open) .tab { padding: 0 9px; }

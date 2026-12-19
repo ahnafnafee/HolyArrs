@@ -107,7 +107,7 @@ func (fr fakeRules) claimMismatch(claimed int64, cands []Candidate) string {
 	}
 	var held int64
 	for _, c := range cands {
-		if IsMedia(filepath.Ext(strings.ReplaceAll(c.Path, `\`, "/"))) && c.Size > 0 {
+		if IsMedia(candidateExt(strings.ReplaceAll(c.Path, `\`, "/"))) && c.Size > 0 {
 			held += c.Size
 		}
 	}

@@ -467,6 +467,7 @@
 	"plugins.pageForAdmins": "Admins",
 	"plugins.pageForEveryone": "Everyone signed in",
 	"plugins.pageForKids": "Everyone, kids too",
+	"plugins.scope.requestsListSource": "Read lists for Outside lists you add: it picks which titles are on them",
 	"plugins.scope.mediaServersProvider": "Act as a media server: refresh its library, list its people and share what they watched",
 	"plugins.info.overview": "Overview",
 	"plugins.info.access": "Can access · {n}",
@@ -480,5 +481,6 @@
 	"plugins.cat.remoteAccess": "Remote access",
 	"plugins.cat.sources": "Sources",
 	"plugins.cat.tools": "Tools",
-	"plugins.download": "{n} download"
+	"plugins.download": "{n} download",
+	"plugins.offline": "Offline mode is on"
 }

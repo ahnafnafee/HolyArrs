@@ -60,3 +60,22 @@ func TestRemoveDownloaderClosesFailedDownloads(t *testing.T) {
 		}
 	}
 }
+
+// A Slot that waits after a download that failed for dangerous files lets it
+// go when the Downloader is removed; the closed row keeps its reason.
+func TestRemoveDownloaderLetsWaitingSlotGo(t *testing.T) {
+	w, m := setup(t)
+	letChange(t, m)
+	id := grabbed(t, w, m)
+	if err := m.MarkFailed(context.Background(), id, domain.Actor{Kind: "user", ID: 1}, "luis"); err != nil {
+		t.Fatal(err)
+	}
+	execQ(t, m, "UPDATE downloads SET state_reason = 'dangerous files: a.exe' WHERE id = ?", id)
+	execQ(t, m, "UPDATE slots SET state = 'wanted' WHERE id = ?", w.slotID)
+	if err := Remove(context.Background(), w.s, w.download(t, id).DownloaderID, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	if sl := w.slot(t); sl.ActiveDownloadID != nil {
+		t.Fatalf("slot still tied to %d", *sl.ActiveDownloadID)
+	}
+}

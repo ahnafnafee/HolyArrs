@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.2: ручной импорт файлов из Библиотеки.** Файлы фильмов проверяются на длительность, видео и звук перед импортом, плюс много исправлений. [Что нового](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: меньше зависших загрузок.** Исправлены мёртвые и застрявшие торренты, импорт из Usenet и баннер метаданных. [Что нового](https://holyarrs.com/whats-new/)
 
 > Каждый постер, трейлер и оценка в твоём HolyArrs приходят с сервера, который я держу и оплачиваю сам, чтобы он оставался бесплатным для всех. Если HolyArrs сделал твой киновечер чуть лучше, спонсорство помогает держать свет включённым для всех нас 💛
 >
@@ -82,7 +82,7 @@ services:
 docker compose up -d
 ```
 
-Откройте `http://your-server:6262` и создайте аккаунт владельца. Короткая настройка проведёт вас по папкам, загрузчику и Source.
+Откройте `http://your-server:6262` и создайте аккаунт владельца. Короткая настройка проведёт вас по папкам, загрузчику и Indexer.
 
 Не нужно искать API-ключи. Не нужен второй контейнер. Каждая настройка описана в [руководстве](#manual) ниже.
 
@@ -109,15 +109,15 @@ docker compose up -d
 
 ## 🎬 Попросите тайтл, и он появится в библиотеке
 
-Кто-то просит тайтл. HolyArrs ищет по вашим Sources, выбирает лучший релиз по Pick rules, отправляет его в загрузчик и раскладывает в библиотеку. Медиасервер узнаёт об этом, когда файл появится.
+Кто-то просит тайтл. HolyArrs ищет по вашим Indexers, выбирает лучший релиз по Quality Rules, отправляет его в загрузчик и раскладывает в библиотеку. Медиасервер узнаёт об этом, когда файл появится.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Листайте как в стриминговом сервисе. Просите что угодно. Он найдёт. Сразу в загрузчик. Субтитры сохранены. В вашу библиотеку." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | Листайте как в стриминговом сервисе. Наведите на тайтл, и запустится трейлер. |
-| 🙋 **Requests** | Весь сериал или один сезон. Вы одобряете или даёте доверенным людям пропускать очередь. Списки «буду смотреть» из Plex и Pulsarr могут становиться запросами. |
-| 🎯 **Pick rules** | Вы решаете, какой релиз победит: размер, качество, язык. |
+| 🙋 **Requests** | Фильм, весь сериал или один сезон. Вы одобряете или даёте доверенным людям пропускать очередь. Списки «буду смотреть» из Plex и Pulsarr могут становиться запросами. |
+| 🎯 **Quality Rules** | Вы решаете, какой релиз победит: размер, качество, язык. |
 | 💬 **Субтитры** | На выбранных вами языках, находятся на сайтах субтитров и хранятся рядом с файлом. |
 | 📅 **Calendar** | Что выходит дальше из всего, за чем вы следите. |
 | 🔔 **Alerts** | Discord, почта, Telegram, ntfy, Gotify, Pushover или webhook. |
@@ -148,27 +148,26 @@ docker compose up -d
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Загрузчики: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Медиасерверы: Plex, Jellyfin, Emby." /></picture>
 
 - **Загрузчики:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Медиасерверы:** Plex, Jellyfin, Emby
-- **Sources:** любой индексер Torznab или Newznab, а также Prowlarr или Jackett
-- **Импортирует настройки из:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Медиасерверы:** Plex, Jellyfin, Emby, Silo (превью), Kodi, Navidrome/Subsonic
+- **Indexers:** встроенные торрент-сайты, любой индексер Torznab или Newznab, а также ваш Prowlarr или Jackett
 
 <a id="moving"></a>
 
 ## 🚚 Возьмите старые настройки с собой
 
-Откройте **Settings > Import from other apps**, добавьте адрес и API-ключ каждого старого приложения (или zip с бэкапом), выберите, что переносить, затем выберите **Import**. Позже импорт можно отменить.
+Откройте **Settings > Import from Old Apps**, добавьте адрес и API-ключ каждого старого приложения (для qBittorrent: или имя пользователя и пароль) (или zip с бэкапом), выберите, что переносить, затем выберите **Import**. Позже импорт можно отменить.
 
 | Откуда | Что переносится |
 |---|---|
-| Sonarr, Radarr, Lidarr | Library folders, тайтлы, профили качества как Pick rules, исключения, именование, индексеры и клиенты загрузки |
-| Prowlarr | Индексеры как Sources |
-| Bazarr | Языки субтитров по умолчанию |
+| Sonarr, Radarr, Lidarr | Library folders, тайтлы, профили качества как Quality Rules, исключения, именование, индексеры и клиенты загрузки |
+| Prowlarr | Индексеры |
+| Bazarr | Языки субтитров по умолчанию и сайты субтитров, не требующие аккаунта |
 | Seerr, Overseerr | Люди и их ожидающие или одобренные запросы |
 | qBittorrent, SABnzbd | Загрузчики |
 
 HolyArrs только читает ваши старые приложения и ничего в них не меняет, так что оба можно держать рядом, пока не убедитесь, что ему можно доверять.
 
-Ключи и пароли не переносятся: вы вводите их заново или импортируете из файла. Пользовательские форматы, теги и история не переносятся. Медиафайлы не двигаются никогда. По шагам: [Импорт из других приложений](https://docs.HolyArrs.com/migrate/).
+Ключи и пароли не переносятся: вы вводите их заново или импортируете из файла. Пользовательские форматы переносятся как признаки Quality Rules, которые их оценивают; теги не переносятся. Sonarr и Radarr переносят недавнюю историю загрузок. Медиафайлы не двигаются никогда. По шагам: [Импорт из других приложений](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Чего он пока не умеет
 
@@ -281,7 +280,7 @@ docker run -d \
 | `-v /tv` | Необязательно. Library folder для сериалов. |
 | `-v /music` | Необязательно. Library folder для музыки. |
 | `-v /downloads` | Необязательно. Папка загрузок вашего загрузчика. |
-| `--read-only=true` | Необязательно. Записываемыми должны быть только `/config` и `/tmp`. |
+| `--read-only=true` | Необязательно. Добавьте `--tmpfs /tmp`; записываемыми должны быть только `/config` и `/tmp`. |
 | `--user=1000:1000` | Необязательно. Запуск от фиксированного пользователя. Тогда `PUID` и `PGID` игнорируются. |
 
 Другие переменные (обратный прокси, URL base, путь сохранения): [Переменные окружения](https://docs.HolyArrs.com/reference/env-vars/).
@@ -312,7 +311,7 @@ HolyArrs никогда не меняет владельца ваших меди
 
 Откройте `http://your-server:6262` и сразу создайте аккаунт владельца. Пароля по умолчанию нет. Пока вы его не создали, владельцем станет тот, кто первым откроет HolyArrs.
 
-Следующая настройка спросит про папки, загрузчик и Source. Инструкция: [Первый запуск](https://docs.HolyArrs.com/start/first-run/).
+Следующая настройка спросит про папки, загрузчик и Indexer. Инструкция: [Первый запуск](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -337,7 +336,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Если новая версия меняет способ хранения данных, HolyArrs сначала делает бэкап. Чтобы вернуться к нему: `docker exec holyarrs /holyarrs restore --pre-update`, затем `docker restart holyarrs`. Никогда не удаляйте `/config` во время обновления. См. [Обновления](https://docs.HolyArrs.com/run/updates/).
+Если новая версия меняет способ хранения данных, HolyArrs сначала делает бэкап. Чтобы вернуться, следуйте инструкции [Вернуться к старой версии](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). Никогда не удаляйте `/config` во время обновления.
 
 ## Безопасность
 
@@ -395,7 +394,7 @@ docker compose up -d
 | --- | --- |
 | Вопрос | [Discord](https://discord.com/invite/mthsvesKpC) |
 | Идея или голос | [r/HolyArrs](https://reddit.com/r/HolyArrs) и [дорожная карта](https://holyarrs.com/roadmap/) |
-| Баг | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (только баги и дорожная карта) |
+| Баг | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (баги, дорожная карта и запланированные pull request) |
 | Проблема безопасности | [SECURITY](../SECURITY.md) |
 | Всё остальное | support@HolyArrs.com |
 
@@ -403,7 +402,7 @@ docker compose up -d
 
 Прочитайте [CONTRIBUTING](../CONTRIBUTING.md), затем [Architecture](../../docs/dev/architecture.md) и [Setup](../../docs/dev/setup.md). Перед большим изменением откройте issue.
 
-В вашем первом pull request бот попросит принять короткое лицензионное соглашение ([CLA.md](../CLA.md)). Один клик, один раз.
+В вашем первом pull request бот попросит принять короткое лицензионное соглашение ([CLA.md](../CLA.md)). Вы отвечаете одним предложением, один раз.
 
 ## Лицензия
 

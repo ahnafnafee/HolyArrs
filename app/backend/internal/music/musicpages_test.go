@@ -180,14 +180,14 @@ func TestSimilarArtistArtPrefetched(t *testing.T) {
 	}
 	_ = extra
 	art := &library.ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{pics.URL + "/"}, HTTP: pics.Client()}
-	a := New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), ImageBase: pics.URL + "/v1/img",
+	a := New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), ImageBase: pics.URL + "/metadata/v1/img",
 		Library: &library.Service{Store: s, Artwork: art}, Version: "test", Deps: Deps{MusicSimilar: similar}})
 	list := a.similarArtists(context.Background(), seed, 14)
 	if len(list) != 1 || list[0].Image != "/api/v1/music-trending/art/artist/"+like {
 		t.Fatalf("similar %+v", list)
 	}
 	a.music.prefetching.Wait()
-	if _, ok := art.Path(library.ArtworkName(pics.URL + "/v1/img/artist/" + like + "/500.webp")); !ok {
+	if _, ok := art.Path(library.ArtworkName(pics.URL + "/metadata/v1/img/artist/" + like + "/500.webp")); !ok {
 		t.Fatal("similar artist picture not prefetched from the server")
 	}
 	if _, ok := art.Path(library.ArtworkName(pics.URL + "/thumb.jpg")); ok {
@@ -208,13 +208,13 @@ func TestCreditCoversPrefetched(t *testing.T) {
 	}))
 	defer pics.Close()
 	art := &library.ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{pics.URL + "/"}, HTTP: pics.Client()}
-	a := New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), ImageBase: pics.URL + "/v1/img",
+	a := New(Server{Store: s, Metadata: newDiscoverTMDB(t).provider(), ImageBase: pics.URL + "/metadata/v1/img",
 		Library: &library.Service{Store: s, Artwork: art}, Version: "test"})
 	c := creditOf(metadata.MusicTopAlbum{MBID: al, Title: "OK Computer", Type: "album"})
 	c.ArtistName = "Radiohead"
 	a.warmCredits([]PageCredit{c})
 	a.music.prefetching.Wait()
-	if _, ok := art.Path(library.ArtworkName(pics.URL + "/v1/img/album/" + al + "/500.webp")); !ok {
+	if _, ok := art.Path(library.ArtworkName(pics.URL + "/metadata/v1/img/album/" + al + "/500.webp")); !ok {
 		t.Fatal("credit cover not prefetched from the server")
 	}
 }

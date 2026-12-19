@@ -37,7 +37,7 @@ func ServiceURL() string {
 // TMDBPath is where the metadata server answers TMDB reads with TMDB's own
 // JSON; a TMDB client with this base and an installation credential works
 // unchanged.
-const TMDBPath = "/v1/tmdb"
+const TMDBPath = "/metadata/v1/tmdb"
 
 // Base is the server origin, without a trailing slash.
 func (s *Service) Base() string { return s.base }
@@ -96,7 +96,7 @@ func (h *serviceHold) backOff(now time.Time) {
 func (s *Service) register(ctx context.Context) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, s.base+"/v1/installations", http.NoBody)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, s.base+"/metadata/v1/installations", http.NoBody)
 	req.Header.Set("Accept", "application/json")
 	resp, err := s.http.Do(req)
 	if err != nil {
@@ -131,7 +131,7 @@ func (s *Service) register(ctx context.Context) (string, error) {
 }
 
 // Health answers whether the metadata server is up, asking its cheap
-// /readyz at most once per TTL (default a minute).
+// /metadata/v1/readyz at most once per TTL (default a minute).
 type Health struct {
 	Service *Service
 	TTL     time.Duration
@@ -164,7 +164,7 @@ func (h *Health) ask(ctx context.Context) error {
 	// Waiting at our own Gate is not the server being down.
 	ctx, cancel := afterGate(ctx, 5*time.Second)
 	defer cancel()
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, h.Service.base+"/readyz", nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, h.Service.base+"/metadata/v1/readyz", nil)
 	resp, err := h.Service.http.Do(req)
 	if err != nil {
 		return err

@@ -234,6 +234,7 @@ func ScreenOwner(path string) (Owner, bool) {
 // editing or removing a title. Nothing optional runs through them: Jobs
 // they queue wait for the next normal start.
 var SafeLibrary = map[string]bool{
+	"GET /api/v1/library/grid":         true,
 	"GET /api/v1/titles":               true,
 	"GET /api/v1/titles/owned":         true,
 	"GET /api/v1/home":                 true,

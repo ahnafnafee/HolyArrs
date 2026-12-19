@@ -44,6 +44,22 @@ export async function putFile(f: Blob): Promise<string> {
 	return key;
 }
 
+/** Deletes stored files no theme uses any more; a browser without storage has nothing to delete. */
+export async function dropFiles(keys: string[]): Promise<void> {
+	if (!keys.length || typeof indexedDB === 'undefined') return;
+	try {
+		const d = await db();
+		const tx = d.transaction('files', 'readwrite');
+		for (const k of keys) {
+			tx.objectStore('files').delete(k);
+			if (media[k]) URL.revokeObjectURL(media[k]);
+			delete media[k];
+		}
+	} catch {
+		/* storage off or blocked: the files stay, nothing else breaks */
+	}
+}
+
 /** The URL for a stored file ('' until it has loaded). */
 export function mediaUrl(key: string | undefined): string {
 	if (!key || !key.startsWith('idb:')) return '';

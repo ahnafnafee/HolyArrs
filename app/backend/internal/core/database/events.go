@@ -328,3 +328,12 @@ func (s *Store) HasEventFor(ctx context.Context, kind string, releaseID int64) (
 	err := s.readEv.QueryRowContext(ctx, "SELECT count(*) FROM events WHERE kind = ? AND json_extract(data, '$.release_id') = ?", kind, releaseID).Scan(&n)
 	return n > 0, err
 }
+
+// EventFlagSince says whether an Event of kind since the given time names the
+// Release (data.release_id) and carries flag set to true in its data.
+func (s *Store) EventFlagSince(ctx context.Context, kind, flag string, releaseID int64, since time.Time) (bool, error) {
+	var seen bool
+	err := s.readEv.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM events WHERE kind = ? AND at >= ?
+		AND json_extract(data, '$.release_id') = ? AND json_extract(data, '$.' || ?) = 1)`, kind, FormatTime(since), releaseID, flag).Scan(&seen)
+	return seen, err
+}

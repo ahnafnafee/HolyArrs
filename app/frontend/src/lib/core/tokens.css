@@ -88,7 +88,9 @@
   --tap: 44px;
   --sidebar-expanded: 260px;
   --sidebar-collapsed: 72px;
-  --topbar: 56px;
+  --topbar: 65px;
+  --topbar-ctl: 48px;
+  --topbar-in: calc(var(--topbar-ctl) - 8px);
   --rail: var(--sidebar-collapsed);
   --sidebar: var(--sidebar-expanded);
   --poster-ratio: 2 / 3;
@@ -199,8 +201,8 @@
     /* A green button under white words (Approve): dark enough in both themes (5.4:1). */
     --ok-fill: #1f7a35;
     --ok-fill-hover: #1a6e2e;
-    --ok: #30d158; --wait: #ffb340; --fail: #ff6961; --info: #409cff;
-  --ok-text: var(--ok); --wait-text: var(--wait); --fail-text: var(--fail); --info-text: var(--info);
+    --ok: #2d8449; --wait: #ffb340; --fail: #ff6961; --info: #409cff;
+  --ok-text: #55b074; --wait-text: var(--wait); --fail-text: var(--fail); --info-text: var(--info);
     --scrim: rgb(0 0 0 / 60%);
     --ring-dark: 0 0 0 1px var(--line);
   --seg-thumb: #5a5a5f;
@@ -236,8 +238,8 @@
   /* A green button under white words (Approve): dark enough in both themes (5.4:1). */
   --ok-fill: #1f7a35;
   --ok-fill-hover: #1a6e2e;
-  --ok: #30d158; --wait: #ffb340; --fail: #ff6961; --info: #409cff;
-  --ok-text: var(--ok); --wait-text: var(--wait); --fail-text: var(--fail); --info-text: var(--info);
+  --ok: #2d8449; --wait: #ffb340; --fail: #ff6961; --info: #409cff;
+  --ok-text: #55b074; --wait-text: var(--wait); --fail-text: var(--fail); --info-text: var(--info);
   --scrim: rgb(0 0 0 / 60%);
   --ring-dark: 0 0 0 1px var(--line);
   --seg-thumb: #5a5a5f;
@@ -258,7 +260,7 @@
   --ha-red-soft: var(--accent-soft);
   --ha-steel: var(--text-faint);
   --shadow-panel: var(--shadow-card);
-  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px color-mix(in srgb, var(--text, #fff) 35%, transparent);
   /* Silhouette shimmer: a brand-tinted base and one shared sweep. */
   --sk-base: color-mix(in oklab, var(--surface-2), var(--accent) 3%);
   --sk-hi: color-mix(in oklab, var(--surface-2), var(--accent) var(--sk-hi-mix, 10%));
@@ -332,9 +334,9 @@
    through, and picked chips, segments and pressed icon buttons take a dim accent tint with accent text and a thin accent edge instead of a full fill. */
 :root:root[data-picked-style='tint'] .ui-btn.secondary { background: color-mix(in srgb, var(--surface-2) 92%, var(--accent)); }
 :root:root[data-picked-style='tint'] .ui-btn.secondary:hover:not(:disabled) { background: color-mix(in srgb, var(--surface-3) 86%, var(--accent)); }
-:root:root[data-picked-style='tint'] :is(.ui-chip.on, .ui-chip.on:hover, .ui-seg.wrap button[aria-checked='true'], .ui-ibtn[aria-pressed='true']) { background: color-mix(in srgb, var(--accent) 16%, var(--surface-1)); color: var(--accent-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent); }
-:root:root[data-picked-style='tint'] :is(.ui-chip.on, .ui-seg.wrap button[aria-checked='true'], .ui-ibtn[aria-pressed='true']):focus-visible { box-shadow: var(--focus-ring), inset 0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent); }
-:root:root[data-picked-style='tint'] .ui-seg .thumb { background: color-mix(in srgb, var(--accent) 16%, var(--surface-1)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent); }
+:root:root[data-picked-style='tint'] :is(.ui-chip.on, .ui-chip.on:hover, .ui-seg.wrap button[aria-checked='true'], .ui-ibtn[aria-pressed='true']) { background: color-mix(in srgb, var(--accent) 16%, var(--surface-1)); color: var(--accent-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text, #fff) 35%, transparent); }
+:root:root[data-picked-style='tint'] :is(.ui-chip.on, .ui-seg.wrap button[aria-checked='true'], .ui-ibtn[aria-pressed='true']):focus-visible { box-shadow: var(--focus-ring), inset 0 0 0 1px color-mix(in srgb, color-mix(in srgb, var(--text, #fff) 35%, transparent) 70%, transparent); }
+:root:root[data-picked-style='tint'] .ui-seg .thumb { background: color-mix(in srgb, var(--accent) 16%, var(--surface-1)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text, #fff) 35%, transparent); }
 :root:root[data-picked-style='tint'] .ui-seg button[aria-checked='true'] { color: var(--accent-text); }
 /* Shelf halo (decor.shelfHalo): shelf titles and their small lines sit straight on the particles; a soft halo in the page colour keeps them readable. */
 :root[data-shelf-halo]:not([data-particles-off], [data-particles-idle], [data-motion='reduce']) .ui-shelf > header { text-shadow: 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 18px var(--bg); }
@@ -394,8 +396,8 @@
   :root[data-frosted]:not([data-look='minimal']) :is(.ui-pop > .panel, .ui-sheet) { background-color: var(--surface-1-solid) !important; }
 }
 /* Glow themes: a neon edge on the one primary control and on focus, never on everything. */
-:root[data-glow] { --focus-ring: 0 0 0 2px var(--bg), 0 0 0 3px var(--accent), 0 0 16px 2px color-mix(in srgb, var(--accent) 40%, transparent); }
-:root[data-glow] .ui-btn.primary { box-shadow: 0 0 0 1px var(--accent), 0 0 18px color-mix(in srgb, var(--accent) 42%, transparent); }
+:root[data-glow] { --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px color-mix(in srgb, var(--text, #fff) 35%, transparent); }
+:root[data-glow] .ui-btn.primary { box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 42%, transparent); }
 /* Glow with title case: section headers become mono caps micro-labels with wide tracking, like a terminal readout. */
 :root[data-glow][data-title-case] .ui-settings h2 { font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace; text-transform: uppercase; letter-spacing: .14em; font-size: 13px; }
 
@@ -439,6 +441,10 @@
 @keyframes vt-in { from { opacity: 0; transform: translateY(var(--rise)); } }
 /* A page longer than three screens (motion.ts pageLong): Safari would capture all of <main>, so the screen-sized root
    cross-fades instead, with the browser's own matched fade so the unchanged shell stays solid through it. */
+/* The top bar is one bar on every page (the app bar, or a page's own row): it keeps its own name so it never fades or rises with the page, and its new look shows at once. */
+.content > .ui-topbar, .content .toolbar.topbar, .content .strip.hdr.topbar { view-transition-name: bar; }
+::view-transition-group(bar), ::view-transition-new(bar) { animation: none; }
+::view-transition-old(bar) { display: none; }
 html[data-vt-root] main { view-transition-name: none; }
 html[data-vt-root]::view-transition-old(root), html[data-vt-root]::view-transition-new(root) { animation: revert; }
 
@@ -663,3 +669,8 @@ html[data-motion='reduce'] :not(#hl, #hl *), html[data-motion='reduce'] :not(#hl
 
 /* The 17-colour plan fallbacks. */
 :root { --inverse: var(--text); --inverse-text: var(--bg); --on-accent: #fff; --shade: #000; }
+
+/* Top bar (and a page's own top row: Library, Downloads, History) and sidebar are one solid frame: the very same colour and line, no blur and no see-through, on every page and over every hero. Keep this last. */
+:root:root:root:root:root:root:root:root:root:root :is(.ui-topbar, .content .toolbar.topbar, .content .strip.hdr.topbar), :root:root:root:root:root:root:root:root:root:root .ui-sidebar:not(.overlay), :root:root:root:root:root:root:root:root:root:root .ui-tabbar { background: var(--sidebar-solid) !important; background-color: var(--sidebar-solid) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+:root:root:root:root:root:root:root:root:root:root :is(.ui-topbar, .content .toolbar.topbar, .content .strip.hdr.topbar)::before { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+:root:root:root:root:root:root:root:root:root:root :is(.ui-topbar, .content .toolbar.topbar, .content .strip.hdr.topbar) { border-bottom-color: var(--line) !important; }

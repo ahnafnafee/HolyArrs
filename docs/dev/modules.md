@@ -20,12 +20,12 @@ Pick the module your change belongs in, and know which modules it may call.
 | `movies` | Movie titles, editions, sets, search and organising |
 | `shows` | Shows, seasons, episodes, search and organising |
 | `music` | Artists, albums, tracks, search and organising |
-| `sources` | Sources, the Jackett and Prowlarr bridge, Release search |
+| `sources` | Indexers, the Jackett and Prowlarr bridge, Release search |
 | `downloads` | Downloaders, the queue, seen files, path maps, tags, copy choices |
 | `subtitles` | Subtitle languages, sites, matching and saving |
 | `discover` | Explore, Popular, Search, People, Calendar, title pages |
 | `suggest` | Picking and ordering rows and shelves (backend only) |
-| `mediafiles` | Catalog records, pick rules, naming, data packs, media details |
+| `mediafiles` | Catalog records, Quality Rules, naming, data packs, media details |
 | `importer` | File import: unpacking, tags, matching (backend only) |
 | `library` | Library folders, adopting and renaming (backend only) |
 | `metadata` | The outside data client, music lookups, rating ladders, trailers |

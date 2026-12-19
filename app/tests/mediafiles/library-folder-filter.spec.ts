@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { movieGridFixture } from '../helpers/movie-grid.ts';
 import { owner, signIn } from '../helpers/helpers.ts';
 
 const title = (id: number, kind: string, name: string, folders: number[]) => ({
@@ -29,6 +30,7 @@ test('folder choices count titles and survive reload, saved filters and kind cha
 		const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
 		if (path === '/library-folders') folderReads++;
 		const answers: Record<string, unknown> = {
+			'/library/grid': movieGridFixture(new URL(route.request().url()), titles),
 			'/auth/me': { id: 1, name: 'Library tester', role, csrf: 'test', views: {} },
 			'/my/profile': { display_name: 'Library tester', language: 'en' },
 			'/parts': { parts: ['movies', 'shows', 'music'].map((part) => ({ part, on: true, state: 'running' })), screens: {}, safe_mode: false },

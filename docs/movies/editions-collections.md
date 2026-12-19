@@ -16,6 +16,8 @@ Each Version of a movie asks for its own edition. One movie can have a Theatrica
 
 You should see the edition on the Version. Searches for that Version look for that cut, and imports check it again before HolyArrs places the file. A Version with no edition takes any cut.
 
+An upgrade keeps the cut already in place. If the copy in place names a cut, such as Director's Cut, a new file that does not name the same cut waits under **Review**. Remastered and Theatrical name the cut a plain release already has, so a copy named either one does not stop an upgrade.
+
 Upgrading HolyArrs does not relabel existing Versions or files as theatrical.
 
 ## Send each Version to its own downloader or category
@@ -24,11 +26,11 @@ A movie or show Version can have its own Downloader, its own category, or both. 
 
 1. Add your Downloaders under **Settings > Downloaders**.
 2. For a movie, open the actions menu on a Version and choose **Download settings**. For a show, press **Change** on the Version. You can also set both while adding a Version.
-3. Under **Download with**, choose a Downloader. **Automatic** uses the usual Source, title tags and Downloader priority.
+3. Under **Download with**, choose a Downloader. **Automatic** uses the usual Indexer, title tags and Downloader priority.
 4. Under **Category**, type a category. Leave it empty to use the Downloader's own category.
 5. Save.
 
-A Version's Downloader takes priority over a Downloader set on the Source. It only applies to downloads it can handle: a torrent Downloader has no say over Usenet releases. If the chosen Downloader is down, HolyArrs waits and does not send to another one.
+A Version's Downloader takes priority over a Downloader set on the Indexer. It only applies to downloads it can handle: a torrent Downloader has no say over Usenet releases. If the chosen Downloader is down, HolyArrs waits and does not send to another one.
 
 qBittorrent makes a new category itself. In SABnzbd and NZBGet, make the category there first. A Downloader's "after import" category still applies once the download is imported.
 
@@ -36,7 +38,7 @@ qBittorrent makes a new category itself. In SABnzbd and NZBGet, make the categor
 
 You do not need a second HolyArrs for 3D. One Version of a movie can take only 3D releases, with its own folder, searches and upgrades. Your other Versions keep blocking 3D, so they never grab it by mistake.
 
-1. Open **Settings > Pick rules**, open the rules your movies use and press **Make a copy**. Name the copy, for example 3D.
+1. Open **Settings > Quality Rules**, open the rules your movies use and press **Make a copy**. Name the copy, for example 3D.
 2. Under **Must have**, add **3D**. The built-in rules list 3D under **Never**; adding it to **Must have** takes it out of **Never**.
 3. Check **Size**. 3D releases are often bigger than normal ones, so raise the largest size if it is low. Save.
 4. Open the movie and press **Add a Version**.
@@ -52,7 +54,7 @@ A collection is a movie series, such as every Dune film. HolyArrs groups movies 
 1. Open **Library** and pick **Movies**.
 2. Open the sort and filter panel and turn on **Group by collection**.
 
-You should see each collection with its movies under it. To see one collection, pick it under **Collection** in the same panel.
+You should see each collection with its movies under it. A collection lists the movies you lack; **Add all** adds that collection's, and **Add all missing** at the top of the Library adds every collection's. To see one collection, pick it under **Collection** in the same panel.
 
 ## Remove a collection
 

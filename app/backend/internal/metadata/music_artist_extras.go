@@ -21,7 +21,7 @@ type MusicTopSong struct {
 	Cover    string `json:"cover,omitempty"`
 }
 
-// MusicTopSongs is GET /v1/music/top-songs/{mbid}.
+// MusicTopSongs is GET /metadata/v1/music/top-songs/{mbid}.
 type MusicTopSongs struct {
 	MBID   string         `json:"mbid"`
 	Source string         `json:"source"`
@@ -34,7 +34,7 @@ func (s *Service) MusicTopSongs(ctx context.Context, mbid string) (MusicTopSongs
 		return MusicTopSongs{}, ErrNotFound
 	}
 	var out MusicTopSongs
-	if err := s.musicGet(ctx, "/v1/music/top-songs/"+strings.ToLower(mbid), url.Values{}, &out); err != nil {
+	if err := s.musicGet(ctx, "/metadata/v1/music/top-songs/"+strings.ToLower(mbid), url.Values{}, &out); err != nil {
 		return MusicTopSongs{}, err
 	}
 	return out, nil
@@ -49,7 +49,7 @@ type MusicRisingArtist struct {
 	Rank      int    `json:"rank"`
 }
 
-// MusicRising is GET /v1/music/charts/rising: up to 20, biggest gain first.
+// MusicRising is GET /metadata/v1/music/charts/rising: up to 20, biggest gain first.
 type MusicRising struct {
 	AsOf  string              `json:"as_of"`
 	Items []MusicRisingArtist `json:"items"`
@@ -59,7 +59,7 @@ type MusicRising struct {
 // MusicBrainz id are left out.
 func (s *Service) MusicRisingToday(ctx context.Context) (MusicRising, error) {
 	var out MusicRising
-	if err := s.musicGet(ctx, "/v1/music/charts/rising", url.Values{}, &out); err != nil {
+	if err := s.musicGet(ctx, "/metadata/v1/music/charts/rising", url.Values{}, &out); err != nil {
 		return MusicRising{}, err
 	}
 	kept := out.Items[:0]
@@ -85,7 +85,7 @@ type MusicStoreAlbum struct {
 	Cover       string `json:"cover,omitempty"`
 }
 
-// MusicDiscography is GET /v1/music/discography/{mbid}. Source
+// MusicDiscography is GET /metadata/v1/music/discography/{mbid}. Source
 // "musicbrainz" with no albums means MusicBrainz's own list stands.
 type MusicDiscography struct {
 	MBID   string            `json:"mbid"`
@@ -99,7 +99,7 @@ func (s *Service) MusicDiscography(ctx context.Context, mbid string) (MusicDisco
 		return MusicDiscography{}, ErrNotFound
 	}
 	var out MusicDiscography
-	if err := s.musicGet(ctx, "/v1/music/discography/"+strings.ToLower(mbid), url.Values{}, &out); err != nil {
+	if err := s.musicGet(ctx, "/metadata/v1/music/discography/"+strings.ToLower(mbid), url.Values{}, &out); err != nil {
 		return MusicDiscography{}, err
 	}
 	if out.Source == "musicbrainz" {
@@ -163,7 +163,7 @@ type MusicAlbumEdition struct {
 	Disambiguation string   `json:"disambiguation"`
 }
 
-// MusicAlbum is GET /v1/music/album/{release group}: the album with its
+// MusicAlbum is GET /metadata/v1/music/album/{release group}: the album with its
 // chosen edition's tracks, in one call.
 type MusicAlbum struct {
 	MBID             string              `json:"mbid"`
@@ -182,7 +182,7 @@ func (s *Service) MusicAlbum(ctx context.Context, mbid string) (MusicAlbum, erro
 		return MusicAlbum{}, ErrNotFound
 	}
 	var out MusicAlbum
-	if err := s.musicGet(ctx, "/v1/music/album/"+strings.ToLower(mbid), url.Values{}, &out); err != nil {
+	if err := s.musicGet(ctx, "/metadata/v1/music/album/"+strings.ToLower(mbid), url.Values{}, &out); err != nil {
 		return MusicAlbum{}, err
 	}
 	return out, nil

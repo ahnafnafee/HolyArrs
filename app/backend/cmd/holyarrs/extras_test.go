@@ -19,7 +19,7 @@ import (
 func TestTitleExtrasFiltersScoresAndFallsBack(t *testing.T) {
 	t.Parallel()
 	asked := 0
-	const img = "https://api.example.test/v1/img"
+	const img = "https://api.example.test/metadata/v1/img"
 	srv := httptest.NewServer(buildHandlers(services{Version: "test", ImageBase: img,
 		ExtraArt: func(_ context.Context, kind, id string) (metadata.ServerArt, error) {
 			asked++
@@ -90,7 +90,7 @@ func TestTitleExtrasKidGate(t *testing.T) {
 	a := buildHandlers(services{Store: st, Metadata: md, Version: "test",
 		ExtraArt: func(_ context.Context, kind, id string) (metadata.ServerArt, error) {
 			asked++
-			return metadata.ServerArt{Logo: "https://api.example.test/v1/img/title-logo/movie-1/1200.png"}, nil
+			return metadata.ServerArt{Logo: "https://api.example.test/metadata/v1/img/title-logo/movie-1/1200.png"}, nil
 		}})
 	call := func(who *webserver.Caller, kind, id string) int {
 		r := httptest.NewRequest("GET", "/api/v1/extras/"+kind+"/"+id, nil)
@@ -135,7 +135,7 @@ func TestTitleExtrasArtistFromServerOnly(t *testing.T) {
 	const id = "c8b03190-306c-4120-bb0b-6f2ebfc06ea9"
 	var stored atomic.Bool
 	pics := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if stored.Load() && (r.URL.Path == "/v1/img/wide/"+id+"/1920.webp" || r.URL.Path == "/v1/img/logo/"+id+"/1200.png") {
+		if stored.Load() && (r.URL.Path == "/metadata/v1/img/wide/"+id+"/1920.webp" || r.URL.Path == "/metadata/v1/img/logo/"+id+"/1200.png") {
 			w.Header().Set("Content-Type", "image/jpeg")
 			_, _ = w.Write([]byte("\xff\xd8\xff art"))
 			return
@@ -147,9 +147,9 @@ func TestTitleExtrasArtistFromServerOnly(t *testing.T) {
 	_, st := discoverRig(t, newDiscoverTMDB(t).provider())
 	art := &library.ArtworkCache{Dir: filepath.Join(t.TempDir(), "art"), Allowed: []string{pics.URL + "/"}, HTTP: pics.Client()}
 	outside := func(context.Context, string, string) (metadata.ServerArt, error) {
-		return metadata.ServerArt{Logo: pics.URL + "/v1/img/title-logo/movie-1/1200.png", Backgrounds: []string{pics.URL + "/v1/img/title-wide/movie-1/1600.webp"}}, nil
+		return metadata.ServerArt{Logo: pics.URL + "/metadata/v1/img/title-logo/movie-1/1200.png", Backgrounds: []string{pics.URL + "/metadata/v1/img/title-wide/movie-1/1600.webp"}}, nil
 	}
-	a := buildHandlers(services{Store: st, Version: "test", ExtraArt: outside, ImageBase: pics.URL + "/v1/img", Library: &library.Service{Store: st, Artwork: art}})
+	a := buildHandlers(services{Store: st, Version: "test", ExtraArt: outside, ImageBase: pics.URL + "/metadata/v1/img", Library: &library.Service{Store: st, Artwork: art}})
 	srv := httptest.NewServer(a.Handler())
 	defer srv.Close()
 	const p = "/api/v1/extras/artist/" + id

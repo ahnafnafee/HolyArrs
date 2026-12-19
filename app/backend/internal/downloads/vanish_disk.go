@@ -92,7 +92,7 @@ func filesComplete(files []domain.SeenFile, save string, pm []domain.PathMap) bo
 		case !fi.Mode().IsRegular() || fi.Size() != f.Size:
 			return false
 		}
-		media = media || mediaOrArchive(f.Name)
+		media = media || mediaOrArchive(f.Name) || importer.IsVideoFile(p)
 	}
 	return media
 }

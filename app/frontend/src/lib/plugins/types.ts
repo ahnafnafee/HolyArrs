@@ -139,6 +139,10 @@ export interface PluginOverview {
 	no_net_lock_asked?: boolean;
 	/** The owner runs unsigned plugins from dev_dir. */
 	dev_mode?: boolean;
+	/** False when HOLYARRS_ADDON_UPDATES=off or offline mode stops the automatic checks. */
+	auto_updates?: boolean;
+	/** HOLYARRS_OFFLINE is on: Refresh, installs and updates are off. */
+	offline?: boolean;
 	dev_dir?: string;
 	/** The language packs' download numbers; that card is not a listed plugin. */
 	language_packs?: Plugin['stats'];

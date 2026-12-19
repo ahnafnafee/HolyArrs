@@ -27,7 +27,7 @@ The log shows one line at start:
 holyarrs: trusting 1 of your own certificate(s) from /config/certs
 ```
 
-HolyArrs then trusts your CA for every HTTPS call it makes: Downloaders, Sources, media servers, alerts and metadata. The usual public certificates keep working.
+HolyArrs then trusts your CA for every HTTPS call it makes: Downloaders, Indexers, media servers, alerts and metadata. The usual public certificates keep working.
 
 ## Good to know
 

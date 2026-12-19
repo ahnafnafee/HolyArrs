@@ -13,9 +13,11 @@ import (
 
 // TestRemove_SourceWithManyReleases checks that a Source that has gathered far
 // more Releases and calls than one short write can delete is still removed.
+// The cap is 1 s: one batch takes about 25 ms (221 ms at worst, under a WAL
+// checkpoint), while deleting all 300,000 in one write takes seconds.
 func TestRemove_SourceWithManyReleases(t *testing.T) {
 	ctx := context.Background()
-	s, err := database.Open(t.TempDir(), database.Options{WriteCap: 250 * time.Millisecond})
+	s, err := database.Open(t.TempDir(), database.Options{WriteCap: time.Second})
 	if err != nil {
 		t.Fatal(err)
 	}

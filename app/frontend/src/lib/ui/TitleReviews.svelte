@@ -180,7 +180,7 @@
 	.text.spoiler { filter: blur(6px); user-select: none; -webkit-line-clamp: 3; line-clamp: 3; flex: none; }
 	.warn { flex: 1; font: italic var(--t-subhead); }
 	.foot { margin-top: auto; display: flex; align-items: center; gap: 10px; min-height: 28px; font: var(--t-footnote); }
-	.more { margin-left: auto; min-height: 32px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; }
+	.more { margin-left: auto; min-height: 32px; padding: 0 14px; border: 0; border-radius: var(--r-btn); background: var(--surface-2); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; }
 	.more:hover { background: var(--surface-3, var(--surface-2)); }
 	.next { align-items: center; justify-content: center; gap: 10px; color: var(--text); font: 600 15px/1 var(--font-ui); cursor: pointer; border-style: dashed; background: transparent; }
 	.next:hover { background: var(--surface-1); }

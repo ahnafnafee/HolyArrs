@@ -304,6 +304,10 @@ type PlanStep struct {
 	ReplacesFileID *int64   `json:"replaces_file_id,omitempty"`
 	Confidence     float64  `json:"confidence"`
 	Why            []string `json:"why"`
+	// Unmatched marks a video the show has no episode for (a pack with more
+	// episodes than the show lists): the download stays until a person
+	// decides, as nothing else holds it (#2571).
+	Unmatched bool `json:"unmatched,omitempty"`
 }
 
 // PlaceResult is the outcome for one file of an Import.

@@ -62,7 +62,7 @@ describe('versionScope', () => {
 describe('the Library tab', () => {
 	const src = readFileSync(new URL('./TitleLibrary.svelte', import.meta.url), 'utf8');
 	it('offers the Version switch and reads rows, counts and the sheet through it', () => {
-		expect(src).toContain('data-testid="version-switch"');
+		expect(src).toContain('testid="version-switch"');
 		expect(src).toContain('versionRows(splitOutside(');
 		expect(src).toContain('seasonOf(x, ver)');
 		expect(src).toContain('ep={epPicked && onlyVersion(epPicked, ver)} version={verLabel}');

@@ -33,6 +33,8 @@ const (
 type ProcessingError struct {
 	Plugins []string
 	Reason  string
+	// Files are the files as the plugins first saw them (checkedFiles.marks).
+	Files map[string]string
 }
 
 func (e *ProcessingError) Error() string {
@@ -60,10 +62,11 @@ type waitingKey struct{}
 type waitingState struct {
 	plugins []string
 	giveUp  bool
+	files   map[string]string
 }
 
-func withWaiting(ctx context.Context, plugins []string, giveUp bool) context.Context {
-	return context.WithValue(ctx, waitingKey{}, waitingState{plugins, giveUp})
+func withWaiting(ctx context.Context, plugins []string, giveUp bool, files map[string]string) context.Context {
+	return context.WithValue(ctx, waitingKey{}, waitingState{plugins, giveUp, files})
 }
 
 func waitingFrom(ctx context.Context) waitingState {
@@ -72,7 +75,7 @@ func waitingFrom(ctx context.Context) waitingState {
 }
 
 // waitingResult reads what an import Job kept about the plugins it waits for.
-func waitingResult(result map[string]any) (plugins []string, since time.Time) {
+func waitingResult(result map[string]any) (plugins []string, since time.Time, files map[string]string) {
 	list, _ := result["waiting_on"].([]any)
 	for _, v := range list {
 		if s, ok := v.(string); ok {
@@ -81,7 +84,13 @@ func waitingResult(result map[string]any) (plugins []string, since time.Time) {
 	}
 	s, _ := result["waiting_since"].(string)
 	since, _ = time.Parse(time.RFC3339, s)
-	return plugins, since
+	if m, ok := result["checked_files"].(map[string]any); ok {
+		files = map[string]string{}
+		for k, v := range m {
+			files[k], _ = v.(string)
+		}
+	}
+	return plugins, since, files
 }
 
 // replacement is the folder a plugin handed back, and the files in it.

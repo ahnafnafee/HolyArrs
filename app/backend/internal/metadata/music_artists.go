@@ -49,7 +49,7 @@ func (s *Service) MusicListeners(ctx context.Context, ids []string) (map[string]
 			Listeners int64  `json:"listeners"`
 		} `json:"items"`
 	}
-	if err := s.musicGet(ctx, "/v1/music/listeners", url.Values{"artists": {strings.Join(ids, ",")}}, &out); err != nil {
+	if err := s.musicGet(ctx, "/metadata/v1/music/listeners", url.Values{"artists": {strings.Join(ids, ",")}}, &out); err != nil {
 		return nil, err
 	}
 	m := map[string]int64{}
@@ -67,7 +67,7 @@ func (s *Service) MusicSimilarSet(ctx context.Context, seeds []string) (map[stri
 			Artists []MusicSimilarScore `json:"artists"`
 		} `json:"seeds"`
 	}
-	if err := s.musicGet(ctx, "/v1/music/similar-set", url.Values{"seeds": {strings.Join(seeds, ",")}}, &out); err != nil {
+	if err := s.musicGet(ctx, "/metadata/v1/music/similar-set", url.Values{"seeds": {strings.Join(seeds, ",")}}, &out); err != nil {
 		return nil, err
 	}
 	m := map[string][]MusicSimilarScore{}
@@ -83,7 +83,7 @@ func (s *Service) MusicArtistData(ctx context.Context, ids []string) ([]MusicArt
 	var out struct {
 		Artists []MusicArtistData `json:"artists"`
 	}
-	if err := s.musicGet(ctx, "/v1/music/artist-data", url.Values{"artists": {strings.Join(ids, ",")}}, &out); err != nil {
+	if err := s.musicGet(ctx, "/metadata/v1/music/artist-data", url.Values{"artists": {strings.Join(ids, ",")}}, &out); err != nil {
 		return nil, err
 	}
 	return out.Artists, nil

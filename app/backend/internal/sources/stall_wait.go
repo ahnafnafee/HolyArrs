@@ -194,7 +194,7 @@ func (s *Searcher) freeStallHeld(ctx context.Context, by domain.Actor, now time.
 }
 
 // holdDeadRoutes holds every passing Release whose protocol has no Downloader
-// that is moving: each one had a Download stall within the last day and none
+// that is moving: two Releases stalled on each one within the last day and none
 // has moved since (a dead VPN). Sending the next Release there would stall
 // the same way, so it waits with the stalled one. Not turned down.
 func (s *Searcher) holdDeadRoutes(ctx context.Context, rels []mediafiles.ReleaseFacts, vs []mediafiles.Verdict, now time.Time) {

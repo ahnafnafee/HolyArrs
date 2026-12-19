@@ -15,7 +15,7 @@ describe('the kept bell in the Library views', () => {
 		expect(list).toMatch(/\.lh, \.lr \{ display: grid; grid-template-columns: 52px minmax\(120px, 1fr\) 26px var\(--facts, 150px\) var\(--acts-w, 12px\);/);
 		expect(list).toMatch(/<span class="lk"><KeepBell look=\{keepLook\(t\)\} label=\{keepWords\(t\)\} href=\{keepHref\(t\)\} \/><\/span>\{#if !rowCols\.length\}/);
 		// A show's bell opens its Library settings.
-		expect(list).toMatch(/const keepHref = \(t: TitleView\) => \(t\.kind === 'show' \? `\$\{openLink\(t\)\}[^`]*tab=library` : undefined\);/);
+		expect(list).toMatch(/const keepHref = \(t: TitleView\) => \(t\.kind === 'show' \? openLink\(t\)\.replace\('&tab=overview', '&tab=library'\) : undefined\);/);
 		expect(list).toMatch(/const actsW = \$derived\(12 \+ \(touchActs \? 48 : 0\)\);/);
 	});
 	it('draws kept as a solid bell with the tick cut out', () => {

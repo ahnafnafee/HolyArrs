@@ -106,7 +106,7 @@
 	/* The shared frame layer. --frame-top is the top bar's strip: none without a top bar, while it has glided away, or over a page
 	   hero (the bar is clear there). */
 	.ui-shell { --frame-top: var(--topbar); }
-	.ui-shell:not(:has(.content > :global(.ui-topbar))), .ui-shell:has(.content > :global(.ui-topbar.away)), :global(html.over-hero) .ui-shell { --frame-top: 0px; }
+	.ui-shell:not(:has(.content > :global(.ui-topbar))), .ui-shell:has(.content > :global(.ui-topbar.away)) { --frame-top: 0px; }
 	.ui-frame { display: none; }
 	@property --frame-s { syntax: '<length>'; inherits: false; initial-value: 0px; }
 	@property --frame-h { syntax: '<length>'; inherits: false; initial-value: 0px; }
@@ -120,6 +120,8 @@
 			   fold round, so it ran the full time again and the glass trailed the sidebar edge by up to 90px. */
 			transition: --frame-s var(--dur-fold) var(--ease-fold), --frame-h var(--dur) var(--ease-out);
 		}
+		/* Moving between pages never animates the strip (the bar keeps its size); only the bar gliding away does. */
+		.ui-shell:not(:has(.content > :global(.ui-topbar.away))) > .ui-frame { transition: --frame-s var(--dur-fold) var(--ease-fold); }
 		:global(:root[dir='rtl']) .ui-frame { clip-path: polygon(100% 0, 0 0, 0 var(--frame-h), calc(100% - var(--frame-s)) var(--frame-h), calc(100% - var(--frame-s)) 100%, 100% 100%); }
 		/* The bars give up their own blur to the shared layer (theirs would each sample a different patch of the backdrop). The sidebar's
 		   edge line starts under the top bar, so the corner reads as one piece; the top bar's rim would draw a line down the join. */
@@ -129,8 +131,12 @@
 		:global(:root:not([data-frosted][data-floating-bars]:not([data-look='minimal']))) .content > :global(.ui-topbar) { box-shadow: none !important; }
 		:global(:root:not([data-frosted][data-floating-bars]:not([data-look='minimal']))) .ui-shell > :global(.ui-sidebar:not(.overlay)) { border-inline-end-color: transparent; }
 		:global(:root:not([data-frosted][data-floating-bars]:not([data-look='minimal']))) .ui-shell > :global(.ui-sidebar:not(.overlay))::after {
-			content: ''; position: absolute; inset-inline-end: 0; top: var(--frame-top); bottom: 0; width: 1px; background: var(--line); pointer-events: none; transition: top var(--dur) var(--ease-out);
+			content: ''; position: absolute; inset-inline-end: 0; top: var(--edge-top, var(--frame-top)); bottom: 0; width: 1px; background: var(--line); pointer-events: none; transition: top var(--dur) var(--ease-out);
 		}
+		/* A page that draws its own top row (Library, Downloads, History: .topbar in the page) is solid like the top bar above (tokens.css), so the
+		   frame layer has no strip over it (it would sit above the page, which is its own stacking context, and blur the row's controls). Only the
+		   sidebar's edge line starts under the row, so the corner reads as it does on Home. */
+		.ui-shell:has(.content :global(:is(.toolbar.topbar, .strip.hdr.topbar))) { --frame-top: 0px; --edge-top: var(--topbar); }
 		/* Floating bars stand apart, each with its own glass. */
 		:global(:root[data-frosted][data-floating-bars]:not([data-look='minimal'])) .ui-frame { display: none; }
 	}

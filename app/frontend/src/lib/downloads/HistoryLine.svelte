@@ -40,16 +40,22 @@
 	const part = $derived(partOf(row));
 	// Shows the Version (HD, 4K) when the title has more than one, so its rows tell them apart.
 	const version = $derived(w.bits.find((b) => b.kind === 'version')?.text ?? '');
+	// On a title's own page the name and poster are the page's: a row with no episode or version has one line less.
+	const plain = $derived(!!ctx.hideTitle);
+	const lead = $derived(plain && !part && !version);
 </script>
 
-<button type="button" class="hit c" class:bad={s.failed} class:on data-key={row.key} data-testid="history-row" data-kind={e.Kind} data-steps={row.steps.length ? row.events.length : undefined} aria-current={on ? 'true' : undefined} aria-controls={controls} {onclick}>
-	<span class="post" class:square={t?.kind === 'artist'}>{#if e.title_name}<Poster src={artOf(e, titleById)} name={e.title_name} />{:else}<span class="sys"><Icon name="settings" size={12} /></span>{/if}</span>
-	<span class="cl1"><span class="what"><span class="nm" data-testid="history-title"><PersonText text={w.name} /></span>{#if part}<span class="bit">{` · ${part}`}</span>{/if}{#if version}<span class="bit" data-testid="event-version">{' · '}<span data-testid="history-version">{version}</span></span>{/if}</span><time class="ago" datetime={e.At} title={dateTime(e.At)}>{time(e.At)}</time></span>
-	<span class="cl2"><span class="stp"><Icon name={s.icon} size={14} />{s.label}</span>{#if x}<span class="ex">{' · '}<PersonText text={x} /></span>{/if}</span>
+<button type="button" class="hit c" class:plain class:lead class:bad={s.failed} class:on data-key={row.key} data-testid="history-row" data-kind={e.Kind} data-steps={row.steps.length ? row.events.length : undefined} aria-current={on ? 'true' : undefined} aria-controls={controls} {onclick}>
+	{#if !plain}<span class="post" class:square={t?.kind === 'artist'}>{#if e.title_name}<Poster src={artOf(e, titleById)} name={e.title_name} />{:else}<span class="sys"><Icon name="settings" size={12} /></span>{/if}</span>{/if}
+	{#if !lead}<span class="cl1"><span class="what">{#if !plain}<span class="nm" data-testid="history-title"><PersonText text={w.name} /></span>{/if}{#if part}<span class="bit">{plain ? part : ` · ${part}`}</span>{/if}{#if version}<span class="bit" data-testid="event-version">{plain && !part ? '' : ' · '}<span data-testid="history-version">{version}</span></span>{/if}</span><time class="ago" datetime={e.At} title={dateTime(e.At)}>{time(e.At)}</time></span>{/if}
+	<span class="cl2"><span class="stp"><Icon name={s.icon} size={14} />{s.label}</span>{#if x}<span class="ex">{' · '}<PersonText text={x} /></span>{/if}{#if lead}<span class="ex">{' · '}<time datetime={e.At} title={dateTime(e.At)}>{time(e.At)}</time></span>{/if}</span>
 </button>
 
 <style>
 	.hit { position: relative; width: 100%; display: grid; grid-template-columns: 32px minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: 12px; row-gap: 2px; min-height: 56px; padding: 8px 12px; border: 0; border-radius: var(--r-btn); background: none; color: inherit; text-align: left; font: var(--t-callout); cursor: pointer; transition: background var(--dur-instant) var(--ease-out); }
+	.hit.plain { grid-template-columns: minmax(0, 1fr); }
+	.hit.lead { grid-template-rows: auto; }
+	.hit.plain .what { color: var(--text); font-weight: 600; }
 	.hit:hover { background: var(--surface-2); }
 	.hit:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	.post { grid-row: 1 / 3; width: 32px; --poster-ratio: 2 / 3; }

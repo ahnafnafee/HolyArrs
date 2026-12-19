@@ -10,6 +10,8 @@ export interface CleanupConditions {
 	added_unwatched_days?: number;
 	asked_by?: number[];
 	in_collection?: string;
+	/** Episode rules: the show's newest this many episodes stay. */
+	keep_newest?: number;
 }
 
 /** One saved rule, from GET /library/cleanup-rules. */
@@ -17,6 +19,8 @@ export interface CleanupRule {
 	id: number;
 	name: string;
 	kind: 'movie' | 'show';
+	/** Whole titles, or a show's episodes. */
+	applies_to?: 'titles' | 'episodes';
 	library_folder_id: number | null;
 	conditions: CleanupConditions;
 	grace_days: number;
@@ -81,6 +85,9 @@ export interface RuleDraft {
 	neverAdd: boolean;
 	plexLabel: boolean;
 	state: RuleState;
+	/** Kept as saved; the editor does not change them yet. */
+	appliesTo?: 'titles' | 'episodes';
+	keepNewest?: number;
 }
 
 export const emptyDraft = (): RuleDraft => ({
@@ -117,7 +124,9 @@ export function draftOf(r: CleanupRule): RuleDraft {
 		grace: r.grace_days,
 		neverAdd: r.never_add,
 		plexLabel: r.plex_label,
-		state: r.state
+		state: r.state,
+		appliesTo: r.applies_to,
+		keepNewest: c.keep_newest
 	};
 }
 
@@ -129,7 +138,8 @@ export function ruleBody(d: RuleDraft) {
 	if (d.addedUnwatched !== null && Number.isFinite(d.addedUnwatched)) conditions.added_unwatched_days = d.addedUnwatched;
 	if (d.askedBy.length) conditions.asked_by = d.askedBy;
 	if (d.collection.trim()) conditions.in_collection = d.collection.trim();
-	return { name: d.name.trim(), kind: d.kind, library_folder_id: d.folder, conditions, grace_days: d.grace, never_add: d.neverAdd, plex_label: d.plexLabel, state: d.state };
+	if (d.keepNewest !== undefined) conditions.keep_newest = d.keepNewest;
+	return { name: d.name.trim(), kind: d.kind, ...(d.appliesTo ? { applies_to: d.appliesTo } : {}), library_folder_id: d.folder, conditions, grace_days: d.grace, never_add: d.neverAdd, plex_label: d.plexLabel, state: d.state };
 }
 
 /** A draft can be saved: a name and at least one condition. */

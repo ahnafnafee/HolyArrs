@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -129,6 +130,47 @@ func TestDelugeWaitsForTheMoveToFinish(t *testing.T) {
 			tc.edit(&x)
 			if j := x.job("29be7bfa8759643f2d5dac9f94d516c3378696ed"); j.State != tc.state {
 				t.Fatalf("state %s, want %s", j.State, tc.state)
+			}
+		})
+	}
+}
+
+// With another row followed on the same Downloader, removing the only torrent
+// leaves an empty list, which is held for emptyListWait in case the client is
+// starting. A torrent that was due and has its files is imported without that
+// wait; one without them still waits.
+func TestRemovedAtFinishFromAnEmptiedClientIsImported(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		onDisk bool
+		state  string
+	}{
+		{"files there", true, "finished"},
+		{"files gone", false, "downloading"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w, m := setup(t)
+			id := grabbed(t, w, m)
+			other := w.download(t, id)
+			other.ID, other.ExternalID, other.State, other.SlotIDs = 0, strings.Repeat("b", 40), "finished", []int64{}
+			if err := w.s.Write(context.Background(), func(tx *sql.Tx) error {
+				_, err := database.Insert(tx, "downloads", &other, domain.System)
+				return err
+			}); err != nil {
+				t.Fatal(err)
+			}
+			save := t.TempDir()
+			if tc.onDisk {
+				writeFile(t, filepath.Join(save, "Dune.mkv"), 64)
+			}
+			lastSeenComplete(t, w, id, save, []domain.SeenFile{{Name: "Dune.mkv", Size: 64}})
+			lastSeenAt(t, w, id, 0.999, 1)
+			w.fake.drop(hash)
+			w.advance(2 * time.Second)
+			_, _ = m.SyncOnce(context.Background())
+			missAll(w, m, missedSyncs)
+			if d := w.download(t, id); d.State != tc.state {
+				t.Fatalf("state %s, want %s", d.State, tc.state)
 			}
 		})
 	}

@@ -1,6 +1,7 @@
 // The words for a History row. Line 1 says what it is (the title, the episode or the kind of title), a status tag says what kind of thing happened, and line 2 says what happened in plain words, never repeating the title.
 import { t as say, lang, appLocale } from '#lib/core/i18n/i18n.svelte.ts';
 import { asActor, bareNames, markAsked, shownPerson } from '#lib/core/plain.ts';
+import serverLines from '#lib/core/i18n/messages/en/server-lines.json';
 import { serverWords } from '#lib/core/i18n/server-words.ts';
 import type { IconName } from '#lib/ui/Icon.svelte';
 import { dayKey } from './history-kinds.ts';
@@ -24,6 +25,8 @@ export interface LineContext {
 	/** The signed-in member, named "you". */
 	me?: number;
 	now?: Date;
+	/** On a title's own page the poster and name repeat the page: rows show only what happened (episode, version, step). */
+	hideTitle?: boolean;
 }
 
 export interface Bit {
@@ -169,6 +172,41 @@ export function folderName(e: EventRecord): string {
 	return n ? `${n} folder` : '';
 }
 
+// Older events kept only the English error. Match complete, fixed lines so
+// a remote message or a sign-in address cannot become the History text.
+const connectionErrors = new Set([
+	serverLines['server.core.blocked-local-network-turn-on-may'],
+	serverLines['server.core.certificate-not-trusted-use-the-name'],
+	serverLines['server.core.it-speaks-http-not-https-start'],
+	serverLines['server.core.it-speaks-https-not-http-start'],
+	serverLines['server.core.name-not-found-check-the-host'],
+	serverLines['server.core.no-answer-in-time-check-the'],
+	serverLines['server.core.nothing-answers-on-that-port-check'],
+	serverLines['server.mediaservers.the-server-did-not-answer'],
+	serverLines['server.mediaservers.the-server-is-on-the-local'],
+	serverLines['server.migrate.the-address-is-a-cloud-metadata']
+]);
+const mediaErrors = new Set(Object.entries(serverLines)
+	.filter(([key, line]) => /^server\.(core|mediaservers)\./.test(key) && !line.includes('{'))
+	.map(([, line]) => line));
+
+function mediaFailure(d: Record<string, unknown>): string {
+	const error = str(d.reason) || str(d.error);
+	const status = num(d.http_status) || Number(/^the server answered (\d{3})$/.exec(error)?.[1]);
+	// Other words (a plugin's, or ours with no fixed line) stay readable unless
+	// they could carry an address, a page or Kodi's own message.
+	const known = mediaErrors.has(error) || connectionErrors.has(error);
+	const plain = !status && !/:\/\/|<|^Kodi refused/.test(error);
+	const reason = known || plain ? plainWhy(error) : '';
+	if (Number.isInteger(status) && status >= 300 && status < 600) {
+		const rejected = d.media_server_kind === 'silo' && (status === 400 || status === 422) && !reason;
+		return join(say(rejected ? 'downloads.hl.siloRejected' : 'downloads.hl.mediaReply', { status }), reason);
+	}
+	if (error.startsWith('Kodi refused the call:')) return say('downloads.hl.kodiRefused');
+	const unreachable = connectionErrors.has(error) || error === 'context deadline exceeded';
+	return join(say(unreachable ? 'downloads.hl.mediaFailed' : 'downloads.hl.mediaUpdateFailed'), reason);
+}
+
 /** The words of one Event. */
 export function eventText(e: EventRecord, ctx: LineContext = {}): RowText {
 	const name = e.title_name ?? askedName(e) ?? 'HolyArrs';
@@ -310,7 +348,7 @@ export function eventText(e: EventRecord, ctx: LineContext = {}): RowText {
 		case 'library_folder_unreachable': return t(TAG.failed, join(folderName(e), folderGone(e)) || plainWhy(withoutTitle(e.Summary, rawName)));
 		case 'secrets_imported': return t(TAG.changed, join(say('downloads.hl.settingsImported'), say('downloads.hl.nSet', { n: num(d.set) })));
 		case 'media_server_told': return t(TAG.checked, say('downloads.hl.mediaTold'));
-		case 'media_server_failed': return t(TAG.failed, join(say('downloads.hl.mediaFailed'), plainWhy(str(d.reason) || str(d.error))));
+		case 'media_server_failed': return t(TAG.failed, mediaFailure(d));
 		case 'alert_failed': {
 			const to = str(d.alert);
 			const why = plainWhy(str(d.reason) || str(d.error));

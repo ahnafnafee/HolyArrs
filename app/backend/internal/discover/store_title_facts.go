@@ -206,3 +206,8 @@ func titleNoDownloader(ctx context.Context, q database.Querier, titleID int64) s
 	}
 	return "torrent"
 }
+
+// MovieExtraCopies reads the same on-disk extra-copy counts for the Movies filter.
+func MovieExtraCopies(ctx context.Context, db database.Lister) (map[int64]int, error) {
+	return extraCopies(ctx, db, mediafiles.SelectTitleKind("movie"))
+}

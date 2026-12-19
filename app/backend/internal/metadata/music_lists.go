@@ -24,7 +24,7 @@ type MusicShelfItem struct {
 	M          float64 `json:"m"`
 }
 
-// MusicShelves is GET /v1/music/lists/shelves: one region's blocks
+// MusicShelves is GET /metadata/v1/music/lists/shelves: one region's blocks
 // (top_now, top_world, albums_week, albums_world, artists_week, climbing,
 // new_entries, new_friday, big_new_albums, singles_artists, long_runners,
 // number_ones, comebacks, neighbor).
@@ -42,7 +42,7 @@ type MusicShelves struct {
 // country code).
 func (s *Service) MusicShelves(ctx context.Context, region string) (MusicShelves, error) {
 	var out MusicShelves
-	if err := s.musicGet(ctx, "/v1/music/lists/shelves", url.Values{"region": {region}}, &out); err != nil {
+	if err := s.musicGet(ctx, "/metadata/v1/music/lists/shelves", url.Values{"region": {region}}, &out); err != nil {
 		return MusicShelves{}, err
 	}
 	return out, nil

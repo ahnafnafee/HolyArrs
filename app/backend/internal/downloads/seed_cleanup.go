@@ -84,7 +84,16 @@ func (m *Manager) cleanSeeded(ctx context.Context) {
 	// A torrent Discard marked goes while its refusal is still the last word;
 	// one imported by hand since goes as any imported torrent.
 	var list []domain.Download
+	ids := make([]int64, 0, len(found))
 	for _, d := range found {
+		ids = append(ids, d.ID)
+	}
+	// A video no episode fits keeps its torrent: it is the only copy (#2571).
+	unmatched, uerr := mediafiles.UnmatchedWaiting(ctx, m.Store.Read(), ids)
+	for _, d := range found {
+		if uerr != nil || len(unmatched[d.ID]) > 0 {
+			continue
+		}
 		ok, err := mediafiles.ImportSettled(ctx, m.Store.Read(), d.ID, d.SlotIDs)
 		refused[d.ID] = err == nil && !ok && refused[d.ID]
 		if refused[d.ID] {

@@ -27,7 +27,7 @@ const wrenFiles = {
 
 /** artistSetting opens an artist's Library tab and presses one of its Settings rows. */
 async function artistSetting(p: Page, name: RegExp) {
-	await p.getByTestId('artist-tabs').getByRole('tab', { name: 'Library' }).click();
+	await p.getByTestId('artist-tabs').getByRole('tab', { name: 'Settings' }).click();
 	await p.getByTestId('artist-library').getByRole('button', { name }).click();
 }
 
@@ -94,7 +94,7 @@ test('Rename files on the album page renames its tracks into the new album folde
 	await page.getByRole('link', { name: 'Tin Lanterns' }).first().click();
 	await openInLibrary(page);
 	// The Rename files row only shows while something needs renaming.
-	await page.getByTestId('artist-tabs').getByRole('tab', { name: 'Library' }).click();
+	await page.getByTestId('artist-tabs').getByRole('tab', { name: 'Settings' }).click();
 	await expect(page.getByTestId('artist-library').getByRole('button', { name: /^Delete artist/ })).toBeVisible();
 	await expect(page.getByTestId('artist-library').getByRole('button', { name: /^Rename files/ })).toHaveCount(0);
 	// Back to the default album folder pattern for the tests after this one.

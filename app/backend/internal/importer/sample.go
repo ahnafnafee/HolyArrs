@@ -11,6 +11,9 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
+// IsSample says a file is a sample clip, not the full video.
+func IsSample(path string, p releasename.Result) bool { return isSample(path, p) }
+
 func isSample(path string, p releasename.Result) bool {
 	if p.Has("sample") {
 		return true

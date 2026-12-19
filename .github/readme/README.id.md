@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.2: impor file secara manual dari Pustaka.** File film dicek durasi, video, dan audionya sebelum diimpor, plus banyak perbaikan. [Lihat yang baru](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: lebih sedikit unduhan yang macet.** Torrent mati dan macet, impor Usenet, dan banner metadata sudah diperbaiki. [Lihat yang baru](https://holyarrs.com/whats-new/)
 
 > Setiap poster, trailer, dan skor di HolyArrs kamu berasal dari server yang saya jalankan dan bayar sendiri, supaya tetap gratis untuk semua orang. Kalau HolyArrs membuat malam nonton kamu sedikit lebih menyenangkan, sponsor membantu menjaga semuanya tetap menyala untuk kita semua 💛
 >
@@ -82,7 +82,7 @@ services:
 docker compose up -d
 ```
 
-Buka `http://your-server:6262` dan buat akun pemilik. Penyiapan singkat akan memandu kamu lewat folder, sebuah downloader, dan sebuah sumber.
+Buka `http://your-server:6262` dan buat akun pemilik. Penyiapan singkat akan memandu kamu lewat folder, sebuah downloader, dan sebuah indexer.
 
 Tidak perlu mencari API key. Tidak perlu container kedua. Setiap pengaturan dijelaskan di [manual](#manual) di bawah.
 
@@ -109,15 +109,15 @@ Jadi saya membuatnya.
 
 ## 🎬 Minta sebuah judul, dan judul itu muncul di pustaka kamu
 
-Seseorang meminta sebuah judul. HolyArrs mencarinya di sumber kamu, memilih rilis terbaik dengan aturan pilihan kamu, mengirimnya ke downloader, lalu menyimpannya di pustaka kamu. Server media kamu diberi tahu begitu filenya masuk.
+Seseorang meminta sebuah judul. HolyArrs mencarinya di indexer kamu, memilih rilis terbaik dengan aturan kualitas kamu, mengirimnya ke downloader, lalu menyimpannya di pustaka kamu. Server media kamu diberi tahu begitu filenya masuk.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Jelajahi seperti aplikasi streaming. Minta apa saja. HolyArrs mencarinya. Langsung ke downloader kamu. Subtitle tetap tersimpan. Masuk ke pustaka kamu." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | Jelajahi seperti aplikasi streaming. Arahkan kursor ke sebuah judul dan trailer langsung diputar. |
-| 🙋 **Requests** | Satu serial penuh atau satu musim saja. Kamu yang menyetujui, atau biarkan orang tepercaya melewati antrean. Watchlist Plex dan Pulsarr bisa menjadi permintaan. |
-| 🎯 **Pick rules** | Kamu yang menentukan rilis mana yang menang: ukuran, kualitas, bahasa. |
+| 🙋 **Requests** | Satu film, satu serial penuh atau satu musim saja. Kamu yang menyetujui, atau biarkan orang tepercaya melewati antrean. Watchlist Plex dan Pulsarr bisa menjadi permintaan. |
+| 🎯 **Quality Rules** | Kamu yang menentukan rilis mana yang menang: ukuran, kualitas, bahasa. |
 | 💬 **Subtitle** | Dalam bahasa yang kamu pilih, dicari di situs subtitle dan disimpan bersama filenya. |
 | 📅 **Calendar** | Apa yang tayang berikutnya untuk semua yang kamu ikuti. |
 | 🔔 **Alerts** | Discord, email, Telegram, ntfy, Gotify, Pushover, atau webhook. |
@@ -148,27 +148,26 @@ Seseorang meminta sebuah judul. HolyArrs mencarinya di sumber kamu, memilih rili
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Downloader: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Server media: Plex, Jellyfin, Emby." /></picture>
 
 - **Downloader:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Server media:** Plex, Jellyfin, Emby
-- **Sumber:** indexer Torznab atau Newznab apa pun, atau Prowlarr atau Jackett
-- **Memindahkan penyiapan kamu dari:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Server media:** Plex, Jellyfin, Emby, Silo (pratinjau), Kodi, Navidrome/Subsonic
+- **Indexer:** situs torrent bawaan, indexer Torznab atau Newznab apa pun, atau Prowlarr atau Jackett milik kamu
 
 <a id="moving"></a>
 
 ## 🚚 Bawa penyiapan lama kamu
 
-Buka **Settings > Import from other apps**, tambahkan alamat dan API key setiap aplikasi lama (atau zip backup), pilih apa yang mau dibawa, lalu pilih **Import**. Kamu bisa membatalkan impor nanti.
+Buka **Settings > Import from Old Apps**, tambahkan alamat dan API key setiap aplikasi lama (qBittorrent: atau nama pengguna dan kata sandi), atau zip backup, pilih apa yang mau dibawa, lalu pilih **Import**. Kamu bisa membatalkan impor nanti.
 
 | Dari | Yang ikut terbawa |
 |---|---|
-| Sonarr, Radarr, Lidarr | Folder pustaka, judul, profil kualitas sebagai aturan pilihan, pengecualian, penamaan, indexer, dan downloader |
-| Prowlarr | Indexer sebagai sumber |
-| Bazarr | Bahasa subtitle bawaan |
+| Sonarr, Radarr, Lidarr | Folder pustaka, judul, profil kualitas sebagai aturan kualitas, pengecualian, penamaan, indexer, dan downloader |
+| Prowlarr | Indexer |
+| Bazarr | Bahasa subtitle bawaan dan situs subtitle yang tidak butuh akun |
 | Seerr, Overseerr | Orang-orangnya beserta permintaan mereka yang menunggu atau sudah disetujui |
 | qBittorrent, SABnzbd | Downloader |
 
 HolyArrs hanya membaca aplikasi lama kamu dan tidak mengubah apa pun di dalamnya, jadi kamu bisa menjalankan keduanya berdampingan sampai kamu percaya.
 
-Kunci dan kata sandi tidak ikut terbawa; kamu mengetiknya lagi atau mengimpornya dari file. Custom format, tag, dan riwayat tidak ikut terbawa. File media tidak pernah dipindahkan. Langkah demi langkah: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Kunci dan kata sandi tidak ikut terbawa; kamu mengetiknya lagi atau mengimpornya dari file. Custom format terbawa sebagai sifat dari aturan kualitas yang memberinya skor; tag tidak. Sonarr dan Radarr membawa riwayat unduhan terbaru. File media tidak pernah dipindahkan. Langkah demi langkah: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Yang belum bisa dilakukan
 
@@ -281,7 +280,7 @@ Setiap parameter ditulis `<outside>:<inside>`. Ubah sisi kiri saja.
 | `-v /tv` | Opsional. Folder pustaka serial. |
 | `-v /music` | Opsional. Folder pustaka musik. |
 | `-v /downloads` | Opsional. Folder unduhan milik downloader kamu. |
-| `--read-only=true` | Opsional. Hanya `/config` dan `/tmp` yang perlu bisa ditulisi. |
+| `--read-only=true` | Opsional. Tambahkan `--tmpfs /tmp`; hanya `/config` dan `/tmp` yang perlu bisa ditulisi. |
 | `--user=1000:1000` | Opsional. Mulai sebagai pengguna tetap. `PUID` dan `PGID` kemudian diabaikan. |
 
 Variabel lainnya (reverse proxy, URL base, save path): [Variabel lingkungan](https://docs.HolyArrs.com/reference/env-vars/).
@@ -312,7 +311,7 @@ HolyArrs tidak pernah mengubah pemilik folder media atau folder unduhan kamu. Be
 
 Buka `http://your-server:6262` dan langsung buat akun pemilik. Tidak ada kata sandi bawaan. Sebelum akun itu dibuat, siapa pun yang pertama membuka HolyArrs menjadi pemilik.
 
-Penyiapan yang terbuka berikutnya menanyakan folder kamu, sebuah downloader, dan sebuah sumber. Panduan: [First run](https://docs.HolyArrs.com/start/first-run/).
+Penyiapan yang terbuka berikutnya menanyakan folder kamu, sebuah downloader, dan sebuah indexer. Panduan: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -337,7 +336,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Kalau versi baru mengubah cara data disimpan, HolyArrs membuat backup lebih dulu. Untuk kembali ke backup itu: `docker exec holyarrs /holyarrs restore --pre-update`, lalu `docker restart holyarrs`. Jangan pernah menghapus `/config` saat update. Lihat [Updates](https://docs.HolyArrs.com/run/updates/).
+Kalau versi baru mengubah cara data disimpan, HolyArrs membuat backup lebih dulu. Untuk kembali, ikuti [Kembali ke versi lama](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). Jangan pernah menghapus `/config` saat update.
 
 ## Keamanan
 
@@ -395,7 +394,7 @@ Selengkapnya: [Pemecahan masalah](https://docs.HolyArrs.com/help/troubleshooting
 | --- | --- |
 | Sebuah pertanyaan | [Discord](https://discord.com/invite/mthsvesKpC) |
 | Sebuah ide atau suara | [r/HolyArrs](https://reddit.com/r/HolyArrs) dan [roadmap](https://holyarrs.com/roadmap/) |
-| Sebuah bug | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (hanya bug dan roadmap) |
+| Sebuah bug | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (bug, roadmap, dan pull request yang direncanakan) |
 | Masalah keamanan | [SECURITY](../SECURITY.md) |
 | Hal lainnya | support@HolyArrs.com |
 
@@ -403,7 +402,7 @@ Selengkapnya: [Pemecahan masalah](https://docs.HolyArrs.com/help/troubleshooting
 
 Baca [CONTRIBUTING](../CONTRIBUTING.md), lalu [Architecture](../../docs/dev/architecture.md) dan [Setup](../../docs/dev/setup.md). Buka issue sebelum membuat perubahan besar.
 
-Di pull request pertama kamu, sebuah bot akan meminta kamu menyetujui perjanjian lisensi singkat ([CLA.md](../CLA.md)). Satu klik, sekali saja.
+Di pull request pertama kamu, sebuah bot akan meminta kamu menyetujui perjanjian lisensi singkat ([CLA.md](../CLA.md)). Kamu membalas dengan satu kalimat, sekali saja.
 
 ## Lisensi
 

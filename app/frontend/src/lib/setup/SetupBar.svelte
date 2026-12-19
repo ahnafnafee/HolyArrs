@@ -52,7 +52,7 @@
 		background: var(--g-bg, color-mix(in srgb, var(--text) 6%, transparent));
 	}
 	ol { display: flex; list-style: none; margin: 0; padding: 0; }
-	li.been .mark { border-color: color-mix(in srgb, var(--accent, #e53935) 60%, transparent); }
+	li.been .mark { border-color: color-mix(in srgb, var(--text) 35%, transparent); }
 	.hit { position: absolute; inset: -6px 0; z-index: 2; border: 0; background: none; border-radius: var(--r-btn); cursor: pointer; }
 	.hit:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
 	.hit:focus-visible { outline: none; box-shadow: var(--focus-ring); }
@@ -96,7 +96,7 @@
 	.done { color: var(--text); }
 	.done .mark, .now .mark { background: var(--accent-fill, var(--accent)); border-color: var(--accent-fill, var(--accent)); color: var(--text-on-red, #fff); }
 	.now { color: var(--text); font-weight: 650; }
-	.now .mark { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-fill, var(--accent)) 30%, transparent); }
+	.now .mark { box-shadow: 0 0 0 4px color-mix(in srgb, var(--text) 10%, transparent); }
 	/* Whole words only: two-word names wrap between the words, never inside one. */
 	.label { width: 100%; overflow-wrap: normal; word-break: normal; hyphens: manual; }
 	.compact { display: none; }

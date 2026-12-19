@@ -114,7 +114,7 @@
 <style>
 	.pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 	.pills::-webkit-scrollbar { display: none; }
-	.pill { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: transparent; color: var(--text); font: var(--t-subhead); font-weight: 600; cursor: pointer; }
+	.pill { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 14px; border: 1px solid var(--line); border-radius: var(--r-btn); background: transparent; color: var(--text); font: var(--t-subhead); font-weight: 600; cursor: pointer; }
 	.pill[aria-pressed='true'] { background: var(--text); color: var(--bg); border-color: var(--text); }
 	.pill:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	/* Touch targets grow by min-height because the scrolling row would clip extra padding. */

@@ -4,6 +4,7 @@
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Button from '#lib/ui/Button.svelte';
+	import SettingRow from '#lib/ui/SettingRow.svelte';
 	import { OwnTitleField } from '#lib/mediafiles/index.ts';
 	import type { TitleView } from '#lib/core/types.ts';
 
@@ -25,10 +26,9 @@
 	}
 </script>
 
-<div class="lib-row static" data-testid="own-title-row">
-	<span><b>{t('mediafiles.ownTitle.label')}</b>{#if title.custom_name}<small class="wrap">{t('mediafiles.ownTitle.original', { name: original })}</small>{/if}</span>
+<SettingRow label={t('mediafiles.ownTitle.label')} tip={title.custom_name ? t('mediafiles.ownTitle.original', { name: original }) : undefined} tipWrap testid="own-title-row">
 	<Button size="sm" disabled={busy} {busy} onclick={start}>{t('mediafiles.ownTitle.change')}</Button>
-</div>
+</SettingRow>
 <Sheet bind:open title={t('mediafiles.ownTitle.label')} description={original} size="sm">
 	<form onsubmit={save}>
 		<OwnTitleField bind:value {original} />

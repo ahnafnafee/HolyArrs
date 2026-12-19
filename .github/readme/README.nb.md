@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.2: importer filer for hånd fra Biblioteket.** Filmfiler sjekkes for lengde, bilde og lyd før import, pluss mange rettelser. [Se hva som er nytt](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: færre fastlåste nedlastinger.** Døde og stoppede torrenter, Usenet-importer og metadatabanneret er fikset. [Se hva som er nytt](https://holyarrs.com/whats-new/)
 
 > Hver eneste plakat, trailer og vurdering i HolyArrs kommer fra en server jeg drifter og betaler for selv, slik at det forblir gratis for alle. Hvis HolyArrs har gjort filmkvelden din litt bedre, holder en sponsor lyset på for oss alle 💛
 >
@@ -82,7 +82,7 @@ services:
 docker compose up -d
 ```
 
-Åpne `http://your-server:6262` og opprett eierkontoen. Et kort oppsett tar deg gjennom mapper, en nedlaster og en kilde.
+Åpne `http://your-server:6262` og opprett eierkontoen. Et kort oppsett tar deg gjennom mapper, en nedlaster og en indekser.
 
 Ingen API-nøkler å lete etter. Ingen ekstra container. Hver innstilling er forklart i [manualen](#manual) lenger ned.
 
@@ -109,15 +109,15 @@ Så jeg bygde den.
 
 ## 🎬 Be om en tittel, så havner den i biblioteket ditt
 
-Noen ber om en tittel. HolyArrs søker gjennom kildene dine, velger den beste releasen med valgreglene dine, sender den til nedlasteren din og legger den i biblioteket ditt. Medieserveren din får beskjed når den er på plass.
+Noen ber om en tittel. HolyArrs søker gjennom indekserne dine, velger den beste releasen med kvalitetsreglene dine, sender den til nedlasteren din og legger den i biblioteket ditt. Medieserveren din får beskjed når den er på plass.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Bla som i en strømmeapp. Be om hva som helst. Den finner det. Rett til nedlasteren din. Undertekstene beholdes. Inn i biblioteket ditt." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | Bla som i en strømmeapp. Hold musepekeren over en tittel, så spilles traileren. |
-| 🙋 **Requests** | En hel serie eller bare én sesong. Du godkjenner, eller lar folk du stoler på hoppe over køen. Watchlister fra Plex og Pulsarr kan bli forespørsler. |
-| 🎯 **Pick rules** | Du bestemmer hvilken release som vinner: størrelse, kvalitet, språk. |
+| 🙋 **Requests** | En film, en hel serie eller bare én sesong. Du godkjenner, eller lar folk du stoler på hoppe over køen. Watchlister fra Plex og Pulsarr kan bli forespørsler. |
+| 🎯 **Quality Rules** | Du bestemmer hvilken release som vinner: størrelse, kvalitet, språk. |
 | 💬 **Undertekster** | På språkene du velger, funnet på undertekstsider og lagret sammen med filen. |
 | 📅 **Calendar** | Hva som sendes neste gang, for alt du følger. |
 | 🔔 **Alerts** | Discord, e-post, Telegram, ntfy, Gotify, Pushover eller en webhook. |
@@ -148,27 +148,26 @@ Noen ber om en tittel. HolyArrs søker gjennom kildene dine, velger den beste re
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Nedlastere: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Medieservere: Plex, Jellyfin, Emby." /></picture>
 
 - **Nedlastere:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Medieservere:** Plex, Jellyfin, Emby
-- **Kilder:** alle Torznab- eller Newznab-indeksere, eller Prowlarr eller Jackett
-- **Tar med oppsettet ditt fra:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Medieservere:** Plex, Jellyfin, Emby, Silo (forhåndsversjon), Kodi, Navidrome/Subsonic
+- **Indeksere:** innebygde torrentsider, alle Torznab- eller Newznab-indeksere, eller din Prowlarr eller Jackett
 
 <a id="moving"></a>
 
 ## 🚚 Ta med det gamle oppsettet ditt
 
-Åpne **Settings > Import from other apps**, legg til adressen og API-nøkkelen til hver gamle app (eller en backup-zip), velg hva som skal overføres, og velg så **Import**. Du kan angre en import senere.
+Åpne **Settings > Import from Old Apps**, legg til adressen og API-nøkkelen til hver gamle app (qBittorrent: eller brukernavn og passord) (eller en backup-zip), velg hva som skal overføres, og velg så **Import**. Du kan angre en import senere.
 
 | Fra | Hva som overføres |
 |---|---|
-| Sonarr, Radarr, Lidarr | Bibliotekmapper, titler, kvalitetsprofiler som valgregler, ekskluderinger, navngiving, indeksere og nedlastingsklienter |
-| Prowlarr | Indeksere som kilder |
-| Bazarr | Standard undertekstspråk |
+| Sonarr, Radarr, Lidarr | Bibliotekmapper, titler, kvalitetsprofiler som kvalitetsregler, ekskluderinger, navngiving, indeksere og nedlastingsklienter |
+| Prowlarr | Indeksere |
+| Bazarr | Standard undertekstspråk og undertekstsider som ikke krever konto |
 | Seerr, Overseerr | Personer og forespørslene deres som venter eller er godkjent |
 | qBittorrent, SABnzbd | Nedlastere |
 
 HolyArrs bare leser de tidligere appene dine og endrer ingenting i dem, så du kan kjøre begge side om side til du stoler på den.
 
-Nøkler og passord blir igjen; du skriver dem inn på nytt eller importerer dem fra en fil. Egendefinerte formater, tagger og historikk overføres ikke. Mediefiler flyttes aldri. Steg for steg: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Nøkler og passord blir igjen; du skriver dem inn på nytt eller importerer dem fra en fil. Egendefinerte formater blir med som egenskaper i kvalitetsreglene som gir dem poeng; tagger gjør ikke. Sonarr og Radarr tar med nylig nedlastingshistorikk. Mediefiler flyttes aldri. Steg for steg: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Hva den ikke gjør ennå
 
@@ -281,7 +280,7 @@ Hver av dem skrives som `<outside>:<inside>`. Endre bare venstre side.
 | `-v /tv` | Valgfri. En bibliotekmappe for serier. |
 | `-v /music` | Valgfri. En bibliotekmappe for musikk. |
 | `-v /downloads` | Valgfri. Nedlastingsmappen til nedlasteren din. |
-| `--read-only=true` | Valgfri. Bare `/config` og `/tmp` må være skrivbare. |
+| `--read-only=true` | Valgfri. Legg til `--tmpfs /tmp`; bare `/config` og `/tmp` må være skrivbare. |
 | `--user=1000:1000` | Valgfri. Start som en fast bruker. `PUID` og `PGID` ignoreres da. |
 
 Flere variabler (reverse proxy, URL-base, lagringssti): [Miljøvariabler](https://docs.HolyArrs.com/reference/env-vars/).
@@ -312,7 +311,7 @@ HolyArrs endrer aldri eieren av medie- eller nedlastingsmappene dine. Gi den bru
 
 Åpne `http://your-server:6262` og opprett eierkontoen med en gang. Det finnes ikke noe standardpassord. Helt til du oppretter den, blir den som først åpner HolyArrs eieren.
 
-Oppsettet som åpnes etterpå spør om mappene dine, en nedlaster og en kilde. Veiledning: [First run](https://docs.HolyArrs.com/start/first-run/).
+Oppsettet som åpnes etterpå spør om mappene dine, en nedlaster og en indekser. Veiledning: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -337,7 +336,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Hvis den nye versjonen endrer hvordan data lagres, tar HolyArrs en backup først. For å gå tilbake til den: `docker exec holyarrs /holyarrs restore --pre-update`, deretter `docker restart holyarrs`. Fjern aldri `/config` under en oppdatering. Se [Updates](https://docs.HolyArrs.com/run/updates/).
+Hvis den nye versjonen endrer hvordan data lagres, tar HolyArrs en backup først. For å gå tilbake, følg [Gå tilbake til den eldre versjonen](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). Fjern aldri `/config` under en oppdatering.
 
 ## Sikkerhet
 
@@ -395,7 +394,7 @@ Mer: [Feilsøking](https://docs.HolyArrs.com/help/troubleshooting/).
 | --- | --- |
 | Et spørsmål | [Discord](https://discord.com/invite/mthsvesKpC) |
 | En idé eller en stemme | [r/HolyArrs](https://reddit.com/r/HolyArrs) og [veikartet](https://holyarrs.com/roadmap/) |
-| En bug | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (bare bugs og veikart) |
+| En bug | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (bugs, veikart og planlagte pull requests) |
 | Et sikkerhetsproblem | [SECURITY](../SECURITY.md) |
 | Noe annet | support@HolyArrs.com |
 
@@ -403,7 +402,7 @@ Mer: [Feilsøking](https://docs.HolyArrs.com/help/troubleshooting/).
 
 Les [CONTRIBUTING](../CONTRIBUTING.md), deretter [Architecture](../../docs/dev/architecture.md) og [Setup](../../docs/dev/setup.md). Åpne en issue før en stor endring.
 
-Ved den første pull requesten din ber en bot deg godta en kort lisensavtale ([CLA.md](../CLA.md)). Ett klikk, én gang.
+Ved den første pull requesten din ber en bot deg godta en kort lisensavtale ([CLA.md](../CLA.md)). Du svarer med én setning, én gang.
 
 ## Lisens
 

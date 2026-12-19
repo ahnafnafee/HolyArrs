@@ -11,7 +11,7 @@ Only the owner and admins see music search. Movies and shows work the same way, 
 
 ## Before you start
 
-- A Downloader and a Source are connected, see [Connect a downloader and a source](../start/connect.md).
+- A Downloader and an Indexer are connected, see [Connect a downloader and an indexer](../start/connect.md).
 - The artist, album, track and Version all have **Keep up to date** on. An album with any of these off is never searched.
 
 ## Search an album by hand
@@ -23,13 +23,15 @@ Only the owner and admins see music search. Movies and shows work the same way, 
    You should see every Release found, with its verdict and the reasons in plain words.
 4. Choose one. It fills every track it holds.
 
+**Would be chosen** marks the release HolyArrs recommends. **Previously chosen** means the release was picked earlier. Check **Downloads** for its status.
+
 Turn a Release down and HolyArrs never picks it again for this album.
 
 ## What HolyArrs searches by itself
 
 | When | What happens |
 |---|---|
-| Feed check | While an album misses a track, HolyArrs reads the music categories of your Sources. A new Release that fits is chosen or held. |
+| Feed check | While an album misses a track, HolyArrs reads the music categories of your Indexers. A new Release that fits is chosen or held. |
 | Nightly search | One search per missing album. Turn it off with **Search for missing albums too**. |
 | Better copies | An album below **Good enough** keeps looking. A new Release replaces it only if it is better for every track you already have. |
 
@@ -37,9 +39,9 @@ Albums that are not out yet are never searched by themselves. A hand search stil
 
 ## Choices
 
-### Pick rules for music
+### Quality Rules for music
 
-Music has its own Pick rules. Movie Pick rules cannot judge music. New artists get **Lossless first**.
+Music has its own Quality Rules. Movie Quality Rules cannot judge music. New artists get **Lossless first**.
 
 | Set | Takes | Good enough |
 |---|---|---|
@@ -51,13 +53,13 @@ You can change the steps in a ready-made set. The artist page then says **edited
 
 ### Settings
 
-Open **Settings > Search** and find the music part.
+Open **Settings > Searching** and find the music part.
 
 | Setting | What it does | Default | Change it when |
 |---|---|---|---|
 | **Search for missing albums too** | The nightly search covers albums. | On | You want only feed checks for music. |
-| **Take whole discographies** | A Release with every album of an artist may fill the album you searched for. | Off | Your Sources mostly post full discographies. |
-| **Tracks an album Release may lack** | Turns away a Release whose file count falls short of the album's track count by more than this. `-1` turns the check off. Only works where a Source gives file counts. | `0` | Your Sources give wrong file counts. |
+| **Take whole discographies** | A Release with every album of an artist may fill the album you searched for. | Off | Your Indexers mostly post full discographies. |
+| **Tracks an album Release may lack** | Turns away a Release whose file count falls short of the album's track count by more than this. `-1` turns the check off. Only works where an Indexer gives file counts. | `0` | Your Indexers give wrong file counts. |
 
 ## If it does not work
 

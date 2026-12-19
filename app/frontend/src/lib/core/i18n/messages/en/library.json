@@ -370,6 +370,8 @@
 	"library.stats.title": "Library stats",
 	"library.stats.files": "Your files",
 	"library.stats.watched": "Who watched what",
+	"library.stats.filesShort": "Files",
+	"library.stats.watchedShort": "Watched",
 	"library.stats.kind": "Kind",
 	"library.stats.kind.movies": "Movies",
 	"library.stats.kind.shows": "Shows",

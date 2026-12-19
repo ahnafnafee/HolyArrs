@@ -25,16 +25,16 @@
 	.tp-count { color: var(--text-muted); font: 500 14px/1 var(--font-ui); letter-spacing: 0; font-variant-numeric: tabular-nums; }
 	.tp :global(.tp-gap) { flex: 1 1 auto; }
 	/* Control capsule; the 44px children keep touch targets large. */
-	.tp :global(.tp-cap) { display: flex; flex: none; align-items: center; gap: 2px; min-width: 0; height: 52px; box-sizing: border-box; padding: 3px; border: 1px solid var(--line); border-radius: calc(14px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--surface-1) 72%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 20px -10px color-mix(in srgb, var(--shade, #000) 35%, transparent); }
+	.tp :global(.tp-cap) { display: flex; flex: none; align-items: center; gap: 2px; min-width: 0; height: var(--topbar-ctl); box-sizing: border-box; padding: 3px; border: 1px solid var(--line); border-radius: calc(14px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--surface-1) 72%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 20px -10px color-mix(in srgb, var(--shade, #000) 35%, transparent); }
 	.tp :global(.tp-cap:empty) { display: none; }
-	.tp :global(.tp-cap .ui-btn.secondary), .tp :global(.tp-cap .trigger.button) { height: 44px; min-height: 44px; padding-inline: 12px; border-radius: var(--r-btn); background: none; box-shadow: none; }
-	.tp :global(.tp-cap .ui-btn.primary), .tp :global(.tp-cap .ui-btn.destructive) { height: 44px; min-height: 44px; border-radius: var(--r-btn); }
+	.tp :global(.tp-cap .ui-btn.secondary), .tp :global(.tp-cap .trigger.button) { height: var(--topbar-in); min-height: var(--topbar-in); padding-inline: 12px; border-radius: var(--r-btn); background: none; box-shadow: none; }
+	.tp :global(.tp-cap .ui-btn.primary), .tp :global(.tp-cap .ui-btn.destructive) { height: var(--topbar-in); min-height: var(--topbar-in); border-radius: var(--r-btn); }
 	.tp :global(.tp-cap .ui-btn.secondary:hover:not(:disabled)), .tp :global(.tp-cap .trigger.button:hover), .tp :global(.tp-cap .trigger.button[aria-expanded='true']) { background: color-mix(in srgb, var(--text) 7%, transparent); }
-	.tp :global(.tp-cap .ui-ibtn) { width: 44px; height: 44px; border-radius: var(--r-btn); }
+	.tp :global(.tp-cap .ui-ibtn) { width: var(--topbar-in); height: var(--topbar-in); border-radius: var(--r-btn); }
 	.tp :global(.tp-cap .tp-lab) { padding: 0 6px 0 12px; color: var(--text-muted); font: 500 13px/1 var(--font-ui); white-space: nowrap; }
 	.tp :global(.tp-cap .tp-val) { padding: 0 12px; font: 600 13.5px/1 var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-	.tp :global(.tp-cap select), .tp :global(.tp-cap input.input) { height: 44px; min-height: 44px; border: 0; border-radius: var(--r-btn); background-color: transparent; box-shadow: none; font: 600 13.5px/1 var(--font-ui); color: var(--text); }
+	.tp :global(.tp-cap select), .tp :global(.tp-cap input.input) { height: var(--topbar-in); min-height: var(--topbar-in); border: 0; border-radius: var(--r-btn); background-color: transparent; box-shadow: none; font: 600 13.5px/1 var(--font-ui); color: var(--text); }
 	.tp :global(.tp-cap select) { min-width: 0; max-width: 100%; padding: 0 30px 0 10px; cursor: pointer; text-overflow: ellipsis; }
 	.tp :global(.tp-cap select:hover), .tp :global(.tp-cap input.input:hover) { background-color: color-mix(in srgb, var(--text) 7%, transparent); }
 	.tp :global(.tp-cap select:focus-visible), .tp :global(.tp-cap input.input:focus-visible) { outline: none; box-shadow: var(--focus-ring); }

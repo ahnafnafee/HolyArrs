@@ -18,6 +18,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediaservers"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/webserver"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
@@ -59,7 +60,7 @@ func (s ExploreSource) List(ctx context.Context, q engine.Request) ([]engine.Ite
 	if e.Paced == nil {
 		// A cold genre page asks up to 9 lists at once; a burst lets them
 		// run side by side instead of 2 s apart (about 6 s cold before).
-		e.Paced = &engine.Paced{Source: ListerSource{L: s.Lister}, Burst: exploreListBurst}
+		e.Paced = &engine.Paced{Source: ListerSource{L: s.Lister}, Burst: exploreListBurst, Who: listAsker, MaxWaiting: exploreListWaiting}
 	}
 	p := e.Paced
 	e.mu.Unlock()
@@ -76,6 +77,17 @@ func (s ExploreSource) List(ctx context.Context, q engine.Request) ([]engine.Ite
 		return got.items, nil
 	}
 	return nil, f.err
+}
+
+// exploreListWaiting is the most lists one person may have waiting: a
+// page asks at most 9 at once, so only a flood of new lists meets it.
+const exploreListWaiting = 30
+
+// listAsker is whose turn a list takes in the queue: the signed-in person,
+// or 0 for the pool builds.
+func listAsker(ctx context.Context) int64 {
+	c, _ := webserver.From(ctx)
+	return c.UserID
 }
 
 // Explore list asks wait this long for the server: longer while nothing is
@@ -111,7 +123,7 @@ func (s ExploreSource) fill(ctx context.Context, key string, q engine.Request, f
 		e.hold.note(f.err, time.Now())
 	}
 	if f.err != nil {
-		if ctx.Err() == nil && !serverDown(f.err) && !serverBusy(f.err) && !metadata.SourceOff(f.err) && s.noteListDown(key, true) && (!errors.Is(f.err, metadata.ErrNoAccess) || listLogDue(f.err, time.Now())) {
+		if ctx.Err() == nil && !errors.Is(f.err, engine.ErrQueueFull) && !serverDown(f.err) && !serverBusy(f.err) && !metadata.SourceOff(f.err) && s.noteListDown(key, true) && (!errors.Is(f.err, metadata.ErrNoAccess) || listLogDue(f.err, time.Now())) {
 			log.Printf("explore: list %s failed: %v", q.List, f.err)
 		}
 		return

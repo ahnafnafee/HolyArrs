@@ -149,7 +149,7 @@ func (p *matroskaParser) readSegment(start, end int64, h *headers) error {
 			if err != nil {
 				return err
 			}
-			h.tracks, tracksDone = tracks, true
+			h.tracks, h.skipped, tracksDone = tracks, p.tracks > maxTracks, true
 		case ebmlInfoID:
 			if infoDone {
 				break
@@ -230,7 +230,7 @@ func (p *matroskaParser) readTracks(start, end int64, depth int) ([]Track, error
 		}
 		p.tracks++
 		if p.tracks > maxTracks {
-			return overLimit("inspect matroska: track budget exceeded")
+			return nil
 		}
 		track, err := p.readTrack(element.start, element.end, depth+1)
 		if err != nil {
@@ -425,7 +425,7 @@ func (p *matroskaParser) each(start, end int64, depth int, visit func(ebmlElemen
 
 func (p *matroskaParser) readElement(position, parentEnd int64, allowUnknown bool) (ebmlElement, int64, error) {
 	p.elements++
-	if p.elements > maxElements {
+	if p.elements > maxHeaderElements {
 		return ebmlElement{}, 0, overLimit("inspect matroska: element budget exceeded")
 	}
 	id, idLength, _, err := p.readVINT(position, 4, true)

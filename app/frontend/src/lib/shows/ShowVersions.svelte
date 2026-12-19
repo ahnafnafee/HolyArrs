@@ -6,7 +6,7 @@
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 	import TitleSection from '#lib/ui/TitleSection.svelte';
 	import { shortFolder } from '#lib/ui/TitleHero.svelte';
-	import Icon from '#lib/ui/Icon.svelte';
+	import VersionRows, { type VersionRow } from '#lib/ui/VersionRows.svelte';
 	import { RelinkFolder, removeCopy, secondVersion, stopItems } from '../mediafiles/index.ts';
 	import { api, message } from '../core/api.ts';
 	import { toasts } from '../core/toasts.svelte.ts';
@@ -17,8 +17,6 @@
 
 	let dialog: HTMLDialogElement | undefined = $state();
 	let relinker: RelinkFolder | undefined = $state();
-	// Shows every Version instead of only the lead one.
-	let all = $state(false);
 	let rules = $state<PickRulesView[]>([]);
 	let folders = $state<LibraryFolder[]>([]);
 	// null means a new Version is being added.
@@ -40,8 +38,27 @@
 	const showFolders = $derived(folders.filter((f) => f.kind === 'show'));
 	// New seasons go to a folder HolyArrs may write to, other than the ones the show's copies sit in.
 	const newSeasonFolders = $derived(showFolders.filter((f) => !f.look_only && !title.versions.some((v) => v.library_folder_id === f.id)));
-	// Main Version, or the first when none is flagged.
-	const lead = $derived((title.versions.find((v) => v.main) ?? title.versions[0])?.id);
+	// One row per Version: the closed row keeps the name and the rules, the open row every value once.
+	const rows = $derived<VersionRow[]>(title.versions.map((v) => {
+		const facts: [string, string][] = [
+			[t('ui.versions.rules'), v.pick_rules_name],
+			[t('ui.versions.audio'), v.audio_languages?.length ? v.audio_languages.join(', ') : t('ui.versions.any')],
+			[t('ui.versions.folder'), v.library_folder_id === title.library_folder_id ? t('ui.versions.withTitle') : shortFolder(v.folder_path)]
+		];
+		if (!v.keep_up_to_date) facts.push([t('ui.versions.updates'), t('ui.versions.notKept')]);
+		const menu: MenuItem[] = [{ label: t('mediafiles.copy.relink'), icon: 'folder', onselect: () => relinker?.open(v) }, ...stopItems(title.id, v, { show: true, hasFiles: true }, onchange), ...(v.main ? [] : [{ label: t('shows.versions.remove', { label: v.label }), icon: 'trash' as const, destructive: true, onselect: () => remove(v) }])];
+		return {
+			id: v.id,
+			name: v.label,
+			mainTag: v.main && v.label.trim().toLowerCase() !== t('ui.versions.main').toLowerCase() && title.versions.length > 1,
+			mainSr: v.main ? t('ui.versions.mainSr') : undefined,
+			chip: v.pick_rules_name,
+			facts,
+			more: v.folder_path ? [[t('ui.versions.fullFolder'), v.folder_path]] : [],
+			menu: staff ? menu : [],
+			onchange: staff ? () => void openEdit(v) : undefined
+		};
+	}));
 
 	// Suggests a second Version that does not clash with an existing label.
 	export async function openAdd() {
@@ -122,7 +139,6 @@
 				toasts.push(t('shows.versions.saved', { label }), 'ok');
 			} else {
 				const v = await api.post<VersionView>(`/titles/${title.id}/versions`, { label, pick_rules_id: vRules, library_folder_id: vFolder, keep_up_to_date: vKeep, new_episodes: vNew, audio_languages: vAudio.split(/[,\s]+/).filter(Boolean), downloader_id: vDownloader, category: vCategory, ...(newSeasons ? { skip_owned: true } : {}) });
-				all = true;
 				if (newSeasons) {
 					try {
 						await api.post(`/titles/${title.id}/search`, { version_id: v.id });
@@ -164,33 +180,14 @@
 {#if staff || title.versions.length > 1}
 <TitleSection id="h-show-versions" title={t('shows.versions.title')} testid="show-versions" primary>
 	{#snippet head()}
-		<div class="tp-head-end">
-			{#if title.versions.length > 1}
-				<Button variant="plain" aria-expanded={all} aria-controls="show-versions-list" onclick={() => (all = !all)}>{all ? t('shows.versions.showLess') : t('shows.versions.seeAll', { count: title.versions.length })}</Button>
-			{/if}
-			{#if staff}
-				<Button onclick={openNewSeasons} data-testid="new-seasons-folder">{t('shows.versions.newSeasons')}</Button>
-				<Button icon="plus" onclick={openAdd}>{t('shows.versions.add')}</Button>
-			{/if}
-		</div>
+		{#if staff}
+			<div class="tp-head-end">
+				<Menu label={t('ui.versions.options')} items={[{ label: t('shows.versions.newSeasons'), icon: 'folder', onselect: () => void openNewSeasons(), testid: 'new-seasons-folder' }]} width={260} />
+				<Button icon="plus" onclick={openAdd}>{t('ui.versions.add')}</Button>
+			</div>
+		{/if}
 	{/snippet}
-	<ul class="versions tp-vrow" id="show-versions-list" aria-label={t('shows.versions.title')}>
-		{#each title.versions as v (v.id)}
-			<li class="version" data-testid="version" hidden={!all && v.id !== lead}>
-				<b>{v.label}{v.main ? ` (${t('shows.versions.mainShort')})` : ''}</b>
-				<div class="xs muted">{t('shows.versions.audioRequired', { languages: v.audio_languages?.join(', ') || t('shows.versions.any') })}</div>
-				<div class="xs muted">{t('shows.versions.pickRules', { name: v.pick_rules_name })}{v.keep_up_to_date ? '' : ` · ${t('shows.versions.notKeptUp')}`}</div>
-				{#if staff}
-					<div class="xs muted path">{t('shows.versions.inFolder', { path: shortFolder(v.folder_path) })}</div>
-					<details class="xs muted"><summary>{t('shows.versions.details')}</summary><span class="mono path">{v.folder_path}</span></details>
-					<div class="row">
-						<Button variant="plain" onclick={() => openEdit(v)} aria-label={t('shows.versions.changeThe', { label: v.label })}>{t('shows.versions.change')}</Button>
-						<Menu label={t('shows.versions.actionsFor', { label: v.label })} items={[{ label: t('mediafiles.copy.relink'), icon: 'folder', onselect: () => relinker?.open(v) }, ...stopItems(title.id, v, { show: true, hasFiles: true }, onchange), ...(v.main ? [] : [{ label: t('shows.versions.remove', { label: v.label }), icon: 'trash', destructive: true, onselect: () => remove(v) }])] as MenuItem[]} width={260} align="start" />
-					</div>
-				{/if}
-			</li>
-		{/each}
-	</ul>
+	<VersionRows id="show-versions-list" rows={rows} changeLabel={(r) => t('shows.versions.changeThe', { label: r.name })} menuLabel={(r) => t('shows.versions.actionsFor', { label: r.name })} />
 	{#if title.versions.length > 1}
 		<p class="xs muted">{t('shows.versions.mainOnly')}</p>
 	{/if}
@@ -252,28 +249,6 @@
 </dialog>
 
 <style>
-	details > summary {
-		display: inline-flex;
-		align-items: center;
-		min-height: 24px;
-		min-width: 24px;
-		padding: 2px 4px;
-		cursor: pointer;
-	}
-	@media (pointer: coarse) {
-		details > summary { min-height: 44px; }
-	}
-	.versions .version[hidden] {
-		display: none;
-	}
-	.versions .version {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-	}
-	.path {
-		overflow-wrap: anywhere;
-	}
 	/* Native dialog styled as a modal card. */
 	.modal { width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: var(--s-6); border: 0; border-radius: var(--r-modal); background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-modal); }
 	.modal::backdrop { background: var(--scrim); }

@@ -191,7 +191,7 @@
 
 <form class="ui-search" role="search" onsubmit={submitted}>
 	<span class="glow" aria-hidden="true"></span>
-	<span class="ic" aria-hidden="true"><Icon name="search" size={18} /></span>
+	<span class="ic" aria-hidden="true"><Icon name="search" size={16} /></span>
 	<label class="sr-only" for={id}>{nsfw ? t('discover.nsfw.query') : settings ? t('discover.searchField.searchSettings') : t('discover.searchField.searchForATitle')}</label>
 	{#if nsfw}
 		<input {id} bind:this={el} type="search" value={shown} maxlength="200" oninput={(e) => (nsfwScope.term = e.currentTarget.value)} onkeydown={(e) => { if (e.key === 'Escape') { e.preventDefault(); clearOrClose(); } }} placeholder={t('discover.nsfw.query')} autocomplete="off" spellcheck="false" enterkeyhint="search" data-testid={testid} />
@@ -213,13 +213,15 @@
 </form>
 
 <style>
-	.ui-search { position: relative; display: flex; align-items: center; width: clamp(280px, 36vw, 560px); max-width: 100%; border-radius: var(--r-pill); box-shadow: 0 8px 24px color-mix(in srgb, var(--shade, #000) 18%, transparent), 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); }
-	.glow { position: absolute; inset: -6px; border-radius: var(--r-pill); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 16%, transparent), 0 0 28px color-mix(in srgb, var(--accent) 22%, transparent); opacity: 0; pointer-events: none; }
+	.ui-search { position: relative; display: flex; align-items: center; width: clamp(280px, 36vw, 560px); max-width: 100%; height: var(--topbar-ctl); box-sizing: border-box; padding: 3px; border: 1px solid var(--line); border-radius: calc(14px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--surface-1) 72%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 6px 20px -10px color-mix(in srgb, var(--shade, #000) 35%, transparent); }
+	.ui-search:hover { border-color: color-mix(in srgb, var(--line-strong) 60%, var(--line)); }
+	.ui-search:focus-within { border-color: var(--line-strong); background: color-mix(in srgb, var(--surface-1) 86%, transparent); }
+	.glow { position: absolute; inset: -6px; border-radius: calc(18px * var(--radius-scale, 1)); box-shadow: 0 0 28px color-mix(in srgb, var(--text) 14%, transparent); opacity: 0; pointer-events: none; }
 	.ic { position: absolute; z-index: 1; inset-inline-start: 15px; display: grid; color: var(--text-muted); pointer-events: none; }
-	input { flex: 1; min-width: 0; height: 44px; padding-block: 0; padding-inline: 42px 64px; border: 1px solid transparent; border-radius: var(--r-pill); background: color-mix(in srgb, var(--surface-2) 70%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); color: var(--text); font: var(--t-body); }
-	.scope { position: absolute; z-index: 1; inset-inline-start: 40px; display: inline-flex; align-items: center; gap: 2px; height: 28px; padding-block: 0; padding-inline: 12px 3px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text); font: var(--t-subhead); font-size: 13px; transition: background var(--dur-fast) var(--ease-out); }
+	input { flex: 1; min-width: 0; height: var(--topbar-in); padding-block: 0; padding-inline: 36px 64px; border: 0; border-radius: var(--r-btn); background: none; color: var(--text); font: var(--t-callout); }
+	.scope { position: absolute; z-index: 1; inset-inline-start: 40px; display: inline-flex; align-items: center; gap: 2px; height: 28px; padding-block: 0; padding-inline: 12px 3px; border-radius: var(--r-btn); background: var(--surface-2); color: var(--text); font: var(--t-subhead); font-size: 13px; transition: background var(--dur-fast) var(--ease-out); }
 	.scope:hover { background: var(--surface-3); }
-	.scope button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; opacity: 0.75; cursor: pointer; }
+	.scope button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: calc(8px * var(--radius-scale, 1)); background: none; color: inherit; opacity: 0.75; cursor: pointer; }
 	.scope button:hover { opacity: 1; background: rgb(127 127 127 / 18%); }
 	.scope button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	input.dlscoped { padding-inline-start: 164px; }
@@ -227,12 +229,12 @@
 	input::placeholder { color: var(--text-muted); text-overflow: ellipsis; }
 	input::-webkit-search-cancel-button { display: none; }
 	input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-	.hint { position: absolute; inset-inline-end: 14px; padding: 2px 7px; border-radius: var(--r-sm); border: 1px solid var(--line); color: var(--text-muted); font: 500 11px/1.4 var(--font-ui); pointer-events: none; }
-	.close { position: absolute; z-index: 1; inset-inline-end: 4px; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); cursor: pointer; }
+	.hint { position: absolute; inset-inline-end: 11px; padding: 2px 7px; border-radius: var(--r-sm); border: 1px solid var(--line); color: var(--text-muted); font: 500 11px/1.4 var(--font-ui); pointer-events: none; }
+	.close { position: absolute; z-index: 1; inset-inline-end: 4px; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: var(--r-btn); background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); cursor: pointer; }
 	.close:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	form:has(.close) .clear { inset-inline-end: 42px; }
 	form:has(.close) input { padding-inline-end: 84px; }
-	.clear { position: absolute; z-index: 1; inset-inline-end: 4px; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: var(--r-pill); background: none; color: var(--text-muted); cursor: pointer; }
+	.clear { position: absolute; z-index: 1; inset-inline-end: 4px; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: var(--r-btn); background: none; color: var(--text-muted); cursor: pointer; }
 	.clear:hover { color: var(--text); }
 	.clear:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 </style>

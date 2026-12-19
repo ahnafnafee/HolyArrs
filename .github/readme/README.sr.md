@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.2: ручни увоз датотека из Библиотеке.** Датотекама филмова се пре увоза проверавају трајање, слика и звук, уз много исправки. [Погледај шта је ново](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: мање заглављених преузимања.** Поправљени су мртви и заустављени торенти, Usenet увози и банер метаподатака. [Погледај шта је ново](https://holyarrs.com/whats-new/)
 
 > Сваки постер, трејлер и оцена у твом HolyArrs-у долази са сервера који сам водим и плаћам сâм, да би остао бесплатан за све. Ако је HolyArrs учинио твоје филмске вечери мало лепшим, спонзор држи светло упаљеним за све нас 💛
 >
@@ -82,7 +82,7 @@ services:
 docker compose up -d
 ```
 
-Отвори `http://your-server:6262` и направи налог власника. Кратко подешавање те води кроз фолдере, преузимач и један Source.
+Отвори `http://your-server:6262` и направи налог власника. Кратко подешавање те води кроз фолдере, преузимач и један Indexer.
 
 Без API кључева које треба тражити. Без другог контејнера. Свако подешавање је објашњено у [приручнику](#manual) даље доле.
 
@@ -109,15 +109,15 @@ docker compose up -d
 
 ## 🎬 Затражи наслов и појавиће се у твојој библиотеци
 
-Неко затражи наслов. HolyArrs претражује твоје Sources, бира најбољи релиз по твојим Pick rules, шаље га твом преузимачу и слаже га у твоју библиотеку. Твој медија сервер сазнаје за то чим стигне.
+Неко затражи наслов. HolyArrs претражује твоје Indexers, бира најбољи релиз по твојим Quality Rules, шаље га твом преузимачу и слаже га у твоју библиотеку. Твој медија сервер сазнаје за то чим стигне.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Прегледај као стриминг апликацију. Затражи било шта. Она то пронађе. Право у твој преузимач. Титлови сачувани. У твојој библиотеци." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | Прегледај као стриминг апликацију. Пређи мишем преко наслова и трејлер почиње. |
-| 🙋 **Requests** | Цела серија или само једна сезона. Ти одобраваш, или пусти поуздане људе да прескоче ред. Листе за гледање из Plex-а и Pulsarr-а могу да постану захтеви. |
-| 🎯 **Pick rules** | Ти одлучујеш који релиз побеђује: величина, квалитет, језик. |
+| 🙋 **Requests** | Филм, цела серија или само једна сезона. Ти одобраваш, или пусти поуздане људе да прескоче ред. Листе за гледање из Plex-а и Pulsarr-а могу да постану захтеви. |
+| 🎯 **Quality Rules** | Ти одлучујеш који релиз побеђује: величина, квалитет, језик. |
 | 💬 **Титлови** | На језицима које изабереш, пронађени на сајтовима за титлове и сачувани уз фајл. |
 | 📅 **Calendar** | Шта се следеће емитује за све што пратиш. |
 | 🔔 **Alerts** | Discord, имејл, Telegram, ntfy, Gotify, Pushover или webhook. |
@@ -148,27 +148,26 @@ docker compose up -d
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Преузимачи: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Медија сервери: Plex, Jellyfin, Emby." /></picture>
 
 - **Преузимачи:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Медија сервери:** Plex, Jellyfin, Emby
-- **Sources:** било који Torznab или Newznab индексер, или Prowlarr или Jackett
-- **Увози твоје подешавање са:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Медија сервери:** Plex, Jellyfin, Emby, Silo (пробна верзија), Kodi, Navidrome/Subsonic
+- **Indexers:** уграђени торент сајтови, било који Torznab или Newznab индексер, или твој Prowlarr или Jackett
 
 <a id="moving"></a>
 
 ## 🚚 Понеси своје старо подешавање са собом
 
-Отвори **Settings > Import from other apps**, додај адресу и API кључ сваке старе апликације (или бекап zip), изабери шта прелази, па изабери **Import**. Увоз можеш касније да поништиш.
+Отвори **Settings > Import from Old Apps**, додај адресу и API кључ сваке старе апликације (qBittorrent: или корисничко име и лозинку) (или бекап zip), изабери шта прелази, па изабери **Import**. Увоз можеш касније да поништиш.
 
 | Са | Шта прелази |
 |---|---|
-| Sonarr, Radarr, Lidarr | Library folder-и, наслови, профили квалитета као Pick rules, изузеци, именовање, индексери и клијенти за преузимање |
-| Prowlarr | Индексери као Sources |
-| Bazarr | Подразумевани језици титлова |
+| Sonarr, Radarr, Lidarr | Library folder-и, наслови, профили квалитета као Quality Rules, изузеци, именовање, индексери и клијенти за преузимање |
+| Prowlarr | Индексери |
+| Bazarr | Подразумевани језици титлова и сајтови за титлове којима не треба налог |
 | Seerr, Overseerr | Људи и њихови захтеви на чекању или одобрени |
 | qBittorrent, SABnzbd | Преузимачи |
 
 HolyArrs само чита твоје старе апликације и ништа у њима не мења, па можеш да вртиш обе једну уз другу док му не поверујеш.
 
-Кључеви и лозинке остају иза; унесеш их поново или их увезеш из фајла. Прилагођени формати, тагови и историја не прелазе. Медија фајлови се никад не премештају. Корак по корак: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Кључеви и лозинке остају иза; унесеш их поново или их увезеш из фајла. Прилагођени формати прелазе као особине Quality Rules које их бодују; тагови не. Sonarr и Radarr доносе скорашњу историју преузимања. Медија фајлови се никад не премештају. Корак по корак: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Шта још не ради
 
@@ -281,7 +280,7 @@ docker run -d \
 | `-v /tv` | Опционо. Library folder за серије. |
 | `-v /music` | Опционо. Library folder за музику. |
 | `-v /downloads` | Опционо. Фолдер за преузимање твог преузимача. |
-| `--read-only=true` | Опционо. Само `/config` и `/tmp` морају бити уписиви. |
+| `--read-only=true` | Опционо. Додај `--tmpfs /tmp`; само `/config` и `/tmp` морају бити уписиви. |
 | `--user=1000:1000` | Опционо. Покрени као фиксан корисник. `PUID` и `PGID` се тада игноришу. |
 
 Још променљивих (реверс прокси, URL база, путања за чување): [Променљиве окружења](https://docs.HolyArrs.com/reference/env-vars/).
@@ -312,7 +311,7 @@ HolyArrs никад не мења власника твојих медија ф�
 
 Отвори `http://your-server:6262` и одмах направи налог власника. Нема подразумеване лозинке. Док га не направиш, власник постаје ко први отвори HolyArrs.
 
-Подешавање које се затим отвара тражи твоје фолдере, преузимач и један Source. Водич: [First run](https://docs.HolyArrs.com/start/first-run/).
+Подешавање које се затим отвара тражи твоје фолдере, преузимач и један Indexer. Водич: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -337,7 +336,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Ако нова верзија мења начин чувања података, HolyArrs прво направи бекап. Да се вратиш на њега: `docker exec holyarrs /holyarrs restore --pre-update`, па `docker restart holyarrs`. Никад не уклањај `/config` током ажурирања. Погледај [Updates](https://docs.HolyArrs.com/run/updates/).
+Ако нова верзија мења начин чувања података, HolyArrs прво направи бекап. Да се вратиш, прати [Повратак на старију верзију](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). Никад не уклањај `/config` током ажурирања.
 
 ## Безбедност
 
@@ -395,7 +394,7 @@ Image нема shell, зато `docker exec -it holyarrs /bin/bash` неће р�
 | --- | --- |
 | Питање | [Discord](https://discord.com/invite/mthsvesKpC) |
 | Идеју или глас | [r/HolyArrs](https://reddit.com/r/HolyArrs) и [мапу пута](https://holyarrs.com/roadmap/) |
-| Грешку | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (само грешке и мапа пута) |
+| Грешку | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (грешке, мапа пута и планирани pull request-ови) |
 | Безбедносни проблем | [SECURITY](../SECURITY.md) |
 | Било шта друго | support@HolyArrs.com |
 
@@ -403,7 +402,7 @@ Image нема shell, зато `docker exec -it holyarrs /bin/bash` неће р�
 
 Прочитај [CONTRIBUTING](../CONTRIBUTING.md), па [Architecture](../../docs/dev/architecture.md) и [Setup](../../docs/dev/setup.md). Отвори issue пре веће измене.
 
-На твом првом pull request-у бот тражи да прихватиш кратак уговор о лиценци ([CLA.md](../CLA.md)). Један клик, једном.
+На твом првом pull request-у бот тражи да прихватиш кратак уговор о лиценци ([CLA.md](../CLA.md)). Одговориш једном реченицом, једном.
 
 ## Лиценца
 

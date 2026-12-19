@@ -85,7 +85,7 @@
 	.folders li + li { border-top: 1px solid var(--line); }
 	.folder { display: flex; align-items: center; gap: var(--s-2); width: 100%; min-height: 44px; padding: var(--s-2) var(--s-3); border: 0; background: none; color: var(--text); font: var(--t-callout); text-align: start; cursor: pointer; }
 	.folder:hover:not(:disabled) { background: var(--surface-2); }
-	.folder:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+	.folder:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: -2px; }
 	.name { overflow-wrap: anywhere; min-width: 0; }
 	.count { flex: 1 1 auto; min-width: 0; }
 </style>

@@ -11,12 +11,12 @@ This is a small API made only for those apps. For your own scripts, use the [Hol
 
 ## Turn it on
 
-It is off by default. While off, every address under `/sonarr/` and `/radarr/` answers 404.
+It is off by default. While off, every address under `/sonarr/`, `/radarr/` and `/lidarr/` answers 404.
 
-1. Open **Settings > API**.
+1. Open **Settings > API Keys**.
 2. On the **Requests from Seerr and Overseerr** card, switch on **Answer Seerr and Overseerr**.
 3. Click **Make key** next to **Shows**. This is the Sonarr-side key. Copy it now; it is shown once.
-4. Click **Make key** next to **Movies**. This is the Radarr-side key. Copy it too.
+4. Click **Make key** next to **Movies**. This is the Radarr-side key. Copy it too. With Music on, **Make key** next to **Music** does the same for `/lidarr`.
 5. Note the address for each side on the card, such as `/sonarr`. Under a URL base it shows `/holyarrs/sonarr`. Use what the card shows.
 
 Making a key asks for your password again if you have not signed in with it recently. Then set up each app: see [Old-app API clients](../reference/old-app-api-clients/).
@@ -29,7 +29,7 @@ Seerr stores keys in plain text in its settings file. That is why **Let these ap
 
 | Setting | What it does | Default |
 |---|---|---|
-| **Answer Seerr and Overseerr** | Turns `/sonarr` and `/radarr` on or off together. | Off |
+| **Answer Seerr and Overseerr** | Turns `/sonarr`, `/radarr` and `/lidarr` on or off together. | Off |
 | **Make key** / **New key** | Makes the key for that side. A new key stops the old one at once. | |
 | **Remove key** | Deletes that side's key. Apps using it are refused. | |
 | **Let these apps delete files** | When off, removing a title in an app leaves the files, and deleting one episode or movie file is refused. When on, files go to the holding folder first, like every HolyArrs delete. | Off |
@@ -75,7 +75,8 @@ Signed in with your password. Key calls need a recent password sign-in.
 | Let apps delete files | `PUT /api/v1/settings/old-app-api` with `{"delete_files": true}` |
 | Make the Sonarr-side key | `POST /api/v1/settings/old-app-api/keys/sonarr` |
 | Make the Radarr-side key | `POST /api/v1/settings/old-app-api/keys/radarr` |
-| Remove a key | `DELETE /api/v1/settings/old-app-api/keys/sonarr` (or `radarr`) |
+| Make the Music key | `POST /api/v1/settings/old-app-api/keys/lidarr` |
+| Remove a key | `DELETE /api/v1/settings/old-app-api/keys/sonarr` (or `radarr`, `lidarr`) |
 
 </details>
 

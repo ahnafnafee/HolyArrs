@@ -185,6 +185,7 @@ GET /api/v1/library-folders/{id}/tidy auth=manage_library scope=read assurance=f
 GET /api/v1/library/cleanup-rules auth=users scope=admin assurance=false part=media
 GET /api/v1/library/cleanup-rules/{id}/preview auth=users scope=admin assurance=false part=media
 GET /api/v1/library/copies auth=manage_library scope=read assurance=false part=movies
+GET /api/v1/library/grid auth=signed_in scope=read assurance=false part=media
 GET /api/v1/library/leaving-soon auth=signed_in scope=read assurance=false part=media
 GET /api/v1/library/search auth=signed_in scope=read assurance=false part=media
 GET /api/v1/library/stats auth=manage_library scope=admin assurance=false part=media
@@ -244,6 +245,7 @@ GET /api/v1/needs-decision auth=manage_library scope=read assurance=false part=m
 GET /api/v1/never-add auth=manage_library scope=read assurance=false part=media
 GET /api/v1/openapi.json auth=signed_in scope=read assurance=false part=core
 GET /api/v1/outside-lists auth=settings scope=read assurance=false part=media
+GET /api/v1/outside-lists/plugin-lists auth=settings scope=read assurance=false part=media
 GET /api/v1/own-traits auth=manage_library scope=read assurance=false part=media
 GET /api/v1/parts auth=signed_in scope=read assurance=false part=core
 GET /api/v1/people/popular auth=signed_in scope=read assurance=false part=movies
@@ -258,6 +260,7 @@ GET /api/v1/plugin-hooks/downloader auth=owner scope=admin assurance=false part=
 GET /api/v1/plugin-hooks/events auth=owner scope=admin assurance=false part=core
 GET /api/v1/plugin-hooks/import-check auth=owner scope=admin assurance=false part=core
 GET /api/v1/plugin-hooks/links auth=owner scope=admin assurance=false part=core
+GET /api/v1/plugin-hooks/lists auth=owner scope=admin assurance=false part=core
 GET /api/v1/plugin-hooks/mediaserver auth=owner scope=admin assurance=false part=core
 GET /api/v1/plugin-hooks/metadata auth=owner scope=admin assurance=false part=core
 GET /api/v1/plugin-hooks/pages auth=owner scope=admin assurance=false part=core
@@ -605,6 +608,7 @@ POST /api/v1/manual-import/folders auth=users scope=admin assurance=false part=m
 POST /api/v1/manual-import/scan auth=settings scope=write assurance=false part=media
 POST /api/v1/mcp auth=signed_in scope=mcp assurance=false part=core
 POST /api/v1/media-servers auth=settings scope=write assurance=false part=core
+POST /api/v1/media-servers/{id}/playback/tautulli auth=owner scope=admin assurance=false part=core
 POST /api/v1/media-servers/{id}/test auth=settings scope=write assurance=false part=core
 POST /api/v1/messages/read auth=signed_in scope=write assurance=false part=wishlist
 POST /api/v1/migrate/downloaders auth=users scope=admin assurance=false part=core
@@ -646,6 +650,7 @@ POST /api/v1/plugin-hooks/botcheck auth=owner scope=admin assurance=false part=c
 POST /api/v1/plugin-hooks/downloader auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/import-check auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/link auth=owner scope=admin assurance=false part=core
+POST /api/v1/plugin-hooks/lists auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/mediaserver auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/metadata auth=owner scope=admin assurance=false part=core
 POST /api/v1/plugin-hooks/notify auth=owner scope=admin assurance=false part=core

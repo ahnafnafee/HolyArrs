@@ -1,6 +1,7 @@
 package importer
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"os"
@@ -58,6 +59,60 @@ func TestPluginIsGivenTheUnpackedVideo(t *testing.T) {
 	if err != nil || imp.State != "done" {
 		t.Fatalf("import %v %+v", err, imp)
 	}
+	noLeftovers(t, w.dl)
+}
+
+func zippedRel(t *testing.T) world {
+	fakeDisk(t, 10<<30)
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	f, err := zw.Create(relName + ".mkv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.Write(video); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return packedWorld(t, map[string][]byte{"Rel/" + relName + ".zip": buf.Bytes()})
+}
+
+// A zipped release gives the plugin the unpacked video too, kept while it
+// works and reused by the import.
+func TestPluginIsGivenTheUnzippedVideo(t *testing.T) {
+	w := zippedRel(t)
+	var given []string
+	answer := CheckWait
+	im := &Importer{Store: w.s, Check: func(_ context.Context, a CheckAsk) CheckAnswer {
+		given = a.Import
+		for _, p := range a.Import {
+			if b, err := os.ReadFile(p); err != nil || !bytes.Equal(b, video) {
+				t.Errorf("plugin was given %s, not readable: %v", p, err)
+			}
+		}
+		return CheckAnswer{Answer: answer, Waiting: []string{"enc"}}
+	}}
+	_, _ = im.Import(context.Background(), w.dlID, false, domain.System)
+	if len(given) != 1 || !strings.Contains(given[0], ".holyarrs-unpack-") || filepath.Ext(given[0]) != ".mkv" {
+		t.Fatalf("given %v", given)
+	}
+	answer = CheckPass
+	imp, err := im.Import(context.Background(), w.dlID, false, domain.System)
+	if err != nil || imp.State != "done" {
+		t.Fatalf("import %v %+v", err, imp)
+	}
+	noLeftovers(t, w.dl)
+}
+
+// A plugin that turns a zipped release down leaves no unpack behind.
+func TestRejectedZippedReleaseLeavesNoUnpack(t *testing.T) {
+	w := zippedRel(t)
+	im := &Importer{Store: w.s, Check: func(context.Context, CheckAsk) CheckAnswer {
+		return CheckAnswer{Answer: CheckReject, Reason: "bad audio"}
+	}}
+	_, _ = im.Import(context.Background(), w.dlID, false, domain.System)
 	noLeftovers(t, w.dl)
 }
 

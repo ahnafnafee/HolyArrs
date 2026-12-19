@@ -3,6 +3,7 @@
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
+	import SettingRow from '#lib/ui/SettingRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import { api, message } from '#lib/core/api.ts';
@@ -239,13 +240,9 @@
 
 {#if own.manage && o}
 	<!-- Hands-off mode never scans files. -->
-	{#if !session.s.handsOff}<button type="button" class="lo-row" data-testid="rescan-row" disabled={busy === 'rescan'} onclick={rescan}>
-		<span><b>{t('discover.leftovers.rescanFolder')}</b><small>{busy === 'rescan' ? t('discover.leftovers.rescanningShort') : t('discover.leftovers.rescanHint')}</small></span><Icon name="refresh" size={16} />
-	</button>{/if}
+	{#if !session.s.handsOff}<SettingRow label={t('discover.leftovers.rescanFolder')} tip={busy === 'rescan' ? t('discover.leftovers.rescanningShort') : t('discover.leftovers.rescanHint')} tipWrap disabled={busy === 'rescan'} onclick={rescan} testid="rescan-row"><span style="color: var(--accent-text); font: 600 14px/1 var(--font-ui)">{t('discover.leftovers.scanButton')}</span></SettingRow>{/if}
 	{#if open.length || alone.length}
-		<button type="button" class="lo-row" data-testid="leftovers-row" onclick={openList}>
-			<span><b>{t('discover.leftovers.title')}</b><small>{copies ? t(copies === 1 ? 'discover.leftovers.copiesOne' : 'discover.leftovers.copiesOther', { n: copies }) : open.length ? t(open.length === 1 ? 'discover.leftovers.countOne' : 'discover.leftovers.countOther', { n: open.length }) : t('discover.leftovers.aloneCount', { n: alone.length })}</small></span><Icon name="chevronRight" size={16} />
-		</button>
+		<SettingRow label={t('discover.leftovers.title')} tip={copies ? t(copies === 1 ? 'discover.leftovers.copiesOne' : 'discover.leftovers.copiesOther', { n: copies }) : open.length ? t(open.length === 1 ? 'discover.leftovers.countOne' : 'discover.leftovers.countOther', { n: open.length }) : t('discover.leftovers.aloneCount', { n: alone.length })} tipWrap onclick={openList} testid="leftovers-row"><Icon name="chevronRight" size={16} /></SettingRow>
 	{/if}
 
 	<Sheet bind:open={listOpen} title={t('discover.leftovers.title')} description={t(o?.kind === 'movie' ? 'discover.leftovers.introMovie' : 'discover.leftovers.intro')} size="lg">
@@ -353,13 +350,9 @@
 {/if}
 
 <style>
-	.lo-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 14px 20px; border: 0; background: none; color: var(--text); text-align: start; cursor: pointer; font: inherit; box-shadow: inset 0 .5px 0 color-mix(in srgb, var(--text) 10%, transparent); }
-	.lo-row:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
-	.lo-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
-	.lo-row:disabled { cursor: progress; opacity: .7; }
-	.lo-row span, .lo-text { display: grid; gap: 3px; min-width: 0; }
-	.lo-row b, .lo-text b { font: 600 15px/1.2 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.lo-row small, .lo-text small { color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); overflow-wrap: anywhere; }
+	.lo-text { display: grid; gap: 3px; min-width: 0; }
+	.lo-text b { font: 600 15px/1.2 var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.lo-text small { color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); overflow-wrap: anywhere; }
 	.lo-bulk { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; margin-bottom: 12px; border-radius: var(--r-card); background: var(--surface-2); }
 	.lo-bulk span { display: grid; gap: 3px; min-width: 0; }
 	.lo-bulk b { font: 600 15px/1.2 var(--font-ui); }
@@ -371,7 +364,7 @@
 	.lo-confirm { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
 	.lo-alone { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 8px 0; border: 0; background: none; color: var(--text-muted); font: 600 13px/1.2 var(--font-ui); cursor: pointer; }
 	.lo-seasons { display: flex; flex-wrap: wrap; gap: 8px; }
-	.lo-seasons button { padding: 8px 14px; border: 0; border-radius: var(--r-pill); background: var(--surface-2); color: var(--text); font: 600 14px/1.2 var(--font-ui); cursor: pointer; }
+	.lo-seasons button { padding: 8px 14px; border: 0; border-radius: var(--r-btn); background: var(--surface-2); color: var(--text); font: 600 14px/1.2 var(--font-ui); cursor: pointer; }
 	.lo-seasons button.on { background: var(--accent); color: var(--on-accent, #fff); }
 	.lo-hint { margin: 14px 0 6px; color: var(--text-muted); font: 500 13px/1.3 var(--font-ui); }
 	.lo-hint.warn { color: var(--warn-text, var(--text)); }

@@ -38,7 +38,6 @@ async function searchAll(sheet: Locator, count: number) {
 }
 
 const release = (scope: Locator, part: string) => scope.getByTestId('release').filter({ has: scope.page().locator('.rs-name', { hasText: part }) });
-// The verdict a row says out loud ("Turned down", "Chosen"); a Release that passed and lost has none.
 const verdict = (row: Locator) => row.locator('.rs-verdict');
 
 test.beforeAll(async ({ browser }) => {
@@ -90,8 +89,8 @@ test('Choose a release shows every Release with its verdict and plain reasons; t
 	await expect(sheet).toBeHidden();
 	const again = await chooseRelease(page);
 	await again.getByRole('tab', { name: /^All/ }).click();
-	await expect(verdict(release(again, '.HDCAM.'))).toHaveText('Chosen');
-	await expect(release(again, '.HDCAM.')).toContainText('Sent');
+	await expect(verdict(release(again, '.HDCAM.'))).toHaveText('Previously chosen');
+	await expect(release(again, '.HDCAM.')).not.toContainText('Sent');
 	await page.keyboard.press('Escape');
 	await expect(again).toBeHidden();
 });

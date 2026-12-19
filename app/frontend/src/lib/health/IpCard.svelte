@@ -2,8 +2,7 @@
 	// The public address HolyArrs and its torrent clients use, to check a VPN. No service can name an address as a VPN's, so it only says when the two are the same.
 	import { onMount } from 'svelte';
 	import { t } from '#lib/core/i18n/i18n.svelte.ts';
-	import SettingsCard from '#lib/ui/SettingsCard.svelte';
-	import Field from '#lib/ui/Field.svelte';
+	import '#lib/ui/sections.css';
 	import { api, ApiError } from '#lib/core/api.ts';
 	import { plainMessage as message } from '#lib/core/settings.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
@@ -47,43 +46,46 @@
 </script>
 
 {#if !gone}
-	<SettingsCard id="ip-card" title={t('health.ip.title')} description={t('health.ip.desc')}>
+	<section class="sx-sec" id="ip-card" aria-labelledby="ip-title">
+		<div class="sx-h"><h2 id="ip-title">{t('health.sx.network')}</h2></div>
 		{#if view}
-			<div class="ips" data-testid="ip-check">
+			<div class="sx-card" data-testid="ip-check">
 				{#if view.setting !== 'off'}
-					<dl>
-						<div>
-							<dt>HolyArrs</dt>
-							<dd class:mono={view.own.length > 0}>{view.own.length ? view.own.join(', ') : view.own_state === 'no_server' ? t('health.ip.noServer') : t('health.ip.failed')}</dd>
-						</div>
-						{#each view.downloaders as d, i (i)}
-							<div>
-								<dt>{d.name}</dt>
-								<dd class:mono={d.ips.length > 0}>{d.ips.length ? d.ips.join(', ') : t('health.ip.unknown')}</dd>
-								{#if d.same}<dd class="same">{t('health.ip.same')}</dd>{/if}
+					{@const ownText = view.own.length ? view.own.join(', ') : view.own_state === 'no_server' ? t('health.ip.noServer') : t('health.ip.failed')}
+					{#each view.downloaders as d, i (i)}
+						{@const known = d.ips.length > 0}
+						<div class="sx-row">
+							<span class="sx-ri" class:w={known && d.same} aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M4 12h16M12 4c2.5 2.3 2.5 13.7 0 16M12 4c-2.5 2.3-2.5 13.7 0 16" /></svg></span>
+							<div class="sx-tx">
+								<b>{t('health.ip.title')}</b>
+								<small>HolyArrs {ownText} &middot; {d.name} {known ? d.ips.join(', ') : 'not reported yet'}{#if known} ({d.same ? 'same' : 'different'}){/if}</small>
+								{#if known}<small class:am={d.same}>{d.same ? t('health.ip.same') : 'Downloads go through a different address than HolyArrs. Your VPN looks on.'}</small>{:else}<small>Shows once the Downloader reaches trackers or peers.</small>{/if}
 							</div>
-						{/each}
-					</dl>
+						</div>
+					{:else}
+						<div class="sx-row">
+							<span class="sx-ri" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M4 12h16M12 4c2.5 2.3 2.5 13.7 0 16M12 4c-2.5 2.3-2.5 13.7 0 16" /></svg></span>
+							<div class="sx-tx"><b>{t('health.ip.title')}</b><small>HolyArrs {ownText}</small></div>
+						</div>
+					{/each}
 				{/if}
-				<Field id="ip-setting" label={t('health.ip.setting')}>
-					<select id="ip-setting" class="input" value={view.setting} disabled={busy} onchange={(e) => save(e.currentTarget.value)}>
+				<div class="sx-row">
+					<label class="sx-tx" for="ip-setting"><b>{t('health.ip.setting')}</b></label>
+					<span class="sx-ac"><select id="ip-setting" class="sel" value={view.setting} disabled={busy} onchange={(e) => save(e.currentTarget.value)}>
 						<option value="show">{t('health.ip.show')}</option>
 						<option value="warn">{t('health.ip.warn')}</option>
 						<option value="off">{t('health.ip.off')}</option>
-					</select>
-				</Field>
+					</select></span>
+				</div>
 			</div>
 		{/if}
 		{#if err}<p class="err" role="alert">{err}</p>{/if}
-	</SettingsCard>
+	</section>
 {/if}
 
 <style>
-	.ips { display: flex; flex-direction: column; gap: 16px; }
-	dl { display: flex; flex-direction: column; gap: 8px; margin: 0; }
-	dt { color: var(--text-muted); }
-	dd { margin: 0; overflow-wrap: anywhere; }
-	.mono { font-family: var(--font-mono); }
-	.same { color: color-mix(in srgb, var(--wait) 60%, var(--text)); font-weight: 600; }
-	.err { color: var(--bad-text); margin: 8px 0 0; }
+	.sel { height: 34px; max-width: 100%; padding: 0 10px; border: 0; border-radius: calc(10px * var(--radius-scale, 1)); background: var(--surface-3); color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; }
+	.sel:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+	@media (pointer: coarse) { .sel { height: 40px; } }
+	.err { margin: 0; font-size: 13px; color: var(--wait-text); }
 </style>

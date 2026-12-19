@@ -36,7 +36,7 @@ Not sure which? Look up your model's **Package Arch** in Synology's CPU list. `h
 
 ## Update
 
-HolyArrs tells you when a new version is out and never installs it. The package does not update by itself either.
+HolyArrs tells you when a new version is out. The package does not update by itself.
 
 1. Download the new `.spk` for your NAS.
 2. Open **Package Center > Manual Install** and pick the file.

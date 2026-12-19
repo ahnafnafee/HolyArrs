@@ -15,17 +15,17 @@ func TestServerDirectRoutes(t *testing.T) {
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
 		asked[r.URL.Path]++
 		switch r.URL.Path {
-		case "/v1/music/deezer/artist/" + serviceArtistID:
+		case "/metadata/v1/music/deezer/artist/" + serviceArtistID:
 			_ = json.NewEncoder(w).Encode(map[string]any{"artist": map[string]any{"id": 42, "fans": 9,
 				"top":    []any{map[string]any{"title": "Lost", "length_ms": 1000, "explicit": true}},
 				"albums": []any{map[string]any{"id": 7, "title": "Blonde", "explicit": true}}}})
-		case "/v1/music/deezer/album/7":
+		case "/metadata/v1/music/deezer/album/7":
 			_ = json.NewEncoder(w).Encode(map[string]any{"album": map[string]any{"label": "Boys Don't Cry", "explicit": true,
 				"tracks": []any{map[string]any{"title": "Nikes (Remix)", "explicit": true}}}})
-		case "/v1/wikidata/artist/" + serviceArtistID:
+		case "/metadata/v1/wikidata/artist/" + serviceArtistID:
 			_ = json.NewEncoder(w).Encode(map[string]any{"summary": map[string]any{"title": "Band", "extract": "A band.", "url": "https://en.wikipedia.org/wiki/Band",
 				"license_url": "https://creativecommons.org/licenses/by-sa/4.0/"}})
-		case "/v1/music/musicbrainz/artist/" + serviceArtistID:
+		case "/metadata/v1/music/musicbrainz/artist/" + serviceArtistID:
 			serviceReply(w, "musicbrainz", serviceArtistID, musicItem(serviceArtistID, "artist", "Band", map[string]any{
 				"id": serviceArtistID, "name": "Band",
 				"genres": []any{map[string]any{"name": "Pop", "count": 2}, map[string]any{"name": "Rock", "count": 5}, map[string]any{"name": "zero", "count": 0}},
@@ -35,7 +35,7 @@ func TestServerDirectRoutes(t *testing.T) {
 					map[string]any{"type": "member of band", "artist": map[string]any{"id": serviceAlbumID, "name": "Member"}},
 					map[string]any{"type": "tribute", "artist": map[string]any{"id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da", "name": "Other"}},
 				}}))
-		case "/v1/search":
+		case "/metadata/v1/search":
 			q := r.URL.Query()
 			if q.Get("kind") != "release-group" || !strings.Contains(q.Get("q"), "secondarytype:soundtrack") {
 				t.Errorf("soundtrack search %s", r.URL.RawQuery)
@@ -44,7 +44,7 @@ func TestServerDirectRoutes(t *testing.T) {
 				musicItem(serviceAlbumID, "release-group", "Dune (Original Soundtrack)", map[string]any{"id": serviceAlbumID, "title": "Dune (Original Soundtrack)", "score": 100, "first-release-date": "2021-09-03"}),
 				musicItem("5b11f4ce-a62d-471e-81fc-a69a8278c7da", "release-group", "Dune Low", map[string]any{"id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da", "title": "Dune Low", "score": 40, "first-release-date": "2021-01-01"}),
 			}})
-		case "/v1/music/releases":
+		case "/metadata/v1/music/releases":
 			q := r.URL.Query()
 			if q.Get("types") != "album,ep" || q.Get("artists") != serviceArtistID || q.Get("from") != "2026-10-01" {
 				t.Errorf("releases query %s", r.URL.RawQuery)

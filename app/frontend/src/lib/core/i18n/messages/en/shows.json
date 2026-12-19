@@ -68,7 +68,7 @@
 	"shows.versions.title": "Versions",
 	"shows.versions.showLess": "Show less",
 	"shows.versions.seeAll": "See all {count}",
-	"shows.versions.add": "Add a Version",
+	"shows.versions.add": "Add a copy",
 	"shows.versions.mainShort": "main",
 	"shows.versions.audioRequired": "Audio required: {languages}",
 	"shows.versions.any": "Any",
@@ -100,8 +100,8 @@
 	"shows.versions.newEpisodesHint": "For the episodes the show lists from now on, in this Version only.",
 	"shows.versions.cancel": "Cancel",
 	"shows.versions.save": "Save",
-	"shows.versions.addButton": "Add Version",
-	"shows.versions.newSeasons": "Get new seasons into another folder",
+	"shows.versions.addButton": "Add copy",
+	"shows.versions.newSeasons": "Send new seasons elsewhere",
 	"shows.versions.newSeasonsIntro": "Episodes you already have stay where they are. The new folder gets only the missing episodes and the ones still to come.",
 	"shows.versions.newSeasonsLabel": "New seasons",
 	"shows.versions.newSeasonsGo": "Get missing episodes",
@@ -223,7 +223,7 @@
 	"shows.page.mainVersionParen": "(main Version)",
 	"shows.page.keepThem": "Keep them up to date",
 	"shows.page.leaveThem": "Leave them off",
-	"shows.page.filesStay": "Episodes and files stay.",
+	"shows.page.filesStay": "Your files stay.",
 	"shows.page.seasonPacks": "Season packs",
 	"shows.page.packWhole": "Get the whole season",
 	"shows.page.packFew": "Get a few episodes at a time",
@@ -236,7 +236,7 @@
 	"shows.page.packOneAtATime": "1 episode at a time",
 	"shows.page.seasonFolders": "Season folders",
 	"shows.page.seasonFoldersFollow": "Follow the naming setting",
-	"shows.page.seasonFoldersOn": "A folder for each season",
+	"shows.page.seasonFoldersOn": "A folder per season",
 	"shows.page.seasonFoldersOff": "Episodes straight in the show folder",
-	"shows.page.seasonFoldersRename": "Nothing moves now. Files move when you rename them."
+	"shows.page.seasonFoldersRename": "Applies when you rename."
 }

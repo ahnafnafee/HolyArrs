@@ -251,7 +251,16 @@ type Built struct {
 func (c *Card) Build(r *Request, address string, q Query) (Built, error) {
 	vals := c.values(q)
 	fill := func(s string, esc func(string) string) string {
-		return slotRe.ReplaceAllStringFunc(s, func(m string) string { return esc(strings.Join(vals[m[1:len(m)-1]], ",")) })
+		return slotRe.ReplaceAllStringFunc(s, func(m string) string {
+			// Each value is escaped on its own and joined with a plain comma,
+			// as sites write a list of category ids in a path: 8,9 not 8%2C9.
+			parts := vals[m[1:len(m)-1]]
+			out := make([]string, len(parts))
+			for i, v := range parts {
+				out[i] = esc(v)
+			}
+			return strings.Join(out, ",")
+		})
 	}
 	path, query, hasQ := strings.Cut(r.Path, "?")
 	path = fill(path, url.PathEscape)

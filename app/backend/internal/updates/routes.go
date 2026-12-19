@@ -40,7 +40,9 @@ func ViewFor(r *http.Request, u UpdateInfo) UpdateInfo {
 
 // get answers the last answer; it never asks the feed.
 func (h *Handlers) get(w http.ResponseWriter, r *http.Request) {
-	webserver.WriteJSON(w, http.StatusOK, ViewFor(r, h.Checker.Update(r.Context())))
+	u := h.Checker.Update(r.Context())
+	u.Outside = h.Checker.outside(r.Context())
+	webserver.WriteJSON(w, http.StatusOK, ViewFor(r, u))
 }
 
 // check asks the feed now; nothing is asked while the check is off.

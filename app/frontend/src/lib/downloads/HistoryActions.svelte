@@ -15,6 +15,9 @@
 
 	let { row, titleById }: { row: HistoryRow; titleById: Map<number, TitleView> } = $props();
 	const find = $derived(canFind(row));
+	const failed = $derived(rowStep(row).failed);
+	// A search nobody answered has no release to block: it is searched again as it stands.
+	const again = $derived(failed && !find && row.events.some((e) => e.Kind === 'search_failed') && (row.head.TitleID ?? 0) > 0);
 	// On a failed download this finds another; on one that came in it replaces it.
 	const findWord = $derived(rowStep(row).failed ? t('downloads.ha.findAnother') : t('downloads.ha.replace'));
 	const links = $derived(rowLinks(row, titleHref(row.head.TitleID, titleById)));
@@ -75,6 +78,18 @@
 			busy = false;
 		}
 	}
+	async function searchAgain() {
+		busy = true;
+		try {
+			const slot = row.head.SlotID ? { slot_id: row.head.SlotID } : undefined;
+			await api.post(`/titles/${row.head.TitleID}/search`, slot);
+			toasts.push(t('downloads.ha.searchingAgain'), 'ok');
+		} catch (e) {
+			toasts.push(t('downloads.ha.searchFailed'), 'fail', { body: message(e) });
+		} finally {
+			busy = false;
+		}
+	}
 	async function stop() {
 		asking = false;
 		await tick();
@@ -82,12 +97,7 @@
 	}
 </script>
 
-{#if find || links.length || (refused && !settled)}
-<div class="da" data-testid="history-acts" bind:this={opener}>
-	{#if refused && !settled}
-		<Button variant="secondary" data-testid="history-removal-keep" disabled={busy} onclick={() => settle(false)}>{t('downloads.ss.removeKeep')}</Button>
-		<Button variant="plain" data-testid="history-removal-cancel" disabled={busy} onclick={() => settle(true)}>{t('downloads.ha.cancelRemoval')}</Button>
-	{/if}
+{#snippet findBtn(variant: 'primary' | 'secondary' | 'plain')}
 	{#if find && asking}
 		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 		<div class="ask" role="group" aria-label={t('downloads.ha.findAnotherLabel')} bind:this={box} onkeydown={(ev) => ev.key === 'Escape' && (ev.stopPropagation(), stop())}>
@@ -98,19 +108,33 @@
 			</div>
 		</div>
 	{:else if find}
-		<Button variant="secondary" icon="refresh" data-testid="history-find" onclick={ask}>{findWord}</Button>
+		<Button {variant} icon="refresh" data-testid="history-find" onclick={ask}>{findWord}</Button>
 	{/if}
-	{#each links as l (l.key)}<Button variant="secondary" href={to(l.href)} iconAfter="chevronRight" data-testid="history-go-{l.key}">{l.label}</Button>{/each}
+{/snippet}
+
+{#if find || again || links.length || (refused && !settled)}
+<div class="da" data-testid="history-acts" bind:this={opener}>
+	{#if refused && !settled}
+		<Button variant="secondary" data-testid="history-removal-keep" disabled={busy} onclick={() => settle(false)}>{t('downloads.ss.removeKeep')}</Button>
+		<Button variant="plain" data-testid="history-removal-cancel" disabled={busy} onclick={() => settle(true)}>{t('downloads.ha.cancelRemoval')}</Button>
+	{/if}
+	{#if again}<Button variant="primary" icon="refresh" data-testid="history-search-again" disabled={busy} busy={busy} onclick={searchAgain}>{t('downloads.ha.searchAgain')}</Button>{/if}
+	{#if failed}{@render findBtn('primary')}{/if}
+	{#each links as l, i (l.key)}<Button variant={!failed && i === 0 ? 'primary' : 'secondary'} href={to(l.href)} iconAfter="chevronRight" data-testid="history-go-{l.key}">{l.label}</Button>{/each}
+	{#if !failed}{@render findBtn(links.length ? 'plain' : 'primary')}{/if}
 </div>
 {/if}
 
 <style>
 	.da { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; min-width: 0; }
-	.da > :global(.ui-btn) { flex: 1 1 0; min-width: min(max-content, 100%); border-radius: var(--r-pill); max-width: 100%; }
+	.da > :global(.ui-btn) { flex: 0 0 auto; width: auto; min-width: 0; min-height: 36px; border-radius: var(--r-btn); max-width: 100%; }
+	/* The main action is the plain light button, never the red one. */
+	.da :global(.ui-btn.primary), .ask :global(.ui-btn.primary) { background: var(--text); color: var(--bg); }
+	.da :global(.ui-btn.primary:hover:not(:disabled)), .ask :global(.ui-btn.primary:hover:not(:disabled)) { background: color-mix(in srgb, var(--text) 85%, var(--bg)); }
 	.da > :global(.ui-btn span) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 	.btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 	.ask { flex: 1 0 100%; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--r-card); background: var(--well, var(--surface-2)); box-shadow: inset 0 0 0 1px var(--line); }
 	.ask p { margin: 0; font: var(--t-subhead); color: var(--text); overflow-wrap: anywhere; }
-	.ask :global(.ui-btn) { border-radius: var(--r-pill); }
+	.ask :global(.ui-btn) { border-radius: var(--r-btn); }
 	@media (pointer: coarse) { .da :global(.ui-btn) { min-height: 44px; } }
 </style>

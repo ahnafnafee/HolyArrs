@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="අනුග්‍රාහකයෝ"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.32: desktop එකට Tags මෙනුවක්, නිවැරදි කිරීම් 6ක් සහ ආරක්ෂක නිවැරදි කිරීම් 3ක්.** 1.3.31 මගින් Nyaa ගොඩනැගූ අඩවියක් ලෙස, Telegram පෝස්ටර් ඡායාරූප, එකවර මකා දැමීම සහ තවත් වෙනස්කම් 7ක් එක් කළා. [අලුත් දේ බලන්න](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: හිරවුණු බාගැනීම් අඩුයි.** මියගිය සහ නැවතුණු ටොරන්ට්, Usenet ආයාත සහ පාරදත්ත බැනරය නිවැරදි කර ඇත. [අලුත් දේ බලන්න](https://holyarrs.com/whats-new/)
 
 > ඔබේ HolyArrs හි සෑම පෝස්ටරයක්ම, ට්‍රේලරයක්ම, ලකුණක්ම එන්නේ මම ම ධාවනය කරන, මම ම මුදල් ගෙවන සර්වරයකින්, ඒ නිසා එය සැමට නොමිලේම පවතිනවා. HolyArrs ඔබේ චිත්‍රපට රාත්‍රිය ටිකක් හෝ හොඳ කළා නම්, අනුග්‍රාහකයෙක් අප සැමට වෙනුවෙන් පහන දල්වා තබනවා 💛
 >
@@ -83,7 +83,7 @@ services:
 docker compose up -d
 ```
 
-`http://your-server:6262` විවෘත කර හිමිකරුගේ ගිණුම සාදන්න. කෙටි සැකසුමක් ඔබව ෆෝල්ඩර, බාගත කරන්නෙක් සහ මූලාශ්‍රයක් හරහා රැගෙන යයි.
+`http://your-server:6262` විවෘත කර හිමිකරුගේ ගිණුම සාදන්න. කෙටි සැකසුමක් ඔබව ෆෝල්ඩර, බාගත කරන්නෙක් සහ indexer එකක් හරහා රැගෙන යයි.
 
 හොයාගෙන යන්න API යතුරු නැහැ. දෙවැනි container එකක් නැහැ. සෑම සැකසුමක්ම පහත [අත්පොතේ](#manual) පැහැදිලි කර ඇත.
 
@@ -110,15 +110,15 @@ docker compose up -d
 
 ## 🎬 මාතෘකාවක් ඉල්ලන්න, එය ඔබේ පුස්තකාලයට එනවා
 
-කෙනෙක් මාතෘකාවක් ඉල්ලනවා. HolyArrs ඔබේ මූලාශ්‍රවල සොයනවා, ඔබේ තේරීමේ නීති අනුව හොඳම release එක තෝරනවා, එය ඔබේ බාගත කරන්නාට යවා පුස්තකාලයේ ගොනු කරනවා. එය පැමිණි විට ඔබේ මීඩියා සර්වරයට දැනගන්න ලැබෙනවා.
+කෙනෙක් මාතෘකාවක් ඉල්ලනවා. HolyArrs ඔබේ indexer වල සොයනවා, ඔබේ ගුණාත්මක නීති අනුව හොඳම release එක තෝරනවා, එය ඔබේ බාගත කරන්නාට යවා පුස්තකාලයේ ගොනු කරනවා. එය පැමිණි විට ඔබේ මීඩියා සර්වරයට දැනගන්න ලැබෙනවා.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="ස්ට්‍රීමිං ඇප් එකක් වගේ බ්‍රවුස් කරන්න. ඕනෑම දෙයක් ඉල්ලන්න. එය සොයාගන්නවා. කෙළින්ම ඔබේ බාගත කරන්නාට. උපසිරැසි තබාගන්නවා. ඔබේ පුස්තකාලයට." /></picture>
 
 | | |
 |---|---|
 | 🍿 **ගවේෂණය** | ස්ට්‍රීමිං ඇප් එකක් වගේ බ්‍රවුස් කරන්න. මාතෘකාවක් මතට පොයින්ටරය ගෙනාවම ට්‍රේලරය වාදනය වෙනවා. |
-| 🙋 **ඉල්ලීම්** | මුළු ෂෝ එකක්ම, නැත්නම් එක සීසන් එකක් පමණක්. ඔබ අනුමත කරනවා, නැත්නම් විශ්වාසවන්ත අයට පෝලිම මගහරින්න ඉඩ දෙනවා. Plex සහ Pulsarr watchlists ඉල්ලීම් බවට පත් විය හැක. |
-| 🎯 **තේරීමේ නීති** | කුමන release එක දිනනවාද කියා ඔබ තීරණය කරනවා: ප්‍රමාණය, ගුණාත්මකභාවය, භාෂාව. |
+| 🙋 **ඉල්ලීම්** | චිත්‍රපටයක්, මුළු ෂෝ එකක්ම, නැත්නම් එක සීසන් එකක් පමණක්. ඔබ අනුමත කරනවා, නැත්නම් විශ්වාසවන්ත අයට පෝලිම මගහරින්න ඉඩ දෙනවා. Plex සහ Pulsarr watchlists ඉල්ලීම් බවට පත් විය හැක. |
+| 🎯 **ගුණාත්මක නීති** | කුමන release එක දිනනවාද කියා ඔබ තීරණය කරනවා: ප්‍රමාණය, ගුණාත්මකභාවය, භාෂාව. |
 | 💬 **උපසිරැසි** | ඔබ තෝරන භාෂාවලින්, උපසිරැසි අඩවිවලින් සොයාගෙන ගොනුව සමඟම තබාගන්නවා. |
 | 📅 **දින දර්ශනය** | ඔබ අනුගමනය කරන සියල්ලේ ඊළඟට විකාශය වන දේ. |
 | 🔔 **ඇඟවීම්** | Discord, ඊමේල්, Telegram, ntfy, Gotify, Pushover හෝ webhook එකක්. |
@@ -149,27 +149,26 @@ docker compose up -d
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="බාගත කරන්නන්: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. මීඩියා සර්වර: Plex, Jellyfin, Emby." /></picture>
 
 - **බාගත කරන්නන්:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **මීඩියා සර්වර:** Plex, Jellyfin, Emby
-- **මූලාශ්‍ර:** ඕනෑම Torznab හෝ Newznab indexer එකක්, නැත්නම් Prowlarr හෝ Jackett
-- **ඔබේ සැකසුම මේවායින් ආයාත කරයි:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **මීඩියා සර්වර:** Plex, Jellyfin, Emby, Silo (පෙරදසුන), Kodi, Navidrome/Subsonic
+- **Indexers:** ගොඩනැගූ torrent අඩවි, ඕනෑම Torznab හෝ Newznab indexer එකක්, නැත්නම් ඔබේ Prowlarr හෝ Jackett
 
 <a id="moving"></a>
 
 ## 🚚 ඔබේ පැරණි සැකසුමත් රැගෙන එන්න
 
-**Settings > Import from other apps** විවෘත කර, සෑම පැරණි ඇප් එකකම ලිපිනය සහ API යතුර (නැත්නම් backup zip එකක්) එක් කරන්න, එන්න ඕන දේ තෝරන්න, ඉන්පසු **Import** තෝරන්න. ආයාතයක් පසුව අහෝසි කළ හැක.
+**Settings > Import from Old Apps** විවෘත කර, සෑම පැරණි ඇප් එකකම ලිපිනය සහ API යතුර (qBittorrent: නැත්නම් පරිශීලක නම සහ මුරපදය) (නැත්නම් backup zip එකක්) එක් කරන්න, එන්න ඕන දේ තෝරන්න, ඉන්පසු **Import** තෝරන්න. ආයාතයක් පසුව අහෝසි කළ හැක.
 
 | කොහෙන්ද | එන දේ |
 |---|---|
-| Sonarr, Radarr, Lidarr | පුස්තකාල ෆෝල්ඩර, මාතෘකා, තේරීමේ නීති ලෙස quality profiles, බැහැර කිරීම්, නම් කිරීම, indexers සහ download clients |
-| Prowlarr | මූලාශ්‍ර ලෙස indexers |
-| Bazarr | පෙරනිමි උපසිරැසි භාෂා |
+| Sonarr, Radarr, Lidarr | පුස්තකාල ෆෝල්ඩර, මාතෘකා, ගුණාත්මක නීති ලෙස quality profiles, බැහැර කිරීම්, නම් කිරීම, indexers සහ download clients |
+| Prowlarr | indexers |
+| Bazarr | පෙරනිමි උපසිරැසි භාෂා සහ ගිණුමක් අවශ්‍ය නොවන උපසිරැසි අඩවි |
 | Seerr, Overseerr | පුද්ගලයන් සහ ඔවුන්ගේ බලා සිටින හෝ අනුමත කළ ඉල්ලීම් |
 | qBittorrent, SABnzbd | බාගත කරන්නන් |
 
 HolyArrs ඔබේ පැරණි ඇප් කියවනවා පමණයි, ඒවායේ කිසිවක් වෙනස් කරන්නේ නැහැ. ඒ නිසා විශ්වාසය ඇති වෙනකම් දෙකම පැත්තෙන් පැත්තට ධාවනය කළ හැක.
 
-යතුරු සහ මුරපද එන්නේ නැහැ; ඒවා නැවත ටයිප් කරන්න, නැත්නම් ගොනුවකින් ආයාත කරන්න. Custom formats එන්නේ ඒවාට ලකුණු දෙන තේරීමේ නීතිවල ලක්ෂණ ලෙසයි; tags සහ ඉතිහාසය එන්නේ නැහැ. මීඩියා ගොනු කිසිදා චලනය වෙන්නේ නැහැ. පියවරෙන් පියවර: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+යතුරු සහ මුරපද එන්නේ නැහැ; ඒවා නැවත ටයිප් කරන්න, නැත්නම් ගොනුවකින් ආයාත කරන්න. Custom formats එන්නේ ඒවාට ලකුණු දෙන ගුණාත්මක නීතිවල ලක්ෂණ ලෙසයි; tags එන්නේ නැහැ. Sonarr සහ Radarr මෑත බාගත කිරීම් ඉතිහාසය ගෙන එනවා. මීඩියා ගොනු කිසිදා චලනය වෙන්නේ නැහැ. පියවරෙන් පියවර: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 එය තවම නොකරන දේ
 
@@ -282,7 +281,7 @@ Container සැකසුම් compose තුළට යයි. අනෙක් 
 | `-v /tv` | විකල්ප. ෂෝ පුස්තකාල ෆෝල්ඩරයක්. |
 | `-v /music` | විකල්ප. සංගීත පුස්තකාල ෆෝල්ඩරයක්. |
 | `-v /downloads` | විකල්ප. ඔබේ බාගත කරන්නාගේ download ෆෝල්ඩරය. |
-| `--read-only=true` | විකල්ප. ලිවිය හැකි විය යුත්තේ `/config` සහ `/tmp` පමණයි. |
+| `--read-only=true` | විකල්ප. `--tmpfs /tmp` එක් කරන්න; ලිවිය හැකි විය යුත්තේ `/config` සහ `/tmp` පමණයි. |
 | `--user=1000:1000` | විකල්ප. ස්ථිර පරිශීලකයෙක් ලෙස ආරම්භ කරයි. එවිට `PUID` සහ `PGID` නොසලකා හරිනු ලැබේ. |
 
 තවත් විචල්‍ය (reverse proxy, URL base, save path): [පරිසර විචල්‍ය](https://docs.HolyArrs.com/reference/env-vars/).
@@ -313,7 +312,7 @@ HolyArrs ඔබේ මීඩියා හෝ download ෆෝල්ඩරවල �
 
 `http://your-server:6262` විවෘත කර වහාම හිමිකරුගේ ගිණුම සාදන්න. පෙරනිමි මුරපදයක් නැහැ. ඔබ එය සාදන තුරු, HolyArrs මුලින්ම විවෘත කරන්නා හිමිකරු බවට පත් වෙනවා.
 
-ඊළඟට විවෘත වන සැකසුම ඔබේ ෆෝල්ඩර, බාගත කරන්නෙක් සහ මූලාශ්‍රයක් ඉල්ලයි. මාර්ගෝපදේශය: [First run](https://docs.HolyArrs.com/start/first-run/).
+ඊළඟට විවෘත වන සැකසුම ඔබේ ෆෝල්ඩර, බාගත කරන්නෙක් සහ indexer එකක් ඉල්ලයි. මාර්ගෝපදේශය: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -338,7 +337,7 @@ docker compose pull
 docker compose up -d
 ```
 
-අලුත් සංස්කරණය දත්ත ගබඩා කරන ආකාරය වෙනස් කරනවා නම්, HolyArrs මුලින්ම backup එකක් ගන්නවා. එයට ආපසු යාමට: `docker exec holyarrs /holyarrs restore --pre-update`, ඉන්පසු `docker restart holyarrs`. යාවත්කාලීන කිරීමක් අතරතුර කිසිදා `/config` ඉවත් කරන්න එපා. [Updates](https://docs.HolyArrs.com/run/updates/) බලන්න.
+අලුත් සංස්කරණය දත්ත ගබඩා කරන ආකාරය වෙනස් කරනවා නම්, HolyArrs මුලින්ම backup එකක් ගන්නවා. ආපසු යාමට [පැරණි සංස්කරණයට ආපසු යන්න](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version) අනුගමනය කරන්න. යාවත්කාලීන කිරීමක් අතරතුර කිසිදා `/config` ඉවත් කරන්න එපා.
 
 ## ආරක්ෂාව
 
@@ -396,7 +395,7 @@ Image එකේ shell එකක් නැහැ, ඒ නිසා `docker exec -
 | --- | --- |
 | ප්‍රශ්නයක් | [HolyArrs Community](https://community.holyarrs.com), නැත්නම් [Discord](https://discord.com/invite/mthsvesKpC) |
 | අදහසක් හෝ ඡන්දයක් | [HolyArrs Community](https://community.holyarrs.com), [r/HolyArrs](https://reddit.com/r/HolyArrs) සහ [මාර්ග සිතියම](https://holyarrs.com/roadmap/) |
-| bug එකක් | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (bugs සහ මාර්ග සිතියම පමණයි) |
+| bug එකක් | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (bugs, මාර්ග සිතියම සහ සැලසුම් කළ pull request) |
 | ආරක්ෂක ගැටලුවක් | [SECURITY](../SECURITY.md) |
 | වෙනත් ඕනෑම දෙයක් | support@HolyArrs.com |
 
@@ -404,7 +403,7 @@ Image එකේ shell එකක් නැහැ, ඒ නිසා `docker exec -
 
 [CONTRIBUTING](../CONTRIBUTING.md) කියවන්න, ඉන්පසු [Architecture](../../docs/dev/architecture.md) සහ [Setup](../../docs/dev/setup.md). විශාල වෙනසකට පෙර issue එකක් විවෘත කරන්න.
 
-ඔබේ පළමු pull request එකේදී bot කෙනෙක් කෙටි බලපත්‍ර ගිවිසුමක් ([CLA.md](../CLA.md)) පිළිගන්න ඉල්ලනවා. එක ක්ලික් එකක්, එක් වරක් පමණයි.
+ඔබේ පළමු pull request එකේදී bot කෙනෙක් කෙටි බලපත්‍ර ගිවිසුමක් ([CLA.md](../CLA.md)) පිළිගන්න ඉල්ලනවා. ඔබ එක් වාක්‍යයකින් පිළිතුරු දෙනවා, එක් වරක් පමණයි.
 
 ## බලපත්‍රය
 

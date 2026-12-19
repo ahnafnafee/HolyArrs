@@ -130,8 +130,8 @@
 
 <style>
 	.st { display: grid; gap: 14px; }
-	.st-seg { display: inline-flex; justify-self: start; padding: 3px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 7%, transparent); }
-	.st-seg button { height: 30px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: none; color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; }
+	.st-seg { display: inline-flex; justify-self: start; padding: 3px; border-radius: calc(14px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--text) 7%, transparent); }
+	.st-seg button { height: 30px; padding: 0 16px; border: 0; border-radius: calc(10px * var(--radius-scale, 1)); background: none; color: var(--text); font: 600 13px/1 var(--font-ui); cursor: pointer; }
 	.st-seg button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 	/* Bigger touch target on touch screens. */
 	@media (pointer: coarse) { .st-seg button { height: 40px; } }

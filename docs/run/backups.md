@@ -98,21 +98,6 @@ Each backup is a zip with the main database, the Events database if there is one
 
 </details>
 
-<details class="ha-more"><summary>Restore before the first start</summary>
-
-`docker cp` works for a named volume or a host folder; HolyArrs hands the files in `/config` to your `PUID` and `PGID` when it starts. With `HOLYARRS_MASTER_KEY_FILE`, put the key at that host path instead, readable by `PUID` and `PGID`.
-
-1. Put the zip, name unchanged, in a folder called `backups` and copy it in: `docker cp backups holyarrs:/config/`.
-2. Run the restore once with the same image:
-   - Compose: `docker compose run --rm holyarrs restore <zip name>`
-   - Docker CLI: `docker run --rm --volumes-from holyarrs -e PUID=<puid> -e PGID=<pgid> holyarrs/holyarrs:<tag> restore <zip name>`
-3. With a key file path, add `-e HOLYARRS_MASTER_KEY_FILE=<its path>` so the restore checks against your key.
-4. Start HolyArrs.
-
-`restore --list` shows the backup names it can see.
-
-</details>
-
 ## Related
 
 - [Updates](updates.md)

@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="ਸਪਾਂਸਰ"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.32: ਡੈਸਕਟਾਪ ਲਈ Tags ਮੀਨੂ, 6 ਸੁਧਾਰ ਅਤੇ 3 ਸੁਰੱਖਿਆ ਸੁਧਾਰ।** 1.3.31 ਵਿੱਚ Nyaa ਨੂੰ ਬਿਲਟ-ਇਨ ਸਾਈਟ ਵਜੋਂ ਜੋੜਿਆ ਗਿਆ, Telegram 'ਤੇ ਪੋਸਟਰ ਫ਼ੋਟੋਆਂ, ਇੱਕੋ ਵਾਰ ਵਿੱਚ ਮਿਟਾਉਣਾ, ਅਤੇ 7 ਹੋਰ ਬਦਲਾਅ। [ਵੇਖੋ ਨਵਾਂ ਕੀ ਹੈ](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: ਘੱਟ ਅਟਕੇ ਡਾਊਨਲੋਡ।** ਮਰੇ ਅਤੇ ਰੁਕੇ ਟੋਰੈਂਟ, Usenet ਇੰਪੋਰਟ ਅਤੇ ਮੈਟਾਡਾਟਾ ਬੈਨਰ ਠੀਕ ਕਰ ਦਿੱਤੇ ਗਏ ਹਨ। [ਵੇਖੋ ਨਵਾਂ ਕੀ ਹੈ](https://holyarrs.com/whats-new/)
 
 > ਤੁਹਾਡੇ HolyArrs ਦਾ ਹਰ ਪੋਸਟਰ, ਟ੍ਰੇਲਰ ਅਤੇ ਸਕੋਰ ਇੱਕ ਸਰਵਰ ਤੋਂ ਆਉਂਦਾ ਹੈ ਜੋ ਮੈਂ ਖ਼ੁਦ ਚਲਾਉਂਦਾ ਹਾਂ ਅਤੇ ਜਿਸਦਾ ਖ਼ਰਚਾ ਖ਼ੁਦ ਭਰਦਾ ਹਾਂ, ਤਾਂ ਜੋ ਇਹ ਸਾਰਿਆਂ ਲਈ ਮੁਫ਼ਤ ਰਹੇ। ਜੇ HolyArrs ਨੇ ਤੁਹਾਡੀ ਫ਼ਿਲਮੀ ਸ਼ਾਮ ਨੂੰ ਥੋੜ੍ਹਾ ਬਿਹਤਰ ਬਣਾਇਆ ਹੈ, ਤਾਂ ਇੱਕ ਸਪਾਂਸਰ ਸਾਡੇ ਸਾਰਿਆਂ ਲਈ ਦੀਵਾ ਜਗਦਾ ਰੱਖਦਾ ਹੈ 💛
 >
@@ -83,7 +83,7 @@ services:
 docker compose up -d
 ```
 
-`http://your-server:6262` ਖੋਲ੍ਹੋ ਅਤੇ ਮਾਲਕ ਦਾ ਖਾਤਾ ਬਣਾਓ। ਇੱਕ ਛੋਟਾ ਸੈੱਟਅੱਪ ਤੁਹਾਨੂੰ ਫ਼ੋਲਡਰਾਂ, ਇੱਕ ਡਾਊਨਲੋਡਰ ਅਤੇ ਇੱਕ ਸਰੋਤ ਵਿੱਚੋਂ ਲੰਘਾਉਂਦਾ ਹੈ।
+`http://your-server:6262` ਖੋਲ੍ਹੋ ਅਤੇ ਮਾਲਕ ਦਾ ਖਾਤਾ ਬਣਾਓ। ਇੱਕ ਛੋਟਾ ਸੈੱਟਅੱਪ ਤੁਹਾਨੂੰ ਫ਼ੋਲਡਰਾਂ, ਇੱਕ ਡਾਊਨਲੋਡਰ ਅਤੇ ਇੱਕ ਇੰਡੈਕਸਰ ਵਿੱਚੋਂ ਲੰਘਾਉਂਦਾ ਹੈ।
 
 ਲੱਭਣ ਲਈ ਕੋਈ API ਕੁੰਜੀਆਂ ਨਹੀਂ। ਕੋਈ ਦੂਜਾ ਕੰਟੇਨਰ ਨਹੀਂ। ਹਰ ਸੈਟਿੰਗ ਹੇਠਾਂ [ਮੈਨੂਅਲ](#manual) ਵਿੱਚ ਸਮਝਾਈ ਗਈ ਹੈ।
 
@@ -110,15 +110,15 @@ docker compose up -d
 
 ## 🎬 ਕੋਈ ਟਾਈਟਲ ਮੰਗੋ, ਉਹ ਤੁਹਾਡੀ ਲਾਇਬ੍ਰੇਰੀ ਵਿੱਚ ਆ ਜਾਂਦਾ ਹੈ
 
-ਕੋਈ ਇੱਕ ਟਾਈਟਲ ਮੰਗਦਾ ਹੈ। HolyArrs ਤੁਹਾਡੇ ਸਰੋਤਾਂ ਵਿੱਚ ਖੋਜਦੀ ਹੈ, ਤੁਹਾਡੇ ਚੋਣ ਨਿਯਮਾਂ ਨਾਲ ਸਭ ਤੋਂ ਵਧੀਆ ਰਿਲੀਜ਼ ਚੁਣਦੀ ਹੈ, ਉਸਨੂੰ ਤੁਹਾਡੇ ਡਾਊਨਲੋਡਰ ਨੂੰ ਭੇਜਦੀ ਹੈ ਅਤੇ ਲਾਇਬ੍ਰੇਰੀ ਵਿੱਚ ਰੱਖ ਦਿੰਦੀ ਹੈ। ਜਦੋਂ ਇਹ ਪਹੁੰਚਦਾ ਹੈ, ਤੁਹਾਡੇ ਮੀਡੀਆ ਸਰਵਰ ਨੂੰ ਪਤਾ ਲੱਗ ਜਾਂਦਾ ਹੈ।
+ਕੋਈ ਇੱਕ ਟਾਈਟਲ ਮੰਗਦਾ ਹੈ। HolyArrs ਤੁਹਾਡੇ ਇੰਡੈਕਸਰਾਂ ਵਿੱਚ ਖੋਜਦੀ ਹੈ, ਤੁਹਾਡੇ ਕੁਆਲਿਟੀ ਨਿਯਮਾਂ ਨਾਲ ਸਭ ਤੋਂ ਵਧੀਆ ਰਿਲੀਜ਼ ਚੁਣਦੀ ਹੈ, ਉਸਨੂੰ ਤੁਹਾਡੇ ਡਾਊਨਲੋਡਰ ਨੂੰ ਭੇਜਦੀ ਹੈ ਅਤੇ ਲਾਇਬ੍ਰੇਰੀ ਵਿੱਚ ਰੱਖ ਦਿੰਦੀ ਹੈ। ਜਦੋਂ ਇਹ ਪਹੁੰਚਦਾ ਹੈ, ਤੁਹਾਡੇ ਮੀਡੀਆ ਸਰਵਰ ਨੂੰ ਪਤਾ ਲੱਗ ਜਾਂਦਾ ਹੈ।
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="ਸਟ੍ਰੀਮਿੰਗ ਐਪ ਵਾਂਗ ਬ੍ਰਾਊਜ਼ ਕਰੋ। ਕੁਝ ਵੀ ਮੰਗੋ। ਇਹ ਲੱਭ ਲੈਂਦੀ ਹੈ। ਸਿੱਧਾ ਤੁਹਾਡੇ ਡਾਊਨਲੋਡਰ ਵਿੱਚ। ਸਬਟਾਈਟਲ ਨਾਲ ਰੱਖੇ ਜਾਂਦੇ ਹਨ। ਤੁਹਾਡੀ ਲਾਇਬ੍ਰੇਰੀ ਵਿੱਚ।" /></picture>
 
 | | |
 |---|---|
 | 🍿 **ਐਕਸਪਲੋਰ** | ਸਟ੍ਰੀਮਿੰਗ ਐਪ ਵਾਂਗ ਬ੍ਰਾਊਜ਼ ਕਰੋ। ਕਿਸੇ ਟਾਈਟਲ 'ਤੇ ਪੁਆਇੰਟਰ ਲਿਆਓ ਤਾਂ ਟ੍ਰੇਲਰ ਚੱਲ ਪੈਂਦਾ ਹੈ। |
-| 🙋 **ਬੇਨਤੀਆਂ** | ਪੂਰਾ ਸ਼ੋਅ ਜਾਂ ਸਿਰਫ਼ ਇੱਕ ਸੀਜ਼ਨ। ਤੁਸੀਂ ਮਨਜ਼ੂਰੀ ਦਿਓ, ਜਾਂ ਭਰੋਸੇਮੰਦ ਲੋਕਾਂ ਨੂੰ ਕਤਾਰ ਛੱਡਣ ਦਿਓ। Plex ਅਤੇ Pulsarr ਵਾਚਲਿਸਟਾਂ ਬੇਨਤੀਆਂ ਬਣ ਸਕਦੀਆਂ ਹਨ। |
-| 🎯 **ਚੋਣ ਨਿਯਮ** | ਤੁਸੀਂ ਤੈਅ ਕਰਦੇ ਹੋ ਕਿ ਕਿਹੜੀ ਰਿਲੀਜ਼ ਜਿੱਤੇ: ਆਕਾਰ, ਕੁਆਲਿਟੀ, ਭਾਸ਼ਾ। |
+| 🙋 **ਬੇਨਤੀਆਂ** | ਇੱਕ ਫ਼ਿਲਮ, ਪੂਰਾ ਸ਼ੋਅ ਜਾਂ ਸਿਰਫ਼ ਇੱਕ ਸੀਜ਼ਨ। ਤੁਸੀਂ ਮਨਜ਼ੂਰੀ ਦਿਓ, ਜਾਂ ਭਰੋਸੇਮੰਦ ਲੋਕਾਂ ਨੂੰ ਕਤਾਰ ਛੱਡਣ ਦਿਓ। Plex ਅਤੇ Pulsarr ਵਾਚਲਿਸਟਾਂ ਬੇਨਤੀਆਂ ਬਣ ਸਕਦੀਆਂ ਹਨ। |
+| 🎯 **ਕੁਆਲਿਟੀ ਨਿਯਮ** | ਤੁਸੀਂ ਤੈਅ ਕਰਦੇ ਹੋ ਕਿ ਕਿਹੜੀ ਰਿਲੀਜ਼ ਜਿੱਤੇ: ਆਕਾਰ, ਕੁਆਲਿਟੀ, ਭਾਸ਼ਾ। |
 | 💬 **ਸਬਟਾਈਟਲ** | ਤੁਹਾਡੀਆਂ ਚੁਣੀਆਂ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ, ਸਬਟਾਈਟਲ ਸਾਈਟਾਂ ਤੋਂ ਲੱਭ ਕੇ ਫ਼ਾਈਲ ਦੇ ਨਾਲ ਰੱਖੇ ਜਾਂਦੇ ਹਨ। |
 | 📅 **ਕੈਲੰਡਰ** | ਜੋ ਵੀ ਤੁਸੀਂ ਫ਼ਾਲੋ ਕਰਦੇ ਹੋ, ਉਸ ਵਿੱਚ ਅੱਗੇ ਕੀ ਆ ਰਿਹਾ ਹੈ। |
 | 🔔 **ਅਲਰਟ** | Discord, ਈਮੇਲ, Telegram, ntfy, Gotify, Pushover ਜਾਂ ਇੱਕ webhook। |
@@ -149,27 +149,26 @@ docker compose up -d
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="ਡਾਊਨਲੋਡਰ: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet। ਮੀਡੀਆ ਸਰਵਰ: Plex, Jellyfin, Emby।" /></picture>
 
 - **ਡਾਊਨਲੋਡਰ:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **ਮੀਡੀਆ ਸਰਵਰ:** Plex, Jellyfin, Emby
-- **ਸਰੋਤ:** ਕੋਈ ਵੀ Torznab ਜਾਂ Newznab ਇੰਡੈਕਸਰ, ਜਾਂ Prowlarr ਜਾਂ Jackett
-- **ਤੁਹਾਡਾ ਸੈੱਟਅੱਪ ਇਨ੍ਹਾਂ ਤੋਂ ਇੰਪੋਰਟ ਕਰਦੀ ਹੈ:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **ਮੀਡੀਆ ਸਰਵਰ:** Plex, Jellyfin, Emby, Silo (ਪ੍ਰੀਵਿਊ), Kodi, Navidrome/Subsonic
+- **ਇੰਡੈਕਸਰ:** ਬਿਲਟ-ਇਨ ਟੋਰੈਂਟ ਸਾਈਟਾਂ, ਕੋਈ ਵੀ Torznab ਜਾਂ Newznab ਇੰਡੈਕਸਰ, ਜਾਂ ਤੁਹਾਡਾ Prowlarr ਜਾਂ Jackett
 
 <a id="moving"></a>
 
 ## 🚚 ਆਪਣਾ ਪੁਰਾਣਾ ਸੈੱਟਅੱਪ ਨਾਲ ਲਿਆਓ
 
-**Settings > Import from other apps** ਖੋਲ੍ਹੋ, ਹਰ ਪੁਰਾਣੀ ਐਪ ਦਾ ਪਤਾ ਅਤੇ API ਕੁੰਜੀ (ਜਾਂ ਇੱਕ ਬੈਕਅੱਪ zip) ਜੋੜੋ, ਚੁਣੋ ਕੀ ਆਵੇ, ਫਿਰ **Import** ਚੁਣੋ। ਇੰਪੋਰਟ ਨੂੰ ਬਾਅਦ ਵਿੱਚ ਵਾਪਸ ਲਿਆ ਜਾ ਸਕਦਾ ਹੈ।
+**Settings > Import from Old Apps** ਖੋਲ੍ਹੋ, ਹਰ ਪੁਰਾਣੀ ਐਪ ਦਾ ਪਤਾ ਅਤੇ API ਕੁੰਜੀ (qBittorrent: ਜਾਂ ਯੂਜ਼ਰ ਨਾਂ ਅਤੇ ਪਾਸਵਰਡ) (ਜਾਂ ਇੱਕ ਬੈਕਅੱਪ zip) ਜੋੜੋ, ਚੁਣੋ ਕੀ ਆਵੇ, ਫਿਰ **Import** ਚੁਣੋ। ਇੰਪੋਰਟ ਨੂੰ ਬਾਅਦ ਵਿੱਚ ਵਾਪਸ ਲਿਆ ਜਾ ਸਕਦਾ ਹੈ।
 
 | ਕਿੱਥੋਂ | ਕੀ ਆਉਂਦਾ ਹੈ |
 |---|---|
-| Sonarr, Radarr, Lidarr | ਲਾਇਬ੍ਰੇਰੀ ਫ਼ੋਲਡਰ, ਟਾਈਟਲ, ਚੋਣ ਨਿਯਮਾਂ ਵਜੋਂ ਕੁਆਲਿਟੀ ਪ੍ਰੋਫ਼ਾਈਲ, ਬਾਹਰ ਰੱਖੀਆਂ ਚੀਜ਼ਾਂ, ਨਾਮਕਰਨ, ਇੰਡੈਕਸਰ ਅਤੇ ਡਾਊਨਲੋਡ ਕਲਾਇੰਟ |
-| Prowlarr | ਸਰੋਤਾਂ ਵਜੋਂ ਇੰਡੈਕਸਰ |
-| Bazarr | ਡਿਫ਼ੌਲਟ ਸਬਟਾਈਟਲ ਭਾਸ਼ਾਵਾਂ |
+| Sonarr, Radarr, Lidarr | ਲਾਇਬ੍ਰੇਰੀ ਫ਼ੋਲਡਰ, ਟਾਈਟਲ, ਕੁਆਲਿਟੀ ਨਿਯਮਾਂ ਵਜੋਂ ਕੁਆਲਿਟੀ ਪ੍ਰੋਫ਼ਾਈਲ, ਬਾਹਰ ਰੱਖੀਆਂ ਚੀਜ਼ਾਂ, ਨਾਮਕਰਨ, ਇੰਡੈਕਸਰ ਅਤੇ ਡਾਊਨਲੋਡ ਕਲਾਇੰਟ |
+| Prowlarr | ਇੰਡੈਕਸਰ |
+| Bazarr | ਡਿਫ਼ੌਲਟ ਸਬਟਾਈਟਲ ਭਾਸ਼ਾਵਾਂ ਅਤੇ ਬਿਨਾਂ ਖਾਤੇ ਵਾਲੀਆਂ ਸਬਟਾਈਟਲ ਸਾਈਟਾਂ |
 | Seerr, Overseerr | ਲੋਕ ਅਤੇ ਉਨ੍ਹਾਂ ਦੀਆਂ ਉਡੀਕ ਵਿੱਚ ਜਾਂ ਮਨਜ਼ੂਰ ਬੇਨਤੀਆਂ |
 | qBittorrent, SABnzbd | ਡਾਊਨਲੋਡਰ |
 
 HolyArrs ਤੁਹਾਡੀਆਂ ਪੁਰਾਣੀਆਂ ਐਪਾਂ ਨੂੰ ਸਿਰਫ਼ ਪੜ੍ਹਦੀ ਹੈ ਅਤੇ ਉਨ੍ਹਾਂ ਵਿੱਚ ਕੁਝ ਨਹੀਂ ਬਦਲਦੀ, ਇਸ ਲਈ ਜਦੋਂ ਤੱਕ ਭਰੋਸਾ ਨਾ ਹੋਵੇ, ਤੁਸੀਂ ਦੋਵਾਂ ਨੂੰ ਨਾਲ-ਨਾਲ ਚਲਾ ਸਕਦੇ ਹੋ।
 
-ਕੁੰਜੀਆਂ ਅਤੇ ਪਾਸਵਰਡ ਨਹੀਂ ਆਉਂਦੇ; ਉਨ੍ਹਾਂ ਨੂੰ ਦੁਬਾਰਾ ਟਾਈਪ ਕਰੋ ਜਾਂ ਕਿਸੇ ਫ਼ਾਈਲ ਤੋਂ ਇੰਪੋਰਟ ਕਰੋ। ਕਸਟਮ ਫ਼ਾਰਮੈਟ ਉਨ੍ਹਾਂ ਚੋਣ ਨਿਯਮਾਂ ਦੇ ਗੁਣਾਂ ਵਜੋਂ ਆਉਂਦੇ ਹਨ ਜੋ ਉਨ੍ਹਾਂ ਨੂੰ ਸਕੋਰ ਦਿੰਦੇ ਹਨ; ਟੈਗ ਅਤੇ ਇਤਿਹਾਸ ਨਹੀਂ ਆਉਂਦੇ। ਮੀਡੀਆ ਫ਼ਾਈਲਾਂ ਕਦੇ ਨਹੀਂ ਹਿੱਲਦੀਆਂ। ਕਦਮ-ਦਰ-ਕਦਮ: [Import from other apps](https://docs.HolyArrs.com/migrate/)।
+ਕੁੰਜੀਆਂ ਅਤੇ ਪਾਸਵਰਡ ਨਹੀਂ ਆਉਂਦੇ; ਉਨ੍ਹਾਂ ਨੂੰ ਦੁਬਾਰਾ ਟਾਈਪ ਕਰੋ ਜਾਂ ਕਿਸੇ ਫ਼ਾਈਲ ਤੋਂ ਇੰਪੋਰਟ ਕਰੋ। ਕਸਟਮ ਫ਼ਾਰਮੈਟ ਉਨ੍ਹਾਂ ਕੁਆਲਿਟੀ ਨਿਯਮਾਂ ਦੇ ਗੁਣਾਂ ਵਜੋਂ ਆਉਂਦੇ ਹਨ ਜੋ ਉਨ੍ਹਾਂ ਨੂੰ ਸਕੋਰ ਦਿੰਦੇ ਹਨ; ਟੈਗ ਨਹੀਂ ਆਉਂਦੇ। Sonarr ਅਤੇ Radarr ਹਾਲੀਆ ਡਾਊਨਲੋਡ ਇਤਿਹਾਸ ਲਿਆਉਂਦੇ ਹਨ। ਮੀਡੀਆ ਫ਼ਾਈਲਾਂ ਕਦੇ ਨਹੀਂ ਹਿੱਲਦੀਆਂ। ਕਦਮ-ਦਰ-ਕਦਮ: [Import from other apps](https://docs.HolyArrs.com/migrate/)।
 
 ## 🧭 ਜੋ ਇਹ ਅਜੇ ਨਹੀਂ ਕਰਦੀ
 
@@ -282,7 +281,7 @@ docker run -d \
 | `-v /tv` | ਵਿਕਲਪਿਕ। ਸ਼ੋਅ ਦਾ ਲਾਇਬ੍ਰੇਰੀ ਫ਼ੋਲਡਰ। |
 | `-v /music` | ਵਿਕਲਪਿਕ। ਸੰਗੀਤ ਦਾ ਲਾਇਬ੍ਰੇਰੀ ਫ਼ੋਲਡਰ। |
 | `-v /downloads` | ਵਿਕਲਪਿਕ। ਤੁਹਾਡੇ ਡਾਊਨਲੋਡਰ ਦਾ ਡਾਊਨਲੋਡ ਫ਼ੋਲਡਰ। |
-| `--read-only=true` | ਵਿਕਲਪਿਕ। ਸਿਰਫ਼ `/config` ਅਤੇ `/tmp` ਲਿਖਣਯੋਗ ਹੋਣੇ ਚਾਹੀਦੇ ਹਨ। |
+| `--read-only=true` | ਵਿਕਲਪਿਕ। `--tmpfs /tmp` ਜੋੜੋ; ਸਿਰਫ਼ `/config` ਅਤੇ `/tmp` ਲਿਖਣਯੋਗ ਹੋਣੇ ਚਾਹੀਦੇ ਹਨ। |
 | `--user=1000:1000` | ਵਿਕਲਪਿਕ। ਇੱਕ ਨਿਸ਼ਚਿਤ ਯੂਜ਼ਰ ਵਜੋਂ ਸ਼ੁਰੂ ਕਰੋ। ਫਿਰ `PUID` ਅਤੇ `PGID` ਅਣਡਿੱਠੇ ਹੋ ਜਾਂਦੇ ਹਨ। |
 
 ਹੋਰ ਵੇਰੀਏਬਲ (reverse proxy, URL base, ਸੇਵ ਪਾਥ): [ਇਨਵਾਇਰਨਮੈਂਟ ਵੇਰੀਏਬਲ](https://docs.HolyArrs.com/reference/env-vars/)।
@@ -313,7 +312,7 @@ HolyArrs ਤੁਹਾਡੇ ਮੀਡੀਆ ਜਾਂ ਡਾਊਨਲੋਡ ਫ�
 
 `http://your-server:6262` ਖੋਲ੍ਹੋ ਅਤੇ ਤੁਰੰਤ ਮਾਲਕ ਦਾ ਖਾਤਾ ਬਣਾਓ। ਕੋਈ ਡਿਫ਼ੌਲਟ ਪਾਸਵਰਡ ਨਹੀਂ ਹੈ। ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਇਹ ਨਹੀਂ ਬਣਾਉਂਦੇ, ਜੋ ਵੀ HolyArrs ਨੂੰ ਪਹਿਲਾਂ ਖੋਲ੍ਹਦਾ ਹੈ ਉਹ ਮਾਲਕ ਬਣ ਜਾਂਦਾ ਹੈ।
 
-ਅੱਗੇ ਖੁੱਲ੍ਹਣ ਵਾਲਾ ਸੈੱਟਅੱਪ ਤੁਹਾਡੇ ਫ਼ੋਲਡਰ, ਇੱਕ ਡਾਊਨਲੋਡਰ ਅਤੇ ਇੱਕ ਸਰੋਤ ਮੰਗਦਾ ਹੈ। ਗਾਈਡ: [First run](https://docs.HolyArrs.com/start/first-run/)।
+ਅੱਗੇ ਖੁੱਲ੍ਹਣ ਵਾਲਾ ਸੈੱਟਅੱਪ ਤੁਹਾਡੇ ਫ਼ੋਲਡਰ, ਇੱਕ ਡਾਊਨਲੋਡਰ ਅਤੇ ਇੱਕ ਇੰਡੈਕਸਰ ਮੰਗਦਾ ਹੈ। ਗਾਈਡ: [First run](https://docs.HolyArrs.com/start/first-run/)।
 
 <a id="media-folders"></a>
 
@@ -338,7 +337,7 @@ docker compose pull
 docker compose up -d
 ```
 
-ਜੇ ਨਵਾਂ ਵਰਜ਼ਨ ਡੇਟਾ ਸੰਭਾਲਣ ਦਾ ਤਰੀਕਾ ਬਦਲਦਾ ਹੈ, ਤਾਂ HolyArrs ਪਹਿਲਾਂ ਇੱਕ ਬੈਕਅੱਪ ਬਣਾਉਂਦੀ ਹੈ। ਉਸ 'ਤੇ ਵਾਪਸ ਜਾਣ ਲਈ: `docker exec holyarrs /holyarrs restore --pre-update`, ਫਿਰ `docker restart holyarrs`। ਅੱਪਡੇਟ ਦੌਰਾਨ `/config` ਕਦੇ ਨਾ ਮਿਟਾਓ। [Updates](https://docs.HolyArrs.com/run/updates/) ਵੇਖੋ।
+ਜੇ ਨਵਾਂ ਵਰਜ਼ਨ ਡੇਟਾ ਸੰਭਾਲਣ ਦਾ ਤਰੀਕਾ ਬਦਲਦਾ ਹੈ, ਤਾਂ HolyArrs ਪਹਿਲਾਂ ਇੱਕ ਬੈਕਅੱਪ ਬਣਾਉਂਦੀ ਹੈ। ਵਾਪਸ ਜਾਣ ਲਈ [ਪੁਰਾਣੇ ਵਰਜ਼ਨ 'ਤੇ ਵਾਪਸ ਜਾਓ](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version) ਦੀ ਪਾਲਣਾ ਕਰੋ। ਅੱਪਡੇਟ ਦੌਰਾਨ `/config` ਕਦੇ ਨਾ ਮਿਟਾਓ।
 
 ## ਸੁਰੱਖਿਆ
 
@@ -396,7 +395,7 @@ docker compose up -d
 | --- | --- |
 | ਇੱਕ ਸਵਾਲ | [HolyArrs Community](https://community.holyarrs.com), ਜਾਂ [Discord](https://discord.com/invite/mthsvesKpC) |
 | ਇੱਕ ਵਿਚਾਰ ਜਾਂ ਵੋਟ | [HolyArrs Community](https://community.holyarrs.com), [r/HolyArrs](https://reddit.com/r/HolyArrs), [ਰੋਡਮੈਪ](https://holyarrs.com/roadmap/) |
-| ਇੱਕ ਬੱਗ | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (ਸਿਰਫ਼ ਬੱਗ ਅਤੇ ਰੋਡਮੈਪ) |
+| ਇੱਕ ਬੱਗ | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (ਬੱਗ, ਰੋਡਮੈਪ ਅਤੇ ਯੋਜਨਾਬੱਧ pull request) |
 | ਇੱਕ ਸੁਰੱਖਿਆ ਸਮੱਸਿਆ | [SECURITY](../SECURITY.md) |
 | ਕੁਝ ਹੋਰ | support@HolyArrs.com |
 
@@ -404,7 +403,7 @@ docker compose up -d
 
 [CONTRIBUTING](../CONTRIBUTING.md) ਪੜ੍ਹੋ, ਫਿਰ [Architecture](../../docs/dev/architecture.md) ਅਤੇ [Setup](../../docs/dev/setup.md)। ਕਿਸੇ ਵੱਡੇ ਬਦਲਾਅ ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ issue ਖੋਲ੍ਹੋ।
 
-ਤੁਹਾਡੇ ਪਹਿਲੇ pull request 'ਤੇ ਇੱਕ ਬੋਟ ਤੁਹਾਨੂੰ ਇੱਕ ਛੋਟਾ ਲਾਇਸੈਂਸ ਸਮਝੌਤਾ ([CLA.md](../CLA.md)) ਮੰਨਣ ਲਈ ਕਹੇਗਾ। ਇੱਕ ਕਲਿੱਕ, ਸਿਰਫ਼ ਇੱਕ ਵਾਰ।
+ਤੁਹਾਡੇ ਪਹਿਲੇ pull request 'ਤੇ ਇੱਕ ਬੋਟ ਤੁਹਾਨੂੰ ਇੱਕ ਛੋਟਾ ਲਾਇਸੈਂਸ ਸਮਝੌਤਾ ([CLA.md](../CLA.md)) ਮੰਨਣ ਲਈ ਕਹੇਗਾ। ਤੁਸੀਂ ਇੱਕ ਵਾਕ ਵਿੱਚ ਜਵਾਬ ਦਿੰਦੇ ਹੋ, ਸਿਰਫ਼ ਇੱਕ ਵਾਰ।
 
 ## ਲਾਇਸੈਂਸ
 

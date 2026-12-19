@@ -149,7 +149,7 @@ export function reaches(p: Plugin): string[] {
 		if (!hosts.includes('*')) out.push(t('plugins.netLocked'));
 	}
 	if (p.reaches_app) out.push(known.has(p.id) ? t(`plugins.can.${p.id}.app`) : t('plugins.canApp'));
-	if (p.scope_groups) out.push(...p.scope_groups.map(groupLine));
+	if (p.scope_groups) out.push(...p.scope_groups.flatMap(installLines));
 	else for (const a of p.access?.actions ?? []) out.push(knownActions.has(a) ? t(`plugins.act.${a.replace('.', '_')}`) : t('plugins.canAction', { action: a }));
 	const events = p.access?.events ?? [];
 	if (events.length) out.push(t('plugins.canEvents', { events: events.map(eventLabel).join(', ') }));
@@ -169,7 +169,15 @@ export function groupLine(g: ScopeGroup): string {
 }
 
 // Scopes that do more than their group's line says get a line of their own.
-const ownScopeLine: Record<string, string> = { 'media-servers.provider': 'plugins.scope.mediaServersProvider' };
+const ownScopeLine: Record<string, string> = { 'media-servers.provider': 'plugins.scope.mediaServersProvider', 'requests.list-source': 'plugins.scope.requestsListSource' };
+
+// A list source picks titles and makes no requests itself, so its group's line must not speak for it.
+function installLines(g: ScopeGroup): string[] {
+	if (!g.scopes.includes('requests.list-source')) return [groupLine(g)];
+	const rest = g.scopes.filter((s) => s !== 'requests.list-source');
+	const own = scopeLine('requests.list-source', g.id);
+	return rest.length ? [groupLine({ ...g, change: rest.some((s) => !s.endsWith('.read')) }), own] : [own];
+}
 
 /** One granted scope in plain words: its own line, or its group's line for reading or changing. */
 export function scopeLine(scope: string, groupId: string): string {
@@ -368,6 +376,14 @@ export function platformLabel(p: string): string {
 /** Only https links are shown as links. */
 export const safeLink = (u: string | undefined): string => (u && /^https:\/\/[^\s"'<>]+$/.test(u) ? u : '');
 
+/** Where the version number on a plugin's page links to. The shared plugins repo tags <id>-v<version>. A plugin's own repo may tag v1.0.0 or 1.0.0 and the app is not told which, so it opens that repo's releases page. */
+export function versionLink(p: Pick<Plugin, 'id' | 'version' | 'repo'>): string {
+	const repo = safeLink(p.repo);
+	if (!/^https:\/\/github\.com\/[^/]+\/[^/]+\/?$/.test(repo)) return '';
+	const base = repo.replace(/\/$/, '');
+	return /\/holyarrs-plugins$/i.test(base) ? `${base}/releases/tag/${encodeURIComponent(`${p.id}-v${p.version}`)}` : `${base}/releases`;
+}
+
 const DAY = 86_400_000;
 const dayMs = (d?: string) => (d && /^\d{4}-\d{2}-\d{2}/.test(d) ? Date.parse(d.slice(0, 10) + 'T00:00:00Z') : NaN);
 
@@ -408,7 +424,7 @@ export function numDate(day: string, locale?: string): string {
 }
 
 // Logos and developer pictures come through this server from the plugins robot's copies on
-// plugins.holyarrs.com, so the browser never asks github.com or an author's site for them.
+// the plugin list address (api.holyarrs.com/addons/plugins/), so the browser never asks github.com or an author's site for them.
 /** Picture addresses that failed to load; they show a letter instead. */
 export const brokenPics = new SvelteSet<string>();
 const iconUrlRe = /^images\/([a-z0-9][a-z0-9-]{0,63})\/icon-256\.webp$/;

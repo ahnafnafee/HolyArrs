@@ -53,10 +53,11 @@
 </section>
 
 <style>
-	.gb { position: relative; isolation: isolate; display: grid; overflow: hidden; border-radius: var(--r-card, 18px); background: var(--surface-2); color: #fff; container-type: inline-size; min-width: 0; }
-	.art { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--surface-3, var(--surface-2)); }
-	.art img { width: 100%; height: 100%; object-fit: cover; transform-origin: 60% 40%; animation: drift 38s ease-in-out infinite alternate; }
-	.veil { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .78), rgb(0 0 0 / .35) 55%, rgb(0 0 0 / .1)), linear-gradient(0deg, rgb(0 0 0 / .72), transparent 55%); }
+	/* One dark base under the art, so no lighter colour shows as a rim where the rounded corners cut the picture. */
+	.gb { position: relative; isolation: isolate; display: grid; overflow: hidden; border-radius: var(--r-card, 18px); background: #101214; color: #fff; container-type: inline-size; min-width: 0; }
+	.art { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; }
+	.art img { display: block; width: 100%; height: 100%; object-fit: cover; transform-origin: 60% 40%; animation: drift 38s ease-in-out infinite alternate; }
+	.veil { position: absolute; inset: -1px; background: linear-gradient(90deg, rgb(0 0 0 / .78), rgb(0 0 0 / .35) 55%, rgb(0 0 0 / .1)), linear-gradient(0deg, rgb(0 0 0 / .72), transparent 55%); }
 	@keyframes drift { from { transform: scale(1.04) translate3d(0, 0, 0); } to { transform: scale(1.16) translate3d(-2.5%, -1.5%, 0); } }
 	.words { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; position: relative; }
 	.name { margin: 0; font: 800 clamp(40px, 6.4cqw, 92px)/.95 var(--font-display); letter-spacing: -.03em; text-wrap: balance; text-shadow: 0 2px 30px rgb(0 0 0 / .4); }
@@ -64,7 +65,7 @@
 	.stretch { color: inherit; text-decoration: none; }
 	.stretch::after { content: ''; position: absolute; inset: 0; z-index: 1; }
 	.stretch:focus-visible { outline: none; }
-	.stretch:focus-visible::after { box-shadow: inset var(--focus-ring); box-shadow: 0 0 0 3px var(--accent, #fff) inset; border-radius: inherit; }
+	.stretch:focus-visible::after { box-shadow: inset var(--focus-ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--text, #fff) 35%, transparent) inset; }
 	.line { margin: 0; max-width: 34ch; font: 500 clamp(15px, 1.4cqw, 19px)/1.4 var(--font-ui); color: rgb(255 255 255 / .86); }
 	.open { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font: 600 14px/1 var(--font-ui); color: #fff; opacity: .9; }
 	.picks { position: relative; z-index: 2; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; min-width: 0; --pick: 168px; }
@@ -87,7 +88,7 @@
 	}
 	@media (prefers-reduced-motion: reduce) { .art img { animation: none; } }
 	/* Minimal: a plain theme panel with no art, so the words take theme colours. */
-	.gb.minimal { color: var(--text); }
+	.gb.minimal { color: var(--text); background: var(--surface-2); }
 	.minimal.l1 { min-height: 0; }
 	.minimal .name { font-size: clamp(28px, 3.2cqw, 40px); text-shadow: none; }
 	.minimal .line { color: var(--text-muted); }

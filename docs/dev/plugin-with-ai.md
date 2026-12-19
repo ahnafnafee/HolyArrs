@@ -18,7 +18,7 @@ Plugins work in HolyArrs 1.2.1 and newer.
 ## Build it yourself
 
 - [The guide the assistant reads](https://holyarrs.com/ai/plugin.md)
-- [Making a plugin](https://github.com/HolyArrs/HolyArrs-Plugins/blob/main/docs/making-a-plugin.md)
+- [Making a plugin](https://github.com/HolyArrs/HolyArrs-Plugins/blob/main/docs/making-plugins.md)
 
 ## Languages
 

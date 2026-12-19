@@ -8,6 +8,7 @@
 	import { audienceStatus } from '#lib/ui/title-status.ts';
 	import MusicArtistPage, { type ArtistLibrary } from './ArtistOverview.svelte';
 	import { albumWords, artistProgress } from './labels.ts';
+	import { refreshArtist } from './refresh.ts';
 	import type { ArtistSheets, LookupArtist } from './types.ts';
 	import { peopleNames } from '../core/plain.ts';
 	import { api, message } from '../core/api.ts';
@@ -59,8 +60,31 @@
 		note: visibleDisambiguation,
 		nextRelease: artist?.next_release ? date(artist.next_release) : undefined,
 		stamp,
+		missing: artist?.missing ?? 0,
+		failed: artist?.failed ?? 0,
+		onSearch: () => void searchMissing(),
+		onRefresh: () => void refreshNow(),
 		onAsk: session.can('ask') ? askMore : undefined
 	});
+
+	// The hero's Get missing and the ⋯ menu's Search now: one search for every missing track.
+	async function searchMissing() {
+		try {
+			await api.post(`/titles/${title.id}/search`, {});
+			toasts.push(t('music.searchingForAllMissing'), 'info');
+		} catch (e) {
+			toasts.push(t('music.couldnTSave'), 'fail', { body: message(e) });
+		}
+	}
+	async function refreshNow() {
+		toasts.push(t('music.refreshingArtist'), 'info');
+		try {
+			await refreshArtist(title.id);
+			await reload();
+		} catch (e) {
+			toasts.push(t('library.page.refreshFailed'), 'fail', { body: message(e) });
+		}
+	}
 
 	async function reload() {
 		try {

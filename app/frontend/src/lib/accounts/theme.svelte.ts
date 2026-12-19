@@ -4,7 +4,7 @@ import { api } from '#lib/core/api.ts';
 import { session } from '#lib/core/session.svelte.ts';
 import { BUILT_IN, checkTheme, formatColour, rgbHsl, type ThemeFile } from './theme-file.ts';
 import { applyPainted, paint, pickMode, type Painted } from './theme-apply.ts';
-import { overrides } from './theme-overrides.svelte.ts';
+import { clearOverride, overrideFor, overrides } from './theme-overrides.svelte.ts';
 
 export type Theme = 'light' | 'dark';
 export type ThemeChoice = Theme | 'system';
@@ -153,7 +153,7 @@ export function currentPick(): ThemePick {
 /** The theme file in use: a built-in, one passed to setThemePick, or HolyArrs when unknown. */
 export function activeTheme(): ThemeFile {
 	// The person's own changes to this theme win.
-	const own = overrides[pickKey(theme)];
+	const own = overrideFor(pickKey(theme), theme.id);
 	if (own) return own;
 	// A file given for this pick (an own theme, a plugin's, or a theme pack that replaces a built-in) wins; then the built-in.
 	return known.get(pickKey(theme)) ?? (theme.mine || theme.plugin ? undefined : BUILT_IN.find((t) => t.id === theme.id)) ?? BUILT_IN[0];
@@ -290,6 +290,8 @@ export async function loadOwnThemes(): Promise<void> {
 export async function keepOwnTheme(t: ThemeFile, id = 0): Promise<{ id: number; theme: ThemeFile; nudged: unknown[] }> {
 	const r = id ? await api.put<{ id: number; theme: ThemeFile; nudged: unknown[] }>(`/my/themes/${id}`, t) : await api.post<{ id: number; theme: ThemeFile; nudged: unknown[] }>('/my/themes', t);
 	known.set(pickKey({ id: r.theme.id, mine: r.id }), r.theme);
+	// A new theme starts clean, even when it got the number of one deleted earlier.
+	if (!id) clearOverride(pickKey({ id: '', mine: r.id }));
 	await loadOwnThemes();
 	return r;
 }
@@ -297,7 +299,9 @@ export async function keepOwnTheme(t: ThemeFile, id = 0): Promise<{ id: number; 
 /** Removes one of the person's own themes; when it is the one in use, HolyArrs takes over. */
 export async function dropOwnTheme(id: number): Promise<void> {
 	await api.del(`/my/themes/${id}`);
-	if (theme.mine === id) switchTheme({ id: 'holyarrs', mine: 0 });
+	if (theme.mine === id) switchTheme({ id: 'holyarrs', mine: 0 }, false);
+	// After the switch, so the page no longer shows its pictures when they are deleted.
+	clearOverride(pickKey({ id: '', mine: id }));
 	await loadOwnThemes();
 }
 

@@ -168,7 +168,8 @@
 	.drow:hover .pk, .pk.any, .pk:focus-visible { opacity: 1; }
 	.drow.picked > .dline { background: color-mix(in srgb, var(--accent) 9%, transparent); }
 	.tt .tphone, .nm .ep { display: none; }
-	.dline { display: grid; grid-template-columns: var(--tpl); align-items: center; column-gap: var(--gap); height: max(44px, calc(var(--pi, 26px) * 1.5 + 6px)); }
+	.dline { display: grid; grid-template-columns: var(--tpl); align-items: center; column-gap: var(--gap); height: max(54px, calc(var(--pi, 26px) * 1.5 + 6px)); }
+	@media (min-width: 641px) { .dline { box-sizing: border-box; padding-inline: 10px; } }
 	.drow > .dline { cursor: pointer; }
 	.drow > .dline:hover { background: var(--surface-2); }
 	.drow > .dline:focus-visible { outline: none; box-shadow: inset var(--focus-ring); }
@@ -219,7 +220,7 @@
 	.post { transition: opacity var(--dur-fast) var(--ease-out); }
 	.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--wait); }
 	.dot:global(.ok) { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent); }
-	.drow.sel > .dline { position: relative; z-index: 1; background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent), 0 5px 10px -6px color-mix(in srgb, var(--shade, #000) 40%, transparent), 0 -5px 10px -6px color-mix(in srgb, var(--shade, #000) 22%, transparent); }
+	.drow.sel > .dline { position: relative; z-index: 1; background: var(--surface-2); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--text) 35%, transparent), 0 5px 10px -6px color-mix(in srgb, var(--shade, #000) 40%, transparent), 0 -5px 10px -6px color-mix(in srgb, var(--shade, #000) 22%, transparent); }
 	.drow.sel > .dline:hover { background: var(--surface-2); }
 	.pt { flex: 0 1 380px; min-width: 0; margin: 0; }
 	.pt span { font: var(--t-callout); }
@@ -243,7 +244,7 @@
 	.more { min-width: 36px; padding: 0 10px; }
 	.post, .post :global(.poster) { border-radius: var(--r-poster); }
 	.drow > .dline { transition: background-color var(--dur-fast) var(--ease-out); }
-	.drow.sel > .dline { background: var(--surface-1); box-shadow: inset 3px 0 0 var(--accent), var(--shadow-card); }
+	.drow.sel > .dline { background: var(--surface-1); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--text) 35%, transparent), var(--shadow-card); }
 	.drow.sel > .dline:hover { background: var(--surface-1); }
 	.drow { animation: rowin var(--dur) var(--ease-out) backwards; }
 	:global(.dlrows):global(.vw) .drow { animation: none; }
@@ -280,7 +281,7 @@
 		:global(.dlrows) .drow:nth-child(even) > .dline { background: color-mix(in srgb, var(--surface-3) 28%, var(--surface-2)); }
 		:global(.dlrows) .drow > .dline:hover { background: var(--surface-3); box-shadow: 0 2px 8px -4px color-mix(in srgb, var(--shade, #000) 25%, transparent); }
 		:global(.dlrows) .drow.picked > .dline { background: color-mix(in srgb, var(--accent) 9%, var(--surface-2)); }
-		:global(.dlrows) .drow.sel > .dline, :global(.dlrows) .drow.sel > .dline:hover { background: var(--surface-1); box-shadow: inset 3px 0 0 var(--accent), var(--shadow-card); }
+		:global(.dlrows) .drow.sel > .dline, :global(.dlrows) .drow.sel > .dline:hover { background: var(--surface-1); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--text) 35%, transparent), var(--shadow-card); }
 	.tg:has(> .pk) { display: flex !important; align-items: center; justify-content: center; min-width: 28px; padding: 0 !important; }
 		.tg > .pk { margin: 0; translate: none; transform: none; }
 	.tg > .pk { left: 6px; top: calc(50% - 8px); }

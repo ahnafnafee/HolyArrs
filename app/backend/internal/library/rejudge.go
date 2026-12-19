@@ -3,6 +3,7 @@ package library
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"log"
 	"path"
 	"strings"
@@ -60,17 +61,66 @@ func (s *Service) RejudgeInspectedCodec(ctx context.Context) (int, error) {
 	return changed, err
 }
 
+// RecheckAdoptedPoints corrects files judged before the move assigned
+// the imported profile. Run after loading the own traits.
+func (s *Service) RecheckAdoptedPoints(ctx context.Context) (int, error) {
+	const key = "adopted_points_rechecked"
+	if database.SettingOr(ctx, s.Store.Read(), "this_app", key, "") != "" {
+		return 0, nil
+	}
+	ids, err := mediafiles.AdoptedVersionIDs(ctx, s.Store.Read())
+	if err != nil {
+		return 0, err
+	}
+	return s.repairVersions(ctx, ids, key, func(tx *sql.Tx, id int64) (int, error) {
+		var v mediafiles.Version
+		if err := database.Get(ctx, tx, "versions", id, &v); errors.Is(err, database.ErrNotFound) {
+			return 0, nil
+		} else if err != nil {
+			return 0, err
+		}
+		if !v.IsMain {
+			return 0, nil
+		}
+		var t mediafiles.Title
+		if err := database.Get(ctx, tx, "titles", v.TitleID, &t); err != nil {
+			return 0, err
+		}
+		if t.State != "active" || t.WhyAdded != "import" || (t.Kind != "show" && t.Kind != "movie") {
+			return 0, nil
+		}
+		var pr mediafiles.PickRules
+		if err := database.Get(ctx, tx, "pick_rules", v.PickRulesID, &pr); err != nil {
+			return 0, err
+		}
+		if pr.Body.Synced == nil || pr.Body.Synced.From != "import" || pr.Body.GoodEnoughPoints == nil {
+			return 0, nil
+		}
+		slots, err := mediafiles.SettledAdoptedSlots(ctx, tx, v.ID)
+		if err != nil {
+			return 0, err
+		}
+		changes, err := goodEnoughSlotsTx(ctx, tx, v, t, pr, slots, t.KeepUpToDate, domain.System)
+		return len(changes), err
+	})
+}
+
 // rejudgeVersions reads the quality of each Version's files again (adopted
 // ones only unless all), then marks the setting done.
 func (s *Service) rejudgeVersions(ctx context.Context, versionIDs []int64, all bool, setting string) (int, error) {
-	by := domain.System
+	return s.repairVersions(ctx, versionIDs, setting, func(tx *sql.Tx, id int64) (int, error) {
+		return rejudgeVersionTx(ctx, tx, id, all, domain.System)
+	})
+}
+
+func (s *Service) repairVersions(ctx context.Context, versionIDs []int64, setting string, repair func(*sql.Tx, int64) (int, error)) (int, error) {
 	changed := 0
 	// Small writes, so the app stays responsive on a large Library.
 	for start := 0; start < len(versionIDs); start += 50 {
 		batch := versionIDs[start:min(start+50, len(versionIDs))]
 		err := s.Store.Write(ctx, func(tx *sql.Tx) error {
 			for _, id := range batch {
-				n, err := rejudgeVersionTx(ctx, tx, id, all, by)
+				n, err := repair(tx, id)
 				if err != nil {
 					return err
 				}
@@ -83,7 +133,7 @@ func (s *Service) rejudgeVersions(ctx context.Context, versionIDs []int64, all b
 		}
 	}
 	err := s.Store.Write(ctx, func(tx *sql.Tx) error {
-		return database.PutSetting(tx, "this_app", setting, time.Now().UTC().Format(time.RFC3339), by, time.Now())
+		return database.PutSetting(tx, "this_app", setting, time.Now().UTC().Format(time.RFC3339), domain.System, time.Now())
 	})
 	return changed, err
 }

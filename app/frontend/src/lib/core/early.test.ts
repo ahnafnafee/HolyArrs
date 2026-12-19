@@ -135,7 +135,7 @@ describe('app.html boot requests', () => {
 	});
 
 	it('asks Library, a Library title, Requests and Downloads', () => {
-		expect(boot({ url: '/library' }).asked).toEqual(['/api/v1/auth/me', '/api/v1/titles?grid=1&kind=movie', '/api/v1/collections']);
+		expect(boot({ url: '/library' }).asked).toEqual(['/api/v1/auth/me', '/api/v1/collections']);
 		expect(boot({ url: '/library?kind=show' }).asked).toEqual(['/api/v1/auth/me', '/api/v1/titles?grid=1&kind=show']);
 		expect(boot({ url: '/library', stored: { 'holyarrs.library-last-kind': 'artist' } }).asked).toEqual(['/api/v1/auth/me', '/api/v1/titles?grid=1&kind=artist']);
 		expect(boot({ url: '/library/294' }).asked).toEqual(['/api/v1/auth/me', '/api/v1/titles/294']);

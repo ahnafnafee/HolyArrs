@@ -80,17 +80,17 @@
 	.fb-title { margin: 0; font: 700 22px/1.2 var(--font-ui); letter-spacing: -0.01em; color: var(--text, #fff); }
 	.fb-hint { margin: 0; font: var(--t-footnote); color: var(--text-muted); }
 	.fb-crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; color: var(--text-muted); }
-	.crumb { display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: none; color: var(--text-muted); font: 500 14px/1 var(--font-ui); cursor: pointer; }
+	.crumb { display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; border: 0; border-radius: var(--r-btn); background: none; color: var(--text-muted); font: 500 14px/1 var(--font-ui); cursor: pointer; }
 	.crumb.on { color: var(--text, #fff); background: rgb(var(--ink-rgb, 255 255 255) / 0.08); }
 	.crumb:hover { color: var(--text, #fff); }
 	.fb-list { display: flex; flex-direction: column; gap: 6px; max-height: min(46vh, 340px); overflow-y: auto; padding: 2px; }
 	.row { display: flex; align-items: stretch; min-height: 50px; border-radius: var(--r-card); border: 1px solid var(--g-line, rgb(255 255 255 / 0.1)); background: var(--g-bg, rgb(255 255 255 / 0.05)); transition: border-color var(--dur-fast, 120ms), background var(--dur-fast, 120ms); }
-	.row.on { border-color: color-mix(in srgb, var(--accent, #e53935) 70%, transparent); background: color-mix(in srgb, var(--accent, #e53935) 12%, transparent); }
+	.row.on { border-color: color-mix(in srgb, var(--text) 35%, transparent); background: color-mix(in srgb, var(--text) 10%, transparent); }
 	@media (prefers-reduced-motion: no-preference) { .row.ghost { animation: fb-ghost 1.2s ease-in-out infinite alternate; } }
 	@keyframes fb-ghost { to { opacity: 0.45; } }
 	.pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 0; background: none; color: var(--text, #fff); font: 500 15px/1.2 var(--font-ui); text-align: start; cursor: pointer; border-start-start-radius: 12px; border-end-start-radius: 12px; }
 	.ic { display: inline-flex; color: var(--text-muted); }
-	.row.on .ic { color: var(--accent, #e53935); }
+	.row.on .ic { color: var(--text); }
 	.name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.hit { flex: none; font: 600 12px/1 var(--font-ui); padding: 4px 9px; border-radius: var(--r-pill); color: var(--warn-text, #f5a524); background: color-mix(in srgb, var(--warn-text, #f5a524) 16%, transparent); }
 	.hit.all { color: var(--ok-text); background: color-mix(in srgb, var(--ok-text) 16%, transparent); }

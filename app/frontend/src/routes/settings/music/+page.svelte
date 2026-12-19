@@ -99,7 +99,7 @@
 	<LoadError hasData={false} message={loadError} onretry={load} />
 {:else}
 	<form class="sc-form" id="music-form" onsubmit={save} aria-label={t('settings.music.title')}>
-		<SettingsCard id="new-artist" title={t('settings.music.artist')} description={t('settings.music.artistDesc')}>
+		<SettingsCard id="new-artist" title={t('settings.music.artist')} description={t('settings.music.artistDesc')} advancedName={t('settings.music.artistAdvanced')}>
 			<Field id="m-albums" label={t('settings.music.albums')}>
 				<select id="m-albums" class="input" bind:value={settings.album_choice}>
 					{#each albumChoices as [v, l] (v)}<option value={v}>{l}</option>{/each}
@@ -151,7 +151,7 @@
 				{#if dirty}<span class="hint">{t('settings.music.existingSave')}</span>{/if}
 			</div>
 		</SettingsCard>
-		<SettingsCard id="musicbrainz" title="MusicBrainz" description={t('settings.music.mbDesc')}>
+		<SettingsCard id="musicbrainz" title="MusicBrainz" description={t('settings.music.mbDesc')} advancedName={t('settings.music.mbAdvanced')}>
 			{#snippet advanced()}
 				<div class="field">
 					<label for="m-url">{t('settings.music.mbAddress')} <span class="muted">{t('settings.music.optional')}</span></label>

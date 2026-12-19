@@ -17,14 +17,14 @@
 	import SegmentedControl from '#lib/ui/SegmentedControl.svelte';
 	import type { IconName } from '#lib/ui/Icon.svelte';
 	import { artistSheets } from '#lib/requests/index.ts';
-	import { libraryTitles, ownedLibrary, partOff, partOn, savedDefaults } from '#lib/mediafiles/index.ts';
+	import { libraryTitles, ownedLibrary, partOff, partOn, partsNow, savedDefaults } from '#lib/mediafiles/index.ts';
 	import { detailPath, loadDetails, remember, MetadataNotice } from '#lib/metadata/index.ts';
 	import { QuickAsk } from '#lib/requests/index.ts';
-	import { serverRow, serviceRegion, type WatchService, cardServices, hasServiceChips, isRanked, newPath, newServicePath, parseNewType, pickService, searchAddress, type NewAnswer, type NewServiceAnswer, type NewType, type RailDay, type RailItem, PopularRail as NewRail, ExploreHero, whyShown, type Why } from '#lib/discover/index.ts';
+	import { serverRow, serviceRegion, type WatchService, cardServices, hasServiceChips, isRanked, newPath, newServicePath, parseNewType, pickService, searchAddress, type NewAnswer, type NewServiceAnswer, type NewType, type RailDay, type RailItem, PopularRail as NewRail, ExploreHero, whyShown, type Why, CatalogButton, CatalogGrid, createCatalog } from '#lib/discover/index.ts';
 	import type { GateDefaults } from '#lib/mediafiles/index.ts';
 	import type { ShowSettings } from '#lib/shows/index.ts';
 	import { seasonWords } from '#lib/shows/index.ts';
-	import { MusicNewTab } from '#lib/music/index.ts';
+	import { MusicNewTab, fetchMusicExplore, genreTilesOf } from '#lib/music/index.ts';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { afterNavigate, goto } from '$app/navigation';
@@ -198,6 +198,10 @@
 	const logo = (id: number | undefined) => proxied(services.find((s) => s.id === id)?.logo) || undefined; // Through the artwork cache.
 
 	let titles = $state<TitleView[]>([]);
+	// Music's Filters window lists the genres (read once, when the Music tab first opens).
+	let musicGenres = $state<ReturnType<typeof genreTilesOf>>([]);
+	$effect(() => { if (type === 'music' && !musicGenres.length) fetchMusicExplore('', region).then((a) => (musicGenres = genreTilesOf(a))).catch(() => {}); });
+	const catalog = createCatalog({ get type() { return type; }, get genre() { return null; }, get services() { return { ids: [], region: '' }; }, here, changed: () => scrollTo({ top: 0, behavior: 'instant' }) });
 	const owned = $derived(ownedIndex(titles));
 	let flow: ReturnType<typeof QuickAsk> | undefined = $state();
 	function live(c: ExploreCard): ExploreCard {
@@ -297,13 +301,18 @@
 <div class="np">
 	<h1 class="sr-only">{t('discover.popular.newPopular')}</h1>
 	<div class="types-mark" bind:this={typesMark} aria-hidden="true"></div>
-	<div class="types" class:stuck={typesStuck} data-pin-pills>
-		<SegmentedControl options={typeOptions} value={type} label={t('discover.popular.show')} testid="new-type" announce={(l) => t('discover.popular.showing', { label: l })} onchange={setType} />
+	<div class="types" class:stuck={typesStuck} class:wait={!partsNow.answer && !partsNow.failed} data-pin-pills>
+		<div class="pillbox">
+			<SegmentedControl options={typeOptions} value={type} label={t('discover.popular.show')} testid="new-type" announce={(l) => t('discover.popular.showing', { label: l })} onchange={setType} />
+			<div class="filter-seg"><CatalogButton {catalog} {musicGenres} /></div>
+		</div>
 	</div>
 	<MetadataNotice />
 
 	{#if type === 'music'}
 		<MusicNewTab sheets={artistSheets} {manage} {mayAsk} folders={flow?.addChoices().folders ?? []} rules={flow?.addChoices().rules ?? []} />
+	{:else if catalog.on}
+		<CatalogGrid {type} filter={catalog.filter} genres={catalog.genres} services={catalog.services} onchange={catalog.set} page={{ live, href: cardHref, may: { manage, ask: mayAsk }, owned, who, busy: (c) => !!flow?.busy(c), quick: (c, act) => void quick(c, act) }} />
 	{:else if failed && rows.length === 0}
 		<LoadError hasData={false} message={t('discover.popular.couldNotLoadNew')} onretry={() => void loadFirst()} busy={false} />
 	{:else}
@@ -329,7 +338,7 @@
 				{#snippet card(it: RailItem)}{@render wideCard(railCard(it), 'np_rail', t('discover.popular.thisWeek'))}{/snippet}
 			</NewRail>
 		{/if}
-		{#each rows as row (row.id)}
+		{#each rows as row, ri (row.id)}
 			{@const cards = shown(row)}
 			{@const wide = !isRanked(row.type) && row.cards.some((c) => wideKind(c.kind))}
 			{@const chips = hasServiceChips(row.type) ? cardServices(row.cards) : []}
@@ -342,7 +351,7 @@
 				{/snippet}
 				<Shelf title={serverWords(row.title)} subtitle={serverWords(row.subtitle)} tools={chips.length > 1 ? tools : undefined}
 					item={isRanked(row.type) ? 'calc(var(--explore-item) / 0.68)' : wide ? 'var(--title-item)' : 'var(--explore-item)'}
-					items={cards} key={(c) => c.key} placeholder={wide ? 'wide' : 'poster'} lines={cards.some((c) => c.subtitle) ? 2 : 1}>
+					items={cards} key={(c) => c.key} defer={ri >= 1} placeholder={wide ? 'wide' : 'poster'} lines={cards.some((c) => c.subtitle) ? 2 : 1}>
 					{#snippet card(raw: ExploreCard)}
 						{#if raw.key.startsWith('ghost-')}
 							<div class="ghost" class:pc-ghost={isRanked(row.type)}><Skeleton shape={wide ? 'wide' : 'poster'} /><Skeleton width="70%" /></div>
@@ -385,7 +394,24 @@
 <style>
 	/* The same sizes and type as Explore. */
 	.np { container: explore / inline-size; --title-item: max(200px, calc((100vw - 96px) / 5.16)); --explore-item: 168px; display: flex; flex-direction: column; gap: 32px; padding-bottom: 48px; }
-	.types-mark { height: 0; margin-top: -32px; }
+	/* The mark sits on the pills' own spot (65px bar, 77px pills): at the top of the page they are never counted as floating. */
+	.types-mark { height: 0; margin-top: -12px; }
+	/* The tab set is not final until the parts answer is in: the pills wait, hidden, so they never change size on load. */
+	.types.wait { visibility: hidden; }
+	@media (max-width: 767px) { .types.stuck :global(.ui-seg), .types.stuck.stuck .genre-pick :global(.trigger) { transform: none; } }
+	@media (prefers-reduced-motion: reduce) { .types :global(.ui-seg), .types :global(.ui-seg .thumb), .genre-pick :global(.trigger) { transition: none; } }
+	@media (max-width: 767px) { .types { max-width: 100%; } .types :global(.ui-seg) { flex: 1 1 auto; width: auto; min-width: 0; } .genre-pick { flex: none; min-width: 0; } .genre-pick :global(.trigger) { max-width: 36vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+	@media (max-width: 479px) { .types :global(.ui-seg button) { padding: 0 6px; font-size: 13px; min-width: max-content; white-space: nowrap; } .genre-pick { flex: 0 1 auto; margin-left: 6px; } .genre-pick :global(.trigger) { padding: 0 12px; font-size: 13px; } }
+	.genre-pick { pointer-events: auto; margin-left: 8px; display: flex; align-items: center; }
+	.genre-pick :global(.trigger) { min-height: 36px; border-radius: var(--r-btn); padding: 0 14px; font: 600 14px/1 var(--font-ui); background: var(--surface-2); color: var(--text); }
+	.genre-pick :global(.trigger) { transition: transform var(--bar-glide); transform-origin: top center; }
+	@media (pointer: coarse) { .genre-pick :global(.trigger) { min-height: 44px; } }
+	.types.stuck .genre-pick :global(.trigger) { transform: scale(0.9); }
+	.types.stuck .genre-pick :global(.trigger) { background: color-mix(in srgb, var(--surface-2) 70%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 10px 30px color-mix(in srgb, var(--shade, #000) 28%, transparent), 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); }
+	:global(html[data-look='minimal']) .types.stuck :global(.ui-seg), :global(html[data-look='minimal']) .types.stuck .genre-pick :global(.trigger) { background: var(--surface-2); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); }
+	.genre-pick :global(.panel) { max-height: min(calc(100dvh - var(--topbar, 64px) - 96px), 560px); padding: 0; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 28%, transparent) transparent; }
+	.genre-pick :global(.panel::-webkit-scrollbar) { width: 8px; }
+	.genre-pick :global(.panel::-webkit-scrollbar-thumb) { border-radius: calc(8px * var(--radius-scale, 1)); background: color-mix(in srgb, var(--text) 28%, transparent); }
 	.types { position: sticky; top: calc(var(--topbar) + 10px); z-index: 20; display: flex; justify-content: center; margin-top: -12px; pointer-events: none; }
 	.types :global(.ui-seg) { pointer-events: auto; transition: transform var(--bar-glide), box-shadow var(--bar-glide), background-color var(--bar-glide); transform-origin: top center; }
 	.types.stuck :global(.ui-seg) { transform: scale(0.9); background: color-mix(in srgb, var(--surface-2) 70%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 10px 30px color-mix(in srgb, var(--shade, #000) 28%, transparent), 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); }
@@ -425,4 +451,13 @@
 	.why li { font: 600 12px/1 var(--font-ui); letter-spacing: .02em; padding: 6px 10px; border-radius: var(--r-pill); color: #fff; background: rgb(255 255 255 / 14%); border: 1px solid rgb(255 255 255 / 22%); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 	.why li.why-top10 { background: color-mix(in srgb, var(--accent) 80%, transparent); border-color: transparent; }
 	@media (max-width: 767px) { .np { --explore-item: 54vw; --title-item: calc((100cqi - var(--shelf-gap)) / 1.6 / .78); gap: 26px; } }
+	/* J1: Filters is the last segment of the same pill, after a thin divider. */
+	.pillbox { pointer-events: auto; display: flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: 100%; background: var(--surface-2); border-radius: var(--r-btn); transition: transform var(--bar-glide), box-shadow var(--bar-glide), background-color var(--bar-glide); transform-origin: top center; }
+	.pillbox :global(.ui-seg) { flex: 1 1 auto; min-width: 0; background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; transform: none !important; }
+	.types.stuck .pillbox { transform: scale(0.9); background: color-mix(in srgb, var(--surface-2) 70%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 10px 30px color-mix(in srgb, var(--shade, #000) 28%, transparent), 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); }
+	:global(html[data-look='minimal']) .types.stuck .pillbox { background: var(--surface-2); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent); }
+	@media (max-width: 767px) { .pillbox { flex: 1 1 auto; } .types.stuck .pillbox { transform: none; } }
+	@media (prefers-reduced-motion: reduce) { .pillbox { transition: none; } }
+	.filter-seg { position: relative; display: flex; align-items: center; flex: none; padding: 2px 2px 2px 0; margin-inline-start: 4px; }
+	.filter-seg::before { content: ''; position: absolute; inset-inline-start: -3px; top: 50%; width: 1px; height: 18px; transform: translateY(-50%); background: color-mix(in srgb, var(--text) 18%, transparent); }
 </style>

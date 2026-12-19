@@ -188,8 +188,9 @@ export function byTracker(r: Tracked, key: string): boolean {
 
 type Labelled = { requested_by?: string; category?: string; tags?: string[]; automatic?: boolean };
 export type LabelKind = 'who' | 'category' | 'tag';
-export type LabelPick = Record<LabelKind, string>;
-export const NO_LABELS: LabelPick = { who: '', category: '', tag: '' };
+/** The ticked keys of each filter; none ticked means everything. */
+export type LabelPick = Record<LabelKind, string[]>;
+export const NO_LABELS: LabelPick = { who: [], category: [], tag: [] };
 
 /** The picker key for downloads HolyArrs started itself. */
 export const AUTOMATIC = 'auto';
@@ -217,13 +218,14 @@ export function labelOptions(rows: Labelled[], kind: LabelKind): { key: string; 
 
 const PARAM: Record<LabelKind, [name: string, fixed: string, flag: string]> = { who: ['who', AUTOMATIC, 'auto'], category: ['cat', NONE, 'nocat'], tag: ['tag', NONE, 'notag'] };
 
-/** The picks kept in the page address (auto=1, nocat=1 and notag=1 for the fixed choices), so a reload or a shared link keeps them. */
-export function labelsFrom(q: Pick<URLSearchParams, 'get'>): LabelPick {
-	const one = (k: LabelKind) => {
+/** The picks kept in the page address (a name repeats per value; auto=1, nocat=1 and notag=1 for the fixed choices), so a reload or a shared link keeps them. */
+export function labelsFrom(q: Pick<URLSearchParams, 'get' | 'getAll'>): LabelPick {
+	const all = (k: LabelKind) => {
 		const [name, fixed, flag] = PARAM[k];
-		return q.get(flag) === '1' ? fixed : q.get(name) ? `=${q.get(name)}` : '';
+		const names = new Set(q.getAll(name).filter(Boolean));
+		return [...(q.get(flag) === '1' ? [fixed] : []), ...[...names].map((n) => `=${n}`)];
 	};
-	return { who: one('who'), category: one('category'), tag: one('tag') };
+	return { who: all('who'), category: all('category'), tag: all('tag') };
 }
 
 /** Writes the picks into the address; empty picks leave no trace. */
@@ -232,14 +234,27 @@ export function labelsInto(q: URLSearchParams, pick: LabelPick): void {
 		const [name, fixed, flag] = PARAM[k];
 		q.delete(name);
 		q.delete(flag);
-		if (pick[k] === fixed) q.set(flag, '1');
-		else if (pick[k].startsWith('=')) q.set(name, pick[k].slice(1));
+		for (const key of pick[k]) {
+			if (key === fixed) q.set(flag, '1');
+			else if (key.startsWith('=')) q.append(name, key.slice(1));
+		}
 	}
 }
 
-/** Whether a row passes every picked person, category and tag. */
+/** The ticked keys that still have rows to show; a hidden one comes back with its rows until the filter is changed. */
+export function liveKeys(on: string[], opts: { key: string }[]): string[] {
+	return on.filter((key) => opts.some((o) => o.key === key));
+}
+
+/** The picks with one value ticked, or unticked when it was on. */
+export function flipLabel(pick: LabelPick, kind: LabelKind, key: string): LabelPick {
+	const on = pick[kind];
+	return { ...pick, [kind]: on.includes(key) ? on.filter((x) => x !== key) : [...on, key] };
+}
+
+/** Whether a row passes every filter: any ticked value will do within one, and an empty one passes all. */
 export function byLabels(r: Labelled, pick: LabelPick): boolean {
-	return (Object.keys(labelKeys) as LabelKind[]).every((k) => !pick[k] || labelKeys[k](r).includes(pick[k]));
+	return (Object.keys(labelKeys) as LabelKind[]).every((k) => !pick[k].length || labelKeys[k](r).some((key) => pick[k].includes(key)));
 }
 
 /** Reads the Add trackers box: one address per line. */

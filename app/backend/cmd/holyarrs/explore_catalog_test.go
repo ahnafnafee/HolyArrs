@@ -38,6 +38,12 @@ func TestExploreCatalog(t *testing.T) {
 		t.Fatalf("languages %v", f.urls)
 	}
 
+	// One country of origin, for movies and shows alike.
+	getJSON(t, base+"?origin=us", 200)
+	if f.asked("discover/movie?") == 0 || f.asked("with_origin_country=US") != 2 {
+		t.Fatalf("origin %v", f.urls)
+	}
+
 	// On my services: the picked services in the person's region.
 	getJSON(t, base+"?type=shows&services=8|337&region=us", 200)
 	if f.asked("discover/tv?") == 0 || f.asked("with_watch_providers=8%7C337") != 1 || f.asked("with_watch_monetization_types=flatrate") != 1 || f.asked("watch_region=US") != 1 {
@@ -50,7 +56,7 @@ func TestExploreCatalog(t *testing.T) {
 		t.Fatalf("ceiling %v", none)
 	}
 
-	for _, bad := range []string{"?type=music", "?sort=x", "?from=2015", "?min=11", "?with=1", "?nolang=russian", "?page=0", "?services=8", "?services=x&region=US"} {
+	for _, bad := range []string{"?type=music", "?sort=x", "?from=2015", "?min=11", "?with=1", "?nolang=russian", "?page=0", "?services=8", "?services=x&region=US", "?origin=usa", "?origin=U1", "?origin=US,GB"} {
 		getJSON(t, base+bad, 400)
 	}
 	for _, u := range f.urls {

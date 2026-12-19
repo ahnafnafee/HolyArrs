@@ -5,11 +5,11 @@ level: Setup
 sidebar: { order: 1 }
 ---
 
-Decide how people sign in: password length, a home-network shortcut, and outside sign-in. Only the owner changes these, in **Settings > Sign-in and security**.
+Decide how people sign in: password length, a home-network shortcut, and outside sign-in. Only the owner changes these, in **Settings > Sign-in**.
 
 ## Set the shortest password
 
-1. Open **Settings > Sign-in and security > Passwords**.
+1. Open **Settings > Sign-in > Passwords**.
 2. Type a number from 4 to 64. The default is 8.
 3. Select **Save**. You should see the new number stay after a reload.
 
@@ -23,9 +23,9 @@ HolyArrs slows repeated wrong sign-ins, but a short password is still easy to gu
 
 Devices on your home network open HolyArrs as the person you pick, with no password. Off by default.
 
-1. Open **Settings > Sign-in and security > Local network**.
+1. Open **Settings > Sign-in > Local network**.
 2. Under **Who opens HolyArrs at home**, pick a person. The owner is picked by default; pick a Kid profile if children use this network.
-3. List your **Home networks**, one per line, up to 32. Use a range (`192.168.1.0/24`, `fd00::/8`) or one address (`192.168.1.20`). Each line is checked as you type, with a fix for each typo. **Add usual home ranges** adds `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` and `fc00::/7`. Tick **Also my Tailscale range** to add `100.64.0.0/10`; only do this if the tailnet is yours alone, since a shared tailnet lets other people in too.
+3. List your **Home networks**, one per line, up to 32. Use a range (`192.168.1.0/24`, `fd00::/8`) or one address (`192.168.1.20`). Each line is checked as you type, with a fix for each typo. **Add usual home ranges** adds `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` and `fc00::/7`. Tick **Add my Tailscale range** to add `100.64.0.0/10`; only do this if the tailnet is yours alone, since a shared tailnet lets other people in too.
 4. Turn the switch on and save. The card shows your own address and whether it is covered.
 
 The visitor gets the picked person's role and limits. If that person is removed or turned off, everyone signs in again until you pick someone else. While any [Kid account](kids.md) or open age-limited invite exists, only a Kid can be picked. Making API keys, changing sign-in settings, reading or replacing secrets and restoring backups still ask for a password. Scripts that change things need an API key; a local visit alone is refused.
@@ -63,7 +63,7 @@ People who use Silo can sign in to HolyArrs with their Silo name and password. H
 
 One OpenID Connect provider can sign people in. It shows as a button on the sign-in page.
 
-1. Open **Settings > Sign-in and security > Single sign-on**.
+1. Open **Settings > Sign-in > Single sign-on**.
 2. Type the provider's issuer and select **Test**. No secret is sent for the test.
 3. Type the client id and client secret. Tick **Public client** if the provider uses no secret.
 4. Copy the **Callback address** and register that exact address at the provider.
@@ -99,7 +99,7 @@ You type the secret again. Old links are removed and everyone who used single si
 ### Unlink a sign-in
 
 - Your own: **My account > Linked sign-ins > Unlink**. It needs a recent password confirmation, and is refused if it is your only way in.
-- Anyone's: the owner uses **Settings > Users and roles**. If it is the person's only way in, HolyArrs asks once more.
+- Anyone's: the owner uses **Settings > People**. If it is the person's only way in, HolyArrs asks once more.
 
 Unlinking signs out the devices that used it. If joining is open, the same person can come back as a new member. Turn joining off to keep them out.
 
@@ -137,14 +137,14 @@ If a reverse proxy already signs people in, HolyArrs accepts the name it passes.
   - The id is the 32-character Jellyfin user id (letters a to f and digits; capitals and the usual UUID dashes are accepted and cleaned up). A header sent twice or holding anything else refuses the sign-in. With no header, the person signs in by name.
   - With joining off, an unknown proxy name is refused whatever id it sends. A known proxy name is still checked against its id, and gets one saved if it had none.
   - With joining on, a new proxy name whose id belongs to a person who has no proxy link yet (for example someone who so far signed in on the Jellyfin page) joins that person's account instead of making a second one. The change is recorded on the Events page and in the log.
-  - A person who already has a proxy link keeps it. A different proxy name that presents their id is refused, so a renamed proxy name does not move the account. The person can link the new name themselves from **My account > Link trusted proxy sign-in**.
+  - A person who already has a proxy link keeps it. A different proxy name that presents their id is refused, so a renamed proxy name does not move the account. The person can link the new name themselves from **My account > Linked sign-ins > Link > Trusted proxy**.
   - A new proxy person is linked to their Jellyfin id. A person who joined through the proxy before the header was set gets the id added the next time they sign in.
   - A member an import brought over who has not signed in yet is not turned on by the proxy; a new proxy name gets its own account, as without the header. That member is turned on by their first Jellyfin sign-in.
   - When a proxy name that already has a link arrives with an id, the id must be theirs. If it belongs to a different person, or the person is linked to a different Jellyfin id, the sign-in is refused and nothing changes for either. This stops a Jellyfin user who later carries someone's old name from getting their account.
   - The first id seen for a person is the one kept. Turn the header on before any Jellyfin names are reused. If a name was handed to someone else before its owner signed in with the header, the new holder's id is saved to that account. An admin can then remove the link and rename the account.
   - Left empty, the header is ignored.
 
-Keep HolyArrs reachable only through that proxy. Trusting a proxy address means trusting every name it sends. Link it to an account from **My account > Link trusted proxy sign-in**.
+Keep HolyArrs reachable only through that proxy. Trusting a proxy address means trusting every name it sends. Link it to an account from **My account > Linked sign-ins > Link > Trusted proxy**.
 
 </details>
 
@@ -179,7 +179,7 @@ The two `ALLOW_LOCAL_NETWORK` and `ALLOW_LOOPBACK_HTTP` settings also apply to s
 - The provider must support authorization code sign-in with PKCE S256 and RS256 tokens, with every endpoint on the issuer's origin.
 - Accounts match by the provider's own account id, never by email.
 - A newcomer's username is the provider's name, then their username, then their email, and `oidc-user` only when none is sent.
-- Provider roles and groups are not used.
+- Groups are used only when a **Groups claim** is set; see Roles from groups.
 - The client secret is stored encrypted and never shown again. Leave the field empty to keep it.
 
 </details>

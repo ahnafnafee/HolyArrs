@@ -128,8 +128,8 @@ export function createHomeOverview(ctx: Pick<HomeContext, 'manager' | 'kid' | 'h
 			out.push({ key: c.key, c, ...upLine(c, today) });
 		};
 		for (const c of (ctx.home?.new_seasons ?? []).filter((x) => /out now/i.test(x.line ?? ''))) add(c, 2);
-		for (const c of ctx.home?.soon ?? []) add(c, 6);
-		for (const c of ctx.home?.new_seasons ?? []) add(c, 6);
+		for (const c of ctx.home?.soon ?? []) add(c, 20);
+		for (const c of ctx.home?.new_seasons ?? []) add(c, 20);
 		return out;
 	});
 	// The list sits where the first of the two rows it replaces was.

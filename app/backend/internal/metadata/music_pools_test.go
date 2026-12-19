@@ -11,7 +11,7 @@ func TestMusicPoolsSendsNoQueryAndUsesETag(t *testing.T) {
 	var queries []string
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
 		queries = append(queries, r.URL.RawQuery)
-		if r.URL.Path != "/v1/music/pools" {
+		if r.URL.Path != "/metadata/v1/music/pools" {
 			w.WriteHeader(404)
 			return
 		}

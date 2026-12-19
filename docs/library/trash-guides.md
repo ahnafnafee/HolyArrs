@@ -1,20 +1,20 @@
 ---
 title: TRaSH Guides scores
-description: Apply a TRaSH Guides profile to Pick rules so its release scores become points, and sync again when the guides change.
+description: Apply a TRaSH Guides profile to Quality Rules so its release scores become points, and sync again when the guides change.
 level: Expert
 ---
 
-Use the scores from a [TRaSH Guides](https://trash-guides.info) profile as points in your Pick rules. Each Release gets the sum of the scores that fit its name, and the higher total wins.
+Use the scores from a [TRaSH Guides](https://trash-guides.info) profile as points in your Quality Rules. Each Release gets the sum of the scores that fit its name, and the higher total wins.
 
 ## Before you start
 
 - You can change settings.
-- The Pick rules set is for movies or shows, not music.
+- The Quality Rules set is for movies or shows, not music.
 - HolyArrs can reach `github.com`. The profiles are read from the TRaSH Guides repository each time you open the list (kept for an hour).
 
 ## Apply a profile
 
-1. Open **Settings > Pick rules** and open a set. Save any changes first.
+1. Open **Settings > Quality Rules** and open a set. Save any changes first.
 2. In **TRaSH Guides**, pick **Shows** or **Movies**, then **Show TRaSH profiles**.
 3. Pick a profile and select **Apply profile**.
 
@@ -53,7 +53,7 @@ After applying, **left out** lists every TRaSH entry HolyArrs didn't take, and w
 
 TRaSH entries with no score in the profile are skipped quietly, since they change nothing. Optional TRaSH groups (the ones a profile doesn't include by default) aren't added; give those traits points yourself after a sync if you want them.
 
-Pick rules hold at most 256 traits. If a sync would go over, the strongest scores are kept and the rest are listed.
+Quality Rules hold at most 256 traits. If a sync would go over, the strongest scores are kept and the rest are listed.
 
 ## Problems
 

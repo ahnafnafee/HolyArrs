@@ -12,7 +12,7 @@ import (
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
 
-const pictures = "https://api.holyarrs.example/v1/img"
+const pictures = "https://api.holyarrs.example/metadata/v1/img"
 
 func setPoster(t *testing.T, s *database.Store, id int64, url string) {
 	t.Helper()

@@ -44,6 +44,13 @@ func (h *Handlers) collectionMissing(w http.ResponseWriter, r *http.Request) {
 		webserver.Fail(w, http.StatusBadRequest, "ids needs 1 to 50 TMDB collection ids, joined by commas")
 		return
 	}
+	// Counted like every other Explore read, so one person cannot keep
+	// asking without end.
+	if !h.Cache.Allow(h.UserID(r), time.Now()) {
+		w.Header().Set("Retry-After", "60")
+		webserver.Fail(w, http.StatusTooManyRequests, "too many Explore requests; try again in a minute")
+		return
+	}
 	src := h.LiveExplore(r.Context())
 	out := make([]CollectionMissing, 0, len(ids))
 	for _, id := range ids {

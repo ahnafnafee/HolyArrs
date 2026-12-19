@@ -6,13 +6,12 @@
 	// Show detail page: episodes by season, staff tools, requests and history.
 	import Button from '#lib/ui/Button.svelte';
 	import { OwnTitleField, ownName } from '#lib/mediafiles/index.ts';
-	import AskedByLine from '#lib/ui/AskedByLine.svelte';
+	import TitleInfoMenu from '#lib/ui/TitleInfoMenu.svelte';
 	import { loadAskedBy, type AskedByAnswer } from '#lib/ui/asked-by.ts';
 	import TitleHero, { richMetadata, shortFolder, type RichMeta } from '#lib/ui/TitleHero.svelte';
 	import LoadError from '#lib/ui/LoadError.svelte';
 	import FollowButton from '#lib/ui/FollowButton.svelte';
 	import ActionButton from '#lib/ui/ActionButton.svelte';
-	import ActionMenu from '#lib/ui/ActionMenu.svelte';
 	import { pluginPages, withPluginActions, type PluginPageEntry } from '#lib/ui/plugin-cards.ts';
 	import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
@@ -28,7 +27,7 @@
 	import TitleSection from '#lib/ui/TitleSection.svelte';
 	import '#lib/ui/title-page.css';
 	import { extrasIdOf } from '#lib/ui/library-art.ts';
-	import { LeavingBadge, RenamePreview, ShowDeleteDialog, ShowReleases, CopyControls, artName, crumbFor, qualityBadges, saveHref, slotKind, staleWhileImporting, type ReleaseScope } from '../mediafiles/index.ts';
+	import { RenamePreview, ShowDeleteDialog, ShowReleases, CopyControls, artName, crumbFor, qualityBadges, saveHref, slotKind, staleWhileImporting, type ReleaseScope } from '../mediafiles/index.ts';
 	import { SubtitlePanel } from '../subtitles/index.ts';
 	import { groupDownloads, HistoryLine as CompactRow, isRoutine, NoDownloaderNote } from '../downloads/index.ts';
 	import ShowVersions from './ShowVersions.svelte';
@@ -540,19 +539,17 @@
 	vtName={artName(title.id)}
 >
 	{#snippet byline()}
-		<AskedByLine {askers} />
-		<LeavingBadge titleId={title.id} />
 		{#if show?.next_air_date}<span data-testid="next-episode"><b>{t('shows.page.nextEpisode')}</b> {nextWords}</span>{/if}
 		{#if staff}<span class="tp-progress" data-testid="show-progress">{showProgress(show)}</span>{/if}
 	{/snippet}
 	{#snippet actions()}
 		{#if staff}
 			<ActionButton icon="library" label={t('shows.page.goLibrary')} caption={t('shows.page.inLibraryCaption')} primary onclick={toLibrary} data-testid="hero-library" />
-			<ActionMenu label={t('shows.page.moreActions')} caption={t('shows.page.more')} icon="more" items={moreItems} />
+			<TitleInfoMenu titleId={title.id} {askers} items={moreItems} label={t('shows.page.moreActions')} caption={t('shows.page.more')} />
 		{:else if session.can('ask')}
 			<ActionButton icon="wish" label={t('shows.page.askSeasons')} primary onclick={askMore} data-testid="ask-seasons-more" />
 		{/if}
-		{#if !staff && moreItems.length}<ActionMenu label={t('shows.page.moreActions')} caption={t('shows.page.more')} icon="more" items={moreItems} />{/if}
+		{#if !staff}<TitleInfoMenu titleId={title.id} {askers} items={moreItems} label={t('shows.page.moreActions')} caption={t('shows.page.more')} />{/if}
 		<FollowButton titleId={title.id} kind="show" />
 	{/snippet}
 </TitleHero>

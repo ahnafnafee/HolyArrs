@@ -72,7 +72,7 @@ func TestGateSendsNothingUnlessServerMode(t *testing.T) {
 	cl := &http.Client{Transport: g}
 	for _, mode := range []Mode{ModeOff, ModeOwn} {
 		_ = m.Set(mode)
-		_, err := cl.Get(srv.URL + "/v1/search")
+		_, err := cl.Get(srv.URL + "/metadata/v1/search")
 		if !errors.Is(err, ErrSourceOff) {
 			t.Fatalf("%s: %v", mode, err)
 		}
@@ -81,7 +81,7 @@ func TestGateSendsNothingUnlessServerMode(t *testing.T) {
 		t.Fatalf("%d requests reached the server", hits.Load())
 	}
 	_ = m.Set(ModeServer)
-	if resp, err := cl.Get(srv.URL + "/v1/search"); err != nil {
+	if resp, err := cl.Get(srv.URL + "/metadata/v1/search"); err != nil {
 		t.Fatal(err)
 	} else {
 		_ = resp.Body.Close()
@@ -136,11 +136,11 @@ func TestModeChangeAppliesAtOnceAndKeepsCopies(t *testing.T) {
 	var registered, tmdb atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
-		case r.Method == http.MethodPost && r.URL.Path == "/v1/installations":
+		case r.Method == http.MethodPost && r.URL.Path == "/metadata/v1/installations":
 			registered.Add(1)
 			w.WriteHeader(201)
 			_, _ = w.Write([]byte(`{"schema_version":1,"` + "tok" + `en":"` + fixtureInstall + `"}`))
-		case r.URL.Path == "/v1/tmdb/movie/603":
+		case r.URL.Path == "/metadata/v1/tmdb/movie/603":
 			tmdb.Add(1)
 			_, _ = w.Write([]byte(`{"id":603,"title":"Fixture Film","release_date":"1999-03-31"}`))
 		default:

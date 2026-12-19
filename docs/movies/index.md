@@ -4,7 +4,7 @@ description: How HolyArrs finds, downloads and files movies, with a page for eac
 level: Start
 ---
 
-HolyArrs searches your Sources for each movie you want, sends the best release to a Downloader and files the result in your Library.
+HolyArrs searches your Indexers for each movie you want, sends the best release to a Downloader and files the result in your Library.
 
 You add a movie once. After that the search repeats by itself until the movie has a copy that is good enough.
 

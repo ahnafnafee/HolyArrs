@@ -118,7 +118,7 @@
 	<form class="sc-form" id="title-defaults-form" onsubmit={save} aria-label={t('settings.titleDefaults.title')}>
 	<fieldset class="all" disabled={!mayEdit}>
 	<legend class="sr-only">{mayEdit ? t('settings.titleDefaults.title') : t('settings.titleDefaults.titleReadOnly')}</legend>
-		<SettingsCard id="movie-defaults" icon="film" title={t('settings.titleDefaults.movies')}>
+		<SettingsCard id="movie-defaults" icon="film" title={t('settings.titleDefaults.movies')} advancedName={t('settings.titleDefaults.moviesAdvanced')}>
 			<Field id="td-movie-folder" label={t('settings.titleDefaults.folder')}>
 				<select id="td-movie-folder" class="input" bind:value={form.defaults.movie.library_folder_id}>
 					<!-- 0 lets the storage groups pick when they hold a movie folder, else it is the first movie folder. -->
@@ -170,7 +170,7 @@
 			{/snippet}
 		</SettingsCard>
 
-		<SettingsCard id="show-defaults" icon="tv" title={t('settings.titleDefaults.shows')}>
+		<SettingsCard id="show-defaults" icon="tv" title={t('settings.titleDefaults.shows')} advancedName={t('settings.titleDefaults.showsAdvanced')}>
 			<Field id="td-show-folder" label={t('settings.titleDefaults.folder')}>
 				<select id="td-show-folder" class="input" bind:value={form.defaults.show.library_folder_id}>
 					<option value={0}>{grouped(folders, 'show') ? t('requests.add.autoFolder') : t('settings.titleDefaults.firstShow')}</option>

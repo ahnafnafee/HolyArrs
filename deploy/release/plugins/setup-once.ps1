@@ -61,8 +61,8 @@ Write-Host ''
 Write-Host 'Cloudflare values (hidden; Enter skips one):'
 $asks = @(
     @('R2_ACCOUNT_ID', 'Cloudflare account ID'),
-    @('R2_ACCESS_KEY_ID', 'R2 access key ID (bucket holyarrs-plugins, read and write)'),
-    @('R2_SECRET_ACCESS_KEY', 'R2 secret access key'),
+    @('R2_PLUGINS_ACCESS_KEY_ID', 'R2 access key ID (bucket holyarrs-plugins, read and write)'),
+    @('R2_PLUGINS_SECRET_ACCESS_KEY', 'R2 secret access key'),
     @('CF_API_TOKEN', 'Cloudflare API token (Analytics read, zone holyarrs.com)'),
     @('CF_ZONE_ID', 'Zone ID of holyarrs.com')
 )
@@ -71,10 +71,10 @@ foreach ($a in $asks) {
     $v = Read-Hidden $a[1]
     if ($v) { $got[$a[0]] = $v }
 }
-foreach ($k in 'R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY') {
+foreach ($k in 'R2_ACCOUNT_ID', 'R2_PLUGINS_ACCESS_KEY_ID', 'R2_PLUGINS_SECRET_ACCESS_KEY') {
     if ($got[$k]) { Set-Secret $k 'plugin-signing' $got[$k] }
 }
-foreach ($k in 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'CF_API_TOKEN', 'CF_ZONE_ID') {
+foreach ($k in 'R2_PLUGINS_ACCESS_KEY_ID', 'R2_PLUGINS_SECRET_ACCESS_KEY', 'CF_API_TOKEN', 'CF_ZONE_ID') {
     if ($got[$k]) { Set-Secret $k 'plugin-stats' $got[$k] }
 }
 if ($got['R2_ACCOUNT_ID']) { Set-Secret 'CF_ACCOUNT_ID' 'plugin-stats' $got['R2_ACCOUNT_ID'] }

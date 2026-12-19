@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivedAt, libraryCards, n, arrivedTitle, arrivedHead, askProgressLine, attention, downloadMoved, downloadingNow, homeDownloadsURL, notSentNow, fallbackRows, groupAttention, homeFailures, homeStrip, downloadLine, downloadSubtitle, healthFix, homeFresh, isActive, mixLine, moreLink, shownState, soonLine, splitArrivals, upLine, uncheckedLine, freeSpace, partCount } from './home.ts';
+import { arrivedAt, libraryCards, n, arrivedTitle, arrivedHead, askProgressLine, attention, downloadMoved, downloadingNow, homeDownloadsURL, notSentNow, fallbackRows, groupAttention, homeFailures, homeStrip, downloadLine, downloadSubtitle, healthFix, homeFresh, isActive, mixLine, moreLink, shownState, soonLine, splitArrivals, upCard, upLine, uncheckedLine, freeSpace, partCount } from './home.ts';
 import type { HealthCheck } from '#lib/core/types.ts';
 
 const check = (key: string, state: HealthCheck['state'], kind: HealthCheck['kind'] = 'source'): HealthCheck => ({ id: 1, key, kind, subject: 'S', state, message: `${key} broke`, since: '', checked_at: '' });
@@ -214,6 +214,15 @@ describe('home rows', () => {
 		expect(upLine({ line: 'S2E1 · Nov 14', at: '2026-11-14' }, '2026-11-12', 'de')).toEqual({ sub: 'S2E1', when: '14. Nov.', now: false });
 		expect(soonLine({ name: 'Dune', subtitle: 'Fri' })).toBe('Next up: Dune, Fri');
 		expect(soonLine(undefined)).toBe('The next 30 days');
+	});
+	it('says how soon a Coming up card airs, with its episode and weekday', () => {
+		const card = (line: string, at?: string, locale = 'en-US') => upCard(at, upLine({ line, at }, '2026-11-12', locale), '2026-11-12', locale);
+		expect(card('S2E1 · Nov 14', '2026-11-14')).toEqual({ soon: 'In 2 days', tag: 'S2E1', more: '', date: 'Sat, Nov 14' });
+		expect(card('Out Nov 13', '2026-11-13')).toEqual({ soon: 'Tomorrow', tag: '', more: '', date: 'Fri, Nov 13' });
+		expect(card('S1E4 · Nov 12', '2026-11-12')).toMatchObject({ soon: 'Today', tag: 'S1E4' });
+		expect(card('S3 · Out now', '2026-11-01')).toMatchObject({ soon: 'Out now', tag: '', more: 'S3' });
+		expect(card('S2E1 · Nov 14', '2026-11-14', 'de').soon).toBe('Übermorgen');
+		expect(card('New album')).toEqual({ soon: '', tag: '', more: 'New album', date: '' });
 	});
 	it('labels the server-filled Home cards', () => {
 		expect(homeStrip({ kind: 'show', name: 'Andor', line: 'S2 · 3 new episodes' })).toEqual({ kind: 'new_episode', text: 'S2 · 3 new episodes' });

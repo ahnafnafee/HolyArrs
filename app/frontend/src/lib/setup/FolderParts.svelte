@@ -152,7 +152,7 @@
 	.n.bad { color: var(--bad-text, #ff6b6b); }
 	.q { flex: none; min-height: 36px; padding: 0 8px; border: 0; border-radius: calc(8px * var(--radius-scale, 1)); background: none; color: var(--text-muted); font: 500 13px/1 var(--font-ui); cursor: pointer; display: inline-flex; align-items: center; }
 	.q:hover:not(:disabled) { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
-	.addf { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: var(--r-pill); border: 1px dashed var(--g-line-hover, var(--line-strong)); background: none; color: var(--text); font: 600 14px/1 var(--font-ui); cursor: pointer; }
+	.addf { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: var(--r-btn); border: 1px dashed var(--g-line-hover, var(--line-strong)); background: none; color: var(--text); font: 600 14px/1 var(--font-ui); cursor: pointer; }
 	.tile.off { border-style: dashed; background: none; color: var(--text); cursor: pointer; text-align: start; font: inherit; }
 	.tile.off:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 6%, transparent); }
 	.tile.off:focus-visible { outline: none; box-shadow: var(--focus-ring); }

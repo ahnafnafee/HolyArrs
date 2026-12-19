@@ -382,7 +382,7 @@
 	.stream { grid-template-columns: minmax(65px, 112px) minmax(0, 1fr); column-gap: var(--s-4); align-content: start; }
 	.stream-cover { --poster-ratio: 2 / 3; }
 	a.stream-cover { display: block; border-radius: 6px; }
-	a.stream-cover:hover { box-shadow: 0 0 0 2px var(--accent-text); }
+	a.stream-cover:hover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--text) 35%, transparent); }
 	.stream-body { display: grid; gap: var(--s-1); min-width: 0; min-height: 0; align-content: center; }
 	.stream-details { grid-column: 1 / -1; }
 	.version-link { display: inline-flex; width: fit-content; align-items: center; gap: var(--s-1); color: var(--accent-text); font: var(--t-footnote); margin-inline-start: var(--s-1); text-decoration: underline; text-underline-offset: .2em; }

@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Borge"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.32: 'n Tags-kieslys op die rekenaar, 6 regstellings en 3 sekuriteitsregstellings.** 1.3.31 het Nyaa as 'n ingeboude webwerf bygevoeg, Telegram-plakkaatfoto's, dadelik uitvee, en nog 7 veranderinge. [Kyk wat is nuut](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: minder vasgehaakte aflaaie.** Dooie en gestaakte torrents, Usenet-invoere en die metadata-banier is reggemaak. [Kyk wat is nuut](https://holyarrs.com/whats-new/)
 
 > Elke plakkaat, voorskou en telling in jou HolyArrs kom van 'n bediener wat ek self bestuur en self voor betaal, sodat dit vir almal gratis bly. As HolyArrs fliekaand 'n bietjie beter gemaak het, hou 'n borg die ligte aan vir ons almal 💛
 >
@@ -83,7 +83,7 @@ services:
 docker compose up -d
 ```
 
-Maak `http://your-server:6262` oop en skep die eienaarrekening. 'n Kort opstelling lei jou deur vouers, 'n aflaaier en 'n bron.
+Maak `http://your-server:6262` oop en skep die eienaarrekening. 'n Kort opstelling lei jou deur vouers, 'n aflaaier en 'n indekseerder.
 
 Geen API-sleutels om op te spoor nie. Geen tweede houer nie. Elke instelling word verder af in [die handleiding](#manual) verduidelik.
 
@@ -110,15 +110,15 @@ So ek het dit gebou.
 
 ## 🎬 Vra vir 'n titel, en dit verskyn in jou biblioteek
 
-Iemand vra vir 'n titel. HolyArrs soek in jou bronne, kies die beste vrystelling met jou keuserreëls, stuur dit na jou aflaaier en liasseer dit in jou biblioteek. Jou mediabediener hoor daarvan sodra dit aankom.
+Iemand vra vir 'n titel. HolyArrs soek in jou indekseerders, kies die beste vrystelling met jou gehaltereëls, stuur dit na jou aflaaier en liasseer dit in jou biblioteek. Jou mediabediener hoor daarvan sodra dit aankom.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Blaai soos in 'n stroom-app. Vra vir enigiets. Dit vind dit. Reguit na jou aflaaier. Onderskrifte gehou. In jou biblioteek in." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Verken** | Blaai soos in 'n stroom-app. Beweeg oor 'n titel en die voorskou speel. |
-| 🙋 **Versoeke** | 'n Hele reeks of een seisoen. Jy keur goed, of laat vertroude mense die tou oorslaan. Plex- en Pulsarr-kyklyste kan versoeke word. |
-| 🎯 **Keuserreëls** | Jy besluit watter vrystelling wen: grootte, gehalte, taal. |
+| 🙋 **Versoeke** | 'n Fliek, 'n hele reeks of een seisoen. Jy keur goed, of laat vertroude mense die tou oorslaan. Plex- en Pulsarr-kyklyste kan versoeke word. |
+| 🎯 **Gehaltereëls** | Jy besluit watter vrystelling wen: grootte, gehalte, taal. |
 | 💬 **Onderskrifte** | In die tale wat jy kies, op onderskrifwebwerwe gevind en saam met die lêer gehou. |
 | 📅 **Kalender** | Wat volgende uitsaai vir alles wat jy volg. |
 | 🔔 **Waarskuwings** | Discord, e-pos, Telegram, ntfy, Gotify, Pushover of 'n webhook. |
@@ -149,27 +149,26 @@ Iemand vra vir 'n titel. HolyArrs soek in jou bronne, kies die beste vrystelling
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Aflaaiers: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Mediabedieners: Plex, Jellyfin, Emby." /></picture>
 
 - **Aflaaiers:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Mediabedieners:** Plex, Jellyfin, Emby
-- **Bronne:** enige Torznab- of Newznab-indekseerder, of Prowlarr of Jackett
-- **Voer jou opstelling in van:** Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Seerr, Overseerr, qBittorrent, SABnzbd
+- **Mediabedieners:** Plex, Jellyfin, Emby, Silo (voorskou), Kodi, Navidrome/Subsonic
+- **Indekseerders:** ingeboude torrent-werwe, enige Torznab- of Newznab-indekseerder, of jou Prowlarr of Jackett
 
 <a id="moving"></a>
 
 ## 🚚 Bring jou ou opstelling saam
 
-Maak **Settings > Import from other apps** oop, voeg elke ou app se adres en API-sleutel by (of 'n rugsteun-zip), kies wat oorkom, en kies dan **Import**. Jy kan 'n invoer later ongedaan maak.
+Maak **Settings > Import from Old Apps** oop, voeg elke ou app se adres en API-sleutel by (qBittorrent: of gebruikersnaam en wagwoord), of 'n rugsteun-zip, kies wat oorkom, en kies dan **Import**. Jy kan 'n invoer later ongedaan maak.
 
 | Van | Wat oorkom |
 |---|---|
-| Sonarr, Radarr, Lidarr | Biblioteekvouers, titels, gehalteprofiele as keuserreëls, uitsluitings, benaming, indekseerders en aflaaikliënte |
-| Prowlarr | Indekseerders as bronne |
-| Bazarr | Verstek-onderskriftale |
+| Sonarr, Radarr, Lidarr | Biblioteekvouers, titels, gehalteprofiele as gehaltereëls, uitsluitings, benaming, indekseerders en aflaaikliënte |
+| Prowlarr | Indekseerders |
+| Bazarr | Verstek-onderskriftale en ondertitelwebwerwe wat geen rekening nodig het nie |
 | Seerr, Overseerr | Mense en hul wagtende of goedgekeurde versoeke |
 | qBittorrent, SABnzbd | Aflaaiers |
 
 HolyArrs lees net jou ou apps en verander niks daarin nie, so jy kan albei langs mekaar laat loop totdat jy dit vertrou.
 
-Sleutels en wagwoorde bly agter; jy tik hulle weer in of voer hulle van 'n lêer in. Pasgemaakte formate kom oor as eienskappe van die keuserreëls wat hulle punte gee; etikette en geskiedenis nie. Medialêers skuif nooit nie. Stap vir stap: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Sleutels en wagwoorde bly agter; jy tik hulle weer in of voer hulle van 'n lêer in. Pasgemaakte formate kom oor as eienskappe van die gehaltereëls wat hulle punte gee; etikette nie. Sonarr en Radarr bring onlangse aflaaigeskiedenis saam. Medialêers skuif nooit nie. Stap vir stap: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Wat dit nog nie doen nie
 
@@ -282,7 +281,7 @@ Elkeen word as `<outside>:<inside>` geskryf. Verander slegs die linkerkant.
 | `-v /tv` | Opsioneel. 'n Reeks-biblioteekvouer. |
 | `-v /music` | Opsioneel. 'n Musiek-biblioteekvouer. |
 | `-v /downloads` | Opsioneel. Jou aflaaier se aflaaivouer. |
-| `--read-only=true` | Opsioneel. Slegs `/config` en `/tmp` hoef skryfbaar te wees. |
+| `--read-only=true` | Opsioneel. Voeg `--tmpfs /tmp` by; slegs `/config` en `/tmp` hoef skryfbaar te wees. |
 | `--user=1000:1000` | Opsioneel. Begin as 'n vaste gebruiker. `PUID` en `PGID` word dan geïgnoreer. |
 
 Meer veranderlikes (reverse proxy, URL-basis, stoorpad): [Omgewingsveranderlikes](https://docs.HolyArrs.com/reference/env-vars/).
@@ -313,7 +312,7 @@ HolyArrs verander nooit die eienaar van jou media- of aflaaivouers nie. Gee daar
 
 Maak `http://your-server:6262` oop en skep dadelik die eienaarrekening. Daar is geen verstekwagwoord nie. Totdat jy dit skep, word wie ook al HolyArrs eerste oopmaak die eienaar.
 
-Die opstelling wat daarna oopmaak, vra vir jou vouers, 'n aflaaier en 'n bron. Gids: [First run](https://docs.HolyArrs.com/start/first-run/).
+Die opstelling wat daarna oopmaak, vra vir jou vouers, 'n aflaaier en 'n indekseerder. Gids: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -338,7 +337,7 @@ docker compose pull
 docker compose up -d
 ```
 
-As die nuwe weergawe verander hoe data gestoor word, maak HolyArrs eers 'n rugsteun. Om daarna terug te gaan: `docker exec holyarrs /holyarrs restore --pre-update`, dan `docker restart holyarrs`. Verwyder nooit `/config` tydens 'n opdatering nie. Sien [Updates](https://docs.HolyArrs.com/run/updates/).
+As die nuwe weergawe verander hoe data gestoor word, maak HolyArrs eers 'n rugsteun. Om terug te gaan, volg [Gaan terug na die ouer weergawe](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). Verwyder nooit `/config` tydens 'n opdatering nie.
 
 ## Sekuriteit
 
@@ -396,7 +395,7 @@ Meer: [Probleemoplossing](https://docs.HolyArrs.com/help/troubleshooting/).
 | --- | --- |
 | 'n Vraag | Die [HolyArrs Community](https://community.holyarrs.com), of [Discord](https://discord.com/invite/mthsvesKpC) |
 | 'n Idee of 'n stem | Die [HolyArrs Community](https://community.holyarrs.com), [r/HolyArrs](https://reddit.com/r/HolyArrs) en die [padkaart](https://holyarrs.com/roadmap/) |
-| 'n Fout | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (slegs foute en die padkaart) |
+| 'n Fout | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (foute, die padkaart en beplande pull requests) |
 | 'n Sekuriteitsprobleem | [SECURITY](../SECURITY.md) |
 | Enigiets anders | support@HolyArrs.com |
 
@@ -404,7 +403,7 @@ Meer: [Probleemoplossing](https://docs.HolyArrs.com/help/troubleshooting/).
 
 Lees [CONTRIBUTING](../CONTRIBUTING.md), dan [Architecture](../../docs/dev/architecture.md) en [Setup](../../docs/dev/setup.md). Maak 'n issue oop voor 'n groot verandering.
 
-By jou eerste pull request vra 'n bot jou om 'n kort lisensie-ooreenkoms ([CLA.md](../CLA.md)) te aanvaar. Een klik, een keer.
+By jou eerste pull request vra 'n bot jou om 'n kort lisensie-ooreenkoms ([CLA.md](../CLA.md)) te aanvaar. Jy antwoord met een sin, een keer.
 
 ## Lisensie
 

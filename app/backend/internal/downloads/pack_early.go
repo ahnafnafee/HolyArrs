@@ -3,7 +3,9 @@ package downloads
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -27,9 +29,16 @@ const (
 	// finished: the importer leaves a file alone for a minute after its last
 	// write, and the first request may have met an import already running.
 	earlySettle = 90 * time.Second
-	// earlyAhead is how many unfinished episode files are fetched first.
-	earlyAhead = 2
+
+	// filePriorityNormal is the priority every file starts at.
+	filePriorityNormal = 1
 )
+
+// earlyPriorities are the Downloader priorities of the next unfinished episode
+// files, the next one first. Each is lower than the one before, so the next
+// episode is fetched first; the one after it takes the speed the first cannot
+// use.
+var earlyPriorities = []int{7, 6}
 
 // earlyMark is what the last pass over one pack did.
 type earlyMark struct {
@@ -37,7 +46,57 @@ type earlyMark struct {
 	done   int       // how many episode files were complete then
 	queued time.Time // when an import was last asked for
 	again  bool      // an import is asked for once more at queued + earlySettle
-	raised []int     // the files this pass put first in the Downloader
+	// raised is the priority this pass gave each file it put first in the
+	// Downloader, by file index.
+	raised map[int]int
+}
+
+var (
+	// creditless is how anime batches name an opening or ending without
+	// credits: "Show - NCOP 01", "Show - NCED 02b". A tag in brackets
+	// ("Show - 05 [NCOP]") marks an episode instead.
+	creditless = regexp.MustCompile(`(?i)\bNC(?:OP|ED)\d*[a-z]?(?:[^\]\w]|$)`)
+	// bonusClip is a numbered clip that is not an episode: "OP 01", "ED2",
+	// "PV 01", "CM 03", "Menu 01", "Preview 05", "Creditless Opening 01".
+	// OP and ED count only in capitals, so a show called "Ed" keeps its
+	// episodes. A dash before it is a release group's ("x264-cm8"), and
+	// letters after the number are another word ("ED2K").
+	bonusClip = regexp.MustCompile(`(?:^|[\s._\[(])(?:OP|ED|(?i:PV|CM|Menu|Preview|Trailer|Teaser|Creditless[\s._]+(?:Opening|Ending)))[\s._]?\d+[a-z]?(?:[\s._\-\])]|$)`)
+	// bonusFolders hold bonus material in a pack.
+	bonusFolders = []string{"extra", "extras", "bonus", "special features", "featurette", "featurettes", "behind the scenes", "deleted scenes", "interviews", "shorts", "trailers", "sps", "specials", "nc", "ncop", "nced", "menu", "menus", "ova", "ovas", "season 00", "season 0"}
+)
+
+// packExtra says a file of a pack is bonus material. Its number counts
+// openings or clips, so it must not be taken for an episode's. With rooted,
+// the outermost folder is the pack itself and can carry the title of a show
+// named "Extras". sh is the file name read as a show's: a name with a season
+// and episode ("S01E03 The Menu 2") is an episode whatever words follow.
+func packExtra(name string, rooted bool, sh *releasename.ShowNumbers) bool {
+	dir, file := path.Split(strings.ReplaceAll(name, `\`, "/"))
+	folders := strings.Split(strings.ToLower(strings.TrimSuffix(dir, "/")), "/")
+	if rooted && len(folders) > 0 {
+		folders = folders[1:]
+	}
+	if slices.ContainsFunc(folders, func(d string) bool { return slices.Contains(bonusFolders, d) }) {
+		return true
+	}
+	if sh != nil && len(sh.Seasons) == 1 && len(sh.Episodes) > 0 {
+		return false
+	}
+	return creditless.MatchString(file) || bonusClip.MatchString(file)
+}
+
+// rootFolder says every file of a pack sits in one top folder, the pack's own.
+func rootFolder(files []File) bool {
+	top := ""
+	for _, f := range files {
+		first, _, ok := strings.Cut(strings.ReplaceAll(f.Name, `\`, "/"), "/")
+		if !ok || top != "" && first != top {
+			return false
+		}
+		top = first
+	}
+	return top != ""
 }
 
 // earlyPack reports a download that fetches several episodes in one torrent
@@ -66,6 +125,7 @@ func (m *Manager) packEarly(ctx context.Context, dr domain.Downloader, d *domain
 		m.early = map[int64]earlyMark{}
 	}
 	mark := m.early[d.ID]
+	first := mark.at.IsZero() // the first pass since HolyArrs started
 	if !mark.at.IsZero() && now.Sub(mark.at) < earlyEvery {
 		m.mu.Unlock()
 		return
@@ -82,16 +142,23 @@ func (m *Manager) packEarly(ctx context.Context, dr domain.Downloader, d *domain
 	var eps []epFile
 	complete := 0
 	seen := make([]domain.SeenFile, len(j.Files))
+	rooted := rootFolder(j.Files)
 	for i, f := range j.Files {
 		seen[i] = domain.SeenFile{Name: f.Name, Size: f.Size, Progress: f.Progress, Priority: f.Priority}
 		if f.Priority == 0 || !importer.IsVideo(path.Ext(f.Name)) {
+			continue
+		}
+		p := releasename.Parse(path.Base(f.Name), releasename.Hints{Show: true})
+		sh := p.Show
+		if importer.IsSample(f.Name, p) || packExtra(f.Name, rooted, sh) {
 			continue
 		}
 		if f.Progress >= 1 {
 			complete++
 			continue
 		}
-		if sh := releasename.Parse(path.Base(f.Name), releasename.Hints{Show: true}).Show; sh != nil && len(sh.Episodes)+len(sh.Absolute) > 0 && len(sh.Seasons) <= 1 {
+		// A special (season 0, an OVA) is not the next episode either.
+		if sh != nil && !sh.Special && len(sh.Episodes)+len(sh.Absolute) > 0 && len(sh.Seasons) <= 1 {
 			ef := epFile{i: i, ep: append(sh.Episodes, sh.Absolute...)[0]}
 			if len(sh.Seasons) == 1 {
 				ef.season = sh.Seasons[0]
@@ -108,39 +175,62 @@ func (m *Manager) packEarly(ctx context.Context, dr domain.Downloader, d *domain
 		}
 		return a.i - b.i
 	})
+	if first && mark.raised == nil {
+		idx := make([]int, len(eps))
+		for k, f := range eps {
+			idx[k] = f.i
+		}
+		mark.raised = adoptRaised(idx, j.Files)
+	}
 	byHand := false
 	for _, f := range eps {
-		// Every file starts at normal. Another priority this pass did not set,
-		// or one it set that is normal again, is a person's choice.
-		if mine := slices.Contains(mark.raised, f.i); mine != (j.Files[f.i].Priority == 7) || !mine && j.Files[f.i].Priority != 1 {
+		// Every file starts at normal. A priority other than the one this pass
+		// gave the file is a person's choice.
+		expected, mine := mark.raised[f.i]
+		if !mine {
+			expected = filePriorityNormal
+		}
+		if j.Files[f.i].Priority != expected {
 			byHand = true
 		}
 	}
 	if !readOnlyFor(dr) && !byHand {
-		var want, first, rest []int
+		want := map[int]int{}
+		change := map[int][]int{} // the files to set, by their new priority
 		for k, f := range eps {
-			mine := slices.Contains(mark.raised, f.i)
-			switch {
-			case k < earlyAhead:
-				want = append(want, f.i)
-				if !mine {
-					first = append(first, f.i)
-				}
-			case mine:
-				rest = append(rest, f.i)
+			priority := filePriorityNormal
+			if k < len(earlyPriorities) {
+				priority = earlyPriorities[k]
+				want[f.i] = priority
+			}
+			if j.Files[f.i].Priority != priority {
+				change[priority] = append(change[priority], f.i)
 			}
 		}
-		if len(first)+len(rest) > 0 {
+		if len(change) > 0 {
+			// What the Downloader holds after each call that went through, so
+			// a call that fails halfway is not later taken for a person's.
+			applied := maps.Clone(mark.raised)
+			if applied == nil {
+				applied = map[int]int{}
+			}
 			err := m.ControlEngine(ctx, dr, func(e Engine) error {
 				return asInspector(e, func(t TorrentInspector) error {
-					if err := t.SetFilePriority(ctx, d.ExternalID, first, 7); err != nil {
-						return err
+					for _, priority := range append(slices.Clone(earlyPriorities), filePriorityNormal) {
+						if err := t.SetFilePriority(ctx, d.ExternalID, change[priority], priority); err != nil {
+							return err
+						}
+						// Normal is set last: once it goes through nothing is
+						// left to fail, so only the raised ones need noting.
+						for _, i := range change[priority] {
+							applied[i] = priority
+						}
 					}
-					return t.SetFilePriority(ctx, d.ExternalID, rest, 1)
+					return nil
 				})
 			})
 			if err != nil {
-				want = mark.raised
+				want = applied
 			}
 		}
 		mark.raised = want
@@ -205,4 +295,25 @@ func (m *Manager) episodesWaiting(ctx context.Context, d domain.Download) bool {
 	}
 	wait, err := mediafiles.SlotsWaiting(ctx, m.Store.Read(), d.ID)
 	return err != nil || wait
+}
+
+// adoptRaised takes the raised priorities found on the first pass after a
+// restart or an update as this feature's own: at most as many files as it
+// raises, each at a priority it uses (two at 7 is what 1.4.7 and earlier set).
+// Anything else is left as a person's choice.
+func adoptRaised(eps []int, files []File) map[int]int {
+	raised := map[int]int{}
+	for _, i := range eps {
+		switch pr := files[i].Priority; {
+		case pr == filePriorityNormal:
+		case slices.Contains(earlyPriorities, pr):
+			raised[i] = pr
+		default:
+			return nil
+		}
+	}
+	if len(raised) == 0 || len(raised) > len(earlyPriorities) {
+		return nil
+	}
+	return raised
 }

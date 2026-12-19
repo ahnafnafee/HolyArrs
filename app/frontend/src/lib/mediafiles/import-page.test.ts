@@ -51,7 +51,7 @@ describe('Paths inside a sentence keep their own direction', () => {
 
 describe('Counts on the Library pages', () => {
 	it('writes counts with the separators of the language', () => {
-		expect(library).toContain('{ n: shown.length.toLocaleString(appLocale()) }');
+		expect(library).toContain('{ n: matched.toLocaleString(appLocale()) }');
 		expect(library).toContain('total: kindTotal.toLocaleString(appLocale())');
 		expect(byHand).toContain('{ n: files.length.toLocaleString(appLocale()), path:');
 	});

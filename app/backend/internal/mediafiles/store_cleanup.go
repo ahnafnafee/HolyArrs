@@ -83,6 +83,57 @@ func CleanupCandidates(ctx context.Context, db database.Lister) ([]CleanupCandid
 	return out, eps.Err()
 }
 
+// CleanupEpisode is one episode of a show with a present file, as an
+// episode clean-up rule judges it.
+type CleanupEpisode struct {
+	ItemID          int64
+	Season, Episode int
+	// Bytes is the size of its files; a file that holds several episodes
+	// counts for each of them.
+	Bytes     int64
+	Protected bool
+	// FileIDs are its present files; Kept says one of them is a file
+	// HolyArrs never deletes (found on disk, or in a look-only folder).
+	FileIDs []int64
+	Kept    bool
+	// Folders are the Library folders its files are in; Shared says one of
+	// its files also holds something other than a numbered episode of this
+	// show (a special, or another show's episode), which a rule never picks.
+	Folders []int64
+	Shared  bool
+}
+
+// CleanupEpisodes lists, per show, the episodes with a present file, specials
+// left out as CleanupCandidates leaves them out.
+func CleanupEpisodes(ctx context.Context, db database.Lister) (map[int64][]CleanupEpisode, error) {
+	rows, err := db.QueryContext(ctx, `SELECT i.title_id, i.id, json_extract(i.numbers, '$.season'), COALESCE(json_extract(i.numbers, '$.episode'), 0),
+		SUM(f.size), MAX(f.protected), group_concat(f.id), MAX(f.origin NOT IN ('imported', 'adopted') OR lf.look_only),
+		group_concat(DISTINCT lf.id), MAX(EXISTS (SELECT 1 FROM slots o JOIN items oi ON oi.id = o.item_id WHERE o.file_id = f.id
+			AND (oi.title_id != i.title_id OR NOT (oi.kind = 'episode' AND COALESCE(json_extract(oi.numbers, '$.season'), 0) > 0))))
+		FROM items i JOIN titles t ON t.id = i.title_id AND t.kind = 'show' AND t.state != 'removed'
+		JOIN (SELECT DISTINCT item_id, file_id FROM slots WHERE file_id IS NOT NULL) s ON s.item_id = i.id
+		JOIN files f ON f.id = s.file_id AND f.state = 'present'
+		JOIN versions v ON v.id = f.version_id JOIN library_folders lf ON lf.id = v.library_folder_id
+		WHERE i.kind = 'episode' AND COALESCE(json_extract(i.numbers, '$.season'), 0) > 0
+		GROUP BY i.id ORDER BY i.title_id, i.id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64][]CleanupEpisode{}
+	for rows.Next() {
+		var title int64
+		var e CleanupEpisode
+		var files, folders string
+		if err := rows.Scan(&title, &e.ItemID, &e.Season, &e.Episode, &e.Bytes, &e.Protected, &files, &e.Kept, &folders, &e.Shared); err != nil {
+			return nil, err
+		}
+		e.FileIDs, e.Folders = splitIDs(files), splitIDs(folders)
+		out[title] = append(out[title], e)
+	}
+	return out, rows.Err()
+}
+
 // FolderTitleCounts is how many movies and shows have present files in
 // each Library folder.
 func FolderTitleCounts(ctx context.Context, db database.Lister) (map[int64]int, error) {
@@ -147,6 +198,29 @@ func TitleBriefs(ctx context.Context, db database.Lister, ids []int64) (map[int6
 			return nil, err
 		}
 		out[c.ID] = c
+	}
+	return out, rows.Err()
+}
+
+// EpisodeNumbers is the season and episode number of each episode asked for.
+func EpisodeNumbers(ctx context.Context, db database.Lister, ids []int64) (map[int64][2]int, error) {
+	out := map[int64][2]int{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := db.QueryContext(ctx, `SELECT id, COALESCE(json_extract(numbers, '$.season'), 0), COALESCE(json_extract(numbers, '$.episode'), 0)
+		FROM items WHERE kind = 'episode' AND id IN (SELECT value FROM json_each(?))`, idsJSON(ids))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var n [2]int
+		if err := rows.Scan(&id, &n[0], &n[1]); err != nil {
+			return nil, err
+		}
+		out[id] = n
 	}
 	return out, rows.Err()
 }

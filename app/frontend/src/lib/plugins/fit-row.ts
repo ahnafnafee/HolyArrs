@@ -39,6 +39,9 @@ export function fitRow(node: HTMLElement) {
 	const words = new MutationObserver(fit);
 	size.observe(node);
 	words.observe(node, { childList: true, subtree: true, characterData: true });
+	// Fit once now: a page that is not drawn yet (a background tab) gets no resize call, and the row must not widen the page meanwhile.
+	width = node.clientWidth;
+	fit();
 	return {
 		destroy() {
 			size.disconnect();

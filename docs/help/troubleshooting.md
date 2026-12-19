@@ -37,15 +37,15 @@ Find your symptom, read the cause, follow the fix. The examples use the containe
 
 **Symptom:** titles stay missing and nothing reaches your downloader.
 
-**Cause:** no source answers, the downloader is not connected, or no release passes your pick rules.
+**Cause:** no indexer answers, the downloader is not connected, or no release passes your Quality Rules.
 
 **Fix:**
 
 1. Open **Settings > Downloaders** and click **Test** on your downloader. It should pass.
-2. Open **Settings > Sources** and click **Test** on each source.
+2. Open **Settings > Indexers** and click **Test** on each indexer.
 3. On the title, open **Choose a release** to see every result and the reasons it was not picked.
 
-See [Downloaders](../downloads/downloaders/) and [Sources](../downloads/sources/).
+See [Downloaders](../downloads/downloaders/) and [Indexers](../downloads/sources/).
 
 ## Downloaded but not imported
 
@@ -57,13 +57,13 @@ See [Downloaders](../downloads/downloaders/) and [Sources](../downloads/sources/
 
 1. Give HolyArrs and the downloader the same download folder at the same path, such as `/downloads`, or set **Downloader's path** and **HolyArrs' path** on the downloader.
 2. Run the doctor and fix any `FAIL` on the download or Library folders.
-3. Check the downloads list for items marked **Needs a decision**, and approve or discard the plan.
+3. Open **Downloads > Problems > Review**, open the row and choose what to do.
 
 ## Imports are copies, not hardlinks
 
 **Symptom:** the doctor says hardlinks don't work, or disk use doubles after imports.
 
-**Cause:** downloads and Library folders are on different disks or mounts, or the disk can't hardlink (DrivePool, many NAS and SMB shares, Docker Desktop on Windows). Each file is still written once. Finished Usenet downloads are moved when they sit in the same mount and disk as the Library. See [Hardlink, move or copy](../start/folders.md#hardlink-move-or-copy).
+**Cause:** downloads and Library folders are on different disks or mounts, or the disk can't hardlink (DrivePool, many NAS and SMB shares, Docker Desktop on Windows). Each file is then copied, and sits on disk twice until the downloader removes its copy. Finished Usenet downloads are moved when they sit in the same mount and disk as the Library. See [Hardlink, move or copy](../start/folders.md#hardlink-move-or-copy).
 
 **Fix:** mount one shared parent folder into the container instead of separate ones. See [Folders](../start/folders/). To switch a running setup without importing again, see [Move to one data folder](../library/move-to-one-folder.md).
 

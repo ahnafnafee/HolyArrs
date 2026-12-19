@@ -587,7 +587,7 @@
 	.key-fetch:disabled { opacity: 0.55; cursor: default; }
 	.key-fetch[aria-busy='true'] { opacity: 0.8; cursor: progress; }
 	.key-get { display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; border-radius: var(--r-btn); background: var(--accent); color: var(--on-accent, #fff); font: 600 13px/1 var(--font-ui); text-decoration: none; white-space: nowrap; }
-	.key-get:focus-visible, .key-fetch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	.key-get:focus-visible, .key-fetch:focus-visible { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 2px; }
 	@media (hover: hover) { .key-get:hover { filter: brightness(1.08); } .key-fetch:hover:not(:disabled) { background: rgb(var(--ink-rgb, 255 255 255) / 0.12); } }
 	.brings h2 { margin: 0 0 10px; font: 600 15px/20px var(--font-ui); text-align: start; }
 	.brings .hint { margin: 10px 0 0; text-align: start; }

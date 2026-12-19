@@ -74,7 +74,7 @@
 	.lrow > :global(.nolock) { grid-column: 1 / -1; }
 	.picked { box-shadow: 0 0 0 2px var(--line-strong); }
 	.lrow:is(:hover, :has(.open:focus-visible)) { z-index: 2; background: var(--surface-2); }
-	.lrow:has(.open:focus-visible) { outline: 2px solid var(--focus, var(--accent)); outline-offset: 3px; }
+	.lrow:has(.open:focus-visible) { outline: 2px solid color-mix(in srgb, var(--text, #fff) 35%, transparent); outline-offset: 3px; }
 	@container (max-width: 560px) {
 		.lrow { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'lg nm st' 'lg ds st'; }
 		.one { display: -webkit-box; }

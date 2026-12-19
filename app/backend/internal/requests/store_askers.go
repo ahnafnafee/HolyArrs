@@ -44,3 +44,12 @@ func OpenAskTitles(ctx context.Context, db database.Lister) (map[int64]bool, err
 	}
 	return out, rows.Err()
 }
+
+// LibraryMovieViews includes participants only on asks the caller can open.
+func (s *Service) LibraryMovieViews(ctx context.Context, all bool, viewerID int64) ([]View, error) {
+	const movies = "a.title_id IS NOT NULL AND a.kind='movie'"
+	if all {
+		return s.Views(ctx, movies)
+	}
+	return s.Views(ctx, movies+" AND EXISTS (SELECT 1 FROM ask_people p WHERE p.ask_id=a.id AND p.user_id=?)", viewerID)
+}

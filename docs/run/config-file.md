@@ -1,6 +1,6 @@
 ---
 title: Set up from a config file
-description: Describe your Library folders, download apps, Sources, Alerts and settings in one YAML file that HolyArrs applies at every start.
+description: Describe your Library folders, download apps, Indexers, Alerts and settings in one YAML file that HolyArrs applies at every start.
 level: Expert
 sidebar: { order: 8 }
 ---
@@ -93,9 +93,9 @@ A missing variable or file stops the start. HolyArrs never writes these values t
 
 Under `settings`, the block's name is the end of the address `/api/v1/settings/<name>`: `metadata`, `naming`, `files`, `release-gate`, `side-files`, `import-folders`, `shows`, `music`, `search`, `downloaders`, `subtitles`, `subtitles/translator`, `asks`, `title-defaults`, `default-tracks`, `plex-labels`, `watch-history`, `alerts`, `health`, `ui`, `theme`, `ai`, `old-app-api`, `hands-off`, `proxy`, `trakt-key`, `trakt-token`, `simkl-key` and `mdblist-key`. Two more have their own addresses: `backups` (`/api/v1/backups/settings`) and `sign-in` (`/api/v1/auth/settings`).
 
-To point at a folder or at Pick rules, whose numbers differ between installs, write `{id_of_folder: /data/media/movies}` or `{id_of_pick_rules: House rules}`.
+To point at a folder or at Quality Rules, whose numbers differ between installs, write `{id_of_folder: /data/media/movies}` or `{id_of_pick_rules: House rules}`.
 
-A new Pick rules entry needs a complete `body`. Make the rules in the app, then copy `name`, `kinds` and `body` from `GET /api/v1/pick-rules`.
+A new Quality Rules entry needs a complete `body`. Make the rules in the app, then copy `name`, `kinds` and `body` from `GET /api/v1/pick-rules`.
 
 ## How each start treats it
 

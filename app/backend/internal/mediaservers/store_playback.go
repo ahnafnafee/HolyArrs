@@ -196,6 +196,7 @@ func savePlaybackSnapshot(ctx context.Context, store *database.Store, id, genera
 				// they stopped, continues that play instead of starting a new one.
 				res, err := tx.ExecContext(ctx, `UPDATE plex_playbacks SET ended_at = NULL, session_key = ?, state = ?, position_ms = ?, seen_at = ?
 					WHERE id = (SELECT id FROM plex_playbacks WHERE media_server_id = ? AND account_key = ? AND item_key = ? AND ended_at IS NOT NULL
+						AND session_key NOT LIKE 'tautulli:%'
 						AND ended_at >= ? AND position_ms <= ? + 60000 ORDER BY ended_at DESC LIMIT 1)`,
 					key.Session, sample.state, sample.position, atText, id, key.Account, key.Item, database.FormatTime(at.Add(-playbackResumeWindow)), sample.position)
 				if err != nil {

@@ -34,10 +34,10 @@ func TestGuardedTVMazeMatchesTheServer(t *testing.T) {
 		var eps []any
 		_ = json.Unmarshal(read("/shows/300/episodes?specials=1"), &eps)
 		switch r.URL.Path {
-		case "/v1/shows/tvmaze/300":
+		case "/metadata/v1/shows/tvmaze/300":
 			show["_embedded"] = map[string]any{"episodes": eps}
 			serviceReply(w, "tvmaze", "300", normalizedItem("tvmaze", "300", "show", show))
-		case "/v1/search":
+		case "/metadata/v1/search":
 			serviceReply(w, "tvmaze", "", map[string]any{"items": []any{normalizedItem("tvmaze", "300", "show", show)},
 				"pagination": map[string]any{"page": 1, "total_pages": 1, "total_results": 1}})
 		default:

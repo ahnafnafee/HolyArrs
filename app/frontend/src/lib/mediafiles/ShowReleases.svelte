@@ -4,7 +4,7 @@
 	import { untrack } from 'svelte';
 	import ReleaseSearchForm from './ReleaseSearchForm.svelte';
 	import Button from '#lib/ui/Button.svelte';
-	import { chooseWarnings, facts, keyReasons, pager, verdict, verdictTone } from './releases.ts';
+	import { allChosen, chooseWarnings, facts, keyReasons, pager, verdict, verdictTone } from './releases.ts';
 	import type { ReleaseSource, ReleaseScope as Scope } from './releases.ts';
 	import { api, ApiError, message } from '../core/api.ts';
 	import { bytes } from '../core/format.ts';
@@ -222,7 +222,7 @@
 	{/if}
 	{#if total}<p class="xs muted">{t('mediafiles.showReleases.found', { n: total })}</p>{/if}
 	<p class="small muted" aria-live="polite" data-testid="search-running">
-		{running.length ? t('mediafiles.showReleases.searching') : ''}
+		{running.length ? t('mediafiles.showReleases.searching') : allChosen(releases) ? t('mediafiles.releaseSheet.allChosen') : ''}
 	</p>
 	{#if loaded && releases.length === 0 && !running.length}
 		<p class="small muted">{t('mediafiles.showReleases.nothing')}</p>
@@ -325,7 +325,7 @@
 	}
 	/* Same look as the Source filter in Choose a release. */
 	.rel-source { display: block; margin-block: var(--s-2); }
-	.rel-source select { max-width: 260px; height: 34px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); }
+	.rel-source select { max-width: 260px; height: 34px; padding: 0 12px; border: 0; border-radius: var(--r-btn); background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text); font: 600 13px/1 var(--font-ui); }
 	@media (pointer: coarse) { .rel-source select { height: 44px; } }
 	.rels {
 		margin-top: var(--s-3);

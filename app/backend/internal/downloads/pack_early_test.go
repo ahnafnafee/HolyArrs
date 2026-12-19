@@ -3,11 +3,13 @@ package downloads
 import (
 	"context"
 	"fmt"
+	"path"
 	"slices"
 	"testing"
 	"time"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 )
 
 // earlyWorld is the lab pack as a plain torrent of four episodes that
@@ -58,7 +60,7 @@ func TestPackEarlyFetchesTheNextEpisodesFirstAndAsksForEachFinishedOne(t *testin
 	setFile(w, 0, 1, 1)
 	setFile(w, 1, 0.2, 1)
 	look(t, w, m, id)
-	if want := []string{"prio 1|2=7"}; !slices.Equal(w.fake.steps, want) {
+	if want := []string{"prio 1=7", "prio 2=6"}; !slices.Equal(w.fake.steps, want) {
 		t.Fatalf("steps %v, want %v", w.fake.steps, want)
 	}
 	if !slices.Equal(*queued, []int64{id}) {
@@ -77,11 +79,11 @@ func TestPackEarlyFetchesTheNextEpisodesFirstAndAsksForEachFinishedOne(t *testin
 	if len(w.fake.steps) != 0 || len(*queued) != 1 {
 		t.Fatalf("steps %v, asked %v", w.fake.steps, *queued)
 	}
-	// E02 finishes, qBittorrent kept the two priorities: E04 moves up and E02, finished, drops out.
+	// E02 finishes, qBittorrent kept the two priorities: E03 is next, E04 follows it and E02, finished, drops out.
 	setFile(w, 1, 1, 7)
-	setFile(w, 2, 0.1, 7)
+	setFile(w, 2, 0.1, 6)
 	look(t, w, m, id)
-	if want := []string{"prio 3=7"}; !slices.Equal(w.fake.steps, want) {
+	if want := []string{"prio 2=7", "prio 3=6"}; !slices.Equal(w.fake.steps, want) {
 		t.Fatalf("steps %v, want %v", w.fake.steps, want)
 	}
 	if len(*queued) != 2 {
@@ -108,10 +110,10 @@ func TestPackEarlyDropsThePriorityOfAnEpisodeNoLongerNext(t *testing.T) {
 	look(t, w, m, id)   // so E02 and E03 come first
 	setFile(w, 0, 0, 1) // now it is wanted again
 	setFile(w, 1, 0.1, 7)
-	setFile(w, 2, 0.1, 7)
+	setFile(w, 2, 0.1, 6)
 	w.fake.steps = nil
 	look(t, w, m, id)
-	if want := []string{"prio 0=7", "prio 2=1"}; !slices.Equal(w.fake.steps, want) {
+	if want := []string{"prio 0=7", "prio 1=6", "prio 2=1"}; !slices.Equal(w.fake.steps, want) {
 		t.Fatalf("steps %v, want %v", w.fake.steps, want)
 	}
 }
@@ -120,7 +122,7 @@ func TestPackEarlySkipsFilesTheClientSkips(t *testing.T) {
 	w, m, id, _ := earlyWorld(t)
 	setFile(w, 0, 0, 0) // unticked in the client
 	look(t, w, m, id)
-	if want := []string{"prio 1|2=7"}; !slices.Equal(w.fake.steps, want) {
+	if want := []string{"prio 1=7", "prio 2=6"}; !slices.Equal(w.fake.steps, want) {
 		t.Fatalf("steps %v, want %v", w.fake.steps, want)
 	}
 }
@@ -166,14 +168,14 @@ func TestPackEarlyImportsNothingFromTheTempFolder(t *testing.T) {
 	w.fake.set(hash, map[string]any{"content_path": "/data/downloads/incomplete/Lab.Show.S01.1080p"})
 	setFile(w, 0, 1, 1)
 	look(t, w, m, id)
-	if want := []string{"prio 1|2=7"}; !slices.Equal(w.fake.steps, want) {
+	if want := []string{"prio 1=7", "prio 2=6"}; !slices.Equal(w.fake.steps, want) {
 		t.Fatalf("steps %v, want %v", w.fake.steps, want)
 	}
 	if len(*queued) != 0 {
 		t.Fatalf("import asked for %v", *queued)
 	}
 	// In the save folder, the same pack is imported early.
-	setFile(w, 2, 0.1, 7)
+	setFile(w, 2, 0.1, 6)
 	w.fake.set(hash, map[string]any{"content_path": "/data/downloads/complete/Lab.Show.S01.1080p"})
 	setFile(w, 1, 1, 7)
 	look(t, w, m, id)
@@ -262,7 +264,7 @@ func TestPackEarlyGoesOnAfterARestart(t *testing.T) {
 	m.early = nil
 	w.fake.steps = nil
 	look(t, w, m, id)
-	if want := []string{"prio 2|3=7"}; !slices.Equal(w.fake.steps, want) || len(*queued) != 1 {
+	if want := []string{"prio 2=7", "prio 3=6"}; !slices.Equal(w.fake.steps, want) || len(*queued) != 1 {
 		t.Fatalf("steps %v, asked %v", w.fake.steps, *queued)
 	}
 }
@@ -275,8 +277,150 @@ func TestPackEarlyOrdersByRunningNumber(t *testing.T) {
 		setFile(w, i, 0, 1)
 	}
 	look(t, w, m, id)
-	if want := []string{"prio 1|3=7"}; !slices.Equal(w.fake.steps, want) {
+	if want := []string{"prio 1=7", "prio 3=6"}; !slices.Equal(w.fake.steps, want) {
 		t.Fatalf("steps %v, want %v", w.fake.steps, want)
+	}
+}
+
+// Openings, endings and bonus clips carry numbers of their own; they are not
+// episodes 1 and 2.
+func TestPackEarlyLeavesExtrasAlone(t *testing.T) {
+	w, m, id, _ := earlyWorld(t)
+	for i, n := range []string{"Extras/[GRP] Lab Show - NCOP 01.mkv", "[GRP] Lab Show - NCED 02b.mkv", "[GRP] Lab Show - 01 [1080p].mkv", "[GRP] Lab Show - 02 [1080p].mkv"} {
+		w.fake.files[hash][i]["name"] = "Lab Show/" + n
+		setFile(w, i, 0, 1)
+	}
+	look(t, w, m, id)
+	if want := []string{"prio 2=7", "prio 3=6"}; !slices.Equal(w.fake.steps, want) {
+		t.Fatalf("steps %v, want %v", w.fake.steps, want)
+	}
+}
+
+func TestPackExtra(t *testing.T) {
+	for name, want := range map[string]bool{
+		"Lab Show/Extras/Interview 01.mkv":                true,
+		`Lab Show\Bonus\Clip 1.mkv`:                       true,
+		"Lab Show/SPs/Lab Show - SP 01.mkv":               true,
+		"Lab Show/Specials/Lab Show - 01.mkv":             true,
+		"Lab Show/NC/Lab Show - 01.mkv":                   true,
+		"Lab Show/Menus/Menu 01.mkv":                      true,
+		"Lab Show/Lab Show - NCOP1.mkv":                   true,
+		"Lab Show/Lab Show - NCED 02b.mkv":                true,
+		"Lab Show/[GRP] Lab Show - OP 01.mkv":             true,
+		"Lab Show/[GRP] Lab Show - ED2.mkv":               true,
+		"Lab Show/[GRP] Lab Show - PV 01.mkv":             true,
+		"Lab Show/[GRP] Lab Show - CM 03.mkv":             true,
+		"Lab Show/[GRP] Lab Show - Menu 01.mkv":           true,
+		"Lab Show/[GRP] Lab Show - Preview 05.mkv":        true,
+		"Lab Show/Lab Show - Creditless Opening 01.mkv":   true,
+		"Extras/Extras S01E01.mkv":                        false,
+		"Extras.S01.1080p/Extras.S01E02.mkv":              false,
+		"Lab Show/Season 1/Lab Show S01E01.mkv":           false,
+		"Lab Show/Lab Show - 01 [NCOPIES].mkv":            false,
+		"Lab Show/Lab Show - 05 [NCOP].mkv":               false,
+		"Lab Show/Lab.Show.S01E03.The.Menu.2.mkv":         false,
+		"Lab Show/Lab Show - S01E07 - Trailer 2.mkv":      false,
+		"Lab Show/Lab Show - 01 (BD 1080p) [ED2K].mkv":    false,
+		"Lab Show/Lab.Show.S01E01.720p.HDTV.x264-cm8.mkv": false,
+		"Lab Show/Lab Show - 01 [1080p x264-cm8].mkv":     false,
+		"Lab Show/OVA/Lab Show - 01.mkv":                  true,
+		"Lab Show/[GRP] Ed 01 [1080p].mkv":                false,
+		"Lab Show/Lab Show - Opening Night 01.mkv":        false,
+	} {
+		if got := packExtra(name, true, showOf(name)); got != want {
+			t.Errorf("%s: extra %v, want %v", name, got, want)
+		}
+	}
+	// A pack with no folder of its own: a bonus folder can be the outermost one.
+	if !packExtra("Extras/Interview 01.mkv", false, nil) || packExtra("Lab Show S01E01.mkv", false, showOf("Lab Show S01E01.mkv")) {
+		t.Error("a bonus folder at the top of a pack without a folder of its own")
+	}
+}
+
+func showOf(name string) *releasename.ShowNumbers {
+	return releasename.Parse(path.Base(name), releasename.Hints{Show: true}).Show
+}
+
+// A special loose at the top of a batch is not the next episode.
+func TestPackEarlySkipsSpecials(t *testing.T) {
+	w, m, id, _ := earlyWorld(t)
+	for i, n := range []string{"[GRP] Lab Show - SP 01 [1080p].mkv", "Lab.Show.S00E01.Pilot.mkv", "[GRP] Lab Show - 01 [1080p].mkv", "[GRP] Lab Show - 02 [1080p].mkv"} {
+		w.fake.files[hash][i]["name"] = "Lab Show/" + n
+		setFile(w, i, 0, 1)
+	}
+	look(t, w, m, id)
+	if want := []string{"prio 2=7", "prio 3=6"}; !slices.Equal(w.fake.steps, want) {
+		t.Fatalf("steps %v, want %v", w.fake.steps, want)
+	}
+}
+
+func TestRootFolder(t *testing.T) {
+	for _, c := range []struct {
+		names []string
+		want  bool
+	}{
+		{[]string{"Lab Show/E01.mkv", "Lab Show/Extras/Clip.mkv"}, true},
+		{[]string{`Lab Show\E01.mkv`, "Lab Show/E02.mkv"}, true},
+		{[]string{"Lab Show S01E01.mkv", "Extras/Clip.mkv"}, false},
+		{[]string{"A/E01.mkv", "B/E02.mkv"}, false},
+		{nil, false},
+	} {
+		var files []File
+		for _, n := range c.names {
+			files = append(files, File{Name: n})
+		}
+		if got := rootFolder(files); got != c.want {
+			t.Errorf("%v: rooted %v, want %v", c.names, got, c.want)
+		}
+	}
+}
+
+// A pack with no folder of its own can still hold a bonus folder at the top.
+func TestPackEarlySkipsABonusFolderAtTheTop(t *testing.T) {
+	w, m, id, _ := earlyWorld(t)
+	for i, n := range []string{"Extras/Lab Show S01E01 Interview.mkv", "Lab Show S01E01.mkv", "Lab Show S01E02.mkv", "Lab Show S01E03.mkv"} {
+		w.fake.files[hash][i]["name"] = n
+		setFile(w, i, 0, 1)
+	}
+	look(t, w, m, id)
+	if want := []string{"prio 1=7", "prio 2=6"}; !slices.Equal(w.fake.steps, want) {
+		t.Fatalf("steps %v, want %v", w.fake.steps, want)
+	}
+}
+
+// A person who raises the second episode to the top is not overruled.
+func TestPackEarlyKeepsAPriorityAPersonRaised(t *testing.T) {
+	w, m, id, _ := earlyWorld(t)
+	look(t, w, m, id)
+	setFile(w, 0, 0.1, 7)
+	setFile(w, 1, 0.1, 7) // the pass set 6; the person wants it as fast
+	w.fake.steps = nil
+	look(t, w, m, id)
+	if len(w.fake.steps) != 0 {
+		t.Fatalf("changed the person's choice: %v", w.fake.steps)
+	}
+}
+
+// When the second call to the Downloader fails, the first one's change is
+// still the pass's own and is not taken for a person's.
+func TestPackEarlyHalfDoneChangeIsStillItsOwn(t *testing.T) {
+	w, m, id, _ := earlyWorld(t)
+	calls := 0
+	w.fake.prioWait = func() {
+		w.fake.mu.Lock()
+		calls++
+		w.fake.prioFails = calls == 2
+		w.fake.mu.Unlock()
+	}
+	look(t, w, m, id)
+	if want := []string{"prio 0=7"}; !slices.Equal(w.fake.steps, want) {
+		t.Fatalf("steps %v, want %v", w.fake.steps, want)
+	}
+	setFile(w, 0, 0.1, 7)
+	w.fake.steps = nil
+	look(t, w, m, id)
+	if want := []string{"prio 1=6"}; !slices.Equal(w.fake.steps, want) {
+		t.Fatalf("after the failed call: steps %v, want %v", w.fake.steps, want)
 	}
 }
 
@@ -289,7 +433,7 @@ func TestStalledPackLeavesAnotherDownloadsEpisode(t *testing.T) {
 	w.exec(t, "INSERT INTO downloads SELECT * FROM d2")
 	w.exec(t, "UPDATE slots SET active_download_id = 9999 WHERE id = ?", d.SlotIDs[0])
 	d.State = "stalled"
-	m.stateMoved(context.Background(), "downloading", &d)
+	m.stateMoved(context.Background(), &d)
 	state := func(id int64) (s string) {
 		_ = w.s.Read().QueryRow("SELECT state FROM slots WHERE id = ?", id).Scan(&s)
 		return s
@@ -299,5 +443,47 @@ func TestStalledPackLeavesAnotherDownloadsEpisode(t *testing.T) {
 	}
 	if got := state(d.SlotIDs[1]); got != "stalled" {
 		t.Fatalf("the pack's own episode is %s", got)
+	}
+}
+
+// A sample of the first episode is not the first episode.
+func TestPackEarlySkipsSamples(t *testing.T) {
+	w, m, id, _ := earlyWorld(t)
+	for i, n := range []string{"Sample/Lab.Show.S01E01.mkv", "Lab.Show.S01E01.sample.mkv", "Lab.Show.S01E01.mkv", "Lab.Show.S01E02.mkv"} {
+		w.fake.files[hash][i]["name"] = "Lab.Show.S01/" + n
+		setFile(w, i, 0, 1)
+	}
+	look(t, w, m, id)
+	if want := []string{"prio 2=7", "prio 3=6"}; !slices.Equal(w.fake.steps, want) {
+		t.Fatalf("steps %v, want %v", w.fake.steps, want)
+	}
+}
+
+// After a restart mid-download, or an update from a build that set two files
+// to 7, the order goes on instead of being taken for a person's choice.
+func TestPackEarlyGoesOnMidDownloadAfterARestart(t *testing.T) {
+	for _, prios := range [][2]int{{7, 6}, {7, 7}} {
+		w, m, id, _ := earlyWorld(t)
+		setFile(w, 0, 1, 1)
+		setFile(w, 1, 0.5, prios[0])
+		setFile(w, 2, 0.1, prios[1])
+		look(t, w, m, id) // the first pass since the start
+		setFile(w, 1, 1, 7)
+		setFile(w, 2, 0.1, 6)
+		w.fake.steps = nil
+		look(t, w, m, id)
+		if want := []string{"prio 2=7", "prio 3=6"}; !slices.Equal(w.fake.steps, want) {
+			t.Fatalf("%v: steps %v, want %v", prios, w.fake.steps, want)
+		}
+	}
+}
+
+// A person's own priorities found after a restart are still left alone.
+func TestPackEarlyKeepsAPersonsPriorityAfterARestart(t *testing.T) {
+	w, m, id, _ := earlyWorld(t)
+	setFile(w, 2, 0.1, 2)
+	look(t, w, m, id)
+	if len(w.fake.steps) != 0 {
+		t.Fatalf("changed the person's choice: %v", w.fake.steps)
 	}
 }

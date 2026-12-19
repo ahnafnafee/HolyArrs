@@ -179,3 +179,79 @@ func TestSiloTellDeletedEdges(t *testing.T) {
 		t.Fatalf("scans %v", got)
 	}
 }
+
+func TestSiloHistoryKeepsFirstRejectedScan(t *testing.T) {
+	w := newWorld(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var scan siloScanBody
+		if err := json.NewDecoder(r.Body).Decode(&scan); err != nil {
+			t.Error(err)
+		}
+		switch scan.Path {
+		case "/data/movies/A":
+			w.WriteHeader(http.StatusAccepted)
+		case "/data/movies/B":
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = io.WriteString(w, `{"error_code":"malformed_request","message":"https://user:password@private","path":"/echo","token":"`+tok+`"}`)
+		default:
+			w.WriteHeader(http.StatusForbidden)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	l, _ := addSilo(t, w, srv.URL, tok)
+	ctx := context.Background()
+	l.pending = map[string]string{w.lib + "/A": Created, w.lib + "/B/Removed": Deleted, w.lib + "/C": Modified}
+	l.Flush(ctx)
+	events, err := w.s.RecentEvents(ctx, 1)
+	if err != nil || len(events) != 1 || events[0].Kind != domain.EventMediaFailed {
+		t.Fatalf("events %v, %v", events, err)
+	}
+	d := events[0].Data
+	if d["http_status"] != float64(400) || d["error_code"] != "malformed_request" || d["media_server_kind"] != "silo" ||
+		d["folder"] != "/data/movies/B" || d["change"] != Deleted || d["error"] != "the server answered 400" {
+		t.Fatalf("wrong failure: %v", d)
+	}
+	if !reflect.DeepEqual(d["paths"], []any{"/data/movies/A", "/data/movies/B/Removed", "/data/movies/C"}) {
+		t.Fatalf("lost batch: %v", d)
+	}
+	b, _ := json.Marshal(events[0])
+	for _, secret := range []string{tok, srv.URL, "private", "password", "/echo"} {
+		if strings.Contains(string(b), secret) {
+			t.Fatalf("unexpected reply or address in %s", b)
+		}
+	}
+}
+
+func TestSiloScanCodeDropsUntrustedText(t *testing.T) {
+	for _, body := range []string{`{"error_code":"sa_secret"}`, `{"error_code":"https://private"}`, `{"message":"malformed_request"}`, `<html>private</html>`} {
+		if got := siloScanCode([]byte(body)); got != "" {
+			t.Errorf("kept %q", got)
+		}
+	}
+}
+
+func TestSiloHistoryTimeoutIsNotARejection(t *testing.T) {
+	w := newWorld(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		<-r.Context().Done()
+	}))
+	t.Cleanup(srv.Close)
+	l, m := addSilo(t, w, srv.URL, tok)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	sent := []Update{{Path: "/data/movies/A", Change: Created}}
+	err := l.Tell(ctx, m, sent)
+	if doctor.Of(err) != doctor.Timeout {
+		t.Fatalf("want timeout, got %v", err)
+	}
+	l.record(ctx, m, sent, err)
+	events, err := w.s.RecentEvents(context.Background(), 1)
+	if err != nil || len(events) != 1 || events[0].Kind != domain.EventMediaFailed {
+		t.Fatalf("events %v, %v", events, err)
+	}
+	d := events[0].Data
+	if d["http_status"] != nil || d["folder"] != nil || d["error"] != doctor.Line(doctor.Timeout) {
+		t.Fatalf("unexpected timeout details: %v", d)
+	}
+}

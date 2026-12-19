@@ -12,19 +12,19 @@ func TestArtAndRatingsReadServer(t *testing.T) {
 	var s *Service
 	s = testService(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/v1/art/tv/1399":
-			img := s.Base() + "/v1/img/"
+		case "/metadata/v1/art/tv/1399":
+			img := s.Base() + "/metadata/v1/img/"
 			_, _ = w.Write([]byte(`{"logo":"` + img + `title-logo/tv-1399/1200.png","banner":"` + img + `title-banner/tv-1399/1000.webp",
 				"clearart":"` + img + `title-clearart/tv-1399/1000.png",
 				"backgrounds":["https://assets.fanart.tv/b.jpg","` + img + `title-wide/tv-1399/1600.webp?v=a1","` + img + `title-wide/../../x/1.jpg"]}`))
-		case "/v1/ratings/movie/603":
+		case "/metadata/v1/ratings/movie/603":
 			_, _ = w.Write([]byte(`{"imdb_id":"tt0133093","scores":[{"source":"imdb","value":8.7,"max":10,"votes":2000000}]}`))
 		default:
 			w.WriteHeader(404)
 		}
 	})
 	a, err := s.Art(context.Background(), "show", "1399")
-	if err != nil || !strings.HasSuffix(a.Logo, "/v1/img/title-logo/tv-1399/1200.png") || a.Banner == "" ||
+	if err != nil || !strings.HasSuffix(a.Logo, "/metadata/v1/img/title-logo/tv-1399/1200.png") || a.Banner == "" ||
 		len(a.Backgrounds) != 1 || !strings.HasSuffix(a.Backgrounds[0], "/1600.webp?v=a1") {
 		t.Fatalf("%+v %v", a, err)
 	}

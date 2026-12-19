@@ -13,9 +13,10 @@ export function edgeFade(node: HTMLElement) {
 		node.toggleAttribute('data-fade-left', left);
 		node.toggleAttribute('data-fade-right', right);
 	}
-	update();
-	node.addEventListener('scroll', update, { passive: true });
+	// The resize observer reports the row once it is laid out, so mounting reads nothing; without one the first look is taken now.
 	const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
+	if (!ro) update();
+	node.addEventListener('scroll', update, { passive: true });
 	ro?.observe(node);
 	for (const c of Array.from(node.children)) ro?.observe(c);
 	const mo = typeof MutationObserver === 'function' ? new MutationObserver(update) : null;

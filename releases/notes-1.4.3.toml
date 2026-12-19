@@ -1,0 +1,80 @@
+version = "1.4.3"
+theme = "Tautulli history, filter by country, and search and download fixes."
+images = [
+  {registry = "Docker Hub", name = "holyarrs/holyarrs"},
+]
+docs_url = ""
+credits = [
+  {name = "chesh", forum = true, link = "https://community.holyarrs.com/t/492", issues = [1751]},
+  {github = "grtn91", link = "https://github.com/HolyArrs/HolyArrs/issues/2295", issues = [2295, 2296, 2297, 2336]},
+  {github = "wai-lau", link = "https://github.com/HolyArrs/HolyArrs/issues/2329", issues = [2326, 2329, 2332, 2346]},
+  {github = "Harybo", link = "https://github.com/HolyArrs/HolyArrs/issues/2284", issues = [2284]},
+  {github = "w4rc0n", link = "https://github.com/HolyArrs/HolyArrs/issues/2162", issues = [2162]},
+  {github = "spupuz", link = "https://github.com/HolyArrs/HolyArrs/issues/1128", issues = [1128]},
+  {github = "ahatzz11", link = "https://github.com/HolyArrs/HolyArrs/issues/2290", issues = [2290]},
+  {github = "sparecycles-dev", link = "https://github.com/HolyArrs/HolyArrs/issues/2289", issues = [2289, 2305]},
+  {github = "ArChAnG3LsFuRy", link = "https://github.com/HolyArrs/HolyArrs/issues/2301", issues = [2301]},
+  {github = "almostepic89", link = "https://github.com/HolyArrs/HolyArrs/issues/2312", issues = [2312]},
+  {github = "nisodex", link = "https://github.com/HolyArrs/HolyArrs/issues/2220", issues = [2220]},
+  {github = "vapermonkey", link = "https://github.com/HolyArrs/HolyArrs/issues/2236", issues = [2236]},
+  {github = "lantura", link = "https://github.com/HolyArrs/HolyArrs/issues/2286", issues = [2286]},
+  {github = "Rodgorth", link = "https://github.com/HolyArrs/HolyArrs/issues/2261", issues = [2261]},
+  {github = "lightningdocfd", link = "https://github.com/HolyArrs/HolyArrs/issues/2313", issues = [2313]},
+  {github = "sittingmongoose", link = "https://github.com/HolyArrs/HolyArrs/issues/2227", issues = [2227]},
+  {github = "jcharette", link = "https://github.com/HolyArrs/HolyArrs/pull/2280", issues = [2227]},
+]
+
+[[highlights]]
+line = "Bring your Plex playback history over from Tautulli."
+issues = [1128]
+shot = "Settings, Media servers, Import from Tautulli"
+
+[[highlights]]
+line = "Filter Explore by country of origin."
+issues = [2162]
+shot = "Explore filter panel with country picked"
+
+[[highlights]]
+line = "Tick several values in one Downloads filter."
+issues = [2284]
+shot = "Downloads filter with several ticks"
+
+[groups]
+Library = [
+  "Fixed: Movies loads faster on very big Libraries. (#2227)",
+  "Fixed: approved requests and Below good enough read as what they are. (#2297)",
+  "Fixed: adopted files are checked against imported Pick rules. Some titles may now look for a better copy. (#2295)",
+  "Fixed: renaming uses the audio codec found in the file. (#2290)",
+  "Fixed: files with more than 128 tracks are read. (#2286)",
+  "Fixed: import works on NFS shares that refuse the system file copy. (#2261)",
+]
+Downloads = [
+  "Fixed: a finished torrent imports even when Deluge removes it at its ratio. (#1751)",
+  "Fixed: NZBGet 21.1 finds the download HolyArrs just added. (#2331)",
+  "Fixed: a file that is not an NZB is read once, and NZBGet takes .nzb.gz. (#2312)",
+  "Fixed: chosen albums are sent before queued searches. (#2236)",
+  "Fixed: a site cookie is never sent over plain http. (#2346)",
+  "Fixed: settings show dangerous downloads are always turned down. (#2353)",
+]
+Indexers = [
+  "TorrentLeech is built in. (#2313)",
+  "Fixed: packs named S01 & S02 count as both seasons. (#2326)",
+  "Fixed: an episode whose download failed is searched again. (#2329)",
+  "Fixed: a second season takes the next pack when one is taken. (#2332)",
+  "Fixed: previously chosen releases no longer show as Chosen and Sent. (#2296)",
+]
+Health = [
+  "Fixed: each Silo profile is its own watch account. (#2289)",
+  "Fixed: History says when Silo rejects a folder scan. (#2336)",
+]
+Setup = [
+  "Changed: Advanced sections say what is inside. (#2305)",
+  "Fixed: more text is translated, and age ratings follow your country. (#2220)",
+  "Fixed: a removed theme no longer overrides other themes. (#2301)",
+  "Fixed: a plugin's version link opens its real release page. (#2293)",
+]
+
+[stats]
+issues_done = 26
+still_building = 4
+people_credited = 17

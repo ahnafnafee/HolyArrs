@@ -203,7 +203,7 @@ func (im *Importer) ScanByHand(ctx context.Context, root string) (ByHandScan, er
 		if d.IsDir() || IsAppleDouble(d.Name()) || d.Type()&fs.ModeSymlink != 0 && !isLink {
 			return nil
 		}
-		ext := strings.ToLower(filepath.Ext(p))
+		ext := candidateExt(p)
 		kind := ""
 		switch {
 		case videoExt[ext]:
@@ -389,7 +389,7 @@ func (im *Importer) importOneByHand(ctx context.Context, db *sql.DB, ns mediafil
 	if isLink {
 		size = linkInfo.Size()
 	}
-	ext := strings.ToLower(filepath.Ext(src))
+	ext := candidateExt(src)
 	if !videoExt[ext] && !audioExt[ext] {
 		return refuse("only video and music files are imported by hand")
 	}

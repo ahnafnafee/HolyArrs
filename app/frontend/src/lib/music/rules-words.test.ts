@@ -6,7 +6,7 @@ const set = (name: string, allowed: string[], stops_at: string, steps_edited = t
 describe('ready-made music sets', () => {
 	it('keeps the usual words for a set as shipped', () => {
 		const s = set('Lossless first', ['lossy_high', 'lossless', 'lossless_hires'], 'lossless', false);
-		expect([setWord(s), setLine(s)]).toEqual(['Lossless', 'FLAC, MP3 320 until found']);
+		expect([setWord(s), setLine(s)]).toEqual(['Lossless', 'FLAC first, then MP3 320']);
 	});
 	it('does not say Lossless or FLAC once lossless is off (the report)', () => {
 		const s = set('Lossless first', ['lossy_low', 'lossy_mid', 'lossy_high'], 'lossy_low');

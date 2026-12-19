@@ -23,7 +23,7 @@ The list shows main movie files that are present, with their Version, 50 rows a 
 2. Select **Review**. HolyArrs checks each copy again and shows what it will search.
 3. Select **Start**. You should see results saved for each Version.
 
-HolyArrs searches each Version with its current Pick rules. It does not pick, grab, replace or delete anything, and it does not change your rules. A better Release may not exist.
+HolyArrs searches each Version with its current Quality Rules. It does not pick, grab, replace or delete anything, and it does not change your rules. A better Release may not exist.
 
 ## Where the codec comes from
 
@@ -35,7 +35,7 @@ HolyArrs reads the part of the file that lists its tracks, when it imports a mov
 | One of H.264, HEVC, AV1, VP9, MPEG-2, Xvid, VC-1 | **Video codec** |
 | Each audio language, cut to its base code (`en-US` counts as `en`) | **Audio languages** |
 | Count of audio tracks | **Audio tracks** |
-| A track with no language, `und` or a bad value | **Unknown audio** |
+| A track with no language, `und` or a bad value | Unknown audio, shown as **some unknown** |
 | How far reading got | **Status**: complete, partial or unsupported |
 
 Audio languages also decide whether a file meets a Version. See [Original and dubbed audio](audio-versions.md).

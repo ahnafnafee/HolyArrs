@@ -58,8 +58,9 @@ describe('loaded episode ticks', () => {
 describe('the show page uses it', () => {
 	const lib = readFileSync(new URL('../discover/TitleLibrary.svelte', import.meta.url), 'utf8');
 	it('draws a season tickbox as on, a dash, or off, and ticks a whole season unless it is full', () => {
-		expect(lib).toMatch(/class:on=\{seasonLook\(se\) === 'on'\} class:part=\{seasonLook\(se\) === 'part'\}/);
-		expect(lib).toMatch(/onclick=\{\(\) => keepSeason\(o\.id, se\.number, seasonLook\(se\) !== 'on'\)\}><Icon name=\{seasonLook\(se\) === 'part' \? 'dash' : 'check'\}/);
+		expect(lib).toMatch(/<KeepTick look=\{seasonLook\(se\)\} label=\{t\('discover\.titleLibrary\.keepSeasonUpTo'/);
+		expect(lib).toMatch(/onclick=\{\(\) => keepSeason\(o\.id, se\.number, seasonLook\(se\) !== 'on'\)\}/);
+		expect(readFileSync(new URL('../ui/KeepTick.svelte', import.meta.url), 'utf8')).toMatch(/name=\{look === 'part' \? 'dash' : 'check'\}/);
 	});
 	it('reloads the episodes already shown when the ticks change (the main switch, the ⋯ menu)', () => {
 		expect(lib).toMatch(/\$effect\(\(\) => \{ const now = ticksKey\(owned\), was = ticks; ticks = now; if \(owned && ticksMoved\(now, was\)\) for \(const n of Object\.keys\(sl\.eps\)\) void sl\.load\(owned\.id, Number\(n\)\); \}\);/);
@@ -74,7 +75,7 @@ describe('the show page uses it', () => {
 });
 
 describe('the three-position show switch', () => {
-	const sw = readFileSync(new URL('../discover/KeepSwitch.svelte', import.meta.url), 'utf8');
+	const sw = readFileSync(new URL('./KeepSwitch.svelte', import.meta.url), 'utf8');
 	const lib = readFileSync(new URL('../discover/TitleLibrary.svelte', import.meta.url), 'utf8');
 	it('remembers a partly kept selection: whole seasons as ticks, a partly ticked season as its kept episodes', async () => {
 		const snap = await snapshotTicks(show(true, [se(0, false, 0), se(1, true, 10), se(2, true, 2)]));
@@ -113,10 +114,10 @@ describe('the three-position show switch', () => {
 		expect(sw).toMatch(/beforeNavigate\(\(nav\) => \{\s*if \(!snap\) return;\s*nav\.cancel\(\);/);
 		expect(sw).toMatch(/if \(said === null\) return false;[\s\S]*?if \(said === false\) \{\s*await pick\('part'\);\s*return false;\s*\}/);
 		expect(sw).toMatch(/leaveRestore'\), center: true \}/);
-		expect(readFileSync(new URL('../discover/title-owned.svelte.ts', import.meta.url), 'utf8')).toMatch(/ownTab === 'library' && v !== 'library' \? leaveLibrary : null/);
+		expect(readFileSync(new URL('../discover/title-owned.svelte.ts', import.meta.url), 'utf8')).toMatch(/ownTab !== 'overview' && v === 'overview' \? leaveLibrary : null/);
 	});
 	it('is the Library tab switch for movies and shows alike', () => {
-		expect(lib).toMatch(/<div class="lib-row static">[\s\S]*?<KeepSwitch t=\{o\} [\s\S]*?guardTab=\{own\.guardTab\} toggle=\{\(\) => own\.ownRun\('keep'\)\} \/><\/div>/);
+		expect(lib).toMatch(/<SettingRow [^>]*>\s*<KeepSwitch t=\{o\} [\s\S]*?guardTab=\{own\.guardTab\} toggle=\{\(\) => own\.ownRun\('keep'\)\} \/><\/SettingRow>/);
 		expect(lib).not.toMatch(/lib-switch/);
 	});
 	it('gives a movie two positions, Not kept and Fully kept, that switch keep on or off', () => {

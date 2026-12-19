@@ -476,7 +476,7 @@
 	.cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 	.t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.y { flex: none; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-	.more { flex: none; min-height: 24px; padding: 0 8px; border: 0; border-radius: var(--r-pill); background: var(--surface-1); color: var(--text-muted); font: var(--t-caption); font-weight: 600; cursor: pointer; }
+	.more { flex: none; min-height: 24px; padding: 0 8px; border: 0; border-radius: var(--r-btn); background: var(--surface-1); color: var(--text-muted); font: var(--t-caption); font-weight: 600; cursor: pointer; }
 	.more[aria-expanded='true'] { background: var(--accent-soft); color: var(--accent-text); }
 	.eds { padding: 0 12px 8px 54px; }
 	.eds li { display: flex; gap: 10px; padding: 4px 0; color: var(--text-muted); font: var(--t-caption); }

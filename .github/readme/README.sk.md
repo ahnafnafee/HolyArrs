@@ -23,7 +23,7 @@
 <p align="center"><a href="https://holyarrs.com/sponsor"><img src="https://holyarrs.com/sponsors/banner.gif" alt="Sponsors"></a></p>
 
 > [!NOTE]
-> **HolyArrs 1.3.2: ručný import súborov z Knižnice.** Súbory filmov sa pred importom kontrolujú na dĺžku, obraz a zvuk, k tomu veľa opráv. [Pozri, čo je nové](https://holyarrs.com/whats-new/)
+> **HolyArrs 1.4.8: menej zaseknutých sťahovaní.** Opravili sa mŕtve a zastavené torrenty, importy z Usenetu a banner metadát. [Pozri, čo je nové](https://holyarrs.com/whats-new/)
 
 > Každý plagát, trailer a hodnotenie v tvojom HolyArrs pochádza zo servera, ktorý prevádzkujem a platím sám, aby zostal zadarmo pre všetkých. Ak HolyArrs spravil tvoj filmový večer o trochu lepším, sponzorstvo nám všetkým udrží svetlá zapnuté 💛
 >
@@ -82,7 +82,7 @@ services:
 docker compose up -d
 ```
 
-Otvor `http://your-server:6262` a vytvor účet vlastníka. Krátke nastavenie ťa prevedie priečinkami, sťahovačom a zdrojom.
+Otvor `http://your-server:6262` a vytvor účet vlastníka. Krátke nastavenie ťa prevedie priečinkami, sťahovačom a indexerom.
 
 Žiadne kľúče API na hľadanie. Žiadny druhý kontajner. Každé nastavenie je vysvetlené nižšie v [príručke](#manual).
 
@@ -109,15 +109,15 @@ Tak som ju postavil.
 
 ## 🎬 Požiadaj o titul a objaví sa v tvojej knižnici
 
-Niekto požiada o titul. HolyArrs prehľadá tvoje zdroje, podľa tvojich pravidiel výberu vyberie najlepší release, pošle ho tvojmu sťahovaču a uloží do tvojej knižnice. Tvoj mediálny server sa o tom dozvie, hneď ako titul dorazí.
+Niekto požiada o titul. HolyArrs prehľadá tvoje indexery, podľa tvojich pravidiel kvality vyberie najlepší release, pošle ho tvojmu sťahovaču a uloží do tvojej knižnice. Tvoj mediálny server sa o tom dozvie, hneď ako titul dorazí.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/tiles-light.png" width="100%" alt="Prehliadaj ako v streamovacej aplikácii. Požiadaj o čokoľvek. Nájde sa to. Rovno do tvojho sťahovača. Titulky zostanú zachované. Do tvojej knižnice." /></picture>
 
 | | |
 |---|---|
 | 🍿 **Explore** | Prehliadaj ako v streamovacej aplikácii. Prejdi myšou na titul a spustí sa trailer. |
-| 🙋 **Requests** | Celý seriál alebo len jedna séria. Ty schvaľuješ, alebo nechaš dôveryhodných ľudí predbehnúť rad. Zoznamy na pozretie z Plexu a Pulsarru sa môžu stať požiadavkami. |
-| 🎯 **Pick rules** | Ty rozhoduješ, ktorý release vyhrá: veľkosť, kvalita, jazyk. |
+| 🙋 **Requests** | Film, celý seriál alebo len jedna séria. Ty schvaľuješ, alebo nechaš dôveryhodných ľudí predbehnúť rad. Zoznamy na pozretie z Plexu a Pulsarru sa môžu stať požiadavkami. |
+| 🎯 **Quality Rules** | Ty rozhoduješ, ktorý release vyhrá: veľkosť, kvalita, jazyk. |
 | 💬 **Titulky** | V jazykoch, ktoré vyberieš, nájdené na weboch s titulkami a uložené spolu so súborom. |
 | 📅 **Calendar** | Čo sa vysiela ako ďalšie pri všetkom, čo sleduješ. |
 | 🔔 **Alerts** | Discord, e-mail, Telegram, ntfy, Gotify, Pushover alebo webhook. |
@@ -148,27 +148,26 @@ Niekto požiada o titul. HolyArrs prehľadá tvoje zdroje, podľa tvojich pravid
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-dark.png"><img src="https://raw.githubusercontent.com/HolyArrs/.github/main/profile/works-light.png" width="100%" alt="Sťahovače: qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet. Mediálne servery: Plex, Jellyfin, Emby." /></picture>
 
 - **Sťahovače:** qBittorrent, Transmission, Deluge, rTorrent, aria2, SABnzbd, NZBGet
-- **Mediálne servery:** Plex, Jellyfin, Emby
-- **Zdroje:** akýkoľvek indexer s Torznabom alebo Newznabom, alebo Prowlarr či Jackett
-- **Importuje tvoje nastavenie z:** Sonarru, Radarru, Lidarru, Prowlarru, Bazarru, Seerru, Overseerru, qBittorrentu, SABnzbd
+- **Mediálne servery:** Plex, Jellyfin, Emby, Silo (náhľad), Kodi, Navidrome/Subsonic
+- **Indexery:** vstavané torrentové stránky, akýkoľvek indexer s Torznabom alebo Newznabom, alebo tvoj Prowlarr či Jackett
 
 <a id="moving"></a>
 
 ## 🚚 Vezmi si staré nastavenie so sebou
 
-Otvor **Settings > Import from other apps**, pridaj adresu a kľúč API každej starej aplikácie (alebo zip so zálohou), vyber, čo sa má preniesť, a potom zvoľ **Import**. Import môžeš neskôr vrátiť späť.
+Otvor **Settings > Import from Old Apps**, pridaj adresu a kľúč API každej starej aplikácie (qBittorrent: alebo meno používateľa a heslo) (alebo zip so zálohou), vyber, čo sa má preniesť, a potom zvoľ **Import**. Import môžeš neskôr vrátiť späť.
 
 | Z | Čo sa prenesie |
 |---|---|
-| Sonarr, Radarr, Lidarr | Priečinky knižnice, tituly, profily kvality ako pravidlá výberu, vylúčenia, pomenovanie, indexery a klienty na sťahovanie |
-| Prowlarr | Indexery ako zdroje |
-| Bazarr | Predvolené jazyky titulkov |
+| Sonarr, Radarr, Lidarr | Priečinky knižnice, tituly, profily kvality ako pravidlá kvality, vylúčenia, pomenovanie, indexery a klienty na sťahovanie |
+| Prowlarr | Indexery |
+| Bazarr | Predvolené jazyky titulkov a stránky s titulkami, ktoré nevyžadujú účet |
 | Seerr, Overseerr | Ľudia a ich čakajúce alebo schválené žiadosti |
 | qBittorrent, SABnzbd | Sťahovače |
 
 HolyArrs tvoje staré aplikácie iba číta a nič v nich nemení, takže ich môžeš prevádzkovať vedľa seba, kým mu nezačneš dôverovať.
 
-Kľúče a heslá zostanú pozadu; zadáš ich znova alebo ich importuješ zo súboru. Vlastné formáty, tagy a história sa neprenášajú. Mediálne súbory sa nikdy nepresúvajú. Krok za krokom: [Import from other apps](https://docs.HolyArrs.com/migrate/).
+Kľúče a heslá zostanú pozadu; zadáš ich znova alebo ich importuješ zo súboru. Vlastné formáty sa prenesú ako vlastnosti pravidiel kvality, ktoré ich bodujú; tagy nie. Sonarr a Radarr prinesú nedávnu históriu sťahovaní. Mediálne súbory sa nikdy nepresúvajú. Krok za krokom: [Import from other apps](https://docs.HolyArrs.com/migrate/).
 
 ## 🧭 Čo zatiaľ nerobí
 
@@ -281,7 +280,7 @@ Každý sa píše ako `<outside>:<inside>`. Zmeň iba ľavú stranu.
 | `-v /tv` | Voliteľné. Priečinok knižnice so seriálmi. |
 | `-v /music` | Voliteľné. Priečinok knižnice s hudbou. |
 | `-v /downloads` | Voliteľné. Priečinok na sťahovanie tvojho sťahovača. |
-| `--read-only=true` | Voliteľné. Zapisovateľné musia byť iba `/config` a `/tmp`. |
+| `--read-only=true` | Voliteľné. Pridaj `--tmpfs /tmp`; zapisovateľné musia byť iba `/config` a `/tmp`. |
 | `--user=1000:1000` | Voliteľné. Spustí sa pod pevným používateľom. `PUID` a `PGID` sa vtedy ignorujú. |
 
 Ďalšie premenné (reverse proxy, základ URL, cesta na ukladanie): [Premenné prostredia](https://docs.HolyArrs.com/reference/env-vars/).
@@ -312,7 +311,7 @@ HolyArrs nikdy nemení vlastníka tvojich priečinkov s médiami ani so sťahova
 
 Otvor `http://your-server:6262` a hneď vytvor účet vlastníka. Neexistuje predvolené heslo. Kým ho nevytvoríš, vlastníkom sa stane ten, kto HolyArrs otvorí ako prvý.
 
-Nastavenie, ktoré sa otvorí potom, sa pýta na tvoje priečinky, sťahovač a zdroj. Návod: [First run](https://docs.HolyArrs.com/start/first-run/).
+Nastavenie, ktoré sa otvorí potom, sa pýta na tvoje priečinky, sťahovač a indexer. Návod: [First run](https://docs.HolyArrs.com/start/first-run/).
 
 <a id="media-folders"></a>
 
@@ -337,7 +336,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Ak nová verzia mení spôsob ukladania dát, HolyArrs najprv vytvorí zálohu. Návrat k nej: `docker exec holyarrs /holyarrs restore --pre-update`, potom `docker restart holyarrs`. Pri aktualizácii nikdy neodstraňuj `/config`. Pozri [Updates](https://docs.HolyArrs.com/run/updates/).
+Ak nová verzia mení spôsob ukladania dát, HolyArrs najprv vytvorí zálohu. Na návrat postupuj podľa [Návrat na staršiu verziu](https://docs.HolyArrs.com/run/updates/#go-back-to-the-older-version). Pri aktualizácii nikdy neodstraňuj `/config`.
 
 ## Bezpečnosť
 
@@ -395,7 +394,7 @@ Viac: [Riešenie problémov](https://docs.HolyArrs.com/help/troubleshooting/).
 | --- | --- |
 | Otázku | [Discord](https://discord.com/invite/mthsvesKpC) |
 | Nápad alebo hlas | [r/HolyArrs](https://reddit.com/r/HolyArrs) a [roadmap](https://holyarrs.com/roadmap/) |
-| Chybu | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (iba chyby a roadmap) |
+| Chybu | [Issues](https://github.com/HolyArrs/HolyArrs/issues) (chyby, roadmap a plánované pull requesty) |
 | Bezpečnostný problém | [SECURITY](../SECURITY.md) |
 | Čokoľvek iné | support@HolyArrs.com |
 
@@ -403,7 +402,7 @@ Viac: [Riešenie problémov](https://docs.HolyArrs.com/help/troubleshooting/).
 
 Prečítaj si [CONTRIBUTING](../CONTRIBUTING.md), potom [Architecture](../../docs/dev/architecture.md) a [Setup](../../docs/dev/setup.md). Pred väčšou zmenou otvor issue.
 
-Pri tvojom prvom pull requeste ťa bot požiada o súhlas s krátkou licenčnou dohodou ([CLA.md](../CLA.md)). Jedno kliknutie, raz.
+Pri tvojom prvom pull requeste ťa bot požiada o súhlas s krátkou licenčnou dohodou ([CLA.md](../CLA.md)). Odpovieš jednou vetou, raz.
 
 ## Licencia
 

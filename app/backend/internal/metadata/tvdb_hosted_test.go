@@ -26,9 +26,9 @@ func TestHostedTVDBShow(t *testing.T) {
 			t.Errorf("no credential on %s", r.URL.Path)
 		}
 		switch r.URL.Path {
-		case "/v1/shows/tvdb/121361":
+		case "/metadata/v1/shows/tvdb/121361":
 			_, _ = w.Write([]byte(`{"tvdb_id":121361,"name":"Juego de Tronos","name_en":"Game of Thrones","aliases":["GoT","Mira gratis en : vercineo.net",""],"year":"2011","status":"Ended","imdb_id":"tt0944947","tmdb_id":1399,"attribution":"x"}`))
-		case "/v1/shows/tvdb/121361/episodes":
+		case "/metadata/v1/shows/tvdb/121361/episodes":
 			_, _ = w.Write([]byte(`{"episodes":[{"tvdb_id":2,"season":1,"episode":2,"absolute":2,"air_date":"2011-04-24","name":"The Kingsroad"},{"tvdb_id":1,"season":1,"episode":1,"absolute":1,"air_date":"2011-04-17","name":"Winter Is Coming"},{"tvdb_id":9,"season":0,"episode":1,"absolute":5,"name":"Making of"},{"tvdb_id":3,"season":1,"episode":1,"name":"Repeat"},{"tvdb_id":0,"season":1,"episode":9,"name":"No id"}]}`))
 		default:
 			http.NotFound(w, r)

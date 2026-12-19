@@ -61,11 +61,15 @@ func HDRLabel(kinds string) string {
 // File's MediaInfo): a hash-named file says nothing in its name, and a mono
 // release rarely writes 1.0, while the inspection still knows. A label the
 // release name gave stays, as it is the finer of the two (DTS-HD MA against
-// the inspection's DTS).
+// the inspection's DTS), unless the inspection read a different codec: a
+// release named DD whose audio is really EAC3 is named EAC3.
 func (f *NameFacts) AddMedia(info map[string]any) {
-	if f.Audio == "" {
-		if ac, ok := info["audio_codec"].(string); ok && ac != "" {
-			f.Audio = AudioLabel(ac)
+	if ac, ok := info["audio_codec"].(string); ok && ac != "" {
+		// Only a codec we know replaces a release's label; an odd one
+		// (a server's "pcm_s24le") only fills a blank.
+		_, known := audioLabels[strings.ToLower(strings.TrimSpace(ac))]
+		if l := AudioLabel(ac); f.Audio == "" || known && !sameAudio(f.Audio, l) {
+			f.Audio = l
 		}
 	}
 	if f.Channels == "" {
@@ -80,10 +84,19 @@ func (f *NameFacts) AddMedia(info map[string]any) {
 	}
 }
 
+// sameAudio says a release name's audio label and the inspection's name the
+// same codec, the release's possibly more finely.
+func sameAudio(release, inspected string) bool {
+	return release == inspected ||
+		inspected == "DTS" && strings.HasPrefix(release, "DTS") || // DTS-HD, DTS_X, DTS_ES
+		inspected == "PCM" && release == "LPCM"
+}
+
 // NeedsMedia says a pattern uses a word the inspection can fill and the
-// release name left empty, so an import reads the file before naming it.
+// release name left empty, or {audio}, which the file's codec can correct,
+// so an import reads the file before naming it.
 func (f NameFacts) NeedsMedia(patterns ...string) bool {
-	need := map[string]bool{"audio": f.Audio == "", "audio_channels": f.Channels == "", "hdr": f.HDR == "", "hdr_type": f.HDR == ""}
+	need := map[string]bool{"audio": true, "audio_channels": f.Channels == "", "hdr": f.HDR == "", "hdr_type": f.HDR == ""}
 	for _, p := range patterns {
 		for w, empty := range need {
 			if empty && UsesWord(p, w) {

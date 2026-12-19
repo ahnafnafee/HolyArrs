@@ -3,6 +3,7 @@ package discover
 import (
 	"context"
 	"errors"
+	"math"
 	"net/http"
 	"net/url"
 	"slices"
@@ -43,13 +44,19 @@ type catalogFilter struct {
 	with, without  []string // genre names of the tab's first kind
 	from, to       string
 	min, max       float64
+	// minVotes is the fewest TMDB votes a title may have (0 for any); rated drops titles nobody has scored.
+	minVotes int
+	rated    bool
 	langs, noLangs []string
+	// origin is the country a title comes from, empty for any.
+	origin string
 	// services are TMDB watch provider ids joined by |, in region.
 	services, region string
 }
 
 // exploreCatalog answers GET /api/v1/explore/catalog?type=&sort=popular|score|newest
-// &with=&without=<genre ids>&from=&to=<date>&min=&max=<score>&lang=&nolang=<codes>&page=:
+// &with=&without=<genre ids>&from=&to=<date>&min=&max=<score>&lang=&nolang=<codes>
+// &origin=<country>&page=:
 // the Explore grid. Lists are comma-joined; next is the page to ask for after
 // this one, 0 at the end.
 func (h *Handlers) exploreCatalog(w http.ResponseWriter, r *http.Request) {
@@ -259,11 +266,18 @@ func catalogQuery(ctx context.Context, lister metadata.ExploreLister, f catalogF
 	default:
 		v.Set("sort_by", "popularity.desc")
 	}
+	votes = max(votes, f.minVotes)
+	if f.rated {
+		votes = max(votes, 1)
+	}
 	if votes > 0 {
 		v.Set("vote_count.gte", strconv.Itoa(votes))
 	}
 	if f.min > 0 {
 		v.Set("vote_average.gte", strconv.FormatFloat(f.min, 'f', -1, 64))
+	}
+	if f.origin != "" {
+		v.Set("with_origin_country", f.origin)
 	}
 	if f.services != "" {
 		v.Set("with_watch_providers", f.services)
@@ -301,13 +315,21 @@ func parseCatalog(q url.Values) (catalogFilter, int, error) {
 		into *float64
 	}{{"min", &f.min}, {"max", &f.max}} {
 		if t := q.Get(s.name); t != "" {
-			n, err := strconv.Atoi(t)
-			if err != nil || n < 0 || n > 10 {
-				return f, 0, errors.New("min and max must be a score from 0 to 10")
+			n, err := strconv.ParseFloat(t, 64)
+			if err != nil || n < 0 || n > 10 || n*2 != math.Trunc(n*2) {
+				return f, 0, errors.New("min and max must be a score from 0 to 10, in steps of 0.5")
 			}
-			*s.into = float64(n)
+			*s.into = n
 		}
 	}
+	if t := q.Get("votes"); t != "" {
+		n, err := strconv.Atoi(t)
+		if err != nil || n < 0 || n > 100000 {
+			return f, 0, errors.New("votes must be a number from 0 to 100000")
+		}
+		f.minVotes = n
+	}
+	f.rated = q.Get("rated") == "1"
 	list := func(name string) []string {
 		if q.Get(name) == "" {
 			return nil
@@ -331,6 +353,10 @@ func parseCatalog(q url.Values) (catalogFilter, int, error) {
 	code := func(l string) bool { return len(l) == 2 && l[0] >= 'a' && l[0] <= 'z' && l[1] >= 'a' && l[1] <= 'z' }
 	if len(f.langs) > catalogMaxLang || len(f.noLangs) > catalogMaxPick || !all(f.langs, code) || !all(f.noLangs, code) {
 		return f, 0, errors.New("lang and nolang must be two-letter language codes")
+	}
+	f.origin = strings.ToUpper(q.Get("origin"))
+	if f.origin != "" && !IsCountry(f.origin) {
+		return f, 0, errors.New("origin must be a two-letter country code")
 	}
 	f.services, f.region = q.Get("services"), strings.ToUpper(q.Get("region"))
 	if (f.services != "" || f.region != "") && (!metadata.ServiceIDs(f.services) || !IsCountry(f.region)) {

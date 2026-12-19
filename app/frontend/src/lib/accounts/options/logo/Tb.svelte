@@ -23,7 +23,7 @@
 	.tb { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; padding: 4px; border-radius: 20px; background: var(--surface-3); box-shadow: 0 4px 12px color-mix(in srgb, var(--shade, #000) 18%, transparent), inset 0 0 0 1px var(--line); }
 	button { min-width: 32px; height: 32px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--text); font: 600 14px/1 var(--font-ui); cursor: pointer; }
 	button:hover { background: var(--surface-2); } button:active { transform: scale(0.96); }
-	.w { padding: 0 12px; font-size: 13px; } .w[aria-pressed='true'] { color: var(--accent); }
+	.w { padding: 0 12px; font-size: 13px; } .w[aria-pressed='true'] { color: var(--text); }
 	span { min-width: 40px; text-align: center; font: var(--t-footnote); font-variant-numeric: tabular-nums; color: var(--text); }
 	i { width: 1px; height: 20px; background: var(--line); }
 	/* Compact so the toolbar fits the narrower decoration column (Logo tab 40/60). */
