@@ -40,13 +40,11 @@ export function overlayScroll(node: HTMLElement, opts: OverlayScrollOpts = {}) {
 		clearTimeout(timer);
 		timer = setTimeout(() => host.removeAttribute('data-osb-active'), 900);
 	};
-	const parts = () => [node.firstElementChild, header ? node.querySelector(header) : null, node.querySelector('.selbar')].filter(Boolean) as Element[];
+	const parts = () => [node.firstElementChild, header ? node.querySelector(header) : null].filter(Boolean) as Element[];
 	const headH = () => {
 		let h = 0;
 		const hd = header ? node.querySelector<HTMLElement>(header) : null;
 		if (hd && hd.offsetParent !== null) h += hd.offsetHeight;
-		const sb = node.querySelector<HTMLElement>('.selbar');
-		if (sb && sb.offsetParent !== null) h += sb.offsetHeight;
 		return h;
 	};
 	const draw = () => {

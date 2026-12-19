@@ -55,13 +55,15 @@
 </script>
 
 	<div class="selbar" role="toolbar" aria-label={t('downloads.sel.label')} data-testid="dl-selbar">
-		<span class="sn" aria-live="polite"><Words key="downloads.sel.selectedCount" vars={{ n: pickedRows.length }} /></span>
+		<div class="selection">
+			<span class="sn" aria-live="polite"><Words key="downloads.sel.selectedCount" vars={{ n: pickedRows.length }} /></span>
+			<button type="button" class="xbn" onclick={onall} data-testid="dl-bulk-all">{t('downloads.sel.all')}</button>
+			<button type="button" class="xbn" onclick={onclear} data-testid="dl-bulk-clear">{t('downloads.sel.clear')}</button>
+		</div>
+		{#if onclearproblems && problems.length}<button type="button" class="xbn" disabled={batchBusy} onclick={() => onclearproblems?.(problems)} data-testid="dl-clear-problems">{t('downloads.page.clearProblems')}</button>{/if}
+		{#if pickedRows.some((r) => retryable(r) && mayEdit(r))}<button type="button" class="xbn" disabled={batchBusy} onclick={() => onretry?.(pickedRows.filter((r) => retryable(r) && mayEdit(r)))} data-testid="dl-bulk-retry">{t('downloads.act.again')}</button>{/if}
 		{#if bulkRows.length}{#each BULK as b (b.action)}<button type="button" class="xbn" disabled={batchBusy} onclick={() => onbulk?.(bulkRows, b.action)} data-testid="dl-bulk-{b.action}">{b.label}</button>{/each}{/if}
 		{#if pickedRows.some(steerable)}{#each steer as m (m.mode)}<button type="button" class="xbn" onclick={() => onsteer?.(pickedRows.filter(steerable), m.mode)} data-testid="dl-bulk-steer-{m.mode}">{m.short}</button>{/each}{/if}
-		{#if pickedRows.some((r) => retryable(r) && mayEdit(r))}<button type="button" class="xbn" disabled={batchBusy} onclick={() => onretry?.(pickedRows.filter((r) => retryable(r) && mayEdit(r)))} data-testid="dl-bulk-retry">{t('downloads.act.again')}</button>{/if}
-		{#if onclearproblems && problems.length}<button type="button" class="xbn" disabled={batchBusy} onclick={() => onclearproblems?.(problems)} data-testid="dl-clear-problems">{t('downloads.page.clearProblems')}</button>{/if}
-		<button type="button" class="xbn" onclick={onall} data-testid="dl-bulk-all">{t('downloads.sel.all')}</button>
-		<button type="button" class="xbn" onclick={onclear} data-testid="dl-bulk-clear">{t('downloads.sel.clear')}</button>
 	</div>
 		<div class="psel" role="toolbar" aria-label={t('downloads.sel.label')} data-testid="dl-psel">
 			<div class="pst"><span class="sn" aria-live="polite"><Words key="downloads.sel.selectedCount" vars={{ n: pickedRows.length }} /></span><button type="button" class="plk" onclick={onall} data-testid="dl-psel-all">{t('downloads.sel.all')}</button><button type="button" class="plk" onclick={onclear} data-testid="dl-psel-cancel">{t('downloads.sel.cancel')}</button></div>
@@ -73,7 +75,8 @@
 		</div>
 
 <style>
-	.selbar { position: sticky; top: 0; left: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px var(--gutter, 12px); background: var(--surface-1); border-bottom: 1px solid var(--line); }
+	.selbar { flex: none; max-height: 30vh; overflow-y: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px var(--gutter, 12px); background: var(--surface-1); border-bottom: 1px solid var(--line); }
+	.selection { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-right: 6px; }
 	.selbar .sn { font: var(--t-footnote); color: var(--text-muted); margin-right: 4px; }
 	.selbar .sn :global(b) { color: var(--text); }
 	.psel { display: none; }
