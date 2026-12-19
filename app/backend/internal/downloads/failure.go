@@ -263,7 +263,15 @@ func (m *Manager) RemoveSaid(ctx context.Context, downloadID int64, c RemoveChoi
 			if err := tx.QueryRow("SELECT state, active_download_id, file_id FROM slots WHERE id = ?", sid).Scan(&state, &active, &file); err != nil {
 				continue
 			}
-			if !active.Valid || active.Int64 != d.ID {
+			linked := active.Valid && active.Int64 == d.ID
+			if !active.Valid && cur == "failed" && state == string(mediafiles.SlotNeedsADecision) {
+				match, err := detachedFailureTx(tx, sid, d.ID)
+				if err != nil {
+					return err
+				}
+				linked = match
+			}
+			if !linked {
 				continue
 			}
 			// Clearing a failed download lets go of a Slot that has left it behind for

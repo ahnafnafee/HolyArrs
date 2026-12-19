@@ -114,3 +114,33 @@ func TestClearProblemCanSearchAgainAfterImportReview(t *testing.T) {
 		t.Fatal("clear called the client")
 	}
 }
+
+func TestDetachedFailureReview(t *testing.T) {
+	for _, mode := range []string{"remove", "clear", "different release", "unrelated"} {
+		t.Run(mode, func(t *testing.T) {
+			w, m := setup(t)
+			ctx := context.Background()
+			id := grabbed(t, w, m)
+			execQ(t, m, "UPDATE downloads SET state='failed' WHERE id=?", id)
+			execQ(t, m, "UPDATE slots SET state='needs_a_decision',last_reason='the download failed and no other Release passed the Pick rules (3 found, 3 refused)',active_download_id=NULL,chosen_release_id=? WHERE id=?", w.relID, w.slotID)
+			want := mediafiles.SlotWanted
+			switch mode {
+			case "different release":
+				execQ(t, m, "UPDATE slots SET chosen_release_id=NULL WHERE id=?", w.slotID)
+				want = mediafiles.SlotNeedsADecision
+			case "unrelated":
+				execQ(t, m, "UPDATE slots SET last_reason='not sent: paused' WHERE id=?", w.slotID)
+				want = mediafiles.SlotNeedsADecision
+			}
+			var err error
+			if mode == "remove" {
+				err = m.Remove(ctx, id, RemoveChoice{InClient: InClientLeave}, luis, "luis")
+			} else {
+				err = m.ClearProblem(ctx, id, false, luis)
+			}
+			if err != nil || w.slot(t).State != want || w.download(t, id).State != "cleaned" {
+				t.Fatalf("remove: %v, slot %s, want %s", err, w.slot(t).State, want)
+			}
+		})
+	}
+}

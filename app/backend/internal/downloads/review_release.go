@@ -4,10 +4,27 @@ import (
 	"context"
 	"database/sql"
 	"log"
+	"strings"
 
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
+
+// A failed search drops active_download_id before asking for review.
+// Match the same latest attempt shown on the decision card, and only
+// when the chosen release still identifies that failed attempt.
+func detachedFailureTx(tx *sql.Tx, sid, id int64) (bool, error) {
+	var key decisionKey
+	err := key.scan(tx.QueryRow("SELECT "+decisionFields+" AND s.id = ? AND s.active_download_id IS NULL", sid))
+	if err == sql.ErrNoRows {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return key.download.Valid && key.download.Int64 == id && key.chosen.Valid && key.chosen == key.release &&
+		strings.HasPrefix(key.reason, "the download failed and no other Release passed the Pick rules"), nil
+}
 
 // releaseDecisionTx lets a Slot waiting in Review go once its download is
 // gone (#1070): back to in_library with a good-enough File, better_wanted

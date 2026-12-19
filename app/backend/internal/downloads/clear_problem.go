@@ -45,7 +45,15 @@ func (m *Manager) ClearProblem(ctx context.Context, id int64, search bool, by do
 			if err != nil {
 				return err
 			}
-			if !download.Valid || download.Int64 != id {
+			linked := download.Valid && download.Int64 == id
+			if !download.Valid && failed && state == string(mediafiles.SlotNeedsADecision) {
+				match, err := detachedFailureTx(tx, sid, id)
+				if err != nil {
+					return err
+				}
+				linked = match
+			}
+			if !linked {
 				continue
 			}
 			switch mediafiles.SlotState(state) {
