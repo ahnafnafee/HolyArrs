@@ -227,10 +227,6 @@ func (s *Service) AddShow(ctx context.Context, id string, opt ShowAddOptions, by
 			if opt.SeasonsDiffer {
 				adoptFiles[i].Keys, adoptFiles[i].Episodes, adoptFiles[i].Why = nil, []string{}, "the old app numbers this show's seasons differently"
 			}
-			if opt.SeasonsDiffer {
-				af.Keys, af.Episodes, af.Why = nil, []string{}, "the old app numbers this show's seasons differently"
-			}
-			adoptFiles = append(adoptFiles, af)
 		}
 		opt.Adopt.SeasonsDiffer = opt.SeasonsDiffer
 		opt.Adopt.inspected = inspectAdoptFiles(lf.Path, adoptFiles, sh.OriginalLanguage)

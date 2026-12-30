@@ -3,6 +3,7 @@ package downloads
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,11 +14,12 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
 )
 
 // send hands a Release to one Downloader and returns its id there. own is false for a torrent
 // another app added (same info hash, not in HolyArrs's category), which HolyArrs never changes.
-func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Release, slotID int64, hash string, stopped bool) (ext string, own bool, err error) {
+func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Release, slotID int64, hash string, stopped, automatic bool) (ext string, own bool, err error) {
 	settled := false
 	a, err := m.claimAttempt(ctx, d, rel.ID, slotID)
 	if err != nil {
@@ -104,6 +106,11 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 		}
 		m.downloaderOK(ctx, d)
 		return ext, true, nil
+	}
+	if automatic && d.Adapter == "qbittorrent" && hash != "" {
+		if err := m.checkTorrentCooldown(ctx, rel.ID, hash); err != nil {
+			return "", false, err
+		}
 	}
 	if hash != "" {
 		if skip[hash] {
@@ -298,6 +305,11 @@ func (m *Manager) send(ctx context.Context, d domain.Downloader, rel domain.Rele
 			}
 		}
 	}
+	if automatic && d.Adapter == "qbittorrent" && !hadHash && hash != "" {
+		if err := m.checkTorrentCooldown(ctx, rel.ID, hash); err != nil {
+			return "", false, err
+		}
+	}
 	if d.Adapter == "qbittorrent" && !hadHash {
 		if j, err := e.Get(ctx, hash); err == nil {
 			if skip[j.ID] {
@@ -404,4 +416,32 @@ func sendReply(err error) string {
 		s += " (outcome unknown; HolyArrs checks the Downloader's queue and history again)"
 	}
 	return strings.ReplaceAll(s, "\n", "; ")
+}
+
+type torrentCoolingDown struct{ until time.Time }
+
+func (e *torrentCoolingDown) Error() string {
+	return "the same torrent previously stalled and is held until " + e.until.UTC().Format(time.RFC3339)
+}
+
+func (m *Manager) checkTorrentCooldown(ctx context.Context, releaseID int64, hash string) error {
+	key := mediafiles.TorrentStallKey(hash)
+	stalls, err := mediafiles.StallStreaks(ctx, m.Store.Read(), []string{key})
+	if err != nil {
+		return err
+	}
+	stall := stalls[key]
+	if !m.now().Before(stall.Until()) {
+		return nil
+	}
+	err = m.Store.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `INSERT INTO release_stalls(name, count, last_at)
+   SELECT name, ?, ? FROM releases WHERE id = ?
+   ON CONFLICT(name) DO UPDATE SET count = max(count, excluded.count), last_at = max(last_at, excluded.last_at)`, stall.Count, database.FormatTime(stall.Last), releaseID)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	return &torrentCoolingDown{stall.Until()}
 }

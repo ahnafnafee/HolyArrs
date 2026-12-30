@@ -15,6 +15,7 @@ import (
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 )
 
 // SyncOnce reads every active Download from its Downloader and records what
@@ -464,7 +465,7 @@ func (m *Manager) applyPaused(ctx context.Context, dr domain.Downloader, d domai
 			// Repairing or unpacking at full progress is never stalled.
 			next.State = "downloading"
 			next.StateReason = nil
-		case st.downloaderStuck && quiet >= st.stallAfter:
+		case st.downloaderStuck && quiet >= st.stallAfter && !lastPiecesStalled(j):
 			// Every download on this Downloader stopped together: most likely its
 			// connection (a VPN that died quietly), not bad Releases. The clock is held
 			// at the stall mark, so nothing fails while it lasts, and it runs on from
@@ -558,6 +559,10 @@ const StallPrefix = mediafiles.StallReasonPrefix
 // together. Health matches it word for word (health.downloaders).
 const StuckReason = "every download on this Downloader stopped at the same time; check its internet connection (a VPN, for example)"
 
+func lastPiecesStalled(j Job) bool {
+	return j.Detail == "stalledDL" && j.Progress >= 0.99 && j.Progress < 1 && j.Speed == 0
+}
+
 // downloaderStuck reports that at least two downloads on one Downloader are
 // downloading and none of them moved for the stall time: the Downloader's own
 // connection, not the Releases. Waiting, paused, complete and unlisted rows
@@ -573,8 +578,9 @@ func downloaderStuck(list []domain.Download, have map[string]Job, stallAfter tim
 		if j.State != StateDownloading || j.Progress >= 1 || keptByTag(j) {
 			continue
 		}
-		if j.Progress == 0 && d.Progress == 0 {
-			// A grab that never started proves nothing either way: a fresh one may be
+		if lastPiecesStalled(j) || j.Progress == 0 && d.Progress == 0 {
+			// Missing final pieces and grabs that never started are weak outage signals.
+			// A fresh grab may be
 			// the next one sent in while the connection is down, and an old one is
 			// most likely a dead torrent. Counting dead ones held every download's
 			// clock whenever only dead ones were left, so none of them ever failed.
@@ -643,6 +649,9 @@ func (m *Manager) stateMoved(ctx context.Context, d *domain.Download) {
 		var rel domain.Release
 		if database.Get(ctx, m.Store.Read(), "releases", *d.ReleaseID, &rel) == nil {
 			_ = mediafiles.ClearStall(ctx, m.Store, rel.Name)
+		}
+		if releasename.ValidInfoHash(strings.ToLower(d.ExternalID)) {
+			_ = mediafiles.ClearStall(ctx, m.Store, mediafiles.TorrentStallKey(d.ExternalID))
 		}
 	}
 	if d.State == "finished" && m.OnFinished != nil {

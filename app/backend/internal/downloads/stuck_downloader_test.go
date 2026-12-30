@@ -49,6 +49,8 @@ func TestDownloaderStuckRule(t *testing.T) {
 			map[string]Job{"a": job(StateDownloading, 0), "b": job(StateDownloading, 0)}, false},
 		{"never-started ones don't count toward two quiet", []domain.Download{row("a", "stalled", .2, &old), row("b", "stalled", 0, &old)},
 			map[string]Job{"a": job(StateDownloading, .2), "b": job(StateDownloading, 0)}, false},
+		{"qBittorrent final pieces do not count toward an outage", []domain.Download{row("a", "stalled", .999, &old), row("b", "stalled", .2, &old)},
+			map[string]Job{"a": {State: StateDownloading, Detail: "stalledDL", Progress: .999}, "b": job(StateDownloading, .2)}, false},
 		{"empty", nil, nil, false},
 	} {
 		if got := downloaderStuck(c.list, c.have, 6*time.Hour, time.Time{}, now); got != c.want {

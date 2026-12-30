@@ -231,7 +231,7 @@ func TestSendPassesSourceSeedGoal(t *testing.T) {
 	if dr.Category == "" {
 		dr.Category = "holyarrs"
 	}
-	if _, _, err := m.send(context.Background(), dr, rel, d.SlotIDs[0], strings.Repeat("b", 40), false); err != nil {
+	if _, _, err := m.send(context.Background(), dr, rel, d.SlotIDs[0], strings.Repeat("b", 40), false, false); err != nil {
 		t.Fatal(err)
 	}
 	if ce.got.SeedGoal == nil || ce.got.SeedGoal.Ratio == nil || *ce.got.SeedGoal.Ratio != 2.5 || ce.got.SeedGoal.Minutes == nil || *ce.got.SeedGoal.Minutes != 720 {

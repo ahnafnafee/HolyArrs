@@ -688,6 +688,13 @@ func parseShow(r *Result, h showHit, pre, post string, trailing []string, anime 
 	toks := reSeparators.Split(strings.Trim(strings.TrimSpace(pre), "-"), -1)
 	toks = slices.DeleteFunc(toks, func(t string) bool { return t == "" || t == "-" })
 	r.Year.Conf = Unknown
+	// "Bachelor_Point_1080P_S01_E02": a resolution before the numbers is not the title.
+	end := len(toks)
+	for end > 1 && reResWord.MatchString(strings.ToLower(toks[end-1])) {
+		end--
+	}
+	preTags := toks[end:]
+	toks = toks[:end]
 	if k := len(toks); k > 1 && reYear.MatchString(toks[k-1]) {
 		r.Year = sure(atoi(toks[k-1]))
 		toks = toks[:k-1]
@@ -709,7 +716,7 @@ func parseShow(r *Result, h showHit, pre, post string, trailing []string, anime 
 	}
 	tags := splitTagPairs(reSeparators.Split(strings.TrimSpace(post), -1))
 	tags = slices.DeleteFunc(tags, func(t string) bool { return t == "" || t == "-" })
-	tags = append(dropNameWords(h.kind, tags), trailing...)
+	tags = append(append(slices.Clone(preTags), dropNameWords(h.kind, tags)...), trailing...)
 	readTags(r, tags, flags, hints)
 	r.Fix = max(r.Fix, h.fix)
 	if anime && r.Source.Conf == Unknown {

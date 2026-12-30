@@ -18,6 +18,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/outbound"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/releasename"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/importer"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
 )
@@ -535,6 +536,11 @@ func (m *Manager) failed(ctx context.Context, dr domain.Downloader, old, next do
 				}
 			}
 		}
+		if (stalled || st.deadRule) && dr.Adapter == "qbittorrent" && releasename.ValidInfoHash(strings.ToLower(next.ExternalID)) {
+			if _, err := mediafiles.AddStallTx(tx, mediafiles.TorrentStallKey(next.ExternalID), m.now()); err != nil {
+				return err
+			}
+		}
 		if replace && !stalled && next.ReleaseID != nil {
 			// Turned down already, by a person or an import: that reason stays. The
 			// failure counts for every Slot, so a turn-down for some no longer limits it.
@@ -602,7 +608,7 @@ func (m *Manager) failed(ctx context.Context, dr domain.Downloader, old, next do
 			// Usenet failures leave broken chunks in the client's incomplete folder once the history entry is removed.
 			// A stall keeps them too: the download may only have paused.
 			clientKept := strings.HasPrefix(reason, clientSaysPrefix) && dr.Protocol != "usenet"
-			deleteFiles, kept := !clientKept && !stalled, ""
+			deleteFiles, kept := !clientKept && !stalled && !st.deadRule, ""
 			if deleteFiles {
 				if kept = m.sharedKeep(ctx, e, dr, []string{next.ExternalID})[next.ExternalID]; kept != "" {
 					deleteFiles = false

@@ -600,7 +600,12 @@ func Judge(rel ReleaseFacts, set SlotSet, rules PickRulesBody) Verdict {
 		v.add("hard", "blocked_group", "fail", fmt.Sprintf("the group %s is blocked in these Pick rules", p.Group.Value), 0)
 	}
 	for _, tr := range rules.MustHave {
-		if ok, why := traitMatches(tr, p); !ok {
+		ok, why := traitMatches(tr, p)
+		if tr == "hevc" && !ok {
+			ok, _ = traitMatches("h264", p)
+			why = "video is HEVC or H.264"
+		}
+		if !ok {
 			v.add("hard", "must_have:"+tr, "fail", "must have: "+why, 0)
 		}
 	}

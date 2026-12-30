@@ -103,6 +103,15 @@ func rank(rels []ReleaseFacts, vs []Verdict, rules PickRulesBody, packsFirst boo
 			break
 		}
 	}
+	if slices.Contains(rules.MustHave, "hevc") {
+		hevc := func(i int) int {
+			if ok, _ := traitMatches("hevc", rels[i].Parse); ok {
+				return 1
+			}
+			return 0
+		}
+		keys = append([]key{{"HEVC preference", hevc, hevc, true}}, keys...)
+	}
 	// A Release a release policy holds from automatic picks ranks after every
 	// other passing one, ahead of any other key: it waits for the Slots nothing
 	// else takes.

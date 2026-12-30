@@ -202,3 +202,16 @@ func TestNextReleaseWaitsAfterAStall(t *testing.T) {
 		t.Fatalf("route alive: slot %s", sl.State)
 	}
 }
+
+func TestStallCooldownFollowsTorrentAliases(t *testing.T) {
+	f := seed(t, "http://example.test")
+	now := time.Now()
+	hash := "0123456789abcdef0123456789abcdef01234567"
+	exec(t, f, "INSERT INTO release_stalls (name, count, last_at) VALUES (?, ?, ?)", mediafiles.TorrentStallKey(hash), 1, database.FormatTime(now))
+	rels := []mediafiles.ReleaseFacts{{Name: "alternate title", InfoHash: hash}, {Name: "different torrent"}}
+	vs := []mediafiles.Verdict{{Passed: true}, {Passed: true}}
+	(&Searcher{Store: f.s}).holdStalled(context.Background(), rels, vs, false, now)
+	if vs[0].HoldUntil == nil || vs[1].HoldUntil != nil {
+		t.Fatalf("unexpected holds: %+v", vs)
+	}
+}

@@ -26,6 +26,9 @@ func (s *Searcher) holdStalled(ctx context.Context, rels []mediafiles.ReleaseFac
 	for i := range vs {
 		if vs[i].Passed {
 			names = append(names, rels[i].Name)
+			if rels[i].InfoHash != "" {
+				names = append(names, mediafiles.TorrentStallKey(rels[i].InfoHash))
+			}
 		}
 	}
 	s.holdDeadRoutes(ctx, rels, vs, now)
@@ -34,9 +37,12 @@ func (s *Searcher) holdStalled(ctx context.Context, rels []mediafiles.ReleaseFac
 		return
 	}
 	for i := range vs {
-		st, ok := stalls[rels[i].Name]
+		st := stalls[rels[i].Name]
+		if byHash := stalls[mediafiles.TorrentStallKey(rels[i].InfoHash)]; byHash.Until().After(st.Until()) {
+			st = byHash
+		}
 		until := st.Until()
-		if !ok || !vs[i].Passed || !now.Before(until) || vs[i].HoldUntil != nil && !vs[i].HoldUntil.Before(until) {
+		if !vs[i].Passed || !now.Before(until) || vs[i].HoldUntil != nil && !vs[i].HoldUntil.Before(until) {
 			continue
 		}
 		vs[i].Outcome, vs[i].HoldUntil = "held", &until

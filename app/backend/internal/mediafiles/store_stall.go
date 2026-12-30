@@ -4,10 +4,14 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"strings"
 	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 )
+
+// TorrentStallKey is the shared cooldown key for aliases of one torrent.
+func TorrentStallKey(hash string) string { return "torrent:" + strings.ToLower(hash) }
 
 // StallStreaks reads the stall streak of each named Release that has one.
 func StallStreaks(ctx context.Context, db *sql.DB, names []string) (map[string]Stall, error) {

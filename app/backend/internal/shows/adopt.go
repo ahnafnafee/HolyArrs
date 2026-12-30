@@ -649,7 +649,7 @@ func (s *Service) recordFoundEpisodes(ctx context.Context, lf mediafiles.Library
 		}
 		if len(slotIDs) > 0 && len(slotIDs) == len(af.Keys) {
 			linked := false
-			a := &ShowAdoption{FolderName: v.FolderName, LibraryPath: lf.Path,
+			a := &ShowAdoption{FolderName: v.FolderName,
 				inspected: map[string]map[string]any{af.Path: adoptFileInfo(lf.Path, af, true, mediafiles.OriginalLanguageOf(ctx, s.Store.Read(), v.ID))}}
 			err := s.Store.Write(ctx, func(tx *sql.Tx) error {
 				var stale []int64

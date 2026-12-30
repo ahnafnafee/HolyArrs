@@ -537,7 +537,7 @@ func TestMemberPressingsFallsBackToMusicBrainz(t *testing.T) {
 	const track = "bbbbbbbb-0000-4000-8000-000000000001"
 	const recording = "cccccccc-0000-4000-8000-000000000001"
 	s := testService(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/music/album/"+serviceAlbumID {
+		if r.URL.Path != "/metadata/v1/music/album/"+serviceAlbumID {
 			t.Errorf("asked %s", r.URL.Path)
 		}
 		_, _ = w.Write([]byte(`{"schema_version":1,"mbid":"` + serviceAlbumID + `","tracks":[]}`))

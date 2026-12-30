@@ -106,6 +106,15 @@ func (m *Manager) HandleGrab(ctx context.Context, r *jobs.Run) error {
 		r.SetResult(map[string]any{"not_sent": rr.msg})
 		return nil
 	}
+	var cooldown *torrentCoolingDown
+	if errors.As(err, &cooldown) {
+		m.giveUp(ctx, r.Job.Subject.ID, int64(relID), cooldown.Error(), false, by)
+		if m.OnFailed != nil {
+			m.OnFailed(ctx, r.Job.Subject.ID)
+		}
+		r.SetResult(map[string]any{"not_sent": cooldown.Error()})
+		return nil
+	}
 	if waitsForSite(r, err) || m.endNotNZB(ctx, r, int64(relID), err) {
 		return nil
 	}
@@ -329,12 +338,13 @@ func (m *Manager) Grab(ctx context.Context, slotID, releaseID int64, by domain.A
 				}
 			}
 			m.sabVersionCategory(ctx, d)
-			ext, own, err := m.send(ctx, d, rel, slotID, hash, window > 0)
+			ext, own, err := m.send(ctx, d, rel, slotID, hash, window > 0, by.Kind != "user")
 			if err != nil {
 				if release != nil {
 					release()
 				}
-				if errors.Is(err, ErrUncertain) || errors.Is(err, ErrAttemptStopped) || errors.Is(err, ErrOutsideTorrent) || errors.Is(err, errPausedRetry) || errors.Is(err, errSending) || sources.NoCard(err) || errors.As(err, new(staleGrab)) {
+				var cooldown *torrentCoolingDown
+				if errors.As(err, &cooldown) || errors.Is(err, ErrUncertain) || errors.Is(err, ErrAttemptStopped) || errors.Is(err, ErrOutsideTorrent) || errors.Is(err, errPausedRetry) || errors.Is(err, errSending) || sources.NoCard(err) || errors.As(err, new(staleGrab)) {
 					return 0, err
 				}
 				fails = append(fails, err)

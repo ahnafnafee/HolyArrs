@@ -362,7 +362,8 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 		}
 		onDisk = listForAdd(lf.Path, mediafiles.MovieFolder(ns, mediafiles.NameFacts{Title: m.Name, Year: max(m.Year, 0), TMDB: tmdbID, IMDB: m.IDs["imdb"], Genre: firstGenre(m.Genres)}))
 	}
-	if opt.Adopt != nil || (m.CollectionKnown && m.Collection != nil) {
+	joinsCollection := m.CollectionKnown && m.Collection != nil
+	if opt.Adopt != nil || joinsCollection {
 		unlock, err := s.LockFilesCtx(ctx)
 		if err != nil {
 			return 0, err
