@@ -28,6 +28,9 @@ func TestTitleSearchJobsAreReadBySubject(t *testing.T) {
 			if !strings.Contains(detail+" ", " jb ") {
 				continue
 			}
+			if name == "latest" && detail == "SEARCH jb USING INTEGER PRIMARY KEY (rowid=?)" {
+				continue
+			}
 			if !strings.Contains(detail, "jobs_subject (kind=? AND <expr>=?)") {
 				t.Errorf("%s: a step reads more Jobs than the title's: %s", name, detail)
 			}

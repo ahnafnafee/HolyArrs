@@ -65,7 +65,10 @@ func TestDeadRuleMetadataBreakDoesNotCount(t *testing.T) {
 			notFailed(t, w, id, "before 30 minutes counted")
 			// Still waiting: it fails once the minutes that count are full.
 			rounds(w, m, 15*time.Minute)
-			wantFailedPath(t, w, id, "metadata", true)
+			wantFailedPath(t, w, id, "metadata", false)
+			if len(w.fake.deleted) != 1 || w.fake.deleted[0] != hash+"|false" {
+				t.Fatalf("expected the torrent job removed with files kept, got %v", w.fake.deleted)
+			}
 		})
 	}
 }
